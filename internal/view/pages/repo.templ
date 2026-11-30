@@ -69,7 +69,7 @@ templ Repo(data view.RepoData) {
 				</div>
 
 				<!-- Action group: Watch / Star / Fork (each: button + count) -->
-				<div class="flex items-center gap-1.5 shrink-0" role="group" aria-label="Repository actions">
+				<div class="flex flex-wrap items-center gap-1.5 shrink-0 max-w-full" role="group" aria-label="Repository actions">
 					<div
 						id="watch-button"
 						hx-get={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/watch" }
@@ -147,7 +147,7 @@ templ Repo(data view.RepoData) {
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs") } class="hover:underline">{ strconv.Itoa(data.TagCount) } tags</a>
 						</span>
 
-						<div class="ml-auto flex items-center gap-1.5">
+						<div class="ml-auto flex flex-wrap items-center gap-1.5">
 							<div class="relative">
 								<label for="file-finder" class="sr-only">Go to file</label>
 								<input

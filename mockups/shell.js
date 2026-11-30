@@ -91,7 +91,7 @@
 
   var workspaceBlock = '';
   if (!anon) {
-    workspaceBlock = SEP + menu(
+    workspaceBlock = '<div class="' + (repoTab ? 'hidden sm:contents' : 'contents') + '">' + SEP + menu(
       chip(owner.charAt(0).toUpperCase()) + '<span class="font-medium">' + owner + '</span>' + CHEVRON,
       'flex items-center gap-2 -ml-1 px-2 h-7 rounded-md hover:bg-accent text-sm font-medium',
       'Switch account or organization, current: ' + owner, 'start',
@@ -104,15 +104,15 @@
         '<span class="text-[10px] text-muted-foreground">Owner</span>') +
       DIVIDER +
       link('new_organization.html', svg('plus', 13, ' class="text-muted-foreground"').replace('stroke-width="1.75"', 'stroke-width="2"') + 'New organization') +
-      link('organizations.html', svg('org', 13, ' class="text-muted-foreground"') + 'Your organizations'));
+      link('organizations.html', svg('org', 13, ' class="text-muted-foreground"') + 'Your organizations')) + '</div>';
   }
   var repoBlock = '';
   if (!anon && repoTab) {
     repoBlock = SEP + menu(
-      '<span class="font-medium">' + repo + '</span>' +
+      '<span class="font-medium truncate max-w-28 sm:max-w-64">' + repo + '</span>' +
       '<svg class="text-muted-foreground" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
       'stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>',
-      'flex items-center gap-2 -ml-1 px-2 h-7 rounded-md hover:bg-accent text-sm',
+      'flex items-center gap-2 -ml-1 px-2 h-7 min-w-0 rounded-md hover:bg-accent text-sm',
       'Switch repository, current: ' + owner + '/' + repo, 'start',
       label(owner + ' repositories') +
       link('repo.html', '<span class="truncate max-w-64">cloudzilla</span>') +
@@ -120,7 +120,7 @@
       link('repo.html', '<span class="truncate max-w-64">go-service-starter</span>') +
       DIVIDER +
       link(ownerPage + '?tab=repositories', 'All repositories')) +
-      '<span class="inline-flex items-center text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm ' +
+      '<span class="hidden sm:inline-flex items-center text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm ' +
       'text-muted-foreground">Public</span>';
   }
 
@@ -209,7 +209,7 @@
   }
 
   var header =
-    '<header role="banner" class="border-b border-border"><div class="max-w-[1400px] mx-auto px-6 h-12 flex items-center gap-3">' +
+    '<header role="banner" class="border-b border-border"><div class="max-w-[1400px] mx-auto px-6 h-12 flex items-center gap-2 sm:gap-3">' +
     '<a href="home.html" class="flex items-center" aria-label="Cloudzilla, home">' +
     '<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><mask id="cz-mark"><rect width="32" height="32" fill="#fff"></rect><path fill="#000" d="M11.09 21.77Q9.3 21.77 8.01 21.07Q6.71 20.37 6.01 19.07Q5.3 17.77 5.3 15.99Q5.3 14.21 6 12.92Q6.7 11.63 8 10.93Q9.29 10.23 11.06 10.23Q12.32 10.23 13.43 10.68Q14.53 11.13 15.31 12.03Q16.08 12.92 16.35 14.27L13.19 14.92Q12.99 13.77 12.44 13.22Q11.89 12.66 11.05 12.66Q9.88 12.66 9.34 13.6Q8.79 14.54 8.79 16.04Q8.79 17.53 9.33 18.43Q9.87 19.34 11.06 19.34Q11.86 19.34 12.42 18.85Q12.98 18.37 13.25 17.33L16.29 17.86Q16.09 18.9 15.58 19.64Q15.06 20.38 14.34 20.85Q13.62 21.32 12.78 21.55Q11.94 21.77 11.09 21.77ZM16.75 21.5V19.17L22.33 13.3H17.05V10.5H26.61V12.86L21.01 18.69H26.7V21.5Z"></path></mask></defs><rect x="2" y="2" width="28" height="28" rx="7.5" fill="currentColor" mask="url(#cz-mark)"></rect></svg></a>' +
     workspaceBlock + repoBlock +
@@ -486,4 +486,70 @@
     e.preventDefault();
     toast(e.target.dataset.toast || 'Submitted. The mock stays on this page.');
   });
+})();
+
+// Mock-only state switchers ("Mock state", "Viewing as") sit in a bottom sheet behind a corner button, so the page
+// itself reads like the app. A framed fragment (?frag=) never shows them.
+(function () {
+  if (new URLSearchParams(location.search).has('frag')) return;
+  var bars = Array.prototype.slice.call(document.querySelectorAll('[aria-label="Mock state"], [data-mock-only]'));
+  if (!bars.length) return;
+
+  var scrim = document.createElement('div');
+  scrim.className = 'fixed inset-0 z-[89] bg-black/40 hidden';
+  var sheet = document.createElement('div');
+  sheet.id = 'mock-sheet';
+  sheet.setAttribute('role', 'dialog');
+  sheet.setAttribute('aria-label', 'Mock state');
+  sheet.className = 'fixed inset-x-0 bottom-0 z-[90] mx-auto max-w-2xl max-h-[70vh] overflow-y-auto rounded-t-xl border border-b-0 ' +
+    'border-border bg-popover text-popover-foreground shadow-2xl translate-y-full invisible transition-transform duration-200';
+  sheet.innerHTML =
+    '<div class="sticky top-0 flex items-center justify-between h-12 px-4 bg-popover border-b border-border">' +
+    '<span class="text-sm font-medium">Mock state</span>' +
+    '<button type="button" data-mock-sheet-close class="h-8 w-8 grid place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Close mock state">' +
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>' +
+    '<div class="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col gap-3" data-mock-sheet-body></div>';
+  var body = sheet.querySelector('[data-mock-sheet-body]');
+  bars.forEach(function (bar) {
+    bar.style.margin = '0';
+    bar.classList.remove('border', 'border-dashed', 'rounded-md', 'px-3', 'py-2');
+    body.appendChild(bar);
+  });
+
+  var pill = document.createElement('button');
+  pill.type = 'button';
+  pill.setAttribute('aria-controls', 'mock-sheet');
+  pill.setAttribute('aria-expanded', 'false');
+  pill.className = 'fixed bottom-4 right-4 z-[88] h-9 pl-3 pr-3.5 rounded-full border border-border bg-popover text-popover-foreground ' +
+    'shadow-lg text-[12.5px] flex items-center gap-2 hover:bg-accent';
+  pill.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" ' +
+    'aria-hidden="true" focusable="false"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>' +
+    '<span class="text-muted-foreground">Mock state</span><span class="font-medium" data-mock-current></span>';
+  var current = pill.querySelector('[data-mock-current]');
+
+  function label() {
+    var on = body.querySelectorAll('[aria-pressed="true"]');
+    current.textContent = Array.prototype.map.call(on, function (b) { return b.textContent.trim(); }).join(' · ');
+  }
+  function set(open) {
+    sheet.classList.toggle('translate-y-full', !open);
+    sheet.classList.toggle('invisible', !open);
+    scrim.classList.toggle('hidden', !open);
+    pill.setAttribute('aria-expanded', String(open));
+    if (open) sheet.querySelector('[data-mock-sheet-close]').focus();
+    else pill.focus();
+  }
+  pill.addEventListener('click', function () { set(pill.getAttribute('aria-expanded') !== 'true'); });
+  scrim.addEventListener('click', function () { set(false); });
+  sheet.querySelector('[data-mock-sheet-close]').addEventListener('click', function () { set(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pill.getAttribute('aria-expanded') === 'true') set(false); });
+  // Picking a state closes the sheet so the change is visible; the page's own handler runs first.
+  body.addEventListener('click', function (e) {
+    if (!e.target.closest('button')) return;
+    setTimeout(function () { label(); set(false); }, 0);
+  });
+
+  document.body.append(scrim, sheet, pill);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', label);
+  else setTimeout(label, 0);
 })();

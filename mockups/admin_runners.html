@@ -16,7 +16,7 @@
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
 <div class="space-y-6">
-<nav aria-label="Admin sections" class="flex items-center gap-1 border-b border-border text-sm">
+<nav aria-label="Admin sections" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
   <a href="admin_settings.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Settings</a>
   <a href="admin_users.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Users</a>
   <a href="audit_log.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Audit log</a>
@@ -47,48 +47,50 @@
   </div>
   <div class="p-5">
     <div data-when="runners new-runner">
-      <table class="w-full text-sm">
-        <thead>
-          <tr class="text-left text-muted-foreground border-b border-border">
-            <th scope="col" class="pb-2 font-medium">Name</th>
-            <th scope="col" class="pb-2 font-medium">Labels</th>
-            <th scope="col" class="pb-2 font-medium">Version</th>
-            <th scope="col" class="pb-2 font-medium">Status</th>
-            <th scope="col" class="pb-2 font-medium">Last contact</th>
-            <th scope="col" class="pb-2 font-medium">Current job</th>
-            <th scope="col" class="pb-2"><span class="sr-only">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-border">
-          <tr>
-            <td class="py-3 font-mono font-medium text-foreground">runner-01</td>
-            <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span></span></td>
-            <td class="py-3 font-mono text-xs text-muted-foreground">v0.5.0</td>
-            <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Online</span></td>
-            <td class="py-3 text-muted-foreground text-xs">4 seconds ago</td>
-            <td class="py-3 text-xs"><a href="actions_run.html?state=running" class="font-mono hover:underline">mkappworks/cloudzilla · CI #146 · test</a></td>
-            <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke runner-01?" data-msg="Its token stops working on the next request. The Job it is running fails with runner lost." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
-          </tr>
-          <tr>
-            <td class="py-3 font-mono font-medium text-foreground">runner-02</td>
-            <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span></span></td>
-            <td class="py-3 font-mono text-xs text-muted-foreground">v0.5.0</td>
-            <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Online</span></td>
-            <td class="py-3 text-muted-foreground text-xs">9 seconds ago</td>
-            <td class="py-3 text-xs text-muted-foreground">Idle</td>
-            <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke runner-02?" data-msg="Its token stops working on the next request." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
-          </tr>
-          <tr>
-            <td class="py-3 font-mono font-medium text-foreground">arm-runner</td>
-            <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">arm64</span></span></td>
-            <td class="py-3 font-mono text-xs text-muted-foreground">v0.4.2</td>
-            <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">Offline</span></td>
-            <td class="py-3 text-muted-foreground text-xs">3 days ago</td>
-            <td class="py-3 text-xs text-muted-foreground">None</td>
-            <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke arm-runner?" data-msg="Its token stops working on the next request." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="relative overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-muted-foreground border-b border-border">
+              <th scope="col" class="pb-2 font-medium">Name</th>
+              <th scope="col" class="pb-2 font-medium">Labels</th>
+              <th scope="col" class="pb-2 font-medium">Version</th>
+              <th scope="col" class="pb-2 font-medium">Status</th>
+              <th scope="col" class="pb-2 font-medium">Last contact</th>
+              <th scope="col" class="pb-2 font-medium">Current job</th>
+              <th scope="col" class="pb-2"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            <tr>
+              <td class="py-3 font-mono font-medium text-foreground">runner-01</td>
+              <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span></span></td>
+              <td class="py-3 font-mono text-xs text-muted-foreground">v0.5.0</td>
+              <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Online</span></td>
+              <td class="py-3 text-muted-foreground text-xs">4 seconds ago</td>
+              <td class="py-3 text-xs"><a href="actions_run.html?state=running" class="font-mono hover:underline">mkappworks/cloudzilla · CI #146 · test</a></td>
+              <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke runner-01?" data-msg="Its token stops working on the next request. The Job it is running fails with runner lost." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
+            </tr>
+            <tr>
+              <td class="py-3 font-mono font-medium text-foreground">runner-02</td>
+              <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span></span></td>
+              <td class="py-3 font-mono text-xs text-muted-foreground">v0.5.0</td>
+              <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Online</span></td>
+              <td class="py-3 text-muted-foreground text-xs">9 seconds ago</td>
+              <td class="py-3 text-xs text-muted-foreground">Idle</td>
+              <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke runner-02?" data-msg="Its token stops working on the next request." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
+            </tr>
+            <tr>
+              <td class="py-3 font-mono font-medium text-foreground">arm-runner</td>
+              <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">arm64</span></span></td>
+              <td class="py-3 font-mono text-xs text-muted-foreground">v0.4.2</td>
+              <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">Offline</span></td>
+              <td class="py-3 text-muted-foreground text-xs">3 days ago</td>
+              <td class="py-3 text-xs text-muted-foreground">None</td>
+              <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke arm-runner?" data-msg="Its token stops working on the next request." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
     <div data-when="empty" hidden class="py-10 text-center">
       <p class="text-sm font-medium">No runners registered.</p>

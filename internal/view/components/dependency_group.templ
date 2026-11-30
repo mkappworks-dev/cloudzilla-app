@@ -25,7 +25,7 @@ templ DependencyGroup(d DependencyGroupData) {
 			<tbody class="divide-y divide-border">
 				for _, r := range d.Rows {
 					<tr class="hover:bg-muted/40">
-						<td class="px-4 py-2 font-mono truncate">{ r.Package }</td>
+						<td class="px-4 py-2 font-mono break-all">{ r.Package }</td>
 						<td class="px-4 py-2 text-xs text-muted-foreground font-mono">{ r.Version }</td>
 						<td class="px-4 py-2">
 							if r.IsDev {

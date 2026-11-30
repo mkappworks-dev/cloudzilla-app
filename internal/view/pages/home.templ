@@ -86,7 +86,7 @@ templ Home(data view.HomeData) {
 			<div class={ "grid gap-8", templ.KV("lg:grid-cols-[1fr_320px]", homeHasSidebar(data)) }>
 
 				<!-- LEFT column -->
-				<div class="space-y-10">
+				<div class="space-y-10 min-w-0">
 
 					<!-- Needs your attention -->
 					<section aria-labelledby="attention-heading">
@@ -194,7 +194,8 @@ templ Home(data view.HomeData) {
 							}
 						</div>
 						if len(data.Repos) > 0 {
-							<div class="border border-border rounded-md bg-card overflow-hidden">
+							// relative: the sr-only spans are absolute and would otherwise escape the scroll clip and widen the page.
+							<div class="relative border border-border rounded-md bg-card overflow-x-auto">
 								<table class="w-full text-left">
 									<caption class="sr-only">
 										if data.TotalRepos > 0 {
@@ -294,7 +295,7 @@ templ Home(data view.HomeData) {
 
 				if homeHasSidebar(data) {
 					<!-- RIGHT rail / sidebar -->
-					<aside class="space-y-8" aria-label="Sidebar">
+					<aside class="space-y-8 min-w-0" aria-label="Sidebar">
 
 						<!-- Activity -->
 						if len(data.Activity) > 0 {

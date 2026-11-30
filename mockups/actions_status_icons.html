@@ -94,7 +94,7 @@
       return '<li class="inline-flex items-center gap-2"><span data-status="' + s + '"></span>' + window.czStatusLabel(s) + '</li>';
     }).join('');
     document.getElementById('sheet').innerHTML = PLACES.map(function (p) {
-      return '<section aria-label="' + p[0] + '"><h2 class="text-[15px] font-medium mb-3">' + p[0] + '</h2><div class="grid gap-4 lg:grid-cols-2">' +
+      return '<section aria-label="' + p[0] + '"><h2 class="text-[15px] font-medium mb-3">' + p[0] + '</h2><div class="grid grid-cols-1 gap-4 lg:grid-cols-2">' +
         ['light', 'dark'].map(function (theme) {
           return '<div><p class="font-mono text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5">' + theme + '</p>' +
             frame(STATES.map(function (st) {

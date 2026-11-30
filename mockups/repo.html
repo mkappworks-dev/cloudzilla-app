@@ -30,7 +30,7 @@
         <p class="text-[13px] text-muted-foreground">Self-hosted Git forge in Go: issues, pull requests, code review and CI, with pure-Go git transport.</p>
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0" role="group" aria-label="Repository actions">
+      <div class="flex flex-wrap items-center gap-1.5 shrink-0 max-w-full" role="group" aria-label="Repository actions">
         <div id="watch-button" class="flex border border-border rounded-md overflow-hidden">
           <button type="button" aria-pressed="false" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
@@ -104,7 +104,7 @@
             <a href="refs.html#tags-list" class="hover:underline">2 tags</a>
           </span>
 
-          <div class="ml-auto flex items-center gap-1.5">
+          <div class="ml-auto flex flex-wrap items-center gap-1.5">
             <div class="relative">
               <label for="file-finder" class="sr-only">Go to file</label>
               <input id="file-finder" type="search" placeholder="Go to file" class="w-48 h-8 pl-3 pr-9 text-[13px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>

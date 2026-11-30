@@ -192,7 +192,7 @@
 
   function tabs(res) {
     var cls = 'px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5 ';
-    return '<nav aria-label="Section navigation" class="flex items-center gap-1 border-b border-border text-sm">' + TYPES.map(function (t) {
+    return '<nav aria-label="Section navigation" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">' + TYPES.map(function (t) {
       var n = t[0] === 'all' || t[0] === 'code' ? 0 : res[t[0]].length;
       var active = t[0] === type;
       var href = t[0] === 'code' ? 'code_search.html?q=' + encodeURIComponent(query) : 'search.html?q=' + encodeURIComponent(query) + '&type=' + t[0];

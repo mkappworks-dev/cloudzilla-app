@@ -30,7 +30,7 @@
     <h1 id="settings-title" class="text-2xl font-semibold tracking-tight">Repository settings</h1>
   </section>
 
-  <div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-8">
+  <div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
     <aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
       <div class="lg:sticky lg:top-4">
         <nav aria-label="Settings sections" class="lg:w-56 lg:flex-none">
@@ -97,36 +97,38 @@
               <p class="font-semibold text-warning">Set security.secret_key to store secrets</p>
               <p class="text-muted-foreground mt-1">Secrets are sealed with <code class="font-mono text-foreground">security.secret_key</code> (<code class="font-mono text-foreground">CZ_SECURITY_SECRET_KEY</code>), which isn't set on this Instance. Ask an administrator to set it and restart the server.</p>
             </div>
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="text-left text-muted-foreground border-b border-border">
-                  <th scope="col" class="pb-2 font-medium">Name</th>
-                  <th scope="col" class="pb-2 font-medium">Created by</th>
-                  <th scope="col" class="pb-2 font-medium">Updated</th>
-                  <th scope="col" class="pb-2"><span class="sr-only">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-border">
-                <tr>
-                  <td class="py-3 font-mono font-medium text-foreground">DEPLOY_TOKEN</td>
-                  <td class="py-3 text-muted-foreground">malith</td>
-                  <td class="py-3 text-muted-foreground text-xs">Nov 2, 2026</td>
-                  <td class="py-3 text-right whitespace-nowrap">
-                    <button type="button" data-secret-open="replace" data-name="DEPLOY_TOKEN" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
-                    <button type="button" data-confirm-open data-title="Delete DEPLOY_TOKEN?" data-msg="Workflows that read it get an empty value from the next Run." data-label="Delete" data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
-                  </td>
-                </tr>
-                <tr>
-                  <td class="py-3 font-mono font-medium text-foreground">REGISTRY_PASSWORD</td>
-                  <td class="py-3 text-muted-foreground">daisy</td>
-                  <td class="py-3 text-muted-foreground text-xs">Oct 21, 2026</td>
-                  <td class="py-3 text-right whitespace-nowrap">
-                    <button type="button" data-secret-open="replace" data-name="REGISTRY_PASSWORD" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
-                    <button type="button" data-confirm-open data-title="Delete REGISTRY_PASSWORD?" data-msg="Workflows that read it get an empty value from the next Run." data-label="Delete" data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="relative overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-left text-muted-foreground border-b border-border">
+                    <th scope="col" class="pb-2 font-medium">Name</th>
+                    <th scope="col" class="pb-2 font-medium">Created by</th>
+                    <th scope="col" class="pb-2 font-medium">Updated</th>
+                    <th scope="col" class="pb-2"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  <tr>
+                    <td class="py-3 font-mono font-medium text-foreground">DEPLOY_TOKEN</td>
+                    <td class="py-3 text-muted-foreground">malith</td>
+                    <td class="py-3 text-muted-foreground text-xs">Nov 2, 2026</td>
+                    <td class="py-3 text-right whitespace-nowrap">
+                      <button type="button" data-secret-open="replace" data-name="DEPLOY_TOKEN" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
+                      <button type="button" data-confirm-open data-title="Delete DEPLOY_TOKEN?" data-msg="Workflows that read it get an empty value from the next Run." data-label="Delete" data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 font-mono font-medium text-foreground">REGISTRY_PASSWORD</td>
+                    <td class="py-3 text-muted-foreground">daisy</td>
+                    <td class="py-3 text-muted-foreground text-xs">Oct 21, 2026</td>
+                    <td class="py-3 text-right whitespace-nowrap">
+                      <button type="button" data-secret-open="replace" data-name="REGISTRY_PASSWORD" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
+                      <button type="button" data-confirm-open data-title="Delete REGISTRY_PASSWORD?" data-msg="Workflows that read it get an empty value from the next Run." data-label="Delete" data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
             <p class="text-[12px] text-muted-foreground">A writer can read a secret by pushing a workflow that prints it. Secrets are withheld from fork pull requests.</p>
           </div>
         </div>
@@ -144,33 +146,35 @@
             </div>
           </div>
           <div class="p-5">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="text-left text-muted-foreground border-b border-border">
-                  <th scope="col" class="pb-2 font-medium">Name</th>
-                  <th scope="col" class="pb-2 font-medium">Labels</th>
-                  <th scope="col" class="pb-2 font-medium">Status</th>
-                  <th scope="col" class="pb-2 font-medium">Last contact</th>
-                  <th scope="col" class="pb-2"><span class="sr-only">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-border">
-                <tr>
-                  <td class="py-3 font-mono font-medium text-foreground">build-box-01</td>
-                  <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span></span></td>
-                  <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Online</span></td>
-                  <td class="py-3 text-muted-foreground text-xs">12 seconds ago</td>
-                  <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke build-box-01?" data-msg="Its token stops working on the next request. A Job it is running fails with runner lost." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
-                </tr>
-                <tr>
-                  <td class="py-3 font-mono font-medium text-foreground">arm-runner</td>
-                  <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">arm64</span></span></td>
-                  <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">Offline</span></td>
-                  <td class="py-3 text-muted-foreground text-xs">3 days ago</td>
-                  <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke arm-runner?" data-msg="Its token stops working on the next request." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="relative overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-left text-muted-foreground border-b border-border">
+                    <th scope="col" class="pb-2 font-medium">Name</th>
+                    <th scope="col" class="pb-2 font-medium">Labels</th>
+                    <th scope="col" class="pb-2 font-medium">Status</th>
+                    <th scope="col" class="pb-2 font-medium">Last contact</th>
+                    <th scope="col" class="pb-2"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  <tr>
+                    <td class="py-3 font-mono font-medium text-foreground">build-box-01</td>
+                    <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span></span></td>
+                    <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Online</span></td>
+                    <td class="py-3 text-muted-foreground text-xs">12 seconds ago</td>
+                    <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke build-box-01?" data-msg="Its token stops working on the next request. A Job it is running fails with runner lost." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 font-mono font-medium text-foreground">arm-runner</td>
+                    <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">arm64</span></span></td>
+                    <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">Offline</span></td>
+                    <td class="py-3 text-muted-foreground text-xs">3 days ago</td>
+                    <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke arm-runner?" data-msg="Its token stops working on the next request." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
