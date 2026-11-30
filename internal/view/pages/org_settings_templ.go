@@ -115,7 +115,7 @@ func OrgSettings(data view.OrgSettingsData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</section><div class=\"grid grid-cols-12 gap-8\"><aside class=\"col-span-12 lg:col-span-3\" aria-label=\"Settings sections\"><nav class=\"lg:sticky lg:top-4 flex flex-col gap-0.5 text-[13px]\"><a href=\"#general\" class=\"px-2.5 py-1.5 rounded-md bg-accent text-foreground font-medium\" aria-current=\"true\">General</a> <a href=\"#members\" class=\"px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent flex items-center\">Members <span class=\"ml-auto font-mono text-[11px] text-muted-foreground/70\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</section><div class=\"grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-8\"><aside class=\"col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent\" aria-label=\"Settings sections\"><nav class=\"lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden\"><a href=\"#general\" class=\"shrink-0 px-2.5 py-1.5 rounded-md bg-accent text-foreground font-medium\" aria-current=\"true\">General</a> <a href=\"#members\" class=\"shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2\">Members <span class=\"ml-auto font-mono text-[11px] text-muted-foreground/70\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -128,7 +128,7 @@ func OrgSettings(data view.OrgSettingsData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</span></a> <a href=\"#teams\" class=\"px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent\">Teams</a> <a href=\"#repo-defaults\" class=\"px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent\">Repository defaults</a> <a href=\"#webhooks\" class=\"px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent\">Webhooks</a> <a href=\"#audit\" class=\"px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent\">Audit log</a><p class=\"font-mono text-[10px] uppercase tracking-wider text-muted-foreground mt-4 mb-1 px-2.5\">Danger zone</p><a href=\"#transfer\" class=\"px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent\">Transfer ownership</a> <a href=\"#delete\" class=\"px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent\">Delete organization</a></nav></aside><div class=\"col-span-12 lg:col-span-9 space-y-10\"><section id=\"general\" class=\"rounded-md border border-border bg-card p-6\"><h2 class=\"text-base font-semibold tracking-tight mb-1\">General</h2>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</span></a> <a href=\"#teams\" class=\"shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent\">Teams</a> <a href=\"#repo-defaults\" class=\"shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent\">Repository defaults</a> <a href=\"#webhooks\" class=\"shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent\">Webhooks</a> <a href=\"#audit\" class=\"shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent\">Audit log</a><p class=\"hidden lg:block font-mono text-[10px] uppercase tracking-wider text-muted-foreground mt-4 mb-1 px-2.5\">Danger zone</p><a href=\"#transfer\" class=\"shrink-0 px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent\">Transfer ownership</a> <a href=\"#delete\" class=\"shrink-0 px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent\">Delete organization</a></nav></aside><div class=\"col-span-12 lg:col-span-1 space-y-10\"><section id=\"general\" class=\"rounded-md border border-border bg-card p-6\"><h2 class=\"text-base font-semibold tracking-tight mb-1\">General</h2>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -921,7 +921,7 @@ func OrgSettings(data view.OrgSettingsData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 81, "</li></ul></section></div></div><script>\n\t\t\t\t(function () {\n\t\t\t\t\tvar links = Array.prototype.slice.call(\n\t\t\t\t\t\tdocument.querySelectorAll('aside[aria-label=\"Settings sections\"] a[href^=\"#\"]')\n\t\t\t\t\t);\n\t\t\t\t\tvar pairs = links.map(function (l) {\n\t\t\t\t\t\treturn { link: l, el: document.getElementById(l.getAttribute('href').slice(1)) };\n\t\t\t\t\t}).filter(function (p) { return p.el; });\n\t\t\t\t\tif (!pairs.length) return;\n\t\t\t\t\tfunction setActive(active) {\n\t\t\t\t\t\tpairs.forEach(function (p) {\n\t\t\t\t\t\t\tvar on = p === active;\n\t\t\t\t\t\t\tvar danger = p.link.classList.contains('text-destructive');\n\t\t\t\t\t\t\tp.link.classList.toggle('bg-accent', on);\n\t\t\t\t\t\t\tp.link.classList.toggle('font-medium', on);\n\t\t\t\t\t\t\tif (!danger) {\n\t\t\t\t\t\t\t\tp.link.classList.toggle('text-foreground', on);\n\t\t\t\t\t\t\t\tp.link.classList.toggle('text-muted-foreground', !on);\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\tif (on) p.link.setAttribute('aria-current', 'true');\n\t\t\t\t\t\t\telse p.link.removeAttribute('aria-current');\n\t\t\t\t\t\t});\n\t\t\t\t\t}\n\t\t\t\t\tvar lockUntilIdle = false;\n\t\t\t\t\tvar idleTimer;\n\t\t\t\t\tfunction spy() {\n\t\t\t\t\t\tif (lockUntilIdle) return;\n\t\t\t\t\t\tvar best = pairs[0];\n\t\t\t\t\t\tvar atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;\n\t\t\t\t\t\tif (atBottom) {\n\t\t\t\t\t\t\tbest = pairs[pairs.length - 1];\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\tfor (var i = 0; i < pairs.length; i++) {\n\t\t\t\t\t\t\t\tif (pairs[i].el.getBoundingClientRect().top <= 100) best = pairs[i];\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t}\n\t\t\t\t\t\tsetActive(best);\n\t\t\t\t\t}\n\t\t\t\t\tpairs.forEach(function (p) {\n\t\t\t\t\t\tp.link.addEventListener('click', function () {\n\t\t\t\t\t\t\tsetActive(p);\n\t\t\t\t\t\t\tlockUntilIdle = true;\n\t\t\t\t\t\t\tclearTimeout(idleTimer);\n\t\t\t\t\t\t\tidleTimer = setTimeout(function () { lockUntilIdle = false; }, 300);\n\t\t\t\t\t\t});\n\t\t\t\t\t});\n\t\t\t\t\twindow.addEventListener('scroll', function () {\n\t\t\t\t\t\tif (lockUntilIdle) {\n\t\t\t\t\t\t\tclearTimeout(idleTimer);\n\t\t\t\t\t\t\tidleTimer = setTimeout(function () { lockUntilIdle = false; }, 150);\n\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t}\n\t\t\t\t\t\tspy();\n\t\t\t\t\t}, { passive: true });\n\t\t\t\t\tspy();\n\t\t\t\t})();\n\t\t\t</script></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 81, "</li></ul></section></div></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1045,7 +1045,7 @@ func orgWebhookDialog(orgName string, confirm components.ConfirmFactors) templ.C
 				var templ_7745c5c3_Var45 string
 				templ_7745c5c3_Var45, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/api/orgs/" + orgName + "/hooks").Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 488, Col: 70}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 431, Col: 70}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var45)
 				if templ_7745c5c3_Err != nil {
@@ -1217,7 +1217,7 @@ func orgTeamDialog(orgName string) templ.Component {
 			var templ_7745c5c3_Var51 string
 			templ_7745c5c3_Var51, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/api/orgs/" + orgName + "/teams").Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 535, Col: 46}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 478, Col: 46}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var51)
 			if templ_7745c5c3_Err != nil {
@@ -1254,7 +1254,7 @@ func orgTeamDialog(orgName string) templ.Component {
 					var templ_7745c5c3_Var54 string
 					templ_7745c5c3_Var54, templ_7745c5c3_Err = templ.JoinStringErrs("New team in " + orgName)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 543, Col: 31}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 486, Col: 31}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var54))
 					if templ_7745c5c3_Err != nil {
@@ -1404,7 +1404,7 @@ func orgInviteMemberDialog(orgName string, confirm components.ConfirmFactors) te
 			var templ_7745c5c3_Var60 string
 			templ_7745c5c3_Var60, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/api/orgs/" + orgName + "/members").Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 573, Col: 48}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 516, Col: 48}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var60)
 			if templ_7745c5c3_Err != nil {
@@ -1441,7 +1441,7 @@ func orgInviteMemberDialog(orgName string, confirm components.ConfirmFactors) te
 					var templ_7745c5c3_Var63 string
 					templ_7745c5c3_Var63, templ_7745c5c3_Err = templ.JoinStringErrs("Invite member to " + orgName)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 582, Col: 36}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 525, Col: 36}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var63))
 					if templ_7745c5c3_Err != nil {
@@ -1472,7 +1472,7 @@ func orgInviteMemberDialog(orgName string, confirm components.ConfirmFactors) te
 					var templ_7745c5c3_Var65 string
 					templ_7745c5c3_Var65, templ_7745c5c3_Err = templ.JoinStringErrs("@handle")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 585, Col: 19}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 528, Col: 19}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var65))
 					if templ_7745c5c3_Err != nil {
@@ -1610,7 +1610,7 @@ func orgTransferDialog(orgName string, confirm components.ConfirmFactors) templ.
 				var templ_7745c5c3_Var70 string
 				templ_7745c5c3_Var70, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/api/orgs/" + orgName + "/transfer").Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 635, Col: 49}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 578, Col: 49}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var70)
 				if templ_7745c5c3_Err != nil {
@@ -1669,7 +1669,7 @@ func orgTransferDialog(orgName string, confirm components.ConfirmFactors) templ.
 					var templ_7745c5c3_Var73 string
 					templ_7745c5c3_Var73, templ_7745c5c3_Err = templ.JoinStringErrs("Transfer " + orgName)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 641, Col: 59}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 584, Col: 59}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var73))
 					if templ_7745c5c3_Err != nil {
@@ -1732,7 +1732,7 @@ func orgTransferDialog(orgName string, confirm components.ConfirmFactors) templ.
 				var templ_7745c5c3_Var76 string
 				templ_7745c5c3_Var76, templ_7745c5c3_Err = templ.JoinStringErrs(orgName)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 664, Col: 61}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 607, Col: 61}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var76))
 				if templ_7745c5c3_Err != nil {
@@ -1745,7 +1745,7 @@ func orgTransferDialog(orgName string, confirm components.ConfirmFactors) templ.
 				var templ_7745c5c3_Var77 string
 				templ_7745c5c3_Var77, templ_7745c5c3_Err = templruntime.NewAttributeExpression(orgName).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 671, Col: 24}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 614, Col: 24}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var77)
 				if templ_7745c5c3_Err != nil {
@@ -1845,7 +1845,7 @@ func orgDeleteDialog(orgName string, memberCount int, confirm components.Confirm
 				var templ_7745c5c3_Var81 string
 				templ_7745c5c3_Var81, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/api/orgs/" + orgName + "/delete").Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 690, Col: 47}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 633, Col: 47}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var81)
 				if templ_7745c5c3_Err != nil {
@@ -1904,7 +1904,7 @@ func orgDeleteDialog(orgName string, memberCount int, confirm components.Confirm
 					var templ_7745c5c3_Var84 string
 					templ_7745c5c3_Var84, templ_7745c5c3_Err = templ.JoinStringErrs("Delete " + orgName)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 696, Col: 57}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 639, Col: 57}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var84))
 					if templ_7745c5c3_Err != nil {
@@ -1940,7 +1940,7 @@ func orgDeleteDialog(orgName string, memberCount int, confirm components.Confirm
 						var templ_7745c5c3_Var86 string
 						templ_7745c5c3_Var86, templ_7745c5c3_Err = templ.JoinStringErrs("its 1 member row.")
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 701, Col: 27}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 644, Col: 27}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var86))
 						if templ_7745c5c3_Err != nil {
@@ -1950,7 +1950,7 @@ func orgDeleteDialog(orgName string, memberCount int, confirm components.Confirm
 						var templ_7745c5c3_Var87 string
 						templ_7745c5c3_Var87, templ_7745c5c3_Err = templ.JoinStringErrs("all " + strconv.Itoa(memberCount) + " member rows.")
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 703, Col: 60}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 646, Col: 60}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var87))
 						if templ_7745c5c3_Err != nil {
@@ -1992,7 +1992,7 @@ func orgDeleteDialog(orgName string, memberCount int, confirm components.Confirm
 				var templ_7745c5c3_Var89 string
 				templ_7745c5c3_Var89, templ_7745c5c3_Err = templ.JoinStringErrs(orgName)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 713, Col: 61}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 656, Col: 61}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var89))
 				if templ_7745c5c3_Err != nil {
@@ -2005,7 +2005,7 @@ func orgDeleteDialog(orgName string, memberCount int, confirm components.Confirm
 				var templ_7745c5c3_Var90 string
 				templ_7745c5c3_Var90, templ_7745c5c3_Err = templruntime.NewAttributeExpression(orgName).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 720, Col: 24}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 663, Col: 24}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var90)
 				if templ_7745c5c3_Err != nil {

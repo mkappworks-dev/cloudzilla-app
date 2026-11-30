@@ -60,12 +60,7 @@ templ Base(base view.BasePage, title string) {
 			<header role="banner" class="border-b border-border">
 				<div class="max-w-[1400px] mx-auto px-6 h-12 flex items-center gap-3">
 					<a href="/" class="flex items-center" aria-label="Cloudzilla, home">
-						<svg width="22" height="22" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true" focusable="false">
-							<circle cx="22" cy="36" r="9"/>
-							<circle cx="32" cy="28" r="11"/>
-							<circle cx="44" cy="36" r="9"/>
-							<rect x="22" y="36" width="22" height="9" rx="4.5"/>
-						</svg>
+						@components.Logo(22)
 					</a>
 
 					if base.CurrentUser != nil {
@@ -552,6 +547,7 @@ templ Base(base view.BasePage, title string) {
 			<!-- Before Alpine: it registers its component on alpine:init. -->
 			<script src={ assets.URL("/static/select-menu.js") } defer></script>
 			<script src={ assets.URL("/static/topnav-search.js") } defer></script>
+			<script src={ assets.URL("/static/settings-sections.js") } defer></script>
 			<script src={ assets.URL("/alpine.min.js") } defer></script>
 			<script data-mermaid-src={ assets.URL("/static/mermaid.min.js") }>
 				// Mermaid is megabytes of JS, so only a page holding a diagram loads it.

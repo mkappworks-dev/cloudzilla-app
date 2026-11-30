@@ -18,7 +18,7 @@ templ Home(data view.HomeData) {
 		<div class="space-y-8">
 
 			<!-- Header row -->
-			<div class="flex items-end justify-between">
+			<div class="flex flex-wrap items-end justify-between gap-3">
 				<div>
 					if data.BasePage.CurrentUser != nil {
 						<h1 class="text-2xl font-semibold tracking-tight">{ data.BasePage.CurrentUser.Username }</h1>

@@ -24,31 +24,31 @@
   <section aria-labelledby="settings-title">
     <h1 id="settings-title" class="text-2xl font-semibold tracking-tight">Repository settings</h1>
   </section>
-  <div class="grid grid-cols-12 gap-8">
-    <aside class="col-span-12 lg:col-span-3" aria-label="Settings sections">
+  <div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-8">
+    <aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
       <div class="lg:sticky lg:top-4">
-        <nav aria-label="Settings sections" class="w-56 flex-none">
-          <ul class="space-y-1">
-<li><a href="#general" aria-current="page" class="block px-3 py-1.5 rounded-sm text-sm font-medium bg-accent text-foreground">General</a></li>
-<li><a href="#access" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Access</a></li>
-<li><a href="#collaborators" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Collaborators</a></li>
-<li><a href="#deploy-keys" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Deploy keys</a></li>
-<li><a href="#labels" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Labels</a></li>
-<li><a href="#branches" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Branch protection</a></li>
-<li><a href="#webhooks" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Webhooks</a></li>
-<li><a href="#runners" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Runners</a></li>
-<li><a href="#template" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Template</a></li>
-<li role="presentation" aria-hidden="true"><p class="font-mono text-[12px] uppercase tracking-wider mt-4 mb-1 px-2.5 text-destructive">Danger zone</p></li>
-<li><a href="#visibility" class="block px-3 py-1.5 rounded-sm text-sm text-destructive hover:bg-destructive/10">Visibility</a></li>
-<li><a href="#archive" class="block px-3 py-1.5 rounded-sm text-sm text-destructive hover:bg-destructive/10">Archive</a></li>
-<li><a href="#transfer" class="block px-3 py-1.5 rounded-sm text-sm text-destructive hover:bg-destructive/10">Transfer ownership</a></li>
-<li><a href="#delete" class="block px-3 py-1.5 rounded-sm text-sm text-destructive hover:bg-destructive/10">Delete repository</a></li>
+        <nav aria-label="Settings sections" class="lg:w-56 lg:flex-none">
+          <ul class="flex lg:block gap-1 lg:space-y-1 overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+<li class="shrink-0"><a href="#general" aria-current="page" class="block px-3 py-1.5 rounded-sm text-sm font-medium bg-accent text-foreground">General</a></li>
+<li class="shrink-0"><a href="#access" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Access</a></li>
+<li class="shrink-0"><a href="#collaborators" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Collaborators</a></li>
+<li class="shrink-0"><a href="#deploy-keys" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Deploy keys</a></li>
+<li class="shrink-0"><a href="#labels" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Labels</a></li>
+<li class="shrink-0"><a href="#branches" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Branch protection</a></li>
+<li class="shrink-0"><a href="#webhooks" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Webhooks</a></li>
+<li class="shrink-0"><a href="#runners" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Runners</a></li>
+<li class="shrink-0"><a href="#template" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Template</a></li>
+<li role="presentation" aria-hidden="true" class="hidden lg:block"><p class="font-mono text-[12px] uppercase tracking-wider mt-4 mb-1 px-2.5 text-destructive">Danger zone</p></li>
+<li class="shrink-0"><a href="#visibility" class="block px-3 py-1.5 rounded-sm text-sm text-destructive hover:bg-destructive/10">Visibility</a></li>
+<li class="shrink-0"><a href="#archive" class="block px-3 py-1.5 rounded-sm text-sm text-destructive hover:bg-destructive/10">Archive</a></li>
+<li class="shrink-0"><a href="#transfer" class="block px-3 py-1.5 rounded-sm text-sm text-destructive hover:bg-destructive/10">Transfer ownership</a></li>
+<li class="shrink-0"><a href="#delete" class="block px-3 py-1.5 rounded-sm text-sm text-destructive hover:bg-destructive/10">Delete repository</a></li>
           </ul>
         </nav>
       </div>
     </aside>
-    <div class="col-span-12 lg:col-span-9 space-y-8">
-      <section id="general" class="scroll-mt-6">
+    <div class="col-span-12 lg:col-span-1 space-y-8">
+      <section id="general" class="scroll-mt-16 lg:scroll-mt-6">
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-base font-semibold tracking-tight">General</h2>
@@ -93,7 +93,7 @@
   </div>
 </div>
       </section>
-      <section id="access" class="scroll-mt-6">
+      <section id="access" class="scroll-mt-16 lg:scroll-mt-6">
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-base font-semibold tracking-tight">Access</h2>
@@ -152,7 +152,7 @@
   </div>
 </div>
       </section>
-<div id="collaborators" class="scroll-mt-6"></div>
+<div id="collaborators" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-base font-semibold tracking-tight">Collaborators</h2>
@@ -230,7 +230,7 @@
     </div>
   </div>
 </div>
-<div id="deploy-keys" class="scroll-mt-6"></div>
+<div id="deploy-keys" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <div class="flex items-start justify-between gap-4">
@@ -273,7 +273,7 @@
     </div>
   </div>
 </div>
-<div id="labels" class="scroll-mt-6"></div>
+<div id="labels" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <div class="flex items-start justify-between gap-4">
@@ -321,7 +321,7 @@
     </div>
   </div>
 </div>
-<div id="branches" class="scroll-mt-6"></div>
+<div id="branches" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <div class="flex items-start justify-between gap-4">
@@ -357,7 +357,7 @@
     </div>
   </div>
 </div>
-<div id="webhooks" class="scroll-mt-6"></div>
+<div id="webhooks" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <div class="flex items-start justify-between gap-4">
@@ -426,7 +426,7 @@
     </div>
   </div>
 </div>
-<div id="runners" class="scroll-mt-6"></div>
+<div id="runners" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div id="runners-card">
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
@@ -457,7 +457,7 @@
   </div>
 </div>
 </div>
-<div id="template" class="scroll-mt-6"></div>
+<div id="template" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-base font-semibold tracking-tight">Template repository</h2>
@@ -472,7 +472,7 @@
     </div>
   </div>
 </div>
-<div id="visibility" class="scroll-mt-6"></div>
+<div id="visibility" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground border-destructive/40">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-base font-semibold tracking-tight text-destructive">Change repository visibility</h2>
@@ -485,7 +485,7 @@
     </div>
   </div>
 </div>
-<div id="archive" class="scroll-mt-6"></div>
+<div id="archive" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground border-destructive/40">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 id="archive-title" class="text-base font-semibold tracking-tight text-destructive">Archive this repository</h2>
@@ -497,7 +497,7 @@
     </div>
   </div>
 </div>
-<div id="transfer" class="scroll-mt-6"></div>
+<div id="transfer" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground border-destructive/40">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-base font-semibold tracking-tight text-destructive">Transfer ownership</h2>
@@ -517,7 +517,7 @@
     </form>
   </div>
 </div>
-<div id="delete" class="scroll-mt-6"></div>
+<div id="delete" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground border-destructive/40">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-base font-semibold tracking-tight text-destructive">Delete this repository</h2>
@@ -1027,27 +1027,8 @@
   document.querySelectorAll('[data-toggle]').forEach(function (b) {
     b.addEventListener('click', function () { document.getElementById(b.dataset.toggle).classList.toggle('hidden'); });
   });
-
-  var nav = document.querySelector('nav[aria-label="Settings sections"]');
-  var links = Array.prototype.slice.call(nav.querySelectorAll('a[href^="#"]'));
-  var targets = links.map(function (l) { return { link: l, el: document.getElementById(l.getAttribute('href').slice(1)) }; })
-    .filter(function (t) { return t.el; });
-  function update() {
-    var active = targets[0];
-    targets.forEach(function (t) { if (t.el.getBoundingClientRect().top <= 120) active = t; });
-    links.forEach(function (l) {
-      var on = l === active.link;
-      if (l.classList.contains('text-destructive')) return;
-      l.classList.toggle('bg-accent', on);
-      l.classList.toggle('text-foreground', on);
-      l.classList.toggle('font-medium', on);
-      l.classList.toggle('text-muted-foreground', !on);
-    });
-  }
-  update();
-  window.addEventListener('scroll', update, { passive: true });
-  window.addEventListener('resize', update, { passive: true });
 })();
 </script>
+<script src="/assets/settings-sections.js" defer></script>
 </body>
 </html>

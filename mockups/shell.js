@@ -171,7 +171,7 @@
     '<a href="register.html" class="text-sm font-medium h-7 px-3 inline-flex items-center bg-primary text-primary-foreground rounded-md hover:bg-primary/90">Register</a>';
 
   function tab(key, text, href, active, extra) {
-    var base = 'px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 ' + (extra || '');
+    var base = 'shrink-0 whitespace-nowrap px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 ' + (extra || '');
     return active
       ? '<a href="' + href + '" aria-current="page" class="' + base + ' bg-accent font-medium text-foreground">' + text + '</a>'
       : '<a href="' + href + '" class="' + base + ' text-muted-foreground hover:text-foreground hover:bg-accent">' + text + '</a>';
@@ -211,8 +211,7 @@
   var header =
     '<header role="banner" class="border-b border-border"><div class="max-w-[1400px] mx-auto px-6 h-12 flex items-center gap-3">' +
     '<a href="home.html" class="flex items-center" aria-label="Cloudzilla, home">' +
-    '<svg width="22" height="22" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true" focusable="false">' +
-    '<circle cx="22" cy="36" r="9"/><circle cx="32" cy="28" r="11"/><circle cx="44" cy="36" r="9"/><rect x="22" y="36" width="22" height="9" rx="4.5"/></svg></a>' +
+    '<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><mask id="cz-mark"><rect width="32" height="32" fill="#fff"></rect><path fill="#000" d="M11.09 21.77Q9.3 21.77 8.01 21.07Q6.71 20.37 6.01 19.07Q5.3 17.77 5.3 15.99Q5.3 14.21 6 12.92Q6.7 11.63 8 10.93Q9.29 10.23 11.06 10.23Q12.32 10.23 13.43 10.68Q14.53 11.13 15.31 12.03Q16.08 12.92 16.35 14.27L13.19 14.92Q12.99 13.77 12.44 13.22Q11.89 12.66 11.05 12.66Q9.88 12.66 9.34 13.6Q8.79 14.54 8.79 16.04Q8.79 17.53 9.33 18.43Q9.87 19.34 11.06 19.34Q11.86 19.34 12.42 18.85Q12.98 18.37 13.25 17.33L16.29 17.86Q16.09 18.9 15.58 19.64Q15.06 20.38 14.34 20.85Q13.62 21.32 12.78 21.55Q11.94 21.77 11.09 21.77ZM16.75 21.5V19.17L22.33 13.3H17.05V10.5H26.61V12.86L21.01 18.69H26.7V21.5Z"></path></mask></defs><rect x="2" y="2" width="28" height="28" rx="7.5" fill="currentColor" mask="url(#cz-mark)"></rect></svg></a>' +
     workspaceBlock + repoBlock +
     '<nav aria-label="Account" class="ml-auto flex items-center gap-1">' + search + (anon ? '' : bell) + themeToggle +
     (anon ? anonLinks : userMenu) + '</nav></div>' + subnav + '</header>';

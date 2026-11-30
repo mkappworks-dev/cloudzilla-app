@@ -1,9 +1,8 @@
 package fragments
 
 import (
-	"strconv"
-
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
 type AccountSubnavData = view.AccountSubnavInfo
@@ -30,19 +29,5 @@ func gistsTabHref(username string) string {
 }
 
 templ accountSubnavTab(data AccountSubnavData, key, label, href string) {
-	if data.Active == key {
-		<a href={ templ.SafeURL(href) } aria-current="page" class="px-3 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5">
-			{ label }
-			if count, ok := data.Counts[key]; ok && count > 0 {
-				<span class="font-mono text-[11px] text-muted-foreground ml-0.5" aria-label={ strconv.Itoa(count) + " " + label }>{ strconv.Itoa(count) }</span>
-			}
-		</a>
-	} else {
-		<a href={ templ.SafeURL(href) } class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">
-			{ label }
-			if count, ok := data.Counts[key]; ok && count > 0 {
-				<span class="font-mono text-[11px] text-muted-foreground ml-0.5" aria-label={ strconv.Itoa(count) + " " + label }>{ strconv.Itoa(count) }</span>
-			}
-		</a>
-	}
+	@components.SubnavTab(href, label, data.Active == key, data.Counts[key], "")
 }
