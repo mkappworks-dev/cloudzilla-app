@@ -112,7 +112,7 @@ func CodeSearch(data view.CodeSearchData) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div><div class=\"flex gap-3 text-sm\"><div class=\"flex items-center gap-1\"><label for=\"repo\" class=\"text-muted-foreground shrink-0\">Repo:</label> <input type=\"text\" id=\"repo\" name=\"repo\" value=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div><div class=\"flex flex-wrap gap-3 text-sm\"><div class=\"flex items-center gap-1\"><label for=\"repo\" class=\"text-muted-foreground shrink-0\">Repo:</label> <input type=\"text\" id=\"repo\" name=\"repo\" value=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

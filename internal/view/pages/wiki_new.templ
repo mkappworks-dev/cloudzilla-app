@@ -21,7 +21,7 @@ templ WikiNew(data view.WikiNewData) {
 				<h1 id="wiki-title" class="text-2xl font-semibold tracking-tight">New page</h1>
 			</section>
 
-			<div class="grid lg:grid-cols-[220px_1fr] gap-8">
+			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
 				@wikiSidebar(data.Owner, data.RepoName, "", data.PageList, true, false)
 
 				<article

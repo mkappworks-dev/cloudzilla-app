@@ -28,8 +28,8 @@
     </div>
   </section>
 
-  <div class="grid lg:grid-cols-[220px_1fr] gap-8">
-    <aside aria-label="Wiki pages">
+  <div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
+    <aside aria-label="Wiki pages" class="order-last lg:order-first">
       <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">Pages</p>
       <ul id="wiki-page-list" class="space-y-0.5 text-[13px]">
         <li data-slug="Home"><a href="wiki.html" class="block px-2 py-1.5 rounded-md font-medium bg-muted text-foreground" aria-current="page">Home</a><span class="wiki-move-controls hidden px-2 pb-1 space-x-1"><button type="button" data-move="up" class="rounded px-2 py-1 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" aria-label="Move Home up">↑</button><button type="button" data-move="down" class="rounded px-2 py-1 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" aria-label="Move Home down">↓</button></span></li>

@@ -50,25 +50,28 @@ templ HeatmapLegend() {
 
 // The grid is a mouse-only picture, so the non-zero days are repeated as a table for keyboard and screen-reader users.
 templ heatmapTable(caption string, counts map[time.Time]int, days []time.Time) {
-	<table class="sr-only">
-		<caption>{ caption }</caption>
-		<thead>
-			<tr>
-				<th scope="col">Day</th>
-				<th scope="col">Commits</th>
-			</tr>
-		</thead>
-		<tbody>
-			for _, day := range days {
-				if counts[day] > 0 {
-					<tr>
-						<th scope="row">{ day.Format("Mon, Jan 2 2006") }</th>
-						<td>{ strconv.Itoa(counts[day]) }</td>
-					</tr>
+	// sr-only goes on a wrapper: a table ignores height:1px and its full height would still extend the page.
+	<div class="sr-only">
+		<table>
+			<caption>{ caption }</caption>
+			<thead>
+				<tr>
+					<th scope="col">Day</th>
+					<th scope="col">Commits</th>
+				</tr>
+			</thead>
+			<tbody>
+				for _, day := range days {
+					if counts[day] > 0 {
+						<tr>
+							<th scope="row">{ day.Format("Mon, Jan 2 2006") }</th>
+							<td>{ strconv.Itoa(counts[day]) }</td>
+						</tr>
+					}
 				}
-			}
-		</tbody>
-	</table>
+			</tbody>
+		</table>
+	</div>
 }
 
 // Grid left edge snaps back to Sunday so columns are full weeks.

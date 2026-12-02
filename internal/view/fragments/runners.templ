@@ -57,7 +57,7 @@ templ RunnersCard(data view.RunnersFragData) {
 						<p class="text-[13px] text-muted-foreground mt-1">Jobs stay queued until one is.</p>
 					</div>
 				} else {
-					<div class="overflow-x-auto">
+					<div class="relative overflow-x-auto">
 						@components.Table(nil) {
 							@components.TableHeader() {
 								@components.TableRow(false) {

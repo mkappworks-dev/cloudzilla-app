@@ -5,7 +5,7 @@ import (
 )
 
 templ wikiSidebar(owner, repoName, activeSlug string, pages []service.WikiPageMeta, canWrite, canReorder bool) {
-	<aside aria-label="Wiki pages">
+	<aside aria-label="Wiki pages" class="order-last lg:order-first">
 		<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">Pages</p>
 		<ul id="wiki-page-list" class="space-y-0.5 text-[13px]">
 			for _, pg := range pages {

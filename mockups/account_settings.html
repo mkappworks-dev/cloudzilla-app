@@ -22,28 +22,28 @@
     <p class="mt-1 text-[13px] text-muted-foreground">Profile, appearance, security, access tokens, OAuth apps, notifications, and saved replies.</p>
   </section>
 
-  <div class="grid grid-cols-12 gap-8">
-    <aside class="col-span-12 lg:col-span-3" aria-label="Settings sections">
-      <nav class="lg:sticky lg:top-4 flex flex-col gap-0.5 text-[13px]">
-        <a href="#profile" class="block px-3 py-1.5 rounded-sm bg-accent text-foreground font-medium">Profile</a>
-        <a href="#appearance" class="block px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Appearance</a>
-        <a href="#security" class="block px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Security</a>
-        <a href="#ssh-keys" class="block px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">SSH keys</a>
-        <a href="#signing-keys" class="block px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Signing keys</a>
-        <a href="#tokens" class="block px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Access tokens</a>
-        <a href="#oauth-apps" class="block px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">OAuth apps</a>
-        <a href="#notifications" class="block px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Notifications</a>
-        <a href="#saved-replies" class="block px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Saved replies</a>
-        <a href="#sessions" class="block px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Sessions</a>
-        <a href="#email" class="block px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Email</a>
-        <p class="font-mono text-[10px] uppercase tracking-wider mt-4 mb-1 px-2.5 text-muted-foreground">Danger zone</p>
-        <a href="#delete" class="block px-3 py-1.5 rounded-sm text-[13px] text-destructive hover:bg-destructive/10">Delete account</a>
+  <div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
+    <aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
+      <nav class="lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <a href="#profile" class="block shrink-0 px-3 py-1.5 rounded-sm bg-accent text-foreground font-medium">Profile</a>
+        <a href="#appearance" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Appearance</a>
+        <a href="#security" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Security</a>
+        <a href="#ssh-keys" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">SSH keys</a>
+        <a href="#signing-keys" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Signing keys</a>
+        <a href="#tokens" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Access tokens</a>
+        <a href="#oauth-apps" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">OAuth apps</a>
+        <a href="#notifications" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Notifications</a>
+        <a href="#saved-replies" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Saved replies</a>
+        <a href="#sessions" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Sessions</a>
+        <a href="#email" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Email</a>
+        <p class="hidden lg:block font-mono text-[10px] uppercase tracking-wider mt-4 mb-1 px-2.5 text-muted-foreground">Danger zone</p>
+        <a href="#delete" class="block shrink-0 px-3 py-1.5 rounded-sm text-[13px] text-destructive hover:bg-destructive/10">Delete account</a>
       </nav>
     </aside>
 
-    <div class="col-span-12 lg:col-span-9 space-y-8">
+    <div class="col-span-12 lg:col-span-1 space-y-8">
 
-      <section id="profile" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+      <section id="profile" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <h2 class="text-base font-semibold tracking-tight mb-1">Profile</h2>
         <p class="mb-1 text-[12.5px] text-muted-foreground">How others see you across Cloudzilla.</p>
         <p id="quota-usage" class="text-[12.5px] text-muted-foreground mb-1">Using 412 MB of your 5 GB storage quota.</p>
@@ -107,7 +107,7 @@
         </form>
       </section>
 
-      <section id="appearance" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+      <section id="appearance" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <h2 class="text-base font-semibold tracking-tight mb-1">Appearance</h2>
         <p class="text-[12.5px] text-muted-foreground mb-6">Colors for code in files, diffs and Markdown. The preview follows the site theme; toggle it to preview the other mode. Changes save automatically.</p>
         <form onsubmit="return false">
@@ -140,11 +140,11 @@
 }</code></pre>
       </section>
 
-      <section id="security" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+      <section id="security" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <h2 class="text-base font-semibold tracking-tight mb-1">Security</h2>
         <p class="text-[12.5px] text-muted-foreground mb-6">Password, two-factor authentication, and connected accounts.</p>
         <ul class="divide-y divide-border">
-          <li id="password" class="py-4 scroll-mt-6">
+          <li id="password" class="py-4 scroll-mt-16 lg:scroll-mt-6">
             <div class="flex items-start justify-between gap-4">
               <div class="min-w-0">
                 <p class="text-[13.5px] font-medium">Password</p>
@@ -200,7 +200,7 @@
           </li>
         </ul>
 
-        <div id="connected-accounts" class="mt-2 pt-6 border-t border-border scroll-mt-6">
+        <div id="connected-accounts" class="mt-2 pt-6 border-t border-border scroll-mt-16 lg:scroll-mt-6">
           <h3 class="text-[13.5px] font-semibold tracking-tight mb-1">Connected accounts</h3>
           <p class="text-[12.5px] text-muted-foreground mb-4">Sign in with an account you have elsewhere. Connect it here, or sign in with a Google account whose verified address matches this account's verified email.</p>
           <div class="flex items-start gap-3">
@@ -225,7 +225,7 @@
         </div>
       </section>
 
-      <section id="ssh-keys" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+      <section id="ssh-keys" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <div class="flex items-start justify-between gap-4 mb-6">
           <div class="min-w-0">
             <h2 class="text-base font-semibold tracking-tight mb-1">SSH keys</h2>
@@ -258,7 +258,7 @@
         </div>
       </section>
 
-      <section id="signing-keys" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+      <section id="signing-keys" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <div class="flex items-start justify-between gap-4 mb-6">
           <div class="min-w-0">
             <h2 class="text-base font-semibold tracking-tight mb-1">Signing keys</h2>
@@ -405,7 +405,7 @@
         </div>
       </section>
 
-      <section id="tokens" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+      <section id="tokens" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <div class="flex items-start justify-between gap-4 mb-6">
           <div class="min-w-0">
             <h2 class="text-base font-semibold tracking-tight mb-1">Personal access tokens</h2>
@@ -438,7 +438,7 @@
         </div>
       </section>
 
-      <section id="oauth-apps" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+      <section id="oauth-apps" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <div class="flex items-start justify-between gap-4 mb-6">
           <div class="min-w-0">
             <h2 class="text-base font-semibold tracking-tight mb-1">OAuth applications</h2>
@@ -475,7 +475,7 @@
         </div>
       </section>
 
-      <section id="notifications" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+      <section id="notifications" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <h2 class="text-base font-semibold tracking-tight mb-1">Notifications</h2>
         <p class="text-[12.5px] text-muted-foreground mb-6">How and when you hear about activity. Changes save automatically.</p>
         <form onsubmit="return false">
@@ -529,7 +529,7 @@
         </form>
       </section>
 
-      <section id="saved-replies" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+      <section id="saved-replies" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <div class="flex items-start justify-between gap-4 mb-6">
           <div class="min-w-0">
             <h2 class="text-base font-semibold tracking-tight mb-1">Saved replies</h2>
@@ -571,7 +571,7 @@
         </div>
       </section>
 
-      <section id="sessions" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+      <section id="sessions" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <div class="flex items-start justify-between gap-4 mb-6">
           <div class="min-w-0">
             <h2 class="text-base font-semibold tracking-tight mb-1">Sessions</h2>
@@ -592,7 +592,7 @@
         </ul>
       </section>
 
-      <section id="email" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+      <section id="email" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <div class="flex items-start justify-between gap-4 mb-6">
           <div class="min-w-0">
             <h2 class="text-base font-semibold tracking-tight mb-1">Email</h2>
@@ -687,7 +687,7 @@
         </p>
       </section>
 
-      <section id="danger" class="border border-destructive/40 rounded-lg bg-card p-6 scroll-mt-6">
+      <section id="danger" class="border border-destructive/40 rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <h2 class="text-base font-semibold tracking-tight mb-1 text-destructive">Danger zone</h2>
         <p class="text-[12.5px] text-muted-foreground mb-6">Irreversible. Clone any repositories you want to keep first.</p>
         <ul class="divide-y divide-border">
@@ -1156,24 +1156,9 @@
     disable.hidden = true; setup.hidden = false;
     badge.textContent = 'Disabled'; badge.className = 'text-[10px] px-1.5 py-0.5 rounded-full border border-border bg-muted text-muted-foreground';
   });
-
-  var links = Array.prototype.slice.call(document.querySelectorAll('aside[aria-label="Settings sections"] a[href^="#"]'));
-  var pairs = links.map(function (l) { return { link: l, el: document.getElementById(l.getAttribute('href').slice(1)) }; }).filter(function (p) { return p.el; });
-  function spy() {
-    var y = window.scrollY + 80, best = pairs[0];
-    pairs.forEach(function (p) { if (p.el.offsetTop <= y) best = p; });
-    links.forEach(function (l) {
-      var on = l === best.link;
-      l.classList.toggle('bg-accent', on);
-      l.classList.toggle('text-foreground', on);
-      l.classList.toggle('font-medium', on);
-      l.classList.toggle('text-muted-foreground', !on && !l.classList.contains('text-destructive'));
-    });
-  }
-  spy();
-  window.addEventListener('scroll', spy, { passive: true });
 })();
 </script>
 
+<script src="/assets/settings-sections.js" defer></script>
 </body>
 </html>

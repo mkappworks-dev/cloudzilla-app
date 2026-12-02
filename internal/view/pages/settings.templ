@@ -20,9 +20,9 @@ templ Settings(data view.SettingsData) {
 		if data.ProfileError != "" {
 			<div role="alert" class="mb-6 border border-destructive/40 bg-destructive/10 text-destructive rounded-md px-4 py-2 text-[13px]">{ SettingsErrorMessage(data.ProfileError) }</div>
 		}
-		<div class="grid grid-cols-12 gap-8">
-			<aside class="col-span-12 lg:col-span-3" aria-label="Settings sections">
-				<nav class="lg:sticky lg:top-4 flex flex-col gap-0.5 text-[13px]">
+		<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
+			<aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
+				<nav class="lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 					@settingsNavLink("#profile", "Profile", true)
 					@settingsNavLink("#appearance", "Appearance", false)
 					@settingsNavLink("#security", "Security", false)
@@ -34,11 +34,11 @@ templ Settings(data view.SettingsData) {
 					@settingsNavLink("#saved-replies", "Saved replies", false)
 					@settingsNavLink("#sessions", "Sessions", false)
 					@settingsNavLink("#email", "Email", false)
-					<p class="font-mono text-[12px] uppercase tracking-wider mt-4 mb-1 px-2.5 text-muted-foreground">Danger zone</p>
-					<a href="#delete" class="block px-3 py-1.5 rounded-sm text-[13px] text-destructive hover:bg-destructive/10">Delete account</a>
+					<p class="hidden lg:block font-mono text-[12px] uppercase tracking-wider mt-4 mb-1 px-2.5 text-muted-foreground">Danger zone</p>
+					<a href="#delete" class="block shrink-0 px-3 py-1.5 rounded-sm text-[13px] text-destructive hover:bg-destructive/10">Delete account</a>
 				</nav>
 			</aside>
-			<div class="col-span-12 lg:col-span-9 space-y-8">
+			<div class="col-span-12 lg:col-span-1 space-y-8">
 				@settingsProfileSection(data)
 				@settingsAppearanceSection(data)
 				@settingsSecuritySection(data)
@@ -53,49 +53,19 @@ templ Settings(data view.SettingsData) {
 				@settingsDangerSection(data)
 			</div>
 		</div>
-		<script>
-			(function () {
-				var links = Array.prototype.slice.call(
-					document.querySelectorAll('aside[aria-label="Settings sections"] a[href^="#"]')
-				);
-				var pairs = links.map(function (l) {
-					return { link: l, el: document.getElementById(l.getAttribute('href').slice(1)) };
-				}).filter(function (p) { return p.el; });
-				if (!pairs.length) return;
-				function setActive(active) {
-					links.forEach(function (l) {
-						var on = l === active.link;
-						l.classList.toggle('bg-accent', on);
-						l.classList.toggle('text-foreground', on);
-						l.classList.toggle('font-medium', on);
-						l.classList.toggle('text-muted-foreground', !on && !l.classList.contains('text-destructive'));
-					});
-				}
-				function spy() {
-					var y = window.scrollY + 80;
-					var best = pairs[0];
-					for (var i = 0; i < pairs.length; i++) {
-						if (pairs[i].el.offsetTop <= y) best = pairs[i];
-					}
-					setActive(best);
-				}
-				spy();
-				window.addEventListener('scroll', spy, { passive: true });
-			})();
-		</script>
 	}
 }
 
 templ settingsNavLink(href, label string, active bool) {
 	if active {
-		<a href={ templ.SafeURL(href) } class="block px-3 py-1.5 rounded-sm bg-accent text-foreground font-medium">{ label }</a>
+		<a href={ templ.SafeURL(href) } class="block shrink-0 px-3 py-1.5 rounded-sm bg-accent text-foreground font-medium">{ label }</a>
 	} else {
-		<a href={ templ.SafeURL(href) } class="block px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">{ label }</a>
+		<a href={ templ.SafeURL(href) } class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">{ label }</a>
 	}
 }
 
 templ settingsProfileSection(data view.SettingsData) {
-	<section id="profile" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+	<section id="profile" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
 		<h2 class="text-base font-semibold tracking-tight mb-1">Profile</h2>
 		<p class={ templ.KV("mb-6", !hasUsageLines(data.QuotaSummary, data.PackageUsage)), templ.KV("mb-1", hasUsageLines(data.QuotaSummary, data.PackageUsage)), "text-[12.5px] text-muted-foreground" }>How others see you across Cloudzilla.</p>
 		@usageLines(data.QuotaSummary, data.PackageUsage)
@@ -153,7 +123,7 @@ templ settingsProfileSection(data view.SettingsData) {
 }
 
 templ settingsAppearanceSection(data view.SettingsData) {
-	<section id="appearance" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+	<section id="appearance" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
 		<h2 class="text-base font-semibold tracking-tight mb-1">Appearance</h2>
 		<p class="text-[12.5px] text-muted-foreground mb-6">Colors for code in files, diffs and Markdown. The preview follows the site theme; toggle it to preview the other mode. Changes save automatically.</p>
 		<form
@@ -179,7 +149,7 @@ templ settingsCodeThemeSelect(name, label, dataKey string, themes []highlight.Th
 }
 
 templ settingsSecuritySection(data view.SettingsData) {
-	<section id="security" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+	<section id="security" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
 		<h2 class="text-base font-semibold tracking-tight mb-1">Security</h2>
 		<p class="text-[12.5px] text-muted-foreground mb-6">Password, two-factor authentication, and connected accounts.</p>
 		if len(data.BackupCodes) > 0 {
@@ -194,7 +164,7 @@ templ settingsSecuritySection(data view.SettingsData) {
 			</div>
 		}
 		<ul class="divide-y divide-border">
-			<li id="password" class="py-4 scroll-mt-6">
+			<li id="password" class="py-4 scroll-mt-16 lg:scroll-mt-6">
 				<div class="flex items-start justify-between gap-4">
 					<div class="min-w-0">
 						<p class="text-[13.5px] font-medium">Password</p>
@@ -309,7 +279,7 @@ templ settingsChangePasswordDialog(withCode bool) {
 }
 
 templ settingsConnectedAccounts(data view.SettingsData) {
-	<div id="connected-accounts" class="mt-2 pt-6 border-t border-border scroll-mt-6">
+	<div id="connected-accounts" class="mt-2 pt-6 border-t border-border scroll-mt-16 lg:scroll-mt-6">
 		<h3 class="text-[13.5px] font-semibold tracking-tight mb-1">Connected accounts</h3>
 		<p class="text-[12.5px] text-muted-foreground mb-4">Sign in with an account you have elsewhere. Connect it here, or sign in with a Google account whose verified address matches this account's verified email.</p>
 		if data.ConnectedAccountsError != "" {
@@ -363,7 +333,7 @@ templ settingsReauthFields(idPrefix string, withCode bool) {
 }
 
 templ settingsSSHKeysSection(data view.SettingsData) {
-	<section id="ssh-keys" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+	<section id="ssh-keys" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
 		<div class="flex items-start justify-between gap-4 mb-6">
 			<div class="min-w-0">
 				<h2 class="text-base font-semibold tracking-tight mb-1">SSH keys</h2>
@@ -425,7 +395,7 @@ templ settingsAddSSHKeyDialog(data view.SettingsData) {
 }
 
 templ settingsSigningKeysSection(data view.SettingsData) {
-	<section id="signing-keys" class="border border-border rounded-lg bg-card p-6 scroll-mt-6" x-data="{ kind: 'gpg', restoreURL: '' }">
+	<section id="signing-keys" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6" x-data="{ kind: 'gpg', restoreURL: '' }">
 		<div class="flex items-start justify-between gap-4 mb-6">
 			<div class="min-w-0">
 				<h2 class="text-base font-semibold tracking-tight mb-1">Signing keys</h2>
@@ -532,7 +502,7 @@ templ settingsRestoreSigningKeyDialog(data view.SettingsData) {
 }
 
 templ settingsTokensSection(data view.SettingsData) {
-	<section id="tokens" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+	<section id="tokens" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
 		<div class="flex items-start justify-between gap-4 mb-6">
 			<div class="min-w-0">
 				<h2 class="text-base font-semibold tracking-tight mb-1">Personal access tokens</h2>
@@ -618,7 +588,7 @@ templ settingsGenerateTokenDialog(data view.SettingsData) {
 }
 
 templ settingsOAuthAppsSection(data view.SettingsData) {
-	<section id="oauth-apps" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+	<section id="oauth-apps" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
 		<div class="flex items-start justify-between gap-4 mb-6">
 			<div class="min-w-0">
 				<h2 class="text-base font-semibold tracking-tight mb-1">OAuth applications</h2>
@@ -690,7 +660,7 @@ templ settingsRegisterOAuthAppDialog() {
 }
 
 templ settingsNotificationsSection(data view.SettingsData) {
-	<section id="notifications" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+	<section id="notifications" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
 		<h2 class="text-base font-semibold tracking-tight mb-1">Notifications</h2>
 		<p class="text-[12.5px] text-muted-foreground mb-6">How and when you hear about activity. Changes save automatically.</p>
 		<form
@@ -720,7 +690,7 @@ templ settingsNotificationsSection(data view.SettingsData) {
 }
 
 templ settingsSavedRepliesSection(data view.SettingsData) {
-	<section id="saved-replies" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+	<section id="saved-replies" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
 		<div class="flex items-start justify-between gap-4 mb-6">
 			<div class="min-w-0">
 				<h2 class="text-base font-semibold tracking-tight mb-1">Saved replies</h2>
@@ -778,7 +748,7 @@ templ settingsNewSavedReplyDialog() {
 }
 
 templ settingsSessionsSection(data view.SettingsData) {
-	<section id="sessions" class="border border-border rounded-lg bg-card p-6 scroll-mt-6">
+	<section id="sessions" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
 		<div class="flex items-start justify-between gap-4 mb-6">
 			<div class="min-w-0">
 				<h2 class="text-base font-semibold tracking-tight mb-1">Sessions</h2>
@@ -804,7 +774,7 @@ templ settingsSessionsSection(data view.SettingsData) {
 }
 
 templ settingsEmailsSection(data view.SettingsData) {
-	<section id="email" class="border border-border rounded-lg bg-card p-6 scroll-mt-6" x-data="{ adding: false }">
+	<section id="email" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6" x-data="{ adding: false }">
 		<div class="flex items-start justify-between gap-4 mb-6">
 			<div class="min-w-0">
 				<h2 class="text-base font-semibold tracking-tight mb-1">Email</h2>
@@ -981,7 +951,7 @@ templ settingsAdditionalEmail(e model.UserEmail, confirm components.ConfirmFacto
 }
 
 templ settingsDangerSection(data view.SettingsData) {
-	<section id="danger" class="border border-destructive/40 rounded-lg bg-card p-6 scroll-mt-6">
+	<section id="danger" class="border border-destructive/40 rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
 		<h2 class="text-base font-semibold tracking-tight mb-1 text-destructive">Danger zone</h2>
 		<p class="text-[12.5px] text-muted-foreground mb-6">Irreversible. Clone any repositories you want to keep first.</p>
 		<ul class="divide-y divide-border">
