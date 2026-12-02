@@ -30,7 +30,7 @@ func wikiSidebar(owner, repoName, activeSlug string, pages []service.WikiPageMet
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside aria-label=\"Wiki pages\"><p class=\"font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2\">Pages</p><ul id=\"wiki-page-list\" class=\"space-y-0.5 text-[13px]\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<aside aria-label=\"Wiki pages\" class=\"order-last lg:order-first\"><p class=\"font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2\">Pages</p><ul id=\"wiki-page-list\" class=\"space-y-0.5 text-[13px]\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

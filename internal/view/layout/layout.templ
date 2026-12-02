@@ -58,68 +58,66 @@ templ Base(base view.BasePage, title string) {
 			<a href="#main-content" class="skip-link">Skip to main content</a>
 
 			<header role="banner" class="border-b border-border">
-				<div class="max-w-[1400px] mx-auto px-6 h-12 flex items-center gap-3">
+				<div class="max-w-[1400px] mx-auto px-6 h-12 flex items-center gap-2 sm:gap-3">
 					<a href="/" class="flex items-center" aria-label="Cloudzilla, home">
-						<svg width="22" height="22" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true" focusable="false">
-							<circle cx="22" cy="36" r="9"/>
-							<circle cx="32" cy="28" r="11"/>
-							<circle cx="44" cy="36" r="9"/>
-							<rect x="22" y="36" width="22" height="9" rx="4.5"/>
-						</svg>
+						@components.Logo(22)
 					</a>
 
 					if base.CurrentUser != nil {
 						{{ workspaceName := workspaceContextName(base) }}
-						<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" focusable="false"><path d="M16 4L8 20"/></svg>
+						// Phones can't fit both switchers; the repo crumb wins and the workspace is a tap away on its page.
+						<div class={ templ.KV("contents", base.RepoSubnav == nil), templ.KV("hidden sm:contents", base.RepoSubnav != nil) }>
+							<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" focusable="false"><path d="M16 4L8 20"/></svg>
 
-						@components.DropdownMenu() {
-							@components.DropdownMenuTrigger(templ.Attributes{
-								"class":      "flex items-center gap-2 -ml-1 px-2 h-7 rounded-md hover:bg-accent text-sm font-medium",
-								"aria-label": "Switch account or organization, current: " + workspaceName,
-							}) {
-								@workspaceChip(workspaceName, workspaceAvatarKey(base, workspaceName))
-								<span class="font-medium">{ workspaceName }</span>
-								<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"/></svg>
-							}
-							@components.DropdownMenuContent(components.DropdownAlignStart) {
-								@components.DropdownMenuLabel() {
-									{ "Account / orgs" }
+							@components.DropdownMenu() {
+								@components.DropdownMenuTrigger(templ.Attributes{
+									"class":      "flex items-center gap-2 -ml-1 px-2 h-7 rounded-md hover:bg-accent text-sm font-medium",
+									"aria-label": "Switch account or organization, current: " + workspaceName,
+								}) {
+									@workspaceChip(workspaceName, workspaceAvatarKey(base, workspaceName))
+									<span class="font-medium">{ workspaceName }</span>
+									<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"/></svg>
 								}
-								@components.DropdownMenuLink("/"+base.CurrentUser.Username, templ.Attributes{"class": "whitespace-nowrap"}) {
-									@workspaceChip(base.CurrentUser.Username, base.AvatarKey)
-									<span class="flex-1 truncate max-w-64">{ base.CurrentUser.Username }</span>
-									<span class="text-[10px] text-muted-foreground">Personal</span>
-								}
-								for _, entry := range capList(base.UserOrgs) {
-									@components.DropdownMenuLink("/"+entry.Org.Name, templ.Attributes{"class": "whitespace-nowrap"}) {
-										@workspaceChip(entry.Org.Name, entry.Org.AvatarKey)
-										<span class="flex-1 truncate max-w-64">{ entry.Org.Name }</span>
-										<span class="text-[10px] text-muted-foreground">{ orgRoleLabel(entry.Role) }</span>
+								@components.DropdownMenuContent(components.DropdownAlignStart) {
+									@components.DropdownMenuLabel() {
+										{ "Account / orgs" }
+									}
+									@components.DropdownMenuLink("/"+base.CurrentUser.Username, templ.Attributes{"class": "whitespace-nowrap"}) {
+										@workspaceChip(base.CurrentUser.Username, base.AvatarKey)
+										<span class="flex-1 truncate max-w-64">{ base.CurrentUser.Username }</span>
+										<span class="text-[10px] text-muted-foreground">Personal</span>
+									}
+									for _, entry := range capList(base.UserOrgs) {
+										@components.DropdownMenuLink("/"+entry.Org.Name, templ.Attributes{"class": "whitespace-nowrap"}) {
+											@workspaceChip(entry.Org.Name, entry.Org.AvatarKey)
+											<span class="flex-1 truncate max-w-64">{ entry.Org.Name }</span>
+											<span class="text-[10px] text-muted-foreground">{ orgRoleLabel(entry.Role) }</span>
+										}
+									}
+									@components.DropdownMenuSeparator()
+									@components.DropdownMenuLink("/organizations/new", nil) {
+										<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+										{ "New organization" }
+									}
+									@components.DropdownMenuLink("/organizations", nil) {
+										<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"/></svg>
+										if len(base.UserOrgs) > switcherLimit {
+											{ "View all " + strconv.Itoa(len(base.UserOrgs)) + " organizations" }
+										} else {
+											{ "Your organizations" }
+										}
 									}
 								}
-								@components.DropdownMenuSeparator()
-								@components.DropdownMenuLink("/organizations/new", nil) {
-									<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-									{ "New organization" }
-								}
-								@components.DropdownMenuLink("/organizations", nil) {
-									<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"/></svg>
-									if len(base.UserOrgs) > switcherLimit {
-										{ "View all " + strconv.Itoa(len(base.UserOrgs)) + " organizations" }
-									} else {
-										{ "Your organizations" }
-									}
-								}
 							}
-						}
+						</div>
 						if base.RepoSubnav != nil {
 							<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" focusable="false"><path d="M16 4L8 20"></path></svg>
 							@components.DropdownMenu() {
 								@components.DropdownMenuTrigger(templ.Attributes{
-									"class":      "flex items-center gap-2 -ml-1 px-2 h-7 rounded-md hover:bg-accent text-sm",
+									"class":      "flex items-center gap-2 -ml-1 px-2 h-7 min-w-0 rounded-md hover:bg-accent text-sm",
 									"aria-label": "Switch repository, current: " + base.RepoSubnav.OwnerName + "/" + base.RepoSubnav.RepoName,
 								}) {
-									<span class="font-medium">{ base.RepoSubnav.RepoName }</span>
+									<span class="font-medium truncate max-w-28 sm:max-w-64">{ base.RepoSubnav.RepoName }</span>
 									<svg class="text-muted-foreground" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"></path></svg>
 								}
 								@components.DropdownMenuContent(components.DropdownAlignStart) {
@@ -141,7 +139,7 @@ templ Base(base view.BasePage, title string) {
 									}
 								}
 							}
-							<span class="inline-flex items-center text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">
+							<span class="hidden sm:inline-flex items-center text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">
 								if base.RepoSubnav.Private {
 									Private
 								} else {
@@ -552,6 +550,7 @@ templ Base(base view.BasePage, title string) {
 			<!-- Before Alpine: it registers its component on alpine:init. -->
 			<script src={ assets.URL("/static/select-menu.js") } defer></script>
 			<script src={ assets.URL("/static/topnav-search.js") } defer></script>
+			<script src={ assets.URL("/static/settings-sections.js") } defer></script>
 			<script src={ assets.URL("/alpine.min.js") } defer></script>
 			<script data-mermaid-src={ assets.URL("/static/mermaid.min.js") }>
 				// Mermaid is megabytes of JS, so only a page holding a diagram loads it.

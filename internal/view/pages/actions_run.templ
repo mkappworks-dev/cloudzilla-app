@@ -78,7 +78,7 @@ templ ActionsRun(d view.ActionsRunData) {
 									@components.RunStatusIcon(j.Status)
 									<span class="font-mono truncate">{ j.Name }</span>
 									if j.Duration != "" {
-										<span class="ml-auto font-mono text-[11px] text-muted-foreground">{ j.Duration }</span>
+										<span class="hidden sm:inline ml-auto font-mono text-[11px] text-muted-foreground">{ j.Duration }</span>
 									}
 								</a>
 							}
@@ -131,21 +131,21 @@ templ ActionsRun(d view.ActionsRunData) {
 								<h2 id="graph-heading" class="text-[13px] font-medium">Jobs</h2>
 							</header>
 							<div class="p-4 overflow-x-auto">
-								<ol class="flex items-center gap-3 w-max" aria-label="Job graph">
+								<ol class="flex items-center gap-1.5 w-full sm:gap-3 sm:w-max" aria-label="Job graph">
 									for i, stage := range d.Stages {
-										<li class="flex flex-col gap-2">
+										<li class="flex flex-col gap-2 flex-1 min-w-0 sm:flex-none">
 											for _, j := range stage {
 												<a href={ templ.SafeURL(j.URL) } aria-current?={ j.Selected } class={ jobGraphClass(j.Selected) }>
 													@components.RunStatusIcon(j.Status)
 													<span class="font-mono truncate">{ j.Name }</span>
 													if j.Duration != "" {
-														<span class="ml-auto font-mono text-[11px] text-muted-foreground">{ j.Duration }</span>
+														<span class="hidden sm:inline ml-auto font-mono text-[11px] text-muted-foreground">{ j.Duration }</span>
 													}
 												</a>
 											}
 										</li>
 										if i < len(d.Stages)-1 {
-											<li aria-hidden="true" class="text-muted-foreground"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></li>
+											<li aria-hidden="true" class="shrink-0 text-muted-foreground"><svg class="size-3 sm:size-4" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></li>
 										}
 									}
 								</ol>
@@ -190,8 +190,9 @@ func jobNavClass(on bool) string {
 	return "flex items-center gap-2 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent"
 }
 
+// Below sm the graph's stages share the card's width instead of scrolling, so chips stretch and durations hide.
 func jobGraphClass(on bool) string {
-	base := "flex items-center gap-2 h-8 w-44 px-2.5 rounded-md border border-border text-[12.5px] "
+	base := "flex items-center gap-1.5 h-8 w-full px-2 sm:gap-2 sm:w-44 sm:px-2.5 rounded-md border border-border text-[12px] sm:text-[12.5px] "
 	if on {
 		return base + "bg-accent font-medium text-foreground"
 	}

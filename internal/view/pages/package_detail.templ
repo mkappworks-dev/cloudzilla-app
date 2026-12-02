@@ -223,7 +223,7 @@ templ packageTagsCard(data view.PackageDetailData) {
 		if len(data.Tags) == 0 && len(data.Untagged) == 0 {
 			<p class="p-6 text-center text-sm text-muted-foreground">No tags pushed yet.</p>
 		} else {
-			<div class="overflow-x-auto">
+			<div class="relative overflow-x-auto">
 				<table class="w-full caption-bottom text-sm">
 					<thead class="[&_tr]:border-b [&_tr]:border-border">
 						<tr class="border-b border-border">
@@ -307,7 +307,7 @@ templ packageVersionsCard(data view.PackageDetailData) {
 			<h2 id="versions-heading" class="text-[13px] font-medium">Versions</h2>
 			<span class="ml-0.5 text-[11px] text-muted-foreground font-mono">{ strconv.Itoa(len(data.Versions)) }</span>
 		</header>
-		<div class="overflow-x-auto">
+		<div class="relative overflow-x-auto">
 			<table class="w-full caption-bottom text-sm">
 				<thead class="[&_tr]:border-b [&_tr]:border-border">
 					<tr class="border-b border-border">

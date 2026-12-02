@@ -223,11 +223,12 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
         <span class="cz-timeline-icon text-warning bg-warning/15" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg></span>
         <div class="flex-1 min-w-0">
           <p class="text-sm flex items-center gap-1.5 flex-wrap">
-            <a href="profile.html" class="font-medium text-foreground hover:text-primary">yumi</a>
+            <a href="profile.html" class="font-medium text-foreground hover:text-primary">review-bot</a>
+            <span class="inline-flex items-center h-[18px] px-1.5 rounded-sm border border-border text-[10px] font-medium text-muted-foreground">bot</span>
             <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-destructive/15 text-destructive border-destructive/30">Changes requested</span>
             <time class="text-muted-foreground text-xs" datetime="2026-05-13">May 13, 2026</time>
           </p>
-          <div class="mt-1.5 rounded-md border border-border bg-card px-4 py-3 text-sm text-foreground/85">Legacy tokens should explicitly migrate to scopes=* before this ships — silent implicit all-scopes is a future foot-gun. Can you add the migration and update CLAUDE.md?</div>
+          <div class="mt-1.5 rounded-md border border-border bg-card px-4 py-3 text-sm text-foreground/85"><code>internal/middleware/auth.go:88</code> treats a token with no scopes as having every scope. Tokens created before this change would keep full access without anyone choosing that.</div>
         </div>
       </li>
       <li class="text-[13px] text-muted-foreground">
@@ -235,15 +236,16 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
         <div class="flex-1 min-w-0">
           <article class="rounded-md border border-border bg-card overflow-hidden">
             <header class="px-4 py-2.5 border-b border-border bg-muted/40 flex items-center gap-2">
-              <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="daisy">D</span>
-              <a href="profile.html" class="text-[13px] font-medium hover:underline">daisy</a>
+              <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="mkappworks">M</span>
+              <a href="profile.html" class="text-[13px] font-medium hover:underline">mkappworks</a>
               <span class="text-[12px] text-muted-foreground">
                 commented
                 <time datetime="2026-05-13">May 13, 2026</time>
               </span>
             </header>
             <div class="px-4 py-3 prose prose-sm dark:prose-invert max-w-none">
-              <p>Good catch. Pushed <code>9c8e2a4</code> (backfills legacy tokens with <code>scopes=*</code>) and <code>3b1f7da</code> (documents it in the token section).</p>
+              <p>Good catch. Please fix it with this migration:</p>
+              <pre><code>UPDATE access_tokens SET scopes = '*' WHERE scopes = '';</code></pre>
             </div>
           </article>
         </div>
@@ -252,7 +254,8 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
         <span class="cz-timeline-icon text-success bg-success/15" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
         <div class="flex-1 min-w-0">
           <p class="text-sm flex items-center gap-1.5 flex-wrap">
-            <a href="profile.html" class="font-medium text-foreground hover:text-primary">yumi</a>
+            <a href="profile.html" class="font-medium text-foreground hover:text-primary">review-bot</a>
+            <span class="inline-flex items-center h-[18px] px-1.5 rounded-sm border border-border text-[10px] font-medium text-muted-foreground">bot</span>
             <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Approved</span>
             <time class="text-muted-foreground text-xs" datetime="2026-05-13">May 13, 2026</time>
           </p>
@@ -711,8 +714,9 @@ git push origin daisy/oauth-scopes</code></pre>
         </div>
         <ul class="space-y-1.5">
           <li class="flex items-center gap-2 text-[13px]">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="yumi">Y</span>
-            <a href="profile.html" class="hover:underline truncate">yumi</a>
+            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="review-bot">R</span>
+            <a href="profile.html" class="hover:underline truncate">review-bot</a>
+            <span class="inline-flex items-center h-[18px] px-1.5 rounded-sm border border-border text-[10px] font-medium text-muted-foreground">bot</span>
             <span class="ml-auto"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Approved</span></span>
           </li>
           <li data-show-for="reviewers:aki" class="flex items-center gap-2 text-[13px]">
@@ -931,7 +935,7 @@ git push origin daisy/oauth-scopes</code></pre>
               <a href="profile.html" aria-label="malith" class="block rounded-full"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="malith">M</span></a>
             </li>
             <li>
-              <a href="profile.html" aria-label="yumi" class="block rounded-full"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="yumi">Y</span></a>
+              <a href="profile.html" aria-label="review-bot" class="block rounded-full"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="review-bot">R</span></a>
             </li>
         </ul>
       </section>

@@ -11,12 +11,7 @@ import (
 templ authCardHero(eyebrow, heading, sub string) {
 	<div class="text-center mb-6">
 		<a href="/" class="inline-flex" aria-label="Cloudzilla home">
-			<svg width="36" height="36" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true" focusable="false">
-				<circle cx="22" cy="36" r="9"></circle>
-				<circle cx="32" cy="28" r="11"></circle>
-				<circle cx="44" cy="36" r="9"></circle>
-				<rect x="22" y="36" width="22" height="9" rx="4.5"></rect>
-			</svg>
+			@components.Logo(36)
 		</a>
 		<p class="mt-4 font-mono text-[11px] text-muted-foreground uppercase tracking-wider">{ eyebrow }</p>
 		<h1 class="mt-1 text-xl font-semibold tracking-tight">{ heading }</h1>

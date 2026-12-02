@@ -23,7 +23,7 @@ templ WikiEdit(data view.WikiEditData) {
 				<h1 id="edit-title" class="text-2xl font-semibold tracking-tight">Edit: { data.Slug }</h1>
 			</section>
 
-			<div class="grid lg:grid-cols-[220px_1fr] gap-8">
+			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
 				@wikiSidebar(data.Owner, data.RepoName, data.Slug, data.PageList, true, false)
 
 				<article

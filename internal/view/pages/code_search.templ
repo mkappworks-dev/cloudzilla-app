@@ -30,7 +30,7 @@ templ CodeSearch(data view.CodeSearchData) {
 								Search
 							}
 						</div>
-						<div class="flex gap-3 text-sm">
+						<div class="flex flex-wrap gap-3 text-sm">
 							<div class="flex items-center gap-1">
 								<label for="repo" class="text-muted-foreground shrink-0">Repo:</label>
 								<input type="text" id="repo" name="repo" value={ data.RepoFilter } placeholder="owner/repo" class="flex h-8 w-40 rounded-md border border-input bg-transparent px-2 py-1 text-xs shadow-xs transition-colors placeholder:text-muted-foreground"/>

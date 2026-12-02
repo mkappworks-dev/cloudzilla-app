@@ -133,7 +133,7 @@
             <h2 id="graph-heading" class="text-[13px] font-medium">Jobs</h2>
           </header>
           <div class="p-4 overflow-x-auto">
-            <ol class="flex items-center gap-3 w-max" aria-label="Job graph" data-f="graph"></ol>
+            <ol class="flex items-center gap-1.5 w-full sm:gap-3 sm:w-max" aria-label="Job graph" data-f="graph"></ol>
           </div>
         </section>
 
@@ -332,14 +332,14 @@
   function renderGraph() {
     var j = JOBS[state];
     document.querySelector('[data-f=graph]').innerHTML = STAGES.map(function (stage, i) {
-      var col = '<li class="flex flex-col gap-2">' + stage.map(function (name) {
+      var col = '<li class="flex flex-col gap-2 flex-1 min-w-0 sm:flex-none">' + stage.map(function (name) {
         var s = j[name], on = name === job;
-        return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="true"' : '') + ' class="flex items-center gap-2 h-8 w-44 px-2.5 rounded-md border border-border text-[12.5px] ' +
+        return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="true"' : '') + ' class="flex items-center gap-1.5 h-8 w-full px-2 sm:gap-2 sm:w-44 sm:px-2.5 rounded-md border border-border text-[12px] sm:text-[12.5px] ' +
           (on ? 'bg-accent font-medium text-foreground' : 'bg-background text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
           icon(s[0]) + '<span class="font-mono truncate">' + name + '</span>' +
-          (s[1] ? '<span class="ml-auto font-mono text-[11px] text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
+          (s[1] ? '<span class="hidden sm:inline ml-auto font-mono text-[11px] text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
       }).join('') + '</li>';
-      var arrow = i < STAGES.length - 1 ? '<li aria-hidden="true" class="text-muted-foreground"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></li>' : '';
+      var arrow = i < STAGES.length - 1 ? '<li aria-hidden="true" class="shrink-0 text-muted-foreground"><svg class="size-3 sm:size-4" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></li>' : '';
       return col + arrow;
     }).join('');
   }
@@ -351,7 +351,7 @@
       return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="page"' : '') + ' class="flex items-center gap-2 px-3 py-1.5 rounded-sm ' +
         (on ? 'bg-accent text-foreground font-medium' : 'text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
         icon(s[0]) + '<span class="font-mono truncate">' + name + '</span>' +
-        (s[1] ? '<span class="ml-auto font-mono text-[11px] text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
+        (s[1] ? '<span class="hidden sm:inline ml-auto font-mono text-[11px] text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
     }).join('');
   }
 

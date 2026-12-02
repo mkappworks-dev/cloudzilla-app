@@ -34,25 +34,25 @@ templ OrgSettings(data view.OrgSettingsData) {
 				}
 			</section>
 
-			<div class="grid grid-cols-12 gap-8">
+			<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
 
-				<aside class="col-span-12 lg:col-span-3" aria-label="Settings sections">
-					<nav class="lg:sticky lg:top-4 flex flex-col gap-0.5 text-[13px]">
-						<a href="#general" class="px-2.5 py-1.5 rounded-md bg-accent text-foreground font-medium" aria-current="true">General</a>
-						<a href="#members" class="px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent flex items-center">
+				<aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
+					<nav class="lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+						<a href="#general" class="shrink-0 px-2.5 py-1.5 rounded-md bg-accent text-foreground font-medium" aria-current="true">General</a>
+						<a href="#members" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2">
 							Members <span class="ml-auto font-mono text-[11px] text-muted-foreground/70">{ strconv.Itoa(data.MemberCount) }</span>
 						</a>
-						<a href="#teams" class="px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Teams</a>
-						<a href="#repo-defaults" class="px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Repository defaults</a>
-						<a href="#webhooks" class="px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Webhooks</a>
-						<a href="#audit" class="px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Audit log</a>
-						<p class="font-mono text-[10px] uppercase tracking-wider text-muted-foreground mt-4 mb-1 px-2.5">Danger zone</p>
-						<a href="#transfer" class="px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent">Transfer ownership</a>
-						<a href="#delete" class="px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent">Delete organization</a>
+						<a href="#teams" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Teams</a>
+						<a href="#repo-defaults" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Repository defaults</a>
+						<a href="#webhooks" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Webhooks</a>
+						<a href="#audit" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Audit log</a>
+						<p class="hidden lg:block font-mono text-[10px] uppercase tracking-wider text-muted-foreground mt-4 mb-1 px-2.5">Danger zone</p>
+						<a href="#transfer" class="shrink-0 px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent">Transfer ownership</a>
+						<a href="#delete" class="shrink-0 px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent">Delete organization</a>
 					</nav>
 				</aside>
 
-				<div class="col-span-12 lg:col-span-9 space-y-10">
+				<div class="col-span-12 lg:col-span-1 space-y-10">
 
 					<section id="general" class="rounded-md border border-border bg-card p-6">
 						<h2 class="text-base font-semibold tracking-tight mb-1">General</h2>
@@ -408,63 +408,6 @@ templ OrgSettings(data view.OrgSettingsData) {
 				</div>
 
 			</div>
-			<script>
-				(function () {
-					var links = Array.prototype.slice.call(
-						document.querySelectorAll('aside[aria-label="Settings sections"] a[href^="#"]')
-					);
-					var pairs = links.map(function (l) {
-						return { link: l, el: document.getElementById(l.getAttribute('href').slice(1)) };
-					}).filter(function (p) { return p.el; });
-					if (!pairs.length) return;
-					function setActive(active) {
-						pairs.forEach(function (p) {
-							var on = p === active;
-							var danger = p.link.classList.contains('text-destructive');
-							p.link.classList.toggle('bg-accent', on);
-							p.link.classList.toggle('font-medium', on);
-							if (!danger) {
-								p.link.classList.toggle('text-foreground', on);
-								p.link.classList.toggle('text-muted-foreground', !on);
-							}
-							if (on) p.link.setAttribute('aria-current', 'true');
-							else p.link.removeAttribute('aria-current');
-						});
-					}
-					var lockUntilIdle = false;
-					var idleTimer;
-					function spy() {
-						if (lockUntilIdle) return;
-						var best = pairs[0];
-						var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-						if (atBottom) {
-							best = pairs[pairs.length - 1];
-						} else {
-							for (var i = 0; i < pairs.length; i++) {
-								if (pairs[i].el.getBoundingClientRect().top <= 100) best = pairs[i];
-							}
-						}
-						setActive(best);
-					}
-					pairs.forEach(function (p) {
-						p.link.addEventListener('click', function () {
-							setActive(p);
-							lockUntilIdle = true;
-							clearTimeout(idleTimer);
-							idleTimer = setTimeout(function () { lockUntilIdle = false; }, 300);
-						});
-					});
-					window.addEventListener('scroll', function () {
-						if (lockUntilIdle) {
-							clearTimeout(idleTimer);
-							idleTimer = setTimeout(function () { lockUntilIdle = false; }, 150);
-							return;
-						}
-						spy();
-					}, { passive: true });
-					spy();
-				})();
-			</script>
 		</div>
 
 		@orgInviteMemberDialog(data.Org.Name, data.Confirm)
