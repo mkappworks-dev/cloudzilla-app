@@ -2325,7 +2325,7 @@ calls needed; purely local parsing.
 
 # Milestone 2 — Advanced Infrastructure (Phases 16–20) ⬜ PLANNED
 
-_Container registry, Git LFS, built-in CI, clustering, and GraphQL API._
+_Container registry, Git LFS, and built-in CI._
 
 ---
 
@@ -2544,8 +2544,8 @@ first load. Superadmins manage the list at `/admin/access-policies` with confirm
 
 _Done in two PRs; the design is in
 [`.scratch/2026-10-06-phase-19.3-api-rate-limiting/spec.md`](../.scratch/2026-10-06-phase-19.3-api-rate-limiting/spec.md).
-Limits come from config and
-`CZ_\*`variables, not an admin page or a`rate*limit_config`table, and use a fixed window rather than`golang.org/x/time/rate`.*
+Limits come from config and `CZ_\*`variables, not an admin page or a`rate*limit_config`table, and use a fixed window
+rather than`golang.org/x/time/rate`.*
 
 **Rate limits** (no migration): `middleware.APIRateLimit` counts every request that isn't a static asset against a
 per-subject budget for one of four resources (`core`, `git`, `archive`, `search`). Signed-in users get a `web` and a
@@ -2562,7 +2562,7 @@ settings show the usage. See [configuration](./configuration.md#quotas).
 
 ---
 
-## Phase 20 — S3/GCS Storage Backend, Instance Clustering / HA, GraphQL API v2
+## Phase 20 — S3/GCS Storage Backend
 
 _Infrastructure scalability for large deployments._
 
@@ -2602,39 +2602,6 @@ Implementations: `LocalBackend` (current disk storage, default), `S3Backend` (AW
 registry blobs, and package files are routed through the backend interface. Config: `storage.backend: local|s3|gcs`;
 backend-specific keys under `storage.s3.*` / `storage.gcs.*`. Migration from local to S3 is a one-time
 `cz-admin migrate-storage` command.
-
----
-
-### Phase 20.2 — Instance Clustering / HA
-
-_Zero-migration for core; adds a `cluster_nodes` table for node registration._
-
-```sql
-CREATE TABLE cluster_nodes (
-    id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    node_id      TEXT NOT NULL UNIQUE,
-    address      TEXT NOT NULL,
-    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-```
-
-Multiple Cloudzilla instances share the same PostgreSQL database and S3/GCS storage backend. Sticky sessions or a
-session token stored in PostgreSQL (`sessions` table) replace the stateless JWT-only approach for pages that need it.
-Background jobs (webhook retry, CI scheduler, secret scanning) use advisory locks (`SELECT pg_try_advisory_lock(...)`)
-to prevent duplicate execution across nodes. Node health endpoint: `GET /api/cluster/health`.
-
----
-
-### Phase 20.3 — GraphQL API v2
-
-_Zero-migration — GraphQL sits on top of existing services._
-
-Exposes a `POST /api/graphql` endpoint implementing a typed GraphQL schema over the existing service layer. Schema
-covers: `User`, `Repository`, `Issue`, `PullRequest`, `Comment`, `Release`, `Label`, `Milestone`, `Organization`.
-Resolvers call service methods — no store access bypassing the service layer. Built using `encoding/json` + a
-lightweight hand-rolled schema executor (no new GraphQL library required for v1 of the schema). Introspection enabled.
-Authentication via the same JWT/PAT bearer token as the REST API. A GraphQL Playground page at
-`GET /api/graphql/playground` (superadmin only).
 
 ---
 
@@ -2701,8 +2668,6 @@ Authentication via the same JWT/PAT bearer token as the REST API. A GraphQL Play
 | 19.2  | IP Allowlisting & Access Policies                     | ✅ Done    | 145          |
 | 19.3  | API Rate Limiting & Quotas                            | ✅ Done    | 110          |
 | 20.1  | S3/GCS Storage Backend (avatars and attachments done) | 🚧 Partial | 104, 109     |
-| 20.2  | Instance Clustering / HA                              | ⬜ Planned | —            |
-| 20.3  | GraphQL API v2                                        | ⬜ Planned | —            |
 
 Milestone 2 migration numbers are provisional: take the next free number when the work starts.
 
