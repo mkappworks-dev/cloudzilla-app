@@ -124,7 +124,7 @@ func TestReleaseService_GetByTag_And_GetByID_ScopedToRepo(t *testing.T) {
 	}
 }
 
-func TestReleaseService_GetLatest_SkipsDrafts(t *testing.T) {
+func TestReleaseService_GetLatest_SkipsDraftsAndPrereleases(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t)
 	ctx := context.Background()
 
@@ -137,12 +137,33 @@ func TestReleaseService_GetLatest_SkipsDrafts(t *testing.T) {
 	if _, err := svc.Create(ctx, owner, repo, "v2-draft", "", "", "", false, true, authorID); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := svc.Create(ctx, owner, repo, "v3-rc1", "", "", "", true, false, authorID); err != nil {
+		t.Fatal(err)
+	}
 	got, err := svc.GetLatest(ctx, owner, repo)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got.TagName != "v1" {
-		t.Errorf("latest = %q, want v1 (drafts are skipped)", got.TagName)
+		t.Errorf("latest = %q, want v1 (drafts and pre-releases are skipped)", got.TagName)
+	}
+
+	older, err := svc.GetByTag(ctx, owner, repo, "v2-draft")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Create(ctx, owner, repo, "v4", "", "", "", false, false, authorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Publish(ctx, owner, repo, older.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, err = svc.GetLatest(ctx, owner, repo); err != nil || got.TagName != "v2-draft" {
+		t.Errorf("latest = %v (%v), want the draft published last", got, err)
+	}
+	list, err := svc.ListByRepo(ctx, owner, repo)
+	if err != nil || len(list) == 0 || list[0].TagName != "v2-draft" {
+		t.Errorf("list does not lead with the release published last: %v (%v)", list, err)
 	}
 }
 

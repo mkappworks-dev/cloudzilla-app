@@ -20,7 +20,7 @@ type ReleaseAssetStore struct{ db *sql.DB }
 
 func NewReleaseAssetStore(db *sql.DB) *ReleaseAssetStore { return &ReleaseAssetStore{db: db} }
 
-const releaseAssetColumns = `id, release_id, repo_id, name, size, sha256, storage_key, uploader_id, created_at`
+const releaseAssetColumns = `id, release_id, repo_id, name, size, sha256, storage_key, uploader_id, created_at, download_count`
 
 // Create refuses past max assets. It locks the release row so two concurrent
 // uploads can't both pass the count.
@@ -99,6 +99,11 @@ func (s *ReleaseAssetStore) ListByReposDeletedBefore(ctx context.Context, cutoff
 		`WHERE repo_id IN (SELECT id FROM repositories WHERE deleted_at IS NOT NULL AND deleted_at < $1)`, cutoff)
 }
 
+func (s *ReleaseAssetStore) IncrementDownloadCount(ctx context.Context, id int64) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE release_assets SET download_count = download_count + 1 WHERE id = $1`, id)
+	return err
+}
+
 func (s *ReleaseAssetStore) Delete(ctx context.Context, id int64) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM release_assets WHERE id = $1`, id)
 	return err
@@ -124,7 +129,7 @@ func (s *ReleaseAssetStore) list(ctx context.Context, where string, args ...any)
 func scanReleaseAsset(row rowScanner) (*model.ReleaseAsset, error) {
 	var a model.ReleaseAsset
 	var uploader sql.NullInt64
-	if err := row.Scan(&a.ID, &a.ReleaseID, &a.RepoID, &a.Name, &a.Size, &a.SHA256, &a.StorageKey, &uploader, &a.CreatedAt); err != nil {
+	if err := row.Scan(&a.ID, &a.ReleaseID, &a.RepoID, &a.Name, &a.Size, &a.SHA256, &a.StorageKey, &uploader, &a.CreatedAt, &a.DownloadCount); err != nil {
 		return nil, err
 	}
 	if uploader.Valid {

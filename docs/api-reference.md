@@ -647,7 +647,7 @@ pushing again is a force push in two steps. `git push --delete` is refused the s
 | ------ | ------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | GET    | `/api/repos/:owner/:repo/releases`                     | --       | List releases                                                                                                                                                |
 | POST   | `/api/repos/:owner/:repo/releases`                     | CanWrite | Create a release (`tag_name`, `name`, `body`, `is_prerelease`, `is_draft`); 422 for a tag name git rejects or one already released, with `field: "tag_name"` |
-| GET    | `/api/repos/:owner/:repo/releases/latest`              | --       | Get the latest non-draft release                                                                                                                             |
+| GET    | `/api/repos/:owner/:repo/releases/latest`              | --       | Get the most recently published non-draft, non-pre-release                                                                                                   |
 | GET    | `/api/repos/:owner/:repo/releases/:id`                 | --       | Get release by ID                                                                                                                                            |
 | PATCH  | `/api/repos/:owner/:repo/releases/:id`                 | CanWrite | Update a release                                                                                                                                             |
 | DELETE | `/api/repos/:owner/:repo/releases/:id`                 | CanWrite | Delete a release; HTMX requests return `HX-Redirect` to the releases list                                                                                    |
@@ -656,11 +656,13 @@ pushing again is a force push in two steps. `git push --delete` is refused the s
 | POST   | `/api/repos/:owner/:repo/releases/:id/assets`          | CanWrite | Upload one asset (multipart field `file`); 201 with the asset. See [Release assets](#release-assets)                                                         |
 | DELETE | `/api/repos/:owner/:repo/releases/:id/assets/:assetID` | CanWrite | Delete an asset; HTMX requests return `HX-Refresh`                                                                                                           |
 | GET    | `/:owner/:repo/releases/download/:tag/:name`           | Optional | Download an asset (a web route, not under `/api`)                                                                                                            |
+| GET    | `/:owner/:repo/releases/latest`                        | Optional | Redirect to the latest release's tag page; 404 when there is none (a web route)                                                                              |
 
 ### Release assets
 
 `GET` on a release, on `/releases/latest` and on the list adds an `assets` array: `id`, `release_id`, `name`, `size`,
-`sha256`, `uploader_id`, `created_at` and `download_url`. A draft's `assets` is empty unless the caller has `CanWrite`.
+`sha256`, `uploader_id`, `created_at`, `download_count` and `download_url`. A draft's `assets` is empty unless the
+caller has `CanWrite`.
 
 Uploads work on a draft or a published release and take one file per request. Send `X-CSRF-Token` with a session, or a
 Bearer token:
@@ -684,6 +686,7 @@ writers only, and an unreadable repo, a draft, an unknown tag and an unknown nam
 `application/octet-stream` with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` and
 `Content-Security-Policy: default-src 'none'; sandbox`, so an uploaded HTML file can't run on the instance's origin.
 Percent-encode a tag that contains `/`. The `ETag` is the file's SHA-256 and `Cache-Control` is `private, no-cache`.
+Each `GET` that serves the file adds one to the asset's `download_count`; `HEAD` and `304` responses don't.
 
 ## Packages
 

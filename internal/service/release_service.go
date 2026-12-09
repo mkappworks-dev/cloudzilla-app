@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"sort"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
@@ -126,26 +125,15 @@ func (s *ReleaseService) ListByRepo(ctx context.Context, owner, repoName string)
 	return s.releases.ListByRepo(ctx, repo.ID)
 }
 
-// Falls back to created_at when PublishedAt is nil.
 func (s *ReleaseService) RecentForRepo(ctx context.Context, owner, repoName string, limit int) ([]model.Release, error) {
 	all, err := s.ListByRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
-	sort.SliceStable(all, func(i, j int) bool {
-		return releaseSortTime(all[i]).After(releaseSortTime(all[j]))
-	})
 	if limit > 0 && len(all) > limit {
 		all = all[:limit]
 	}
 	return all, nil
-}
-
-func releaseSortTime(r model.Release) time.Time {
-	if r.PublishedAt != nil {
-		return *r.PublishedAt
-	}
-	return r.CreatedAt
 }
 
 func (s *ReleaseService) GetByTag(ctx context.Context, owner, repoName, tagName string) (*model.Release, error) {

@@ -2363,15 +2363,16 @@ discriminator. See [package-registry](./package-registry.md).
 
 ---
 
-### Phase 16.3 — Release Asset Enhancements
+### Phase 16.3 — Release Asset Enhancements ✅
 
-_Zero-migration for core enhancements; extends the existing `release_assets` table._
+Asset upload, download and delete, with the SHA-256 computed at upload, shipped with `123_create_release_assets.sql`
+before this phase, as did `GET /api/repos/{owner}/{repo}/releases/latest`.
 
-Adds checksum verification (`sha256` column on `release_assets`), download count tracking
-(`download_count BIGINT DEFAULT 0`), and a direct `GET /{owner}/{repo}/releases/latest` redirect. Release pages show
-total download counts per asset. Asset deletion via `DELETE /api/repos/{owner}/{repo}/releases/{id}/assets/{assetID}`
-already in Phase 3.1 routes; this phase adds the checksum + download-count columns and updates the upload handler to
-compute SHA-256 at upload time.
+**Migration** (`143_release_asset_download_count.sql`): `release_assets.download_count`. Every `GET` of an asset adds
+one; `HEAD` and `304` don't. The releases list, the release page and the JSON API show it.
+
+`GET /{owner}/{repo}/releases/latest` redirects to the latest release's page. "Latest" is the most recently published
+release that is neither a draft nor a pre-release, everywhere it appears.
 
 ---
 
@@ -2680,7 +2681,7 @@ Authentication via the same JWT/PAT bearer token as the REST API. A GraphQL Play
 | 15.3  | Dependency Graph                                      | ✅ Done    | 053          |
 | 16.1  | Container Registry (Docker)                           | ✅ Done    | 142          |
 | 16.2  | Generic Package Registry                              | ✅ Done    | 142          |
-| 16.3  | Release Asset Enhancements                            | ⬜ Planned | —            |
+| 16.3  | Release Asset Enhancements                            | ✅ Done    | 143          |
 | 17.1  | Git LFS Support                                       | ⬜ Planned | 116          |
 | 17.2  | Signed Commit Verification (GPG/SSH)                  | ✅ Done    | 130, 131     |
 | 17.3  | Secret Scanning                                       | ✅ Done    | 133-135      |

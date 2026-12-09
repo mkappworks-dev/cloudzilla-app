@@ -196,6 +196,10 @@ func (s *ReleaseAssetService) Open(ctx context.Context, a *model.ReleaseAsset) (
 	return s.backend.Get(ctx, a.StorageKey)
 }
 
+func (s *ReleaseAssetService) RecordDownload(ctx context.Context, id int64) error {
+	return s.assets.IncrementDownloadCount(ctx, id)
+}
+
 // Delete removes the row first, then the object: a row that outlived its
 // object would serve a 404 for a file the page still lists.
 func (s *ReleaseAssetService) Delete(ctx context.Context, a *model.ReleaseAsset) error {

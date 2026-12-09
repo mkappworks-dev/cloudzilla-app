@@ -39,7 +39,7 @@ func (s *ReleaseStore) Create(ctx context.Context, r *model.Release) error {
 func (s *ReleaseStore) ListByRepo(ctx context.Context, repoID int64) ([]model.Release, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, repo_id, tag_name, name, body, is_prerelease, is_draft, author_id, created_at, updated_at, published_at
-		 FROM releases WHERE repo_id = $1 ORDER BY created_at DESC`,
+		 FROM releases WHERE repo_id = $1 ORDER BY COALESCE(published_at, created_at) DESC, id DESC`,
 		repoID,
 	)
 	if err != nil {
@@ -97,8 +97,8 @@ func (s *ReleaseStore) GetLatest(ctx context.Context, repoID int64) (*model.Rele
 	var publishedAt sql.NullTime
 	err := s.db.QueryRowContext(ctx,
 		`SELECT id, repo_id, tag_name, name, body, is_prerelease, is_draft, author_id, created_at, updated_at, published_at
-		 FROM releases WHERE repo_id = $1 AND is_draft = false
-		 ORDER BY created_at DESC LIMIT 1`,
+		 FROM releases WHERE repo_id = $1 AND is_draft = false AND is_prerelease = false
+		 ORDER BY published_at DESC, id DESC LIMIT 1`,
 		repoID,
 	).Scan(&r.ID, &r.RepoID, &r.TagName, &r.Name, &r.Body, &r.IsPrerelease, &r.IsDraft, &r.AuthorID, &r.CreatedAt, &r.UpdatedAt, &publishedAt)
 	if err != nil {

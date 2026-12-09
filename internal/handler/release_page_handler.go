@@ -1,8 +1,11 @@
 package handler
 
 import (
+	"database/sql"
+	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
@@ -43,15 +46,31 @@ func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 	}
 
 	latest, latestErr := h.Services.Release.GetLatest(r.Context(), owner, repoName)
-	if latestErr != nil {
+	if latestErr != nil && !errors.Is(latestErr, sql.ErrNoRows) {
 		slog.Warn("releases: latest lookup failed", "owner", owner, "repo", repoName, "error", latestErr)
+	}
+
+	// Not canWrite: that is false on a read-only repo, whose writers can still download a draft's assets.
+	seesDrafts := h.viewerCanWrite(r, repo)
+	ids := make([]int64, len(rawReleases))
+	for i, rel := range rawReleases {
+		ids[i] = rel.ID
+	}
+	assets, err := h.Services.ReleaseAsset.ListByReleases(r.Context(), ids)
+	if err != nil {
+		slog.Error("releases: list assets failed", "owner", owner, "repo", repoName, "error", err)
+		h.ServerError(w, r)
+		return
 	}
 
 	releaseViews := make([]view.ReleaseView, len(rawReleases))
 	for i, rel := range rawReleases {
 		rv := view.ReleaseView{Release: rel, Excerpt: markdown.ExcerptLines(rel.Body, releaseExcerptRunes)}
-		if latest != nil && rel.ID == latest.ID && !rel.IsPrerelease {
+		if latest != nil && rel.ID == latest.ID {
 			rv.IsLatest = true
+		}
+		if !rel.IsDraft || seesDrafts {
+			rv.Assets = releaseAssetsWithURLs(owner, repoName, rel.TagName, assets[rel.ID])
 		}
 		releaseViews[i] = rv
 	}
@@ -64,6 +83,26 @@ func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 		Releases: releaseViews,
 		CanWrite: canWrite,
 	}))
+}
+
+func (h *Handler) PageReleaseLatest(w http.ResponseWriter, r *http.Request) {
+	owner := chi.URLParam(r, "owner")
+	repoName := chi.URLParam(r, "repo")
+
+	if _, ok := h.readableRepoPage(w, r, owner, repoName); !ok {
+		return
+	}
+	latest, err := h.Services.Release.GetLatest(r.Context(), owner, repoName)
+	if errors.Is(err, sql.ErrNoRows) {
+		h.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		slog.Error("releases: latest lookup failed", "owner", owner, "repo", repoName, "error", err)
+		h.ServerError(w, r)
+		return
+	}
+	http.Redirect(w, r, "/"+owner+"/"+repoName+"/releases/tag/"+url.PathEscape(latest.TagName), http.StatusFound)
 }
 
 func (h *Handler) PageReleaseNew(w http.ResponseWriter, r *http.Request) {
@@ -142,7 +181,7 @@ func (h *Handler) PageReleaseDetail(w http.ResponseWriter, r *http.Request) {
 
 	isLatest := false
 	if latest, lErr := h.Services.Release.GetLatest(r.Context(), owner, repoName); lErr == nil && latest != nil {
-		isLatest = latest.ID == release.ID && !release.IsPrerelease
+		isLatest = latest.ID == release.ID
 	}
 
 	var commitSHA string

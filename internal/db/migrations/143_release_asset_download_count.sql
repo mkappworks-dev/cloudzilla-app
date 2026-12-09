@@ -1,0 +1,1 @@
+ALTER TABLE release_assets ADD COLUMN IF NOT EXISTS download_count BIGINT NOT NULL DEFAULT 0;
