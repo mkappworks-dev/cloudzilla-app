@@ -58,6 +58,8 @@ func writeLFSError(w http.ResponseWriter, status int, message string) {
 
 func (h *Handler) writeLFSFailure(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
+	case errors.Is(err, service.ErrQuotaReached):
+		writeLFSError(w, http.StatusInsufficientStorage, err.Error())
 	case errors.Is(err, service.ErrLFSUnauthenticated), errors.Is(err, service.ErrLFSToken):
 		writeLFSError(w, http.StatusUnauthorized, err.Error())
 	case errors.Is(err, service.ErrLFSNotFound):

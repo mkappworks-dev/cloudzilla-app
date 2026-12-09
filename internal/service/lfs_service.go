@@ -95,6 +95,7 @@ type LFSService struct {
 	deployKeys *store.DeployKeyStore
 	cfg        config.LFSConfig
 	backend    storage.Backend
+	quota      *QuotaService
 	key        []byte
 	baseURL    string
 	now        func() time.Time
@@ -113,6 +114,11 @@ func NewLFSService(lfs *store.LFSStore, repos *RepoService, users *store.UserSto
 // WithBackend must be called before the first transfer.
 func (s *LFSService) WithBackend(b storage.Backend) *LFSService {
 	s.backend = b
+	return s
+}
+
+func (s *LFSService) WithQuota(q *QuotaService) *LFSService {
+	s.quota = q
 	return s
 }
 
@@ -228,6 +234,7 @@ func (s *LFSService) Batch(ctx context.Context, repo *model.Repository, operatio
 		return nil, err
 	}
 	out := make([]LFSBatchResult, len(objects))
+	adding := map[string]int64{}
 	for i, o := range objects {
 		res := LFSBatchResult{LFSObject: o}
 		size, has := linked[o.OID]
@@ -238,12 +245,18 @@ func (s *LFSService) Batch(ctx context.Context, repo *model.Repository, operatio
 			res.Code, res.Message = 422, fmt.Sprintf("object is larger than %s", FormatBytes(s.cfg.MaxObjectBytes))
 		case operation == LFSUpload:
 			res.Transfer = !has
+			if res.Transfer {
+				adding[o.OID] = o.Size
+			}
 		case !has:
 			res.Code, res.Message = 404, "object does not exist"
 		default:
 			res.Transfer, res.Size = true, size
 		}
 		out[i] = res
+	}
+	if err := s.quota.CheckLFS(ctx, RepoQuotaOwner(repo), adding); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -275,6 +288,10 @@ func (s *LFSService) Upload(ctx context.Context, repo *model.Repository, oid str
 		return ErrLFSDigest
 	}
 	// git-lfs gives up after 30s of silence, so a slow put must finish for its retry to find the object.
+	// Checked again with the real size: the batch only had the client's word for it.
+	if err := s.quota.CheckLFS(ctx, RepoQuotaOwner(repo), map[string]int64{oid: size}); err != nil {
+		return err
+	}
 	return s.store(context.WithoutCancel(ctx), repo.ID, oid, spool, size)
 }
 

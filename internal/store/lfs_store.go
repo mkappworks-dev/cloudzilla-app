@@ -43,6 +43,48 @@ func (s *LFSStore) LinkedSizes(ctx context.Context, repoID int64, oids []string)
 	return out, rows.Err()
 }
 
+// lfsOwnedBy matches the live repositories of the org $2, or of the user $1 when $2 is 0.
+const lfsOwnedBy = `r.deleted_at IS NULL AND CASE WHEN $2::bigint <> 0 THEN r.org_id = $2 ELSE r.owner_id = $1 END`
+
+// OwnerBytes totals the distinct objects the owner's live repositories link.
+func (s *LFSStore) OwnerBytes(ctx context.Context, userID, orgID int64) (int64, error) {
+	var n int64
+	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(b.size), 0) FROM lfs_blobs b WHERE b.oid IN (
+		SELECT o.oid FROM lfs_objects o JOIN repositories r ON r.id = o.repo_id WHERE `+lfsOwnedBy+`)`, userID, orgID).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("owner lfs usage: %w", err)
+	}
+	return n, nil
+}
+
+// OwnerLinked reports which of oids already count against the owner.
+func (s *LFSStore) OwnerLinked(ctx context.Context, userID, orgID int64, oids []string) (map[string]bool, error) {
+	out := make(map[string]bool, len(oids))
+	if len(oids) == 0 {
+		return out, nil
+	}
+	args := []any{userID, orgID}
+	params := make([]string, len(oids))
+	for i, oid := range oids {
+		args = append(args, oid)
+		params[i] = "$" + strconv.Itoa(len(args))
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT o.oid FROM lfs_objects o JOIN repositories r ON r.id = o.repo_id
+		WHERE `+lfsOwnedBy+` AND o.oid IN (`+strings.Join(params, ",")+`)`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("owner linked lfs objects: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var oid string
+		if err := rows.Scan(&oid); err != nil {
+			return nil, fmt.Errorf("scan lfs oid: %w", err)
+		}
+		out[oid] = true
+	}
+	return out, rows.Err()
+}
+
 // LinkStored links an object that already has a row, reporting false when it has none. FOR SHARE makes it wait for a
 // sweep that is deleting the row, which then reads as gone.
 func (s *LFSStore) LinkStored(ctx context.Context, repoID int64, oid string) (bool, error) {

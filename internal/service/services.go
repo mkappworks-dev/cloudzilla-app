@@ -126,7 +126,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	commitStatsSvc := NewCommitStatsService(stores.CommitStats, stores.User)
 	contributorStatsSvc := NewContributorStatsService(stores.ContributorStats, stores.User)
 	attentionSvc := NewAttentionService(stores.Issue).WithPullDeps(stores.Pull, stores.PullReview, stores.Mention).WithUserStore(stores.User)
-	quotaSvc := NewQuotaService(stores.Repo, stores.User, cfg.Quota, cfg.Git.ReposRoot)
+	quotaSvc := NewQuotaService(stores.Repo, stores.User, cfg.Quota, cfg.Git.ReposRoot).WithLFS(stores.LFS)
 	repoSvc := NewRepoService(stores.Repo, stores.User, stores.Org, contributorStatsSvc, code, cfg.Git).WithPullStore(stores.Pull).
 		WithTransferStore(stores.RepoTransfer).WithAliasStore(stores.RepoAlias).WithMirrorStore(stores.Mirror).WithNoreplyHostFrom(cfg.Server.BaseURL).WithQuota(quotaSvc).WithServerCommits(serverCommits)
 	mirrorSvc := NewMirrorService(stores.Mirror, stores.Repo, repoSvc, webhookSvc, index, depSvc, secrets, cfg.Git, cfg.Mirror)
@@ -276,7 +276,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Package:            packageSvc,
 		Registry:           NewRegistryService(stores.Registry, packageSvc, cfg.Registry).WithAuth(accessTokenSvc, repoSvc, cfg.Auth.JWTSecret, cfg.Server.BaseURL),
 		RegistryGC:         NewRegistryGCService(stores.Registry, cfg.Registry),
-		LFS:                NewLFSService(stores.LFS, repoSvc, stores.User, stores.DeployKey, cfg.LFS, cfg.Auth.JWTSecret, cfg.Server.BaseURL),
+		LFS:                NewLFSService(stores.LFS, repoSvc, stores.User, stores.DeployKey, cfg.LFS, cfg.Auth.JWTSecret, cfg.Server.BaseURL).WithQuota(quotaSvc),
 		Push:               NewPushService(repoSvc, code, webhookSvc, eventSvc, issueCloser, index, depSvc).WithSecretScan(pushScanSvc).WithWorkflowRuns(workflowRunSvc),
 		InstanceSigner:     instanceSigner,
 		Secrets:            secrets,

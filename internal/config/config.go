@@ -144,6 +144,8 @@ type QuotaLimits struct {
 	StorageBytes int64 `mapstructure:"storage_bytes"`
 	// PackageBytes is separate from StorageBytes: package blobs live on the storage Backend, not in git dirs.
 	PackageBytes int64 `mapstructure:"package_bytes"`
+	// LFSBytes counts each LFS object an owner's repositories link, once.
+	LFSBytes int64 `mapstructure:"lfs_bytes"`
 }
 
 func (c QuotaConfig) validate() error {
@@ -151,7 +153,7 @@ func (c QuotaConfig) validate() error {
 		name string
 		l    QuotaLimits
 	}{{"user", c.User}, {"org", c.Org}} {
-		if o.l.Repos < 0 || o.l.StorageBytes < 0 || o.l.PackageBytes < 0 {
+		if o.l.Repos < 0 || o.l.StorageBytes < 0 || o.l.PackageBytes < 0 || o.l.LFSBytes < 0 {
 			return fmt.Errorf("quota.%s: limits can't be negative (0 is unlimited)", o.name)
 		}
 	}
@@ -486,6 +488,8 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("quota.org.storage_bytes", int64(0))
 	v.SetDefault("quota.user.package_bytes", int64(0))
 	v.SetDefault("quota.org.package_bytes", int64(0))
+	v.SetDefault("quota.user.lfs_bytes", int64(0))
+	v.SetDefault("quota.org.lfs_bytes", int64(0))
 	v.SetDefault("rate_limit.enabled", true)
 	v.SetDefault("rate_limit.window", "1h")
 	v.SetDefault("rate_limit.core.authenticated", 5000)

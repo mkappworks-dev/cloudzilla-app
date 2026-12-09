@@ -2,7 +2,7 @@
 
 Created: 2026-12-09
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md)
 
@@ -10,7 +10,7 @@ Spec: [../spec.md](../spec.md)
 
 **Blocked by:** 01
 
-- [ ] git-lfs-authenticate for upload and download, with and without a leading slash
-- [ ] User keys and deploy keys (read_only refuses upload)
-- [ ] git-lfs-transfer stays rejected and the client falls back
-- [ ] lfs.enabled false fails with a message
+- [x] git-lfs-authenticate for upload and download, with and without a leading slash
+- [x] User keys and deploy keys (read_only refuses upload)
+- [x] git-lfs-transfer stays rejected and the client falls back
+- [x] lfs.enabled false fails with a message

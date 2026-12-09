@@ -2,7 +2,7 @@
 
 Created: 2026-12-09
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md)
 
@@ -10,7 +10,7 @@ Spec: [../spec.md](../spec.md)
 
 **Blocked by:** 01
 
-- [ ] quota.user.lfs_bytes and quota.org.lfs_bytes, default off
-- [ ] Distinct objects across the owner's live Repositories, once; superadmin personal exempt; exactly at quota allowed
-- [ ] 507 at batch; checked again at PUT
-- [ ] Usage shown where package or storage usage is shown
+- [x] quota.user.lfs_bytes and quota.org.lfs_bytes, default off
+- [x] Distinct objects across the owner's live Repositories, once; superadmin personal exempt; exactly at quota allowed
+- [x] 507 at batch; checked again at PUT
+- [x] Usage shown where package or storage usage is shown

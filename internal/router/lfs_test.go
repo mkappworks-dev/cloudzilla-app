@@ -309,3 +309,21 @@ func TestLFS_RenamedRepositoryRedirects(t *testing.T) {
 		t.Errorf("got %d %q, want 308 %q", rr.Code, rr.Header().Get("Location"), want)
 	}
 }
+
+func TestLFS_Quota(t *testing.T) {
+	first, firstOID := lfsContent(t)
+	second, secondOID := lfsContent(t)
+	e := newLFSEnv(t, func(c *config.Config) { c.Quota.User.LFSBytes = int64(len(first)) })
+
+	e.push(t, "pub", e.ownerPAT, first, firstOID)
+	// The same object in another repository of the owner is counted once.
+	e.push(t, "priv", e.ownerPAT, first, firstOID)
+	if code, _ := e.batch(t, "pub", basic(e.ownerPAT), "upload", secondOID, len(second)); code != http.StatusInsufficientStorage {
+		t.Errorf("over quota batch: got %d, want 507", code)
+	}
+	// An understated size gets past the batch but not the upload.
+	_, obj := e.batch(t, "pub", basic(e.ownerPAT), "upload", secondOID, 0)
+	if rr := e.transfer(t, http.MethodPut, obj, "upload", second); rr.Code != http.StatusInsufficientStorage {
+		t.Errorf("over quota put: got %d %s, want 507", rr.Code, rr.Body)
+	}
+}
