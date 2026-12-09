@@ -1,8 +1,8 @@
 # Object storage
 
 Files that live outside git and PostgreSQL go through `internal/storage`. Today that means avatars, markdown image
-attachments, release assets, CI logs and artifacts, and account exports. Git repos, wikis and gists still live under
-`git.repos_root`.
+attachments, release assets, CI logs and artifacts, account exports and [Git LFS](./git-lfs.md) objects. Git repos,
+wikis and gists still live under `git.repos_root`.
 
 ## Backends
 
@@ -92,6 +92,7 @@ exports/<user id>/<export id>.zip
 ci/logs/repo/<repo id>/job/<job id>/<seq>-<token>.log
 ci/artifacts/repo/<repo id>/run/<run id>/<token>.zip
 registry/<64 hex digits of the blob's sha256>
+lfs/<64 hex digits of the object's sha256>
 ```
 
 - `users.avatar_key` and `organizations.avatar_key` hold the full key, or `''` for none.
@@ -272,6 +273,12 @@ rows, never by the object existing: knowing a digest grants nothing.
 - Download counts (`package_manifests.pull_count`, `package_tags.pull_count`) are kept in memory, one per manifest `GET`
   by tag or digest (not `HEAD`, not blobs), flushed every minute and after the HTTP server stops at shutdown; a crash
   loses the unflushed batch.
+
+## Git LFS objects
+
+One object per oid at `lfs/<oid>`, shared by every Repository that links it ([git-lfs](./git-lfs.md#storage-and-links)).
+Deleting a Repository, user or organization removes links only; the hourly sweep deletes objects left without one. An
+object under `lfs/` whose `lfs_blobs` row is gone is an orphan and safe to delete.
 
 ## Account export
 

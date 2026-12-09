@@ -2,7 +2,7 @@
 
 Created: 2026-12-09
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md)
 
@@ -10,6 +10,6 @@ Spec: [../spec.md](../spec.md)
 
 **Blocked by:** 02, 03, 04, 05, 06
 
-- [ ] Real git lfs over HTTPS and SSH against a throwaway server, covering the spec's acceptance list
-- [ ] docs/git-lfs.md, configuration, storage, git-transport, access-control, api-reference, README links in CLAUDE.md
-- [ ] ROADMAP 17.1 updated; follow-ups from Out of Scope recorded
+- [x] Real git lfs over HTTPS and SSH against a throwaway server, covering the spec's acceptance list
+- [x] docs/git-lfs.md, configuration, storage, git-transport, access-control, api-reference, README links in CLAUDE.md
+- [x] ROADMAP 17.1 updated; follow-ups from Out of Scope recorded

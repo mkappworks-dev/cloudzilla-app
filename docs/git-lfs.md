@@ -1,0 +1,78 @@
+# Git LFS
+
+Cloudzilla is a Git LFS server for every Repository. A standard `git lfs` client works over HTTPS and SSH remotes with
+no extra configuration. The code is `LFSService` and `LFSGCService`, behind `internal/handler/lfs_handler.go` and
+`internal/ssh/lfs.go`; why access is a link and not the oid is [ADR 0006](./adr/0006-lfs-access-comes-from-a-link.md).
+
+## Endpoints
+
+| Endpoint                                              | Does                                  |
+| ----------------------------------------------------- | ------------------------------------- |
+| `POST /{owner}/{repo}.git/info/lfs/objects/batch`     | Batch API, `basic` transfer, `sha256` |
+| `GET` and `PUT /{owner}/{repo}.git/lfs/objects/{oid}` | Download and upload one object        |
+| `ssh … git-lfs-authenticate <path> upload\|download`  | The HTTPS endpoint and a token for it |
+| `/{owner}/{repo}.git/info/lfs/locks*`                 | `404`: locking is not implemented     |
+
+`git-lfs-transfer`, the pure-SSH protocol, is refused, and the client falls back to HTTPS. An SSH remote therefore needs
+`server.base_url` to be a URL the client can reach.
+
+## Authentication and access
+
+- Anyone can download from a public Repository.
+- Otherwise HTTP takes what Git over HTTP takes: a personal access token as the Basic password, or a Bearer token.
+  Download needs `repo:read` and read access; upload needs `repo:write`, write access and a Repository that is neither
+  archived nor a pull mirror. A token limited to repositories or organizations is held to them.
+- SSH user keys follow the user's access. A deploy key follows its own Repository and `read_only`.
+- Batch actions and `git-lfs-authenticate` carry `Authorization: LFS <token>`, good for one hour, one Repository and one
+  operation. Permissions are checked again on every use.
+- The handlers drop cookies, so a browser session can't act on these routes, and they are outside CSRF.
+- The CI job token has no LFS access.
+
+## Storage and links
+
+An object is stored once per Instance at `lfs/<oid>` on the storage [`Backend`](./storage.md). `lfs_objects` links it to
+each Repository that may read it. An upload of bytes the Instance already holds is still received and hashed.
+
+Links are also copied, without an upload:
+
+- from the source Repository to a fork or a template copy, at creation;
+- from a fork to the base Repository when a pull request is merged, for the pointers the merge brings in. Opening the
+  pull request links nothing, so a stranger's pull request costs the base owner no quota. Until the merge,
+  `refs/pull/N/head` in the base can't be checked out with its large files: fetch from the fork.
+
+## Quota
+
+`quota.user.lfs_bytes` and `quota.org.lfs_bytes` (default `0`, off) count each distinct object linked to any live
+Repository of an owner, once, apart from `storage_bytes` and `package_bytes`. A superadmin's personal account is exempt.
+Over the quota, a batch or upload is refused with `507`, and a fork, template copy or merge that would pass it is
+refused too. A transfer moves usage to the new owner without a check. Concurrent uploads can overshoot slightly.
+
+## Garbage collection
+
+An hourly sweep deletes objects that no Repository has linked for `lfs.gc_grace` (24 hours). Removing a file from
+history frees nothing; deleting the Repository, or its owner, does.
+
+## Web
+
+A pointer whose object the Repository links shows as an LFS file with its size and a Download button, and its raw URL
+serves the object. Pointer files can't be edited in the browser. Diffs and zip archives hold the pointers, and secret
+scanning sees only the pointers.
+
+## Configuration
+
+`lfs.enabled`, `lfs.max_object_bytes`, `lfs.gc_grace`, the two quota keys and `rate_limit.lfs.*`: see
+[configuration](./configuration.md).
+
+## Operating it
+
+- **Reverse proxy.** Pass the LFS paths with no request body limit and no buffering, as for the
+  [registry](./package-registry.md#operating-it).
+- **Temp space.** An upload is spooled to the OS temp directory before it is stored, so it needs room for the uploads in
+  flight.
+- **S3.** One object is one `PutObject`, which S3 caps at 5 GiB. After a very large upload the client may give up while
+  the server is still writing to S3 (it waits 30 s); the server finishes, and the client's retry finds the object.
+
+## Not implemented
+
+File locking, `git-lfs-transfer`, presigned transfers, a per-Repository switch, rejecting pushes whose pointers name
+missing objects, LFS checkout in Workflows, and fetching LFS objects on import or mirror sync.

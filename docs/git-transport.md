@@ -130,6 +130,8 @@ git push origin main
 
 ---
 
+Large files travel outside these endpoints: see [git-lfs](./git-lfs.md).
+
 ## Thin packs
 
 Native `git push` produces _thin packs_ by default — packs whose objects may be encoded as deltas against base objects

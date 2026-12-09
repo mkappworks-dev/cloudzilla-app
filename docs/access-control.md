@@ -1,5 +1,8 @@
 # Access Control — Authentication, Authorization, Roles & Permissions
 
+Git LFS routes follow the same Repository roles and token scopes as Git transport; see
+[git-lfs](./git-lfs.md#authentication-and-access).
+
 ## Authentication Methods
 
 | Method                | Mechanism                                                                                                              | Where                                 |
