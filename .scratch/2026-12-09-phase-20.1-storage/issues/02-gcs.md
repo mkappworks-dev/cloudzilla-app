@@ -12,3 +12,8 @@ See [spec](../spec.md).
 - [x] `Accept-Encoding` is left out of the signature for `storage.googleapis.com` only
 - [x] The conformance suite passes against a real GCS bucket, or the docs say it is untested
 - [x] `docs/storage.md` and `docs/configuration.md` have a GCS example and its limits
+
+## Comments
+
+**Claude, 2026-12-09:** no GCS credentials were provided, so the live run was not done. `docs/storage.md` says GCS is
+untested.
