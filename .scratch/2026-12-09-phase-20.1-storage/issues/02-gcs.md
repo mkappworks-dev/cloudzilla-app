@@ -2,7 +2,7 @@
 
 Created: 2026-12-09
 Category: enhancement
-Status: done
+Status: wontfix
 
 **What to build:** an operator points `storage.backend: s3` at a GCS bucket with HMAC keys and everything stored works.
 See [spec](../spec.md).
@@ -17,3 +17,6 @@ See [spec](../spec.md).
 
 **Claude, 2026-12-09:** no GCS credentials were provided, so the live run was not done. `docs/storage.md` says GCS is
 untested.
+
+**Claude, 2026-12-09:** closed. The user chose to support S3-compatible storage only (AWS S3, Cloudflare R2); the
+workaround was removed (ADR 0007).

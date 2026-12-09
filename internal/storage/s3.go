@@ -24,7 +24,7 @@ type S3Backend struct {
 	prefix string
 }
 
-func NewS3(ctx context.Context, cfg config.S3StorageConfig, optFns ...func(*s3.Options)) (*S3Backend, error) {
+func NewS3(ctx context.Context, cfg config.S3StorageConfig) (*S3Backend, error) {
 	if cfg.Bucket == "" {
 		return nil, errors.New("storage: storage.s3.bucket is required for the s3 backend")
 	}
@@ -58,12 +58,6 @@ func NewS3(ctx context.Context, cfg config.S3StorageConfig, optFns ...func(*s3.O
 			o.BaseEndpoint = aws.String(cfg.Endpoint)
 		}
 		o.UsePathStyle = cfg.PathStyle
-		if isGCS(cfg.Endpoint) {
-			o.APIOptions = append(o.APIOptions, unsignAcceptEncoding)
-		}
-		for _, fn := range optFns {
-			fn(o)
-		}
 	})
 	prefix := cfg.Prefix
 	if prefix != "" {

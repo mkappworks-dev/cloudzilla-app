@@ -38,7 +38,7 @@ All mutable state lives under `/data` inside the container, mounted as a named D
 
 `/data/storage` holds avatars when `storage.backend` is `local`, the default. Back it up with the database. To keep
 uploads in S3 or an S3-compatible bucket instead, set `CZ_STORAGE_BACKEND=s3` and the `CZ_STORAGE_S3_*` variables; see
-[storage](./storage.md) for AWS, R2 and GCS examples and the backup notes. If the instance already has uploads on disk,
+[storage](./storage.md) for AWS and R2 examples and the backup notes. If the instance already has uploads on disk,
 [copy them first](./storage.md#moving-from-local-disk-to-s3) with `cz-admin migrate-storage`.
 
 ### PostgreSQL volume (`postgres_data`)
