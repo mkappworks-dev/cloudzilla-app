@@ -39,6 +39,7 @@ func init() {
 	rootCmd.AddCommand(ipAllowlistCmd())
 	rootCmd.AddCommand(backupCmd())
 	rootCmd.AddCommand(restoreCmd())
+	rootCmd.AddCommand(migrateStorageCmd())
 }
 
 func migrateCmd() *cobra.Command {

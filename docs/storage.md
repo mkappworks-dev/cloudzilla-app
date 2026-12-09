@@ -6,10 +6,10 @@ wikis and gists still live under `git.repos_root`.
 
 ## Backends
 
-| `storage.backend` | Where objects go                                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------------------------------ |
-| `local` (default) | Files under `storage.local.root` (`./storage`; `/data/storage` in the Docker image)                          |
-| `s3`              | An S3 bucket on AWS, or on any S3-compatible server such as Cloudflare R2, Backblaze B2, Garage or versitygw |
+| `storage.backend` | Where objects go                                                                                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `local` (default) | Files under `storage.local.root` (`./storage`; `/data/storage` in the Docker image)                                                                         |
+| `s3`              | An S3 bucket on AWS, or on any S3-compatible server such as Cloudflare R2, Backblaze B2, Garage, versitygw or [Google Cloud Storage](#google-cloud-storage) |
 
 ```go
 type Backend interface {
@@ -65,6 +65,31 @@ storage:
     secret_access_key: <R2 token secret>
 ```
 
+### Google Cloud Storage
+
+GCS is reached through its S3-compatible XML API with an
+[HMAC key](https://docs.cloud.google.com/storage/docs/authentication/hmackeys); there is no separate `gcs` backend
+([ADR 0007](./adr/0007-gcs-through-the-s3-backend.md)). It has not yet been run against a real GCS bucket.
+
+```yaml
+storage:
+  backend: s3
+  s3:
+    endpoint: https://storage.googleapis.com
+    region: auto
+    bucket: cloudzilla
+    path_style: true
+    access_key_id: <HMAC access id>
+    secret_access_key: <HMAC secret>
+```
+
+- GCS rewrites the `Accept-Encoding` header in transit, so for this endpoint host only the header is left out of the
+  request signature.
+- Service-account and Workload Identity authentication aren't supported, and the organisation policy
+  `storage.restrictAuthTypes` can block HMAC keys.
+- New buckets have [soft delete](https://docs.cloud.google.com/storage/docs/soft-delete) on: deleted objects are billed
+  for 7 more days by default.
+
 A local S3 endpoint for development is `docker compose --profile s3 up versitygw`, which serves the bucket `cloudzilla`
 on port 7070:
 
@@ -80,6 +105,35 @@ The storage tests also run against a real server when these are set:
 TEST_S3_ENDPOINT=http://localhost:7070 TEST_S3_BUCKET=cloudzilla \
 TEST_S3_ACCESS_KEY_ID=cloudzilla-dev TEST_S3_SECRET_ACCESS_KEY=cloudzilla-dev-secret go test ./internal/storage/
 ```
+
+## Moving from local disk to S3
+
+`cz-admin migrate-storage` copies every object under `storage.local.root` to the bucket and prefix in `storage.s3.*`.
+
+1. Fill in `storage.s3.*` and leave `storage.backend` as `local`.
+2. Optionally run `cz-admin migrate-storage` while the server is up, to do the bulk of the copy.
+3. Stop the server and run it again. This pass picks up what was written since the first one. The command can't tell
+   whether a server is running.
+4. Set `storage.backend: s3` and start the server.
+
+With Docker Compose, after putting the `CZ_STORAGE_S3_*` variables in the service's environment:
+
+```bash
+docker compose run --rm --no-deps --entrypoint /app/cz-admin cloudzilla migrate-storage
+```
+
+- Each object is read back from the bucket and compared by SHA-256. A rerun uploads only what is missing or differs, so
+  it is also how you resume. It downloads everything already copied, which your provider may charge for.
+- A failed object is printed and the run carries on, exiting non-zero at the end. A bucket it can't write to and read
+  from, or a missing local root, fails before anything is copied.
+- Local files are never deleted, so you can switch back until the server has written new objects to the bucket.
+- An object deleted between the two passes stays in the bucket as an orphan, which is safe to delete.
+- A single upload stops at 5 GiB, the default `registry.max_blob_bytes`.
+- Temp files from interrupted writes are skipped. Anything else that isn't an object, such as a symlink, is printed.
+- A new kind of object needs nothing here, as long as it is stored through the `Backend`.
+
+Git repositories, wikis and gists are not objects and stay under `git.repos_root`
+([ADR 0006](./adr/0006-git-repositories-stay-on-a-filesystem.md)).
 
 ## Object layout
 

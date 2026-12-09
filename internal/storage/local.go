@@ -12,6 +12,8 @@ import (
 	"path"
 )
 
+const tmpPrefix = ".tmp-"
+
 // LocalBackend keeps objects as files under a root directory. Every access
 // goes through an os.Root, so no key can resolve outside it, symlinks included.
 type LocalBackend struct {
@@ -45,7 +47,7 @@ func (b *LocalBackend) Put(_ context.Context, key string, r io.Reader, _ int64) 
 	}
 	var suffix [8]byte
 	_, _ = rand.Read(suffix[:])
-	tmp := path.Join(dir, ".tmp-"+hex.EncodeToString(suffix[:]))
+	tmp := path.Join(dir, tmpPrefix+hex.EncodeToString(suffix[:]))
 	f, err := b.root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o640)
 	if err != nil {
 		return fmt.Errorf("storage: create temp: %w", err)
