@@ -68,14 +68,16 @@ type ImportRequest struct {
 
 // ImportJob is a snapshot of one import. It never holds credentials.
 type ImportJob struct {
-	ID         string
-	UserID     int64
-	SourceURL  string
-	Owner      string
-	Name       string
-	Status     ImportStatus
-	Progress   string
-	Error      string
+	ID        string
+	UserID    int64
+	SourceURL string
+	Owner     string
+	Name      string
+	Status    ImportStatus
+	Progress  string
+	Error     string
+	// Warning is a part of a done import that failed.
+	Warning    string
 	FinishedAt time.Time
 }
 
@@ -93,6 +95,7 @@ type importJob struct {
 // ImportService runs imports in the background. Jobs live in memory: a
 // restart drops imports in flight, and RemoveStaleTemp clears their clones.
 type ImportService struct {
+	lfs          *LFSService
 	repo         *RepoService
 	root         string
 	maxPackBytes int64
@@ -268,6 +271,7 @@ func (s *ImportService) cloneAndPublish(ctx context.Context, dir string, job *im
 		repo, err := s.repo.CreateFromImport(ctx, target, job.Name, description, private, branch, dir)
 		if err == nil {
 			s.queueSecretScan(ctx, repo)
+			s.fetchLFS(ctx, job, repo, auth)
 		}
 		return err
 	}
@@ -278,7 +282,43 @@ func (s *ImportService) cloneAndPublish(ctx context.Context, dir string, job *im
 	}
 	s.mirrors.indexImported(ctx, repo)
 	s.queueSecretScan(ctx, repo)
+	if msg := s.fetchLFS(ctx, job, repo, auth); msg != "" {
+		// Recorded on the mirror so its next sync retries.
+		if err := s.mirrors.mirrors.RecordFailure(context.WithoutCancel(ctx), repo.ID, msg); err != nil {
+			slog.Error("import: record mirror lfs failure", "repo_id", repo.ID, "error", err)
+		}
+	}
 	return nil
+}
+
+// WithLFS makes an import copy the LFS objects its history points to.
+func (s *ImportService) WithLFS(lfs *LFSService) *ImportService {
+	s.lfs = lfs
+	return s
+}
+
+// fetchLFS never fails the import: the Git history is already in place. It returns the warning it set.
+func (s *ImportService) fetchLFS(ctx context.Context, job *importJob, repo *model.Repository, auth transport.AuthMethod) string {
+	if s.lfs == nil {
+		return ""
+	}
+	gitDir, err := RepoDir(s.root, repo.OwnerName, repo.Name+".git")
+	if err == nil {
+		err = s.lfs.FetchFromSource(ctx, repo, gitDir, job.SourceURL, auth)
+	}
+	if err == nil {
+		return ""
+	}
+	msg := "Git LFS: objects couldn't be fetched."
+	var fetch *LFSFetchError
+	if errors.As(err, &fetch) {
+		msg = fetch.Msg
+	}
+	slog.Warn("import: lfs fetch failed", "job_id", job.ID, "repo_id", repo.ID, "error", errors.Unwrap(err))
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	job.Warning = msg
+	return msg
 }
 
 // The repository row is inserted before its content is moved in, so the scan the insert queued may run on an empty one.

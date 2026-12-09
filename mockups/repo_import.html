@@ -166,6 +166,7 @@
 
 <div id="import-done" hidden class="border border-border rounded-lg bg-card p-6" role="status">
   <p class="text-[13.5px] font-medium">Import complete.</p>
+  <p data-lfs-warning hidden class="mt-1 text-[13px] text-destructive">Git LFS: 1 of 12 objects couldn't be fetched from the source.</p>
   <a id="st-done-link" href="repo.html" class="mt-2 inline-block text-[13px] text-primary hover:underline">Go to malith/cloudzilla →</a>
 </div>
 
@@ -183,6 +184,7 @@
 <script src="shell.js"></script>
 <script>
 (function () {
+  var statusTimer;
   document.querySelectorAll('[data-cselect]').forEach(function (box) {
     var input = box.querySelector('input[type=hidden]');
     var btn = box.querySelector('button');
@@ -260,7 +262,7 @@
       ['Importing…', 'Resolving deltas: 100% (1904/1904), done.']
     ];
     var i = 0;
-    var timer = setInterval(function () {
+    var timer = statusTimer = setInterval(function () {
       if (i < steps.length) {
         $('st-label').textContent = steps[i][0];
         $('st-progress').textContent = steps[i][1];
@@ -285,6 +287,14 @@
 
   if (q.get('id')) showStatus('malith', 'cloudzilla', 'https://github.com/mkappworks/cloudzilla.git');
   syncMirror();
+
+  // ?id=1&state=warning is an import whose LFS fetch failed: it stays on this page.
+  if (q.get('state') === 'warning') {
+    clearInterval(statusTimer);
+    $('import-status').hidden = true;
+    $('import-done').hidden = false;
+    document.querySelector('[data-lfs-warning]').hidden = false;
+  }
 })();
 </script>
 </body>

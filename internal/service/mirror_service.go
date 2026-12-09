@@ -46,6 +46,7 @@ func (e *MirrorSyncError) Unwrap() error { return e.Err }
 
 // MirrorService keeps pull mirrors in step with their upstreams.
 type MirrorService struct {
+	lfs       *LFSService
 	mirrors   *store.MirrorStore
 	repoStore *store.RepoStore
 	repos     *RepoService
@@ -95,6 +96,12 @@ func (s *MirrorService) SealToken(token string) ([]byte, error) {
 		return nil, ErrMirrorNoSecretKey
 	}
 	return sealed, err
+}
+
+// WithLFS makes a sync copy the LFS objects the fetched history points to.
+func (s *MirrorService) WithLFS(lfs *LFSService) *MirrorService {
+	s.lfs = lfs
+	return s
 }
 
 // Sync fetches the upstream's branches and tags into the mirror, pruning
@@ -157,8 +164,19 @@ func (s *MirrorService) Sync(ctx context.Context, m *model.RepoMirror) error {
 	sideCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), mirrorSideEffectTimeout)
 	defer cancel()
 	headErr := s.followHead(sideCtx, repo, local, branch)
-	s.afterSync(sideCtx, repo, local, refChanges(before, after))
-	return headErr
+	changes := refChanges(before, after)
+	s.afterSync(sideCtx, repo, local, changes)
+	if headErr != nil || s.lfs == nil {
+		return headErr
+	}
+	// A recorded failure is retried even when no ref moved.
+	if len(changes) > 0 || m.LastError != "" {
+		if err := s.lfs.FetchFromSource(ctx, repo, gitDir, m.RemoteURL, auth); err != nil {
+			slog.Warn("mirror sync: lfs fetch failed", "repo_id", repo.ID, "error", errors.Unwrap(err))
+			return &MirrorSyncError{Msg: err.Error(), Err: err}
+		}
+	}
+	return nil
 }
 
 func (s *MirrorService) auth(m *model.RepoMirror) (transport.AuthMethod, error) {

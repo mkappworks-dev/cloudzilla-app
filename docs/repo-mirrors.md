@@ -44,6 +44,9 @@ An existing repository can't become a mirror.
   private address, a size cap, the timeout, rejected credentials, an empty upstream, or a generic "check that the source
   is reachable". The full error is logged.
 
+After a sync that moved a ref, or after one that recorded an error, the mirror also fetches the
+[LFS objects](./git-lfs.md#import-and-pull-mirrors) it is missing.
+
 ## Scheduling
 
 `MirrorService.Run`, started from `cmd/server/main.go` when `mirror.enabled` is set:

@@ -1,8 +1,9 @@
 # Repository import
 
 `/repos/import` copies a Git repository from another host into a new Cloudzilla repository: every branch and tag, with
-HEAD on the source's default branch. Issues, pull requests, wikis, releases and LFS objects are not imported, and the
-copy does not track the source afterwards unless it is created as a [pull mirror](./repo-mirrors.md).
+HEAD on the source's default branch. [LFS objects](./git-lfs.md#import-and-pull-mirrors) are copied after the history.
+Issues, pull requests, wikis and releases are not imported, and the copy does not track the source afterwards unless it
+is created as a [pull mirror](./repo-mirrors.md).
 
 ## Flow
 

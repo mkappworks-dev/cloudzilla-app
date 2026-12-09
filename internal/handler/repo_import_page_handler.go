@@ -68,13 +68,14 @@ func (h *Handler) PageImportStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	repoURL := "/" + job.Owner + "/" + job.Name
 	if r.Header.Get("HX-Request") == "true" {
-		if job.Status == service.ImportDone {
+		// A warning has to be read, so that import doesn't redirect.
+		if job.Status == service.ImportDone && job.Warning == "" {
 			w.Header().Set("HX-Redirect", repoURL)
 		}
 		h.render(w, r, pages.RepoImportStatusPanel(job))
 		return
 	}
-	if job.Status == service.ImportDone {
+	if job.Status == service.ImportDone && job.Warning == "" {
 		http.Redirect(w, r, repoURL, http.StatusSeeOther)
 		return
 	}

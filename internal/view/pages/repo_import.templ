@@ -213,6 +213,9 @@ templ RepoImportStatusPanel(job service.ImportJob) {
 		case service.ImportDone:
 			<div id="import-status" class="border border-border rounded-lg bg-card p-6" role="status">
 				<p class="text-[13.5px] font-medium">Import complete.</p>
+				if job.Warning != "" {
+					<p class="mt-1 text-[13px] text-destructive">{ job.Warning }</p>
+				}
 				<a href={ templ.SafeURL("/" + job.Owner + "/" + job.Name) } class="mt-2 inline-block text-[13px] text-primary hover:underline">Go to { job.Owner }/{ job.Name } →</a>
 			</div>
 		case service.ImportFailed:

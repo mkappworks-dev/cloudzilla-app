@@ -40,6 +40,17 @@ Links are also copied, without an upload:
   pull request links nothing, so a stranger's pull request costs the base owner no quota. Until the merge,
   `refs/pull/N/head` in the base can't be checked out with its large files: fetch from the fork.
 
+## Import and pull mirrors
+
+After the Git fetch, an import or a mirror sync downloads the LFS objects that branch and tag history points to from
+`<source>.git/info/lfs`. It goes through the same guard as the Git fetch (`import.allow_local_networks`,
+`mirror.allow_local_networks`), checks every server-supplied URL, and sends the source's credential only to the source's
+own origin. Size, hash and quota apply as for an upload.
+
+A failure never undoes the Git side. An import shows it on its status page, which then doesn't redirect, and a mirror
+records it as the sync error and retries on the next sync. Only HTTP(S) sources are supported, and a custom endpoint in
+`.lfsconfig` is not read.
+
 ## Quota
 
 `quota.user.lfs_bytes` and `quota.org.lfs_bytes` (default `0`, off) count each distinct object linked to any live
@@ -75,4 +86,4 @@ scanning sees only the pointers.
 ## Not implemented
 
 File locking, `git-lfs-transfer`, presigned transfers, a per-Repository switch, rejecting pushes whose pointers name
-missing objects, LFS checkout in Workflows, and fetching LFS objects on import or mirror sync.
+missing objects, LFS checkout in Workflows, and custom upstream endpoints from `.lfsconfig`.

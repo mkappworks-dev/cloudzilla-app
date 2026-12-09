@@ -2,7 +2,7 @@
 
 Created: 2026-12-09
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md)
 
@@ -10,6 +10,6 @@ Spec: [../spec.md](../spec.md)
 
 **Blocked by:** 01, 03
 
-- [ ] Guarded client for batch and every href; no credential to another origin; size, hash and quota enforced
-- [ ] Failure shown on the Import or mirror status without failing Git; a later sync retries
-- [ ] Docs updated; real-client check
+- [x] Guarded client for batch and every href; no credential to another origin; size, hash and quota enforced
+- [x] Failure shown on the Import or mirror status without failing Git; a later sync retries
+- [x] Docs updated; real-client check
