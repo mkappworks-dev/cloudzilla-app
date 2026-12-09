@@ -35,6 +35,7 @@ type Stores struct {
 	CISecret           *CISecretStore
 	Package            *PackageStore
 	Registry           *RegistryStore
+	LFS                *LFSStore
 	WorkflowLog        *WorkflowLogStore
 	Milestone          *MilestoneStore
 	PullReview         *PullReviewStore
@@ -111,6 +112,7 @@ func New(database *sql.DB) *Stores {
 		CISecret:           NewCISecretStore(database),
 		Package:            NewPackageStore(database),
 		Registry:           NewRegistryStore(database),
+		LFS:                NewLFSStore(database),
 		WorkflowLog:        NewWorkflowLogStore(database),
 		Milestone:          NewMilestoneStore(database),
 		PullReview:         NewPullReviewStore(database),

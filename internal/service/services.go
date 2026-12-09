@@ -88,6 +88,7 @@ type Services struct {
 	Quota              *QuotaService
 	Package            *PackageService
 	Registry           *RegistryService
+	LFS                *LFSService
 	RegistryGC         *RegistryGCService
 	InstanceSigner     *InstanceSigner
 	Push               *PushService
@@ -106,6 +107,7 @@ func (s *Services) WithStorage(b storage.Backend) *Services {
 	s.Export.WithBackend(b)
 	s.Registry.WithBackend(b)
 	s.RegistryGC.WithBackend(b)
+	s.LFS.WithBackend(b)
 	return s
 }
 
@@ -274,6 +276,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Package:            packageSvc,
 		Registry:           NewRegistryService(stores.Registry, packageSvc, cfg.Registry).WithAuth(accessTokenSvc, repoSvc, cfg.Auth.JWTSecret, cfg.Server.BaseURL),
 		RegistryGC:         NewRegistryGCService(stores.Registry, cfg.Registry),
+		LFS:                NewLFSService(stores.LFS, repoSvc, stores.User, stores.DeployKey, cfg.LFS, cfg.Auth.JWTSecret, cfg.Server.BaseURL),
 		Push:               NewPushService(repoSvc, code, webhookSvc, eventSvc, issueCloser, index, depSvc).WithSecretScan(pushScanSvc).WithWorkflowRuns(workflowRunSvc),
 		InstanceSigner:     instanceSigner,
 		Secrets:            secrets,

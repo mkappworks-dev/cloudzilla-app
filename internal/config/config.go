@@ -33,6 +33,7 @@ type Config struct {
 	Release        ReleaseConfig        `mapstructure:"release"`
 	CI             CIConfig             `mapstructure:"ci"`
 	Registry       RegistryConfig       `mapstructure:"registry"`
+	LFS            LFSConfig            `mapstructure:"lfs"`
 	Packages       PackagesConfig       `mapstructure:"packages"`
 	Metrics        MetricsConfig        `mapstructure:"metrics"`
 }
@@ -103,6 +104,7 @@ type RateLimitConfig struct {
 	Search  RateBudget    `mapstructure:"search"`
 	// Registry is the /v2 container registry; a pull of a large image makes many requests.
 	Registry RateBudget `mapstructure:"registry"`
+	LFS      RateBudget `mapstructure:"lfs"`
 }
 
 // RateBudget is a resource's budget for signed-in and anonymous subjects. Zero is unlimited.
@@ -121,7 +123,7 @@ func (c RateLimitConfig) validate() error {
 	budgets := []struct {
 		name string
 		b    RateBudget
-	}{{"core", c.Core}, {"git", c.Git}, {"archive", c.Archive}, {"search", c.Search}, {"registry", c.Registry}}
+	}{{"core", c.Core}, {"git", c.Git}, {"archive", c.Archive}, {"search", c.Search}, {"registry", c.Registry}, {"lfs", c.LFS}}
 	for _, r := range budgets {
 		if r.b.Authenticated < 0 || r.b.Anonymous < 0 {
 			return fmt.Errorf("rate_limit.%s: budgets can't be negative (0 is unlimited)", r.name)
@@ -317,6 +319,25 @@ func (c RegistryConfig) validate() error {
 	return nil
 }
 
+// LFSConfig holds the Git LFS switches. Enabled false makes every LFS endpoint answer 404.
+type LFSConfig struct {
+	Enabled        bool          `mapstructure:"enabled"`
+	MaxObjectBytes int64         `mapstructure:"max_object_bytes"`
+	GCGrace        time.Duration `mapstructure:"gc_grace"`
+}
+
+func (c LFSConfig) validate() error {
+	for _, l := range []struct {
+		key string
+		v   int64
+	}{{"lfs.max_object_bytes", c.MaxObjectBytes}, {"lfs.gc_grace", int64(c.GCGrace)}} {
+		if l.v < 1 {
+			return fmt.Errorf("%s must be at least 1, got %d", l.key, l.v)
+		}
+	}
+	return nil
+}
+
 // PackagesConfig holds limits on generic package files.
 type PackagesConfig struct {
 	MaxFileBytes int64 `mapstructure:"max_file_bytes"`
@@ -451,6 +472,10 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("registry.max_pending_per_user", 20)
 	v.SetDefault("registry.upload_ttl", 24*time.Hour)
 	v.SetDefault("registry.gc_grace", 24*time.Hour)
+	v.SetDefault("lfs.enabled", true)
+	// 5 GiB is the most one S3 PutObject takes.
+	v.SetDefault("lfs.max_object_bytes", int64(5)<<30)
+	v.SetDefault("lfs.gc_grace", 24*time.Hour)
 	v.SetDefault("packages.max_file_bytes", int64(512<<20))
 	v.SetDefault("release.max_asset_bytes", int64(512<<20))
 	v.SetDefault("release.max_assets", 20)
@@ -473,6 +498,8 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("rate_limit.search.anonymous", 60)
 	v.SetDefault("rate_limit.registry.authenticated", 20000)
 	v.SetDefault("rate_limit.registry.anonymous", 2000)
+	v.SetDefault("rate_limit.lfs.authenticated", 20000)
+	v.SetDefault("rate_limit.lfs.anonymous", 2000)
 
 	// Env overrides
 	v.SetEnvPrefix("CZ")
@@ -516,6 +543,9 @@ func Load(cfgFile string) (*Config, error) {
 		return nil, err
 	}
 	if err := cfg.Registry.validate(); err != nil {
+		return nil, err
+	}
+	if err := cfg.LFS.validate(); err != nil {
 		return nil, err
 	}
 	if err := cfg.Packages.validate(); err != nil {

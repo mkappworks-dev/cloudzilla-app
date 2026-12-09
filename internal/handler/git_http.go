@@ -35,6 +35,7 @@ type gitUser struct {
 	ID       int64
 	Username string
 	Targets  []string // the repos and orgs the user's token is limited to, if any
+	ReadOnly bool     // the token's scopes don't admit writing repository content
 }
 
 // resolveGitUser returns the authenticated user for git operations, or nil for an
@@ -45,7 +46,7 @@ type gitUser struct {
 // it with 403, not 401, because on a 401 git's credential helper erases the token.
 func (h *Handler) resolveGitUser(r *http.Request) (*gitUser, error) {
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
-		return &gitUser{ID: claims.UserID, Username: claims.Username, Targets: claims.Targets}, nil
+		return &gitUser{ID: claims.UserID, Username: claims.Username, Targets: claims.Targets, ReadOnly: !middleware.AllowsRepoWrite(claims)}, nil
 	}
 	_, password, ok := r.BasicAuth()
 	if !ok || !strings.HasPrefix(password, "czp_") {
@@ -69,10 +70,11 @@ func (h *Handler) resolveGitUser(r *http.Request) (*gitUser, error) {
 			slog.Warn("access token last_used update failed", "token_id", tokenID, "error", err)
 		}
 	})
-	if !middleware.ScopeAllows(middleware.PATClaims(token, user), r) {
+	claims := middleware.PATClaims(token, user)
+	if !middleware.ScopeAllows(claims, r) {
 		return nil, fmt.Errorf("personal access token lacks the %s scope", middleware.RequiredScope(r))
 	}
-	return &gitUser{ID: user.ID, Username: user.Username, Targets: token.Targets}, nil
+	return &gitUser{ID: user.ID, Username: user.Username, Targets: token.Targets, ReadOnly: !middleware.AllowsRepoWrite(claims)}, nil
 }
 
 func gitAuthChallenge(w http.ResponseWriter) {

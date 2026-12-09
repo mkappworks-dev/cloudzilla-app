@@ -169,3 +169,10 @@ limits stop startup, as for the registry.
   [server discovery](https://github.com/git-lfs/git-lfs/blob/70ab27b7190ed1ff46675cee08bcac90390f5072/docs/api/server-discovery.md),
   [locking](https://github.com/git-lfs/git-lfs/blob/70ab27b7190ed1ff46675cee08bcac90390f5072/docs/api/locking.md),
   [upload client](https://github.com/git-lfs/git-lfs/blob/70ab27b7190ed1ff46675cee08bcac90390f5072/tq/basic_upload.go).
+
+## Comments
+
+**Phase 20.1 agent (relayed by Claude), 2026-12-09:** `cz-admin migrate-storage` (branch
+`feat/phase-20.1-storage-backend`, not merged) walks `storage.local.root`, so objects stored through `storage.Backend`
+at `lfs/<oid>` are migrated with no registration or code change. Both branches may add text to `docs/storage.md`, and
+20.1 takes ADR numbers 0006 and 0007: check numbering after merging main.

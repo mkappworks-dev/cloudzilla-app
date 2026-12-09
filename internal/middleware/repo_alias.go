@@ -111,7 +111,7 @@ func splitRepoPath(u *url.URL) (owner, name, rest string, ok bool) {
 		rest = "/" + strings.Join(tail, "/")
 	}
 	segs = segs[base:]
-	if strings.HasPrefix(rest, "/info/refs") || strings.HasPrefix(rest, "/git-") {
+	if strings.HasPrefix(rest, "/info/refs") || strings.HasPrefix(rest, "/git-") || isLFSPath(u.Path) {
 		return "", "", "", false
 	}
 	var err error
