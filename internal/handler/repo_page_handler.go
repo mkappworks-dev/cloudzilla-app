@@ -579,7 +579,15 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 		canManage = h.Services.Repo.CanManage(r.Context(), repo, *userID)
 	}
 	canDelete := canWrite && !repo.ContentReadOnly() && result.IsBranch
-	canEdit := canDelete && !result.IsBinary && !result.IsSymlink && result.Size <= maxEditFileBytes && result.EditableText
+	canEdit := canDelete && !result.IsBinary && !result.IsSymlink && result.Size <= maxEditFileBytes && result.EditableText &&
+		result.LFS == nil
+	var lfsOID string
+	size := result.Size
+	if result.LFS != nil {
+		if n, ok := h.lfsObjectSize(r.Context(), repo, result.LFS.OID); ok {
+			lfsOID, size = result.LFS.OID, n
+		}
+	}
 
 	// Latest commit touching this specific file path. Best-effort: failures
 	// just leave the sub-header off.
@@ -617,7 +625,8 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 		Tags:          tags,
 		Lines:         result.Lines,
 		IsBinary:      result.IsBinary,
-		Size:          result.Size,
+		Size:          size,
+		LFSOID:        lfsOID,
 		BlameURL:      result.BlameURL,
 		RawURL:        codeurl.Path(owner, repoName, "raw", result.Ref, result.Path),
 		EditURL:       codeurl.Path(owner, repoName, "edit", result.Ref, result.Path),

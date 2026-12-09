@@ -5,12 +5,12 @@ import (
 	"strings"
 )
 
-// lfsPointerMaxBytes is the size every pointer file is under, by the LFS spec.
-const lfsPointerMaxBytes = 1024
+// LFSPointerMaxBytes is the size every pointer file is under, by the LFS spec.
+const LFSPointerMaxBytes = 1024
 
 // ParseLFSPointer reads the file Git holds in a large file's place.
 func ParseLFSPointer(data []byte) (LFSObject, bool) {
-	if len(data) >= lfsPointerMaxBytes {
+	if len(data) >= LFSPointerMaxBytes {
 		return LFSObject{}, false
 	}
 	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")

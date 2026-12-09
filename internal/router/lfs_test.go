@@ -435,3 +435,44 @@ func TestLFS_MergeAndForkRespectQuota(t *testing.T) {
 		t.Errorf("fork over quota: %v", err)
 	}
 }
+
+func TestLFS_WebShowsAndServesObjects(t *testing.T) {
+	e := newLFSEnv(t, nil)
+	ctx := context.Background()
+	repo, err := e.svc.Repo.Create(ctx, e.ownerID, e.owner, "web", "", false, service.RepoInitOptions{AddREADME: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	content, oid := lfsContent(t)
+	_, unlinkedOID := lfsContent(t)
+	e.push(t, "web", e.ownerPAT, content, oid)
+	code := service.NewCodeService(e.cfg.Git)
+	for name, target := range map[string]string{"big.bin": oid, "gone.bin": unlinkedOID} {
+		pointer := "version https://git-lfs.github.com/spec/v1\noid sha256:" + target + "\nsize " + strconv.Itoa(len(content)) + "\n"
+		if _, err := code.CommitFile(e.owner, repo.Name, "main", name, []byte(pointer),
+			service.GitAuthor{Name: "o", Email: "o@example.test"}, "add "+name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	base := "/" + e.owner + "/web"
+
+	page := e.do(http.MethodGet, base+"/blob/main/big.bin", "", "").Body.String()
+	if !strings.Contains(page, "Stored with Git LFS.") || !strings.Contains(page, "sha256:"+oid) {
+		t.Error("file page of a linked pointer shows no LFS card")
+	}
+	if raw := e.do(http.MethodGet, base+"/raw/main/big.bin", "", ""); raw.Body.String() != content {
+		t.Errorf("raw: %d %q, want the object", raw.Code, raw.Body)
+	}
+	if page := e.do(http.MethodGet, base+"/blob/main/gone.bin", "", "").Body.String(); strings.Contains(page, "Stored with Git LFS.") {
+		t.Error("an unlinked pointer must show as text")
+	}
+	if raw := e.do(http.MethodGet, base+"/raw/main/gone.bin", "", ""); !strings.HasPrefix(raw.Body.String(), "version https://git-lfs") {
+		t.Errorf("raw of an unlinked pointer: %q", raw.Body)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, base+"/edit/main/big.bin", nil)
+	req.Header.Set("Authorization", "Bearer "+makeJWT(t, e.ownerID, e.owner))
+	if rr := serve(e.h, req); !strings.Contains(rr.Body.String(), "Git LFS files can") {
+		t.Errorf("edit page: %d, want the refusal", rr.Code)
+	}
+}

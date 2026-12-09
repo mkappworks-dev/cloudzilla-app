@@ -25,7 +25,7 @@ func (s *CodeService) LFSPointers(owner, repoName, branch string, head plumbing.
 	var out []LFSObject
 	for _, h := range hashes {
 		size, err := repo.Storer.EncodedObjectSize(h)
-		if err != nil || size >= lfsPointerMaxBytes {
+		if err != nil || size >= LFSPointerMaxBytes {
 			continue
 		}
 		blob, err := repo.BlobObject(h)

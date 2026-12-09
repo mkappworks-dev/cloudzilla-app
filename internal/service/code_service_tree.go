@@ -52,6 +52,8 @@ type BlobResult struct {
 	IsBranch    bool
 	Breadcrumbs []BreadcrumbPart
 	BlameURL    string
+	// LFS is set when the file is a Git LFS pointer, naming the object it stands for.
+	LFS *LFSObject
 }
 
 // GetTree returns tree entries for the given path (empty = root).
@@ -168,6 +170,9 @@ func (s *CodeService) GetBlob(owner, repoName, ref, path string) (*BlobResult, e
 		}
 		result.Lines = lines
 		result.EditableText = IsEditableText(contents)
+		if obj, ok := ParseLFSPointer([]byte(contents)); ok && !result.IsSymlink {
+			result.LFS = &obj
+		}
 	}
 
 	return result, nil

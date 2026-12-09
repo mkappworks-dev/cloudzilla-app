@@ -124,7 +124,7 @@ pull requests, are fetched by imports and pull mirrors, and show as LFS files in
 ### Web
 
 - A pointer whose oid is linked to the Repository shows an LFS card (size, oid, Download) on the file page, with no
-  edit. Raw serves the object, with the same headers as today's raw and no 25 MiB cap. An unlinked pointer shows as
+  edit (no pointer file, linked or not, can be edited in the browser). Raw serves the object, with the same headers as today's raw and no 25 MiB cap. An unlinked pointer shows as
   plain text. Diffs and zip archives keep pointers. The card gets a mock first, and the standing mock is updated.
 
 ### Import and pull mirrors (second PR)

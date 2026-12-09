@@ -2,7 +2,7 @@
 
 Created: 2026-12-09
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md)
 
@@ -10,6 +10,6 @@ Spec: [../spec.md](../spec.md)
 
 **Blocked by:** 01
 
-- [ ] Mock first, light and dark; standing mock updated
-- [ ] Card with size, oid and Download; edit refused on page and POST
-- [ ] Raw serves the object; unlinked pointers show as text
+- [x] Mock first, light and dark; standing mock updated
+- [x] Card with size, oid and Download; edit refused on page and POST
+- [x] Raw serves the object; unlinked pointers show as text

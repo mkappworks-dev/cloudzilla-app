@@ -316,6 +316,19 @@ func (s *LFSService) store(ctx context.Context, repoID int64, oid string, spool 
 	return s.lfs.InsertAndLink(ctx, repoID, oid, size)
 }
 
+// LinkedSize is the size of oid when LFS is on and repoID links it.
+func (s *LFSService) LinkedSize(ctx context.Context, repoID int64, oid string) (int64, bool, error) {
+	if !s.cfg.Enabled {
+		return 0, false, nil
+	}
+	linked, err := s.lfs.LinkedSizes(ctx, repoID, []string{oid})
+	if err != nil {
+		return 0, false, err
+	}
+	size, ok := linked[oid]
+	return size, ok, nil
+}
+
 // Open streams an object repo links; the caller closes it.
 func (s *LFSService) Open(ctx context.Context, repo *model.Repository, oid string) (io.ReadCloser, int64, error) {
 	if s.backend == nil {
