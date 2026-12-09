@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
@@ -123,21 +122,11 @@ func TestLFS_MirrorSyncFetchesObjects(t *testing.T) {
 		t.Fatalf("sync with the object missing upstream: %v", err)
 	}
 	e.push(t, "src", e.ownerPAT, content, oid)
-	// The scheduler records the failure, which is what makes an unchanged mirror retry.
-	if err := e.svc.Mirror.Sync(ctx, withLastError(t, e, mirrored.ID)); err != nil {
+	// The failed sync left the mirror owing the objects, so an unchanged upstream is retried.
+	if err := sync(); err != nil {
 		t.Fatalf("retry: %v", err)
 	}
 	if code, body := e.downloadAs("mirror", oid); code != http.StatusOK || body != content {
 		t.Errorf("mirrored object: %d %q", code, body)
 	}
-}
-
-func withLastError(t *testing.T, e *lfsEnv, repoID int64) *model.RepoMirror {
-	t.Helper()
-	m, err := e.svc.Mirror.Get(context.Background(), repoID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	m.LastError = "Git LFS: earlier failure"
-	return m
 }

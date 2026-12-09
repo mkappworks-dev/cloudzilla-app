@@ -2,7 +2,7 @@
 
 Created: 2026-12-09
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Decisions confirmed by the maintainer on 2026-12-09 over two grill rounds. Supersedes the 17.1 sketch in
 `docs/ROADMAP.md` where they differ.

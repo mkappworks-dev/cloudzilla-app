@@ -203,6 +203,14 @@ func (s *MirrorStore) RecordFailure(ctx context.Context, repoID int64, msg strin
 	return nil
 }
 
+// SetLastError records msg without touching the schedule, the failure count or the lease.
+func (s *MirrorStore) SetLastError(ctx context.Context, repoID int64, msg string) error {
+	if _, err := s.db.ExecContext(ctx, `UPDATE repo_mirrors SET last_error = $2, updated_at = NOW() WHERE repo_id = $1`, repoID, msg); err != nil {
+		return fmt.Errorf("mirror set last error: %w", err)
+	}
+	return nil
+}
+
 // requestedSinceClaim: a sync was asked for while the claimed one ran, so its
 // result must leave the mirror due rather than push the next sync out.
 const requestedSinceClaim = `requested_at IS NOT NULL AND claimed_at IS NOT NULL AND requested_at > claimed_at`

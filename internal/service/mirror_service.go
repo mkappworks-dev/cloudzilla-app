@@ -98,6 +98,8 @@ func (s *MirrorService) SealToken(token string) ([]byte, error) {
 	return sealed, err
 }
 
+const lfsPendingMsg = "Git LFS: the last fetch of objects didn't finish."
+
 // WithLFS makes a sync copy the LFS objects the fetched history points to.
 func (s *MirrorService) WithLFS(lfs *LFSService) *MirrorService {
 	s.lfs = lfs
@@ -171,9 +173,13 @@ func (s *MirrorService) Sync(ctx context.Context, m *model.RepoMirror) error {
 	}
 	// A recorded failure is retried even when no ref moved.
 	if len(changes) > 0 || m.LastError != "" {
+		// The refs have moved already, so a fetch cut short by a crash must still be recorded as owed.
+		if err := s.mirrors.SetLastError(sideCtx, repo.ID, lfsPendingMsg); err != nil {
+			return err
+		}
 		if err := s.lfs.FetchFromSource(ctx, repo, gitDir, m.RemoteURL, auth); err != nil {
 			slog.Warn("mirror sync: lfs fetch failed", "repo_id", repo.ID, "error", errors.Unwrap(err))
-			return &MirrorSyncError{Msg: err.Error(), Err: err}
+			return err
 		}
 	}
 	return nil

@@ -70,8 +70,11 @@ func (s *LFSService) FetchFromSource(ctx context.Context, repo *model.Repository
 	var last error
 	for batch := range slices.Chunk(missing, lfsFetchBatch) {
 		replies, err := f.batch(ctx, batch)
+		if ctx.Err() != nil {
+			return &LFSFetchError{Msg: "Git LFS: fetching the objects took too long and was stopped.", Err: ctx.Err()}
+		}
 		if err != nil {
-			return &LFSFetchError{Msg: "Git LFS: the source's LFS server couldn't be reached or refused the request.", Err: err}
+			return &LFSFetchError{Msg: "Git LFS: the source's LFS server couldn't be reached or refused the request.", Err: redactURL(err)}
 		}
 		failed += len(batch) - len(replies)
 		for _, o := range replies {
@@ -81,7 +84,10 @@ func (s *LFSService) FetchFromSource(ctx context.Context, repo *model.Repository
 				return &LFSFetchError{Msg: "Git LFS: " + quota.Error() + ".", Err: err}
 			}
 			if err != nil {
-				failed, last = failed+1, err
+				failed, last = failed+1, redactURL(err)
+			}
+			if ctx.Err() != nil {
+				return &LFSFetchError{Msg: "Git LFS: fetching the objects took too long and was stopped.", Err: ctx.Err()}
 			}
 		}
 	}
@@ -151,7 +157,21 @@ func (s *LFSService) fetchObject(ctx context.Context, repo *model.Repository, f 
 		return err
 	}
 	defer func() { _ = body.Close() }()
-	return s.Upload(ctx, repo, o.OID, body)
+	// The pointer's size was what quota allowed; a source sending more only fails the hash.
+	return s.Upload(ctx, repo, o.OID, io.LimitReader(body, o.Size+1))
+}
+
+// redactURL drops the query from a request error's URL, where a presigned download carries its token.
+func redactURL(err error) error {
+	var ue *url.Error
+	if !errors.As(err, &ue) {
+		return err
+	}
+	if u, perr := url.Parse(ue.URL); perr == nil {
+		u.User, u.RawQuery, u.Fragment = nil, "", ""
+		return fmt.Errorf("%s %q: %w", ue.Op, u.String(), ue.Err)
+	}
+	return fmt.Errorf("%s: %w", ue.Op, ue.Err)
 }
 
 // lfsEndpoint is where git-lfs would look for remoteURL's LFS server.
@@ -233,12 +253,16 @@ func (f *lfsFetcher) batch(ctx context.Context, objects []LFSObject) ([]lfsSourc
 	if err := json.NewDecoder(io.LimitReader(resp.Body, lfsFetchMaxReply)).Decode(&reply); err != nil {
 		return nil, fmt.Errorf("lfs batch: %w", err)
 	}
-	// Only objects that were asked for.
-	want := make(map[string]bool, len(objects))
+	// Only what was asked for, once each, at the size the pointer names: the source's word counts for neither.
+	want := make(map[string]int64, len(objects))
 	for _, o := range objects {
-		want[o.OID] = true
+		want[o.OID] = o.Size
 	}
-	return slices.DeleteFunc(reply.Objects, func(o lfsSourceObject) bool { return !want[o.OID] }), nil
+	return slices.DeleteFunc(reply.Objects, func(o lfsSourceObject) bool {
+		size, ok := want[o.OID]
+		delete(want, o.OID)
+		return !ok || o.Size != size
+	}), nil
 }
 
 func (f *lfsFetcher) get(ctx context.Context, a lfsSourceAction) (io.ReadCloser, error) {

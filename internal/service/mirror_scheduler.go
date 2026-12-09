@@ -111,6 +111,17 @@ func (s *MirrorService) syncAndRecord(m model.RepoMirror) {
 		}
 		return
 	}
+	// Git synced, so the schedule doesn't back off; the message makes the next sync retry the objects.
+	var lfsErr *LFSFetchError
+	if errors.As(err, &lfsErr) {
+		if err := s.mirrors.RecordSuccess(record, m.RepoID); err != nil {
+			slog.Error("mirror: record success failed", "repo_id", m.RepoID, "error", err)
+		}
+		if err := s.mirrors.SetLastError(record, m.RepoID, lfsErr.Msg); err != nil {
+			slog.Error("mirror: record lfs failure failed", "repo_id", m.RepoID, "error", err)
+		}
+		return
+	}
 	msg := "The sync failed."
 	var syncErr *MirrorSyncError
 	if errors.As(err, &syncErr) {

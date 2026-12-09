@@ -283,8 +283,8 @@ func (s *ImportService) cloneAndPublish(ctx context.Context, dir string, job *im
 	s.mirrors.indexImported(ctx, repo)
 	s.queueSecretScan(ctx, repo)
 	if msg := s.fetchLFS(ctx, job, repo, auth); msg != "" {
-		// Recorded on the mirror so its next sync retries.
-		if err := s.mirrors.mirrors.RecordFailure(context.WithoutCancel(ctx), repo.ID, msg); err != nil {
+		// Recorded on the mirror so its next sync retries. A scheduled sync may hold the lease by now.
+		if err := s.mirrors.mirrors.SetLastError(context.WithoutCancel(ctx), repo.ID, msg); err != nil {
 			slog.Error("import: record mirror lfs failure", "repo_id", repo.ID, "error", err)
 		}
 	}
