@@ -153,6 +153,8 @@ func main() {
 	concurrency.Go("attachment.sweep", func() { services.Attachment.Run(workerCtx) })
 	// Outside the registry.enabled check: turning the registry off must not stop deleted images from being reclaimed.
 	concurrency.Go("registry.sweep", func() { services.RegistryGC.Run(workerCtx) })
+	// Outside the lfs.enabled check, as for the registry sweep.
+	concurrency.Go("lfs.sweep", func() { services.LFSGC.Run(workerCtx) })
 	concurrency.Go("registry.pull_counts", func() { services.Registry.RunPullCounts(workerCtx) })
 	concurrency.Go("account_export.run", func() { services.Export.Run(workerCtx) })
 

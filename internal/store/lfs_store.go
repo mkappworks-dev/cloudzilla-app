@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // LFSStore persists LFS objects and the links that let a repository read them.
@@ -135,4 +136,72 @@ func linkLFS(ctx context.Context, tx *sql.Tx, repoID int64, oid string) error {
 		return fmt.Errorf("clear unlinked_at: %w", err)
 	}
 	return nil
+}
+
+// MarkUnlinked stamps up to limit objects that have no link and no stamp yet, and reports how many.
+func (s *LFSStore) MarkUnlinked(ctx context.Context, now time.Time, limit int) (int, error) {
+	res, err := s.db.ExecContext(ctx, `UPDATE lfs_blobs SET unlinked_at = $1 WHERE oid IN (
+		SELECT b.oid FROM lfs_blobs b WHERE b.unlinked_at IS NULL
+		  AND NOT EXISTS (SELECT 1 FROM lfs_objects o WHERE o.oid = b.oid) LIMIT $2)`, now, limit)
+	if err != nil {
+		return 0, fmt.Errorf("mark unlinked lfs objects: %w", err)
+	}
+	n, _ := res.RowsAffected()
+	return int(n), nil
+}
+
+// UnlinkedAfter lists up to limit oids above after whose last link went before cutoff.
+func (s *LFSStore) UnlinkedAfter(ctx context.Context, cutoff time.Time, after string, limit int) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT oid FROM lfs_blobs
+		WHERE unlinked_at IS NOT NULL AND unlinked_at <= $1 AND oid > $2 ORDER BY oid LIMIT $3`, cutoff, after, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list unlinked lfs objects: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []string
+	for rows.Next() {
+		var oid string
+		if err := rows.Scan(&oid); err != nil {
+			return nil, fmt.Errorf("scan lfs oid: %w", err)
+		}
+		out = append(out, oid)
+	}
+	return out, rows.Err()
+}
+
+// Reap deletes the object's bytes through deleteObject and then its row, in one transaction holding the row lock, so
+// a concurrent LinkStored waits and then finds no row. A locked or relinked object is left alone, and a failed
+// deleteObject rolls the row back.
+func (s *LFSStore) Reap(ctx context.Context, oid string, cutoff time.Time, deleteObject func(context.Context) error) (bool, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, fmt.Errorf("begin reap lfs object: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	var held string
+	err = tx.QueryRowContext(ctx, `SELECT oid FROM lfs_blobs
+		WHERE oid = $1 AND unlinked_at IS NOT NULL AND unlinked_at <= $2 FOR UPDATE SKIP LOCKED`, oid, cutoff).Scan(&held)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("lock lfs object: %w", err)
+	}
+	var linked bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM lfs_objects WHERE oid = $1)`, oid).Scan(&linked); err != nil {
+		return false, fmt.Errorf("recheck lfs links: %w", err)
+	}
+	if linked {
+		if _, err := tx.ExecContext(ctx, `UPDATE lfs_blobs SET unlinked_at = NULL WHERE oid = $1`, oid); err != nil {
+			return false, fmt.Errorf("clear unlinked_at: %w", err)
+		}
+		return false, tx.Commit()
+	}
+	if err := deleteObject(ctx); err != nil {
+		return false, err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM lfs_blobs WHERE oid = $1`, oid); err != nil {
+		return false, fmt.Errorf("delete lfs row: %w", err)
+	}
+	return true, tx.Commit()
 }

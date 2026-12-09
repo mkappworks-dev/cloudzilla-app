@@ -9,6 +9,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -325,5 +327,41 @@ func TestLFS_Quota(t *testing.T) {
 	_, obj := e.batch(t, "pub", basic(e.ownerPAT), "upload", secondOID, 0)
 	if rr := e.transfer(t, http.MethodPut, obj, "upload", second); rr.Code != http.StatusInsufficientStorage {
 		t.Errorf("over quota put: got %d %s, want 507", rr.Code, rr.Body)
+	}
+}
+
+func TestLFS_SweepDeletesOnlyUnlinkedObjects(t *testing.T) {
+	e := newLFSEnv(t, nil)
+	shared, sharedOID := lfsContent(t)
+	alone, aloneOID := lfsContent(t)
+	e.push(t, "pub", e.ownerPAT, shared, sharedOID)
+	e.push(t, "priv", e.ownerPAT, shared, sharedOID)
+	e.push(t, "priv", e.ownerPAT, alone, aloneOID)
+	testutil.Exec(t, e.db, `DELETE FROM repositories WHERE id = $1`, e.priv.ID)
+
+	ctx := context.Background()
+	stored := func(oid string) bool {
+		_, err := os.Stat(filepath.Join(e.objects, "lfs", oid))
+		return err == nil
+	}
+	now := time.Now()
+	e.svc.LFSGC.WithClock(func() time.Time { return now })
+	if err := e.svc.LFSGC.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !stored(aloneOID) {
+		t.Fatal("deleted inside the grace period")
+	}
+	now = now.Add(25 * time.Hour)
+	if err := e.svc.LFSGC.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if stored(aloneOID) || !stored(sharedOID) {
+		t.Errorf("after the grace: unlinked stored=%v, linked stored=%v", stored(aloneOID), stored(sharedOID))
+	}
+	// A reaped object can be uploaded again.
+	e.push(t, "pub", e.ownerPAT, alone, aloneOID)
+	if !stored(aloneOID) {
+		t.Error("re-upload after the sweep stored nothing")
 	}
 }
