@@ -36,6 +36,7 @@ func saveKeycloakSAML(t *testing.T, svc *SSOService) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	svc.requestID = func(string) (time.Time, error) { return keycloakValidAt.Add(SAMLRequestTTL), nil }
 	return string(resp)
 }
 

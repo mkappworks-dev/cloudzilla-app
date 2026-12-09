@@ -33,6 +33,13 @@ func CSRF(secure bool) func(http.Handler) http.Handler {
 				return
 			}
 
+			// The IdP posts here cross-site with no token; the signed assertion is the credential.
+			// Skipped before the cookie is issued: the Lax one isn't sent, so a new one would replace it.
+			if r.URL.Path == "/auth/saml/callback" {
+				next.ServeHTTP(w, r)
+				return
+			}
+
 			// Read or generate CSRF token
 			cookie, err := r.Cookie("csrf_token")
 			var token string

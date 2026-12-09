@@ -648,7 +648,7 @@ func TestSSOService_SAMLRequestCanForceAuthentication(t *testing.T) {
 		t.Fatal(err)
 	}
 	request := func(force bool) string {
-		raw, err := svc.SSO.SAMLAuthnRequestURL(ctx, "", force)
+		raw, _, err := svc.SSO.SAMLAuthnRequestURL(ctx, "", force)
 		if err != nil {
 			t.Fatal(err)
 		}

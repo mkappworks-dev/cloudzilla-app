@@ -385,8 +385,9 @@ Request → RequestID → ClientIP → Recoverer → Logger → CORS
   routing and auth, and any `Authorization: Bearer` header makes CSRF skip that parse, leaving it to handlers that no
   auth middleware guards, such as `POST /login`. Git transport and JSON bodies pass through whole.
 - **CSRF**: Double-submit cookie pattern. Skips git transport, Bearer-auth, `POST /oauth/token` (client-secret auth),
-  and safe methods (GET/HEAD/OPTIONS). Without an `X-CSRF-Token` header it parses the form for a `csrf_token` field, and
-  answers a body over MaxFormBodySize's cap with `413 request body is larger than 26 MB`.
+  `POST /auth/saml/callback` (the signed assertion is the credential), and safe methods (GET/HEAD/OPTIONS). Without an
+  `X-CSRF-Token` header it parses the form for a `csrf_token` field, and answers a body over MaxFormBodySize's cap with
+  `413 request body is larger than 26 MB`.
 
 ### Token Scopes
 

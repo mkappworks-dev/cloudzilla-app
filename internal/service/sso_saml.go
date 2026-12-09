@@ -25,7 +25,10 @@ import (
 // SAML authentication
 // --------------------------------------------------------------------------
 
-const samlAssertionNS = "urn:oasis:names:tc:SAML:2.0:assertion"
+const (
+	samlAssertionNS = "urn:oasis:names:tc:SAML:2.0:assertion"
+	samlBearer      = "urn:oasis:names:tc:SAML:2.0:cm:bearer"
+)
 
 // samlResponse is the minimal XML structure we need to parse.
 type samlResponse struct {
@@ -91,7 +94,9 @@ type samlAttribute struct {
 
 // HandleSAMLCallback parses and validates an incoming SAML response (base64-encoded XML).
 // It extracts the NameID and email attribute, then finds or provisions the user.
-func (s *SSOService) HandleSAMLCallback(ctx context.Context, samlResponseB64 string) (*model.User, string, error) {
+// startedHere reports whether the posting browser began the request; it is asked
+// only when requests are bound to a browser (see bindsBrowser).
+func (s *SSOService) HandleSAMLCallback(ctx context.Context, samlResponseB64 string, startedHere func(requestID string) bool) (*model.User, string, error) {
 	if !s.siteSetting.AllowLogin(ctx) {
 		return nil, "", ErrLoginDisabled
 	}
@@ -163,23 +168,6 @@ func (s *SSOService) HandleSAMLCallback(ctx context.Context, samlResponseB64 str
 		assertionExpiry = now.Add(5 * time.Minute)
 	}
 
-	// Check assertion ID for replay: record this assertion ID so it cannot be
-	// reused within the validity window.
-	assertionID := assertion.ID
-	if assertionID == "" {
-		return nil, "", fmt.Errorf("saml assertion missing ID attribute")
-	}
-	used, err := s.store.IsAssertionUsed(ctx, assertionID)
-	if err != nil {
-		return nil, "", fmt.Errorf("saml replay check: %w", err)
-	}
-	if used {
-		return nil, "", fmt.Errorf("saml assertion has already been used (replay detected)")
-	}
-	if err := s.store.MarkAssertionUsed(ctx, assertionID, assertionExpiry); err != nil {
-		return nil, "", fmt.Errorf("saml replay record: %w", err)
-	}
-
 	// Validate Audience — the assertion must be intended for this SP entity ID.
 	expectedEntityID := cfg.Config[model.SAMLKeyEntityID]
 	if expectedEntityID != "" {
@@ -198,19 +186,31 @@ func (s *SSOService) HandleSAMLCallback(ctx context.Context, samlResponseB64 str
 		}
 	}
 
-	// Validate Recipient — SubjectConfirmationData/@Recipient must match our ACS URL.
-	expectedACSURL := cfg.Config[model.SAMLKeyACSURL]
-	if expectedACSURL != "" {
-		for _, sc := range assertion.Subject.SubjectConfirmations {
-			if sc.Data.Recipient != "" && sc.Data.Recipient != expectedACSURL {
-				return nil, "", fmt.Errorf("saml assertion recipient mismatch: got %q, want %q", sc.Data.Recipient, expectedACSURL)
-			}
-		}
+	requestID, requestExpiry, err := s.confirmSubject(assertion, cfg.Config[model.SAMLKeyACSURL], now)
+	if err != nil {
+		return nil, "", err
+	}
+	if startedHere != nil && s.bindsBrowser(cfg.Config[model.SAMLKeyACSURL]) && !startedHere(requestID) {
+		return nil, "", fmt.Errorf("saml response answers a request this browser did not start")
 	}
 
 	nameID := strings.TrimSpace(assertion.Subject.NameID.Value)
 	if nameID == "" {
 		return nil, "", fmt.Errorf("saml assertion missing NameID")
+	}
+
+	// Claimed last, so a response refused above doesn't use up the user's request.
+	for _, c := range []struct {
+		id      string
+		expires time.Time
+	}{{assertion.ID, assertionExpiry}, {requestID, requestExpiry}} {
+		fresh, err := s.store.ClaimSAMLID(ctx, c.id, c.expires)
+		if err != nil {
+			return nil, "", fmt.Errorf("saml replay record: %w", err)
+		}
+		if !fresh {
+			return nil, "", fmt.Errorf("saml response has already been used (replay detected)")
+		}
 	}
 
 	// Extract email attribute (try common attribute names)
@@ -231,6 +231,43 @@ func (s *SSOService) HandleSAMLCallback(ctx context.Context, samlResponseB64 str
 
 	allowReg := s.siteSetting.AllowRegistration(ctx)
 	return s.findOrProvisionUser(ctx, "saml", nameID, username, email, allowReg)
+}
+
+// bindsBrowser reports whether a cookie can come back on the IdP's cross-site
+// POST: it must be Secure, which needs HTTPS.
+func (s *SSOService) bindsBrowser(acsURL string) bool {
+	return s.cfg.CookieSecure || strings.HasPrefix(acsURL, "https://")
+}
+
+// confirmSubject finds the bearer confirmation addressed to acsURL and still open,
+// and returns the request it answers. Only this InResponseTo is signed.
+func (s *SSOService) confirmSubject(a *samlAssertion, acsURL string, now time.Time) (string, time.Time, error) {
+	reason := errors.New("saml assertion has no bearer subject confirmation")
+	for _, sc := range a.Subject.SubjectConfirmations {
+		if sc.Method != samlBearer {
+			continue
+		}
+		if sc.Data.Recipient != acsURL {
+			reason = fmt.Errorf("saml assertion recipient mismatch: got %q, want %q", sc.Data.Recipient, acsURL)
+			continue
+		}
+		until, err := parseSAMLTime(sc.Data.NotOnOrAfter)
+		if err != nil || now.After(until.Add(30*time.Second)) {
+			reason = errors.New("saml subject confirmation expired or without NotOnOrAfter")
+			continue
+		}
+		parse := s.requestID
+		if parse == nil {
+			parse = func(id string) (time.Time, error) { return parseSAMLRequestID(s.cfg.JWTSecret, id, now) }
+		}
+		expires, err := parse(sc.Data.InResponseTo)
+		if err != nil {
+			reason = err
+			continue
+		}
+		return sc.Data.InResponseTo, expires, nil
+	}
+	return "", time.Time{}, reason
 }
 
 // extractSAMLAttribute searches attribute statements for the first non-empty value
@@ -394,7 +431,7 @@ func (s *SSOService) SAMLMetadataXML(ctx context.Context) (string, error) {
     <md:AssertionConsumerService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST"
         Location="%s" index="1"/>
   </md:SPSSODescriptor>
-</md:EntityDescriptor>`, entityID, acsURL), nil
+</md:EntityDescriptor>`, xmlEscape(entityID), xmlEscape(acsURL)), nil
 }
 
 // SAMLAuthnRequestURL builds a SAML HTTP-Redirect binding AuthnRequest URL.
@@ -402,26 +439,29 @@ func (s *SSOService) SAMLMetadataXML(ctx context.Context) (string, error) {
 // the SAMLRequest query parameter to the IdP SSO endpoint (sso_url).
 // SAMLAuthnRequestURL builds the IdP redirect. forceAuthn asks the IdP to
 // authenticate the user again rather than reuse its own session.
-func (s *SSOService) SAMLAuthnRequestURL(ctx context.Context, relayState string, forceAuthn bool) (string, error) {
+func (s *SSOService) SAMLAuthnRequestURL(ctx context.Context, relayState string, forceAuthn bool) (authnURL, bindID string, err error) {
 	cfg, err := s.store.GetByProvider(ctx, "saml")
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return "", fmt.Errorf("saml sso not configured")
+			return "", "", fmt.Errorf("saml sso not configured")
 		}
-		return "", fmt.Errorf("saml sso config lookup: %w", err)
+		return "", "", fmt.Errorf("saml sso config lookup: %w", err)
 	}
 	if !cfg.Enabled {
-		return "", fmt.Errorf("saml sso is disabled")
+		return "", "", fmt.Errorf("saml sso is disabled")
 	}
 
 	idpSSOURL := cfg.Config[model.SAMLKeySSOURL]
 	acsURL := cfg.Config[model.SAMLKeyACSURL]
 	entityID := cfg.Config[model.SAMLKeyEntityID]
 	if idpSSOURL == "" || acsURL == "" || entityID == "" {
-		return "", fmt.Errorf("saml config incomplete: sso_url, acs_url, and entity_id required")
+		return "", "", fmt.Errorf("saml config incomplete: sso_url, acs_url, and entity_id required")
 	}
 
-	id := fmt.Sprintf("id%d", time.Now().UnixNano())
+	id, err := newSAMLRequestID(s.cfg.JWTSecret, s.clock().Add(SAMLRequestTTL))
+	if err != nil {
+		return "", "", fmt.Errorf("saml authn request id: %w", err)
+	}
 	issueInstant := time.Now().UTC().Format("2006-01-02T15:04:05Z")
 	force := ""
 	if forceAuthn {
@@ -434,29 +474,42 @@ func (s *SSOService) SAMLAuthnRequestURL(ctx context.Context, relayState string,
 			`Destination="%s">`+
 			`<saml:Issuer xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion">%s</saml:Issuer>`+
 			`</samlp:AuthnRequest>`,
-		id, issueInstant, force, acsURL, idpSSOURL, entityID,
+		id, issueInstant, force, xmlEscape(acsURL), xmlEscape(idpSSOURL), xmlEscape(entityID),
 	)
 
 	// HTTP-Redirect binding: raw DEFLATE + Base64 + URL-encode (SAML spec section 3.4.4.1)
 	var buf bytes.Buffer
 	fw, err := flate.NewWriter(&buf, flate.BestCompression)
 	if err != nil {
-		return "", fmt.Errorf("saml authn request deflate init: %w", err)
+		return "", "", fmt.Errorf("saml authn request deflate init: %w", err)
 	}
 	if _, err := fw.Write([]byte(xmlStr)); err != nil {
 		_ = fw.Close()
-		return "", fmt.Errorf("saml authn request deflate write: %w", err)
+		return "", "", fmt.Errorf("saml authn request deflate write: %w", err)
 	}
 	if err := fw.Close(); err != nil {
-		return "", fmt.Errorf("saml authn request deflate close: %w", err)
+		return "", "", fmt.Errorf("saml authn request deflate close: %w", err)
 	}
 
 	encoded := base64.StdEncoding.EncodeToString(buf.Bytes())
-	authnURL := idpSSOURL + "?SAMLRequest=" + url.QueryEscape(encoded)
+	sep := "?"
+	if strings.Contains(idpSSOURL, "?") {
+		sep = "&"
+	}
+	authnURL = idpSSOURL + sep + "SAMLRequest=" + url.QueryEscape(encoded)
 	// The HTTP-Redirect binding caps RelayState at 80 bytes (SAML bindings 3.4.3);
 	// a longer one is dropped so strict IdPs don't reject the whole sign-in.
 	if relayState != "" && len(relayState) <= 80 {
 		authnURL += "&RelayState=" + url.QueryEscape(relayState)
 	}
-	return authnURL, nil
+	if !s.bindsBrowser(acsURL) {
+		return authnURL, "", nil
+	}
+	return authnURL, id, nil
+}
+
+func xmlEscape(s string) string {
+	var b strings.Builder
+	_ = xml.EscapeText(&b, []byte(s))
+	return b.String()
 }

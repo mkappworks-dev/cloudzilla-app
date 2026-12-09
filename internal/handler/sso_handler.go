@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -193,11 +195,12 @@ func (h *Handler) LDAPLogin(w http.ResponseWriter, r *http.Request) {
 
 // InitiateSAML handles GET /auth/saml — redirects to the IdP SSO URL.
 func (h *Handler) InitiateSAML(w http.ResponseWriter, r *http.Request) {
-	ssoURL, err := h.Services.SSO.SAMLAuthnRequestURL(r.Context(), r.URL.Query().Get("next"), false)
+	ssoURL, bindID, err := h.Services.SSO.SAMLAuthnRequestURL(r.Context(), r.URL.Query().Get("next"), false)
 	if err != nil {
 		http.Error(w, "SAML not configured", http.StatusServiceUnavailable)
 		return
 	}
+	h.bindSAMLRequest(w, bindID)
 	http.Redirect(w, r, ssoURL, http.StatusFound)
 }
 
@@ -214,7 +217,7 @@ func (h *Handler) SAMLCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, token, err := h.Services.SSO.HandleSAMLCallback(r.Context(), samlResponse)
+	user, token, err := h.Services.SSO.HandleSAMLCallback(r.Context(), samlResponse, h.startedSAMLRequest(w, r))
 	if err != nil {
 		msg := "SAML authentication failed."
 		if errors.Is(err, service.ErrAccountSuspended) {
@@ -239,14 +242,16 @@ func (h *Handler) SAMLCallback(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+const samlReturnPath = "/auth/saml/return"
+
 // samlReauthCallback finishes StartProviderSignIn for SAML. The IdP posts here
 // cross-site, so the session cookie isn't sent; the state names the account,
 // and the code goes to whichever browser the IdP authenticated as that account.
 func (h *Handler) samlReauthCallback(w http.ResponseWriter, r *http.Request, samlResponse, state string) {
-	user, _, err := h.Services.SSO.HandleSAMLCallback(r.Context(), samlResponse)
+	user, _, err := h.Services.SSO.HandleSAMLCallback(r.Context(), samlResponse, h.startedSAMLRequest(w, r))
 	if err != nil {
 		slog.Warn("saml sign-in to confirm", "error", err)
-		h.failProviderSignIn(w, r, "")
+		h.failProviderSignIn(w, r, samlReturnPath)
 		return
 	}
 	_, code, err := h.Services.Reauth.FinishSAMLSignIn(r.Context(), state, user.ID)
@@ -254,10 +259,38 @@ func (h *Handler) samlReauthCallback(w http.ResponseWriter, r *http.Request, sam
 		if !errors.Is(err, service.ErrSignInMismatch) {
 			slog.Error("saml sign-in to confirm", "user_id", user.ID, "error", err)
 		}
-		h.failProviderSignIn(w, r, "")
+		h.failProviderSignIn(w, r, samlReturnPath)
 		return
 	}
-	h.finishProviderSignIn(w, r, code)
+	h.finishProviderSignIn(w, r, code, samlReturnPath)
+}
+
+// bindSAMLRequest ties a request to this browser; requestID is empty when the
+// instance can't. The IdP's POST is cross-site, so only a SameSite=None cookie comes with it.
+func (h *Handler) bindSAMLRequest(w http.ResponseWriter, requestID string) {
+	if requestID != "" {
+		http.SetCookie(w, samlRequestCookie(requestID, "1", int(service.SAMLRequestTTL.Seconds())))
+	}
+}
+
+func (h *Handler) startedSAMLRequest(w http.ResponseWriter, r *http.Request) func(string) bool {
+	return func(requestID string) bool {
+		c := samlRequestCookie(requestID, "", -1)
+		if _, err := r.Cookie(c.Name); err != nil {
+			return false
+		}
+		http.SetCookie(w, c)
+		return true
+	}
+}
+
+// One cookie per request, so sign-ins started in two tabs don't overwrite each other.
+func samlRequestCookie(requestID, value string, maxAge int) *http.Cookie {
+	sum := sha256.Sum256([]byte(requestID))
+	return &http.Cookie{
+		Name: "cz_saml_" + hex.EncodeToString(sum[:8]), Value: value, Path: "/auth/saml", MaxAge: maxAge,
+		HttpOnly: true, Secure: true, SameSite: http.SameSiteNoneMode,
+	}
 }
 
 // SAMLMetadata handles GET /auth/saml/metadata — serves SP metadata XML.

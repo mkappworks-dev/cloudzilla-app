@@ -128,6 +128,11 @@ var ldapRootCAs *x509.CertPool
 //	AuthenticationChoice ::= CHOICE {
 //	    simple  [0] OCTET STRING }
 func bindLDAP(addr, dn, password string, useTLS bool) error {
+	// RFC 4513 §5.1.2: a DN with an empty password is an "unauthenticated" bind, which some servers accept.
+	if password == "" {
+		return errors.New("ldap bind: empty password")
+	}
+
 	var conn net.Conn
 	var err error
 
