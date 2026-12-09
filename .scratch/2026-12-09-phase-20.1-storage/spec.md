@@ -72,6 +72,6 @@ Test behaviour at one seam:
 
 ## Further Notes
 
-- The roadmap edit waits for `tech/drop-graphql-phase` to land on `main`, and touches only §20.1 and its summary row.
+- This branch also drops roadmap phases 20.2 (clustering) and 20.3 (GraphQL).
 - When the Phase 17.1 spec appears under `.scratch/`, add a note there: LFS objects that go through `storage.Backend` are
   migrated automatically.
