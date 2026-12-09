@@ -570,6 +570,9 @@ type SuggestionEdit struct {
 	Replacement string
 }
 
+// ErrSuggestionLFS refuses an edit to a pointer file, which would corrupt it.
+var ErrSuggestionLFS = errors.New("a Git LFS file can't be edited in the browser")
+
 // ErrSuggestionConflict marks a batch where two suggestions target the same line.
 var ErrSuggestionConflict = errors.New("suggestions conflict")
 
@@ -625,6 +628,9 @@ func (s *CodeService) ApplySuggestions(owner, repoName, branch string, edits []S
 		content, err := file.Contents()
 		if err != nil {
 			return RefUpdate{}, fmt.Errorf("read file: %w", err)
+		}
+		if _, ok := ParseLFSPointer([]byte(content)); ok {
+			return RefUpdate{}, fmt.Errorf("%w: %s", ErrSuggestionLFS, filePath)
 		}
 		lines := strings.Split(content, "\n")
 		for _, e := range fileEdits {

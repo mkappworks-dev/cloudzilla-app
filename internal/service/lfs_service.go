@@ -288,11 +288,12 @@ func (s *LFSService) Upload(ctx context.Context, repo *model.Repository, oid str
 		return ErrLFSDigest
 	}
 	// git-lfs gives up after 30s of silence, so a slow put must finish for its retry to find the object.
+	ctx = context.WithoutCancel(ctx)
 	// Checked again with the real size: the batch only had the client's word for it.
 	if err := s.quota.CheckLFS(ctx, RepoQuotaOwner(repo), map[string]int64{oid: size}); err != nil {
 		return err
 	}
-	return s.store(context.WithoutCancel(ctx), repo.ID, oid, spool, size)
+	return s.store(ctx, repo.ID, oid, spool, size)
 }
 
 func (s *LFSService) store(ctx context.Context, repoID int64, oid string, spool *os.File, size int64) error {
@@ -352,22 +353,31 @@ func (s *LFSService) Open(ctx context.Context, repo *model.Repository, oid strin
 	return rc, size, nil
 }
 
-// LinkFromHead gives base the objects among pointers that headRepoID links, before a merge brings the pointers in. It
-// refuses with a *QuotaError when they would take base's owner past its quota.
-func (s *LFSService) LinkFromHead(ctx context.Context, base *model.Repository, headRepoID int64, pointers []LFSObject) error {
+// MergeObjects returns the oids among pointers that headRepoID links, which a merge into base has to link. It refuses
+// with a *QuotaError when they would take base's owner past its quota.
+func (s *LFSService) MergeObjects(ctx context.Context, base *model.Repository, headRepoID int64, pointers []LFSObject) ([]string, error) {
 	oids := make([]string, len(pointers))
 	for i, p := range pointers {
 		oids[i] = p.OID
 	}
 	held, err := s.lfs.LinkedSizes(ctx, headRepoID, oids)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := s.quota.CheckLFS(ctx, RepoQuotaOwner(base), held); err != nil {
-		return err
+		return nil, err
 	}
+	out := make([]string, 0, len(held))
 	for oid := range held {
-		if _, err := s.lfs.LinkStored(ctx, base.ID, oid); err != nil {
+		out = append(out, oid)
+	}
+	return out, nil
+}
+
+// Link gives repoID objects the Instance already stores.
+func (s *LFSService) Link(ctx context.Context, repoID int64, oids []string) error {
+	for _, oid := range oids {
+		if _, err := s.lfs.LinkStored(ctx, repoID, oid); err != nil {
 			return err
 		}
 	}

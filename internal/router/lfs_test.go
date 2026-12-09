@@ -370,7 +370,7 @@ func TestLFS_SweepDeletesOnlyUnlinkedObjects(t *testing.T) {
 }
 
 func TestLFS_ForkAndMergeCarryObjects(t *testing.T) {
-	for _, strategy := range []string{"ff", "merge", "squash"} {
+	for _, strategy := range []string{"ff", "diverged-ff", "merge", "squash"} {
 		t.Run(strategy, func(t *testing.T) {
 			e := newLFSEnv(t, nil)
 			ctx := context.Background()
@@ -410,11 +410,21 @@ func TestLFS_ForkAndMergeCarryObjects(t *testing.T) {
 				t.Fatalf("before the merge: got %d, want 404", code)
 			}
 
-			req := httptest.NewRequest(http.MethodPatch, "/api/repos/"+e.owner+"/"+base.Name+"/pulls/"+strconv.Itoa(pr.Number),
-				strings.NewReader(`{"state":"merged","merge_strategy":"`+strategy+`"}`))
-			req.Header.Set("Content-Type", "application/json")
-			req.Header.Set("Authorization", "Bearer "+makeJWT(t, e.ownerID, e.owner))
-			if rr := serve(e.h, req); rr.Code != http.StatusOK {
+			if strategy == "diverged-ff" {
+				// A refused merge must leave the base without the fork's objects.
+				if _, err := code.CommitFile(e.owner, base.Name, "main", "diverge.txt", []byte("x"),
+					service.GitAuthor{Name: "o", Email: "o@example.test"}, "diverge"); err != nil {
+					t.Fatal(err)
+				}
+				if rr := e.merge(t, base.Name, pr.Number, "ff"); rr.Code == http.StatusOK {
+					t.Fatal("fast-forward of a diverged branch must be refused")
+				}
+				if code := download(e.owner, base.Name, addedOID, e.ownerPAT); code != http.StatusNotFound {
+					t.Errorf("after a refused merge: got %d, want 404", code)
+				}
+				return
+			}
+			if rr := e.merge(t, base.Name, pr.Number, strategy); rr.Code != http.StatusOK {
 				t.Fatalf("merge: %d %s", rr.Code, rr.Body)
 			}
 			if code := download(e.owner, base.Name, addedOID, e.ownerPAT); code != http.StatusOK {
@@ -454,6 +464,10 @@ func TestLFS_WebShowsAndServesObjects(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if _, err := code.ApplySuggestion(e.owner, repo.Name, "main", "big.bin", 3, "size 1",
+		service.GitAuthor{Name: "o", Email: "o@example.test"}); !errors.Is(err, service.ErrSuggestionLFS) {
+		t.Errorf("suggestion on a pointer: %v, want ErrSuggestionLFS", err)
+	}
 	base := "/" + e.owner + "/web"
 
 	page := e.do(http.MethodGet, base+"/blob/main/big.bin", "", "").Body.String()
@@ -475,4 +489,13 @@ func TestLFS_WebShowsAndServesObjects(t *testing.T) {
 	if rr := serve(e.h, req); !strings.Contains(rr.Body.String(), "Git LFS files can") {
 		t.Errorf("edit page: %d, want the refusal", rr.Code)
 	}
+}
+
+func (e *lfsEnv) merge(t *testing.T, repo string, number int, strategy string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPatch, "/api/repos/"+e.owner+"/"+repo+"/pulls/"+strconv.Itoa(number),
+		strings.NewReader(`{"state":"merged","merge_strategy":"`+strategy+`"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+makeJWT(t, e.ownerID, e.owner))
+	return serve(e.h, req)
 }

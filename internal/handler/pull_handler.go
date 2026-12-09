@@ -547,11 +547,11 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		}
 	}
 
-	if refusal := h.linkMergedLFS(ctx, repo, pr, headHash); refusal != nil {
-		return nil, refusal
+	lfsOIDs, err := h.mergedLFS(ctx, repo, pr, headHash)
+	if err != nil {
+		return nil, err
 	}
 
-	var err error
 	switch strategy {
 	case "merge":
 		err = h.Services.Code.ThreeWayMergePullRequest(owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
@@ -565,6 +565,11 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	}
 	if err != nil {
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, err.Error()}
+	}
+	// Linked only now, so a refused merge leaves nothing of the fork's in the base.
+	if err := h.Services.LFS.Link(context.WithoutCancel(ctx), repo.ID, lfsOIDs); err != nil {
+		slog.Error("merge pull: linking lfs objects failed; the branch names objects the repository can't serve",
+			"owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
 	}
 
 	merged, err := h.Services.Pull.SetState(ctx, owner, repoName, pr.Number, model.PRStateMerged)
@@ -588,21 +593,21 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	return merged, nil
 }
 
-// linkMergedLFS gives the base repository the LFS objects a fork's pull request brings, before the merge moves the
-// branch: a branch must not name objects its repository can't serve.
-func (h *Handler) linkMergedLFS(ctx context.Context, repo *model.Repository, pr *model.PullRequest, head plumbing.Hash) error {
-	if !pr.CrossRepo || pr.HeadRepoID == nil || !h.Services.LFS.Enabled() {
-		return nil
+// mergedLFS finds, before the merge moves the branch, the LFS objects a fork's pull request brings to the base. It
+// runs with LFS disabled too: the branch keeps the pointers, and the fork may be gone when LFS is back on.
+func (h *Handler) mergedLFS(ctx context.Context, repo *model.Repository, pr *model.PullRequest, head plumbing.Hash) ([]string, error) {
+	if !pr.CrossRepo || pr.HeadRepoID == nil {
+		return nil, nil
 	}
 	pointers, err := h.Services.Code.LFSPointers(repo.OwnerName, repo.Name, pr.BaseBranch, head)
 	if err != nil {
-		return fmt.Errorf("find lfs pointers: %w", err)
+		return nil, fmt.Errorf("find lfs pointers: %w", err)
 	}
-	err = h.Services.LFS.LinkFromHead(ctx, repo, *pr.HeadRepoID, pointers)
+	oids, err := h.Services.LFS.MergeObjects(ctx, repo, *pr.HeadRepoID, pointers)
 	if errors.Is(err, service.ErrQuotaReached) {
-		return &mergeRefusal{http.StatusUnprocessableEntity, err.Error()}
+		return nil, &mergeRefusal{http.StatusUnprocessableEntity, err.Error()}
 	}
-	return err
+	return oids, err
 }
 
 // runPushWorkflows creates the `on: push` Runs for the new tip of branch, which a merge moved without a git push;

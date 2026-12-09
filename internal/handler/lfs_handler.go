@@ -240,11 +240,11 @@ func (h *Handler) LFSDownload(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) LFSUpload(w http.ResponseWriter, r *http.Request) {
-	liftDeadlines(w)
 	repo, _, ok := h.lfsRequest(w, r, service.LFSUpload)
 	if !ok {
 		return
 	}
+	liftDeadlines(w)
 	oid := chi.URLParam(r, "oid")
 	if !service.ValidLFSOID(oid) {
 		writeLFSError(w, http.StatusUnprocessableEntity, "invalid oid")
