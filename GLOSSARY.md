@@ -162,6 +162,25 @@ digest. A Manifest with no Tag is untagged.
 
 **Package file** — one file of a generic Package version, with its own SHA-256.
 
+## Single sign-on
+
+**Directory** — the LDAP server an organisation keeps its accounts and groups in.
+
+**Identity provider (IdP)** — the SAML server that authenticates a User and tells the Instance who they are.
+
+**Group mapping** — the rule giving a Directory group an instance role. While one is set, the Directory decides the role
+of every LDAP account.
+
+**Sync account** — the Directory identity the Instance reads groups with when no User is signing in. It is not a User.
+
+**IdP-initiated sign-in** — a sign-in that starts at the Identity provider, so the Instance receives a response it never
+asked for.
+
+## Network access
+
+**IP allowlist** — the Instance's list of address ranges (rules) that may reach it. With no enabled rule, every address
+may.
+
 ## Tools
 
 **`cz`** — the remote command-line client for developers. It talks to the JSON API only.
