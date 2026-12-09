@@ -42,7 +42,8 @@ func migrateStorageCmd() *cobra.Command {
 			if stats == nil {
 				return err
 			}
-			_, _ = fmt.Fprintf(out, "%d copied (%s), %d already there (%s), %d skipped, %d failed\n",
+			_, _ = fmt.Fprintf(out, "%s: %d copied (%s), %d already there (%s), %d skipped, %d failed\n",
+				cfg.Storage.Local.Root,
 				stats.Copied, formatBytes(stats.CopiedBytes), stats.Present, formatBytes(stats.PresentBytes),
 				stats.Skipped, stats.Failed)
 			if err != nil {

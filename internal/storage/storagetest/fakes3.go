@@ -22,13 +22,11 @@ type fakeS3 struct {
 	refused string
 }
 
-// FakeS3 is an in-memory S3 server for one bucket.
 type FakeS3 struct {
 	*httptest.Server
 	fake *fakeS3
 }
 
-// NewFakeS3 serves bucket until the test ends.
 func NewFakeS3(t *testing.T, bucket string) *FakeS3 {
 	f := &fakeS3{t: t, bucket: bucket, objects: map[string][]byte{}, puts: map[string]int{}}
 	srv := httptest.NewServer(f)
@@ -51,14 +49,12 @@ func (s *FakeS3) SetObject(key string, data []byte) {
 	s.fake.objects[key] = data
 }
 
-// Puts counts the uploads of the full key.
 func (s *FakeS3) Puts(key string) int {
 	s.fake.mu.Lock()
 	defer s.fake.mu.Unlock()
 	return s.fake.puts[key]
 }
 
-// RefusePut makes every upload of the full key fail.
 func (s *FakeS3) RefusePut(key string) {
 	s.fake.mu.Lock()
 	defer s.fake.mu.Unlock()

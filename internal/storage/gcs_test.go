@@ -20,7 +20,6 @@ func (r *recorder) Do(req *http.Request) (*http.Response, error) {
 	return &http.Response{StatusCode: http.StatusOK, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(""))}, nil
 }
 
-// signedAcceptEncoding reports, per operation, whether Accept-Encoding was sent and whether it was signed.
 func signedAcceptEncoding(t *testing.T, endpoint string) (sent, signed []bool) {
 	t.Helper()
 	rec := &recorder{}
@@ -54,7 +53,6 @@ func signedAcceptEncoding(t *testing.T, endpoint string) (sent, signed []bool) {
 	return sent, signed
 }
 
-// GCS rewrites Accept-Encoding in transit, so a signature covering it never matches.
 func TestS3Backend_GCSDoesNotSignAcceptEncoding(t *testing.T) {
 	sent, signed := signedAcceptEncoding(t, "https://storage.googleapis.com")
 	for i := range signed {

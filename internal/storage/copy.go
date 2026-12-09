@@ -15,17 +15,13 @@ import (
 	"strings"
 )
 
-// CopyStats counts what CopyDir did, one per file.
 type CopyStats struct {
 	Copied, Present, Skipped, Failed int
 	CopiedBytes, PresentBytes        int64
 }
 
-// CopyDir copies every object of a local backend rooted at dir into dst,
-// reading each back to verify it. It walks the files rather than asking the
-// consumers for their keys, so a new consumer needs no registration. One
-// object's failure is reported and the walk goes on. The stats are nil if the
-// run never started.
+// CopyDir walks the files rather than asking consumers for their keys, so a new
+// consumer needs no registration. The stats are nil if the run never started.
 func CopyDir(ctx context.Context, dir string, dst Backend, report func(key string, err error)) (*CopyStats, error) {
 	// NewLocal creates a missing root, which would turn a mistyped path into "0 copied".
 	if st, err := os.Stat(dir); err != nil {
@@ -52,6 +48,10 @@ func CopyDir(ctx context.Context, dir string, dst Backend, report func(key strin
 			stats.Failed++
 			report(key, walkErr)
 		case d.IsDir() || strings.HasPrefix(path.Base(key), tmpPrefix):
+		case d.Type()&fs.ModeSymlink != 0 && isDir(src.root.FS(), key):
+			// The backend follows it, the walk doesn't: skipping would lose its objects.
+			stats.Failed++
+			report(key, errors.New("symlinked directory: its objects were not copied"))
 		case !d.Type().IsRegular():
 			stats.Skipped++
 			report(key, errors.New("skipped: not a regular file"))
@@ -77,6 +77,11 @@ func CopyDir(ctx context.Context, dir string, dst Backend, report func(key strin
 		return nil
 	})
 	return stats, err
+}
+
+func isDir(fsys fs.FS, name string) bool {
+	st, err := fs.Stat(fsys, name)
+	return err == nil && st.IsDir()
 }
 
 // probe proves dst takes writes and reads. Exists can't: a missing bucket also

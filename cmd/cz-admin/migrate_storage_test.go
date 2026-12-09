@@ -4,8 +4,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/storage/storagetest"
 )
 
@@ -118,6 +121,20 @@ func TestMigrateStorageCmd_SkipsTempFilesSilentlyAndReportsOtherUnusableFiles(t 
 	}
 }
 
+func TestMigrateStorageCmd_FailsOnASymlinkedDirectory(t *testing.T) {
+	srv := storagetest.NewFakeS3(t, "media")
+	m := newMigrateInstance(t, srv.URL, "media", "")
+	m.write(t, "real/a", "a")
+	if err := os.Symlink("real", filepath.Join(m.root, "linked")); err != nil {
+		t.Fatal(err)
+	}
+	_, stderr, err := m.run(t)
+	if err == nil {
+		t.Fatal("err = nil, want a failure")
+	}
+	assertOutput(t, "stderr", stderr, "linked: symlinked directory")
+}
+
 func TestMigrateStorageCmd_FailsBeforeCopying(t *testing.T) {
 	srv := storagetest.NewFakeS3(t, "media")
 	t.Run("missing bucket", func(t *testing.T) {
@@ -153,14 +170,36 @@ func TestMigrateStorageCmd_RealServer(t *testing.T) {
 	}
 	t.Setenv("CZ_STORAGE_S3_ACCESS_KEY_ID", os.Getenv("TEST_S3_ACCESS_KEY_ID"))
 	t.Setenv("CZ_STORAGE_S3_SECRET_ACCESS_KEY", os.Getenv("TEST_S3_SECRET_ACCESS_KEY"))
-	m := newMigrateInstance(t, endpoint, os.Getenv("TEST_S3_BUCKET"), fmt.Sprintf("migrate-%d", os.Getpid()))
+	bucket, prefix := os.Getenv("TEST_S3_BUCKET"), fmt.Sprintf("migrate-%d", os.Getpid())
+	m := newMigrateInstance(t, endpoint, bucket, prefix)
 	m.write(t, "avatars/user/1/a.png", "PNG")
 	m.write(t, "registry/abc", "BLOB")
-	for _, want := range []string{"2 copied", "2 already there"} {
+	run := func(want string) {
+		t.Helper()
 		stdout, stderr, err := m.run(t)
 		if err != nil {
 			t.Fatalf("migrate-storage: %v\n%s", err, stderr)
 		}
 		assertOutput(t, "stdout", stdout, want)
+	}
+	run("2 copied")
+	run("2 already there")
+
+	dst, err := storage.NewS3(t.Context(), config.S3StorageConfig{
+		Endpoint: endpoint, Bucket: bucket, Prefix: prefix, PathStyle: true,
+		AccessKeyID: os.Getenv("TEST_S3_ACCESS_KEY_ID"), SecretAccessKey: os.Getenv("TEST_S3_SECRET_ACCESS_KEY"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := dst.Put(t.Context(), "registry/abc", strings.NewReader("bad!"), 4); err != nil {
+		t.Fatal(err)
+	}
+	run("1 copied (4 B), 1 already there")
+
+	missing := newMigrateInstance(t, endpoint, "no-such-bucket", "")
+	missing.write(t, "ci/ok", "ok")
+	if _, _, err := missing.run(t); err == nil {
+		t.Error("missing bucket: err = nil, want a failure")
 	}
 }

@@ -103,7 +103,7 @@ The storage tests also run against a real server when these are set:
 
 ```
 TEST_S3_ENDPOINT=http://localhost:7070 TEST_S3_BUCKET=cloudzilla \
-TEST_S3_ACCESS_KEY_ID=cloudzilla-dev TEST_S3_SECRET_ACCESS_KEY=cloudzilla-dev-secret go test ./internal/storage/
+TEST_S3_ACCESS_KEY_ID=cloudzilla-dev TEST_S3_SECRET_ACCESS_KEY=cloudzilla-dev-secret go test ./internal/storage/ ./cmd/cz-admin
 ```
 
 ## Moving from local disk to S3
@@ -129,7 +129,8 @@ docker compose run --rm --no-deps --entrypoint /app/cz-admin cloudzilla migrate-
 - Local files are never deleted, so you can switch back until the server has written new objects to the bucket.
 - An object deleted between the two passes stays in the bucket as an orphan, which is safe to delete.
 - A single upload stops at 5 GiB, the default `registry.max_blob_bytes`.
-- Temp files from interrupted writes are skipped. Anything else that isn't an object, such as a symlink, is printed.
+- Temp files from interrupted writes are skipped. Anything else that isn't an object, such as a symlink to a file, is
+  printed. A symlinked directory fails the run, because its objects aren't copied: replace it with a real directory.
 - A new kind of object needs nothing here, as long as it is stored through the `Backend`.
 
 Git repositories, wikis and gists are not objects and stay under `git.repos_root`
