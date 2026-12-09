@@ -48,6 +48,9 @@ func (s *RepoService) Fork(ctx context.Context, originalOwner, originalName stri
 	if err := s.CheckNewRepoQuota(ctx, target); err != nil {
 		return nil, err
 	}
+	if err := s.checkLFSCopy(ctx, orig.ID, targetQuotaOwner(target)); err != nil {
+		return nil, err
+	}
 
 	forkName, dstPath, err := s.claimForkName(ctx, target.OwnerName, originalName, opts.Name)
 	if err != nil {
@@ -88,6 +91,11 @@ func (s *RepoService) Fork(ctx context.Context, originalOwner, originalName stri
 			}
 			return nil, fmt.Errorf("prune fork branches: %w", err)
 		}
+	}
+
+	if err := s.copyLFSLinks(ctx, orig.ID, forked.ID); err != nil {
+		abandonNewRepo(ctx, s.repos, forked.ID, dstPath)
+		return nil, err
 	}
 
 	_ = s.repos.IncrementForkCount(ctx, orig.ID)

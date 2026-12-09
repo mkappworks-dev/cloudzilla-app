@@ -61,6 +61,7 @@ func ValidateName(name string) error {
 
 // RepoService manages repository creation, access control, and git directory lifecycle.
 type RepoService struct {
+	lfs              *store.LFSStore
 	repos            *store.RepoStore
 	users            *store.UserStore
 	noreplyHost      string

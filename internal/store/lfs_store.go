@@ -205,3 +205,32 @@ func (s *LFSStore) Reap(ctx context.Context, oid string, cutoff time.Time, delet
 	}
 	return true, tx.Commit()
 }
+
+// AllLinked returns the size of every object repoID links.
+func (s *LFSStore) AllLinked(ctx context.Context, repoID int64) (map[string]int64, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT b.oid, b.size FROM lfs_objects o JOIN lfs_blobs b ON b.oid = o.oid
+		WHERE o.repo_id = $1`, repoID)
+	if err != nil {
+		return nil, fmt.Errorf("list linked lfs objects: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[string]int64{}
+	for rows.Next() {
+		var oid string
+		var size int64
+		if err := rows.Scan(&oid, &size); err != nil {
+			return nil, fmt.Errorf("scan lfs object: %w", err)
+		}
+		out[oid] = size
+	}
+	return out, rows.Err()
+}
+
+// CopyLinks gives toRepo every object fromRepo links, for a copy of fromRepo.
+func (s *LFSStore) CopyLinks(ctx context.Context, fromRepo, toRepo int64) error {
+	if _, err := s.db.ExecContext(ctx, `INSERT INTO lfs_objects (repo_id, oid)
+		SELECT $2, oid FROM lfs_objects WHERE repo_id = $1 ON CONFLICT DO NOTHING`, fromRepo, toRepo); err != nil {
+		return fmt.Errorf("copy lfs links: %w", err)
+	}
+	return nil
+}

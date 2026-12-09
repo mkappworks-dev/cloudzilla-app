@@ -2,7 +2,7 @@
 
 Created: 2026-12-09
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md)
 
@@ -10,6 +10,6 @@ Spec: [../spec.md](../spec.md)
 
 **Blocked by:** 01, 03
 
-- [ ] Fork and template copy links, refused if over quota
-- [ ] All three merge methods link head objects at merge; nothing at PR open
-- [ ] Merge refused when it would exceed the base owner's quota; a missing object does not block
+- [x] Fork and template copy links, refused if over quota
+- [x] All three merge methods link head objects at merge; nothing at PR open
+- [x] Merge refused when it would exceed the base owner's quota; a missing object does not block

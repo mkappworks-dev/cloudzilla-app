@@ -7,10 +7,12 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -27,6 +29,7 @@ import (
 
 // lfsEnv has owner's public repo "pub" and private repo "priv", with reader a reader on priv.
 type lfsEnv struct {
+	cfg                              *config.Config
 	h                                http.Handler
 	svc                              *service.Services
 	db                               *sql.DB
@@ -52,7 +55,7 @@ func newLFSEnv(t *testing.T, mutate func(*config.Config)) *lfsEnv {
 	if mutate != nil {
 		mutate(cfg)
 	}
-	e := &lfsEnv{db: db, objects: t.TempDir()}
+	e := &lfsEnv{db: db, cfg: cfg, objects: t.TempDir()}
 	backend, err := storage.NewLocal(e.objects)
 	if err != nil {
 		t.Fatal(err)
@@ -363,5 +366,72 @@ func TestLFS_SweepDeletesOnlyUnlinkedObjects(t *testing.T) {
 	e.push(t, "pub", e.ownerPAT, alone, aloneOID)
 	if !stored(aloneOID) {
 		t.Error("re-upload after the sweep stored nothing")
+	}
+}
+
+func TestLFS_ForkAndMergeCarryObjects(t *testing.T) {
+	for _, strategy := range []string{"ff", "merge", "squash"} {
+		t.Run(strategy, func(t *testing.T) {
+			e := newLFSEnv(t, nil)
+			ctx := context.Background()
+			base, err := e.svc.Repo.Create(ctx, e.ownerID, e.owner, "base", "", false, service.RepoInitOptions{AddREADME: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			old, oldOID := lfsContent(t)
+			e.push(t, "base", e.ownerPAT, old, oldOID)
+			fork, err := e.svc.Repo.Fork(ctx, e.owner, base.Name, e.strangerID, e.stranger, service.ForkOptions{})
+			if err != nil {
+				t.Fatalf("fork: %v", err)
+			}
+			download := func(owner, repo, oid, pat string) int {
+				return e.do(http.MethodGet, "/"+owner+"/"+repo+".git/lfs/objects/"+oid, basic(pat), "").Code
+			}
+			if code := download(e.stranger, fork.Name, oldOID, e.strangerPAT); code != http.StatusOK {
+				t.Fatalf("fork download of the source's object: %d", code)
+			}
+
+			added, addedOID := lfsContent(t)
+			owner := e.owner
+			e.owner = e.stranger
+			e.push(t, fork.Name, e.strangerPAT, added, addedOID)
+			e.owner = owner
+			pointer := "version https://git-lfs.github.com/spec/v1\noid sha256:" + addedOID + "\nsize " + strconv.Itoa(len(added)) + "\n"
+			code := service.NewCodeService(e.cfg.Git)
+			if _, err := code.CommitFile(e.stranger, fork.Name, "main", "big.bin", []byte(pointer),
+				service.GitAuthor{Name: "s", Email: "s@example.test"}, "add big file"); err != nil {
+				t.Fatalf("commit pointer: %v", err)
+			}
+			pr, err := e.svc.Pull.CreateFromHead(ctx, e.owner, base.Name, e.stranger+"/"+fork.Name, e.strangerID, "big", "", "main", "main", false, nil)
+			if err != nil {
+				t.Fatalf("open pull: %v", err)
+			}
+			if code := download(e.owner, base.Name, addedOID, e.ownerPAT); code != http.StatusNotFound {
+				t.Fatalf("before the merge: got %d, want 404", code)
+			}
+
+			req := httptest.NewRequest(http.MethodPatch, "/api/repos/"+e.owner+"/"+base.Name+"/pulls/"+strconv.Itoa(pr.Number),
+				strings.NewReader(`{"state":"merged","merge_strategy":"`+strategy+`"}`))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer "+makeJWT(t, e.ownerID, e.owner))
+			if rr := serve(e.h, req); rr.Code != http.StatusOK {
+				t.Fatalf("merge: %d %s", rr.Code, rr.Body)
+			}
+			if code := download(e.owner, base.Name, addedOID, e.ownerPAT); code != http.StatusOK {
+				t.Errorf("after the merge: got %d, want 200", code)
+			}
+		})
+	}
+}
+
+func TestLFS_MergeAndForkRespectQuota(t *testing.T) {
+	content, oid := lfsContent(t)
+	e := newLFSEnv(t, func(c *config.Config) { c.Quota.User.LFSBytes = int64(len(content)) - 1 })
+	// The source's object predates the limit, as when an operator lowers a quota.
+	testutil.Exec(t, e.db, `INSERT INTO lfs_blobs (oid, size) VALUES ($1, $2)`, oid, len(content))
+	testutil.Exec(t, e.db, `INSERT INTO lfs_objects (repo_id, oid) VALUES ($1, $2)`, e.pub.ID, oid)
+	_, err := e.svc.Repo.Fork(context.Background(), e.owner, "pub", e.strangerID, e.stranger, service.ForkOptions{})
+	if !errors.Is(err, service.ErrQuotaReached) {
+		t.Errorf("fork over quota: %v", err)
 	}
 }

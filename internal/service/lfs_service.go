@@ -339,4 +339,26 @@ func (s *LFSService) Open(ctx context.Context, repo *model.Repository, oid strin
 	return rc, size, nil
 }
 
+// LinkFromHead gives base the objects among pointers that headRepoID links, before a merge brings the pointers in. It
+// refuses with a *QuotaError when they would take base's owner past its quota.
+func (s *LFSService) LinkFromHead(ctx context.Context, base *model.Repository, headRepoID int64, pointers []LFSObject) error {
+	oids := make([]string, len(pointers))
+	for i, p := range pointers {
+		oids[i] = p.OID
+	}
+	held, err := s.lfs.LinkedSizes(ctx, headRepoID, oids)
+	if err != nil {
+		return err
+	}
+	if err := s.quota.CheckLFS(ctx, RepoQuotaOwner(base), held); err != nil {
+		return err
+	}
+	for oid := range held {
+		if _, err := s.lfs.LinkStored(ctx, base.ID, oid); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func lfsKey(oid string) string { return "lfs/" + oid }
