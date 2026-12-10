@@ -83,9 +83,81 @@
     return (row.title + ' ' + row.hint).toLowerCase().indexOf(t) !== -1;
   }
 
-  // 05 returns the rows for the / mode here: fetch /search/palette/files.
-  function remoteGroups() {
-    return [];
+  var MAX_FILE_ROWS = 50;
+  // Per repository, for one palette open: { files: [{ path, lower }], ref, truncated, failed } once loaded.
+  var fileLists = {};
+
+  function fileScopeKey() {
+    return repoScopeActive() ? scopes[level] : '';
+  }
+
+  function loadFiles() {
+    var key = fileScopeKey();
+    if (prefixOf(input.value) !== '/' || !key || fileLists[key]) return;
+    var entry = (fileLists[key] = { files: [], loading: true });
+    var parts = key.split('/');
+    var params = new URLSearchParams({ owner: parts[0], repo: parts[1] });
+    fetch('/search/palette/files?' + params.toString(), { headers: { Accept: 'application/json' } })
+      .then(function (res) {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.json();
+      })
+      .then(function (data) {
+        entry.ref = data.ref;
+        entry.truncated = !!data.truncated;
+        entry.files = (data.files || []).map(function (p) { return { path: p, lower: p.toLowerCase() }; });
+      })
+      .catch(function () { entry.failed = true; })
+      .then(function () {
+        entry.loading = false;
+        if (fileLists[key] === entry) render();
+      });
+  }
+
+  // Higher is better, -1 is no match: a contiguous run in the file name, then in the path, then a scattered subsequence.
+  function fileScore(f, q) {
+    var base = f.lower.slice(f.lower.lastIndexOf('/') + 1);
+    var i = base.indexOf(q);
+    if (i !== -1) return 3000 - i - (base.length - q.length) * 0.1;
+    i = f.lower.indexOf(q);
+    if (i !== -1) return 2000 - i * 0.1 - f.lower.length * 0.01;
+    var first = -1;
+    var pos = -1;
+    for (var k = 0; k < q.length; k++) {
+      pos = f.lower.indexOf(q[k], pos + 1);
+      if (pos === -1) return -1;
+      if (first === -1) first = pos;
+    }
+    return 1000 - (pos - first) - f.lower.length * 0.01;
+  }
+
+  function escapePath(p) {
+    return p.split('/').map(encodeURIComponent).join('/');
+  }
+
+  function fileRows(entry, key, q) {
+    var parts = key.split('/');
+    var prefix = '/' + encodeURIComponent(parts[0]) + '/' + encodeURIComponent(parts[1]) + '/blob/' + escapePath(entry.ref) + '/';
+    var hits = entry.files;
+    if (q) {
+      hits = entry.files
+        .map(function (f) { return { f: f, s: fileScore(f, q) }; })
+        .filter(function (h) { return h.s >= 0; })
+        .sort(function (a, b) { return b.s - a.s; })
+        .map(function (h) { return h.f; });
+    }
+    return hits.slice(0, MAX_FILE_ROWS).map(function (f) {
+      var cut = f.path.lastIndexOf('/');
+      return { kind: 'file', title: f.path.slice(cut + 1), hint: cut === -1 ? '' : f.path.slice(0, cut), href: prefix + escapePath(f.path), icon: 'file' };
+    });
+  }
+
+  function remoteGroups(p, t) {
+    if (p !== '/') return [];
+    var key = fileScopeKey();
+    var entry = key && fileLists[key];
+    if (!entry || !entry.ref) return [];
+    return [['Files', fileRows(entry, key, t.replace(/\s+/g, ''))]];
   }
 
   function remoteRequest() {
@@ -142,6 +214,7 @@
   // A new query, mode or scope; render() alone is for changes that keep the server rows valid.
   function refresh() {
     scheduleRemote();
+    loadFiles();
     render();
   }
 
@@ -227,7 +300,13 @@
         n++;
       });
     });
-    if (!n) {
+    var entry = prefixOf(input.value) === '/' && fileLists[fileScopeKey()];
+    if (entry && (entry.truncated || entry.failed)) {
+      var note = tpl('note').cloneNode(true);
+      note.textContent = entry.failed ? 'Could not load the files.' : 'Showing the first 2000 files.';
+      frag.appendChild(note);
+    }
+    if (!n && !(entry && entry.loading)) {
       var e = tpl('empty').cloneNode(true);
       e.textContent = input.value[0] === '/' && !repoScopeActive() ? 'Open a repository to search its files.' : 'No results found.';
       frag.appendChild(e);
@@ -299,6 +378,7 @@
     input.value = q || '';
     auto = true;
     remoteNodes = [];
+    fileLists = {};
     refresh();
     if (!dlg.open) dlg.showModal();
     input.focus();

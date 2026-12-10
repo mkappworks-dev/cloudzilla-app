@@ -1,8 +1,12 @@
 package handler
 
 import (
+	"errors"
+	"log/slog"
 	"net/http"
 
+	gogit "github.com/go-git/go-git/v5"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
@@ -46,8 +50,8 @@ func (h *Handler) paletteScope(r *http.Request, owner, repoName string) (service
 	case owner == "":
 		return service.PaletteScope{}, false
 	case repoName != "":
-		repo, err := h.Services.Repo.Get(ctx, owner, repoName)
-		if err != nil || !h.Services.Repo.CanRead(ctx, repo, viewerOf(r)) {
+		repo, ok := h.paletteRepo(r, owner, repoName)
+		if !ok {
 			return service.PaletteScope{}, false
 		}
 		return service.PaletteScope{Owner: repo.OwnerName, Repo: repo.Name}, true
@@ -59,4 +63,49 @@ func (h *Handler) paletteScope(r *http.Request, owner, repoName string) (service
 		return service.PaletteScope{Owner: o.Name}, true
 	}
 	return service.PaletteScope{}, false
+}
+
+// paletteRepo is the repository the viewer may read, or false for one they may not or that does not exist.
+func (h *Handler) paletteRepo(r *http.Request, owner, repoName string) (*model.Repository, bool) {
+	ctx := r.Context()
+	repo, err := h.Services.Repo.Get(ctx, owner, repoName)
+	if err != nil || !h.Services.Repo.CanRead(ctx, repo, viewerOf(r)) {
+		return nil, false
+	}
+	return repo, true
+}
+
+type paletteFiles struct {
+	Ref       string   `json:"ref"`
+	Files     []string `json:"files"`
+	Truncated bool     `json:"truncated"`
+}
+
+// PaletteFiles serves the default branch's file paths for the palette's `/` mode, which matches them in the browser.
+func (h *Handler) PaletteFiles(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-store")
+
+	q := r.URL.Query()
+	if q.Get("owner") == "" || q.Get("repo") == "" {
+		http.NotFound(w, r)
+		return
+	}
+	repo, ok := h.paletteRepo(r, q.Get("owner"), q.Get("repo"))
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+
+	out := paletteFiles{Ref: repo.DefaultBranch, Files: []string{}}
+	files, truncated, err := h.Services.Code.ListAllFilesTruncated(repo.OwnerName, repo.Name, repo.DefaultBranch)
+	switch {
+	case err == nil:
+		out.Files, out.Truncated = files, truncated
+	case errors.Is(err, service.ErrEmptyRepo), errors.Is(err, service.ErrRefNotFound), errors.Is(err, gogit.ErrRepositoryNotExists):
+	default:
+		slog.Warn("palette: list files failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
+		writeError(w, http.StatusInternalServerError, "could not list files")
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
 }

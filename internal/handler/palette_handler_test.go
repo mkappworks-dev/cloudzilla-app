@@ -1,13 +1,16 @@
 package handler_test
 
-// Integration tests for /search/palette; they require TEST_DATABASE_DSN and skip otherwise.
+// Integration tests for /search/palette and /search/palette/files; they require TEST_DATABASE_DSN and skip otherwise.
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	gogit "github.com/go-git/go-git/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -72,5 +75,98 @@ func TestPaletteResults_PublicRepoScopeIsOK(t *testing.T) {
 	code, _, _ := paletteGet(f, url.Values{"q": {"nee"}, "owner": {f.public.owner.name}, "repo": {f.public.name}}, "")
 	if code != http.StatusOK {
 		t.Errorf("want 200, got %d", code)
+	}
+}
+
+type paletteFilesBody struct {
+	Ref       string   `json:"ref"`
+	Files     []string `json:"files"`
+	Truncated bool     `json:"truncated"`
+}
+
+func paletteFilesGet(app http.Handler, owner, repo, token string) (int, string, string) {
+	params := url.Values{"owner": {owner}, "repo": {repo}}
+	rr := requestAPI(app, http.MethodGet, "/search/palette/files?"+params.Encode(), token)
+	return rr.Code, rr.Header().Get("Cache-Control"), rr.Body.String()
+}
+
+func TestPaletteFiles_UnreadableOrMissingIs404(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	f := seedCodeSearchFixture(t, db)
+	stranger := seedSignedInUser(t, db)
+
+	for _, tok := range []struct{ name, token string }{{"anonymous", ""}, {"stranger", stranger.token}} {
+		t.Run(tok.name, func(t *testing.T) {
+			for name, c := range map[string][2]string{
+				"private":   {f.private.owner.name, f.private.name},
+				"missing":   {f.private.owner.name, "norepo_" + testutil.UniqueSuffix(t)},
+				"no owner":  {"", f.private.name},
+				"no repo":   {f.private.owner.name, ""},
+				"no params": {"", ""},
+			} {
+				code, cache, _ := paletteFilesGet(f.app, c[0], c[1], tok.token)
+				if code != http.StatusNotFound {
+					t.Errorf("%s: want 404, got %d", name, code)
+				}
+				if cache != "private, no-store" {
+					t.Errorf("%s: Cache-Control %q", name, cache)
+				}
+			}
+		})
+	}
+}
+
+func TestPaletteFiles_EmptyRepositoryIsAnEmptyList(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	reposRoot := t.TempDir()
+	app := newAPIRouterAt(t, db, reposRoot)
+	r := seedOwnedRepo(t, db, false)
+	if _, err := gogit.PlainInit(filepath.Join(reposRoot, r.owner.name, r.name+".git"), true); err != nil {
+		t.Fatalf("init bare repo: %v", err)
+	}
+
+	code, cache, body := paletteFilesGet(app, r.owner.name, r.name, "")
+	if code != http.StatusOK {
+		t.Fatalf("want 200, got %d: %s", code, body)
+	}
+	if cache != "private, no-store" {
+		t.Errorf("Cache-Control %q", cache)
+	}
+	var got paletteFilesBody
+	if err := json.Unmarshal([]byte(body), &got); err != nil {
+		t.Fatalf("decode %q: %v", body, err)
+	}
+	if got.Files == nil || len(got.Files) != 0 || got.Truncated {
+		t.Errorf("want an empty, untruncated list, got %s", body)
+	}
+}
+
+func TestPaletteFiles_ListsTheDefaultBranch(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	reposRoot := t.TempDir()
+	app := newAPIRouterAt(t, db, reposRoot)
+	r := seedRaceRepo(t, db, reposRoot)
+	commitOnMain(t, reposRoot, r, "docs/guide.md", []byte("x\n"))
+	token := r.owner.token
+
+	code, cache, body := paletteFilesGet(app, r.owner.name, r.name, token)
+	if code != http.StatusOK {
+		t.Fatalf("want 200, got %d: %s", code, body)
+	}
+	if cache != "private, no-store" {
+		t.Errorf("Cache-Control %q", cache)
+	}
+	var got paletteFilesBody
+	if err := json.Unmarshal([]byte(body), &got); err != nil {
+		t.Fatalf("decode %q: %v", body, err)
+	}
+	if got.Ref != "main" || got.Truncated {
+		t.Errorf("ref %q truncated %v", got.Ref, got.Truncated)
+	}
+	have := strings.Join(got.Files, ",")
+	for _, want := range []string{"a.txt", "m.txt", "docs/guide.md"} {
+		if !strings.Contains(have, want) {
+			t.Errorf("files %v lack %s", got.Files, want)
+		}
 	}
 }

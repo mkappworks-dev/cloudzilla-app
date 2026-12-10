@@ -635,3 +635,27 @@ func TestFreeBranchName_SkipsTakenCounters(t *testing.T) {
 		t.Errorf("FreeBranchName = %q, %v; want alice-patch-3", got, err)
 	}
 }
+
+func TestListFiles_ReportsTruncationPastTheLimit(t *testing.T) {
+	r := newTipTestRepo(t)
+	r.commit(t, "main", "docs/guide.md", "g\n")
+	// main holds a.txt, m.txt and docs/guide.md.
+	tests := []struct {
+		limit         int
+		wantLen       int
+		wantTruncated bool
+	}{
+		{limit: 2, wantLen: 2, wantTruncated: true},
+		{limit: 3, wantLen: 3, wantTruncated: false},
+		{limit: 10, wantLen: 3, wantTruncated: false},
+	}
+	for _, tt := range tests {
+		files, truncated, err := r.svc.listFiles(r.owner, r.name, "main", tt.limit)
+		if err != nil {
+			t.Fatalf("limit %d: %v", tt.limit, err)
+		}
+		if len(files) != tt.wantLen || truncated != tt.wantTruncated {
+			t.Errorf("limit %d: got %d files truncated=%v, want %d truncated=%v", tt.limit, len(files), truncated, tt.wantLen, tt.wantTruncated)
+		}
+	}
+}

@@ -136,9 +136,9 @@ All config keys can be overridden via environment variables using the `CZ_` pref
 Each request counts against one resource's budget for its subject, per `rate_limit.window`:
 
 - **Resources.** `git` is `…/info/refs`, `…/git-upload-pack` and `…/git-receive-pack`: a clone, fetch or push is two
-  requests. `archive` is `GET /{owner}/{repo}/archive/…`. `search` is `/search`, `/search/code`, `/search/suggest` and
-  `/search/palette`. `core` is everything else. Static assets (`/static/*`, `/htmx.min.js`, `/alpine.min.js`,
-  `/favicon.ico`) and avatars (`/avatars/*`) aren't counted.
+  requests. `archive` is `GET /{owner}/{repo}/archive/…`. `search` is `/search`, `/search/code`, `/search/suggest`,
+  `/search/palette` and `/search/palette/files`. `core` is everything else. Static assets (`/static/*`, `/htmx.min.js`,
+  `/alpine.min.js`, `/favicon.ico`) and avatars (`/avatars/*`) aren't counted.
 - **Subjects.** A signed-in user has two buckets, each with the full `authenticated` budget: `web` for browser sessions,
   and `token` shared by all of their personal access tokens and OAuth-app tokens. Anything else, including a credential
   that doesn't verify and a token bound to a signing key (whose signature only the route can check), counts against the

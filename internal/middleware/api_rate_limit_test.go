@@ -94,6 +94,7 @@ func TestClassifyRequest(t *testing.T) {
 		{"GET", "/search/code", ResourceSearch, true},
 		{"GET", "/search/suggest", ResourceSearch, true},
 		{"GET", "/search/palette", ResourceSearch, true},
+		{"GET", "/search/palette/files", ResourceSearch, true},
 		{"GET", "/acme/app/blame/main/README.md", ResourceCore, true},
 		{"GET", "/acme/app/tree/main/info/refs", ResourceCore, true},
 		{"GET", "/acme/app/raw/main/x.go", ResourceCore, true},

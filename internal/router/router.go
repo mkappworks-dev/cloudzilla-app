@@ -143,6 +143,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/search/code", h.PageCodeSearch)
 	r.With(optAuthMW).Get("/search/suggest", h.SearchSuggest)
 	r.With(optAuthMW).Get("/search/palette", h.PaletteResults)
+	r.With(optAuthMW).Get("/search/palette/files", h.PaletteFiles)
 
 	// Page routes
 	r.With(optAuthMW).Get("/", h.PageHome)

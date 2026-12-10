@@ -41,7 +41,7 @@ func paletteOpener() templ.Component {
 	})
 }
 
-var paletteIconNames = []string{"code", "issues", "pull_requests", "user", "org", "clock", "home", "star", "bell", "settings",
+var paletteIconNames = []string{"code", "file", "issues", "pull_requests", "user", "org", "clock", "home", "star", "bell", "settings",
 	"milestones", "actions", "discussions", "projects", "wiki", "releases", "packages", "security"}
 
 // A native <dialog>, so the browser supplies the backdrop, Esc and the focus trap. Rows are built by
