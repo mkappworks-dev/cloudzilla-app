@@ -68,6 +68,18 @@ func TestPaletteResults_PeopleRowsCarryNoEmail(t *testing.T) {
 	}
 }
 
+func TestPaletteResults_OneDigitNumberIsLookedUp(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	f := seedCodeSearchFixture(t, db)
+	seedRepoIssue(t, db, f.public.id, f.public.owner.id, 2)
+
+	code, _, body := paletteGet(f, url.Values{"q": {"#2"}, "mode": {"issues"}, "owner": {f.public.owner.name}, "repo": {f.public.name}}, "")
+	if code != http.StatusOK {
+		t.Fatalf("want 200, got %d", code)
+	}
+	assertContains(t, body, `data-hint="#2"`)
+}
+
 func TestPaletteResults_PublicRepoScopeIsOK(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	f := seedCodeSearchFixture(t, db)

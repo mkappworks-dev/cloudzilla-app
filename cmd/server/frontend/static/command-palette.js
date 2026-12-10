@@ -165,7 +165,7 @@
     var p = prefixOf(v);
     if (!(p in REMOTE_MODES)) return null;
     var q = v.slice(p.length).trim();
-    if (q.length < REMOTE_MIN_CHARS) return null;
+    if (q.length < REMOTE_MIN_CHARS && !/^\d+$/.test(q)) return null;
     var parts = (scopes[level] || '').split('/');
     var params = new URLSearchParams({ q: q, mode: REMOTE_MODES[p], owner: parts[0] || '', repo: parts[1] || '' });
     return '/search/palette?' + params.toString();

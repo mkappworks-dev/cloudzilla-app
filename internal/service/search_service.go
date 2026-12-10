@@ -201,7 +201,8 @@ func (s *SearchService) Palette(ctx context.Context, query, mode string, scope P
 	if r := []rune(query); len(r) > suggestMaxQuery {
 		query = string(r[:suggestMaxQuery])
 	}
-	if utf8.RuneCountInString(query) < SuggestMinQuery {
+	// A number is exact, so #2 is worth a lookup even though it's one character.
+	if utf8.RuneCountInString(query) < SuggestMinQuery && paletteNumber(query) == 0 {
 		return out, nil
 	}
 
