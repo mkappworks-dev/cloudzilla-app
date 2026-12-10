@@ -121,7 +121,7 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 	if contribErr != nil {
 		slog.Warn("repo: top contributors failed", "owner", owner, "repo", repoName, "error", contribErr)
 	}
-	releases, recentReleasesErr := h.Services.Release.RecentForRepo(r.Context(), owner, repoName, 5)
+	releases, recentReleasesErr := h.Services.Release.RecentForRepo(r.Context(), owner, repoName, 5, h.viewerCanWrite(r, repo))
 	if recentReleasesErr != nil {
 		slog.Warn("repo: recent releases failed", "owner", owner, "repo", repoName, "error", recentReleasesErr)
 	}

@@ -2374,6 +2374,9 @@ one; `HEAD` and `304` don't. The releases list, the release page and the JSON AP
 `GET /{owner}/{repo}/releases/latest` redirects to the latest release's page. "Latest" is the most recently published
 release that is neither a draft nor a pre-release, everywhere it appears.
 
+`GET /{owner}/{repo}/releases/latest/download/<name>` redirects to that asset of the latest release. A draft release is
+visible to writers only.
+
 ---
 
 ## Phase 17 — Git LFS Support, Signed Commit Verification, Secret Scanning

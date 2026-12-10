@@ -192,7 +192,7 @@ type ReleaseDetailData struct {
 	AuthorName string               // resolved from Release.AuthorID
 	IsLatest   bool                 // true if this is the newest published non-draft non-prerelease release
 	CommitSHA  string               // full hash of the commit the tag points at; "" if tag cannot be resolved
-	Assets     []model.ReleaseAsset // DownloadURL filled in; empty for a draft the viewer can't write to
+	Assets     []model.ReleaseAsset // DownloadURL filled in
 	// Upload limits, for the Add asset control's client-side checks; the server enforces them.
 	MaxAssetBytes int64
 	MaxAssets     int

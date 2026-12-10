@@ -313,10 +313,6 @@ func TestReleaseAsset_DraftAssetsAreForWritersOnly(t *testing.T) {
 	if got := list(repo.owner.token); len(got) != 1 || got[0].Name != "draft.bin" {
 		t.Errorf("writer's assets = %+v", got)
 	}
-	if got := list(stranger.token); len(got) != 0 {
-		t.Errorf("non-writer sees a draft's assets: %+v", got)
-	}
-
 	// Publishing makes the same URL public.
 	testutil.Exec(t, e.db, `UPDATE releases SET is_draft = false WHERE id = $1`, rel)
 	if rr := e.do(t, http.MethodGet, a.DownloadURL, "", nil); rr.Code != http.StatusOK {
@@ -574,4 +570,99 @@ func TestGetLatestRelease_LookupFails_Is500(t *testing.T) {
 	if rr.Code != http.StatusInternalServerError || strings.Contains(rr.Body.String(), "releases") {
 		t.Errorf("latest = %d %s, want a 500 without the database error", rr.Code, rr.Body.String())
 	}
+}
+
+func TestPageReleaseLatestDownload(t *testing.T) {
+	e := newReleaseAssetEnv(t)
+	repo := seedOwnedRepo(t, e.db, false)
+	latest := repo.path + "/releases/latest/download/"
+
+	draft := seedRelease(t, e.db, repo, "v9-draft", true)
+	e.mustUpload(t, repo, draft, "app.bin", []byte("draft"))
+	if rr := e.do(t, http.MethodGet, latest+"app.bin", repo.owner.token, nil); rr.Code != http.StatusNotFound {
+		t.Errorf("only a draft: %d, want 404", rr.Code)
+	}
+	stable := seedRelease(t, e.db, repo, "rel/1.0", false)
+	a := e.mustUpload(t, repo, stable, "app.bin", []byte("stable"))
+	pre := seedRelease(t, e.db, repo, "v2-rc1", false)
+	e.mustUpload(t, repo, pre, "app.bin", []byte("rc"))
+	testutil.Exec(t, e.db, `UPDATE releases SET is_prerelease = TRUE WHERE id = $1`, pre)
+
+	for _, method := range []string{http.MethodGet, http.MethodHead} {
+		rr := e.do(t, method, latest+"app.bin", "", nil)
+		if rr.Code != http.StatusFound || rr.Header().Get("Location") != a.DownloadURL || rr.Header().Get("Cache-Control") != "private, no-cache" {
+			t.Fatalf("%s: %d to %q (%q), want an uncacheable 302 to %q", method, rr.Code, rr.Header().Get("Location"), rr.Header().Get("Cache-Control"), a.DownloadURL)
+		}
+	}
+	if rr := e.do(t, http.MethodGet, a.DownloadURL, "", nil); rr.Body.String() != "stable" {
+		t.Errorf("redirect target: %d %q", rr.Code, rr.Body.String())
+	}
+	var n int
+	if err := e.db.QueryRow(`SELECT download_count FROM release_assets WHERE id = $1`, a.ID).Scan(&n); err != nil || n != 1 {
+		t.Errorf("download_count = %d (%v), want 1", n, err)
+	}
+
+	unknown := e.do(t, http.MethodGet, latest+"nope.bin", "", nil)
+	if unknown.Code != http.StatusNotFound {
+		t.Errorf("unknown asset: %d, want 404", unknown.Code)
+	}
+	private := seedOwnedRepo(t, e.db, true)
+	rel := seedRelease(t, e.db, private, "v1", false)
+	e.mustUpload(t, private, rel, "app.bin", []byte("x"))
+	rr := e.do(t, http.MethodGet, private.path+"/releases/latest/download/app.bin", "", nil)
+	if rr.Code != http.StatusNotFound || rr.Body.String() != unknown.Body.String() {
+		t.Errorf("private repo: %d %q, want the unknown-asset 404", rr.Code, rr.Body.String())
+	}
+}
+
+func TestRelease_DraftsAreForWritersOnly(t *testing.T) {
+	e := newReleaseAssetEnv(t)
+	repo := seedOwnedRepo(t, e.db, false)
+	stranger := seedSignedInUser(t, e.db)
+	seedRelease(t, e.db, repo, "v1", false)
+	draft := seedRelease(t, e.db, repo, "v2-secret", true)
+	testutil.Exec(t, e.db, `UPDATE releases SET name = 'Hidden title', body = 'Hidden notes' WHERE id = $1`, draft)
+
+	api := "/api/repos/" + repo.owner.name + "/" + repo.name + "/releases"
+	id := "/" + strconv.FormatInt(draft, 10)
+	lists := []string{repo.path, repo.path + "/releases", api}
+	singles := []string{repo.path + "/releases/tag/v2-secret", api + id, api + id + "/title", api + id + "/body"}
+
+	check := func(t *testing.T, token string, sees bool) {
+		t.Helper()
+		for _, path := range append(lists, singles...) {
+			rr := e.do(t, http.MethodGet, path, token, nil)
+			body := rr.Body.String()
+			leaked := strings.Contains(body, "v2-secret") || strings.Contains(body, "Hidden title") || strings.Contains(body, "Hidden notes")
+			if sees && (rr.Code != http.StatusOK || !leaked) {
+				t.Errorf("writer %s: %d, draft shown = %v", path, rr.Code, leaked)
+			}
+			if !sees && leaked {
+				t.Errorf("%s leaks the draft: %d", path, rr.Code)
+			}
+		}
+	}
+	missing := map[string]string{
+		singles[0]: repo.path + "/releases/tag/nope",
+		singles[1]: api + "/999999999",
+		singles[2]: api + "/999999999/title",
+		singles[3]: api + "/999999999/body",
+	}
+	for who, token := range map[string]string{"anonymous": "", "non-writer": stranger.token} {
+		t.Run(who, func(t *testing.T) {
+			check(t, token, false)
+			for _, path := range singles {
+				rr := e.do(t, http.MethodGet, path, token, nil)
+				want := e.do(t, http.MethodGet, missing[path], token, nil)
+				if rr.Code != http.StatusNotFound || rr.Body.String() != want.Body.String() {
+					t.Errorf("%s: %d %q, want the missing-release 404", path, rr.Code, rr.Body.String())
+				}
+			}
+		})
+	}
+	t.Run("writer", func(t *testing.T) { check(t, repo.owner.token, true) })
+	t.Run("writer on a read-only repo", func(t *testing.T) {
+		testutil.Exec(t, e.db, `UPDATE repositories SET is_archived = TRUE WHERE id = $1`, repo.id)
+		check(t, repo.owner.token, true)
+	})
 }

@@ -56,8 +56,8 @@ func TestReleaseService_UnknownRepo(t *testing.T) {
 	ctx := context.Background()
 
 	calls := map[string]func() error{
-		"ListByRepo":    func() error { _, err := svc.ListByRepo(ctx, owner, "nope"); return err },
-		"RecentForRepo": func() error { _, err := svc.RecentForRepo(ctx, owner, "nope", 3); return err },
+		"ListByRepo":    func() error { _, err := svc.ListByRepo(ctx, owner, "nope", true); return err },
+		"RecentForRepo": func() error { _, err := svc.RecentForRepo(ctx, owner, "nope", 3, true); return err },
 		"GetByTag":      func() error { _, err := svc.GetByTag(ctx, owner, "nope", "v1"); return err },
 		"GetByID":       func() error { _, err := svc.GetByID(ctx, owner, "nope", 1); return err },
 		"GetLatest":     func() error { _, err := svc.GetLatest(ctx, owner, "nope"); return err },
@@ -161,7 +161,7 @@ func TestReleaseService_GetLatest_SkipsDraftsAndPrereleases(t *testing.T) {
 	if got, err = svc.GetLatest(ctx, owner, repo); err != nil || got.TagName != "v2-draft" {
 		t.Errorf("latest = %v (%v), want the draft published last", got, err)
 	}
-	list, err := svc.ListByRepo(ctx, owner, repo)
+	list, err := svc.ListByRepo(ctx, owner, repo, true)
 	if err != nil || len(list) == 0 || list[0].TagName != "v2-draft" {
 		t.Errorf("list does not lead with the release published last: %v (%v)", list, err)
 	}
@@ -205,7 +205,7 @@ func TestReleaseService_RecentForRepo_OrdersByPublishedThenCreated(t *testing.T)
 	testutil.Exec(t, db, `UPDATE releases SET published_at = $2 WHERE id = $1`, mid.ID, now.Add(-48*time.Hour))
 	testutil.Exec(t, db, `UPDATE releases SET created_at = $2 WHERE id = $1`, draft.ID, now.Add(-24*time.Hour))
 
-	all, err := svc.RecentForRepo(ctx, owner, repo, 0)
+	all, err := svc.RecentForRepo(ctx, owner, repo, 0, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -217,7 +217,7 @@ func TestReleaseService_RecentForRepo_OrdersByPublishedThenCreated(t *testing.T)
 		t.Errorf("order = %s, want draft,mid,old (created_at stands in when unpublished)", got)
 	}
 
-	limited, err := svc.RecentForRepo(ctx, owner, repo, 2)
+	limited, err := svc.RecentForRepo(ctx, owner, repo, 2, true)
 	if err != nil || len(limited) != 2 || limited[0].TagName != "draft" {
 		t.Errorf("limit 2 = %v, %v", limited, err)
 	}

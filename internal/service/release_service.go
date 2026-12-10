@@ -117,16 +117,16 @@ func (s *ReleaseService) CountPublished(ctx context.Context, repoID int64) (int,
 	return s.releases.CountPublished(ctx, repoID)
 }
 
-func (s *ReleaseService) ListByRepo(ctx context.Context, owner, repoName string) ([]model.Release, error) {
+func (s *ReleaseService) ListByRepo(ctx context.Context, owner, repoName string, includeDrafts bool) ([]model.Release, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
 		return nil, fmt.Errorf("repo not found: %w", err)
 	}
-	return s.releases.ListByRepo(ctx, repo.ID)
+	return s.releases.ListByRepo(ctx, repo.ID, includeDrafts)
 }
 
-func (s *ReleaseService) RecentForRepo(ctx context.Context, owner, repoName string, limit int) ([]model.Release, error) {
-	all, err := s.ListByRepo(ctx, owner, repoName)
+func (s *ReleaseService) RecentForRepo(ctx context.Context, owner, repoName string, limit int, includeDrafts bool) ([]model.Release, error) {
+	all, err := s.ListByRepo(ctx, owner, repoName, includeDrafts)
 	if err != nil {
 		return nil, err
 	}

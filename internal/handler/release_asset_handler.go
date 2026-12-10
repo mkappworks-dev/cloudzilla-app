@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
 	"io"
@@ -173,7 +174,7 @@ func (h *Handler) DownloadReleaseAsset(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if release.IsDraft && !h.viewerCanWrite(r, repo) {
+	if h.hiddenDraft(r, repo, release) {
 		http.NotFound(w, r)
 		return
 	}
@@ -226,6 +227,46 @@ func (h *Handler) DownloadReleaseAsset(w http.ResponseWriter, r *http.Request) {
 	if _, err := io.Copy(w, body); err != nil {
 		slog.Warn("release asset: stream object", "asset_id", a.ID, "error", err)
 	}
+}
+
+// DownloadLatestReleaseAsset handles GET and HEAD /{owner}/{repo}/releases/latest/download/{name}.
+// It redirects, so serving and counting stay in DownloadReleaseAsset. Every miss
+// is the same 404 as there.
+func (h *Handler) DownloadLatestReleaseAsset(w http.ResponseWriter, r *http.Request) {
+	owner, repoName := chi.URLParam(r, "owner"), chi.URLParam(r, "repo")
+	repo, err := h.Services.Repo.Get(r.Context(), owner, repoName)
+	if err != nil || !h.Services.Repo.CanRead(r.Context(), repo, viewerOf(r)) {
+		http.NotFound(w, r)
+		return
+	}
+	latest, err := h.Services.Release.GetLatest(r.Context(), owner, repoName)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		slog.Error("release asset: latest release", "owner", owner, "repo", repoName, "error", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	a, err := h.Services.ReleaseAsset.GetByName(r.Context(), latest.ID, unescapeRouted(r, chi.URLParam(r, "name")))
+	if errors.Is(err, service.ErrReleaseAssetNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		slog.Error("release asset: look up", "release_id", latest.ID, "error", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-cache")
+	w.Header().Set("Vary", "Authorization, Cookie")
+	http.Redirect(w, r, releaseAssetURL(owner, repoName, latest.TagName, a.Name), http.StatusFound)
+}
+
+// hiddenDraft reports a release the viewer must be told does not exist.
+func (h *Handler) hiddenDraft(r *http.Request, repo *model.Repository, release *model.Release) bool {
+	return release.IsDraft && !h.viewerCanWrite(r, repo)
 }
 
 func (h *Handler) viewerCanWrite(r *http.Request, repo *model.Repository) bool {

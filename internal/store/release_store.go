@@ -36,11 +36,11 @@ func (s *ReleaseStore) Create(ctx context.Context, r *model.Release) error {
 	return nil
 }
 
-func (s *ReleaseStore) ListByRepo(ctx context.Context, repoID int64) ([]model.Release, error) {
+func (s *ReleaseStore) ListByRepo(ctx context.Context, repoID int64, includeDrafts bool) ([]model.Release, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, repo_id, tag_name, name, body, is_prerelease, is_draft, author_id, created_at, updated_at, published_at
-		 FROM releases WHERE repo_id = $1 ORDER BY COALESCE(published_at, created_at) DESC, id DESC`,
-		repoID,
+		 FROM releases WHERE repo_id = $1 AND ($2 OR is_draft = FALSE) ORDER BY COALESCE(published_at, created_at) DESC, id DESC`,
+		repoID, includeDrafts,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("release list: %w", err)

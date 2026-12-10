@@ -1143,6 +1143,9 @@ owns keep serving the users who authorized them.
 | GET/POST | `/{owner}/{repo}/issues/new`                                                                     | authMW    | readableRepo                        | PageNewIssue / PageNewIssueSubmit                                         |
 | GET/POST | `/{owner}/{repo}/pulls/new`                                                                      | authMW    | readableRepo                        | PageNewPull / PageNewPullSubmit                                           |
 
+Draft releases need `CanWrite` on top of read access: the release lists and the repository page leave them out, and
+every route naming one (tag page, JSON, `title`, `body`, asset download) answers as for a missing release.
+
 ### Repository Endpoints — Write (Require CanWrite)
 
 Every row checks `readableRepoJSON` first.
