@@ -3,7 +3,9 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -32,10 +34,14 @@ func (s *AccessTokenStore) CreateTx(ctx context.Context, tx *sql.Tx, t *model.Ac
 func (s *AccessTokenStore) insert(ctx context.Context, q queryRower, t *model.AccessToken) error {
 	t.ScopesRaw = strings.Join(t.Scopes, ",")
 	t.TargetsRaw = strings.Join(t.Targets, ",")
+	ids := make([]string, len(t.TargetIDs))
+	for i, id := range t.TargetIDs {
+		ids[i] = strconv.FormatInt(id, 10)
+	}
 	err := q.QueryRowContext(ctx,
-		`INSERT INTO access_tokens (user_id, name, token_hash, last_eight, scopes, expires_at, signing_key, targets)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, created_at`,
-		t.UserID, t.Name, t.TokenHash, t.LastEight, t.ScopesRaw, t.ExpiresAt, t.SigningKey, t.TargetsRaw,
+		`INSERT INTO access_tokens (user_id, name, token_hash, last_eight, scopes, expires_at, signing_key, targets, target_ids)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, created_at`,
+		t.UserID, t.Name, t.TokenHash, t.LastEight, t.ScopesRaw, t.ExpiresAt, t.SigningKey, t.TargetsRaw, strings.Join(ids, ","),
 	).Scan(&t.ID, &t.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("access token create: %w", err)
@@ -73,12 +79,13 @@ func (s *AccessTokenStore) ListByUser(ctx context.Context, userID int64) ([]mode
 
 func (s *AccessTokenStore) GetByHash(ctx context.Context, tokenHash string) (*model.AccessToken, error) {
 	t := &model.AccessToken{}
+	var targetIDs string
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, user_id, name, token_hash, last_eight, scopes, last_used_at, expires_at, created_at, signing_key, targets
+		`SELECT id, user_id, name, token_hash, last_eight, scopes, last_used_at, expires_at, created_at, signing_key, targets, target_ids
 		 FROM access_tokens WHERE token_hash = $1`,
 		tokenHash,
 	).Scan(&t.ID, &t.UserID, &t.Name, &t.TokenHash, &t.LastEight, &t.ScopesRaw,
-		&t.LastUsedAt, &t.ExpiresAt, &t.CreatedAt, &t.SigningKey, &t.TargetsRaw)
+		&t.LastUsedAt, &t.ExpiresAt, &t.CreatedAt, &t.SigningKey, &t.TargetsRaw, &targetIDs)
 	if err != nil {
 		return nil, fmt.Errorf("access token get by hash: %w", err)
 	}
@@ -87,6 +94,15 @@ func (s *AccessTokenStore) GetByHash(ctx context.Context, tokenHash string) (*mo
 	}
 	if t.TargetsRaw != "" {
 		t.Targets = strings.Split(t.TargetsRaw, ",")
+	}
+	if targetIDs != "" {
+		for _, raw := range strings.Split(targetIDs, ",") {
+			id, err := strconv.ParseInt(raw, 10, 64)
+			if err != nil {
+				return nil, fmt.Errorf("access token target id: %w", err)
+			}
+			t.TargetIDs = append(t.TargetIDs, id)
+		}
 	}
 	return t, nil
 }
@@ -126,4 +142,21 @@ func (s *AccessTokenStore) Delete(ctx context.Context, tokenID, userID int64) er
 		tokenID, userID,
 	)
 	return err
+}
+
+// TargetID returns the id of what a token target, "owner/repo" or "org", names
+// now, or 0 for nothing.
+func (s *AccessTokenStore) TargetID(ctx context.Context, target string) (int64, error) {
+	query, args := `SELECT id FROM organizations WHERE lower(name) = lower($1) ORDER BY name = $1 DESC LIMIT 1`, []any{target}
+	if owner, name, ok := strings.Cut(target, "/"); ok {
+		// A trashed repo holds its path until a live one takes it, so a token can still restore it.
+		query, args = `SELECT id FROM repositories WHERE lower(owner_name) = lower($1) AND lower(name) = lower($2)
+			ORDER BY deleted_at DESC NULLS FIRST LIMIT 1`, []any{owner, name}
+	}
+	var id int64
+	err := s.db.QueryRowContext(ctx, query, args...).Scan(&id)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return 0, fmt.Errorf("access token target id: %w", err)
+	}
+	return id, nil
 }

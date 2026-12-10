@@ -24,6 +24,8 @@ type AccessToken struct {
 	// token is limited to; empty for a token that isn't.
 	Targets    []string `db:"-"       json:"targets,omitempty"`
 	TargetsRaw string   `db:"targets" json:"-"`
+	// TargetIDs[i] is the id of what Targets[i] named when the token was made.
+	TargetIDs []int64 `db:"-" json:"-"`
 }
 
 // TargetsCover reports whether targets, the repositories ("owner/repo") and

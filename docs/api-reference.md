@@ -126,7 +126,8 @@ in [access control](./access-control.md#confirming-sensitive-actions).
 ## Signed requests
 
 A token bound to a signing key (every `repo:admin` token) works only for requests signed with the key's private half. A
-`repo:admin` token also works only on its targets; any other repository or organization gets
+`repo:admin` token also works only on its targets (a target stops matching once renamed, transferred or deleted, even if
+the name is reused); any other repository or organization gets
 `403 {"error":"this token isn't allowed for that repository or organization"}`. It creates repositories only in an
 organization among its targets: `POST /api/repos`, `POST /api/repos/from-template` and forks into your own account get
 the same `403`, as does transferring a repository anywhere but into such an organization. Anything else gets

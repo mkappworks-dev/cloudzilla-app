@@ -101,6 +101,8 @@ type NewToken struct {
 	// Targets limit a repo:admin token to these repositories ("owner/repo") and
 	// organizations ("org"), and are required for one.
 	Targets []string
+	// TargetIDs is filled by Check; callers leave it empty.
+	TargetIDs []int64
 }
 
 // WithAdminTargets lets repo:admin tokens be created; without it there's no
@@ -129,7 +131,7 @@ func (s *AccessTokenService) Check(ctx context.Context, userID int64, t NewToken
 		if len(targets) > 0 {
 			return NewToken{}, ErrTokenTarget
 		}
-		t.Targets = nil
+		t.Targets, t.TargetIDs = nil, nil
 		return t, nil
 	}
 	if len(targets) == 0 || s.targets == nil {
@@ -138,14 +140,15 @@ func (s *AccessTokenService) Check(ctx context.Context, userID int64, t NewToken
 	if len(targets) > maxTokenTargets {
 		return NewToken{}, fmt.Errorf("%w: at most %d", ErrTokenTarget, maxTokenTargets)
 	}
-	t.Targets = nil
+	t.Targets, t.TargetIDs = nil, nil
 	for _, target := range targets {
-		c, err := s.targets.canonical(ctx, userID, target)
+		c, id, err := s.targets.canonical(ctx, userID, target)
 		if err != nil {
 			return NewToken{}, err
 		}
 		if !slices.Contains(t.Targets, c) {
 			t.Targets = append(t.Targets, c)
+			t.TargetIDs = append(t.TargetIDs, id)
 		}
 	}
 	return t, nil
@@ -168,6 +171,7 @@ func newToken(userID int64, nt NewToken) (string, *model.AccessToken, error) {
 		ExpiresAt:  nt.ExpiresAt,
 		SigningKey: nt.SigningKey,
 		Targets:    nt.Targets,
+		TargetIDs:  nt.TargetIDs,
 	}, nil
 }
 
@@ -212,10 +216,26 @@ func (s *AccessTokenService) Validate(ctx context.Context, rawToken string) (*mo
 	if user.Suspended() {
 		return nil, nil, ErrAccountSuspended
 	}
-	if err := s.targets.voidStaleOrgs(ctx, t.Targets); err != nil {
+	if err := s.voidStaleTargets(ctx, t); err != nil {
 		return nil, nil, err
 	}
 	return t, user, nil
+}
+
+// voidStaleTargets rewrites a target whose name no longer belongs to what the
+// token was made for. It becomes "target/", which matches nothing, because a
+// token left with no targets is unlimited.
+func (s *AccessTokenService) voidStaleTargets(ctx context.Context, t *model.AccessToken) error {
+	for i, target := range t.Targets {
+		id, err := s.tokens.TargetID(ctx, target)
+		if err != nil {
+			return err
+		}
+		if id == 0 || i >= len(t.TargetIDs) || id != t.TargetIDs[i] {
+			t.Targets[i] = target + "/"
+		}
+	}
+	return nil
 }
 
 // UpdateLastUsed updates last_used_at for a token. Intended to be called asynchronously.
