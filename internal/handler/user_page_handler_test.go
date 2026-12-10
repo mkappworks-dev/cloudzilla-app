@@ -221,3 +221,28 @@ func TestPageOrg_PeopleTabListsEveryMemberWithoutReadme(t *testing.T) {
 		t.Error("people tab still renders the org README")
 	}
 }
+
+func TestPageOrg_RepositoriesTabFiltersByQuery(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	ctx := context.Background()
+	suffix := testutil.UniqueSuffix(t)
+	ownerID := testutil.SeedUser(t, db, suffix)
+	router, svc := newProfileTestRouter(t, db)
+	org := seedProfileOrg(t, db, svc, ownerID, "testorg_"+suffix)
+	for _, name := range []string{"alpha-web", "beta-engine"} {
+		if _, err := db.ExecContext(ctx,
+			`INSERT INTO repositories (created_by, owner_name, org_id, name, description, private, default_branch)
+			 VALUES ($1, $2, $3, $4, '', false, 'main')`,
+			ownerID, org.Name, org.ID, name,
+		); err != nil {
+			t.Fatalf("insert org repo %s: %v", name, err)
+		}
+	}
+	body := getProfile(t, router, "/"+org.Name+"?tab=repositories&q=WEB", "")
+	if !strings.Contains(body, org.Name+"/alpha-web") || strings.Contains(body, org.Name+"/beta-engine") {
+		t.Errorf("q=WEB should list only alpha-web")
+	}
+	if body := getProfile(t, router, "/"+org.Name+"?tab=repositories&q=zzz", ""); !strings.Contains(body, "No repositories match") {
+		t.Errorf("q=zzz lacks the empty state")
+	}
+}

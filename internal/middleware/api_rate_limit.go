@@ -189,7 +189,7 @@ func classifyRequest(r *http.Request) (string, bool) {
 	if exemptPaths[path] || strings.HasPrefix(path, "/static/") || strings.HasPrefix(path, "/avatars/") || strings.HasPrefix(path, "/api/runner/") {
 		return "", false
 	}
-	if path == "/search" || path == "/search/code" || path == "/search/suggest" {
+	if path == "/search" || path == "/search/code" || path == "/search/suggest" || path == "/search/palette" || path == "/search/palette/files" {
 		return ResourceSearch, true
 	}
 	seg := pathSegments(r)

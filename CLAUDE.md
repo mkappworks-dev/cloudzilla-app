@@ -25,8 +25,6 @@ tests need `TEST_DATABASE_DSN`; `make test-integration` starts the test DB and s
 
 - Edit `.templ` files, then run `make generate-templ`. `_templ.go` files are generated output — regenerate them, keep
   hands off.
-- Keep `{{if}}` inside `class`/`style` attributes on one line: VS Code's HTML formatter splits the string literal and
-  breaks the comparison.
 - Use `templ.Raw(...)` only for trusted HTML such as rendered Markdown.
 
 ## CSS

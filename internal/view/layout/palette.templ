@@ -1,0 +1,122 @@
+package layout
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+)
+
+// The header's search field is this button: the palette searches too, so there is one search box.
+templ paletteOpener() {
+	<button type="button" data-palette-open aria-label="Search or jump to" aria-keyshortcuts="Control+K /" class="hidden md:flex items-center gap-2 w-72 h-7 pl-2 pr-1 text-[13px] bg-muted border border-transparent hover:border-input rounded-md text-muted-foreground">
+		<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+		<span class="flex-1 text-left truncate">Search or jump to…</span>
+		<span class="flex items-center gap-0.5" aria-hidden="true">
+			<kbd data-palette-mod class="h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none border border-border rounded">Ctrl</kbd>
+			<kbd class="h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none border border-border rounded">K</kbd>
+		</span>
+	</button>
+}
+
+var paletteIconNames = []string{"code", "file", "issues", "pull_requests", "user", "org", "clock", "home", "star", "bell", "settings",
+	"milestones", "actions", "discussions", "projects", "wiki", "releases", "packages", "security"}
+
+// A native <dialog>, so the browser supplies the backdrop, Esc and the focus trap. Rows are built by
+// static/command-palette.js from the <template>s and data elements below; class names live here because Tailwind
+// scans only .templ files.
+templ commandPalette(base view.BasePage) {
+	{{ owner, repo := base.PaletteScope() }}
+	<dialog
+		id="command-palette"
+		aria-label="Command palette"
+		data-owner={ owner }
+		data-repo={ repo }
+		if base.CurrentUser != nil {
+			data-user-id={ strconv.FormatInt(base.CurrentUser.UserID, 10) }
+		}
+		if v := base.PaletteRecent(); v != nil {
+			data-visit-kind={ v.Kind }
+			data-visit-title={ v.Title }
+			data-visit-url={ v.URL }
+			if v.Number > 0 {
+				data-visit-number={ strconv.Itoa(v.Number) }
+			}
+		}
+		class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[640px] max-w-[calc(100vw-2rem)] mt-[12vh] backdrop:bg-black/60 backdrop:backdrop-blur-xs"
+	>
+		<div class="flex items-center gap-2 border-b border-border px-3.5 py-3">
+			<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0 text-muted-foreground" aria-hidden="true"><circle cx="7" cy="7" r="5"></circle><path d="M14 14l-3-3"></path></svg>
+			<span data-palette-chip class="hidden shrink-0 max-w-56 truncate rounded-sm border border-border bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"></span>
+			<input
+				data-palette-input
+				type="text"
+				role="combobox"
+				aria-expanded="true"
+				aria-controls="palette-list"
+				aria-autocomplete="list"
+				autocomplete="off"
+				spellcheck="false"
+				aria-label="Search or jump to"
+				class="min-w-0 flex-1 bg-transparent text-sm outline-hidden placeholder:text-muted-foreground"
+			/>
+			<kbd class="rounded-sm border border-border px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">ESC</kbd>
+		</div>
+		<div id="palette-list" data-palette-list role="listbox" aria-label="Results" class="max-h-[400px] min-h-48 overflow-y-auto p-2"></div>
+		<div class="flex flex-wrap gap-x-3 gap-y-1 border-t border-border px-3.5 py-2 text-[11px] text-muted-foreground">
+			<span><b class="font-mono">#</b> issues &amp; PRs</span>
+			<span><b class="font-mono">{ "@" }</b> people</span>
+			<span><b class="font-mono">/</b> files</span>
+			<span><b class="font-mono">&gt;</b> pages</span>
+			<span class="ml-auto hidden sm:inline">↑↓ move · ↵ open · ⌘↵ new tab · ⇥ search inside · ⌫ widen</span>
+		</div>
+		<template data-palette-heading>
+			<div role="presentation" class="px-2 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground"></div>
+		</template>
+		<template data-palette-row>
+			<a role="option" class="flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">
+				<span data-slot="icon" class="contents"></span>
+				<span data-slot="title" class="truncate"></span>
+				<span data-slot="hint" class="ml-auto shrink-0 text-xs text-muted-foreground"></span>
+			</a>
+		</template>
+		<template data-palette-search>
+			<a role="option" class="mb-1 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">
+				<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+				<span data-slot="title" class="truncate"></span>
+				<span class="ml-auto shrink-0 text-xs text-muted-foreground">Search all of Cloudzilla</span>
+			</a>
+		</template>
+		<template data-palette-empty>
+			<div class="p-8 text-center text-sm text-muted-foreground"></div>
+		</template>
+		<template data-palette-note>
+			<div role="presentation" class="px-2 py-2 text-xs text-muted-foreground"></div>
+		</template>
+		<div hidden data-palette-icons>
+			for _, name := range paletteIconNames {
+				<span data-icon={ name }>
+					@createIcon(name)
+				</span>
+			}
+		</div>
+		<div hidden data-palette-pages>
+			for _, p := range base.PalettePages() {
+				<span
+					data-title={ p.Label }
+					data-href={ p.Href }
+					data-hint={ p.Hint }
+					data-icon={ p.Icon }
+					if p.Mode != "" {
+						data-mode={ p.Mode }
+					}
+					if p.Everywhere {
+						data-everywhere
+					}
+					if p.Action != "" {
+						data-action={ p.Action }
+					}
+				></span>
+			}
+		</div>
+	</dialog>
+}

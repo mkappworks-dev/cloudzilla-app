@@ -7,27 +7,29 @@ All JSON endpoints are under `/api/`. Authentication uses a JWT in an httpOnly c
 
 ## Rate limits
 
-Every request except static assets counts against a budget per hour by default
+Every request except static assets, avatars and `/api/runner/*` counts against a budget per hour by default
 ([configuration](./configuration.md#rate-limits)). A signed-in user's browser sessions share one bucket, and all of
 their personal access tokens and OAuth-app tokens share another, so a busy CI token can't lock its owner out of the web
 UI. Requests without a valid credential count per IPv4 address or IPv6 /64, and so do requests made with a token bound
 to a signing key, so a leaked one can't spend its owner's budget. Each bucket has a separate budget for each resource:
 
-| Resource  | Requests                                                                        | Signed in | Anonymous |
-| --------- | ------------------------------------------------------------------------------- | --------- | --------- |
-| `core`    | everything not listed below, including `POST /api/repos/{owner}/{repo}/archive` | 5000      | 1000      |
-| `git`     | `GET …/info/refs`, `POST …/git-upload-pack`, `POST …/git-receive-pack`          | 1000      | 200       |
-| `archive` | `GET /{owner}/{repo}/archive/…`                                                 | 100       | 20        |
-| `search`  | `GET /search`, `GET /search/code`, `GET /search/suggest`                        | 600       | 60        |
+| Resource   | Requests                                                                                     | Signed in | Anonymous |
+| ---------- | -------------------------------------------------------------------------------------------- | --------- | --------- |
+| `core`     | everything not listed below, including `POST /api/repos/{owner}/{repo}/archive`              | 5000      | 1000      |
+| `git`      | `GET …/info/refs`, `POST …/git-upload-pack`, `POST …/git-receive-pack`                       | 1000      | 200       |
+| `archive`  | `GET /{owner}/{repo}/archive/…`                                                              | 100       | 20        |
+| `search`   | `GET /search`, `/search/code`, `/search/suggest`, `/search/palette`, `/search/palette/files` | 600       | 60        |
+| `registry` | `/v2/*` except `GET /v2/token`                                                               | 20000     | 2000      |
+| `lfs`      | Git LFS endpoints (`…/info/lfs/…`, `…/lfs/objects/…`)                                        | 20000     | 2000      |
 
 Counted responses carry:
 
-| Header                  | Value                                   |
-| ----------------------- | --------------------------------------- |
-| `X-RateLimit-Limit`     | The budget for this window              |
-| `X-RateLimit-Remaining` | Requests left in this window            |
-| `X-RateLimit-Reset`     | When the window resets, in Unix seconds |
-| `X-RateLimit-Resource`  | `core`, `git`, `archive` or `search`    |
+| Header                  | Value                                                   |
+| ----------------------- | ------------------------------------------------------- |
+| `X-RateLimit-Limit`     | The budget for this window                              |
+| `X-RateLimit-Remaining` | Requests left in this window                            |
+| `X-RateLimit-Reset`     | When the window resets, in Unix seconds                 |
+| `X-RateLimit-Resource`  | `core`, `git`, `archive`, `search`, `registry` or `lfs` |
 
 Over budget, the response is `429` with `Retry-After` in seconds. `/api/*` answers `{"error":"rate limit exceeded"}`;
 git and pages answer plain text. An unlimited resource (budget `0`) sends no rate-limit headers. Sign-up and password
@@ -882,16 +884,19 @@ pages return 404 and the directory stays with `<repo>.wiki`.
 
 ## Search
 
-| Method | Path              | Auth     | Description                                                                                                                                                                                                                                                                |
-| ------ | ----------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/search`         | Optional | Full-text search. Query params: `q` (search term), `type` (`all`, `repos`, `orgs`, `issues`, `pulls`, `users`). Each word in `q` matches as a prefix, so `bra` finds `brave`. Returns only repos, issues and PRs the viewer can read, never from soft-deleted repos.       |
-| GET    | `/search/suggest` | Optional | HTML fragment for the topnav dropdown, not JSON: up to 4 repos, 3 users and 3 orgs whose names start with `q`. `q` shorter than 2 characters returns an empty fragment. Repos follow the same visibility rules as `/search`. Sent with `Cache-Control: private, no-store`. |
+| Method | Path                    | Auth     | Description                                                                                                                                                                                                                                                                                         |
+| ------ | ----------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/search`               | Optional | Full-text search. Query params: `q` (search term), `type` (`all`, `repos`, `orgs`, `issues`, `pulls`, `users`). Each word in `q` matches as a prefix, so `bra` finds `brave`. Returns only repos, issues and PRs the viewer can read, never from soft-deleted repos.                                |
+| GET    | `/search/code`          | Optional | Code search page. Query params: `q`, `repo` (`owner/name`), `lang`, `page` (20 results per page).                                                                                                                                                                                                   |
+| GET    | `/search/suggest`       | Optional | HTML fragment for the topnav dropdown, not JSON: up to 4 repos, 3 users and 3 orgs whose names start with `q`. `q` shorter than 2 characters returns an empty fragment. Repos follow the same visibility rules as `/search`. Sent with `Cache-Control: private, no-store`.                          |
+| GET    | `/search/palette`       | Optional | HTML fragment of the ⌘K palette's server rows. Query params: `q`, `mode` (`issues` or `people`; empty for the default mix), `owner` and `repo` to scope it (a scope the caller can't read is 404). Up to 5 issues and PRs, 4 repos, 4 users and orgs. Sent with `Cache-Control: private, no-store`. |
+| GET    | `/search/palette/files` | Optional | JSON `{ref, files, truncated}`: file paths of the repository's default branch, which the palette matches in the browser. `owner` and `repo` are required; 404 when missing or unreadable. Sent with `Cache-Control: private, no-store`.                                                             |
 
 ## Webhooks
 
 | Method | Path                                           | Auth      | Description                                                                                                                                                                                                |
 | ------ | ---------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/repos/:owner/:repo/hooks/`               | --        | List webhooks for repository                                                                                                                                                                               |
+| GET    | `/api/repos/:owner/:repo/hooks/`               | CanManage | List webhooks for repository                                                                                                                                                                               |
 | POST   | `/api/repos/:owner/:repo/hooks/`               | CanManage | Create webhook (JSON `url`, `secret`, `events`, plus `password` and, with 2FA, `code`; 400 for a URL that isn't http(s) or resolves to a private address, 403 on a wrong confirmation, 429 when throttled) |
 | PATCH  | `/api/repos/:owner/:repo/hooks/:id`            | CanManage | Update webhook settings                                                                                                                                                                                    |
 | DELETE | `/api/repos/:owner/:repo/hooks/:id`            | CanManage | Delete webhook                                                                                                                                                                                             |
@@ -911,8 +916,8 @@ included, since the response carries payload URLs) and, like the repository rout
 | POST   | `/api/orgs/:org/hooks/:id/redeliver`  | Owner | Redeliver a webhook event                                                                |
 
 A member or a repository `admin` gets 403. Webhooks fire on `push`, `issues`, `pull_request` and (when selected)
-`workflow_run` events. Requests are signed with `X-Hub-Signature-256` when a secret is configured (GitHub-compatible
-HMAC-SHA256).
+`workflow_run` and `release` events. Requests are signed with `X-Hub-Signature-256` when a secret is configured
+(GitHub-compatible HMAC-SHA256).
 
 ## Repository Collaborators
 
@@ -949,29 +954,30 @@ With `HX-Request: true`, upload errors come back as a message for the form's err
 
 ## Organizations
 
-| Method | Path                                           | Auth     | Description                                                                                                                                                                                                     |
-| ------ | ---------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/api/orgs/`                                   | Required | Create organization (`name`, `display_name`, `description`); 422 when `name` is invalid or taken                                                                                                                |
-| GET    | `/api/orgs/:org`                               | --       | Get organization by name, including `website`, `location`, `contact_email`, `default_repo_visibility`, `default_branch_name`                                                                                    |
-| GET    | `/api/orgs/:org/members`                       | --       | List organization members                                                                                                                                                                                       |
-| POST   | `/api/orgs/:org/members`                       | Required | Add member (`username`, `role`); owner only; adding an owner also needs `password` and, with 2FA, `code`                                                                                                        |
-| DELETE | `/api/orgs/:org/members/:username`             | Required | Remove member; owner only, except a member may remove themselves; last owner blocked                                                                                                                            |
-| POST   | `/api/orgs/:org/members/:username/role`        | Required | Change a member's role (`role` form field: `owner` or `member`); owner only; promoting to `owner` also needs `password` and, with 2FA, `code`; demoting the last owner is rejected                              |
-| POST   | `/api/orgs/:org/repos`                         | Required | Create a repository under the organization (same body as `POST /api/repos/`); owner only                                                                                                                        |
-| POST   | `/api/orgs/:org/transfer`                      | Required | Transfer org ownership (`new_owner`, optional `confirm_name`, plus `password` and, with 2FA, `code`; 403 on a wrong confirmation, 429 when throttled); owner only; demotes self to member; redirects to `/:org` |
-| POST   | `/api/orgs/:org/profile`                       | Required | Update profile (`display_name`, `description`, `website`, `location`, `contact_email` form fields); owner only                                                                                                  |
-| POST   | `/api/orgs/:org/repo-defaults`                 | Required | Update repo defaults (`default_repo_visibility`, `default_branch_name` form fields); owner only                                                                                                                 |
-| GET    | `/api/orgs/:org/teams`                         | Required | List teams with `member_count`; any member of the organization, 404 to others                                                                                                                                   |
-| POST   | `/api/orgs/:org/teams`                         | Required | Create a team (`name`, `description` form fields); owner only; 422 for a taken slug or a name with no letter or digit                                                                                           |
-| POST   | `/api/orgs/:org/teams/:slug`                   | Required | Rename a team or change its description; owner only; the slug follows the name                                                                                                                                  |
-| DELETE | `/api/orgs/:org/teams/:slug`                   | Required | Delete a team; owner only                                                                                                                                                                                       |
-| GET    | `/api/orgs/:org/teams/:slug/members`           | Required | List a team's members; any member of the organization                                                                                                                                                           |
-| POST   | `/api/orgs/:org/teams/:slug/members`           | Required | Add an organization member to the team (`username`); owner only; 422 when they aren't a member                                                                                                                  |
-| DELETE | `/api/orgs/:org/teams/:slug/members/:username` | Required | Remove a member from the team; owner only                                                                                                                                                                       |
-| GET    | `/api/orgs/:org/teams/:slug/repos`             | Required | A team's repository grants (`repo`, `role`); an owner gets them, any other member an empty list                                                                                                                 |
-| POST   | `/api/orgs/:org/teams/:slug/repos`             | Required | Grant the team a role on an org repository (`repo`, `role`: `reader`, `writer` or `admin`), or change it; owner only; 400 for another role, 422 when the repo isn't the org's                                   |
-| DELETE | `/api/orgs/:org/teams/:slug/repos/:repo`       | Required | Remove the team's grant on a repository; owner only                                                                                                                                                             |
-| POST   | `/api/orgs/:org/delete`                        | Required | Delete the organization (`confirm_name`, plus `password` and, with 2FA, `code`); owner only; 422 while the org still owns repositories                                                                          |
+| Method | Path                                           | Auth     | Description                                                                                                                                                                                                        |
+| ------ | ---------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| POST   | `/api/orgs/`                                   | Required | Create organization (`name`, `display_name`, `description`); 422 when `name` is invalid or taken                                                                                                                   |
+| GET    | `/api/orgs/:org`                               | --       | Get organization by name, including `website`, `location`, `contact_email`, `default_repo_visibility`, `default_branch_name`                                                                                       |
+| GET    | `/api/orgs/:org/members`                       | --       | List organization members                                                                                                                                                                                          |
+| POST   | `/api/orgs/:org/members`                       | Required | Add member (`username`, `role`); owner only; adding an owner also needs `password` and, with 2FA, `code`                                                                                                           |
+| DELETE | `/api/orgs/:org/members/:username`             | Required | Remove member; owner only, except a member may remove themselves; last owner blocked                                                                                                                               |
+| POST   | `/api/orgs/:org/members/:username/role`        | Required | Change a member's role (`role` form field: `owner` or `member`); owner only; promoting to `owner` also needs `password` and, with 2FA, `code`; demoting the last owner is rejected                                 |
+| POST   | `/api/orgs/:org/repos`                         | Required | Create a repository under the organization (same body as `POST /api/repos/`); owner only                                                                                                                           |
+| POST   | `/api/orgs/:org/transfer`                      | Required | Transfer org ownership (`new_owner`, optional `confirm_name`, plus `password` and, with 2FA, `code`; 403 on a wrong confirmation, 429 when throttled); owner only; demotes self to member; redirects to `/:org`    |
+| POST   | `/api/orgs/:org/profile`                       | Required | Update profile (`display_name`, `description`, `website`, `location`, `contact_email` form fields); owner only                                                                                                     |
+| POST   | `/api/orgs/:org/repo-defaults`                 | Required | Update repo defaults (`default_repo_visibility`, `default_branch_name` form fields); owner only                                                                                                                    |
+| GET    | `/api/orgs/:org/teams`                         | Required | List teams with `member_count`; any member of the organization, 404 to others                                                                                                                                      |
+| POST   | `/api/orgs/:org/teams`                         | Required | Create a team (`name`, `description` form fields); owner only; 422 for a taken slug or a name with no letter or digit                                                                                              |
+| POST   | `/api/orgs/:org/teams/:slug`                   | Required | Rename a team or change its description; owner only; the slug follows the name                                                                                                                                     |
+| DELETE | `/api/orgs/:org/teams/:slug`                   | Required | Delete a team; owner only                                                                                                                                                                                          |
+| GET    | `/api/orgs/:org/teams/:slug/members`           | Required | List a team's members; any member of the organization                                                                                                                                                              |
+| POST   | `/api/orgs/:org/teams/:slug/members`           | Required | Add an organization member to the team (`username`); owner only; 422 when they aren't a member                                                                                                                     |
+| DELETE | `/api/orgs/:org/teams/:slug/members/:username` | Required | Remove a member from the team; owner only                                                                                                                                                                          |
+| GET    | `/api/orgs/:org/teams/:slug/repos`             | Required | A team's repository grants (`repo`, `role`); an owner gets them, any other member an empty list                                                                                                                    |
+| POST   | `/api/orgs/:org/teams/:slug/repos`             | Required | Grant the team a role on an org repository (`repo`, `role`: `reader`, `writer` or `admin`), or change it; owner only; 400 for another role, 422 when the repo isn't the org's                                      |
+| DELETE | `/api/orgs/:org/teams/:slug/repos/:repo`       | Required | Remove the team's grant on a repository; owner only                                                                                                                                                                |
+| POST   | `/api/orgs/:org/rename`                        | Required | Rename the organization (`name`, plus `password` and, with 2FA, `code`); owner only; 409 when the name is taken or a mirror sync is running, 422 when invalid or unchanged; redirects to `/orgs/:newname/settings` |
+| POST   | `/api/orgs/:org/delete`                        | Required | Delete the organization (`confirm_name`, plus `password` and, with 2FA, `code`); owner only; 422 while the org still owns repositories                                                                             |
 
 Org avatars are uploaded outside `/api/orgs`, whose 1 MB body limit is smaller than an image; see [Avatars](#avatars).
 
@@ -1003,6 +1009,7 @@ The profile, repo-defaults, and delete endpoints are browser form posts: they re
 | PATCH  | `/api/notifications/:id`          | Required | Mark a single notification as read                                                                                    |
 | POST   | `/api/notifications/read-all`     | Required | Mark all notifications as read                                                                                        |
 | POST   | `/api/notifications/done`         | Required | Mark the notifications in repeated form field `ids` as read                                                           |
+| POST   | `/api/notifications/unread`       | Required | Mark the notifications in `ids` as unread                                                                             |
 | POST   | `/api/notifications/unsubscribe`  | Required | Mute the thread behind each notification in `ids` and mark its unread notifications read; the repo watch is unchanged |
 
 ## Saved Replies
@@ -1081,6 +1088,7 @@ Route list: [access-control](./access-control.md#token-scopes).
 | GET    | `/admin/settings`                                | Superadmin | Admin panel: instance settings + invitation management                                                                                                                                                                                                                   |
 | POST   | `/api/admin/settings`                            | Superadmin | Toggle a setting (`key`, `value`, plus `password` and, with 2FA, `code`; HTMX-aware)                                                                                                                                                                                     |
 | POST   | `/api/admin/signing-key/rotate`                  | Superadmin | Retire the instance commit-signing key and generate a new one (`password` and, with 2FA, `code`; 409 without `security.secret_key`; audit-logged). HTMX: `HX-Refresh`, form: 303 to `/admin/settings#commit-signing`. See [signed-commits](./signed-commits.md#rotation) |
+| POST   | `/api/admin/terms`                               | Superadmin | Save the Markdown behind `/terms` (`terms`; an empty value restores the default text; 400 when too long; `password` and, with 2FA, `code`)                                                                                                                               |
 | POST   | `/api/admin/invitations`                         | Superadmin | Create invitation (`email`, plus `password` and, with 2FA, `code`; HTMX-aware)                                                                                                                                                                                           |
 | DELETE | `/api/admin/invitations/:id`                     | Superadmin | Delete an invitation (HTMX-aware)                                                                                                                                                                                                                                        |
 | GET    | `/admin/users`                                   | Superadmin | Account list (`q` username or email prefix, `role` = `superadmin`/`user`, `status` = `active`/`suspended`, `page`; 50 per page)                                                                                                                                          |

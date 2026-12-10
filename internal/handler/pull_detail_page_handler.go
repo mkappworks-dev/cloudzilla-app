@@ -229,7 +229,8 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 
 	r = h.withAvatars(r, slices.Concat(participants, collaboratorUsernames(collaborators), usernames(pullAssignees))...)
 	h.render(w, r, pages.PullDetail(view.PullDetailData{
-		BasePage:           h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage2),
+		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage2).
+			WithVisit("pull", pull.Title, fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, pull.Number), pull.Number),
 		Repo:               *repo,
 		Pull:               *pull,
 		Owner:              owner,

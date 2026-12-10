@@ -25,7 +25,7 @@ An existing repository can't become a mirror.
 `MirrorService.Sync` (`internal/service/mirror_service.go`) fetches into the live bare repo:
 
 - **Refs:** `+refs/heads/*:refs/heads/*` and `+refs/tags/*:refs/tags/*`, forced, with `Prune`. The mirror follows force
-  pushes and deleted branches and tags. GitHub's `refs/pull/*` is never fetched.
+  pushes and deleted branches and tags. An upstream's `refs/pull/*` is never fetched.
 - **Guard:** the fetch goes through the import's SSRF guard (`importGuard`): private-network addresses are refused
   unless `mirror.allow_local_networks` is set, and the pack and ref advertisement are capped as for imports.
 - **Packs:** go-git's client strips `thin-pack` from what it asks for, so fetched packs are self-contained and keep the

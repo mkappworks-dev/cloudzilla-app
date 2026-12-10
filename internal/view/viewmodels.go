@@ -47,6 +47,8 @@ type BasePage struct {
 	// AvatarKey is the viewer's avatar, for the nav menu.
 	AvatarKey string
 	AdminMode *AdminModeInfo
+	// Visit is the issue or pull request on screen, for the palette's recents; a repository page records itself.
+	Visit *PaletteVisit
 }
 
 type AdminModeInfo struct {
@@ -86,6 +88,11 @@ type RepoSubnavInfo struct {
 	// CanWrite shows the Security tab, which readers and anonymous visitors must not see.
 	CanWrite bool
 	Private  bool
+	// DefaultBranch is where "New file" opens.
+	DefaultBranch string
+	// ContentReadOnly is an archived repo or a pull mirror.
+	ContentReadOnly bool
+	IsMirror        bool
 	// ShowActions shows the Actions tab: ci.enabled is on, and CI is on for the repo or it has Runs to read.
 	ShowActions bool
 	// Feature toggles — when false the corresponding tab is hidden.

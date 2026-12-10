@@ -82,9 +82,10 @@ type OrgData struct {
 	ProfileReadme template.HTML
 	PinnedRepos   []components.PinnedRepoData
 	RecentRepos   []components.PinnedRepoData
-	ShowAllRepos  bool // ?tab=repositories: RecentRepos holds every visible repo
-	ShowAllPeople bool // ?tab=people
-	ShowPackages  bool // ?tab=packages
+	ShowAllRepos  bool   // ?tab=repositories: RecentRepos holds every visible repo
+	RepoQuery     string // ?q= on the repositories tab
+	ShowAllPeople bool   // ?tab=people
+	ShowPackages  bool   // ?tab=packages
 	Packages      OwnerPackagesData
 	TopLangs      []components.LangBarItem
 	ViewerRole    *model.OrgRole // nil if the viewer is not a member

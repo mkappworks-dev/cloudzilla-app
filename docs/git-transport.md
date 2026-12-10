@@ -78,9 +78,9 @@ Resolve each by deleting whichever key the owner no longer wants; nothing remove
 
 ### Responses
 
-A caller who can't read a repo gets exactly what a missing repo gets, as on GitHub, so a private repo's existence is
-never confirmed (see [Private Repos Look Missing](./access-control.md#private-repos-look-missing)). The handlers check
-in this order, and every check before the repo lookup answers the same whether the repo exists or not:
+A caller who can't read a repo gets exactly what a missing repo gets, so a private repo's existence is never confirmed
+(see [Private Repos Look Missing](./access-control.md#private-repos-look-missing)). The handlers check in this order,
+and every check before the repo lookup answers the same whether the repo exists or not:
 
 | Check                                                                      | Response                                                                                    |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -430,7 +430,7 @@ All git operations (HTTP and SSH) respect the same permission rules.
 **Deploy keys belong to one repo.** The SSH handshake authenticates a deploy key before the command names a repository,
 so the key is bound to its repo then, and the command is checked against that binding. `DeployKeyService.Add` therefore
 refuses a key that is already a deploy key on any repo, this one included ("this key is already registered as a deploy
-key"), as GitHub does; a deploy key needing several repos should be a separate key per repo, or a user key.
+key"); a deploy key needing several repos should be a separate key per repo, or a user key.
 
 The rule is in the service, not the schema (migration 028 only makes `(repo_id, fingerprint)` unique), so rows added
 before it may share a fingerprint, and two concurrent adds of the same key can both pass.

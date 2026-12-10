@@ -612,17 +612,28 @@ const maxFileList = 2000
 // ListAllFiles returns every file path in the tree at ref, capped at
 // maxFileList so the "Go to file" finder stays responsive on large repos.
 func (s *CodeService) ListAllFiles(owner, repoName, ref string) ([]string, error) {
+	files, _, err := s.ListAllFilesTruncated(owner, repoName, ref)
+	return files, err
+}
+
+// ListAllFilesTruncated is ListAllFiles that also reports whether the tree
+// holds more files than the cap.
+func (s *CodeService) ListAllFilesTruncated(owner, repoName, ref string) ([]string, bool, error) {
+	return s.listFiles(owner, repoName, ref, maxFileList)
+}
+
+func (s *CodeService) listFiles(owner, repoName, ref string, limit int) ([]string, bool, error) {
 	repo, err := s.openRepo(owner, repoName)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	commit, _, err := resolveRef(repo, ref)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	tree, err := commit.Tree()
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
 	var files []string
@@ -634,17 +645,18 @@ func (s *CodeService) ListAllFiles(owner, repoName, ref string) ([]string, error
 			break
 		}
 		if werr != nil {
-			return nil, werr
+			return nil, false, werr
 		}
 		if entry.Mode != filemode.Regular && entry.Mode != filemode.Executable {
 			continue
 		}
-		files = append(files, name)
-		if len(files) >= maxFileList {
-			break
+		// The file past the cap proves truncation, so the walk stops there.
+		if len(files) == limit {
+			return files, true, nil
 		}
+		files = append(files, name)
 	}
-	return files, nil
+	return files, false, nil
 }
 
 // CommitCount returns the commit count reachable from ref. It walks the full

@@ -70,8 +70,8 @@ queued for more than 24 hours is cancelled as "no runner".
 `on: push` alone, or a list of events, is accepted. `pull_request` defaults to all three types. `workflow_dispatch`
 takes a ref and no inputs. `timeout-minutes` defaults to 60 and may not pass 360.
 
-`branches` and `tags` take GitHub's patterns: `*` matches within one path segment, `**` crosses `/`, `?` and `+` apply
-to the previous character, and a leading `!` removes earlier matches. A list needs one pattern without `!`. With neither
+`branches` and `tags` take glob patterns: `*` matches within one path segment, `**` crosses `/`, `?` and `+` apply to
+the previous character, and a leading `!` removes earlier matches. A list needs one pattern without `!`. With neither
 key, every branch and tag matches; with only one, the other kind of ref does not.
 
 ## Expressions
@@ -89,11 +89,11 @@ An unknown context, function or operator fails the parse.
 
 ### fail-fast
 
-`strategy.fail-fast` defaults to true, as on GitHub. When one Job of a matrix fails, the Jobs of that matrix that have
-not started are `skipped` ("fail-fast: <Job> failed") and one that is running is `cancelled`, so its runner stops at the
-next heartbeat. Other Jobs of the Run are left alone, and a Job that needs the matrix sees a failed result either way.
-With `fail-fast: false` every combination runs to its end. A failed-only re-run runs the Jobs fail-fast skipped as well
-as the failed one.
+`strategy.fail-fast` defaults to true. When one Job of a matrix fails, the Jobs of that matrix that have not started are
+`skipped` ("fail-fast: <Job> failed") and one that is running is `cancelled`, so its runner stops at the next heartbeat.
+Other Jobs of the Run are left alone, and a Job that needs the matrix sees a failed result either way. With
+`fail-fast: false` every combination runs to its end. A failed-only re-run runs the Jobs fail-fast skipped as well as
+the failed one.
 
 ## Limits
 

@@ -1,8 +1,8 @@
 # Repository rename and redirects
 
 A repository's identity is `repositories.id`; its path is the pair `owner_name` + `name` on that row. Renaming changes
-the name, a [transfer](./access-control.md#repository-transfers) changes the owner, and both leave the old path behind
-as an **alias** that redirects to the repository. Nothing that keys on the id moves: pull requests, issues, stars,
+the name, a [transfer](./api-reference.md#repository-transfers) changes the owner, and both leave the old path behind as
+an **alias** that redirects to the repository. Nothing that keys on the id moves: pull requests, issues, stars,
 collaborators, deploy keys, webhooks, mirrors, forks and the wiki all carry over.
 
 ## Who may rename

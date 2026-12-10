@@ -11,8 +11,8 @@ import (
 )
 
 var siteNavMarkers = []string{
-	`action="/search"`,
-	`class="command-palette`,
+	`data-palette-open`,
+	`id="command-palette"`,
 	`aria-label="Footer"`,
 }
 

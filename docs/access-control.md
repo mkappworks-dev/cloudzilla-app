@@ -36,8 +36,8 @@ reservation.
 ### Return path after sign-in
 
 A signed-out HTML request is redirected to `/login?next=<request URI>`. Every sign-in route redirects to `next` on
-success, once `safeNextPath` accepts it: it must be a rooted same-site path, and it may not start with `//` or `/\` or
-contain control characters. Anything else goes to `/`.
+success, once `safeNextPath` accepts it: it must be a rooted same-site path, and it may not start with `//`, hold a
+backslash before any `?`, or contain control characters. Anything else goes to `/`.
 
 | Flow     | How `next` survives                                               |
 | -------- | ----------------------------------------------------------------- |
@@ -108,7 +108,9 @@ with neither confirms with `email_code`, a code emailed to it. It applies to:
   an owner need nothing, since members get no repository until they're added to it. The owner check runs first, so a
   non-owner's request doesn't spend an attempt;
 - making a private repository public (making one private needs nothing);
+- renaming a repository or an organization;
 - deleting a repository, an organization or the account;
+- downloading an account export (`POST /settings/export/{id}/download`);
 - superadmin changes: site settings, invitations, manual email verification, the LDAP and SAML configuration, including
   turning a provider on or off and testing its settings, every [account action](#managing-accounts) and
   [adding an organization owner](#adding-an-organization-owner).
@@ -141,8 +143,8 @@ the provider. An account left with none of these, because the instance turned of
 is refused (`reauth_unavailable`) rather than let through. Accounts without a password are also kept out of Google
 linking by email (see [Google OAuth Sign-in](#google-oauth-sign-in)).
 
-**Personal access tokens** are held to the scopes they were created with ([scopes](#oauth-app-scopes)). Only a token
-created with **`repo:admin`** reaches, and skips the confirmation for, for administering repositories and organizations:
+**Personal access tokens** are held to the scopes they were created with ([scopes](#token-scopes)). Only a token created
+with **`repo:admin`** reaches, and skips the confirmation for, for administering repositories and organizations:
 collaborators, deploy keys, webhooks, org owners, transfers and deletion (`confirmGrant`). OAuth apps can't be granted
 `repo:admin`, and it admits only those routes, never the account's own settings, so such a token can't add a password,
 key or token. Other tokens can't reach these routes at all, and a session JWT sent as a bearer token confirms like a
@@ -203,7 +205,7 @@ and a success gives its attempt back. The window runs from its first failure and
 
 ### Device login
 
-`cz auth login` gets its token through the device-code flow (RFC 8628, modelled on GitHub's). The JSON endpoints are in
+`cz auth login` gets its token through the device-code flow (RFC 8628). The JSON endpoints are in
 [the API reference](./api-reference.md#device-login); this section is the browser half and its safety rules.
 
 **Flow**
@@ -265,18 +267,18 @@ revoked there.
 
 **Threat model**
 
-| Threat                                                                       | Mitigation                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Phishing: an attacker starts a flow and sends the victim the code            | The confirm page shows the device name, IP and scopes; the password (and code) is asked again; the owner is mailed; the token is revocable and its last-used date visible. **A residual risk remains, as with GitHub's flow:** a user who types a code an attacker gave them, and then confirms with their own password, authorizes the attacker's device. Nothing on our side can tell the two terminals apart; the mitigations only make it noticeable and reversible. |
-| Guessing a user code                                                         | Needs sign-in, and only `POST /login/device` (50 per hour per user) hands out a usable cookie: the cookie is signed and bound to the user, so the confirm and approve routes can't be used to probe codes, and the shared-browser case is covered by the user binding. About 34 bits against a few live codes.                                                                                                                                                           |
-| Polling brute force or a leaked `device_code`                                | 256-bit value, hash-only storage, interval enforcement, token returned once. A leaked code is useless until a user approves, and an approved grant is consumed by the first poll.                                                                                                                                                                                                                                                                                        |
-| Replay or double redemption                                                  | Conditional `UPDATE`s; dead states are terminal.                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Scope escalation to `repo:admin`                                             | Rejected at code request and dropped at approval.                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| A link that carries the code (phishing, history, logs)                       | None exists; the user types the code after reading it from their own terminal.                                                                                                                                                                                                                                                                                                                                                                                           |
-| Spoofed device name                                                          | Shown as unverified, capped, stripped of control characters, escaped on the page and in the email.                                                                                                                                                                                                                                                                                                                                                                       |
-| A cross-site `POST` to `/api/auth/device/code` uses up one IP's grant budget | The endpoint is CSRF-exempt, so a page can make a visitor's browser spend that IP's 5 live grants or 20 requests an hour, for up to an hour. Low value; accepted.                                                                                                                                                                                                                                                                                                        |
-| The code cookie planted from a sibling subdomain                             | The cookie is HMAC-signed and bound to a user id, so a planted value can't be forged, and one the attacker signed in with their own account carries their own id and is refused for anyone else. At most it replays the attacker's own code. Approving still needs the confirmation, and the page shows the code, the device and both IPs.                                                                                                                               |
-| The IP caps use different keys                                               | The live-grant cap counts the exact IP, while the request limiter groups IPv6 addresses by /64.                                                                                                                                                                                                                                                                                                                                                                          |
+| Threat                                                                       | Mitigation                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Phishing: an attacker starts a flow and sends the victim the code            | The confirm page shows the device name, IP and scopes; the password (and code) is asked again; the owner is mailed; the token is revocable and its last-used date visible. **A residual risk remains, as with any device-code flow:** a user who types a code an attacker gave them, and then confirms with their own password, authorizes the attacker's device. Nothing on our side can tell the two terminals apart; the mitigations only make it noticeable and reversible. |
+| Guessing a user code                                                         | Needs sign-in, and only `POST /login/device` (50 per hour per user) hands out a usable cookie: the cookie is signed and bound to the user, so the confirm and approve routes can't be used to probe codes, and the shared-browser case is covered by the user binding. About 34 bits against a few live codes.                                                                                                                                                                  |
+| Polling brute force or a leaked `device_code`                                | 256-bit value, hash-only storage, interval enforcement, token returned once. A leaked code is useless until a user approves, and an approved grant is consumed by the first poll.                                                                                                                                                                                                                                                                                               |
+| Replay or double redemption                                                  | Conditional `UPDATE`s; dead states are terminal.                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Scope escalation to `repo:admin`                                             | Rejected at code request and dropped at approval.                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| A link that carries the code (phishing, history, logs)                       | None exists; the user types the code after reading it from their own terminal.                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Spoofed device name                                                          | Shown as unverified, capped, stripped of control characters, escaped on the page and in the email.                                                                                                                                                                                                                                                                                                                                                                              |
+| A cross-site `POST` to `/api/auth/device/code` uses up one IP's grant budget | The endpoint is CSRF-exempt, so a page can make a visitor's browser spend that IP's 5 live grants or 20 requests an hour, for up to an hour. Low value; accepted.                                                                                                                                                                                                                                                                                                               |
+| The code cookie planted from a sibling subdomain                             | The cookie is HMAC-signed and bound to a user id, so a planted value can't be forged, and one the attacker signed in with their own account carries their own id and is refused for anyone else. At most it replays the attacker's own code. Approving still needs the confirmation, and the page shows the code, the device and both IPs.                                                                                                                                      |
+| The IP caps use different keys                                               | The live-grant cap counts the exact IP, while the request limiter groups IPv6 addresses by /64.                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ### Changing the password
 
@@ -367,18 +369,23 @@ type Claims struct {
     IsSuperadmin bool
     Scoped       bool     // true for PATs and OAuth-app tokens
     Scopes       []string // granted scopes when Scoped
+
+    SessionVersion int      // session JWTs only
+    PAT            bool     // a personal access token, named TokenName
+    TokenName      string
+    Targets        []string // repositories and organizations a PAT is limited to
 }
 ```
 
 Extracted via `middleware.ClaimsFromContext(r.Context())`. `claims.HasScope(s)` is always true for JWT sessions, which
 are unscoped and keep the user's full access. Token claims (PATs and OAuth-app tokens) never carry `IsSuperadmin`; a
-PAT's also set `PAT` and its `TokenName`.
+PAT's also set `PAT`, its `TokenName` and its `Targets`.
 
 ### Middleware Chain
 
 ```
-Request → RequestID → ClientIP → Recoverer → Logger → IPAllowlist → CORS
-        → APIRateLimit → MaxFormBodySize → CSRF → RequireSetup
+Request → Metrics → RequestID → ClientIP → Recoverer → Logger → IPAllowlist → CORS
+        → APIRateLimit → MaxFormBodySize → CSRF → RequireSetup → HighlightBudget
                                          ↓
                            Route-specific middleware:
                            - authMW (required auth)
@@ -399,7 +406,8 @@ Request → RequestID → ClientIP → Recoverer → Logger → IPAllowlist → 
   (`handler.MaxNewFileBodyBytes`, sized for the New file upload). It has to be global: CSRF parses the form before
   routing and auth, and any `Authorization: Bearer` header makes CSRF skip that parse, leaving it to handlers that no
   auth middleware guards, such as `POST /login`. Git transport and JSON bodies pass through whole.
-- **CSRF**: Double-submit cookie pattern. Skips git transport, Bearer-auth, `POST /oauth/token` (client-secret auth),
+- **CSRF**: Double-submit cookie pattern. Skips git transport, Bearer-auth, `/v2/*` (the registry's own token),
+  `/api/runner/*`, `POST /oauth/token` (client-secret auth), `POST /api/auth/device/code` and `/token`,
   `POST /auth/saml/callback` (the signed assertion is the credential), and safe methods (GET/HEAD/OPTIONS). Without an
   `X-CSRF-Token` header it parses the form for a `csrf_token` field, and answers a body over MaxFormBodySize's cap with
   `413 request body is larger than 26 MB`.
@@ -419,21 +427,22 @@ Open routes:
   `statuses`, `commits`, `branches` (not `branches/protections`), `tags`, `comments`, `stargazers`, `star`, `watch`,
   `fork`, `projects`, `wiki`, `discussions`, `actions`. A few of these `GET`s return HTML fragments (e.g. the watch
   button, issue title/body sections) carrying the same data as the JSON.
-- `GET /api/orgs/{org}`, `GET /api/orgs/{org}/members`, `POST /api/orgs/{org}/repos`.
+- `GET /api/orgs/{org}`, `GET /api/orgs/{org}/members`, `GET /api/orgs/{org}/teams/**`, `POST /api/orgs/{org}/repos`.
 - `GET /api/user` (exactly this path: `{id, username}` of the token's owner, for any scope including `packages:*`, so
   `cz auth login` can verify a registry token; every `/api/user/*` route stays closed), `GET /api/users/{username}`,
   `GET /api/users/{username}/repos`.
-- Git smart-HTTP: `info/refs`, `git-upload-pack`, `git-receive-pack`.
+- Git smart-HTTP: `info/refs`, `git-upload-pack`, `git-receive-pack`; Git LFS `info/lfs/objects/batch` and
+  `lfs/objects/{oid}`.
 
-| Scope            | Admits on the open routes                                                                                                                                                                                     |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `repo:read`      | `GET`/`HEAD`, including CI runs, logs and artifacts under `.../actions/**`; git clone/fetch                                                                                                                   |
-| `repo:write`     | Everything, including creating repos, merging, applying suggestions, git push, and cancelling, re-running and dispatching CI runs under `.../actions/**`                                                      |
-| `issues:write`   | Reads, plus writes under `.../issues/**`                                                                                                                                                                      |
-| `pulls:write`    | Reads, plus writes under `.../pulls/**` — except merging, enabling auto-merge, applying a suggestion, and updating the branch                                                                                 |
-| `packages:read`  | Personal access tokens and device logins only: `GET`/`HEAD` under `/api/repos/{owner}/{repo}/packages`, and the generic download `/{owner}/{repo}/packages/generic/{name}/{version}/{filename}`. Nothing else |
-| `packages:write` | Personal access tokens and device logins only: `packages:read`, plus writes under `/api/repos/{owner}/{repo}/packages`. Nothing else                                                                          |
-| `repo:admin`     | Personal access tokens only: `collaborators`, `keys`, `hooks`, `transfer` and `delete` under a repository, and adding or promoting members, `transfer` and `delete` under `/api/orgs/{org}`. Nothing else     |
+| Scope            | Admits on the open routes                                                                                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `repo:read`      | `GET`/`HEAD`, including CI runs, logs and artifacts under `.../actions/**`; git clone/fetch                                                                                                                                     |
+| `repo:write`     | Everything, including creating repos, merging, applying suggestions, git push, and cancelling, re-running and dispatching CI runs under `.../actions/**`                                                                        |
+| `issues:write`   | Reads, plus writes under `.../issues/**`                                                                                                                                                                                        |
+| `pulls:write`    | Reads, plus writes under `.../pulls/**` — except merging, enabling auto-merge, applying a suggestion, and updating the branch                                                                                                   |
+| `packages:read`  | Personal access tokens and device logins only: `GET`/`HEAD` under `/api/repos/{owner}/{repo}/packages`, and the generic download `/{owner}/{repo}/packages/generic/{name}/{version}/{filename}`. Nothing else                   |
+| `packages:write` | Personal access tokens and device logins only: `packages:read`, plus writes under `/api/repos/{owner}/{repo}/packages`. Nothing else                                                                                            |
+| `repo:admin`     | Personal access tokens only: `collaborators`, `keys`, `hooks`, `mirror`, `transfer` and `delete` under a repository, and `hooks`, `teams` writes, member changes, `transfer` and `delete` under `/api/orgs/{org}`. Nothing else |
 
 The packages scopes stand alone: a `repo:*` scope never admits a `packages` route, `packages:write` admits reads as
 `repo:write` does (`docker push` asks for `pull,push` together), and neither package scope admits anything outside
@@ -441,8 +450,8 @@ The packages scopes stand alone: a `repo:*` scope never admits a `packages` rout
 `invalid_scope`; `model.PackageScopes` holds them, and `IsDeviceScope` and `IsTokenScope` accept them.
 
 The same allow-list holds personal access tokens created with scopes, on `authMW` and `optAuthMW`; git's Basic-auth
-path, which neither sees, checks the scopes itself (`middleware.PATAllowsGit`): fetching needs a read scope and pushing
-`repo:write`.
+path, which neither sees, checks the scopes itself (`middleware.ScopeAllows` in `resolveGitUser`): fetching needs a read
+scope and pushing `repo:write`.
 
 Merging and enabling auto-merge are requests to `PATCH .../pulls/{number}`, so `UpdatePull` checks
 `claims.HasScope(repo:write)` itself; applying a suggestion and updating a pull request's branch are refused by path.
@@ -673,6 +682,8 @@ re-queries the DB.
 | `allow_registration` | `true`  | Blocks new account creation (form & OAuth). Invite tokens bypass this.        |
 | `allow_login`        | `true`  | Blocks non-superadmin, non-invited logins. "Sign in" link hidden from navbar. |
 
+Terms of service text (`terms_content`) is saved with `POST /api/admin/terms` and served at `/terms`.
+
 ## Invitation System
 
 Superadmin generates token link → shares manually. No SMTP required.
@@ -868,7 +879,7 @@ OAuth-app tokens.
 
 Usernames and organization names are repository path segments, so a new one must match
 `^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$` and not be a reserved route segment, compared case-insensitively:
-`activity admin api apps attention auth authorizations explore file-row fragments from-template ghost gists healthz invitations invite issues latest login logout new notifications oauth organizations orgs pulls read-all readyz register repos search settings setup stars static terms topic unread-count v2 verify-email`
+`activity admin api apps attachments attention auth authorizations avatars explore file-row fragments from-template ghost gists healthz invitations invite issues latest login logout new notifications oauth organizations orgs pulls read-all readyz register repos search settings setup stars static terms topic unread-count v2 verify-email`
 (`v2` is the container registry's prefix; startup logs a warning naming an existing account called `v2`, which is
 unreachable at its old URL. `service.ValidateOwnerName`, checked only on create; a router test fails if a top-level
 route segment is missing from the list). Setup, registration, signup, invites and `POST /api/orgs` reject anything else.
@@ -915,9 +926,9 @@ exists, so nothing the old account left on disk is ever served under the new own
 
 ### The ghost user
 
-As on GitHub, a deleted account's issues, pull requests, comments, reviews, discussions and other contributions to repos
-it didn't own stay, credited to `ghost`. Migration 089 creates that user and an SQL function, `ghost_user_id()`,
-returning its ID; if an account named `ghost` already exists, the ghost takes the first free `ghost<n>` instead.
+A deleted account's issues, pull requests, comments, reviews, discussions and other contributions to repos it didn't own
+stay, credited to `ghost`. Migration 089 creates that user and an SQL function, `ghost_user_id()`, returning its ID; if
+an account named `ghost` already exists, the ghost takes the first free `ghost<n>` instead.
 
 `ghostReassignments` in `internal/store/user_store_delete.go` lists the columns the delete moves to the ghost: every
 reference to `users(id)` with no `ON DELETE` action, which would otherwise block it. Usernames copied into those rows
@@ -1095,12 +1106,15 @@ owns keep serving the users who authorized them.
 | GET      | `/admin/users/{username}`                                                                                                               | authMW + superadminMW | Superadmin only                                | PageAdminUser                                                                                                                                        |
 | GET      | `/admin/audit-log`                                                                                                                      | authMW + superadminMW | Superadmin only                                | PageAuditLog                                                                                                                                         |
 | GET/POST | `/admin/sso`                                                                                                                            | authMW + superadminMW | Superadmin only                                | PageSSOSettings / SaveSSOConfig                                                                                                                      |
+| POST     | `/admin/sso/test`                                                                                                                       | authMW + superadminMW | Superadmin only, with confirmation             | TestSSOConfig                                                                                                                                        |
 | GET      | `/admin/access-policies`                                                                                                                | authMW + superadminMW | Superadmin only                                | PageAdminAccessPolicies                                                                                                                              |
 | POST     | `/api/admin/ip-allowlist`, `/api/admin/ip-allowlist/{id}/enable`, `/disable`, `/delete`                                                 | authMW + superadminMW | Superadmin only, with confirmation             | AddIPAllowlistRule, EnableIPAllowlistRule, DisableIPAllowlistRule, DeleteIPAllowlistRule                                                             |
 | GET      | `/admin/mode`                                                                                                                           | authMW + superadminMW | Superadmin only                                | PageAdminMode                                                                                                                                        |
 | POST     | `/admin/mode`                                                                                                                           | authMW                | Superadmin, browser session, with confirmation | EnterAdminMode                                                                                                                                       |
 | POST     | `/admin/mode/leave`                                                                                                                     | authMW                | Any session                                    | LeaveAdminMode                                                                                                                                       |
 | POST     | `/api/admin/settings`                                                                                                                   | authMW + superadminMW | Superadmin only                                | UpdateSiteSetting                                                                                                                                    |
+| POST     | `/api/admin/terms`                                                                                                                      | authMW + superadminMW | Superadmin only                                | UpdateTerms                                                                                                                                          |
+| POST     | `/api/admin/signing-key/rotate`                                                                                                         | authMW + superadminMW | Superadmin only                                | RotateInstanceSigningKey                                                                                                                             |
 | POST     | `/api/admin/invitations`                                                                                                                | authMW + superadminMW | Superadmin only                                | CreateInvitation                                                                                                                                     |
 | DELETE   | `/api/admin/invitations/{id}`                                                                                                           | authMW + superadminMW | Superadmin only                                | DeleteInvitation                                                                                                                                     |
 | POST     | `/api/admin/users/verify-email`                                                                                                         | authMW + superadminMW | Superadmin only                                | AdminVerifyEmail                                                                                                                                     |
@@ -1111,61 +1125,68 @@ owns keep serving the users who authorized them.
 
 ### Authentication Endpoints (No Auth Required)
 
-| Method   | Path                           | Handler                                                               |
-| -------- | ------------------------------ | --------------------------------------------------------------------- |
-| GET/POST | `/setup`                       | PageSetup / PageSetupSubmit                                           |
-| GET/POST | `/invite/{token}`              | PageInvite / PageInviteSubmit                                         |
-| GET/POST | `/login`                       | PageLogin / PageLoginSubmit                                           |
-| POST     | `/api/auth/login`              | Login                                                                 |
-| POST     | `/api/auth/logout`             | Logout                                                                |
-| GET      | `/auth/google`                 | GoogleOAuthBegin                                                      |
-| GET      | `/auth/google/callback`        | GoogleOAuthCallback                                                   |
-| POST     | `/auth/ldap`                   | LDAPLogin                                                             |
-| GET/POST | `/auth/saml`                   | InitiateSAML / SAMLCallback                                           |
-| GET/POST | `/auth/2fa`                    | PageTOTPVerify / VerifyTOTP                                           |
-| GET/POST | `/verify-email`                | PageVerifyEmail / VerifyEmailSubmit (optAuthMW; the token authorizes) |
-| GET/POST | `/auth/password/forgot`        | PageForgotPassword / ForgotPasswordSubmit                             |
-| GET      | `/terms`                       | PageTerms (public)                                                    |
-| GET/POST | `/auth/password/reset/{token}` | PageResetPassword / ResetPasswordSubmit (the token authorizes)        |
-| POST     | `/api/auth/device/code`        | DeviceCode (no auth; 20 requests an hour and 5 live grants per IP)    |
-| POST     | `/api/auth/device/token`       | DeviceToken (no auth; the device code authorizes)                     |
+| Method   | Path                                       | Handler                                                                              |
+| -------- | ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| GET/POST | `/setup`                                   | PageSetup / PageSetupSubmit                                                          |
+| GET/POST | `/invite/{token}`                          | PageInvite / PageInviteSubmit                                                        |
+| GET/POST | `/register`, `/register/complete/{token}`  | PageRegister / PageRegisterSubmit, PageRegisterComplete / PageRegisterCompleteSubmit |
+| GET/POST | `/login`                                   | PageLogin / PageLoginSubmit                                                          |
+| POST     | `/api/auth/login`                          | Login                                                                                |
+| POST     | `/api/auth/logout`                         | Logout                                                                               |
+| GET      | `/auth/google`                             | GoogleOAuthBegin                                                                     |
+| GET      | `/auth/google/callback`                    | GoogleOAuthCallback                                                                  |
+| POST     | `/auth/ldap`                               | LDAPLogin                                                                            |
+| GET      | `/auth/saml`                               | InitiateSAML                                                                         |
+| POST     | `/auth/saml/callback`                      | SAMLCallback                                                                         |
+| GET      | `/auth/saml/metadata`, `/auth/saml/return` | SAMLMetadata / SAMLReturn                                                            |
+| GET      | `/auth/2fa`                                | PageTOTPVerify                                                                       |
+| POST     | `/auth/2fa/verify`                         | VerifyTOTP                                                                           |
+| GET/POST | `/verify-email`                            | PageVerifyEmail / VerifyEmailSubmit (optAuthMW; the token authorizes)                |
+| GET/POST | `/auth/password/forgot`                    | PageForgotPassword / ForgotPasswordSubmit                                            |
+| GET      | `/terms`                                   | PageTerms (public)                                                                   |
+| GET/POST | `/auth/password/reset/{token}`             | PageResetPassword / ResetPasswordSubmit (the token authorizes)                       |
+| POST     | `/api/auth/device/code`                    | DeviceCode (no auth; 20 requests an hour and 5 live grants per IP)                   |
+| POST     | `/api/auth/device/token`                   | DeviceToken (no auth; the device code authorizes)                                    |
 
 `/auth/google/callback` runs `optAuthMW`: its [link mode](#connecting-google-to-an-existing-account) needs the session.
 
 ### User-Scoped Endpoints (Own Data Only)
 
-| Method                | Path                                             | Auth      | AuthZ                                                                                                | Handler                                  |
-| --------------------- | ------------------------------------------------ | --------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| GET                   | `/settings`                                      | authMW    | Own user                                                                                             | PageSettings                             |
-| GET                   | `/login/device`                                  | optAuthMW | Signed-out users are redirected to `/login?next=/login/device`; `user_code` in the query is ignored  | PageDeviceEntry                          |
-| POST                  | `/login/device`                                  | authMW    | Own user; 50 requests an hour per user, `429` beyond                                                 | DeviceLookup                             |
-| GET                   | `/login/device/confirm`                          | authMW    | Own user; needs the `cz_device_code` cookie                                                          | PageDeviceConfirm                        |
-| POST                  | `/login/device/approve`                          | authMW    | Own user; approving needs password / TOTP code / email code (`403`, `429`), denying needs nothing    | DeviceApprove                            |
-| POST                  | `/settings/profile`                              | authMW    | Own user; password + TOTP code to change the email                                                   | UpdateProfile                            |
-| POST                  | `/settings/profile-readme`                       | authMW    | Own user                                                                                             | UpdateProfileReadme                      |
-| POST                  | `/settings/notifications`                        | authMW    | Own user                                                                                             | UpdateNotificationSettings               |
-| POST                  | `/settings/email`                                | authMW    | Own user                                                                                             | UpdateEmailSettings                      |
-| POST                  | `/settings/email/resend-verification`            | authMW    | Own user; one link a minute                                                                          | ResendVerificationEmail                  |
-| POST                  | `/settings/export`                               | authMW    | Own user; one a day, one in flight                                                                   | RequestExport                            |
-| POST                  | `/settings/export/{id}/download`                 | authMW    | Own export; password + TOTP code (or the account's other factors)                                    | DownloadExport                           |
-| POST                  | `/settings/delete-account`                       | authMW    | Own user                                                                                             | DeleteAccount                            |
-| POST                  | `/settings/sessions/revoke`                      | authMW    | Own user                                                                                             | RevokeSessions                           |
-| POST                  | `/settings/password`                             | authMW    | Own user; current password + TOTP code; refused without a password                                   | ChangePassword                           |
-| POST                  | `/settings/connected-accounts/google`            | authMW    | Own user; password + TOTP code re-auth                                                               | ConnectGoogle                            |
-| POST                  | `/settings/connected-accounts/google/disconnect` | authMW    | Own user; password + TOTP code re-auth; refused without a password                                   | DisconnectGoogle                         |
-| POST                  | `/settings/security/setup`                       | authMW    | Own user                                                                                             | SetupTOTP                                |
-| POST                  | `/api/user/totp/enable`                          | authMW    | Own user (claims.UserID); password                                                                   | EnableTOTP                               |
-| POST                  | `/api/user/totp/disable`                         | authMW    | Own user (claims.UserID); password + TOTP code                                                       | DisableTOTP                              |
-| GET/POST/DELETE       | `/api/user/keys`                                 | authMW    | Own user (claims.UserID); POST needs password + TOTP code                                            | SSH key CRUD                             |
-| POST/DELETE           | `/api/user/tokens`                               | authMW    | Own user (claims.UserID); POST needs password + TOTP code                                            | Token create/revoke                      |
-| GET/POST/PATCH/DELETE | `/api/user/replies`                              | authMW    | Own user (claims.UserID)                                                                             | Saved reply CRUD                         |
-| POST/DELETE           | `/api/users/{id}/pinned-repos/{repoID}`          | authMW    | Own user (`{id}` = claims.UserID, else 403); POST needs repo read access (404)                       | PinRepo / UnpinRepo                      |
-| GET                   | `/repos/transfers`                               | authMW    | Own user: transfers offered to claims.UserID                                                         | PageRepoTransfers                        |
-| GET                   | `/api/user/transfers`                            | authMW    | Own user: transfers offered to claims.UserID                                                         | ListRepoTransfers                        |
-| POST                  | `/api/user/transfers/{id}/accept`, `.../decline` | authMW    | Transfer's recipient (service; 404 otherwise); accept also needs the requester to still own the repo | AcceptRepoTransfer / DeclineRepoTransfer |
-| POST/DELETE           | `/api/oauth/apps`                                | authMW    | Own user (claims.UserID)                                                                             | OAuth app CRUD                           |
-| DELETE                | `/api/oauth/authorizations/{id}`                 | authMW    | Own user (claims.UserID)                                                                             | RevokeOAuthAuthorization                 |
-| POST/PATCH/DELETE     | `/api/gists`                                     | authMW    | Own gist (service checks)                                                                            | Gist CRUD                                |
+| Method                | Path                                               | Auth      | AuthZ                                                                                                | Handler                                  |
+| --------------------- | -------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| GET                   | `/settings`                                        | authMW    | Own user                                                                                             | PageSettings                             |
+| GET                   | `/login/device`                                    | optAuthMW | Signed-out users are redirected to `/login?next=/login/device`; `user_code` in the query is ignored  | PageDeviceEntry                          |
+| POST                  | `/login/device`                                    | authMW    | Own user; 50 requests an hour per user, `429` beyond                                                 | DeviceLookup                             |
+| GET                   | `/login/device/confirm`                            | authMW    | Own user; needs the `cz_device_code` cookie                                                          | PageDeviceConfirm                        |
+| POST                  | `/login/device/approve`                            | authMW    | Own user; approving needs password / TOTP code / email code (`403`, `429`), denying needs nothing    | DeviceApprove                            |
+| POST                  | `/settings/profile`                                | authMW    | Own user; password + TOTP code to change the email                                                   | UpdateProfile                            |
+| POST                  | `/settings/profile-readme`                         | authMW    | Own user                                                                                             | UpdateProfileReadme                      |
+| POST                  | `/settings/notifications`                          | authMW    | Own user                                                                                             | UpdateNotificationSettings               |
+| POST                  | `/settings/email`                                  | authMW    | Own user                                                                                             | UpdateEmailSettings                      |
+| POST                  | `/settings/email/resend-verification`              | authMW    | Own user; one link a minute                                                                          | ResendVerificationEmail                  |
+| POST                  | `/settings/export`                                 | authMW    | Own user; one a day, one in flight                                                                   | RequestExport                            |
+| POST                  | `/settings/export/{id}/download`                   | authMW    | Own export; password + TOTP code (or the account's other factors)                                    | DownloadExport                           |
+| POST                  | `/settings/delete-account`                         | authMW    | Own user                                                                                             | DeleteAccount                            |
+| POST                  | `/settings/sessions/revoke`                        | authMW    | Own user                                                                                             | RevokeSessions                           |
+| POST                  | `/settings/password`                               | authMW    | Own user; current password + TOTP code; refused without a password                                   | ChangePassword                           |
+| POST                  | `/settings/confirm-code`                           | authMW    | Own user; one code a minute, five an hour                                                            | SendConfirmCode                          |
+| POST                  | `/settings/reauth/{provider}`                      | authMW    | Own user                                                                                             | StartProviderSignIn                      |
+| POST                  | `/settings/emails`, `/settings/emails/{id}/remove` | authMW    | Own user; password + TOTP code (or the account's other factors)                                      | AddUserEmail / RemoveUserEmail           |
+| POST                  | `/settings/connected-accounts/google`              | authMW    | Own user; password + TOTP code re-auth                                                               | ConnectGoogle                            |
+| POST                  | `/settings/connected-accounts/google/disconnect`   | authMW    | Own user; password + TOTP code re-auth; refused without a password                                   | DisconnectGoogle                         |
+| POST                  | `/settings/security/setup`                         | authMW    | Own user                                                                                             | SetupTOTP                                |
+| POST                  | `/api/user/totp/enable`                            | authMW    | Own user (claims.UserID); password                                                                   | EnableTOTP                               |
+| POST                  | `/api/user/totp/disable`                           | authMW    | Own user (claims.UserID); password + TOTP code                                                       | DisableTOTP                              |
+| GET/POST/DELETE       | `/api/user/keys`                                   | authMW    | Own user (claims.UserID); POST needs password + TOTP code                                            | SSH key CRUD                             |
+| POST/DELETE           | `/api/user/tokens`                                 | authMW    | Own user (claims.UserID); POST needs password + TOTP code                                            | Token create/revoke                      |
+| GET/POST/PATCH/DELETE | `/api/user/replies`                                | authMW    | Own user (claims.UserID)                                                                             | Saved reply CRUD                         |
+| POST/DELETE           | `/api/users/{id}/pinned-repos/{repoID}`            | authMW    | Own user (`{id}` = claims.UserID, else 403); POST needs repo read access (404)                       | PinRepo / UnpinRepo                      |
+| GET                   | `/repos/transfers`                                 | authMW    | Own user: transfers offered to claims.UserID                                                         | PageRepoTransfers                        |
+| GET                   | `/api/user/transfers`                              | authMW    | Own user: transfers offered to claims.UserID                                                         | ListRepoTransfers                        |
+| POST                  | `/api/user/transfers/{id}/accept`, `.../decline`   | authMW    | Transfer's recipient (service; 404 otherwise); accept also needs the requester to still own the repo | AcceptRepoTransfer / DeclineRepoTransfer |
+| POST/DELETE           | `/api/oauth/apps`                                  | authMW    | Own user (claims.UserID)                                                                             | OAuth app CRUD                           |
+| DELETE                | `/api/oauth/authorizations/{id}`                   | authMW    | Own user (claims.UserID)                                                                             | RevokeOAuthAuthorization                 |
+| POST/PATCH/DELETE     | `/api/gists`                                       | authMW    | Own gist (service checks)                                                                            | Gist CRUD                                |
 
 ### Organization Endpoints
 
@@ -1181,6 +1202,7 @@ owns keep serving the users who authorized them.
 | POST   | `/api/orgs/{org}/transfer`                  | authMW    | Org owner (handler and service); password + TOTP code          | TransferOrg           |
 | POST   | `/api/orgs/{org}/profile`                   | authMW    | Org owner (service)                                            | UpdateOrgProfile      |
 | POST   | `/api/orgs/{org}/repo-defaults`             | authMW    | Org owner (service)                                            | UpdateOrgRepoDefaults |
+| POST   | `/api/orgs/{org}/rename`                    | authMW    | Org owner (service); password + TOTP code                      | RenameOrg             |
 | POST   | `/api/orgs/{org}/delete`                    | authMW    | Org owner (service)                                            | DeleteOrg             |
 | GET    | `/api/orgs/{org}/teams/{slug}/repos`        | authMW    | Org member (404 to others); only an owner gets the grants      | ListTeamRepos         |
 | POST   | `/api/orgs/{org}/teams/{slug}/repos`        | authMW    | Org owner (handler and service); the only way to grant `admin` | GrantTeamRepo         |
@@ -1262,8 +1284,8 @@ Every row checks `readableRepoJSON` first.
 | POST              | `/{owner}/{repo}/milestones/{number}`                                                             | authMW | readableRepo + CanWrite                                        | PageMilestoneDetailAction                         |
 | GET               | `/{owner}/{repo}/releases/new`                                                                    | authMW | readableRepo + CanWrite                                        | PageReleaseNew                                    |
 | GET/POST          | `/{owner}/{repo}/new/{ref}`                                                                       | authMW | readableRepo + CanWrite                                        | PageNewFile / SubmitNewFile                       |
-| GET/POST          | `/{owner}/{repo}/edit/{branch}/{path}`                                                            | authMW | readableRepo + CanWrite; not archived; branch refs only        | PageEditFile / SubmitEditFile                     |
-| POST              | `/{owner}/{repo}/delete/{branch}/{path}`                                                          | authMW | readableRepoJSON + CanWrite; not archived; branch refs only    | DeleteFile                                        |
+| GET/POST          | `/{owner}/{repo}/edit/{ref}/*`                                                                    | authMW | readableRepo + CanWrite; not archived; branch refs only        | PageEditFile / SubmitEditFile                     |
+| POST              | `/{owner}/{repo}/delete/{ref}/*`                                                                  | authMW | readableRepoJSON + CanWrite; not archived; branch refs only    | DeleteFile                                        |
 | GET               | `/{owner}/{repo}/fork`                                                                            | authMW | readableRepo                                                   | PageForkRepo                                      |
 | GET               | `/{owner}/{repo}/wiki/new`, `.../wiki/{slug}/edit`                                                | authMW | CanRead (404) + CanWrite                                       | PageWikiNew / PageWikiEdit                        |
 
@@ -1274,6 +1296,7 @@ Every `/api/repos` row checks `readableRepoJSON` first.
 | Method                | Path                                                     | Auth   | AuthZ Check                                            | Handler                                   |
 | --------------------- | -------------------------------------------------------- | ------ | ------------------------------------------------------ | ----------------------------------------- |
 | PATCH                 | `/api/repos/{owner}/{repo}`                              | authMW | CanManage (service)                                    | UpdateRepo                                |
+| POST                  | `/{owner}/{repo}/settings/rename`                        | authMW | readableRepo + CanManage; password + TOTP code         | RenameRepoSettings                        |
 | PATCH                 | `.../issues/{number}/pin`                                | authMW | CanManage (service)                                    | PinIssue                                  |
 | PATCH                 | `.../issues/{number}/lock`                               | authMW | CanManage (service)                                    | LockIssue                                 |
 | POST/PATCH/DELETE     | `.../branches/protections`                               | authMW | CanManage (handler)                                    | BranchProtection CRUD                     |
@@ -1397,7 +1420,7 @@ verify); `/v2/token` is `core`, per PAT user.
 
 | Measure            | Implementation                                                                                                                                                     |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CORS               | Origin restricted to `config.Server.BaseURL`; `localhost:3000` added in dev only                                                                                   |
+| CORS               | Origin restricted to `config.Server.BaseURL`; `localhost:3000` added when the base URL host is `localhost` or `127.0.0.1`                                          |
 | CSRF               | Double-submit cookie; the layout puts the token in `hx-headers:inherited`                                                                                          |
 | Body size limit    | 26 MB on any form body, before CSRF parses it; 1 MB on all `/api/*` routes                                                                                         |
 | JWT secret warning | Log warning at startup if default secret is still set                                                                                                              |

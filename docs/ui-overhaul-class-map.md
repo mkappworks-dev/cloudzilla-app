@@ -82,7 +82,7 @@ These mockup classes correspond to components in `internal/view/components/`. Us
 | `dropdown-wrap`, `dropdown-panel`, `dropdown-item`, `dropdown-divider`, `dropdown-header` | `components.DropdownMenu*`                          |
 | `avatar`                                                                                  | `components.Avatar`                                 |
 | `badge`, `badge--open`, `badge--closed`, `badge--merged`, `badge--draft`                  | `components.Badge` (variant prop carries the state) |
-| `skip-link` (link element only)                                                           | already in layout                                   |
+| `skip-link` (link element only)                                                           | already in layout; styled in `tailwind/input.css`   |
 
 ## Language chip classes (`lbl-*`)
 
@@ -109,7 +109,7 @@ original names** in templ files.
 - `grid-bg` — radial-masked grid background on home hero / auth pages
 - `heatmap-cell-0`, `heatmap-cell-1`, `heatmap-cell-2`, `heatmap-cell-3`, `heatmap-cell-4` — commit heatmap intensity
   scale
-- `dark-only`, `light-only` — already in layout (kept)
+- `dark-only`, `light-only` — plain classes the layout's theme script toggles with `hidden`; no CSS rule behind them
 
 ## Inline `<style>` blocks
 

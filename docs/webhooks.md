@@ -14,6 +14,8 @@ them for every repository the organization owns.
   fires the base repository's hooks only; a push to the fork fires the fork's own `push` hooks
 - `workflow_run` — fired once when a CI Run reaches a final status: success, failure or cancelled (see
   [below](#workflow_run))
+- `release` — fired when a release is published, with `action: "published"` and the release's `id`, `tag_name`, `name`,
+  `is_prerelease` and `is_draft`. Off unless selected, like `workflow_run`
 
 There is no event for secret scanning: alerts reach admins as [notifications](./notifications.md), not webhooks (see
 [secret-scanning](./secret-scanning.md#notifications-and-audit)).
@@ -99,12 +101,14 @@ an organization hook: each checks `repo_id`.
 
 All webhook endpoints are under `/api/repos/{owner}/{repo}/hooks`:
 
-| Method | Path                                              | Auth         | Description                                                       |
-| ------ | ------------------------------------------------- | ------------ | ----------------------------------------------------------------- |
-| GET    | `/api/repos/{owner}/{repo}/hooks/`                | —            | List webhooks for repo                                            |
-| POST   | `/api/repos/{owner}/{repo}/hooks/`                | Write access | Create webhook (`url`, `secret`, `events`); 400 for a refused URL |
-| DELETE | `/api/repos/{owner}/{repo}/hooks/{id}`            | Write access | Delete webhook                                                    |
-| GET    | `/api/repos/{owner}/{repo}/hooks/{id}/deliveries` | Write access | List delivery history                                             |
+| Method | Path                                              | Auth      | Description                                                       |
+| ------ | ------------------------------------------------- | --------- | ----------------------------------------------------------------- |
+| GET    | `/api/repos/{owner}/{repo}/hooks/`                | CanManage | List webhooks for repo                                            |
+| POST   | `/api/repos/{owner}/{repo}/hooks/`                | CanManage | Create webhook (`url`, `secret`, `events`); 400 for a refused URL |
+| PATCH  | `/api/repos/{owner}/{repo}/hooks/{id}`            | CanManage | Update the event filter                                           |
+| DELETE | `/api/repos/{owner}/{repo}/hooks/{id}`            | CanManage | Delete webhook                                                    |
+| GET    | `/api/repos/{owner}/{repo}/hooks/{id}/deliveries` | CanManage | List delivery history                                             |
+| POST   | `/api/repos/{owner}/{repo}/hooks/{id}/redeliver`  | CanManage | Redeliver the delivery named by `?delivery_id=`                   |
 
 An organization's hooks are under `/api/orgs/{org}/hooks` with the same verbs (list, create, `PATCH` events, delete,
 `/{id}/deliveries`, `/{id}/redeliver`), owner only; a token needs `repo:admin`. Creating one needs the same confirmation
@@ -112,8 +116,8 @@ as a repository webhook.
 
 HTMX requests for create/delete swap `fragment-webhooks-list` into `#webhooks-list`.
 
-Default events when `events` is omitted: `push,issues,pull_request`. A `PATCH` accepts `push`, `issues`, `pull_request`
-and `workflow_run`.
+Default events when `events` is omitted: `push,issues,pull_request`. A `PATCH` accepts `push`, `issues`, `pull_request`,
+`workflow_run` and `release`.
 
 ## WebhookService (`internal/service/webhook_service.go`)
 
@@ -121,7 +125,7 @@ and `workflow_run`.
   is safe to show
 - `ListByRepo(ctx, repoID)` → `([]Webhook, error)`
 - `Delete(ctx, id, repoID)` → `error`
-- `ListDeliveries(ctx, webhookID)` → `([]WebhookDelivery, error)`
+- `ListDeliveries(ctx, webhookID, repoID)` → `([]WebhookDelivery, error)`
 - `CreateForOrg(ctx, orgID, url, secret, events)`, `ListByOrg`, `CountByOrg`, `DeleteForOrg(ctx, id, orgID)`,
   `ListDeliveriesForOrg`, `RedeliverForOrg`, `UpdateEventsForOrg` — the organization counterparts; the URL guard and
   `*WebhookURLError` are the same

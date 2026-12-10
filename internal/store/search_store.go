@@ -268,3 +268,79 @@ func scanPulls(rows *sql.Rows) ([]model.PullRequest, error) {
 	}
 	return pulls, rows.Err()
 }
+
+// PaletteScope narrows palette issue and pull results to an owner's repositories, or to one repository when Repo is
+// set. The zero value matches everywhere.
+type PaletteScope struct{ Owner, Repo string }
+
+// PaletteIssues finds issues by number when number > 0, else by prefix full-text on the title and body; an empty
+// query lists the latest open ones.
+func (s *SearchStore) PaletteIssues(ctx context.Context, query string, number int, scope PaletteScope, requestingUserID *int64, limit int) ([]model.Issue, error) {
+	match, order, arg := paletteMatch("i", query, number)
+	if match == "" {
+		return nil, nil
+	}
+	q := `
+SELECT i.id, i.repo_id, i.number, i.author_id, u.username, i.title, i.body, i.state,
+       i.created_at, i.updated_at, i.closed_at, i.visibility, r.owner_name, r.name
+FROM issues i
+JOIN users u ON u.id = i.author_id
+JOIN repositories r ON r.id = i.repo_id
+WHERE ` + match + `
+  AND r.deleted_at IS NULL
+  AND ($2 = '' OR r.owner_name = $2) AND ($3 = '' OR r.name = $3)
+  AND ` + readableBy("r", "$1") + `
+  AND ` + issueVisibleTo("i", "$1") + `
+ORDER BY ` + order + `
+LIMIT $4`
+	rows, err := s.db.QueryContext(ctx, q, viewerID(requestingUserID), scope.Owner, scope.Repo, limit, arg)
+	if err != nil {
+		return nil, fmt.Errorf("palette issues: %w", err)
+	}
+	defer rows.Close()
+	return scanIssues(rows)
+}
+
+// PalettePulls is PaletteIssues for pull requests.
+func (s *SearchStore) PalettePulls(ctx context.Context, query string, number int, scope PaletteScope, requestingUserID *int64, limit int) ([]model.PullRequest, error) {
+	match, order, arg := paletteMatch("p", query, number)
+	if match == "" {
+		return nil, nil
+	}
+	q := `
+SELECT p.id, p.repo_id, p.number, p.author_id, u.username, p.title, p.body, p.state,
+       p.head_branch, p.base_branch, p.created_at, p.updated_at, p.merged_at, p.closed_at,
+       p.is_draft, r.owner_name, r.name
+FROM pull_requests p
+JOIN users u ON u.id = p.author_id
+JOIN repositories r ON r.id = p.repo_id
+WHERE ` + match + `
+  AND r.deleted_at IS NULL
+  AND ($2 = '' OR r.owner_name = $2) AND ($3 = '' OR r.name = $3)
+  AND ` + readableBy("r", "$1") + `
+ORDER BY ` + order + `
+LIMIT $4`
+	rows, err := s.db.QueryContext(ctx, q, viewerID(requestingUserID), scope.Owner, scope.Repo, limit, arg)
+	if err != nil {
+		return nil, fmt.Errorf("palette pulls: %w", err)
+	}
+	defer rows.Close()
+	return scanPulls(rows)
+}
+
+// paletteMatch returns the WHERE term, the ORDER BY and the value of $5 for alias a. An empty term means the query
+// holds nothing searchable.
+func paletteMatch(a, query string, number int) (match, order string, arg any) {
+	if number > 0 {
+		return a + ".number = $5", a + ".updated_at DESC", number
+	}
+	if query == "" {
+		return a + ".state = $5", a + ".updated_at DESC", "open"
+	}
+	tsq := prefixTSQuery(query)
+	if tsq == "" {
+		return "", "", nil
+	}
+	return a + ".search_vector @@ to_tsquery('english', $5)",
+		"ts_rank(" + a + ".search_vector, to_tsquery('english', $5)) DESC", tsq
+}

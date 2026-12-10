@@ -110,34 +110,73 @@ func TestBase_FooterShowsBuildVersion(t *testing.T) {
 	}
 }
 
-func TestBase_SwitchersCapEntriesAndLinkToFullList(t *testing.T) {
+func switcherPage(t *testing.T, n int) string {
+	t.Helper()
 	base := view.BasePage{
 		CurrentUser: &middleware.Claims{Username: "alice"},
 		RepoSubnav:  &view.RepoSubnavInfo{OwnerName: "alice", RepoName: "r0"},
 	}
-	for i := 0; i < 12; i++ {
-		name := fmt.Sprintf("org%02d", i)
+	for i := 0; i < n; i++ {
+		name := fmt.Sprintf("org%03d", i)
 		base.UserOrgs = append(base.UserOrgs, view.OrgEntry{Org: model.Organization{Name: name}, Role: model.OrgRoleMember})
-		repo := fmt.Sprintf("r%02d", i)
+		repo := fmt.Sprintf("r%03d", i)
 		base.RepoSwitcher = append(base.RepoSwitcher, view.RepoRef{Name: repo, Path: "/alice/" + repo})
 	}
 	var page strings.Builder
 	if err := layout.Base(base, "Home").Render(context.Background(), &page); err != nil {
 		t.Fatalf("render: %v", err)
 	}
-	html := page.String()
-	for _, tc := range []struct{ present, absent string }{
-		{`href="/org07"`, `href="/org08"`},
-		{`href="/alice/r07"`, `href="/alice/r08"`},
-	} {
-		if !strings.Contains(html, tc.present) || strings.Contains(html, tc.absent) {
-			t.Errorf("want %s listed and %s capped", tc.present, tc.absent)
-		}
+	return page.String()
+}
+
+func TestBase_SwitchersWithinLimitHaveNoFilterAndHideNothing(t *testing.T) {
+	html := switcherPage(t, 8)
+	if strings.Contains(html, "data-switcher-filter") {
+		t.Errorf("a list of 8 got a filter field")
 	}
-	for _, want := range []string{"View all 12 organizations", "View all 12 repositories", `href="/alice?tab=repositories"`} {
+	for _, want := range []string{`href="/org007"`, `href="/alice/r007"`, "Your organizations", "All repositories"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("layout lacks %q", want)
 		}
+	}
+	if strings.Contains(html, "whitespace-nowrap hidden") {
+		t.Errorf("an entry within the limit is hidden")
+	}
+}
+
+func TestBase_SwitchersOverLimitFilterAndHideOverflow(t *testing.T) {
+	html := switcherPage(t, 12)
+	if got := strings.Count(html, "data-switcher-filter"); got != 2 {
+		t.Errorf("filter fields = %d, want 2", got)
+	}
+	for _, name := range []string{"/org000", "/org007", "/alice/r000", "/alice/r007", "/org008", "/org011", "/alice/r008", "/alice/r011"} {
+		if !strings.Contains(html, `href="`+name+`"`) {
+			t.Errorf("entry %s is not rendered", name)
+		}
+	}
+	if got := strings.Count(html, "whitespace-nowrap hidden"); got != 8 {
+		t.Errorf("hidden entries = %d, want 8 (4 orgs + 4 repos)", got)
+	}
+	for _, want := range []string{
+		"View all 12 organizations", "View all 12 repositories", `data-base="/alice?tab=repositories"`,
+		"No organizations match", "No repositories match",
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("layout lacks %q", want)
+		}
+	}
+}
+
+func TestBase_SwitchersCapRenderedEntries(t *testing.T) {
+	html := switcherPage(t, 600)
+	if !strings.Contains(html, `href="/alice/r499"`) || strings.Contains(html, `href="/alice/r500"`) {
+		t.Errorf("repository list is not capped at 500")
+	}
+	if !strings.Contains(html, `href="/org499"`) || strings.Contains(html, `href="/org500"`) {
+		t.Errorf("organization list is not capped at 500")
+	}
+	if !strings.Contains(html, "View all 600 repositories") {
+		t.Errorf("view-all link lacks the full count")
 	}
 }
 
@@ -178,6 +217,33 @@ func TestBase_BellBadgeCapsAt99(t *testing.T) {
 				if !strings.Contains(bell, want) {
 					t.Errorf("bell lacks %s: %s", want, bell)
 				}
+			}
+		})
+	}
+}
+
+func TestBase_CreateMenuOnlyForSignedInUsers(t *testing.T) {
+	const trigger = `aria-label="Create new…"`
+	for _, tc := range []struct {
+		name string
+		base view.BasePage
+		want bool
+	}{
+		{"anonymous", view.BasePage{}, false},
+		{"setup pending", view.BasePage{CurrentUser: &middleware.Claims{Username: "alice"}, SetupPending: true}, false},
+		{"signed in", view.BasePage{CurrentUser: &middleware.Claims{Username: "alice"}}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var page strings.Builder
+			if err := layout.Base(tc.base, "Home").Render(context.Background(), &page); err != nil {
+				t.Fatalf("render: %v", err)
+			}
+			html := page.String()
+			if got := strings.Contains(html, trigger); got != tc.want {
+				t.Errorf("create menu present = %v, want %v", got, tc.want)
+			}
+			if tc.want && !strings.Contains(html, `href="/gists/new"`) {
+				t.Errorf("menu lacks the New gist link")
 			}
 		})
 	}

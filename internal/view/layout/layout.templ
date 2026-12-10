@@ -2,6 +2,7 @@ package layout
 
 import (
 	"strconv"
+	"strings"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -87,25 +88,25 @@ templ Base(base view.BasePage, title string) {
 										<span class="flex-1 truncate max-w-64">{ base.CurrentUser.Username }</span>
 										<span class="text-[10px] text-muted-foreground">Personal</span>
 									}
-									for _, entry := range capList(base.UserOrgs) {
-										@components.DropdownMenuLink("/"+entry.Org.Name, templ.Attributes{"class": "whitespace-nowrap"}) {
+									if len(base.UserOrgs) > switcherLimit {
+										@switcherFilter("Find an organization…")
+									}
+									for i, entry := range capRender(base.UserOrgs) {
+										@components.DropdownMenuLink("/"+entry.Org.Name, switcherItemAttrs(entry.Org.Name, i)) {
 											@workspaceChip(entry.Org.Name, entry.Org.AvatarKey)
 											<span class="flex-1 truncate max-w-64">{ entry.Org.Name }</span>
 											<span class="text-[10px] text-muted-foreground">{ orgRoleLabel(entry.Role) }</span>
 										}
 									}
+									@switcherEmpty("organizations")
 									@components.DropdownMenuSeparator()
 									@components.DropdownMenuLink("/organizations/new", nil) {
 										<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
 										{ "New organization" }
 									}
-									@components.DropdownMenuLink("/organizations", nil) {
+									@components.DropdownMenuLink("/organizations", switcherAllAttrs(len(base.UserOrgs), "organizations", "Your organizations", "")) {
 										<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"/></svg>
-										if len(base.UserOrgs) > switcherLimit {
-											{ "View all " + strconv.Itoa(len(base.UserOrgs)) + " organizations" }
-										} else {
-											{ "Your organizations" }
-										}
+										<span data-switcher-all-text>{ switcherAllLabel(len(base.UserOrgs), "organizations", "Your organizations") }</span>
 									}
 								}
 							}
@@ -124,18 +125,18 @@ templ Base(base view.BasePage, title string) {
 									@components.DropdownMenuLabel() {
 										{ base.RepoSubnav.OwnerName + " repositories" }
 									}
-									for _, ref := range capList(base.RepoSwitcher) {
-										@components.DropdownMenuLink(ref.Path, templ.Attributes{"class": "whitespace-nowrap"}) {
+									if len(base.RepoSwitcher) > switcherLimit {
+										@switcherFilter("Find a repository…")
+									}
+									for i, ref := range capRender(base.RepoSwitcher) {
+										@components.DropdownMenuLink(ref.Path, switcherItemAttrs(ref.Name, i)) {
 											<span class="truncate max-w-64">{ ref.Name }</span>
 										}
 									}
+									@switcherEmpty("repositories")
 									@components.DropdownMenuSeparator()
-									@components.DropdownMenuLink("/"+base.RepoSubnav.OwnerName+"?tab=repositories", nil) {
-										if len(base.RepoSwitcher) > switcherLimit {
-											{ "View all " + strconv.Itoa(len(base.RepoSwitcher)) + " repositories" }
-										} else {
-											{ "All repositories" }
-										}
+									@components.DropdownMenuLink("/"+base.RepoSubnav.OwnerName+"?tab=repositories", switcherAllAttrs(len(base.RepoSwitcher), "repositories", "All repositories", "/"+base.RepoSubnav.OwnerName+"?tab=repositories")) {
+										<span data-switcher-all-text>{ switcherAllLabel(len(base.RepoSwitcher), "repositories", "All repositories") }</span>
 									}
 								}
 							}
@@ -151,42 +152,38 @@ templ Base(base view.BasePage, title string) {
 
 					<nav aria-label="Account" class="ml-auto flex items-center gap-1">
 						if !base.SetupPending {
-							<form action="/search" method="GET" class="hidden md:block" x-data="topnavSearch" x-on:click.outside="close()">
-								<label for="topnav-search" class="sr-only">Search Cloudzilla</label>
-								<div class="relative" x-data="{ q: '' }">
-									<input
-										id="topnav-search"
-										name="q"
-										type="search"
-										x-ref="q"
-										x-model="q"
-										placeholder="Search…"
-										autocomplete="off"
-										role="combobox"
-										aria-autocomplete="list"
-										aria-haspopup="listbox"
-										aria-controls="topnav-suggest"
-										x-bind:aria-expanded="open"
-										x-bind:aria-activedescendant="active >= 0 ? optionId(active) : null"
-										hx-get="/search/suggest?list=topnav-suggest"
-										hx-trigger="input changed delay:200ms"
-										hx-target="#topnav-suggest"
-										hx-sync="this:replace"
-										x-on:keydown.arrow-down.prevent="move(1)"
-										x-on:keydown.arrow-up.prevent="move(-1)"
-										x-on:keydown.enter="follow($event)"
-										x-on:keydown.escape="escape($event)"
-										x-on:focus="reopen()"
-										class="w-72 focus:w-96 transition-[width] duration-150 h-7 pl-7 pr-14 text-[13px] bg-muted border border-transparent hover:border-border focus:bg-background focus:border-border rounded-md placeholder:text-muted-foreground"
-									/>
-									<svg class="absolute left-2 top-1.5 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-									<button type="button" x-cloak x-show="q" x-on:click="q = ''; clear(); $refs.q.focus()" class="absolute right-1.5 top-1 h-5 w-5 grid place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-accent" aria-label="Clear search">
-										<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"/></svg>
-									</button>
-									<kbd x-show="!q" class="absolute right-1.5 top-1 h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none text-muted-foreground border border-border rounded" aria-hidden="true">/</kbd>
-									<div id="topnav-suggest" x-show="open" x-cloak class="absolute inset-x-0 top-full mt-1 z-50 overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-lg"></div>
-								</div>
-							</form>
+							@paletteOpener()
+						}
+
+						if groups := base.CreateMenu(); len(groups) > 0 {
+							<div class="hidden sm:block">
+								@components.DropdownMenu() {
+									@components.DropdownMenuTrigger(templ.Attributes{
+										"class":      "flex items-center gap-0.5 h-7 px-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent",
+										"aria-label": "Create new…",
+									}) {
+										<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+										<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+									}
+									@components.DropdownMenuContent(components.DropdownAlignEnd) {
+										for i, g := range groups {
+											if g.Label != "" {
+												@components.DropdownMenuLabel() {
+													{ g.Label }
+												}
+											} else if i > 0 {
+												@components.DropdownMenuSeparator()
+											}
+											for _, it := range g.Items {
+												@components.DropdownMenuLink(it.Href, templ.Attributes{"class": "whitespace-nowrap"}) {
+													@createIcon(it.Icon)
+													{ it.Label }
+												}
+											}
+										}
+									}
+								}
+							</div>
 						}
 
 						if base.CurrentUser != nil {
@@ -252,7 +249,7 @@ templ Base(base view.BasePage, title string) {
 											{ "Changelog" }
 										}
 										@components.DropdownMenuSeparator()
-										<form method="POST" action="/api/auth/logout" class="contents">
+										<form method="POST" action="/api/auth/logout" class="contents" data-palette-signout>
 											@components.DropdownMenuItem(templ.Attributes{"type": "submit"}) {
 												<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-destructive" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
 												<span class="text-destructive">Sign out</span>
@@ -311,68 +308,7 @@ templ Base(base view.BasePage, title string) {
 			</footer>
 
 			if !base.SetupPending {
-				@components.CommandPalette("global-cmd") {
-					@components.CommandGroup("Navigation") {
-						@components.CommandItem("/", nil) {
-							{ "Home" }
-						}
-						@components.CommandItem("/explore", nil) {
-							{ "Explore" }
-						}
-						if base.CurrentUser != nil {
-							@components.CommandItem("/repos/new", nil) {
-								{ "New repository" }
-							}
-							@components.CommandItem("/notifications", nil) {
-								{ "Notifications" }
-							}
-						}
-					}
-					if base.CurrentUser != nil {
-						@components.CommandGroup("Account") {
-							@components.CommandItem("/"+base.CurrentUser.Username, nil) {
-								{ "Your profile" }
-							}
-							@components.CommandItem("/pulls", nil) {
-								{ "Your pull requests" }
-							}
-							@components.CommandItem("/issues", nil) {
-								{ "Your issues" }
-							}
-							@components.CommandItem("/"+base.CurrentUser.Username+"?tab=gists", nil) {
-								{ "Your gists" }
-							}
-							@components.CommandItem("/"+base.CurrentUser.Username+"?tab=stars", nil) {
-								{ "Your stars" }
-							}
-							@components.CommandItem("/settings", nil) {
-								{ "Settings" }
-							}
-						}
-						if base.CurrentUser.IsSuperadmin {
-							@components.CommandGroup("Admin") {
-								@components.CommandItem("/admin/settings", nil) {
-									{ "Admin settings" }
-								}
-								@components.CommandItem("/admin/audit-log", nil) {
-									{ "Audit log" }
-								}
-								@components.CommandItem("/admin/sso", nil) {
-									{ "Single sign-on" }
-								}
-							}
-						}
-					}
-					@components.CommandGroup("Preferences") {
-						@components.CommandItem("", templ.Attributes{"onclick": templ.JSUnsafeFuncCall("document.getElementById('theme-toggle').click(); this.closest('dialog').close()")}) {
-							{ "Toggle theme" }
-							@components.CommandShortcut() {
-								{ "⌘⇧L" }
-							}
-						}
-					}
-				}
-				@components.CommandKHook()
+				@commandPalette(base)
 			}
 			@components.ToastContainer()
 			@components.ConfirmDialog()
@@ -550,6 +486,8 @@ templ Base(base view.BasePage, title string) {
 			<!-- Before Alpine: it registers its component on alpine:init. -->
 			<script src={ assets.URL("/static/select-menu.js") } defer></script>
 			<script src={ assets.URL("/static/topnav-search.js") } defer></script>
+			<script src={ assets.URL("/static/command-palette.js") } defer></script>
+			<script src={ assets.URL("/static/switcher-filter.js") } defer></script>
 			<script src={ assets.URL("/static/settings-sections.js") } defer></script>
 			<script src={ assets.URL("/alpine.min.js") } defer></script>
 			<script data-mermaid-src={ assets.URL("/static/mermaid.min.js") }>
@@ -595,15 +533,45 @@ templ Base(base view.BasePage, title string) {
 	</html>
 }
 
-// switcherLimit caps the topbar dropdowns so they stay a quick-jump list; the
-// trailing link leads to the full listing.
+// switcherLimit is how many entries a topbar dropdown shows unfiltered, so it
+// stays a quick-jump list; the trailing link leads to the full listing.
 const switcherLimit = 8
 
-func capList[T any](items []T) []T {
-	if len(items) > switcherLimit {
-		return items[:switcherLimit]
+// switcherRenderCap bounds the HTML an owner with thousands of repositories adds
+// to every page; past it only the "View all" link reaches the rest.
+const switcherRenderCap = 500
+
+func capRender[T any](items []T) []T {
+	if len(items) > switcherRenderCap {
+		return items[:switcherRenderCap]
 	}
 	return items
+}
+
+// switcherItemAttrs hides entries past switcherLimit; switcher-filter.js
+// reveals them when the filter matches.
+func switcherItemAttrs(name string, index int) templ.Attributes {
+	class := "whitespace-nowrap"
+	if index >= switcherLimit {
+		class += " hidden"
+	}
+	return templ.Attributes{"class": class, "data-switcher-item": true, "data-name": name}
+}
+
+func switcherAllLabel(total int, noun, short string) string {
+	if total > switcherLimit {
+		return "View all " + strconv.Itoa(total) + " " + noun
+	}
+	return short
+}
+
+// base is set only for links that carry the filter query to a listing page.
+func switcherAllAttrs(total int, noun, short, base string) templ.Attributes {
+	attrs := templ.Attributes{"data-switcher-all": true, "data-label": switcherAllLabel(total, noun, short)}
+	if base != "" {
+		attrs["data-base"] = base
+	}
+	return attrs
 }
 
 // workspaceContextName labels the topbar's workspace switcher trigger.
@@ -649,6 +617,73 @@ func orgRoleLabel(role model.OrgRole) string {
 		return "Member"
 	}
 	return string(role)
+}
+
+templ createIcon(name string) {
+	<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 text-muted-foreground" aria-hidden="true" focusable="false">
+		switch name {
+			case "issues":
+				<circle cx="12" cy="12" r="9"></circle>
+				<circle cx="12" cy="12" r="3"></circle>
+			case "pull_requests":
+				<circle cx="6" cy="6" r="2"></circle>
+				<circle cx="6" cy="18" r="2"></circle>
+				<circle cx="18" cy="18" r="2"></circle>
+				<path d="M6 8v8M6 18h6a6 6 0 006-6v-2"></path>
+			case "discussions":
+				<path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
+			case "releases":
+				<path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"></path>
+				<line x1="7" y1="7" x2="7.01" y2="7"></line>
+			case "milestones":
+				<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+				<line x1="4" y1="22" x2="4" y2="15"></line>
+			case "wiki":
+				<path d="M4 19.5A2.5 2.5 0 016.5 17H20"></path>
+				<path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"></path>
+			case "org":
+				<path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"></path>
+			case "plus":
+				<path d="M12 5v14M5 12h14"></path>
+			case "home":
+				<path d="M3 11l9-8 9 8"></path>
+				<path d="M5 10v10h14V10"></path>
+			case "star":
+				<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+			case "bell":
+				<path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"></path>
+				<path d="M10.3 21a1.94 1.94 0 003.4 0"></path>
+			case "user":
+				<path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"></path>
+				<circle cx="12" cy="7" r="4"></circle>
+			case "actions":
+				<circle cx="12" cy="12" r="9"></circle>
+				<polygon points="10 8 16 12 10 16 10 8"></polygon>
+			case "projects":
+				<rect x="3" y="3" width="7" height="9" rx="1"></rect>
+				<rect x="14" y="3" width="7" height="5" rx="1"></rect>
+				<rect x="14" y="12" width="7" height="9" rx="1"></rect>
+				<rect x="3" y="16" width="7" height="5" rx="1"></rect>
+			case "packages":
+				<path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"></path>
+				<polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+				<line x1="12" y1="22.08" x2="12" y2="12"></line>
+			case "security":
+				<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+			case "settings":
+				<circle cx="12" cy="12" r="3"></circle>
+				<path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"></path>
+			case "file":
+				<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
+				<polyline points="14 2 14 8 20 8"></polyline>
+			case "clock":
+				<circle cx="12" cy="12" r="10"></circle>
+				<path d="M12 6v6l4 2"></path>
+			default:
+				<polyline points="16 18 22 12 16 6"></polyline>
+				<polyline points="8 6 2 12 8 18"></polyline>
+		}
+	</svg>
 }
 
 templ workspaceChip(name, avatarKey string) {
@@ -705,4 +740,23 @@ func notificationsAriaLabel(count int) string {
 		return "Notifications, 1 unread"
 	}
 	return "Notifications, " + strconv.Itoa(count) + " unread"
+}
+
+templ switcherFilter(placeholder string) {
+	<div class="p-1 pb-1.5">
+		<input
+			type="text"
+			data-switcher-filter
+			x-effect="if (open) { $el.value = ''; $el.dispatchEvent(new Event('input', { bubbles: true })); $nextTick(() => $el.focus()) }"
+			placeholder={ placeholder }
+			aria-label={ strings.TrimSuffix(placeholder, "…") }
+			autocomplete="off"
+			spellcheck="false"
+			class="h-7 w-full rounded-md border border-input bg-background px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+		/>
+	</div>
+}
+
+templ switcherEmpty(noun string) {
+	<div data-switcher-empty class="hidden px-2 py-1.5 text-muted-foreground">{ "No " + noun + " match" }</div>
 }

@@ -89,6 +89,26 @@
   var ORGS = { 'acme-corp': 1, 'stitch-labs': 1 };
   var ownerPage = ORGS[owner] ? 'org_profile.html' : 'profile.html';
 
+  // Mirrors switcherLimit in layout.templ: past it the list gets a filter field and the rest render hidden.
+  var SWITCHER_LIMIT = 8;
+  function switcher(noun, placeholder, rows, allHref, allLabel, carryQuery) {
+    var filter = rows.length > SWITCHER_LIMIT;
+    var html = filter
+      ? '<div class="p-1 pb-1.5"><input type="text" data-switcher-filter placeholder="' + placeholder + '" aria-label="' +
+        placeholder.replace('…', '') + '" autocomplete="off" spellcheck="false" class="h-7 w-full rounded-md border ' +
+        'border-input bg-background px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden ' +
+        'focus:ring-1 focus:ring-ring" /></div>'
+      : '';
+    html += rows.map(function (r, i) {
+      return '<a href="' + r[0] + '" role="menuitem" data-switcher-item data-name="' + r[2] + '" class="' + ITEM +
+        (i >= SWITCHER_LIMIT ? ' hidden' : '') + '">' + r[1] + '</a>';
+    }).join('');
+    html += '<div data-switcher-empty class="hidden px-2 py-1.5 text-muted-foreground">No ' + noun + ' match</div>';
+    var label = rows.length > SWITCHER_LIMIT ? 'View all ' + rows.length + ' ' + noun : allLabel;
+    return html + DIVIDER + '<a href="' + allHref + '" role="menuitem" data-switcher-all data-label="' + label + '"' +
+      (carryQuery ? ' data-base="' + allHref + '"' : '') + ' class="' + ITEM + '">' + label + '</a>';
+  }
+
   var workspaceBlock = '';
   if (!anon) {
     workspaceBlock = '<div class="' + (repoTab ? 'hidden sm:contents' : 'contents') + '">' + SEP + menu(
@@ -96,15 +116,15 @@
       'flex items-center gap-2 -ml-1 px-2 h-7 rounded-md hover:bg-accent text-sm font-medium',
       'Switch account or organization, current: ' + owner, 'start',
       label('Account / orgs') +
-      link('profile.html', chip('M') + '<span class="flex-1 truncate max-w-64">' + me + '</span>' +
-        '<span class="text-[10px] text-muted-foreground">Personal</span>') +
-      link('org_profile.html', chip('A') + '<span class="flex-1 truncate max-w-64">acme-corp</span>' +
-        '<span class="text-[10px] text-muted-foreground">Member</span>') +
-      link('org_profile.html', chip('S') + '<span class="flex-1 truncate max-w-64">stitch-labs</span>' +
-        '<span class="text-[10px] text-muted-foreground">Owner</span>') +
-      DIVIDER +
-      link('new_organization.html', svg('plus', 13, ' class="text-muted-foreground"').replace('stroke-width="1.75"', 'stroke-width="2"') + 'New organization') +
-      link('organizations.html', svg('org', 13, ' class="text-muted-foreground"') + 'Your organizations')) + '</div>';
+      switcher('organizations', 'Find an organization…', [[me, 'Personal', 'profile.html']].concat(
+        ['acme-corp', 'stitch-labs', 'northwind', 'globex', 'initech', 'umbrella-labs', 'hooli', 'pied-piper', 'wayne-ent']
+          .map(function (o, i) { return [o, i === 1 ? 'Owner' : 'Member', 'org_profile.html']; })
+      ).map(function (o) {
+        return [o[2], chip(o[0].charAt(0).toUpperCase()) + '<span class="flex-1 truncate max-w-64">' + o[0] + '</span>' +
+          '<span class="text-[10px] text-muted-foreground">' + o[1] + '</span>', o[0]];
+      }), 'organizations.html', 'Your organizations', false).replace(DIVIDER,
+        DIVIDER + link('new_organization.html', svg('plus', 13, ' class="text-muted-foreground"').replace('stroke-width="1.75"', 'stroke-width="2"') + 'New organization'))
+    ) + '</div>';
   }
   var repoBlock = '';
   if (!anon && repoTab) {
@@ -115,28 +135,24 @@
       'flex items-center gap-2 -ml-1 px-2 h-7 min-w-0 rounded-md hover:bg-accent text-sm',
       'Switch repository, current: ' + owner + '/' + repo, 'start',
       label(owner + ' repositories') +
-      link('repo.html', '<span class="truncate max-w-64">cloudzilla</span>') +
-      link('repo.html', '<span class="truncate max-w-64">benchlabs-site</span>') +
-      link('repo.html', '<span class="truncate max-w-64">go-service-starter</span>') +
-      DIVIDER +
-      link(ownerPage + '?tab=repositories', 'All repositories')) +
+      switcher('repositories', 'Find a repository…', ['cloudzilla', 'benchlabs-site', 'go-service-starter', 'cloudzilla-runner',
+        'cloudzilla-docs', 'dotfiles', 'storage-bench', 'go-git-fork', 'ldap-test', 'infra', 'website', 'cz-cli']
+        .map(function (r) { return ['repo.html', '<span class="truncate max-w-64">' + r + '</span>', r]; }),
+        ownerPage + '?tab=repositories', 'All repositories', true)) +
       '<span class="hidden sm:inline-flex items-center text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm ' +
       'text-muted-foreground">Public</span>';
   }
 
+  // The header has no search field of its own: this opens the ⌘K palette, which also searches.
+  var apple = /Mac|iPhone|iPad/.test(navigator.platform);
   var search =
-    '<form action="search.html" method="GET" class="hidden md:block" data-cz-search><label for="topnav-search" class="sr-only">Search Cloudzilla</label>' +
-    '<div class="relative"><input id="topnav-search" name="q" type="search" placeholder="Search…" autocomplete="off" role="combobox" ' +
-    'aria-autocomplete="list" aria-haspopup="listbox" aria-controls="topnav-suggest" aria-expanded="false" ' +
-    'class="w-72 focus:w-96 transition-[width] duration-150 h-7 pl-7 pr-14 text-[13px] bg-muted border border-transparent ' +
-    'hover:border-input focus:bg-background focus:border-input rounded-md placeholder:text-muted-foreground" />' +
-    '<svg class="absolute left-2 top-1.5 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" ' +
-    'stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
-    '<button type="button" data-cz-clear class="hidden absolute right-1.5 top-1 h-5 w-5 grid place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-accent" aria-label="Clear search">' +
-    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"/></svg></button>' +
-    '<kbd data-cz-kbd class="absolute right-1.5 top-1 h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none ' +
-    'text-muted-foreground border border-border rounded" aria-hidden="true">/</kbd>' +
-    '<div id="topnav-suggest" class="hidden absolute inset-x-0 top-full mt-1 z-50 overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-lg"></div></div></form>';
+    '<button type="button" data-palette-open aria-label="Search or jump to" aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + ' /" ' +
+    'class="hidden md:flex items-center gap-2 w-72 h-7 pl-2 pr-1 text-[13px] bg-muted border border-transparent hover:border-input rounded-md text-muted-foreground">' +
+    '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
+    '<span class="flex-1 text-left truncate">Search or jump to…</span>' +
+    '<span class="flex items-center gap-0.5" aria-hidden="true">' +
+    '<kbd class="h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none border border-border rounded">' + (apple ? '⌘' : 'Ctrl') + '</kbd>' +
+    '<kbd class="h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none border border-border rounded">K</kbd></span></button>';
 
   var bell = '<a href="notifications.html" class="relative h-7 w-7 grid place-items-center text-muted-foreground ' +
     'hover:text-foreground rounded-md hover:bg-accent" aria-label="Notifications, 1492 unread">' +
@@ -144,6 +160,35 @@
     '<path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg>' +
     '<span class="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-1 grid place-items-center bg-destructive-fill ' +
     'text-destructive-fill-foreground text-[9px] font-medium rounded-full leading-none ring-2 ring-background">99+</span></a>';
+
+
+  var CREATE_GROUPS = [];
+  if (!anon && repoTab) {
+    CREATE_GROUPS.push(['This repository', [
+      ['issue_new.html', 'New issue', 'issues'], ['pull_new.html', 'New pull request', 'pull_requests'],
+      ['discussion_new.html', 'New discussion', 'discussions'], ['new_file.html', 'New file', 'code'],
+      ['release_new.html', 'New release', 'releases'], ['milestone_new.html', 'New milestone', 'milestones'],
+      ['wiki_new.html', 'New wiki page', 'wiki'],
+    ]]);
+  } else if (!anon && ORGS[owner]) {
+    CREATE_GROUPS.push([owner, [['new_repo.html?owner=' + owner, 'New repository in ' + owner, 'code']]]);
+  }
+  if (!anon) {
+    CREATE_GROUPS.push(['', [
+      ['new_repo.html', 'New repository', 'code'], ['repo_import.html', 'Import repository', 'plus'],
+      ['gist_new.html', 'New gist', 'plus'], ['new_organization.html', 'New organization', 'org'],
+    ]]);
+  }
+  var createMenu = anon ? '' : '<div class="hidden sm:block">' + menu(
+    svg('plus', 15).replace('stroke-width="1.75"', 'stroke-width="2"') +
+    '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>',
+    'flex items-center gap-0.5 h-7 px-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent',
+    'Create new…', 'end',
+    CREATE_GROUPS.map(function (g, i) {
+      return (g[0] ? label(g[0]) : (i ? DIVIDER : '')) + g[1].map(function (it) {
+        return link(it[0], svg(it[2], 13, ' class="text-muted-foreground"') + it[1]);
+      }).join('');
+    }).join('')) + '</div>';
 
   var themeToggle = '<button type="button" id="theme-toggle" class="text-muted-foreground hover:text-foreground h-7 w-7 ' +
     'grid place-items-center rounded-md border border-border hover:bg-accent" aria-pressed="false" aria-label="Switch to light theme">' +
@@ -213,7 +258,7 @@
     '<a href="home.html" class="flex items-center" aria-label="Cloudzilla, home">' +
     '<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>' +
     workspaceBlock + repoBlock +
-    '<nav aria-label="Account" class="ml-auto flex items-center gap-1">' + search + (anon ? '' : bell) + themeToggle +
+    '<nav aria-label="Account" class="ml-auto flex items-center gap-1">' + search + createMenu + (anon ? '' : bell) + themeToggle +
     (anon ? anonLinks : userMenu) + '</nav></div>' + subnav + '</header>';
 
   var footer =
@@ -354,41 +399,6 @@
   }
   window.czAttachSuggest = attachSuggest;
 
-  var searchForm = document.querySelector('form[data-cz-search]');
-  if (searchForm) {
-    var searchInput = searchForm.querySelector('input[name=q]');
-    var clearBtn = searchForm.querySelector('[data-cz-clear]');
-    var kbd = searchForm.querySelector('[data-cz-kbd]');
-    var topSuggest = attachSuggest(searchInput, document.getElementById('topnav-suggest'));
-    var syncClear = function () {
-      var has = searchInput.value !== '';
-      clearBtn.classList.toggle('hidden', !has);
-      kbd.classList.toggle('hidden', has);
-    };
-    searchInput.addEventListener('input', syncClear);
-    clearBtn.addEventListener('click', function () {
-      searchInput.value = '';
-      topSuggest.close();
-      syncClear();
-      searchInput.focus();
-    });
-    // The generic submit handler below would only toast; this form really navigates.
-    searchForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var q = searchInput.value.trim();
-      location.href = 'search.html' + (q ? '?q=' + encodeURIComponent(q) : '');
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
-      var t = e.target;
-      if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
-      if (searchInput.offsetParent === null) return;
-      e.preventDefault();
-      searchInput.focus();
-      searchInput.select();
-    });
-  }
-
   // Theme: same storage key and class polarity as the layout's bootstrap (dark by default, `light` opts out).
   var root = document.documentElement;
   // highlight.DefaultLight and DefaultDark: code-themes.css keys its .hl colours off these attributes.
@@ -444,12 +454,53 @@
     var wrap = e.target.closest && e.target.closest('[data-dropdown], [data-shell-menu]');
     if (wrap && !managed(wrap)) wrap = null;
     var onTrigger = wrap && e.target.closest('[data-dropdown] > button, [data-shell-menu] > button');
-    closeAll(onTrigger ? wrap : null);
+    var insidePanel = wrap && !onTrigger && !e.target.closest('a') && e.target.closest('[role=menu]');
+    closeAll(onTrigger || insidePanel ? wrap : null);
     if (onTrigger) {
       var open = managed(wrap).classList.toggle('hidden') === false;
       onTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var field = open && managed(wrap).querySelector('[data-switcher-filter]');
+      if (field) { field.value = ''; applyFilter(field); field.focus(); }
     }
   });
+
+  function applyFilter(field) {
+    var panel = field.closest('[role=menu]');
+    var t = field.value.trim().toLowerCase();
+    var shown = 0, hits = 0;
+    panel.querySelectorAll('[data-switcher-item]').forEach(function (a) {
+      var match = a.dataset.name.toLowerCase().indexOf(t) !== -1;
+      if (match) hits++;
+      var show = match && shown < SWITCHER_LIMIT;
+      if (show) shown++;
+      a.classList.toggle('hidden', !show);
+    });
+    panel.querySelector('[data-switcher-empty]').classList.toggle('hidden', hits > 0);
+    var all = panel.querySelector('[data-switcher-all]');
+    all.textContent = t ? (hits === 1 ? 'View 1 match' : 'View all ' + hits + ' matches') : all.dataset.label;
+    if (all.dataset.base) all.href = all.dataset.base + (t ? '&q=' + encodeURIComponent(t) : '');
+  }
+  document.addEventListener('input', function (e) {
+    if (e.target.matches && e.target.matches('[data-switcher-filter]')) applyFilter(e.target);
+  });
+  // Capture phase: Escape in a non-empty field clears it before the document-level Escape closes the menu.
+  document.addEventListener('keydown', function (e) {
+    var panel = e.target.closest && e.target.closest('[data-shell-menu] > [role=menu]');
+    if (!panel || !panel.querySelector('[data-switcher-filter]')) return;
+    var field = panel.querySelector('[data-switcher-filter]');
+    var els = Array.prototype.filter.call(panel.querySelectorAll('[data-switcher-filter], a[role=menuitem]'),
+      function (x) { return !x.classList.contains('hidden'); });
+    if (e.key === 'Escape' && e.target === field && field.value) {
+      e.preventDefault(); e.stopPropagation();
+      field.value = ''; applyFilter(field);
+    } else if (e.key === 'Enter' && e.target === field && els[1]) {
+      e.preventDefault(); els[1].click();
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      var i = els.indexOf(document.activeElement);
+      els[(i + (e.key === 'ArrowDown' ? 1 : -1) + els.length) % els.length].focus();
+    }
+  }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(null); });
 
   // Anything left unwired says so instead of failing silently: a `#` link or a button that changed nothing on the
@@ -481,6 +532,219 @@
       if (changes === seen) toast((label ? '“' + label + '”' : 'This control') + ' isn’t wired up in the mock.');
     }, 60);
   }, true);
+
+  // ⌘K palette: sample data stands in for /search/palette and /search/palette/files; the modes, scope and keys are the spec's.
+  (function () {
+    var KIND_ICON = { repo: 'code', issue: 'issues', pr: 'pull_requests', user: 'user', org: 'org', file: 'code', recent: 'clock' };
+    var PAL = {
+      recent: anon ? [] : [
+        ['repo', 'mkappworks/cloudzilla', 'repo.html', 'Repository'],
+        ['issue', 'Reused token target covers new repo', 'issue_detail.html', '#348'],
+        ['pr', 'S3-only object storage', 'pr.html', '#349'],
+      ],
+      repos: [
+        ['repo', 'mkappworks/cloudzilla', 'repo.html', 'Self-hosted git forge'],
+        ['repo', 'mkappworks/cloudzilla-runner', 'repo.html', 'CI runner'],
+        ['repo', 'acme-corp/storage-tools', 'repo.html', 'S3 helpers'],
+        ['repo', 'acme-corp/billing', 'repo.html', 'Invoices and plans'],
+      ],
+      items: [
+        ['issue', 'Palette ignores swapped rows', 'issue_detail.html', '#351', 'mkappworks/cloudzilla'],
+        ['pr', 'Add LDAP group mapping', 'pr.html', '#347', 'mkappworks/cloudzilla'],
+        ['pr', 'S3-only object storage', 'pr.html', '#349', 'mkappworks/cloudzilla'],
+        ['issue', 'Storage quota off by one', 'issue_detail.html', '#212', 'acme-corp/storage-tools'],
+        ['issue', 'Billing export times out', 'issue_detail.html', '#18', 'acme-corp/billing'],
+      ],
+      people: [
+        ['user', 'mkappworks', 'profile.html', ''], ['user', 'mariam', 'profile.html', ''],
+        ['org', 'acme-corp', 'org_profile.html', 'Organization'], ['org', 'stitch-labs', 'org_profile.html', 'Organization'],
+      ],
+      files: ['internal/service/search_service.go', 'internal/store/search_store.go', 'internal/view/components/command.templ',
+        'cmd/server/frontend/static/topnav-search.js', 'docs/storage.md', 'README.md']
+        .map(function (f) { return ['file', f, 'blob.html', '']; }),
+    };
+    // Navigation only: creating lives in the + menu.
+    var commands = [];
+    if (repoTab) {
+      // Tab on these rows enters the matching prefix mode inside the repository.
+      var TAB_MODE = { issues: '#', pull_requests: '#', code: '/' };
+      REPO_TABS.forEach(function (t) { commands.push(['cmd', t[1], t[2], owner + '/' + repo, t[0], TAB_MODE[t[0]] || '']); });
+    }
+    commands.push(['cmd', 'Home', 'home.html', '', 'code'], ['cmd', 'Explore', 'explore.html', '', 'star']);
+    if (!anon) {
+      commands.push(['cmd', 'Notifications', 'notifications.html', '', 'clock'], ['cmd', 'Your profile', 'profile.html', '', 'user'],
+        ['cmd', 'Your repositories', 'my_repositories.html', '', 'code'], ['cmd', 'Your pull requests', 'my_pulls.html', '', 'pull_requests', '#', true],
+        ['cmd', 'Your issues', 'my_issues.html', '', 'issues', '#', true], ['cmd', 'Settings', 'account_settings.html', '', 'settings']);
+    }
+    commands.push(['cmd', 'Toggle theme', '#theme', '⌘⇧L', 'settings']);
+
+    var scopes = [''];
+    if (repoTab) scopes = ['', owner, owner + '/' + repo];
+    else if (owner !== me) scopes = ['', owner];
+    var level = scopes.length - 1;
+    var active = 0;
+
+    var dlg = parse(
+      '<dialog aria-label="Command palette" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 ' +
+      'w-[640px] max-w-[calc(100vw-2rem)] mt-[12vh] backdrop:bg-black/60 backdrop:backdrop-blur-xs">' +
+      '<div class="flex items-center gap-2 border-b border-border px-3.5 py-3">' +
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0 text-muted-foreground" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M14 14l-3-3"/></svg>' +
+      '<span data-pal-chip class="shrink-0 max-w-56 truncate rounded-sm border border-border bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"></span>' +
+      '<input data-pal-input type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" ' +
+      'autocomplete="off" spellcheck="false" aria-label="Search or jump to" class="min-w-0 flex-1 bg-transparent text-sm outline-hidden placeholder:text-muted-foreground" />' +
+      '<kbd class="rounded-sm border border-border px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">ESC</kbd></div>' +
+      '<div id="pal-list" role="listbox" aria-label="Results" class="max-h-[400px] min-h-48 overflow-y-auto p-2"></div>' +
+      '<div class="flex flex-wrap gap-x-3 gap-y-1 border-t border-border px-3.5 py-2 text-[11px] text-muted-foreground">' +
+      '<span><b class="font-mono">#</b> issues &amp; PRs</span><span><b class="font-mono">@</b> people</span>' +
+      '<span><b class="font-mono">/</b> files</span><span><b class="font-mono">&gt;</b> pages</span>' +
+      '<span class="ml-auto hidden sm:inline">↑↓ move · ↵ open · ⌘↵ new tab · ⇥ search inside · ⌫ widen</span></div></dialog>');
+    document.body.appendChild(dlg);
+    var input = dlg.querySelector('[data-pal-input]');
+    var list = dlg.querySelector('#pal-list');
+    var chipEl = dlg.querySelector('[data-pal-chip]');
+
+    function has(row, t) { return (row[1] + ' ' + (row[3] || '')).toLowerCase().indexOf(t) !== -1; }
+    function fuzzy(text, t) { var i = 0; text = text.toLowerCase(); for (var c = 0; c < text.length && i < t.length; c++) if (text[c] === t[i]) i++; return i === t.length; }
+    function inScope(row) { return !level || (row[4] || '').indexOf(scopes[level]) === 0; }
+    function groups() {
+      var v = input.value, p = v && '>#@/'.indexOf(v[0]) !== -1 ? v[0] : '', t = v.slice(p.length).trim().toLowerCase();
+      var num = /^\d+$/.test(t);
+      var items = PAL.items.filter(function (r) { return inScope(r) && (num ? r[3] === '#' + t : has(r, t)); });
+      if (p === '>') return [['Pages', commands.filter(function (r) { return has(r, t); })]];
+      if (p === '#') return [['Issues and pull requests', items]];
+      if (p === '@') return [['People', PAL.people.filter(function (r) { return has(r, t); })]];
+      if (p === '/') return level === 2 ? [['Files in ' + scopes[2], PAL.files.filter(function (r) { return fuzzy(r[1], t); })]] : [];
+      // Inside a repository, an empty palette also lists its latest open issues and pull requests.
+      if (!t) return [['Recent', PAL.recent], ['Issues and pull requests', level === 2 ? items.slice(0, 5) : []], ['Pages', commands.slice(0, 6)]];
+      var g = [['Pages', commands.filter(function (r) { return has(r, t); })]];
+      if (t.length >= 2) {
+        g.unshift(['Issues and pull requests', items], ['Repositories', PAL.repos.filter(function (r) { return has(r, t); })],
+          ['People', PAL.people.filter(function (r) { return has(r, t); })]);
+      }
+      return g;
+    }
+    function render() {
+      chipEl.textContent = scopes[level];
+      chipEl.classList.toggle('hidden', !level);
+      input.placeholder = ['Search or jump to…', 'Search ' + scopes[1] + '…', 'Search this repository…'][level];
+      var gs = groups();
+      var q = input.value.replace(/^[>#@/]/, '').trim();
+      var searchRow = q !== '' && input.value[0] !== '/' && input.value[0] !== '>';
+      // active < 0 means no arrow key since the last edit: highlight an exact name match, else the first row, which is
+      // the typed text itself whenever there is one, so Enter searches for it.
+      if (active < 0) {
+        var i = searchRow ? 1 : 0, exact = -1, ql = q.toLowerCase();
+        gs.forEach(function (g) {
+          g[1].forEach(function (r) {
+            if (exact < 0 && r[0] !== 'cmd' && r[0] !== 'file' &&
+              (r[1].toLowerCase() === ql || (r[3] || '').toLowerCase() === '#' + ql)) exact = i;
+            i++;
+          });
+        });
+        active = exact >= 0 ? exact : 0;
+      }
+      var html = '', n = 0;
+      if (searchRow) {
+        html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="search" ' +
+          'href="search.html?q=' + encodeURIComponent(q) + '" class="mb-1 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">' +
+          '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
+          '<span class="truncate">' + escHtml(q) + '</span><span class="ml-auto shrink-0 text-xs text-muted-foreground">Search all of Cloudzilla</span></a>';
+        n++;
+      }
+      gs.forEach(function (g) {
+        if (!g[1].length) return;
+        html += '<div role="presentation" class="px-2 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">' + escHtml(g[0]) + '</div>';
+        g[1].forEach(function (r) {
+          var icon = r[0] === 'cmd' ? r[4] : KIND_ICON[r[0]];
+          html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="' + r[0] + '" data-title="' + escHtml(r[1]) + '"' +
+            (r[0] === 'cmd' && r[5] ? ' data-mode="' + r[5] + '"' + (r[6] ? ' data-everywhere' : '') : '') + ' ' +
+            'href="' + r[2] + '" class="flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">' +
+            svg(icon, 14, ' class="shrink-0 text-muted-foreground"') + '<span class="truncate">' + escHtml(r[1]) + '</span>' +
+            '<span class="ml-auto shrink-0 text-xs text-muted-foreground">' + escHtml(r[0] === 'cmd' ? r[3] : (r[3] || '')) + '</span></a>';
+          n++;
+        });
+      });
+      if (!n) {
+        html = '<div class="p-8 text-center text-sm text-muted-foreground">' +
+          (input.value[0] === '/' && level !== 2 ? 'Open a repository to search its files.' : 'No results found.') + '</div>';
+      }
+      list.innerHTML = html;
+      input.setAttribute('aria-activedescendant', n ? 'pal-opt-' + active : '');
+      var cur = list.querySelector('[aria-selected=true]');
+      if (cur) cur.scrollIntoView({ block: 'nearest' });
+    }
+    function options() { return list.querySelectorAll('[role=option]'); }
+    function open(opt, newTab) {
+      if (!opt) return;
+      if (opt.getAttribute('href') === '#theme') { dlg.close(); document.getElementById('theme-toggle').click(); return; }
+      if (newTab) window.open(opt.href, '_blank'); else location.href = opt.href;
+    }
+    input.addEventListener('input', function () { active = -1; render(); });
+    input.addEventListener('keydown', function (e) {
+      var n = options().length;
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) {
+        e.preventDefault();
+        active = (active + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
+        render();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        open(options()[active], e.metaKey || e.ctrlKey);
+      } else if (e.key === 'Backspace' && !input.value && level) {
+        e.preventDefault();
+        level--; active = -1; render();
+      } else if (e.key === 'Tab') {
+        // Tab searches inside the highlighted row; on a row with nothing inside it must not move focus out of the field.
+        e.preventDefault();
+        var opt = options()[active];
+        if (!opt) return;
+        var kind = opt.dataset.kind, title = opt.dataset.title;
+        if (opt.dataset.mode) {
+          if (opt.hasAttribute('data-everywhere')) level = 0;
+          input.value = opt.dataset.mode; active = -1; render();
+          return;
+        }
+        if (kind === 'repo') { scopes = ['', title.split('/')[0], title]; }
+        else if (kind === 'user' || kind === 'org') { scopes = ['', title]; }
+        else return;
+        level = scopes.length - 1; input.value = ''; active = -1; render();
+      }
+    });
+    list.addEventListener('mousemove', function (e) {
+      var opt = e.target.closest('[role=option]');
+      if (opt && +opt.dataset.palI !== active) { active = +opt.dataset.palI; render(); }
+    });
+    list.addEventListener('click', function (e) {
+      var opt = e.target.closest('[role=option]');
+      if (!opt) return;
+      e.preventDefault();
+      open(opt, e.metaKey || e.ctrlKey);
+    });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+    document.addEventListener('keydown', function (e) {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return;
+      e.preventDefault();
+      if (dlg.open) dlg.close(); else openPalette('');
+    });
+    // Reset on open, not on close: Chrome can deliver `close` after a quick reopen and wipe the new query.
+    function openPalette(q) {
+      scopes = repoTab ? ['', owner, owner + '/' + repo] : owner !== me ? ['', owner] : [''];
+      level = scopes.length - 1;
+      input.value = q; active = -1; render();
+      if (!dlg.open) dlg.showModal();
+      input.focus();
+    }
+    window.czOpenPalette = openPalette;
+    var opener = document.querySelector('[data-palette-open]');
+    if (opener) opener.addEventListener('click', function () { openPalette(''); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || dlg.open) return;
+      var t = e.target;
+      if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      e.preventDefault();
+      openPalette('');
+    });
+  })();
+
   document.addEventListener('submit', function (e) {
     if (e.defaultPrevented) return;
     e.preventDefault();
