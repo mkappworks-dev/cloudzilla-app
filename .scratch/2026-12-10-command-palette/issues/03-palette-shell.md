@@ -19,7 +19,8 @@ Spec: [spec.md](../spec.md) (Modes, Scope, Navigation only, One search box, Keys
       gates; `>` lists only this group
 - [ ] The header search field becomes a button styled like it, with the `⌘K` / `Ctrl K` hint inside, hidden below
       `md`; clicking it, `/` outside a text field, and ⌘/Ctrl+K open the palette
-- [ ] With a query, the last row is "Search all of Cloudzilla for “…”" → `/search?q=` (not in `/` or `>` modes)
+- [ ] With a query, the first row is the query itself ("Search all of Cloudzilla" → `/search?q=`), highlighted, so
+      Enter searches for the typed value; ↓ moves into results; not in `/` or `>` modes
 - [ ] The `/search` page keeps its own field and suggestion dropdown; the header no longer uses `topnavSearch`
 - [ ] Recents: last 8 repositories, issues and pull requests visited, in `localStorage` keyed by user id; none when signed out; cleared on sign-out; storage failures ignored
 - [ ] ↑/↓ wrap, Enter opens, ⌘/Ctrl+Enter opens in a new tab, Esc closes; state resets on open, not on `close` (Chrome can fire `close` after a quick reopen)

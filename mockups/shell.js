@@ -627,6 +627,15 @@
       chipEl.classList.toggle('hidden', !level);
       input.placeholder = ['Search or jump to…', 'Search ' + scopes[1] + '…', 'Search this repository…'][level];
       var html = '', n = 0;
+      // The typed text is the first row, so Enter searches for it unless an arrow key picked a result.
+      var q = input.value.replace(/^[>#@/]/, '').trim();
+      if (q && input.value[0] !== '/' && input.value[0] !== '>') {
+        html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="search" ' +
+          'href="search.html?q=' + encodeURIComponent(q) + '" class="mb-1 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">' +
+          '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
+          '<span class="truncate">' + escHtml(q) + '</span><span class="ml-auto shrink-0 text-xs text-muted-foreground">Search all of Cloudzilla</span></a>';
+        n++;
+      }
       groups().forEach(function (g) {
         if (!g[1].length) return;
         html += '<div role="presentation" class="px-2 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">' + escHtml(g[0]) + '</div>';
@@ -640,14 +649,6 @@
           n++;
         });
       });
-      var q = input.value.replace(/^[>#@/]/, '').trim();
-      if (q && input.value[0] !== '/' && input.value[0] !== '>') {
-        html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="search" ' +
-          'href="search.html?q=' + encodeURIComponent(q) + '" class="mt-1 flex items-center gap-2.5 rounded-md border-t border-border px-2 py-2 text-sm text-muted-foreground aria-selected:bg-accent aria-selected:text-accent-foreground">' +
-          '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
-          '<span class="truncate">Search all of Cloudzilla for “' + escHtml(q) + '”</span></a>';
-        n++;
-      }
       if (!n) {
         html = '<div class="p-8 text-center text-sm text-muted-foreground">' +
           (input.value[0] === '/' && level !== 2 ? 'Open a repository to search its files.' : 'No results found.') + '</div>';

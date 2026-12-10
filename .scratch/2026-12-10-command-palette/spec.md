@@ -45,8 +45,9 @@ The header's search field and the palette are one thing. The field becomes a but
 or jump to…" with the `⌘K` hint inside (`Ctrl K` off Apple platforms, from `navigator.platform`); clicking it, `/`
 outside a text field, and ⌘/Ctrl+K all open the palette. Hidden below `md`, like the field was.
 
-- With a query (minus any `#`/`@` prefix), the list ends with "Search all of Cloudzilla for “…”", linking to
-  `/search?q=`. Not shown in `/` and `>` modes.
+- With a query (minus any `#`/`@` prefix), the first row is the query itself, labelled "Search all of Cloudzilla" and
+  linking to `/search?q=`. It starts highlighted, so Enter searches for what was typed; ↓ moves into the results. Not
+  shown in `/` and `>` modes, where the first result starts highlighted.
 - The `/search` page keeps its own field and its suggestion dropdown (`topnav-search.js`, `/search/suggest`); only the
   header stops using them. `/` opens the palette there too.
 
