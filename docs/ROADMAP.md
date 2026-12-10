@@ -2589,9 +2589,9 @@ this phase: it adds aws-sdk-go-v2 and `golang.org/x/image`. See [storage](./stor
 
 Dropped:
 
-- **Google Cloud Storage** ([ADR 0007](./adr/0007-s3-api-is-the-only-object-storage-protocol.md)).
+- **Google Cloud Storage** ([ADR 0009](./adr/0009-s3-api-is-the-only-object-storage-protocol.md)).
 - **Git repositories on the backend**: they stay on a filesystem
-  ([ADR 0006](./adr/0006-git-repositories-stay-on-a-filesystem.md)).
+  ([ADR 0008](./adr/0008-git-repositories-stay-on-a-filesystem.md)).
 
 **Second waiver (2026-10-10): SAML signature verification.** The same rule is waived for
 `github.com/russellhaering/goxmldsig` (v1.6.1 or later, with `github.com/beevik/etree` and

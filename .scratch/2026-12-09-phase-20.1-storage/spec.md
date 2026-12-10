@@ -13,8 +13,8 @@ know the copy is complete or correct.
 
 `cz-admin migrate-storage` copies every object under `storage.local.root` to the bucket in `storage.s3.*`, verifies each
 one and can be rerun until it succeeds. Object storage means the S3 API only, on AWS S3 or a compatible server such as
-Cloudflare R2; GCS is dropped ([ADR 0007](../../docs/adr/0007-s3-api-is-the-only-object-storage-protocol.md)). Git
-repositories stay on disk ([ADR 0006](../../docs/adr/0006-git-repositories-stay-on-a-filesystem.md)).
+Cloudflare R2; GCS is dropped ([ADR 0009](../../docs/adr/0009-s3-api-is-the-only-object-storage-protocol.md)). Git
+repositories stay on disk ([ADR 0008](../../docs/adr/0008-git-repositories-stay-on-a-filesystem.md)).
 
 ## User Stories
 

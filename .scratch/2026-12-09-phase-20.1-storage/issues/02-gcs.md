@@ -19,4 +19,4 @@ See [spec](../spec.md).
 untested.
 
 **Claude, 2026-12-09:** closed. The user chose to support S3-compatible storage only (AWS S3, Cloudflare R2); the
-workaround was removed (ADR 0007).
+workaround was removed (ADR 0009).

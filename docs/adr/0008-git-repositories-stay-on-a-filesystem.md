@@ -1,4 +1,4 @@
-# 6. Git repositories stay on a filesystem, not on the storage backend
+# 8. Git repositories stay on a filesystem, not on the storage backend
 
 Status: accepted, 2026-12-09
 

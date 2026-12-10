@@ -109,7 +109,7 @@ docker compose run --rm --no-deps --entrypoint /app/cz-admin cloudzilla migrate-
 - A new kind of object needs nothing here, as long as it is stored through the `Backend`.
 
 Git repositories, wikis and gists are not objects and stay under `git.repos_root`
-([ADR 0006](./adr/0006-git-repositories-stay-on-a-filesystem.md)).
+([ADR 0008](./adr/0008-git-repositories-stay-on-a-filesystem.md)).
 
 ## Object layout
 

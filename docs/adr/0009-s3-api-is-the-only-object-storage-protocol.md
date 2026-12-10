@@ -1,4 +1,4 @@
-# 7. The S3 API is the only object storage protocol
+# 9. The S3 API is the only object storage protocol
 
 Status: accepted, 2026-12-09
 
