@@ -361,6 +361,8 @@ func TestTargetAllows(t *testing.T) {
 		{"POST", "/api/repos/alice%2Fapp/x/hooks", false},
 		{"GET", "/api/repos", true},
 		{"GET", "/api/user/tokens", true},
+		{"POST", "/api/repos", false},
+		{"POST", "/api/repos/from-template", false},
 	} {
 		req := httptest.NewRequest(tt.method, tt.target, nil)
 		if got := TargetAllows(targets, req); got != tt.want {

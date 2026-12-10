@@ -7,8 +7,6 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"slices"
-	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -46,8 +44,8 @@ func (h *Handler) ForkRepo(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if !tokenMayForkInto(claims, req.Owner) {
-		writeError(w, http.StatusForbidden, "this token isn't allowed for that repository or organization")
+	if !tokenMayPlaceRepoIn(claims, req.Owner) {
+		writeError(w, http.StatusForbidden, middleware.TargetRefusal)
 		return
 	}
 
@@ -96,11 +94,8 @@ func (h *Handler) ForkRepo(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// tokenMayForkInto applies a target-limited token's org list to the namespace
-// named in the body: the auth middleware only sees the source in the path.
-func tokenMayForkInto(claims middleware.Claims, owner string) bool {
-	if len(claims.Targets) == 0 || owner == "" || owner == claims.Username {
-		return true
-	}
-	return slices.ContainsFunc(claims.Targets, func(t string) bool { return strings.EqualFold(t, owner) })
+// tokenMayPlaceRepoIn applies a target-limited token to a destination named in
+// the body, which the auth middleware can't see. "" is the caller's own account.
+func tokenMayPlaceRepoIn(claims middleware.Claims, owner string) bool {
+	return len(claims.Targets) == 0 || model.TargetsCoverOrg(claims.Targets, owner)
 }

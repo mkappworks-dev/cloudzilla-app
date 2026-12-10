@@ -72,8 +72,9 @@ func pathSegments(r *http.Request) []string {
 
 // TargetAllows reports whether r stays within targets, the repositories
 // ("owner/repo") and organizations ("org") a token is limited to. An
-// organization covers its own routes and every repository it owns. A request
-// that names neither is left to the token's scopes. A repo route outside
+// organization covers its own routes and every repository it owns. Creating in
+// the caller's own account is never covered; any other request that names
+// neither is left to the token's scopes. A repo route outside
 // /api/repos must be one gitTransportScopes lists, or targets don't limit it.
 func TargetAllows(targets []string, r *http.Request) bool {
 	seg := pathSegments(r)
@@ -81,14 +82,19 @@ func TargetAllows(targets []string, r *http.Request) bool {
 	case len(seg) >= 4 && seg[0] == "api" && seg[1] == "repos":
 		return model.TargetsCover(targets, seg[2], seg[3])
 	case len(seg) >= 3 && seg[0] == "api" && seg[1] == "orgs":
-		return slices.ContainsFunc(targets, func(t string) bool {
-			return !strings.Contains(t, "/") && strings.EqualFold(t, seg[2])
-		})
+		return model.TargetsCoverOrg(targets, seg[2])
+	case r.Method == http.MethodPost && createsInOwnAccount(seg):
+		return false
 	case seg[0] != "api" && gitTransportScopes(r, seg) != nil:
 		return model.TargetsCover(targets, seg[0], strings.TrimSuffix(seg[1], ".git"))
 	default:
 		return true
 	}
+}
+
+func createsInOwnAccount(seg []string) bool {
+	return len(seg) >= 2 && seg[0] == "api" && seg[1] == "repos" &&
+		(len(seg) == 2 || len(seg) == 3 && seg[2] == "from-template")
 }
 
 // acceptedScopes returns the scopes, any one of which admits a scoped token to r.

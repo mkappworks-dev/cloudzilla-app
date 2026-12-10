@@ -236,8 +236,19 @@ func TestForkAPI_TargetLimitedTokenStaysInItsOrgs(t *testing.T) {
 	if rr := fork(`{"owner":"` + named.Name + `"}`); rr.Code != http.StatusCreated {
 		t.Errorf("an org the token names: got %d %s, want 201", rr.Code, rr.Body)
 	}
-	if rr := fork(`{}`); rr.Code != http.StatusCreated {
-		t.Errorf("the token user's own account: got %d %s, want 201", rr.Code, rr.Body)
+	for _, body := range []string{`{}`, `{"owner":"` + e.user + `"}`, ""} {
+		if rr := fork(body); rr.Code != http.StatusForbidden {
+			t.Errorf("the token user's own account, body %q: got %d %s, want 403", body, rr.Code, rr.Body)
+		}
+	}
+	form := httptest.NewRequest(http.MethodPost, e.forkURL(), nil)
+	form.Header.Set("Authorization", "Bearer "+token)
+	testutil.SignHTTPRequest(t, signer, form)
+	if rr := serve(e.h, form); rr.Code != http.StatusForbidden {
+		t.Errorf("a non-JSON fork: got %d %s, want 403", rr.Code, rr.Body)
+	}
+	if n := countRows(t, e.db, `SELECT COUNT(*) FROM repositories WHERE owner_name = $1`, e.user); n != 0 {
+		t.Errorf("%d repos created in the token user's own account", n)
 	}
 }
 

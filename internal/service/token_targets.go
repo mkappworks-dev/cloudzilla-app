@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"strings"
@@ -39,4 +40,26 @@ func (a adminTargets) canonical(ctx context.Context, userID int64, target string
 		return "", fmt.Errorf("%w: %s", ErrTokenTarget, target)
 	}
 	return org.Name, nil
+}
+
+// voidStaleOrgs rewrites an organization target whose organization is gone, so
+// that a user who has taken the name isn't covered. It is rewritten to "name/",
+// which matches nothing, because a token left with no targets is unlimited.
+func (a *adminTargets) voidStaleOrgs(ctx context.Context, targets []string) error {
+	for i, target := range targets {
+		if strings.Contains(target, "/") {
+			continue
+		}
+		if a == nil {
+			return errors.New("token targets can't be checked")
+		}
+		_, err := a.orgs.Get(ctx, target)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			targets[i] = target + "/"
+		case err != nil:
+			return fmt.Errorf("get target organization: %w", err)
+		}
+	}
+	return nil
 }
