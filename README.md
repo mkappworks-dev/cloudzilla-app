@@ -25,41 +25,44 @@
 
 ## Features
 
-- **Git hosting**: HTTP + SSH smart protocol, branch/tag management, code browser with blame, commit history and diffs,
-  clone URLs
-- **Pull requests**: fast-forward / merge / squash strategies, diff view, draft PRs, auto-merge, conflict detection
-- **Code review**: PR reviews (approve/request changes), inline line comments, code review suggestions with one-click
-  apply, CODEOWNERS auto-assign
-- **Issues**: open/close workflow, labels, assignees, milestones, pinning, locking, private issues, issue templates
-- **Organizations**: shared namespaces with owner/member roles, org profile pages, member management
-- **Access control**: three-tier permissions (instance/org/repo), branch protection rules, deploy keys, personal access
-  tokens
-- **Authentication**: JWT cookies, Google OAuth, TOTP 2FA with recovery codes, LDAP/SAML SSO with LDAP group-to-role
-  mapping, invitation system
-- **Collaboration**: wikis, discussions, gists, profile READMEs, repository topics, stars, forks, reactions, @mentions,
-  saved replies
-- **Notifications**: in-app notifications with unread badge, email notifications (SMTP), watching/subscriptions
-- **Webhooks**: push/issues/PR events, HMAC-SHA256 signing, retry with backoff, event filtering, delivery logs
-- **Search**: a ⌘K palette for jumping to pages, repositories, issues, pull requests, people and files; full-text search
-  across repos, issues, PRs and users (PostgreSQL tsvector + GIN); advanced code search
-- **Project management**: Kanban boards, milestones with progress tracking, activity feed
-- **Releases and packages**: releases with assets, download counts and a latest-release redirect; an OCI container
-  registry and generic package files; Git LFS
-- **CI**: built-in workflows in a GitHub Actions subset, run by `cz-runner` in containers, with secrets, fork approval
-  and an Actions tab; results feed commit statuses and branch protection
-- **Security**: GPG/SSH signed-commit verification and instance-signed server commits, secret scanning with push
-  protection, an IP allowlist for HTTP and SSH
-- **Infrastructure**: commit status API, audit log, OAuth apps, repository archive/templates, soft-delete/recovery,
-  explore/trending, dependency graph
-- **Repositories**: import from another Git host, pull mirrors with scheduled sync, edit, rename and delete files from
-  the browser
-- **Storage**: uploads, CI output, packages and LFS objects on local disk or S3-compatible storage (AWS S3, Cloudflare
-  R2), with `cz-admin migrate-storage` to move from disk to S3
-- **Admin**: first-run setup wizard, site settings, invitation management, user suspension, password-reset links,
-  superadmin controls
-- **Operations**: health and readiness probes, Prometheus metrics, backup and restore, per-user API rate limits and
-  per-owner quotas
-- **CLI**: `cz` remote client for repos, issues and PRs, and `cz-admin` for server-side operator commands
+### Code
+
+- **Git hosting** over HTTP and SSH, with branches, tags, Git LFS, and a code browser with blame, history and diffs
+- **Repositories**: import from another host, pull mirrors with scheduled sync, templates, archiving, soft delete, a
+  dependency graph, and editing, renaming and deleting files in the browser
+- **Pull requests**: fast-forward, merge and squash, drafts, auto-merge, conflict detection
+- **Code review**: approve or request changes, inline comments, one-click suggestions, CODEOWNERS auto-assign
+- **Search**: a ⌘K palette to jump to pages, repositories, issues, pull requests, people and files; full-text and code
+  search
+
+### Collaboration
+
+- **Issues**: labels, assignees, milestones, templates, pinning, locking, private issues
+- **Projects**: Kanban boards, milestones with progress, activity feeds
+- **Community**: wikis, discussions, gists, profile READMEs, topics, stars, forks, reactions, @mentions, saved replies,
+  explore and trending
+- **Organizations** with owner and member roles
+- **Notifications** in the app and by email, with watching and subscriptions
+
+### Automation
+
+- **CI**: YAML workflows run in containers by `cz-runner`, with secrets and fork approval; results feed commit statuses
+  and branch protection
+- **Releases and packages**: release assets with download counts, an OCI container registry, generic package files
+- **Integrations**: signed webhooks with retries and delivery logs, a commit status API, OAuth apps, the `cz` CLI
+
+### Security and access
+
+- **Permissions** at instance, organization and repository level, branch protection, deploy keys, access tokens
+- **Sign-in**: passwords with TOTP 2FA, Google, LDAP and SAML with group-to-role mapping, invitations
+- **Protection**: signed-commit verification and instance-signed server commits, secret scanning with push protection,
+  an IP allowlist, an audit log
+
+### Running it
+
+- **Setup and admin**: a first-run wizard, site settings, user suspension, the `cz-admin` operator CLI
+- **Storage** on local disk or S3-compatible services, with a command to move from disk to S3
+- **Operations**: health probes, Prometheus metrics, backup and restore, rate limits and per-owner quotas
 
 ## Quick start
 
@@ -93,37 +96,40 @@ The first visit redirects to `/setup`. For a populated instance instead, run `ma
 
 ## Documentation
 
+### Running Cloudzilla
+
 | Document                                               | Description                                                 |
 | ------------------------------------------------------ | ----------------------------------------------------------- |
-| [docs/architecture.md](./docs/architecture.md)         | Request flow, layers and project structure                  |
-| [CLAUDE.md](./CLAUDE.md)                               | Developer guide: conventions, layering, adding features     |
-| [CONTRIBUTING.md](./CONTRIBUTING.md)                   | Development setup, make targets, commits and pull requests  |
-| [docs/access-control.md](./docs/access-control.md)     | Permission model: instance, org, and repo levels            |
-| [docs/api-reference.md](./docs/api-reference.md)       | Full API endpoint tables with auth levels                   |
-| [docs/ci.md](./docs/ci.md)                             | Workflows, runs, `cz-runner`, secrets, fork approval        |
-| [docs/cli.md](./docs/cli.md)                           | `cz` remote client: install, login, scopes per command      |
-| [docs/code-browser.md](./docs/code-browser.md)         | Code browser URL patterns, CodeService API, ref resolution  |
-| [docs/configuration.md](./docs/configuration.md)       | Config reference, env vars, CLI, production deployment      |
 | [docs/deployment.md](./docs/deployment.md)             | Docker quick start, env var overrides                       |
-| [docs/dev-loop.md](./docs/dev-loop.md)                 | `make dev` hot reload, disk-served assets                   |
-| [docs/git-lfs.md](./docs/git-lfs.md)                   | Git LFS: Batch API, linking, quotas, sweep                  |
-| [docs/git-transport.md](./docs/git-transport.md)       | HTTP smart protocol, SSH auth, permission rules             |
-| [docs/htmx-patterns.md](./docs/htmx-patterns.md)       | Fragments, params, inheritance, errors, hx-on, toasts       |
-| [docs/notifications.md](./docs/notifications.md)       | Notification types, service API, extension pattern          |
-| [docs/organizations.md](./docs/organizations.md)       | OrgService API, endpoints, role model                       |
-| [docs/package-registry.md](./docs/package-registry.md) | OCI registry and generic packages, tokens, quotas, GC       |
-| [docs/pr-merge.md](./docs/pr-merge.md)                 | Merge strategies, conflict detection, PRDiffResult          |
-| [docs/repo-import.md](./docs/repo-import.md)           | Background clone jobs, SSRF guard, `import.*` config        |
-| [docs/repo-mirrors.md](./docs/repo-mirrors.md)         | Pull mirrors: sync, scheduler, read-only guard, credentials |
-| [docs/repo-rename.md](./docs/repo-rename.md)           | Repository rename, aliases and redirects                    |
-| [docs/secret-scanning.md](./docs/secret-scanning.md)   | Secret patterns, alerts, push protection                    |
-| [docs/signed-commits.md](./docs/signed-commits.md)     | GPG/SSH signature verification, instance signing            |
+| [docs/configuration.md](./docs/configuration.md)       | Config reference, env vars, `cz-admin` commands             |
+| [docs/access-control.md](./docs/access-control.md)     | Roles, setup, invites, sign-in, the IP allowlist            |
 | [docs/sso.md](./docs/sso.md)                           | LDAP and SAML sign-in, group mapping, role sync             |
 | [docs/storage.md](./docs/storage.md)                   | Local and S3 backends, object layout, moving to S3          |
-| [docs/testing.md](./docs/testing.md)                   | What CI runs, integration tests                             |
+| [docs/ci.md](./docs/ci.md)                             | Workflows, runs, `cz-runner`, secrets, fork approval        |
+| [docs/package-registry.md](./docs/package-registry.md) | OCI registry and generic packages, tokens, quotas, GC       |
+| [docs/git-lfs.md](./docs/git-lfs.md)                   | Git LFS: Batch API, linking, quotas, sweep                  |
+| [docs/repo-import.md](./docs/repo-import.md)           | Background clone jobs, SSRF guard, `import.*` config        |
+| [docs/repo-mirrors.md](./docs/repo-mirrors.md)         | Pull mirrors: sync, scheduler, read-only guard, credentials |
+| [docs/secret-scanning.md](./docs/secret-scanning.md)   | Secret patterns, alerts, push protection                    |
+| [docs/signed-commits.md](./docs/signed-commits.md)     | GPG/SSH signature verification, instance signing            |
 | [docs/webhooks.md](./docs/webhooks.md)                 | Webhook events, HMAC signing, dispatch pattern              |
-| [docs/wiki.md](./docs/wiki.md)                         | Wiki repositories, slugs, permissions, quota                |
-| [mockups/README.md](./mockups/README.md)               | Standing HTML mocks of the shipped pages                    |
+| [docs/cli.md](./docs/cli.md)                           | `cz` remote client: install, login, scopes per command      |
+| [docs/api-reference.md](./docs/api-reference.md)       | Full API endpoint tables with auth levels                   |
+
+### Developing Cloudzilla
+
+| Document                                         | Description                                                |
+| ------------------------------------------------ | ---------------------------------------------------------- |
+| [CONTRIBUTING.md](./CONTRIBUTING.md)             | Development setup, make targets, commits and pull requests |
+| [CLAUDE.md](./CLAUDE.md)                         | Conventions, layering, adding a feature                    |
+| [docs/architecture.md](./docs/architecture.md)   | Request flow, layers and project structure                 |
+| [docs/dev-loop.md](./docs/dev-loop.md)           | `make dev` hot reload, disk-served assets                  |
+| [docs/testing.md](./docs/testing.md)             | What CI runs, integration tests                            |
+| [docs/htmx-patterns.md](./docs/htmx-patterns.md) | Fragments, params, inheritance, errors, hx-on, toasts      |
+| [mockups/README.md](./mockups/README.md)         | Standing HTML mocks of the shipped pages                   |
+
+Each subsystem (git transport, code browser, merges, organizations, notifications, wikis, renames) has its own page in
+[docs/](./docs/), listed in [CLAUDE.md](./CLAUDE.md#subsystem-docs).
 
 ## License
 
