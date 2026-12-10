@@ -282,6 +282,10 @@ The global [rate limits](./configuration.md#rate-limits) count anonymous request
 missing `server.trusted_proxies` puts every anonymous visitor behind the proxy into one budget. When a request carries
 `X-Forwarded-For` from a peer that isn't trusted, Cloudzilla logs one warning naming the peer.
 
+The [IP allowlist](./access-control.md#ip-allowlist) matches the same client address, so an unlisted proxy makes every
+request look like the proxy's and a rule for your users' network refuses them all. SSH has no PROXY protocol support:
+behind a TCP proxy it sees the proxy's address, so allow the proxy's address or expose SSH directly.
+
 ### Several instances
 
 Rate-limit counts live in each process. Behind a round-robin load balancer, N instances allow up to N times each budget.

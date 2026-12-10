@@ -36,6 +36,7 @@ func init() {
 	rootCmd.AddCommand(seedCmd())
 	rootCmd.AddCommand(passwordResetLinkCmd())
 	rootCmd.AddCommand(reset2FACmd())
+	rootCmd.AddCommand(ipAllowlistCmd())
 	rootCmd.AddCommand(backupCmd())
 	rootCmd.AddCommand(restoreCmd())
 }

@@ -34,6 +34,23 @@ func TestAdminPages_ConfirmInTheIdentityDialog(t *testing.T) {
 			}),
 			confirmed: []string{`hx-post="/api/admin/settings"`, `hx-post="/api/admin/invitations"`, `hx-post="/api/admin/users/verify-email"`},
 		},
+		"access policies": {
+			page: pages.AdminAccessPolicies(view.AdminAccessPoliciesData{
+				Allowlist: view.IPAllowlistFragData{
+					ClientIP: "203.0.113.7", EnabledCount: 1, ClientAllowed: true,
+					Rows: []view.IPAllowlistRow{
+						{IPAllowlistRule: model.IPAllowlistRule{ID: 1, CIDR: "203.0.113.0/24", Enabled: true}, CoversClient: true},
+						{IPAllowlistRule: model.IPAllowlistRule{ID: 2, CIDR: "2001:db8::/32"}},
+					},
+				},
+				Confirm: confirm,
+			}),
+			confirmed: []string{
+				`hx-post="/api/admin/ip-allowlist"`,
+				`hx-post="/api/admin/ip-allowlist/1/disable"`, `hx-post="/api/admin/ip-allowlist/1/delete"`,
+				`hx-post="/api/admin/ip-allowlist/2/enable"`, `hx-post="/api/admin/ip-allowlist/2/delete"`,
+			},
+		},
 		"sso": {
 			page: pages.SSOSettings(view.SSOSettingsData{
 				LDAPConfig: &model.SSOConfig{Provider: "ldap", Config: map[string]string{model.LDAPKeyHost: "h", model.LDAPKeyBindDNTmpl: "uid=%s"}},

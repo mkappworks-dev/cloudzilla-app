@@ -1,0 +1,39 @@
+package pages
+
+import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+)
+
+templ AdminAccessPolicies(data view.AdminAccessPoliciesData) {
+	@layout.Base(data.BasePage, "Access policies") {
+		<div class="space-y-6">
+			if data.Confirm.Any() {
+				@components.ConfirmIdentityDialog(data.Confirm)
+			}
+			<div id="ip-allowlist-confirm-error" hidden></div>
+			@adminTabs(data.BasePage, "/admin/access-policies")
+			<div class="flex justify-between items-center">
+				<h1 class="text-2xl font-semibold tracking-tight">Access policies</h1>
+			</div>
+			@components.Card(nil) {
+				@components.CardHeader() {
+					@components.CardTitle(2) {
+						IP allowlist
+					}
+					@components.CardDescription() {
+						Only these addresses can reach the instance, over HTTP and SSH. With no enabled rule, every address can.
+					}
+				}
+				@components.CardContent() {
+					@fragments.IPAllowlist(data.Allowlist)
+				}
+			}
+			<p class="text-xs text-muted-foreground">
+				Locked out? On the server, <span class="font-mono text-foreground">cz-admin ip-allowlist disable --all</span> turns the allowlist off; the server follows within ten seconds.
+			</p>
+		</div>
+	}
+}

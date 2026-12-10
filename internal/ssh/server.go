@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
+	"net/netip"
 	"os"
 	"strings"
 	"time"
@@ -109,6 +111,9 @@ func (s *Server) loadOrGenerateHostKey() (ssh.Signer, error) {
 }
 
 func (s *Server) publicKeyHandler(ctx ssh.Context, key ssh.PublicKey) bool {
+	if !s.addressAllowed(ctx) {
+		return false
+	}
 	gosshKey, err := gossh.ParsePublicKey(key.Marshal())
 	if err != nil {
 		return false
@@ -141,6 +146,23 @@ func (s *Server) publicKeyHandler(ctx ssh.Context, key ssh.PublicKey) bool {
 	}
 
 	return false
+}
+
+// addressAllowed applies the IP allowlist to the connection's address. There
+// is no PROXY protocol support, so behind a TCP proxy this is the proxy's.
+func (s *Server) addressAllowed(ctx ssh.Context) bool {
+	var addr netip.Addr
+	if tcp, ok := ctx.RemoteAddr().(*net.TCPAddr); ok {
+		addr = tcp.AddrPort().Addr()
+	}
+	ok, err := s.services.IPGate.Allows(ctx, addr)
+	if err != nil {
+		return false
+	}
+	if !ok {
+		slog.Warn("ip allowlist refused an SSH key", "remote", ctx.RemoteAddr().String(), "user", ctx.User())
+	}
+	return ok
 }
 
 func (s *Server) sessionHandler(session ssh.Session) {

@@ -1,6 +1,7 @@
 package router_test
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -25,7 +26,10 @@ func TestRouter_TemplateAssetURLsAreCachedForGood(t *testing.T) {
 		"frontend/htmx.min.js":     {Data: []byte("htmx")},
 		"frontend/alpine.min.js":   {Data: []byte("alpine")},
 	}
-	h, err := router.New(service.New(store.New(nil), cfg), cfg, frontend)
+	svcs := service.New(store.New(nil), cfg)
+	// There is no database; static assets pass through the IP allowlist like every other route.
+	svcs.IPGate = service.NewIPAllowlistGate(func(context.Context) ([]string, error) { return nil, nil })
+	h, err := router.New(svcs, cfg, frontend)
 	if err != nil {
 		t.Fatalf("router.New: %v", err)
 	}

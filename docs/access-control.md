@@ -364,8 +364,8 @@ PAT's also set `PAT` and its `TokenName`.
 ### Middleware Chain
 
 ```
-Request → RequestID → ClientIP → Recoverer → Logger → CORS
-        → MaxFormBodySize → CSRF → RequireSetup
+Request → RequestID → ClientIP → Recoverer → Logger → IPAllowlist → CORS
+        → APIRateLimit → MaxFormBodySize → CSRF → RequireSetup
                                          ↓
                            Route-specific middleware:
                            - authMW (required auth)
@@ -380,6 +380,8 @@ Request → RequestID → ClientIP → Recoverer → Logger → CORS
 - **optAuthMW**: Same as authMW but allows unauthenticated requests through. Claims may be nil. A PAT or OAuth token is
   still refused with 403 on routes its scopes don't cover — it is never silently downgraded to anonymous.
 - **superadminMW**: Requires `claims.IsSuperadmin == true`. Returns 403 otherwise.
+- **IPAllowlist**: Refuses addresses outside the [IP allowlist](#ip-allowlist) with a one-line `403`, before rate
+  limiting and the setup redirect.
 - **MaxFormBodySize**: Caps urlencoded and multipart bodies, the ones net/http's form parsing reads, at 26 MB
   (`handler.MaxNewFileBodyBytes`, sized for the New file upload). It has to be global: CSRF parses the form before
   routing and auth, and any `Authorization: Bearer` header makes CSRF skip that parse, leaving it to handlers that no
@@ -972,6 +974,51 @@ The ghost is a 404 and a suspended account `ErrUserSuspended` (409), since a sus
 The superadmin doesn't become a member unless they name themselves. It can't remove or demote an owner: the new owner
 does that, or the admin deletes the account once the org has another owner.
 
+## IP allowlist
+
+A superadmin can restrict the Instance to known networks at `/admin/access-policies`. Each rule is a CIDR range or a
+single address, IPv4 or IPv6, and can be enabled or disabled. **With no enabled rule there is no restriction**; with one
+or more, only addresses inside an enabled rule get in. `ip_allowlists` (migration 145) holds the rules, each stored as
+its masked prefix (`service.ParseAllowlistRule`): `203.0.113.7/24` is kept as `203.0.113.0/24`, a bare address becomes a
+`/32` or `/128`, an IPv4-mapped IPv6 range becomes the IPv4 range, and a `/0` is refused, since it would let everyone in
+while looking like a restriction. A range can be listed once.
+
+**What it covers.** Every HTTP request: pages, the JSON API, Git over HTTP and LFS, the `/v2` registry, the runner API
+and static assets. `middleware.IPAllowlist` runs right after `ClientIP` and the request log, ahead of rate limiting and
+the setup redirect, so a refused address spends no rate budget and never sees `/setup`. Only `/healthz` and `/readyz`,
+which are answered before any middleware, are exempt; metrics have their own listener. Loopback isn't exempt either. A
+refusal is `403` with the body `Your network address is not allowed to reach this server.`, logged as a warning with the
+address and path, and not written to the audit log: it happens before sign-in, and anyone can cause one.
+
+**Client address.** The same one the rate limiter and audit log use: the peer, or the first untrusted hop of
+`X-Forwarded-For` when the peer is in `server.trusted_proxies` (see
+[deployment](./deployment.md#behind-a-reverse-proxy)). IPv4-mapped addresses are unmapped first. Behind a proxy that
+isn't listed, every client has the proxy's address, so a rule for the clients' network refuses all of them.
+
+**SSH.** The SSH server checks the connection's address when a client offers a key, before it looks the key up, for user
+keys and deploy keys alike; a refused address fails authentication like an unknown key. There is no PROXY protocol
+support, so behind a TCP proxy SSH sees the proxy's address. Allow the proxy, or don't put SSH behind one.
+
+**Caching.** Each server process caches the enabled rules for 10 seconds (`service.IPAllowlistCacheTTL`), so a change
+made by `cz-admin` or another replica takes effect within that; a change made on a process's own admin page takes effect
+there at once. A database error while reloading keeps the last rules. A process that has never loaded them answers `503`
+(and SSH refuses) until it can, retrying at most once a second.
+
+**No superadmin bypass** ([ADR 6](./adr/0006-ip-allowlist-has-no-superadmin-bypass.md)). A signed-in superadmin from
+outside the list is refused like anyone else. Instead, any change from the page (add, enable, disable, delete) that
+would leave the requesting address blocked is refused with `409` and the reason. The change and the check run in one
+transaction holding a table lock, so two changes that are each safe alone can't together lock the admin out. Disabling
+or deleting the last enabled rule is always allowed: it turns the list off.
+
+**The page.** `/admin/access-policies` (superadmin only) lists the rules, shows the address the server sees for you and
+whether a rule covers it, and adds, enables, disables and deletes rules. Every change takes the
+[confirmation](#confirming-sensitive-actions) and writes `admin.ip_allowlist.add`, `.enable`, `.disable` or `.delete`
+with the rule as target (`ip_allowlist_rule`, named by its CIDR) and its `label` in the metadata.
+
+**Locked out.** On the server, [`cz-admin ip-allowlist`](./configuration.md#cz-admin-ip-allowlist) `disable --all` turns
+the list off; `list`, `add` and `disable <id>` do the rest. The command skips the self-lockout check, since it has no
+requesting address, and audits with no actor ID and the actor name `cz-admin`.
+
 ## Admin mode
 
 A superadmin is a normal user for repositories and organizations. To open or change another user's settings they **enter
@@ -1035,6 +1082,8 @@ owns keep serving the users who authorized them.
 | GET      | `/admin/users/{username}`                                                                                                               | authMW + superadminMW | Superadmin only                                | PageAdminUser                                                                                                                                        |
 | GET      | `/admin/audit-log`                                                                                                                      | authMW + superadminMW | Superadmin only                                | PageAuditLog                                                                                                                                         |
 | GET/POST | `/admin/sso`                                                                                                                            | authMW + superadminMW | Superadmin only                                | PageSSOSettings / SaveSSOConfig                                                                                                                      |
+| GET      | `/admin/access-policies`                                                                                                                | authMW + superadminMW | Superadmin only                                | PageAdminAccessPolicies                                                                                                                              |
+| POST     | `/api/admin/ip-allowlist`, `/api/admin/ip-allowlist/{id}/enable`, `/disable`, `/delete`                                                 | authMW + superadminMW | Superadmin only, with confirmation             | AddIPAllowlistRule, EnableIPAllowlistRule, DisableIPAllowlistRule, DeleteIPAllowlistRule                                                             |
 | GET      | `/admin/mode`                                                                                                                           | authMW + superadminMW | Superadmin only                                | PageAdminMode                                                                                                                                        |
 | POST     | `/admin/mode`                                                                                                                           | authMW                | Superadmin, browser session, with confirmation | EnterAdminMode                                                                                                                                       |
 | POST     | `/admin/mode/leave`                                                                                                                     | authMW                | Any session                                    | LeaveAdminMode                                                                                                                                       |

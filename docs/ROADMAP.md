@@ -2511,22 +2511,21 @@ background.
 
 ### Phase 19.2 — IP Allowlisting & Access Policies
 
-**Migration** (`120_create_access_policies.sql`):
+_Done; the design is in
+[`.scratch/2026-12-09-phase-19.2-ip-allowlist/spec.md`](../.scratch/2026-12-09-phase-19.2-ip-allowlist/spec.md). It
+differs from the first plan: there is no superadmin bypass
+([ADR 6](./adr/0006-ip-allowlist-has-no-superadmin-bypass.md)), the page refuses a change that would block the requester
+instead, and `cz-admin ip-allowlist` is the way back in._
 
-```sql
-CREATE TABLE ip_allowlists (
-    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    cidr       TEXT NOT NULL,
-    label      TEXT NOT NULL DEFAULT '',
-    enabled    BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-```
+**Migration** (`145_ip_allowlists.sql`): `ip_allowlists (id, cidr, label, enabled, created_at)`, `cidr` unique and
+stored masked.
 
-When any rows exist in `ip_allowlists` with `enabled = TRUE`, a middleware (`middleware/ip_allowlist.go`) blocks all
-requests from IPs not matching any CIDR. Superadmins manage the list via `GET/POST/DELETE /admin/access-policies`. The
-middleware always passes the superadmin's own IP through to prevent lockout. CIDR matching uses `net.ParseCIDR` +
-`cidr.Contains(ip)` from stdlib.
+`middleware.IPAllowlist` refuses every HTTP request (web, API, Git, LFS, `/v2`, runners, static assets) from an address
+outside the enabled rules with a one-line `403`, after `ClientIP` and before rate limiting and the setup redirect; only
+`/healthz` and `/readyz` are exempt. No enabled rule means no restriction. The SSH server applies the same check when a
+key is offered. Rules are cached for 10 seconds per process; a database error keeps the last rules, and `503` until the
+first load. Superadmins manage the list at `/admin/access-policies` with confirmation and audit. See
+[access-control](./access-control.md#ip-allowlist).
 
 ---
 
@@ -2688,7 +2687,7 @@ Authentication via the same JWT/PAT bearer token as the REST API. A GraphQL Play
 | 18.2  | Runners, logs and artifacts                           | ✅ Done    | 137-139      |
 | 18.3  | Actions tab, Checks and integration                   | ✅ Done    | —            |
 | 19.1  | LDAP / SAML Improvements                              | ⬜ Planned | —            |
-| 19.2  | IP Allowlisting & Access Policies                     | ⬜ Planned | 120          |
+| 19.2  | IP Allowlisting & Access Policies                     | ✅ Done    | 145          |
 | 19.3  | API Rate Limiting & Quotas                            | ✅ Done    | 110          |
 | 20.1  | S3/GCS Storage Backend (avatars and attachments done) | 🚧 Partial | 104, 109     |
 | 20.2  | Instance Clustering / HA                              | ⬜ Planned | —            |

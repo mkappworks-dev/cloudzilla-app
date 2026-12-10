@@ -21,6 +21,9 @@ templ adminTabs(base view.BasePage, currentPath string) {
 		@components.TabLink("/admin/sso", currentPath == "/admin/sso") {
 			Single sign-on
 		}
+		@components.TabLink("/admin/access-policies", currentPath == "/admin/access-policies") {
+			Access policies
+		}
 		if base.CIEnabled {
 			@components.TabLink("/admin/runners", currentPath == "/admin/runners") {
 				Runners

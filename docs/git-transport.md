@@ -355,6 +355,9 @@ git:
   ssh_max_session: 2h # Absolute connection lifetime (0 disables)
 ```
 
+With the [IP allowlist](./access-control.md#ip-allowlist) on, `publicKeyHandler` refuses every key from an address no
+enabled rule covers, before it looks the key up. It sees the TCP peer: there is no PROXY protocol support.
+
 A connection idle for 60s is closed; `ssh_max_session` is the absolute cap that also bounds a slow client trickling
 bytes to defeat the idle timeout.
 

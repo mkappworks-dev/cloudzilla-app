@@ -13,9 +13,10 @@ import (
 
 func TestAdminPages_LinkEachOther(t *testing.T) {
 	adminPages := map[string]templ.Component{
-		"/admin/settings":  pages.AdminSettings(view.AdminSettingsData{}),
-		"/admin/audit-log": pages.AuditLog(view.AuditLogData{Page: 1, PerPage: 50}),
-		"/admin/sso":       pages.SSOSettings(view.SSOSettingsData{}),
+		"/admin/settings":        pages.AdminSettings(view.AdminSettingsData{}),
+		"/admin/audit-log":       pages.AuditLog(view.AuditLogData{Page: 1, PerPage: 50}),
+		"/admin/sso":             pages.SSOSettings(view.SSOSettingsData{}),
+		"/admin/access-policies": pages.AdminAccessPolicies(view.AdminAccessPoliciesData{}),
 	}
 	for path, page := range adminPages {
 		t.Run(path, func(t *testing.T) {

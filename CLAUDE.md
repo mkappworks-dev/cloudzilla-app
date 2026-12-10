@@ -79,7 +79,8 @@ Read the matching doc before working in an area:
 
 - [git-transport](./docs/git-transport.md) — HTTP/SSH endpoints, SSH key auth,
   `CanRead`/`CanWrite`/`CanManage`/`IsOwner`
-- [access-control](./docs/access-control.md) — instance/org/repo roles, setup flow, invite tokens, login + Google OAuth
+- [access-control](./docs/access-control.md) — instance/org/repo roles, setup flow, invite tokens, login + Google OAuth,
+  the IP allowlist
 - [sso](./docs/sso.md) — LDAP bind and SAML assertion checks, `findOrProvisionUser` linking rules, `/admin/sso` settings
 - [git-lfs](./docs/git-lfs.md) — Batch API and transfer, `git-lfs-authenticate`, per-repo links (never by oid), fork and
   merge linking, `quota.*.lfs_bytes`, the sweep, pointer rendering
