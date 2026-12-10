@@ -104,6 +104,8 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 											<span aria-hidden="true">·</span>
 											<time datetime={ a.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(a.CreatedAt) }</time>
 											<span aria-hidden="true">·</span>
+											<span>{ downloadCountLabel(a.DownloadCount) }</span>
+											<span aria-hidden="true">·</span>
 											<span class="font-mono" title={ "SHA-256 " + a.SHA256 }>sha256:{ a.SHA256[:12] }</span>
 										</p>
 									</div>
@@ -232,7 +234,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 										class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md border border-border text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground"
 									>
 										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-										<span>Mark as latest release</span>
+										<span>Unmark as pre-release</span>
 									</button>
 								} else {
 									<button

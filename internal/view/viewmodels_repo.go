@@ -148,6 +148,7 @@ type ReleaseView struct {
 	IsLatest bool     // true for the single newest published, non-draft, non-prerelease release
 	DiffURL  string   // compare URL vs the previous release; "" if no compare route
 	Excerpt  []string // plain-text blocks of Body for the list card
+	Assets   []model.ReleaseAsset
 }
 
 // ReleasesData holds template data for the releases list page.

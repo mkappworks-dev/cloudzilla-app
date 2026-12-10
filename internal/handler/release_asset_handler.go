@@ -219,6 +219,10 @@ func (h *Handler) DownloadReleaseAsset(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodHead {
 		return
 	}
+	// Counted before streaming, so a client that hangs up early can't download uncounted.
+	if err := h.Services.ReleaseAsset.RecordDownload(r.Context(), a.ID); err != nil {
+		slog.Warn("release asset: count download", "asset_id", a.ID, "error", err)
+	}
 	if _, err := io.Copy(w, body); err != nil {
 		slog.Warn("release asset: stream object", "asset_id", a.ID, "error", err)
 	}

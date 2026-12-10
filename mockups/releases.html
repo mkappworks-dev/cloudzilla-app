@@ -37,18 +37,49 @@
     <article class="rounded-md border border-border bg-card overflow-hidden relative hover:bg-muted/20 cursor-pointer transition-[padding-left] duration-150 hover:pl-1.5 before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[2px] before:bg-foreground before:rounded-xs before:opacity-0 hover:before:opacity-100 before:transition-opacity">
       <div class="grid sm:grid-cols-[180px_1fr] gap-0">
         <aside class="border-b sm:border-b-0 sm:border-r border-border p-5 bg-card">
+          <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Status</p>
+          <p class="mt-1 text-[13px] text-muted-foreground">Not yet published</p>
+        </aside>
+        <div class="p-5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="release_detail.html" class="text-lg font-semibold tracking-tight hover:underline after:absolute after:inset-0">v0.3.0 — Phase 16 perf</a>
+            <code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.3.0</code>
+            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">Draft</span>
+          </div>
+          <div class="mt-2 space-y-1 text-[13px] text-muted-foreground leading-relaxed max-h-[6.5rem] overflow-hidden"><p class="truncate">Rough notes for the next release; targeting end of June.</p></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="rounded-md border border-border bg-card overflow-hidden relative hover:bg-muted/20 cursor-pointer transition-[padding-left] duration-150 hover:pl-1.5 before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[2px] before:bg-foreground before:rounded-xs before:opacity-0 hover:before:opacity-100 before:transition-opacity">
+      <div class="grid sm:grid-cols-[180px_1fr] gap-0">
+        <aside class="border-b sm:border-b-0 sm:border-r border-border p-5 bg-card">
           <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Published</p>
           <p class="mt-1 text-[13px] text-muted-foreground">
             <time datetime="2026-05-12T09:30:00Z">May 12, 2026</time>
           </p>
         </aside>
-        <div class="p-5">
+        <div class="p-5 min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <a href="release_detail.html" class="text-lg font-semibold tracking-tight hover:underline after:absolute after:inset-0">Phase 15.3 — Dependency graph</a>
             <code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.2.0</code>
             <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Latest</span>
           </div>
           <div class="mt-2 space-y-1 text-[13px] text-muted-foreground leading-relaxed max-h-[6.5rem] overflow-hidden"><p class="truncate">What's changed</p><p class="truncate">Adds the dependency graph for go/npm manifests, plus the auto-publish workflow for release-please.</p><p class="truncate">Dependency graph</p><p class="truncate">Parses go.mod, package.json and package-lock.json on every push to the default branch and lists direct and transitive dependencies per manifest.</p><p class="truncate">Release automation</p></div>
+          <ul class="mt-3 flex flex-col gap-1 text-[12px] text-muted-foreground" aria-label="Assets">
+            <li class="flex flex-wrap items-center gap-x-2">
+              <a href="#" onclick="return false" class="relative z-10 font-mono text-foreground min-w-0 truncate hover:underline">cloudzilla-0.2.0-linux-amd64.tar.gz</a>
+              <span>18.4 MB</span>
+              <span aria-hidden="true">·</span>
+              <span>1204 downloads</span>
+            </li>
+            <li class="flex flex-wrap items-center gap-x-2">
+              <a href="#" onclick="return false" class="relative z-10 font-mono text-foreground min-w-0 truncate hover:underline">SHA256SUMS</a>
+              <span>412 B</span>
+              <span aria-hidden="true">·</span>
+              <span>96 downloads</span>
+            </li>
+          </ul>
         </div>
       </div>
     </article>
@@ -61,30 +92,21 @@
             <time datetime="2026-04-08T14:00:00Z">Apr 8, 2026</time>
           </p>
         </aside>
-        <div class="p-5">
+        <div class="p-5 min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <a href="release_detail.html" class="text-lg font-semibold tracking-tight hover:underline after:absolute after:inset-0">v0.1.5 — Wiki rework</a>
             <code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.1.5</code>
             <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Pre-release</span>
           </div>
           <div class="mt-2 space-y-1 text-[13px] text-muted-foreground leading-relaxed max-h-[6.5rem] overflow-hidden"><p class="truncate">Wiki markdown rendering parity with the issue body renderer; @-mentions in wiki content.</p></div>
-        </div>
-      </div>
-    </article>
-
-    <article class="rounded-md border border-border bg-card overflow-hidden relative hover:bg-muted/20 cursor-pointer transition-[padding-left] duration-150 hover:pl-1.5 before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[2px] before:bg-foreground before:rounded-xs before:opacity-0 hover:before:opacity-100 before:transition-opacity">
-      <div class="grid sm:grid-cols-[180px_1fr] gap-0">
-        <aside class="border-b sm:border-b-0 sm:border-r border-border p-5 bg-card">
-          <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Status</p>
-          <p class="mt-1 text-[13px] text-muted-foreground">Not yet published</p>
-        </aside>
-        <div class="p-5">
-          <div class="flex flex-wrap items-center gap-2">
-            <a href="release_detail.html" class="text-lg font-semibold tracking-tight hover:underline after:absolute after:inset-0">v0.3.0 — Phase 16 perf</a>
-            <code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.3.0</code>
-            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">Draft</span>
-          </div>
-          <div class="mt-2 space-y-1 text-[13px] text-muted-foreground leading-relaxed max-h-[6.5rem] overflow-hidden"><p class="truncate">Rough notes for the next release; targeting end of June.</p></div>
+          <ul class="mt-3 flex flex-col gap-1 text-[12px] text-muted-foreground" aria-label="Assets">
+            <li class="flex flex-wrap items-center gap-x-2">
+              <a href="#" onclick="return false" class="relative z-10 font-mono text-foreground min-w-0 truncate hover:underline">cloudzilla-0.1.5-linux-amd64.tar.gz</a>
+              <span>17.9 MB</span>
+              <span aria-hidden="true">·</span>
+              <span>1 download</span>
+            </li>
+          </ul>
         </div>
       </div>
     </article>

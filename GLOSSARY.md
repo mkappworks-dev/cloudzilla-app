@@ -44,6 +44,17 @@ server parses into a filter. Text with no qualifier matches titles.
 **Pull mirror** — a read-only Repository that keeps its branches and tags equal to an upstream's on a schedule. It
 starts as an Import.
 
+## Releases
+
+**Release** — the published notes and files for one git tag of a Repository. It is a draft until published, and can be
+marked a pre-release.
+
+**Release asset** — a file attached to a Release. The source archives of its tag are not assets.
+
+**Latest release** — the Release published most recently that is neither a draft nor a pre-release.
+
+**Download count** — how many times the Instance has started sending a Release asset to anyone.
+
 ## Credentials
 
 **Personal access token** — a user-created, scoped credential for the API and for Git over HTTP.

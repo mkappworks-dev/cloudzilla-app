@@ -2,6 +2,7 @@ package pages
 
 import (
 	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -9,6 +10,13 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
+
+func downloadCountLabel(n int64) string {
+	if n == 1 {
+		return "1 download"
+	}
+	return strconv.FormatInt(n, 10) + " downloads"
+}
 
 templ Releases(data view.ReleasesData) {
 	@layout.Base(data.BasePage, "Releases · "+data.Owner+"/"+data.RepoName) {
@@ -46,7 +54,7 @@ templ Releases(data view.ReleasesData) {
 										<p class="mt-1 text-[13px] text-muted-foreground">Not yet published</p>
 									}
 								</aside>
-								<div class="p-5">
+								<div class="p-5 min-w-0">
 									<div class="flex flex-wrap items-center gap-2">
 										<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(release.TagName)) } class="text-lg font-semibold tracking-tight hover:underline after:absolute after:inset-0">
 											if release.Name != "" {
@@ -76,6 +84,18 @@ templ Releases(data view.ReleasesData) {
 												<p class="truncate">{ line }</p>
 											}
 										</div>
+									}
+									if len(release.Assets) > 0 {
+										<ul class="mt-3 flex flex-col gap-1 text-[12px] text-muted-foreground" aria-label="Assets">
+											for _, a := range release.Assets {
+												<li class="flex flex-wrap items-center gap-x-2">
+													<a href={ templ.SafeURL(a.DownloadURL) } class="relative z-10 font-mono text-foreground min-w-0 truncate hover:underline">{ a.Name }</a>
+													<span>{ humanBytes(a.Size) }</span>
+													<span aria-hidden="true">·</span>
+													<span>{ downloadCountLabel(a.DownloadCount) }</span>
+												</li>
+											}
+										</ul>
 									}
 								</div>
 							</div>

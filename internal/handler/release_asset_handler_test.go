@@ -39,7 +39,11 @@ type releaseAssetEnv struct {
 
 func newReleaseAssetEnv(t *testing.T) releaseAssetEnv {
 	t.Helper()
-	db := testutil.OpenTestDB(t)
+	return newReleaseAssetEnvOn(t, testutil.OpenTestDB(t))
+}
+
+func newReleaseAssetEnvOn(t *testing.T, db *sql.DB) releaseAssetEnv {
+	t.Helper()
 	cfg := &config.Config{
 		Server:  config.ServerConfig{BaseURL: "http://localhost:8080"},
 		Auth:    config.AuthConfig{JWTSecret: testJWTSecret, JWTExpiry: 24 * time.Hour, CookieName: testCookieName},
@@ -498,5 +502,76 @@ func TestPageReleaseNew_ExposesTheUploadLimitsToTheForm(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("page is missing %q", want)
 		}
+	}
+}
+
+func TestReleaseAsset_CountsDownloadsByGetOnly(t *testing.T) {
+	e := newReleaseAssetEnv(t)
+	repo := seedOwnedRepo(t, e.db, false)
+	rel := seedRelease(t, e.db, repo, "v1.0.0", false)
+	a := e.mustUpload(t, repo, rel, "app.bin", []byte("data"))
+
+	first := e.do(t, http.MethodGet, a.DownloadURL, "", nil)
+	e.do(t, http.MethodGet, a.DownloadURL, "", nil)
+	e.do(t, http.MethodHead, a.DownloadURL, "", nil)
+	e.do(t, http.MethodGet, a.DownloadURL, "", map[string]string{"If-None-Match": first.Header().Get("ETag")})
+
+	rr := e.do(t, http.MethodGet, "/api/repos/"+repo.owner.name+"/"+repo.name+"/releases/latest", "", nil)
+	var got struct {
+		Assets []struct {
+			DownloadCount int64 `json:"download_count"`
+		} `json:"assets"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &got); err != nil || len(got.Assets) != 1 {
+		t.Fatalf("latest = %d %s (%v)", rr.Code, rr.Body.String(), err)
+	}
+	if n := got.Assets[0].DownloadCount; n != 2 {
+		t.Errorf("download_count = %d, want 2", n)
+	}
+	for _, page := range []string{repo.path + "/releases", repo.path + "/releases/tag/v1.0.0"} {
+		if rr := e.do(t, http.MethodGet, page, "", nil); !strings.Contains(rr.Body.String(), "2 downloads") {
+			t.Errorf("%s: %d without the download count", page, rr.Code)
+		}
+	}
+}
+
+func TestPageReleaseLatest_RedirectsPastDraftsAndPrereleases(t *testing.T) {
+	e := newReleaseAssetEnv(t)
+	repo := seedOwnedRepo(t, e.db, false)
+	latest := repo.path + "/releases/latest"
+
+	seedRelease(t, e.db, repo, "v9-draft", true)
+	if rr := e.do(t, http.MethodGet, latest, "", nil); rr.Code != http.StatusNotFound {
+		t.Errorf("only a draft: %d, want 404", rr.Code)
+	}
+	seedRelease(t, e.db, repo, "rel/1.0", false)
+	pre := seedRelease(t, e.db, repo, "v2-rc1", false)
+	if _, err := e.db.Exec(`UPDATE releases SET is_prerelease = TRUE WHERE id = $1`, pre); err != nil {
+		t.Fatal(err)
+	}
+	rr := e.do(t, http.MethodGet, latest, "", nil)
+	if want := repo.path + "/releases/tag/rel%2F1.0"; rr.Code != http.StatusFound || rr.Header().Get("Location") != want {
+		t.Fatalf("latest: %d to %q, want 302 to %q", rr.Code, rr.Header().Get("Location"), want)
+	}
+	if rr := e.do(t, http.MethodGet, rr.Header().Get("Location"), "", nil); rr.Code != http.StatusOK {
+		t.Errorf("redirect target: %d", rr.Code)
+	}
+
+	private := seedOwnedRepo(t, e.db, true)
+	seedRelease(t, e.db, private, "v1", false)
+	if rr := e.do(t, http.MethodGet, private.path+"/releases/latest", "", nil); rr.Code != http.StatusNotFound {
+		t.Errorf("private repo: %d, want 404", rr.Code)
+	}
+}
+
+func TestGetLatestRelease_LookupFails_Is500(t *testing.T) {
+	db := testutil.OpenFreshTestDB(t)
+	e := newReleaseAssetEnvOn(t, db)
+	repo := seedOwnedRepo(t, db, false)
+	testutil.Exec(t, db, `ALTER TABLE releases RENAME TO releases_gone`)
+
+	rr := e.do(t, http.MethodGet, "/api/repos/"+repo.owner.name+"/"+repo.name+"/releases/latest", "", nil)
+	if rr.Code != http.StatusInternalServerError || strings.Contains(rr.Body.String(), "releases") {
+		t.Errorf("latest = %d %s, want a 500 without the database error", rr.Code, rr.Body.String())
 	}
 }

@@ -331,8 +331,13 @@ func (h *Handler) GetLatestRelease(w http.ResponseWriter, r *http.Request) {
 	}
 
 	release, err := h.Services.Release.GetLatest(r.Context(), owner, repoName)
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "no release found")
+		return
+	}
+	if err != nil {
+		slog.Error("latest release lookup failed", "owner", owner, "repo", repoName, "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
 	h.writeReleaseJSON(w, r, repo, release)
