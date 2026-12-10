@@ -127,9 +127,10 @@ in [access control](./access-control.md#confirming-sensitive-actions).
 
 A token bound to a signing key (every `repo:admin` token) works only for requests signed with the key's private half. A
 `repo:admin` token also works only on its targets; any other repository or organization gets
-`403 {"error":"this token isn't allowed for that repository or organization"}`. Anything else gets
-`401 {"error":"this token needs each request signed with its key"}`. Each request carries three headers besides
-`Authorization: Bearer czp_…`:
+`403 {"error":"this token isn't allowed for that repository or organization"}`. It creates repositories only in an
+organization among its targets: `POST /api/repos`, `POST /api/repos/from-template` and forks into your own account get
+the same `403`. Anything else gets `401 {"error":"this token needs each request signed with its key"}`. Each request
+carries three headers besides `Authorization: Bearer czp_…`:
 
 - `X-Cloudzilla-Timestamp`: Unix seconds, within 5 minutes of the server's clock.
 - `X-Cloudzilla-Nonce`: 16 to 64 characters from `A-Z a-z 0-9 - _`, never reused with the token.
@@ -546,8 +547,8 @@ source with no commits forks fine.
 
 A JSON request gets 201 `{"owner", "name", "url"}`. Other requests are redirected to the fork, or get `HX-Redirect` from
 htmx. A token limited to targets must name the source repository, or the organization that owns it, because the path is
-checked against its targets first. It may then fork into the caller's account, or into an organization among its targets
-(otherwise 403 `this token isn't allowed for that repository or organization`).
+checked against its targets first. It may then fork only into an organization among its targets; any other destination,
+the caller's own account included, gets 403 `this token isn't allowed for that repository or organization`.
 
 ## Pull Requests
 

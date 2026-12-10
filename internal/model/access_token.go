@@ -1,6 +1,7 @@
 package model
 
 import (
+	"slices"
 	"strings"
 	"time"
 )
@@ -39,6 +40,14 @@ func TargetsCover(targets []string, owner, repo string) bool {
 		}
 	}
 	return false
+}
+
+// TargetsCoverOrg reports whether targets name the organization org itself,
+// which is what creating or moving a repository into it takes.
+func TargetsCoverOrg(targets []string, org string) bool {
+	return slices.ContainsFunc(targets, func(t string) bool {
+		return !strings.Contains(t, "/") && strings.EqualFold(t, org)
+	})
 }
 
 // SignedRequest is what a key-bound token's request carries to prove its

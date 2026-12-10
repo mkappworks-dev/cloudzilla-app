@@ -7,8 +7,6 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"slices"
-	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -96,11 +94,9 @@ func (h *Handler) ForkRepo(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// tokenMayForkInto applies a target-limited token's org list to the namespace
-// named in the body: the auth middleware only sees the source in the path.
+// tokenMayForkInto applies a target-limited token to the destination named in
+// the body: the auth middleware only sees the source in the path. An empty owner
+// is the caller's own account, which no target covers.
 func tokenMayForkInto(claims middleware.Claims, owner string) bool {
-	if len(claims.Targets) == 0 || owner == "" || owner == claims.Username {
-		return true
-	}
-	return slices.ContainsFunc(claims.Targets, func(t string) bool { return strings.EqualFold(t, owner) })
+	return len(claims.Targets) == 0 || model.TargetsCoverOrg(claims.Targets, owner)
 }

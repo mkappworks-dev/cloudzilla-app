@@ -2,7 +2,7 @@
 
 Created: 2026-12-10
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [spec.md](../spec.md)
 
@@ -11,10 +11,10 @@ among its targets: plain creation and creation from a template in the caller's a
 
 **Blocked by:** None (can start immediately).
 
-- [ ] `POST /api/repos` and `POST /api/repos/from-template` answer `403` and create nothing
-- [ ] Fork answers `403` when the destination is the caller's account, named or defaulted, JSON or not
-- [ ] Fork and `POST /api/orgs/{org}/repos` into a targeted organization still work
-- [ ] A repository-only target in an organization doesn't allow creating there
-- [ ] Tokens without targets and sessions are unaffected
-- [ ] `docs/access-control.md` and `docs/api-reference.md` state the creation rule
-- [ ] Router tests cover each refusal and the allowed cases
+- [x] `POST /api/repos` and `POST /api/repos/from-template` answer `403` and create nothing
+- [x] Fork answers `403` when the destination is the caller's account, named or defaulted, JSON or not
+- [x] Fork and `POST /api/orgs/{org}/repos` into a targeted organization still work
+- [x] A repository-only target in an organization doesn't allow creating there
+- [x] Tokens without targets and sessions are unaffected
+- [x] `docs/access-control.md` and `docs/api-reference.md` state the creation rule
+- [x] Router tests cover each refusal and the allowed cases
