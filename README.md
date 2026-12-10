@@ -7,78 +7,21 @@
 
 <h1 align="center">Cloudzilla</h1>
 
-A minimal, self-hosted Git forge — single binary, no external runtime dependencies.
+<p align="center">A minimal, self-hosted Git forge: one binary, no external runtime dependencies.</p>
 
-**Stack:** Go · Templ · HTMX · Alpine.js · Tailwind CSS · PostgreSQL
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-BSL_1.1-blue.svg" alt="License: BSL 1.1"></a>
+</p>
 
-[![License: BSL 1.1](https://img.shields.io/badge/License-BSL_1.1-blue.svg)](LICENSE)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
+  <img src="docs/images/home-light.png" alt="The Cloudzilla home page: repository, pull request, issue and commit counts, items that need your attention, your repositories, and recent activity">
+</picture>
 
 > **Alpha**: Cloudzilla is under active development. APIs and features may change. Not recommended for production use
 > yet.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
-  <img src="docs/images/overview-light.png" alt="A repository overview in Cloudzilla: file list, README, and the About, Languages and Contributors sidebar">
-</picture>
-
----
-
-## Architecture
-
-```mermaid
-graph TB
-    subgraph Client["Client"]
-        Browser["Browser (HTMX)"]
-        GitCLI["git CLI"]
-        SSHCLI["SSH Client"]
-    end
-
-    subgraph Cloudzilla["Cloudzilla (Single Binary)"]
-        HTTP["HTTP Server :8080\n(chi router)"]
-        SSH["SSH Server :2222\n(gliderlabs/ssh)"]
-
-        subgraph Layers["Application Layers"]
-            Handler["Handlers\n(page + API + git HTTP)"]
-            Service["Services\n(business logic)"]
-            Store["Stores\n(SQL queries / sqlx)"]
-        end
-
-        subgraph Frontend["Embedded Frontend"]
-            Templates["Templ Components"]
-            Static["Tailwind CSS + HTMX"]
-        end
-    end
-
-    subgraph Data["Persistence"]
-        PG[("PostgreSQL")]
-        Repos["Bare Git Repos\n(on disk)"]
-    end
-
-    Browser -->|"HTTP/HTTPS"| HTTP
-    GitCLI -->|"HTTP Smart Protocol"| HTTP
-    SSHCLI -->|"SSH git transport"| SSH
-
-    HTTP --> Handler
-    SSH --> Handler
-    Handler --> Service
-    Service --> Store
-    Store --> PG
-    Service --> Repos
-    Handler --> Templates
-    Templates --> Static
-
-    classDef client fill:#4A90D9,stroke:#2C5F8A,color:#fff
-    classDef server fill:#27AE60,stroke:#1A7A40,color:#fff
-    classDef data fill:#8E44AD,stroke:#6C3483,color:#fff
-    classDef frontend fill:#7F8C8D,stroke:#566573,color:#fff
-
-    class Browser,GitCLI,SSHCLI client
-    class HTTP,SSH,Handler,Service,Store server
-    class PG,Repos data
-    class Templates,Static frontend
-```
-
----
+**Stack:** Go · Templ · HTMX · Alpine.js · Tailwind CSS · PostgreSQL. See [Architecture](./docs/architecture.md).
 
 ## Features
 
@@ -97,8 +40,8 @@ graph TB
   saved replies
 - **Notifications**: in-app notifications with unread badge, email notifications (SMTP), watching/subscriptions
 - **Webhooks**: push/issues/PR events, HMAC-SHA256 signing, retry with backoff, event filtering, delivery logs
-- **Search**: full-text search across repos, issues, PRs, and users (PostgreSQL tsvector + GIN) with word-prefix
-  matching and live topnav suggestions; advanced code search
+- **Search**: a ⌘K palette for jumping to pages, repositories, issues, pull requests, people and files; full-text search
+  across repos, issues, PRs and users (PostgreSQL tsvector + GIN); advanced code search
 - **Project management**: Kanban boards, milestones with progress tracking, activity feed
 - **Releases and packages**: releases with assets, download counts and a latest-release redirect; an OCI container
   registry and generic package files; Git LFS
@@ -118,72 +61,43 @@ graph TB
   per-owner quotas
 - **CLI**: `cz` remote client for repos, issues and PRs, and `cz-admin` for server-side operator commands
 
----
+## Quick start
 
-## Quick Start
-
-### Docker (recommended)
+### Docker
 
 ```bash
 make docker-build
 make docker-run
-
-# Run migrations
 docker exec -it cloudzilla-app-cloudzilla-1 /app/cz-admin migrate
-
-# Open http://localhost:8080 — redirects to /setup to create superadmin
 ```
 
-All data persists in Docker named volumes (`cloudzilla_data`, `postgres_data`). Set `CZ_AUTH_JWT_SECRET` in
-`docker-compose.yml` before exposing publicly.
+Open <http://localhost:8080>; the first visit redirects to `/setup` to create the superadmin. Data persists in the
+`cloudzilla_data` and `postgres_data` volumes. Set `CZ_AUTH_JWT_SECRET` in `docker-compose.yml` before exposing the
+server. `make docker-down` stops and removes the containers. Production setup: [deployment](./docs/deployment.md).
 
-```bash
-make docker-down        # Stop and remove containers
-```
+### Local development
 
----
-
-### Local Development
-
-**Prerequisites:** Go 1.27+, PostgreSQL 14+ (or Docker, for the Postgres step below)
+**Prerequisites:** Go 1.27+, and PostgreSQL 14+ or Docker.
 
 ```bash
 go mod tidy
-make setup-tailwind     # One-time: download Tailwind CLI
-make setup-templ        # One-time: install the templ CLI
-make setup-air          # One-time: install the reloader `make dev` uses
+make setup-tailwind setup-templ setup-air   # one-time tools
+docker compose up -d postgres               # or any PostgreSQL 14+ with a cloudzilla role and database
+make migrate
+make dev                                    # http://localhost:8080, reloads on save
 ```
 
-Start Postgres. The simplest option is the `postgres` service from the bundled compose file, which is preconfigured with
-the user/db that `config.yaml` expects:
-
-```bash
-docker compose up -d postgres    # exposes 5432 to host; data persists in postgres_data volume
-```
-
-Prefer a native install? Run any PostgreSQL 14+ and create a `cloudzilla` role and database (password `cloudzilla`) — or
-edit the DSN in `config.yaml` to match what you already have.
-
-Then run migrations and start the dev server:
-
-```bash
-make migrate            # Run DB migrations
-make dev                # Backend + Tailwind watch on http://localhost:8080
-```
-
-First visit redirects to `/setup` to create your superadmin account.
-
-For a populated instance to click around in, run `make seed` after `make migrate` on a fresh database instead of
-visiting `/setup`. It writes the repositories to `./git-repos`, where `make dev` reads them. See
-[`cz-admin seed`](./docs/configuration.md#cz-admin-seed).
-
----
+The first visit redirects to `/setup`. For a populated instance instead, run `make seed` on the fresh database after
+`make migrate` ([`cz-admin seed`](./docs/configuration.md#cz-admin-seed)). Every make target and the dev loop are in
+[CONTRIBUTING](./CONTRIBUTING.md#development-setup).
 
 ## Documentation
 
 | Document                                               | Description                                                 |
 | ------------------------------------------------------ | ----------------------------------------------------------- |
-| [CLAUDE.md](./CLAUDE.md)                               | Developer guide: conventions, architecture, adding features |
+| [docs/architecture.md](./docs/architecture.md)         | Request flow, layers and project structure                  |
+| [CLAUDE.md](./CLAUDE.md)                               | Developer guide: conventions, layering, adding features     |
+| [CONTRIBUTING.md](./CONTRIBUTING.md)                   | Development setup, make targets, commits and pull requests  |
 | [docs/access-control.md](./docs/access-control.md)     | Permission model: instance, org, and repo levels            |
 | [docs/api-reference.md](./docs/api-reference.md)       | Full API endpoint tables with auth levels                   |
 | [docs/ci.md](./docs/ci.md)                             | Workflows, runs, `cz-runner`, secrets, fork approval        |
@@ -209,72 +123,9 @@ visiting `/setup`. It writes the repositories to `./git-repos`, where `make dev`
 | [docs/testing.md](./docs/testing.md)                   | What CI runs, integration tests                             |
 | [docs/webhooks.md](./docs/webhooks.md)                 | Webhook events, HMAC signing, dispatch pattern              |
 | [docs/wiki.md](./docs/wiki.md)                         | Wiki repositories, slugs, permissions, quota                |
-
----
-
-## Make Targets
-
-| Target                  | Description                                                        |
-| ----------------------- | ------------------------------------------------------------------ |
-| `make setup-tailwind`   | Download Tailwind CLI (one-time)                                   |
-| `make setup-templ`      | Install the templ CLI (one-time)                                   |
-| `make setup-air`        | Install the reloader `make dev` uses (one-time)                    |
-| `make generate-templ`   | Regenerate `*_templ.go` from `*.templ` files                       |
-| `make download-mermaid` | Download mermaid.min.js (one-time; auto-runs in build/dev)         |
-| `make download-htmx`    | Download htmx.min.js (once per version; auto-runs in build/dev)    |
-| `make build-css`        | Compile Tailwind CSS                                               |
-| `make dev`              | Run backend + Tailwind + templ watch concurrently                  |
-| `make build`            | Full build: download assets, compile CSS, generate templ, build Go |
-| `make migrate`          | Run DB migrations                                                  |
-| `make seed`             | Fill a fresh, migrated database with test data                     |
-| `make lint`             | Run golangci-lint                                                  |
-| `make test`             | Run unit tests (no database required)                              |
-| `make test-db`          | Start the test database container                                  |
-| `make test-integration` | Run all tests including integration tests (requires Docker)        |
-| `make clean`            | Remove build artifacts                                             |
-| `make docker-build`     | Build Docker image                                                 |
-| `make docker-run`       | Start with docker compose (detached)                               |
-| `make docker-down`      | Stop and remove containers                                         |
-
----
-
-## Project Structure
-
-```
-cmd/
-  server/            # HTTP server entrypoint
-    frontend/        # Static files (embedded in binary)
-      static/
-        main.css         # Compiled Tailwind output
-        mermaid.min.js   # served at /static/mermaid.min.js
-      htmx.min.js        # served at /htmx.min.js
-      alpine.min.js      # served at /alpine.min.js
-  cz-admin/          # Operator CLI (cobra)
-  cz/                # Remote client for developers (cobra)
-internal/
-  config/            # Config loading (viper + YAML)
-  db/                # DB connection + migration runner
-    migrations/      # SQL files (embedded via embed.FS)
-  model/             # Data structs (db + json tags)
-  store/             # Store layer (raw SQL via sqlx)
-  service/           # Business logic (calls stores)
-  handler/           # HTTP handlers (page + API + git)
-  middleware/        # Auth, logger, CORS, RequireSetup
-  assets/            # Serves frontend/ under content-hash URLs, with ETags and gzip
-  router/            # chi route registration
-  ssh/               # SSH server (gliderlabs/ssh)
-  view/              # Templ components
-    layout/          # Base layout component
-    pages/           # Page components
-    fragments/       # HTMX fragment components
-tailwind/            # Tailwind CSS v4 entry point: theme tokens, sources
-docs/                # Architecture and feature docs
-```
-
----
+| [mockups/README.md](./mockups/README.md)               | Standing HTML mocks of the shipped pages                    |
 
 ## License
 
-Cloudzilla is licensed under the [Business Source License 1.1](LICENSE).
-
-See the [LICENSE](LICENSE) file for the full license text, including the change date and additional use grants.
+Cloudzilla is licensed under the [Business Source License 1.1](LICENSE). See the [LICENSE](LICENSE) file for the full
+text, including the change date and additional use grants.
