@@ -1,4 +1,11 @@
-# Cloudzilla
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+    <img src="docs/images/logo-light.svg" alt="Cloudzilla logo" width="96" height="96">
+  </picture>
+</p>
+
+<h1 align="center">Cloudzilla</h1>
 
 A minimal, self-hosted Git forge — single binary, no external runtime dependencies.
 
@@ -8,6 +15,11 @@ A minimal, self-hosted Git forge — single binary, no external runtime dependen
 
 > **Alpha**: Cloudzilla is under active development. APIs and features may change. Not recommended for production use
 > yet.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
+  <img src="docs/images/overview-light.png" alt="A repository overview in Cloudzilla: file list, README, and the About, Languages and Contributors sidebar">
+</picture>
 
 ---
 
