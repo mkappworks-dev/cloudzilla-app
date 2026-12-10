@@ -118,10 +118,6 @@ func (h *Handler) lfsRequest(w http.ResponseWriter, r *http.Request, operation s
 		}
 		if gu != nil {
 			p.UserID = gu.ID
-			if len(gu.Targets) > 0 && !model.TargetsCover(gu.Targets, owner, name) {
-				writeLFSError(w, http.StatusForbidden, "this token is not allowed for this repository")
-				return nil, p, false
-			}
 			if operation == service.LFSUpload && gu.ReadOnly {
 				writeLFSError(w, http.StatusForbidden, "this token lacks the repo:write scope")
 				return nil, p, false
