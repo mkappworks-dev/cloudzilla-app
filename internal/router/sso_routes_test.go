@@ -281,6 +281,30 @@ func TestSAMLMetadata(t *testing.T) {
 	bodyHas(t, rr, readySAML[model.SAMLKeyEntityID])
 }
 
+// The IdP's cross-site POST carries neither the CSRF cookie nor the token.
+func TestSAMLCallback_NeedsNoCSRFToken(t *testing.T) {
+	e := newSSOEnv(t)
+	req := httptest.NewRequest("POST", "/auth/saml/callback", strings.NewReader("SAMLResponse=not-base64-xml"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rr := e.send(req, false)
+	wantStatus(t, rr, http.StatusOK)
+	bodyHas(t, rr, "SAML authentication failed.")
+	if setsCookie(rr, "csrf_token") {
+		t.Error("the callback replaced the browser's CSRF cookie")
+	}
+}
+
+func TestSAMLReturn_GoesWhereTheSignInStarted(t *testing.T) {
+	e := newSSOEnv(t)
+	req := httptest.NewRequest("GET", "/auth/saml/return", nil)
+	req.AddCookie(&http.Cookie{Name: "cz_reauth_return", Value: "/organizations"})
+	rr := e.send(req, false)
+	wantStatus(t, rr, http.StatusSeeOther)
+	if got := rr.Header().Get("Location"); got != "/organizations" {
+		t.Errorf("Location = %q", got)
+	}
+}
+
 func TestSAMLCallback_Refusals(t *testing.T) {
 	e := newSSOEnv(t)
 	post := func(form url.Values) *httptest.ResponseRecorder {

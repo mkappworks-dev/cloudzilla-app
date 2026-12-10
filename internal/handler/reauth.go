@@ -172,25 +172,26 @@ func (h *Handler) StartProviderSignIn(w http.ResponseWriter, r *http.Request) {
 			oauth2.SetAuthURLParam("prompt", "select_account"), oauth2.SetAuthURLParam("max_age", "0"))
 		http.Redirect(w, r, authURL, http.StatusSeeOther)
 	case "saml":
-		ssoURL, err := h.Services.SSO.SAMLAuthnRequestURL(r.Context(), samlReauthRelayPrefix+state, true)
+		ssoURL, bindID, err := h.Services.SSO.SAMLAuthnRequestURL(r.Context(), samlReauthRelayPrefix+state, true)
 		if err != nil {
 			slog.Error("start saml sign-in", "user_id", claims.UserID, "error", err)
 			h.failProviderSignIn(w, r, returnTo)
 			return
 		}
+		h.bindSAMLRequest(w, bindID)
 		http.Redirect(w, r, ssoURL, http.StatusSeeOther)
 	}
 }
 
 // finishProviderSignIn gives this browser the one-time code and goes back to
 // where the sign-in started.
-func (h *Handler) finishProviderSignIn(w http.ResponseWriter, r *http.Request, code string) {
+func (h *Handler) finishProviderSignIn(w http.ResponseWriter, r *http.Request, code, dest string) {
 	http.SetCookie(w, &http.Cookie{
 		Name: signInCodeCookie, Value: code, Path: "/", MaxAge: int((10 * time.Minute).Seconds()),
 		HttpOnly: true, Secure: h.Cfg.Auth.CookieSecure, SameSite: http.SameSiteLaxMode,
 	})
 	http.SetCookie(w, &http.Cookie{Name: signInFailedCookie, MaxAge: -1, Path: "/", HttpOnly: true, Secure: h.Cfg.Auth.CookieSecure})
-	http.Redirect(w, r, h.signInReturnPath(w, r), http.StatusSeeOther)
+	http.Redirect(w, r, dest, http.StatusSeeOther)
 }
 
 func (h *Handler) failProviderSignIn(w http.ResponseWriter, r *http.Request, returnTo string) {
@@ -202,6 +203,12 @@ func (h *Handler) failProviderSignIn(w http.ResponseWriter, r *http.Request, ret
 		returnTo = h.signInReturnPath(w, r)
 	}
 	http.Redirect(w, r, returnTo, http.StatusSeeOther)
+}
+
+// SAMLReturn handles GET /auth/saml/return. The IdP's cross-site POST carries no
+// Lax cookie, so the return path is read here, on a same-site GET.
+func (h *Handler) SAMLReturn(w http.ResponseWriter, r *http.Request) {
+	http.Redirect(w, r, h.signInReturnPath(w, r), http.StatusSeeOther)
 }
 
 func (h *Handler) signInReturnPath(w http.ResponseWriter, r *http.Request) string {

@@ -10,6 +10,7 @@ import (
 	"crypto/x509/pkix"
 	"encoding/base64"
 	"encoding/pem"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
@@ -19,6 +20,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -72,6 +74,7 @@ var (
 type samlSpec struct {
 	ID, NameID, Audience, Recipient, Status string
 	NotBefore, NotOnOrAfter                 string
+	InResponseTo, ConfirmUntil              string
 	Attrs                                   map[string]string
 	Unsigned                                bool
 	NoAssertion                             bool
@@ -87,7 +90,17 @@ func validSAMLSpec(id string) samlSpec {
 		NotBefore:    time.Now().UTC().Add(-time.Minute).Format(time.RFC3339),
 		NotOnOrAfter: time.Now().UTC().Add(5 * time.Minute).Format(time.RFC3339),
 		Attrs:        map[string]string{"email": "ann@example.test", "uid": "ann"},
+		InResponseTo: requestIDFor(time.Now().Add(SAMLRequestTTL)),
+		ConfirmUntil: time.Now().UTC().Add(5 * time.Minute).Format(time.RFC3339),
 	}
+}
+
+func requestIDFor(expires time.Time) string {
+	id, err := newSAMLRequestID(ssoTestJWTSecret, expires)
+	if err != nil {
+		panic(err)
+	}
+	return id
 }
 
 const (
@@ -114,7 +127,7 @@ func samlAssertionElement(t *testing.T, s samlSpec) *etree.Element {
 	fmt.Fprintf(&b, `<saml:Assertion ID="%s" Version="2.0" IssueInstant="2026-01-01T00:00:00Z"><saml:Issuer>https://idp.test.invalid</saml:Issuer>`, s.ID)
 	b.WriteString(`<saml:Subject><saml:NameID>` + s.NameID + `</saml:NameID>`)
 	if s.Recipient != "" {
-		fmt.Fprintf(&b, `<saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer"><saml:SubjectConfirmationData Recipient="%s"/></saml:SubjectConfirmation>`, s.Recipient)
+		fmt.Fprintf(&b, `<saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer"><saml:SubjectConfirmationData Recipient="%s" InResponseTo="%s" NotOnOrAfter="%s"/></saml:SubjectConfirmation>`, s.Recipient, s.InResponseTo, s.ConfirmUntil)
 	}
 	b.WriteString(`</saml:Subject>`)
 	fmt.Fprintf(&b, `<saml:Conditions NotBefore="%s" NotOnOrAfter="%s">`, s.NotBefore, s.NotOnOrAfter)
@@ -219,7 +232,7 @@ func saveSAML(t *testing.T, svc *SSOService, signer *samlSigner, enabled bool) {
 }
 
 func callback(svc *SSOService, xml string) (*model.User, string, error) {
-	return svc.HandleSAMLCallback(context.Background(), base64.StdEncoding.EncodeToString([]byte(xml)))
+	return svc.HandleSAMLCallback(context.Background(), base64.StdEncoding.EncodeToString([]byte(xml)), nil)
 }
 
 func TestHandleSAMLCallback_ProvisionsAndIssuesAToken(t *testing.T) {
@@ -314,6 +327,11 @@ func TestHandleSAMLCallback_Rejects(t *testing.T) {
 		{"audience for another SP", nil, func(s *samlSpec) { s.Audience = "someone-else" }, nil, "audience"},
 		{"no audience restriction", nil, func(s *samlSpec) { s.Audience = "" }, nil, "audience"},
 		{"recipient is another ACS", nil, func(s *samlSpec) { s.Recipient = "https://evil.test.invalid/acs" }, nil, "recipient mismatch"},
+		{"no subject confirmation", nil, func(s *samlSpec) { s.Recipient = "" }, nil, "no bearer subject confirmation"},
+		{"subject confirmation expired", nil, func(s *samlSpec) { s.ConfirmUntil = time.Now().UTC().Add(-10 * time.Minute).Format(time.RFC3339) }, nil, "subject confirmation expired"},
+		{"unsolicited", nil, func(s *samlSpec) { s.InResponseTo = "" }, nil, "does not answer a request"},
+		{"request this instance never made", nil, func(s *samlSpec) { s.InResponseTo = "_abc.9999999999.deadbeef" }, nil, "does not answer a request"},
+		{"request expired", nil, func(s *samlSpec) { s.InResponseTo = requestIDFor(time.Now().Add(-time.Minute)) }, nil, "does not answer a request"},
 		{"blank NameID", nil, func(s *samlSpec) { s.NameID = "   " }, nil, "missing NameID"},
 		{"email already has a password account", nil, func(s *samlSpec) { s.Attrs = map[string]string{"email": email} }, nil, "already exists"},
 	} {
@@ -351,7 +369,7 @@ func TestHandleSAMLCallback_RejectsMalformedInput(t *testing.T) {
 	saveSAML(t, svc, idpSigner(), true)
 	ctx := context.Background()
 
-	if _, _, err := svc.HandleSAMLCallback(ctx, "%%% not base64"); err == nil || !strings.Contains(err.Error(), "decode") {
+	if _, _, err := svc.HandleSAMLCallback(ctx, "%%% not base64", nil); err == nil || !strings.Contains(err.Error(), "decode") {
 		t.Errorf("non-base64: got %v", err)
 	}
 	if _, _, err := callback(svc, "this is not xml"); err == nil || !strings.Contains(err.Error(), "parse") {
@@ -391,9 +409,65 @@ func TestHandleSAMLCallback_ReplayedAssertionIsRefused(t *testing.T) {
 		t.Errorf("second use: token issued = %v, err %v; want a replay refusal", token != "", err)
 	}
 
-	testutil.Exec(t, db, `UPDATE saml_used_assertions SET expires_at = NOW() - INTERVAL '1 minute' WHERE assertion_id = '_replay'`)
-	if used, err := svc.store.IsAssertionUsed(context.Background(), "_replay"); err != nil || used {
-		t.Errorf("expired record still blocks: used = %v, err %v", used, err)
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM users WHERE sso_provider = 'saml'`).Scan(&n); err != nil || n != 1 {
+		t.Errorf("saml users = %d (err %v), want 1", n, err)
+	}
+}
+
+func TestHandleSAMLCallback_OneRequestAnswersOnce(t *testing.T) {
+	svc, _ := newSSOTestService(t)
+	saveSAML(t, svc, idpSigner(), true)
+	first := validSAMLSpec("_first")
+	second := validSAMLSpec("_second")
+	second.InResponseTo = first.InResponseTo
+
+	if _, _, err := callback(svc, buildSAMLResponse(t, idpSigner(), first)); err != nil {
+		t.Fatal(err)
+	}
+	if _, token, err := callback(svc, buildSAMLResponse(t, idpSigner(), second)); err == nil || token != "" {
+		t.Errorf("second answer to one request: err %v", err)
+	}
+}
+
+func TestHandleSAMLCallback_ConcurrentReplaysSignInOnce(t *testing.T) {
+	svc, _ := newSSOTestService(t)
+	saveSAML(t, svc, idpSigner(), true)
+	if _, _, err := callback(svc, buildSAMLResponse(t, idpSigner(), validSAMLSpec("_warm"))); err != nil {
+		t.Fatal(err)
+	}
+	xml := buildSAMLResponse(t, idpSigner(), validSAMLSpec("_race"))
+
+	var wg sync.WaitGroup
+	var signedIn atomic.Int32
+	for range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, _, err := callback(svc, xml); err == nil {
+				signedIn.Add(1)
+			}
+		}()
+	}
+	wg.Wait()
+	if n := signedIn.Load(); n != 1 {
+		t.Errorf("%d of 8 posts signed in, want 1", n)
+	}
+}
+
+func TestHandleSAMLCallback_BrowserBinding(t *testing.T) {
+	svc, _ := newSSOTestService(t)
+	saveSAML(t, svc, idpSigner(), true) // an https ACS URL, with cookie_secure off
+	spec := validSAMLSpec("_bound")
+	resp := base64.StdEncoding.EncodeToString([]byte(buildSAMLResponse(t, idpSigner(), spec)))
+
+	var asked string
+	_, _, err := svc.HandleSAMLCallback(context.Background(), resp, func(id string) bool { asked = id; return false })
+	if err == nil || asked != spec.InResponseTo {
+		t.Fatalf("another browser: err %v, asked about %q", err, asked)
+	}
+	if _, _, err := svc.HandleSAMLCallback(context.Background(), resp, func(string) bool { return true }); err != nil {
+		t.Errorf("the refusal used the request up: %v", err)
 	}
 }
 
@@ -487,7 +561,7 @@ func TestSAMLAuthnRequestURL(t *testing.T) {
 	saveSAML(t, svc, idpSigner(), true)
 	ctx := context.Background()
 
-	got, err := svc.SAMLAuthnRequestURL(ctx, "/dashboard?tab=a&b=c", false)
+	got, id, err := svc.SAMLAuthnRequestURL(ctx, "/dashboard?tab=a&b=c", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -495,7 +569,7 @@ func TestSAMLAuthnRequestURL(t *testing.T) {
 		t.Errorf("url = %s", got)
 	}
 	xml, q := authnRequestXML(t, got)
-	for _, want := range []string{`AssertionConsumerServiceURL="` + samlACS + `"`, `Destination="https://idp.test.invalid/sso"`, `>cz</saml:Issuer>`, `Version="2.0"`} {
+	for _, want := range []string{`AssertionConsumerServiceURL="` + samlACS + `"`, `Destination="https://idp.test.invalid/sso"`, `>cz</saml:Issuer>`, `Version="2.0"`, `ID="` + id + `"`} {
 		if !strings.Contains(xml, want) {
 			t.Errorf("AuthnRequest lacks %s:\n%s", want, xml)
 		}
@@ -507,7 +581,7 @@ func TestSAMLAuthnRequestURL(t *testing.T) {
 		t.Errorf("RelayState = %q", q.Get("RelayState"))
 	}
 
-	forced, err := svc.SAMLAuthnRequestURL(ctx, "", true)
+	forced, _, err := svc.SAMLAuthnRequestURL(ctx, "", true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -530,7 +604,7 @@ func TestSAMLAuthnRequestURL_RelayStateLimit(t *testing.T) {
 		n    int
 		sent bool
 	}{{80, true}, {81, false}} {
-		got, err := svc.SAMLAuthnRequestURL(ctx, strings.Repeat("a", tc.n), false)
+		got, _, err := svc.SAMLAuthnRequestURL(ctx, strings.Repeat("a", tc.n), false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -544,17 +618,17 @@ func TestSAMLAuthnRequestURL_Refusals(t *testing.T) {
 	ctx := context.Background()
 
 	svc, _ := newSSOTestService(t)
-	if _, err := svc.SAMLAuthnRequestURL(ctx, "", false); err == nil || !strings.Contains(err.Error(), "not configured") {
+	if _, _, err := svc.SAMLAuthnRequestURL(ctx, "", false); err == nil || !strings.Contains(err.Error(), "not configured") {
 		t.Errorf("not configured: got %v", err)
 	}
 	saveSAML(t, svc, idpSigner(), false)
-	if _, err := svc.SAMLAuthnRequestURL(ctx, "", false); err == nil || !strings.Contains(err.Error(), "disabled") {
+	if _, _, err := svc.SAMLAuthnRequestURL(ctx, "", false); err == nil || !strings.Contains(err.Error(), "disabled") {
 		t.Errorf("disabled: got %v", err)
 	}
 	if err := svc.SetConfig(ctx, "saml", map[string]string{model.SAMLKeyEntityID: "cz"}, true); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.SAMLAuthnRequestURL(ctx, "", false); err == nil || !strings.Contains(err.Error(), "incomplete") {
+	if _, _, err := svc.SAMLAuthnRequestURL(ctx, "", false); err == nil || !strings.Contains(err.Error(), "incomplete") {
 		t.Errorf("incomplete: got %v", err)
 	}
 }
@@ -640,5 +714,30 @@ func TestHandleSAMLCallback_VerifiesAnAssertionWithManyAttributes(t *testing.T) 
 
 	if _, _, err := callback(svc, buildSAMLResponse(t, idpSigner(), spec)); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestSAMLAuthnRequestURL_KeepsTheIdPsQueryAndEscapes(t *testing.T) {
+	svc, _ := newSSOTestService(t)
+	err := svc.SetConfig(context.Background(), "saml", map[string]string{
+		model.SAMLKeyEntityID: "a&b", model.SAMLKeySSOURL: "https://idp.test.invalid/sso?idpid=C1&x=2",
+		model.SAMLKeyACSURL: "http://cz.test.invalid/acs", model.SAMLKeyCert: idpSigner().certPEM,
+	}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, bindID, err := svc.SAMLAuthnRequestURL(context.Background(), "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bindID != "" {
+		t.Error("a plain-HTTP request was bound to the browser")
+	}
+	authn, q := authnRequestXML(t, got)
+	if q.Get("idpid") != "C1" || q.Get("x") != "2" {
+		t.Errorf("IdP query lost: %v", q)
+	}
+	if err := xml.Unmarshal([]byte(authn), new(struct{})); err != nil || !strings.Contains(authn, ">a&amp;b</saml:Issuer>") {
+		t.Errorf("AuthnRequest not escaped (%v):\n%s", err, authn)
 	}
 }

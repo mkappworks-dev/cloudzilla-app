@@ -235,6 +235,18 @@ func TestBindLDAP(t *testing.T) {
 	}
 }
 
+func TestBindLDAP_EmptyPasswordSendsNothing(t *testing.T) {
+	host, port, requests := fakeLDAP(t, 0)
+	if err := bindLDAP(net.JoinHostPort(host, port), "cn=a", "", false); err == nil {
+		t.Fatal("empty password accepted")
+	}
+	select {
+	case <-requests:
+		t.Error("a bind reached the server")
+	default:
+	}
+}
+
 func TestBindLDAP_UnreachableServer(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

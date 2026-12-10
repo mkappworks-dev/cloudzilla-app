@@ -22,6 +22,9 @@ type SSOService struct {
 	// now is nil outside tests, which pin it to replay a captured IdP response
 	// whose assertion is valid for only seconds.
 	now func() time.Time
+	// requestID is nil outside tests, for the same captured response: its
+	// InResponseTo names a request no instance can have signed.
+	requestID func(id string) (time.Time, error)
 }
 
 // NewSSOService creates a new SSOService.

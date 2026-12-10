@@ -135,35 +135,27 @@ func (s *SSOStore) GetUserBySSO(ctx context.Context, provider, ssoID string) (*m
 	return u, nil
 }
 
-// IsAssertionUsed reports whether a SAML assertion ID has already been consumed
-// and has not yet expired. Returns false (no error) when the assertion is new.
-func (s *SSOStore) IsAssertionUsed(ctx context.Context, assertionID string) (bool, error) {
-	var count int
-	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM saml_used_assertions
-		 WHERE assertion_id = $1 AND expires_at > NOW()`,
-		assertionID,
-	).Scan(&count)
-	if err != nil {
-		return false, fmt.Errorf("sso check assertion: %w", err)
+// ClaimSAMLID records a SAML assertion or request ID as used until expiresAt, and
+// reports false when it already was. One statement, so concurrent posts can't both win.
+func (s *SSOStore) ClaimSAMLID(ctx context.Context, id string, expiresAt time.Time) (bool, error) {
+	// The hour's margin keeps rows past the clock skew the time checks allow.
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM saml_used_assertions WHERE expires_at < NOW() - INTERVAL '1 hour'`); err != nil {
+		return false, fmt.Errorf("sso prune saml ids: %w", err)
 	}
-	return count > 0, nil
-}
-
-// MarkAssertionUsed records a SAML assertion ID as consumed until expiresAt.
-// Uses ON CONFLICT DO NOTHING so a concurrent duplicate is silently ignored
-// (the first writer wins; both paths return the assertion-already-used error).
-func (s *SSOStore) MarkAssertionUsed(ctx context.Context, assertionID string, expiresAt time.Time) error {
-	_, err := s.db.ExecContext(ctx,
+	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO saml_used_assertions (assertion_id, expires_at)
 		 VALUES ($1, $2)
 		 ON CONFLICT (assertion_id) DO NOTHING`,
-		assertionID, expiresAt,
+		id, expiresAt,
 	)
 	if err != nil {
-		return fmt.Errorf("sso mark assertion used: %w", err)
+		return false, fmt.Errorf("sso claim saml id: %w", err)
 	}
-	return nil
+	n, err := res.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("sso claim saml id: %w", err)
+	}
+	return n == 1, nil
 }
 
 // ProvisionSSOUser creates a new user account for an SSO login.

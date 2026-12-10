@@ -182,7 +182,7 @@ func (h *Handler) googleReauthCallback(w http.ResponseWriter, r *http.Request, s
 		h.failProviderSignIn(w, r, "")
 		return
 	}
-	h.finishProviderSignIn(w, r, code)
+	h.finishProviderSignIn(w, r, code, h.signInReturnPath(w, r))
 }
 
 func (h *Handler) googleIdentity(ctx context.Context, code string) (service.OAuthIdentity, int, error) {

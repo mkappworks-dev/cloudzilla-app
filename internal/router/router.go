@@ -358,6 +358,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.Get("/auth/saml", h.InitiateSAML)
 	r.Post("/auth/saml/callback", h.SAMLCallback)
 	r.Get("/auth/saml/metadata", h.SAMLMetadata)
+	r.Get("/auth/saml/return", h.SAMLReturn)
 
 	// Auth routes
 	r.Route("/api/auth", func(r chi.Router) {
