@@ -1,91 +1,85 @@
 # Architecture
 
-One binary serves the web UI, the JSON API, and git over HTTP and SSH. Handlers call services, services call stores, and
-only stores run SQL; see [CLAUDE.md](../CLAUDE.md#layering).
+One `server` binary serves the web UI, the JSON API, and git over HTTP and SSH. Git transport is pure Go (go-git), so no
+`git` binary is needed.
 
 ```mermaid
-graph TB
-    subgraph Client["Client"]
-        Browser["Browser (HTMX)"]
-        GitCLI["git CLI"]
-        SSHCLI["SSH Client"]
+graph LR
+    Browser["Browser"] -->|HTTP| HTTP
+    Git["git / cz CLI"] -->|HTTP| HTTP
+    Git -->|SSH| SSH
+    Runner["cz-runner"] -->|runner API| HTTP
+
+    subgraph Server["server binary"]
+        HTTP["HTTP :8080<br/>chi router"]
+        SSH["SSH :2222<br/>gliderlabs/ssh"]
+        Handler["Handlers"]
+        Service["Services"]
+        Store["Stores"]
+        View["Templ views"]
+        HTTP --> Handler
+        SSH --> Handler
+        Handler --> Service
+        Handler --> View
+        Service --> Store
     end
 
-    subgraph Cloudzilla["Cloudzilla (Single Binary)"]
-        HTTP["HTTP Server :8080\n(chi router)"]
-        SSH["SSH Server :2222\n(gliderlabs/ssh)"]
-
-        subgraph Layers["Application Layers"]
-            Handler["Handlers\n(page + API + git HTTP)"]
-            Service["Services\n(business logic)"]
-            Store["Stores\n(SQL queries / sqlx)"]
-        end
-
-        subgraph Frontend["Embedded Frontend"]
-            Templates["Templ Components"]
-            Static["Tailwind CSS + HTMX"]
-        end
-    end
-
-    subgraph Data["Persistence"]
-        PG[("PostgreSQL")]
-        Repos["Bare Git Repos\n(on disk)"]
-    end
-
-    Browser -->|"HTTP/HTTPS"| HTTP
-    GitCLI -->|"HTTP Smart Protocol"| HTTP
-    SSHCLI -->|"SSH git transport"| SSH
-
-    HTTP --> Handler
-    SSH --> Handler
-    Handler --> Service
-    Service --> Store
-    Store --> PG
-    Service --> Repos
-    Handler --> Templates
-    Templates --> Static
-
-    classDef client fill:#4A90D9,stroke:#2C5F8A,color:#fff
-    classDef server fill:#27AE60,stroke:#1A7A40,color:#fff
-    classDef data fill:#8E44AD,stroke:#6C3483,color:#fff
-    classDef frontend fill:#7F8C8D,stroke:#566573,color:#fff
-
-    class Browser,GitCLI,SSHCLI client
-    class HTTP,SSH,Handler,Service,Store server
-    class PG,Repos data
-    class Templates,Static frontend
+    Store --> PG[("PostgreSQL")]
+    Service --> Repos[("Bare git repos<br/>on disk")]
+    Service --> Objects[("Object storage<br/>disk or S3")]
 ```
+
+## Layers
+
+| Layer    | Package             | Does                                                                          |
+| -------- | ------------------- | ----------------------------------------------------------------------------- |
+| Handlers | `internal/handler/` | Parse the request, call services, render a page, fragment or JSON             |
+| Services | `internal/service/` | Business rules and permission checks; the only callers of stores              |
+| Stores   | `internal/store/`   | Raw SQL over `database/sql`, one store per table group                        |
+| Views    | `internal/view/`    | Templ pages, HTMX fragments and the layout; Tailwind classes, Alpine.js state |
+
+Handlers never call stores directly. The rules for adding a feature across the layers are in
+[CLAUDE.md](../CLAUDE.md#adding-a-feature).
+
+## Data
+
+- **PostgreSQL** holds everything but git content and large files. Migrations are embedded SQL files in
+  `internal/db/migrations/`.
+- **Bare repositories** live under `git.repos_root` as `<owner>/<repo>.git`, plus `<repo>.wiki.git` for wikis.
+- **Object storage** keeps uploads, avatars, CI logs and artifacts, packages and LFS objects on local disk or S3; see
+  [storage](./storage.md).
+
+## Binaries
+
+| Command               | Role                                                                    |
+| --------------------- | ----------------------------------------------------------------------- |
+| `cmd/server`          | The forge: HTTP, SSH, background jobs, embedded frontend                |
+| `cmd/cz-admin`        | Operator CLI: migrate, seed, backup and restore, gc, storage moves      |
+| `cmd/cz`              | Remote client for repositories, issues and pull requests                |
+| `cmd/cz-runner`       | Claims CI jobs from the server and runs each step in a Docker container |
+| `cmd/gen-code-themes` | Generates the code-highlighting stylesheet the server embeds            |
 
 ## Project structure
 
 ```
 cmd/
-  server/            # HTTP server entrypoint
-    frontend/        # Static files (embedded in binary)
-      static/
-        main.css         # Compiled Tailwind output
-        mermaid.min.js   # served at /static/mermaid.min.js
-      htmx.min.js        # served at /htmx.min.js
-      alpine.min.js      # served at /alpine.min.js
-  cz-admin/          # Operator CLI (cobra)
-  cz/                # Remote client for developers (cobra)
+  server/
+    frontend/            # embedded: htmx.min.js, alpine.min.js, static/ (main.css, page scripts, favicon)
+  cz/  cz-admin/  cz-runner/  gen-code-themes/
 internal/
-  config/            # Config loading (viper + YAML)
-  db/                # DB connection + migration runner
-    migrations/      # SQL files (embedded via embed.FS)
-  model/             # Data structs (db + json tags)
-  store/             # Store layer (raw SQL via sqlx)
-  service/           # Business logic (calls stores)
-  handler/           # HTTP handlers (page + API + git)
-  middleware/        # Auth, logger, CORS, RequireSetup
-  assets/            # Serves frontend/ under content-hash URLs, with ETags and gzip
-  router/            # chi route registration
-  ssh/               # SSH server (gliderlabs/ssh)
-  view/              # Templ components
-    layout/          # Base layout component
-    pages/           # Page components
-    fragments/       # HTMX fragment components
-tailwind/            # Tailwind CSS v4 entry point: theme tokens, sources
-docs/                # Architecture and feature docs
-mockups/             # Standing HTML mocks of the shipped pages
+  handler/  service/  store/  model/     # the layers and their data structs
+  view/                                  # layout/, pages/, fragments/, components/
+  router/  middleware/                   # chi routes; auth, setup check, CSRF, rate limits, IP allowlist
+  db/                                    # connection and embedded migrations
+  config/                                # viper config and CZ_* env vars
+  ssh/  gittransport/  gitref/  gitgc/   # git over SSH and HTTP, ref updates, pruning
+  ci/                                    # workflow/, runnerapi/, runner/ (cz-runner's engine), logmask/
+  storage/  backup/  avatar/  attachment/
+  markdown/  highlight/  codeurl/  textmerge/  listquery/
+  secretscan/  secretbox/  metrics/  adminmode/  concurrency/
+  assets/  devreload/                    # content-hashed asset serving; dev-only browser reload
+  seed/  testutil/
+tailwind/                                # Tailwind v4 entry: theme tokens and sources
+mockups/                                 # standing HTML mocks of the shipped pages
+docs/                                    # feature and subsystem docs
 ```
