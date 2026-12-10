@@ -28,7 +28,7 @@ func TestConfirmIdentityDialog_AsksForTheFactorsInsideTheDialog(t *testing.T) {
 	for _, want := range []string{
 		`name="password"`,
 		`name="code"`,
-		"This change needs your password and a two-factor code.",
+		"This action needs your password and a two-factor code.",
 	} {
 		if !strings.Contains(dialog, want) {
 			t.Errorf("dialog lacks %s", want)

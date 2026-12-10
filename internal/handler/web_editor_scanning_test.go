@@ -36,7 +36,7 @@ func TestWebEditor_EditAddingAKey_RefusedThenAllowedOnceClosed(t *testing.T) {
 	if code != http.StatusUnprocessableEntity {
 		t.Fatalf("status = %d, want 422: %.300s", code, body)
 	}
-	for _, want := range []string{"secret detected: aws_access_key_id in a.txt:2", "/security/secrets/1", awsKey} {
+	for _, want := range []string{"Commit blocked", "AWS access key ID on line 2 of a.txt.", `href="/` + e.r.owner.name + "/" + e.r.name + `/security/secrets/1"`, awsKey} {
 		if !strings.Contains(body, want) {
 			t.Errorf("form lacks %q", want)
 		}
@@ -64,7 +64,7 @@ func TestWebEditor_NewFileWithAKey_Refused(t *testing.T) {
 	rr := send(t, e.h, http.MethodPost, e.r.owner.token, e.r.path+"/new/main",
 		url.Values{"path": {"deploy.env"}, "content": {keyLine}}, false)
 
-	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "secret detected: aws_access_key_id in deploy.env:1") {
+	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "AWS access key ID on line 1 of deploy.env.") {
 		t.Fatalf("got %d: %.300s", rr.Code, rr.Body.String())
 	}
 	if branchHash(t, e.r.git, "main") != e.r.mainTip {
@@ -115,7 +115,7 @@ func TestWebEditor_LiveToken_RevokedAndRefusedWithoutAllowLink(t *testing.T) {
 	if code != http.StatusUnprocessableEntity {
 		t.Fatalf("status = %d, want 422: %.300s", code, body)
 	}
-	if !strings.Contains(body, "Cloudzilla access token in a.txt:2") || !strings.Contains(body, "the token was revoked") {
+	if !strings.Contains(body, "Cloudzilla access token on line 2 of a.txt.") || !strings.Contains(body, "it has been revoked") {
 		t.Errorf("form lacks the revoked text: %.400s", body)
 	}
 	if strings.Contains(body, "allow it") {

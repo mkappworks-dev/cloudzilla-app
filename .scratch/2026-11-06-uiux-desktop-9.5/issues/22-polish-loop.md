@@ -44,3 +44,8 @@ fixed in `fix/uiux-polish-wave-1`, the rest are tickets 24–31, and findings in
 details and harness notes in spec.md Comments. Small findings fixed in `fix/uiux-polish-wave-2`, the rest are tickets
 32–40, and findings in open tickets' files are comments on 24, 25, 27, 28, 29 and 31. Stays `ready-for-agent`: wave 3
 repeats it, and the "≥ 9.5 after wave 3" criterion is open.
+
+2026-12-11 (wave 3): scored by Claude and Codex, 7.88 and 8.53 (mean 8.20), up from 7.42 but short of 9.5 on every
+dimension; details and harness notes in spec.md Comments. Small findings fixed in `fix/uiux-polish-wave-3`, the rest are
+tickets 41–50. Stays `ready-for-agent`: the "≥ 9.5 after wave 3" criterion is not met, so a wave 4 re-score follows
+41–50.

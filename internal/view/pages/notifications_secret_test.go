@@ -23,16 +23,20 @@ func TestNotifications_SecretTypesHaveTheirOwnTitles(t *testing.T) {
 			mk(1, model.NotifSecretAlert, "Cloudzilla", "7 secrets"),
 			mk(2, model.NotifSecretAllowed, "bob", "aws_access_key"),
 			mk(3, model.NotifTokenRevoked, "Cloudzilla", "ci"),
+			mk(4, model.NotifSecretAlert, "Cloudzilla", "aws_access_key_id"),
 		},
-		Filter: "inbox", Page: 1, TotalPages: 1, PerPage: 25, Total: 3, InboxCount: 3, UnreadCount: 3,
+		Filter: "inbox", Page: 1, TotalPages: 1, PerPage: 25, Total: 4, InboxCount: 4, UnreadCount: 4,
 	}
 	var sb strings.Builder
 	if err := pages.Notifications(data).Render(context.Background(), &sb); err != nil {
 		t.Fatalf("render: %v", err)
 	}
-	for _, want := range []string{"Secret scanning found 7 secrets", "@bob allowed a secret to be pushed", "Your token ci was revoked"} {
+	for _, want := range []string{"Secret scanning found 7 secrets", "@bob allowed a secret to be pushed", "Your token ci was revoked", "AWS access key ID"} {
 		if !strings.Contains(sb.String(), want) {
 			t.Errorf("output missing %q", want)
 		}
+	}
+	if strings.Contains(sb.String(), "aws_access_key_id") {
+		t.Error("output shows the raw secret type id")
 	}
 }

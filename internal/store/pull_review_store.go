@@ -88,7 +88,8 @@ func (s *PullReviewStore) ListByPullIDs(ctx context.Context, pullIDs []int64) (m
 		args[i] = id
 	}
 	q := fmt.Sprintf(
-		`SELECT id, pull_id, repo_id, author_id, author_name, state, body, submitted_at, created_at, updated_at
+		`SELECT id, pull_id, repo_id, author_id, author_name, state, body, submitted_at,
+		        dismissed_by_name, dismissed_reason, dismissed_at, created_at, updated_at
 		 FROM pull_reviews WHERE pull_id IN (%s) ORDER BY created_at ASC`,
 		strings.Join(placeholders, ","),
 	)

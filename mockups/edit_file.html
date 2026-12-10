@@ -41,6 +41,12 @@
       <button type="button" data-ef-state="taken" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent">Branch name taken</button>
     </div>
 
+    <div id="ef-secret" role="alert" class="hidden text-sm bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2.5 space-y-1">
+      <p class="font-medium text-destructive">Commit blocked: this file contains a secret</p>
+      <p>AWS access key ID on line 3 of internal/router/router.go.</p>
+      <p class="text-muted-foreground">Remove it and commit again. If it isn’t a live secret, a writer can allow it from the alert.</p>
+      <p><a href="security_secret_alert.html" class="font-medium underline underline-offset-2 hover:text-foreground">View the security alert</a></p>
+    </div>
     <div id="ef-alert" role="alert" class="hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2"><p></p></div>
     <div id="ef-notice" role="status" class="hidden text-sm bg-muted/50 border border-border rounded-md px-3 py-2"><p></p></div>
     <section id="ef-upstream" aria-labelledby="editfile-upstream" class="hidden space-y-2">
@@ -269,7 +275,7 @@ func New(h *handler.Handlers) http.Handler {
     conflict: { text: conflicted, alert: CHANGED, upstream: true, notice: '1 conflict needs resolving. Edit each block between the \u201c<<<<<<< your changes\u201d and \u201c>>>>>>> main (current)\u201d lines, delete the marker lines, then commit.' },
     markers: { text: conflicted, upstream: true, error: 'Remove the \u201c<<<<<<< your changes\u201d and \u201c>>>>>>> main (current)\u201d lines before committing.' },
     protected: { text: base, locked: true },
-    secret: { text: base + 'AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\n', alert: 'secret detected: aws_access_key_id in internal/router/router.go:3; if it is not a live secret, a writer can allow it at http://localhost:8080/alice/demo/security/secrets/1' },
+    secret: { text: base + 'AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\n', secret: true },
     taken: { text: base, branch: 'main', branchError: 'A branch named main already exists. Pick another name.' },
     deleted: { text: mine, alert: 'This file was deleted or moved on main after you opened it, so your changes weren\u2019t committed.', notice: 'internal/router/router.go no longer exists on main, so there is nothing to merge your changes into. Copy your text before you leave.' }
   };
@@ -318,6 +324,7 @@ func New(h *handler.Handlers) http.Handler {
     applyTarget(st);
     content.value = st.text;
     setBox('ef-alert', st.alert);
+    document.getElementById('ef-secret').classList.toggle('hidden', !st.secret);
     setBox('ef-notice', st.notice);
     document.getElementById('ef-upstream').classList.toggle('hidden', !st.upstream);
     var err = document.getElementById('ef-content-error');

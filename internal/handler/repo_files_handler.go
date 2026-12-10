@@ -316,7 +316,7 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if status, msg := h.secretRefusal(r.Context(), repo, ref, path, content, claims.UserID); status != 0 {
+	if status, msg := h.secretRefusal(r.Context(), repo, ref, path, content, claims.UserID, &data.Secret); status != 0 {
 		refuse(status, msg)
 		return
 	}
@@ -585,7 +585,7 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 
 	// A pure rename moves a blob already in the repository, which has had its scan.
 	if content != string(file.Content) {
-		if status, msg := h.secretRefusal(r.Context(), repo, ref, newPath, []byte(content), claims.UserID); status != 0 {
+		if status, msg := h.secretRefusal(r.Context(), repo, ref, newPath, []byte(content), claims.UserID, &data.Secret); status != 0 {
 			refuse(status, msg)
 			return
 		}
@@ -631,15 +631,20 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// secretRefusal is push protection for a web commit: the status and message that refuse content, or 0 to go on.
-func (h *Handler) secretRefusal(ctx context.Context, repo *model.Repository, branch, path string, content []byte, userID int64) (int, string) {
+// secretRefusal is push protection for a web commit: the status that refuses content, or 0 to go on. A detected
+// secret fills *block and leaves the message empty; any other failure comes back as the message.
+func (h *Handler) secretRefusal(ctx context.Context, repo *model.Repository, branch, path string, content []byte, userID int64, block **view.SecretBlock) (int, string) {
 	err := h.Services.PushScan.CheckWebContent(ctx, repo, branch, path, content, userID)
 	var detected *service.SecretDetectedError
 	switch {
 	case err == nil:
 		return 0, ""
 	case errors.As(err, &detected):
-		return http.StatusUnprocessableEntity, err.Error()
+		*block = &view.SecretBlock{
+			TypeLabel: view.SecretTypeLabel(detected.Type), Path: detected.Path, Line: detected.Line, More: detected.More,
+			Revoked: detected.Revoked, AlertURL: pathOf(detected.URL),
+		}
+		return http.StatusUnprocessableEntity, ""
 	}
 	return http.StatusInternalServerError, err.Error()
 }
@@ -817,4 +822,14 @@ func (h *Handler) DeleteFile(w http.ResponseWriter, r *http.Request) {
 		slog.Error("delete file failed", "owner", owner, "repo", repoName, "ref", ref, "path", path, "error", err)
 		writeError(w, http.StatusInternalServerError, "failed to delete the file")
 	}
+}
+
+// pathOf drops the scheme and host of an absolute URL the service built from server.base_url, so the link stays on the
+// host the viewer is using.
+func pathOf(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return raw
+	}
+	return u.RequestURI()
 }

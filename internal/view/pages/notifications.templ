@@ -34,6 +34,15 @@ func notifIcon(t model.NotificationType) string {
 	}
 }
 
+// notifSubject spells a secret alert's stored type id for people; the id stays in the row for the email and the API.
+func notifSubject(n model.Notification) string {
+	switch n.Type {
+	case model.NotifSecretAlert, model.NotifSecretAllowed:
+		return view.SecretTypeLabel(n.SubjectTitle)
+	}
+	return n.SubjectTitle
+}
+
 func notifTitle(n model.Notification) string {
 	switch n.Type {
 	case model.NotifPRReview:
@@ -62,7 +71,7 @@ func notifTitle(n model.Notification) string {
 		if strings.HasSuffix(n.SubjectTitle, " secrets") {
 			return "Secret scanning found " + n.SubjectTitle
 		}
-		return "Secret scanning found a secret (" + n.SubjectTitle + ")"
+		return "Secret scanning found a secret"
 	case model.NotifSecretAllowed:
 		return "@" + n.ActorName + " allowed a secret to be pushed"
 	case model.NotifTokenRevoked:
@@ -323,7 +332,7 @@ templ notifRow(g model.NotificationGroup, filter, reason string, page int) {
 			@notifIconClass(g.Type, read)
 			<a href={ templ.SafeURL(g.SubjectURL) } class="min-w-0 flex-1 truncate">
 				if g.SubjectTitle != "" {
-					<span class={ "text-[13.5px]", templ.KV("font-semibold", !read), templ.KV("text-muted-foreground", read) }>{ g.SubjectTitle }</span>
+					<span class={ "text-[13.5px]", templ.KV("font-semibold", !read), templ.KV("text-muted-foreground", read) }>{ notifSubject(g.Notification) }</span>
 					<span class="text-[12px] text-muted-foreground ml-2">{ notifTitle(g.Notification) }</span>
 				} else {
 					<span class={ "text-[13.5px]", templ.KV("font-semibold", !read), templ.KV("text-muted-foreground", read) }>{ notifTitle(g.Notification) }</span>
@@ -337,7 +346,7 @@ templ notifRow(g model.NotificationGroup, filter, reason string, page int) {
 			}
 			<div class="group/right relative shrink-0 w-[150px] h-7 flex items-center justify-end gap-3">
 				@components.Avatar(g.ActorName, components.AvatarSizeXS, "")
-				<time class="w-16 text-right text-[12px] text-muted-foreground group-hover:invisible group-has-[:focus-visible]/right:invisible" datetime={ g.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(g.CreatedAt) }</time>
+				<time class="min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground group-hover:invisible group-has-[:focus-visible]/right:invisible" datetime={ g.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(g.CreatedAt) }</time>
 				<div class="absolute right-0 top-0 h-7 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
 					if read {
 						<button

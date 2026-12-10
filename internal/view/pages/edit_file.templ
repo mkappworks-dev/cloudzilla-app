@@ -24,6 +24,9 @@ templ EditFile(data view.EditFileData) {
 				</p>
 			</section>
 
+			if data.Secret != nil {
+				@secretBlockedAlert(data.Secret)
+			}
 			if data.Error != "" {
 				<div role="alert" class="text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2">
 					<p>{ data.Error }</p>

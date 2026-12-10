@@ -52,6 +52,14 @@ func TestPullReviewStore_ListPullIDsAwaitingReviewer(t *testing.T) {
 		t.Errorf("bob: want [%d], got %v", pullID, got)
 	}
 
+	listed, err := s.ListByPullIDs(ctx, []int64{pullID})
+	if err != nil {
+		t.Fatalf("ListByPullIDs: %v", err)
+	}
+	if len(listed[pullID]) != 1 || listed[pullID][0].AuthorID != bobID {
+		t.Errorf("ListByPullIDs: want bob's review, got %+v", listed[pullID])
+	}
+
 	// alice was never requested as a reviewer.
 	got, err = s.ListPullIDsAwaitingReviewer(ctx, aliceID)
 	if err != nil {
