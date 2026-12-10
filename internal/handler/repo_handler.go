@@ -203,6 +203,10 @@ func (h *Handler) TransferRepo(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "new_owner is required")
 		return
 	}
+	if len(claims.Targets) > 0 && !model.TargetsCoverOrg(claims.Targets, newOwner) {
+		writeError(w, http.StatusForbidden, "this token isn't allowed for that repository or organization")
+		return
+	}
 	if !h.confirmGrant(w, r, claims.UserID, confirmationFrom(r), "") {
 		return
 	}

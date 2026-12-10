@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -91,5 +92,49 @@ func TestSessionWithoutTargets_StillCreatesInOwnAccount(t *testing.T) {
 	rr := serve(e.h, jsonPost("/api/repos", makeJWT(t, e.userID, e.user), `{"name":"new"}`))
 	if rr.Code != http.StatusCreated {
 		t.Errorf("got %d %s, want 201", rr.Code, rr.Body)
+	}
+}
+
+func TestTargetLimitedToken_TransfersOnlyIntoItsOrgs(t *testing.T) {
+	smtp, _ := testutil.FakeSMTP(t)
+	e := newForkEnv(t, smtp)
+	ctx := context.Background()
+	if _, err := e.svc.Repo.Create(ctx, e.userID, e.user, "mine", "", false, service.RepoInitOptions{}); err != nil {
+		t.Fatalf("create target repo: %v", err)
+	}
+	named, unnamed := e.org(t, e.userID), e.org(t, e.userID)
+	if _, err := e.svc.Org.CreateRepo(ctx, unnamed.ID, e.userID, "site", "", false, service.RepoInitOptions{}); err != nil {
+		t.Fatalf("create org repo: %v", err)
+	}
+	send := e.targetedToken(t, e.user+"/mine", unnamed.Name+"/site", named.Name)
+	transfer := func(repo, newOwner string) *httptest.ResponseRecorder {
+		return send(http.MethodPost, "/api/repos/"+repo+"/transfer", "application/x-www-form-urlencoded", url.Values{"new_owner": {newOwner}}.Encode())
+	}
+	mine := e.user + "/mine"
+
+	for _, c := range []struct{ name, repo, newOwner string }{
+		{"to another user", mine, e.owner},
+		{"to an untargeted org", mine, unnamed.Name},
+		{"to the caller's own account", unnamed.Name + "/site", e.user},
+	} {
+		if rr := transfer(c.repo, c.newOwner); rr.Code != http.StatusForbidden || !strings.Contains(rr.Body.String(), targetRefusal) {
+			t.Errorf("%s: got %d %s, want 403", c.name, rr.Code, rr.Body)
+		}
+	}
+	if n := countRows(t, e.db, `SELECT COUNT(*) FROM repo_transfers WHERE requester_id = $1`, e.userID); n != 0 {
+		t.Errorf("%d transfers offered by refused requests", n)
+	}
+	for _, repo := range []string{mine, unnamed.Name + "/site"} {
+		owner, name, _ := strings.Cut(repo, "/")
+		if _, err := e.svc.Repo.Get(ctx, owner, name); err != nil {
+			t.Errorf("%s moved: %v", repo, err)
+		}
+	}
+
+	if rr := transfer(mine, named.Name); rr.Code >= http.StatusBadRequest {
+		t.Fatalf("to a targeted org: got %d %s", rr.Code, rr.Body)
+	}
+	if _, err := e.svc.Repo.Get(ctx, named.Name, "mine"); err != nil {
+		t.Errorf("not moved into the targeted org: %v", err)
 	}
 }

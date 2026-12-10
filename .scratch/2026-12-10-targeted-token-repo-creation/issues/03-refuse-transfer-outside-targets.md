@@ -2,7 +2,7 @@
 
 Created: 2026-12-10
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [spec.md](../spec.md)
 
@@ -11,9 +11,9 @@ targets.
 
 **Blocked by:** None (can start immediately).
 
-- [ ] Transfer to the caller's account or another user answers `403`, with no pending offer
-- [ ] Transfer to an untargeted organization answers `403` and moves nothing
-- [ ] Transfer to a targeted organization works as before
-- [ ] Tokens without targets and sessions are unaffected
-- [ ] `docs/access-control.md` and `docs/api-reference.md` state the transfer rule
-- [ ] Router tests cover each refusal and the allowed case
+- [x] Transfer to the caller's account or another user answers `403`, with no pending offer
+- [x] Transfer to an untargeted organization answers `403` and moves nothing
+- [x] Transfer to a targeted organization works as before
+- [x] Tokens without targets and sessions are unaffected
+- [x] `docs/access-control.md` and `docs/api-reference.md` state the transfer rule
+- [x] Router tests cover each refusal and the allowed case

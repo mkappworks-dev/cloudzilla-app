@@ -2,7 +2,7 @@
 
 Created: 2026-12-10
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 ## Problem Statement
 
