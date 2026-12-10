@@ -68,6 +68,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.Use(middleware.ClientIP(trustedProxies))
 	r.Use(h.Recoverer)
 	r.Use(middleware.Logger)
+	// Ahead of rate limiting and the setup redirect, so a refused address spends no budget and learns nothing.
+	r.Use(middleware.IPAllowlist(services.IPGate))
 	r.Use(middleware.CORS(cfg.Server.BaseURL))
 	if rl := cfg.RateLimit; rl.Enabled {
 		r.Use(middleware.APIRateLimit(middleware.APIRateLimitConfig{
@@ -130,6 +132,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	}
 	r.With(authMW, superadminMW).Get("/admin/sso", h.PageSSOSettings)
 	r.With(authMW, superadminMW).Post("/admin/sso", h.SaveSSOConfig)
+	r.With(authMW, superadminMW).Get("/admin/access-policies", h.PageAdminAccessPolicies)
 	r.With(authMW, superadminMW).Get("/admin/mode", h.PageAdminMode)
 	r.With(authMW).Post("/admin/mode", h.EnterAdminMode)
 	r.With(authMW).Post("/admin/mode/leave", h.LeaveAdminMode)
@@ -713,6 +716,10 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/users/{username}/delete", h.AdminDeleteUser)
 		r.Post("/orgs/{org}/owners", h.AdminAddOrgOwner)
 		r.Post("/sso/{provider}/enabled", h.SetSSOEnabled)
+		r.Post("/ip-allowlist", h.AddIPAllowlistRule)
+		r.Post("/ip-allowlist/{id}/enable", h.EnableIPAllowlistRule)
+		r.Post("/ip-allowlist/{id}/disable", h.DisableIPAllowlistRule)
+		r.Post("/ip-allowlist/{id}/delete", h.DeleteIPAllowlistRule)
 	})
 
 	// Notification routes

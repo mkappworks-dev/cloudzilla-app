@@ -108,6 +108,15 @@ const (
 	AuditActionAdminSigningKeyRotate      = "admin.signing_key.rotate"
 )
 
+// IP allowlist changes, from /admin/access-policies or cz-admin. The target is the rule, named by its CIDR.
+const (
+	AuditTargetIPAllowlistRule         = "ip_allowlist_rule"
+	AuditActionAdminIPAllowlistAdd     = "admin.ip_allowlist.add"
+	AuditActionAdminIPAllowlistEnable  = "admin.ip_allowlist.enable"
+	AuditActionAdminIPAllowlistDisable = "admin.ip_allowlist.disable"
+	AuditActionAdminIPAllowlistDelete  = "admin.ip_allowlist.delete"
+)
+
 // Secret scanning. Metadata carries the repo and secret type, never the secret or its hint.
 const (
 	AuditActionSecretScanClose  = "secret_scan.close"

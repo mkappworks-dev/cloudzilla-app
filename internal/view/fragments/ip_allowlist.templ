@@ -1,0 +1,171 @@
+package fragments
+
+import (
+	"strconv"
+	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+func ipAllowlistRuleURL(id int64, action string) string {
+	return "/api/admin/ip-allowlist/" + strconv.FormatInt(id, 10) + "/" + action
+}
+
+// ipAllowlistAction is one row button. Its form asks for the identity
+// confirmation and swaps the whole card body, so the state line stays current.
+templ ipAllowlistAction(id int64, action, label, confirm, toast string, variant components.ButtonVariant) {
+	<form
+		method="POST"
+		action={ templ.SafeURL(ipAllowlistRuleURL(id, action)) }
+		hx-post={ ipAllowlistRuleURL(id, action) }
+		hx-target="#ip-allowlist"
+		hx-swap="outerHTML"
+		data-confirm-identity={ confirm }
+		data-toast={ toast }
+	>
+		@components.Button(variant, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
+			{ label }
+		}
+	</form>
+}
+
+templ IPAllowlist(data view.IPAllowlistFragData) {
+	<div id="ip-allowlist" class="space-y-5">
+		if data.EnabledCount == 0 {
+			<div role="status" class="rounded-md border border-border bg-muted/40 p-4 text-[13px] space-y-1">
+				<p class="font-semibold">Off</p>
+				<p class="text-muted-foreground">No rule is enabled, so every address can reach this instance.</p>
+			</div>
+		} else {
+			<div role="status" class="rounded-md border border-success/30 bg-success/10 p-4 text-[13px] space-y-1">
+				<p class="font-semibold text-success">
+					On: { strconv.Itoa(data.EnabledCount) }
+					if data.EnabledCount == 1 {
+						enabled rule
+					} else {
+						enabled rules
+					}
+				</p>
+				<p class="text-muted-foreground">Other addresses get <span class="font-mono">403</span> over HTTP, including Git, the API, the registry and runners, and are refused over SSH. Superadmins are not exempt.</p>
+			</div>
+		}
+		<dl class="text-[13px] space-y-1">
+			<dt class="text-xs font-medium text-muted-foreground">Your address, as this server sees it</dt>
+			<dd class="flex flex-wrap items-center gap-2">
+				<span class="font-mono">{ data.ClientIP }</span>
+				if data.EnabledCount > 0 && data.ClientAllowed {
+					@components.Badge(components.BadgeSuccess) {
+						Allowed
+					}
+				}
+			</dd>
+			<dd class="text-xs text-muted-foreground">Behind a reverse proxy, this is the client only when the proxy is listed in <span class="font-mono">server.trusted_proxies</span>. A change that would block this address is refused.</dd>
+		</dl>
+		<form
+			method="POST"
+			action="/api/admin/ip-allowlist"
+			hx-post="/api/admin/ip-allowlist"
+			hx-target="#ip-allowlist"
+			hx-swap="outerHTML"
+			data-confirm-identity="Add rule"
+			data-toast="Rule added"
+			class="flex flex-wrap items-end gap-3"
+		>
+			<div class="space-y-1.5 w-full sm:w-64">
+				<label for="ip-allowlist-cidr" class="block text-xs font-medium text-muted-foreground">Address or CIDR range</label>
+				@components.Input(templ.Attributes{
+					"id":           "ip-allowlist-cidr",
+					"name":         "cidr",
+					"placeholder":  "203.0.113.0/24",
+					"required":     "required",
+					"autocomplete": "off",
+					"spellcheck":   "false",
+					"class":        "font-mono",
+				})
+			</div>
+			<div class="space-y-1.5 flex-1 min-w-48">
+				<label for="ip-allowlist-label" class="block text-xs font-medium text-muted-foreground">Label <span class="font-normal">(optional)</span></label>
+				@components.Input(templ.Attributes{
+					"id":          "ip-allowlist-label",
+					"name":        "label",
+					"placeholder": "Office VPN",
+					"maxlength":   "100",
+				})
+			</div>
+			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+				Add rule
+			}
+		</form>
+		if len(data.Rows) == 0 {
+			<p class="text-sm text-muted-foreground">No rules yet. IPv4 and IPv6 both work; a single address is a rule of its own.</p>
+		} else {
+			<div class="relative overflow-x-auto">
+				@components.Table(nil) {
+					@components.TableHeader() {
+						@components.TableRow(false) {
+							@components.TableHead(templ.Attributes{"scope": "col"}) {
+								Range
+							}
+							@components.TableHead(templ.Attributes{"scope": "col"}) {
+								Label
+							}
+							@components.TableHead(templ.Attributes{"scope": "col"}) {
+								Status
+							}
+							@components.TableHead(templ.Attributes{"scope": "col"}) {
+								Added
+							}
+							@components.TableHead(templ.Attributes{"scope": "col"}) {
+								<span class="sr-only">Actions</span>
+							}
+						}
+					}
+					@components.TableBody() {
+						for _, row := range data.Rows {
+							@components.TableRow(false) {
+								@components.TableRowHead(templ.Attributes{"class": "font-mono font-medium text-foreground whitespace-nowrap"}) {
+									{ row.CIDR }
+									if row.CoversClient {
+										<span class="ml-2 font-sans text-[11px] font-normal text-muted-foreground">your address</span>
+									}
+								}
+								@components.TableCell(templ.Attributes{"class": "text-[13px]"}) {
+									if row.Label != "" {
+										{ row.Label }
+									} else {
+										<span class="text-muted-foreground">—</span>
+									}
+								}
+								@components.TableCell(nil) {
+									if row.Enabled {
+										@components.Badge(components.BadgeSuccess) {
+											Enabled
+										}
+									} else {
+										@components.Badge(components.BadgeDraft) {
+											Disabled
+										}
+									}
+								}
+								@components.TableCell(templ.Attributes{"class": "text-xs text-muted-foreground whitespace-nowrap"}) {
+									<time datetime={ row.CreatedAt.UTC().Format(time.RFC3339) }>{ row.CreatedAt.Format("2006-01-02") }</time>
+								}
+								@components.TableCell(templ.Attributes{"class": "text-right"}) {
+									<div class="inline-flex gap-2">
+										if row.Enabled {
+											@ipAllowlistAction(row.ID, "disable", "Disable", "Disable rule", "Rule disabled", components.ButtonOutline)
+										} else {
+											@ipAllowlistAction(row.ID, "enable", "Enable", "Enable rule", "Rule enabled", components.ButtonOutline)
+										}
+										@ipAllowlistAction(row.ID, "delete", "Delete", "Delete rule", "Rule deleted", components.ButtonDestructive)
+									</div>
+								}
+							}
+						}
+					}
+				}
+			</div>
+		}
+	</div>
+}

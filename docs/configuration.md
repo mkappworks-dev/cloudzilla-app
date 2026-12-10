@@ -489,6 +489,24 @@ warning but doesn't undo the reset. It doesn't sign the user out or touch their 
 reset link already issued. For a user without 2FA, it says so and changes nothing. A suspended account is reset but
 stays suspended. See [Two-factor authentication](./access-control.md#two-factor-authentication).
 
+### `cz-admin ip-allowlist`
+
+List and change the [IP allowlist](./access-control.md#ip-allowlist) from the server, as `/admin/access-policies` does.
+It is the way back in for an operator the allowlist shuts out.
+
+```bash
+cz-admin ip-allowlist list
+cz-admin ip-allowlist add 203.0.113.0/24 "Office VPN"
+cz-admin ip-allowlist add 2001:db8::1
+cz-admin ip-allowlist disable 3
+cz-admin ip-allowlist disable --all
+```
+
+`add` takes a CIDR range or a single address and an optional label, and refuses `/0`. `disable --all` disables every
+rule, which lets every address in. Unlike the page, the command doesn't refuse a change that would block some address.
+Each change is recorded in the audit log (`admin.ip_allowlist.add` or `.disable`) with no actor ID and the actor name
+`cz-admin`. A running server follows within 10 seconds.
+
 ### `cz-admin backup`
 
 Write the database, repositories, local storage root and SSH host key to one tar archive (mode 0600).

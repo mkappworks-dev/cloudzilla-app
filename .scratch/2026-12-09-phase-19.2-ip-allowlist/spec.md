@@ -2,7 +2,7 @@
 
 Created: 2026-12-09
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 ## Problem
 
@@ -10,7 +10,7 @@ An operator can't restrict the Instance to known networks.
 
 ## Decisions
 
-- Table `ip_allowlists` as in the roadmap, migration 143 (re-check after merging main). IPv4 and IPv6; a bare address
+- Table `ip_allowlists` as in the roadmap, migration 145 (re-check after merging main). IPv4 and IPv6; a bare address
   becomes a single-address rule; IPv4-mapped addresses are unmapped; `/0` is refused. No enabled rule: no restriction.
 - Client address: `middleware.ClientIP` with `server.trusted_proxies`, as the rate limiter uses.
 - Covered: every HTTP request, including web, API, git over HTTP, `/v2`, runners and static assets, checked before rate
@@ -34,3 +34,9 @@ for the self-lockout rule and the cache; a `cz-admin` command test.
 ## Out of scope
 
 Per-user or per-organisation rules, deny rules, PROXY protocol.
+
+## Comments
+
+Claude, 2026-12-10: implemented. Beyond the decisions above: a range
+can be listed once (unique index on the masked CIDR), labels are capped at 100 characters, and `disable --all` writes
+one `admin.ip_allowlist.disable` entry per rule it disables.

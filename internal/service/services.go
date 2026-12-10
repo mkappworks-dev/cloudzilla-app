@@ -54,6 +54,8 @@ type Services struct {
 	Reauth             *ReauthService
 	AuditLog           *AuditService
 	AdminMode          *AdminModeService
+	IPAllowlist        *IPAllowlistService
+	IPGate             *IPAllowlistGate
 	Project            *ProjectService
 	SSO                *SSOService
 	SavedReply         *SavedReplyService
@@ -188,6 +190,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	})
 	eventSvc := NewEventService(stores.Event, stores.User, stores.Repo)
 	auditSvc := NewAuditService(stores.AuditLog)
+	ipGate := NewIPAllowlistGate(stores.IPAllowlist.EnabledCIDRs)
 	issueCloser := NewIssueCloser(stores.Issue, stores.IssueEvent, stores.Repo, repoSvc, webhookSvc, notifSvc, eventSvc)
 	passwordResetSvc := NewPasswordResetService(stores.PasswordReset, stores.User, reauthSvc, emailSvc, cfg.Server.BaseURL)
 	issueSvc := NewIssueService(stores.Issue, stores.Repo, stores.Pull, repoSvc).WithMentionStore(stores.Mention).WithEventStore(stores.IssueEvent).WithThreadSubscriptions(threadSubSvc)
@@ -245,6 +248,8 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Reauth:             reauthSvc,
 		AuditLog:           auditSvc,
 		AdminMode:          NewAdminModeService(stores.AdminMode, auditSvc, cfg.Auth.AdminModeTTL),
+		IPAllowlist:        NewIPAllowlistService(stores.IPAllowlist, ipGate),
+		IPGate:             ipGate,
 		Project:            NewProjectService(stores.Project, repoSvc).WithConvertDeps(issueSvc, stores.Issue, stores.Label, stores.Assignee),
 		SSO:                ssoSvc,
 		SavedReply:         NewSavedReplyService(stores.SavedReply),

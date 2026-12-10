@@ -50,6 +50,7 @@ type Stores struct {
 	Reaction           *ReactionStore
 	AuditLog           *AuditLogStore
 	AdminMode          *AdminModeStore
+	IPAllowlist        *IPAllowlistStore
 	Project            *ProjectStore
 	SSO                *SSOStore
 	Mention            *MentionStore
@@ -127,6 +128,7 @@ func New(database *sql.DB) *Stores {
 		Reaction:           NewReactionStore(database),
 		AuditLog:           NewAuditLogStore(database),
 		AdminMode:          NewAdminModeStore(database),
+		IPAllowlist:        NewIPAllowlistStore(database),
 		Project:            NewProjectStore(database),
 		SSO:                NewSSOStore(database),
 		Mention:            NewMentionStore(database),
