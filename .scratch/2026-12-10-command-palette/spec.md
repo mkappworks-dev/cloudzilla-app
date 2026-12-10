@@ -1,4 +1,4 @@
-# GitHub-style ⌘K command palette
+# ⌘K command palette
 
 Created: 2026-12-10
 Category: enhancement
@@ -38,7 +38,7 @@ requests, between Recent and Pages.
 
 ### Navigation only
 
-The palette goes places; it never creates anything, as on GitHub. Creating lives in the `+` menu. Its "Pages" group
+The palette goes places; it never creates anything. Creating lives in the `+` menu. Its "Pages" group
 lists Home, Explore, Notifications, your profile, repositories, pull requests, issues and settings, and on a repository
 page that repository's tabs (only those the subnav shows). Toggle theme stays, as the one action.
 
@@ -86,7 +86,7 @@ which the current one cannot. The input becomes a combobox with `aria-activedesc
 
 ### Switcher filter
 
-The topbar's account/org and repository dropdowns get a filter field at the top, like GitHub's.
+The topbar's account/org and repository dropdowns get a filter field at the top.
 
 - Opening a dropdown focuses the field. Typing filters by substring, case-insensitive; ↑/↓ move, Enter opens, Esc
   clears the field and then closes.
@@ -104,7 +104,7 @@ The topbar's account/org and repository dropdowns get a filter field at the top,
 ### Create menu
 
 A `+ ▾` button in the top bar, left of the notifications bell, shown to signed-in users only. It opens a dropdown of
-what can be created where you are, like GitHub's.
+what can be created where you are.
 
 - **On a repository page**, a "This repository" group comes first, each item gated as the page itself gates it:
 
