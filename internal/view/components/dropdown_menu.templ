@@ -10,7 +10,7 @@ const (
 // Trigger, Content, Item and Link read or write the Alpine `open` scope
 // declared here, so they only work nested inside it.
 templ DropdownMenu() {
-	<div x-data="{ open: false }" class="relative inline-block">
+	<div x-data="{ open: false }" x-on:click.outside="open = false" class="relative inline-block">
 		{ children... }
 	</div>
 }

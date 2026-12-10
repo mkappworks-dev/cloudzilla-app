@@ -124,6 +124,23 @@ templ Org(data view.OrgData) {
 							</section>
 						}
 
+						if data.ShowAllRepos {
+							<form method="GET" action={ templ.SafeURL("/" + data.Org.Name) } class="mb-4">
+								<input type="hidden" name="tab" value="repositories"/>
+								<label for="repo-search" class="sr-only">Filter repositories</label>
+								<input
+									id="repo-search"
+									type="search"
+									name="q"
+									value={ data.RepoQuery }
+									placeholder="Filter by name…"
+									class="w-full h-9 px-3 text-[13px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:border-border-strong"
+								/>
+							</form>
+						}
+						if data.ShowAllRepos && data.RepoQuery != "" && len(data.RecentRepos) == 0 {
+							@components.EmptyStateWithHint("No repositories match.", "Try a different name or clear the filter.")
+						}
 						if len(data.RecentRepos) > 0 {
 							<section aria-labelledby="recent-heading">
 								<div class="flex items-baseline justify-between mb-3">
@@ -169,7 +186,7 @@ templ Org(data view.OrgData) {
 							</section>
 						}
 
-						if data.ProfileReadme == "" && len(data.PinnedRepos) == 0 && len(data.RecentRepos) == 0 {
+						if data.ProfileReadme == "" && len(data.PinnedRepos) == 0 && len(data.RecentRepos) == 0 && data.RepoQuery == "" {
 							@components.EmptyStateWithHint("No public repositories yet.", "Public repositories created in this organization show up here.")
 						}
 					}

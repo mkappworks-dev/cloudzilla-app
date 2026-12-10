@@ -2,6 +2,7 @@ package layout
 
 import (
 	"strconv"
+	"strings"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -87,25 +88,25 @@ templ Base(base view.BasePage, title string) {
 										<span class="flex-1 truncate max-w-64">{ base.CurrentUser.Username }</span>
 										<span class="text-[10px] text-muted-foreground">Personal</span>
 									}
-									for _, entry := range capList(base.UserOrgs) {
-										@components.DropdownMenuLink("/"+entry.Org.Name, templ.Attributes{"class": "whitespace-nowrap"}) {
+									if len(base.UserOrgs) > switcherLimit {
+										@switcherFilter("Find an organization…")
+									}
+									for i, entry := range capRender(base.UserOrgs) {
+										@components.DropdownMenuLink("/"+entry.Org.Name, switcherItemAttrs(entry.Org.Name, i)) {
 											@workspaceChip(entry.Org.Name, entry.Org.AvatarKey)
 											<span class="flex-1 truncate max-w-64">{ entry.Org.Name }</span>
 											<span class="text-[10px] text-muted-foreground">{ orgRoleLabel(entry.Role) }</span>
 										}
 									}
+									@switcherEmpty("organizations")
 									@components.DropdownMenuSeparator()
 									@components.DropdownMenuLink("/organizations/new", nil) {
 										<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
 										{ "New organization" }
 									}
-									@components.DropdownMenuLink("/organizations", nil) {
+									@components.DropdownMenuLink("/organizations", switcherAllAttrs(len(base.UserOrgs), "organizations", "Your organizations", "")) {
 										<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"/></svg>
-										if len(base.UserOrgs) > switcherLimit {
-											{ "View all " + strconv.Itoa(len(base.UserOrgs)) + " organizations" }
-										} else {
-											{ "Your organizations" }
-										}
+										<span data-switcher-all-text>{ switcherAllLabel(len(base.UserOrgs), "organizations", "Your organizations") }</span>
 									}
 								}
 							}
@@ -124,18 +125,18 @@ templ Base(base view.BasePage, title string) {
 									@components.DropdownMenuLabel() {
 										{ base.RepoSubnav.OwnerName + " repositories" }
 									}
-									for _, ref := range capList(base.RepoSwitcher) {
-										@components.DropdownMenuLink(ref.Path, templ.Attributes{"class": "whitespace-nowrap"}) {
+									if len(base.RepoSwitcher) > switcherLimit {
+										@switcherFilter("Find a repository…")
+									}
+									for i, ref := range capRender(base.RepoSwitcher) {
+										@components.DropdownMenuLink(ref.Path, switcherItemAttrs(ref.Name, i)) {
 											<span class="truncate max-w-64">{ ref.Name }</span>
 										}
 									}
+									@switcherEmpty("repositories")
 									@components.DropdownMenuSeparator()
-									@components.DropdownMenuLink("/"+base.RepoSubnav.OwnerName+"?tab=repositories", nil) {
-										if len(base.RepoSwitcher) > switcherLimit {
-											{ "View all " + strconv.Itoa(len(base.RepoSwitcher)) + " repositories" }
-										} else {
-											{ "All repositories" }
-										}
+									@components.DropdownMenuLink("/"+base.RepoSubnav.OwnerName+"?tab=repositories", switcherAllAttrs(len(base.RepoSwitcher), "repositories", "All repositories", "/"+base.RepoSubnav.OwnerName+"?tab=repositories")) {
+										<span data-switcher-all-text>{ switcherAllLabel(len(base.RepoSwitcher), "repositories", "All repositories") }</span>
 									}
 								}
 							}
@@ -581,6 +582,7 @@ templ Base(base view.BasePage, title string) {
 			<!-- Before Alpine: it registers its component on alpine:init. -->
 			<script src={ assets.URL("/static/select-menu.js") } defer></script>
 			<script src={ assets.URL("/static/topnav-search.js") } defer></script>
+			<script src={ assets.URL("/static/switcher-filter.js") } defer></script>
 			<script src={ assets.URL("/static/settings-sections.js") } defer></script>
 			<script src={ assets.URL("/alpine.min.js") } defer></script>
 			<script data-mermaid-src={ assets.URL("/static/mermaid.min.js") }>
@@ -626,15 +628,45 @@ templ Base(base view.BasePage, title string) {
 	</html>
 }
 
-// switcherLimit caps the topbar dropdowns so they stay a quick-jump list; the
-// trailing link leads to the full listing.
+// switcherLimit is how many entries a topbar dropdown shows unfiltered, so it
+// stays a quick-jump list; the trailing link leads to the full listing.
 const switcherLimit = 8
 
-func capList[T any](items []T) []T {
-	if len(items) > switcherLimit {
-		return items[:switcherLimit]
+// switcherRenderCap bounds the HTML an owner with thousands of repositories adds
+// to every page; past it only the "View all" link reaches the rest.
+const switcherRenderCap = 500
+
+func capRender[T any](items []T) []T {
+	if len(items) > switcherRenderCap {
+		return items[:switcherRenderCap]
 	}
 	return items
+}
+
+// switcherItemAttrs hides entries past switcherLimit; switcher-filter.js
+// reveals them when the filter matches.
+func switcherItemAttrs(name string, index int) templ.Attributes {
+	class := "whitespace-nowrap"
+	if index >= switcherLimit {
+		class += " hidden"
+	}
+	return templ.Attributes{"class": class, "data-switcher-item": true, "data-name": name}
+}
+
+func switcherAllLabel(total int, noun, short string) string {
+	if total > switcherLimit {
+		return "View all " + strconv.Itoa(total) + " " + noun
+	}
+	return short
+}
+
+// base is set only for links that carry the filter query to a listing page.
+func switcherAllAttrs(total int, noun, short, base string) templ.Attributes {
+	attrs := templ.Attributes{"data-switcher-all": true, "data-label": switcherAllLabel(total, noun, short)}
+	if base != "" {
+		attrs["data-base"] = base
+	}
+	return attrs
 }
 
 // workspaceContextName labels the topbar's workspace switcher trigger.
@@ -769,4 +801,23 @@ func notificationsAriaLabel(count int) string {
 		return "Notifications, 1 unread"
 	}
 	return "Notifications, " + strconv.Itoa(count) + " unread"
+}
+
+templ switcherFilter(placeholder string) {
+	<div class="p-1 pb-1.5">
+		<input
+			type="text"
+			data-switcher-filter
+			x-effect="if (open) { $el.value = ''; $el.dispatchEvent(new Event('input', { bubbles: true })); $nextTick(() => $el.focus()) }"
+			placeholder={ placeholder }
+			aria-label={ strings.TrimSuffix(placeholder, "…") }
+			autocomplete="off"
+			spellcheck="false"
+			class="h-7 w-full rounded-md border border-input bg-background px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+		/>
+	</div>
+}
+
+templ switcherEmpty(noun string) {
+	<div data-switcher-empty class="hidden px-2 py-1.5 text-muted-foreground">{ "No " + noun + " match" }</div>
 }

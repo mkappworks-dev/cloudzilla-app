@@ -454,10 +454,14 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 
 	var pinned, recent []components.PinnedRepoData
 	featuredLimit, recentLimit := 4, 4
+	listed := repos
+	repoQuery := ""
 	if showAllRepos {
-		featuredLimit, recentLimit = 0, len(repos)
+		repoQuery = strings.TrimSpace(r.URL.Query().Get("q"))
+		listed = filterReposByQuery(repos, repoQuery)
+		featuredLimit, recentLimit = 0, len(listed)
 	}
-	highlights, err := h.Services.Org.RepoHighlights(r.Context(), repos, featuredLimit, recentLimit)
+	highlights, err := h.Services.Org.RepoHighlights(r.Context(), listed, featuredLimit, recentLimit)
 	if err != nil {
 		slog.Warn("org profile: failed to rank repositories", "org", org.Name, "error", err)
 	} else {
@@ -496,6 +500,7 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 		PinnedRepos:   pinned,
 		RecentRepos:   recent,
 		ShowAllRepos:  showAllRepos,
+		RepoQuery:     repoQuery,
 		ShowAllPeople: showAllPeople,
 		ShowPackages:  showPackages,
 		Packages:      packagesTab,
@@ -503,6 +508,20 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 		ViewerRole:    viewerRole,
 		ViewerJoined:  viewerJoined,
 	}))
+}
+
+func filterReposByQuery(repos []model.Repository, q string) []model.Repository {
+	if q == "" {
+		return repos
+	}
+	lq := strings.ToLower(q)
+	out := make([]model.Repository, 0, len(repos))
+	for _, repo := range repos {
+		if strings.Contains(strings.ToLower(repo.Name), lq) || strings.Contains(strings.ToLower(repo.Description), lq) {
+			out = append(out, repo)
+		}
+	}
+	return out
 }
 
 func repoCard(repo model.Repository, lang string, stars int) components.PinnedRepoData {
