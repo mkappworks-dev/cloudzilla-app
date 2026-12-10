@@ -2388,13 +2388,12 @@ _Large file storage, cryptographic commit trust, and security hygiene._
 **Migration** (`144_lfs_objects.sql`): `lfs_blobs` (one row per stored object) and `lfs_objects` (the per-repository
 links).
 
-Batch API and basic transfer over HTTPS, `git-lfs-authenticate` over SSH, objects on the storage `Backend`, an LFS
-quota, a sweep of unlinked objects, links carried through forks, templates and merges, and pointer rendering in the web
-UI. See [git-lfs](./git-lfs.md).
+Batch API and basic transfer over HTTPS, `git-lfs-authenticate` over SSH, fetching by imports and pull mirrors, objects
+on the storage `Backend`, an LFS quota, a sweep of unlinked objects, links carried through forks, templates and merges,
+and pointer rendering in the web UI. See [git-lfs](./git-lfs.md).
 
 Follow-ups, not built:
 
-- imports and pull mirrors fetch LFS objects;
 - reject pushes whose pointers name missing objects;
 - prune links no ref reaches;
 - LFS checkout in Workflows;

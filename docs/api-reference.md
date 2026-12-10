@@ -355,7 +355,7 @@ The LFS Batch API and transfer routes are described in [git-lfs](./git-lfs.md#en
 | Method | Path               | Auth     | Description                                                                                                                                                                                                          |
 | ------ | ------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | POST   | `/api/imports`     | Required | Start importing a Git repository (`clone_url`, `name`, optional `owner`, `description`, `private`, `auth_username` + `auth_token`, `mirror`, `mirror_interval`). Returns `202 {id, status, owner, name, status_url}` |
-| GET    | `/api/imports/:id` | Required | The import's `status` (`queued`, `running`, `done`, `failed`), `progress` and `error`. 404 for an unknown, expired or someone else's import                                                                          |
+| GET    | `/api/imports/:id` | Required | The import's `status` (`queued`, `running`, `done`, `failed`), `progress`, `error` and `warning` (a done import whose LFS objects couldn't all be fetched). 404 for an unknown, expired or someone else's import     |
 
 `clone_url` must be `http://` or `https://`, at most 2048 bytes, with no query string (422); credentials in it are
 refused too (422). `auth_username` and `auth_token` go together (422). `owner` defaults to the caller; another owner

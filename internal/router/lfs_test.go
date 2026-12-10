@@ -153,7 +153,7 @@ func (e *lfsEnv) transfer(t *testing.T, method string, obj batchObject, action, 
 	if !ok {
 		t.Fatalf("no %s action in %+v", action, obj)
 	}
-	return e.do(method, strings.TrimPrefix(a.Href, "http://localhost"), a.Header["Authorization"], body)
+	return e.do(method, strings.TrimPrefix(a.Href, e.cfg.Server.BaseURL), a.Header["Authorization"], body)
 }
 
 func (e *lfsEnv) push(t *testing.T, repo, pat, content, oid string) {

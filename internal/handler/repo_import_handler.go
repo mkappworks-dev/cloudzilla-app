@@ -33,13 +33,14 @@ type importJobResponse struct {
 	Name      string `json:"name"`
 	Progress  string `json:"progress,omitempty"`
 	Error     string `json:"error,omitempty"`
+	Warning   string `json:"warning,omitempty"`
 	StatusURL string `json:"status_url"`
 }
 
 func importJobJSON(j service.ImportJob) importJobResponse {
 	return importJobResponse{
 		ID: j.ID, Status: string(j.Status), Owner: j.Owner, Name: j.Name,
-		Progress: j.Progress, Error: j.Error, StatusURL: "/repos/import/" + j.ID,
+		Progress: j.Progress, Error: j.Error, Warning: j.Warning, StatusURL: "/repos/import/" + j.ID,
 	}
 }
 

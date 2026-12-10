@@ -122,7 +122,6 @@ templ RepoImport(data view.RepoImportData) {
 					<h2 id="ri-not" class="text-[12px] font-medium text-muted-foreground mb-2">Not imported</h2>
 					<ul class="space-y-2 text-[13px] text-muted-foreground/70 leading-relaxed">
 						<li>Issues, pull requests, wikis, and releases.</li>
-						<li>Git LFS files: only their pointer files come across.</li>
 						if len(data.MirrorIntervals) > 0 {
 							<li>Later changes to the source, unless you keep it in sync.</li>
 						} else {
@@ -213,6 +212,9 @@ templ RepoImportStatusPanel(job service.ImportJob) {
 		case service.ImportDone:
 			<div id="import-status" class="border border-border rounded-lg bg-card p-6" role="status">
 				<p class="text-[13.5px] font-medium">Import complete.</p>
+				if job.Warning != "" {
+					<p class="mt-1 text-[13px] text-destructive">{ job.Warning }</p>
+				}
 				<a href={ templ.SafeURL("/" + job.Owner + "/" + job.Name) } class="mt-2 inline-block text-[13px] text-primary hover:underline">Go to { job.Owner }/{ job.Name } →</a>
 			</div>
 		case service.ImportFailed:

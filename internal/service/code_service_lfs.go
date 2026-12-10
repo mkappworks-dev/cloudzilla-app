@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 
+	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/revlist"
 )
@@ -22,6 +23,11 @@ func (s *CodeService) LFSPointers(owner, repoName, branch string, head plumbing.
 	if err != nil {
 		return nil, fmt.Errorf("list new objects: %w", err)
 	}
+	return pointersAmong(repo, hashes)
+}
+
+// pointersAmong reads the pointer files among the objects hashes names.
+func pointersAmong(repo *gogit.Repository, hashes []plumbing.Hash) ([]LFSObject, error) {
 	var out []LFSObject
 	for _, h := range hashes {
 		size, err := repo.Storer.EncodedObjectSize(h)
