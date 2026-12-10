@@ -16,7 +16,7 @@ A minimal, self-hosted Git forge — single binary, no external runtime dependen
 | Milestone                                       | Scope                                                                                                                             | Status       |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------ |
 | **M1 — Core Platform** (Phases 0–15.3)          | Identity, git hosting, issues, PRs, code review, orgs, wikis, discussions, gists, search, and 50+ features across 100+ migrations | **Complete** |
-| **M2 — Advanced Infrastructure** (Phases 16–20) | Container registry, Git LFS, CI/CD pipelines, clustering, GraphQL API                                                             | In progress  |
+| **M2 — Advanced Infrastructure** (Phases 16–20) | Container registry, Git LFS, CI/CD pipelines                                                                                      | In progress  |
 
 ---
 
@@ -100,7 +100,8 @@ graph TB
   soft-delete/recovery, explore/trending, dependency graph
 - **Repositories**: import from another Git host, pull mirrors with scheduled sync, edit, rename and delete files from
   the browser
-- **Storage**: avatars and markdown image attachments on local disk or S3-compatible storage
+- **Storage**: uploads, CI output, packages and LFS objects on local disk or S3-compatible storage (AWS S3, Cloudflare
+  R2), with `cz-admin migrate-storage` to move from disk to S3
 - **Admin**: first-run setup wizard, site settings, invitation management, user suspension, password-reset links,
   superadmin controls
 - **Operations**: health and readiness probes, Prometheus metrics, backup and restore, per-user API rate limits and
@@ -187,7 +188,7 @@ visiting `/setup`. It writes the repositories to `./git-repos`, where `make dev`
 | [docs/pr-merge.md](./docs/pr-merge.md)             | Merge strategies, conflict detection, PRDiffResult          |
 | [docs/repo-import.md](./docs/repo-import.md)       | Background clone jobs, SSRF guard, `import.*` config        |
 | [docs/repo-mirrors.md](./docs/repo-mirrors.md)     | Pull mirrors: sync, scheduler, read-only guard, credentials |
-| [docs/storage.md](./docs/storage.md)               | Local and S3 backends, object layout, avatars, attachments  |
+| [docs/storage.md](./docs/storage.md)               | Local and S3 backends, object layout, moving to S3          |
 | [docs/webhooks.md](./docs/webhooks.md)             | Webhook events, HMAC signing, dispatch pattern              |
 
 ---

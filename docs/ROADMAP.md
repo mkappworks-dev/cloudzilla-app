@@ -2325,7 +2325,7 @@ calls needed; purely local parsing.
 
 # Milestone 2 — Advanced Infrastructure (Phases 16–20) ⬜ PLANNED
 
-_Container registry, Git LFS, built-in CI, clustering, and GraphQL API._
+_Container registry, Git LFS, and built-in CI._
 
 ---
 
@@ -2562,34 +2562,36 @@ settings show the usage. See [configuration](./configuration.md#quotas).
 
 ---
 
-## Phase 20 — S3/GCS Storage Backend, Instance Clustering / HA, GraphQL API v2
+## Phase 20 — S3 Storage Backend
 
 _Infrastructure scalability for large deployments._
 
-### Phase 20.1 — S3/GCS Storage Backend
+### Phase 20.1 — S3 Storage Backend ✅ IMPLEMENTED
 
 _Zero-migration — storage backend is an abstraction layer._
 
-Introduces a `StorageBackend` interface in `internal/storage/`:
+Files outside git and PostgreSQL go through the `Backend` interface in `internal/storage/`:
 
 ```go
 type Backend interface {
-    Put(ctx context.Context, path string, r io.Reader, size int64) error
-    Get(ctx context.Context, path string) (io.ReadCloser, error)
-    Delete(ctx context.Context, path string) error
-    Exists(ctx context.Context, path string) (bool, error)
+    Put(ctx context.Context, key string, r io.Reader, size int64) error
+    Get(ctx context.Context, key string) (io.ReadCloser, error)
+    Delete(ctx context.Context, key string) error
+    Exists(ctx context.Context, key string) (bool, error)
 }
 ```
 
-**First consumer (2026-10-06): avatars.** `internal/storage` ships with `LocalBackend` and `S3Backend` (aws-sdk-go-v2,
-so AWS, R2, B2, Garage and versitygw all work), and user and org avatars are stored through it (migration 104 adds
-`avatar_key`). The "no new Go dependencies" rule is waived for this phase: it adds aws-sdk-go-v2 and
-`golang.org/x/image`. Layout and backup notes are in [storage](./storage.md). **Second consumer (2026-10-08): markdown
-image attachments**, served through the repo's read check (migration 109). Still to come: GCS, git repos and the other
-consumers below, and `migrate-storage`.
+`LocalBackend` (disk, the default) and `S3Backend` (aws-sdk-go-v2, for AWS S3 and compatible servers such as Cloudflare
+R2) are selected by `storage.backend: local|s3`. Avatars (migration 104), markdown image attachments (migration 109),
+release assets, CI logs and artifacts, account exports, registry blobs, package files and LFS objects are stored through
+it, and `cz-admin migrate-storage` copies them from local disk to S3. The "no new Go dependencies" rule is waived for
+this phase: it adds aws-sdk-go-v2 and `golang.org/x/image`. See [storage](./storage.md).
 
-**Second consumer: markdown image attachments** (migration 109), through the same `Backend`. See
-[`storage.md`](./storage.md).
+Dropped:
+
+- **Google Cloud Storage** ([ADR 0009](./adr/0009-s3-api-is-the-only-object-storage-protocol.md)).
+- **Git repositories on the backend**: they stay on a filesystem
+  ([ADR 0008](./adr/0008-git-repositories-stay-on-a-filesystem.md)).
 
 **Second waiver (2026-10-10): SAML signature verification.** The same rule is waived for
 `github.com/russellhaering/goxmldsig` (v1.6.1 or later, with `github.com/beevik/etree` and
@@ -2597,112 +2599,71 @@ consumers below, and `migrate-storage`.
 Keycloak response because it never applied exclusive C14N. Pin it at v1.6.1 or later, since v1.6.0 and earlier have
 advisories. See [sso](./sso.md).
 
-Implementations: `LocalBackend` (current disk storage, default), `S3Backend` (AWS SDK v2 — new dependency when enabled),
-`GCSBackend` (Google Cloud Storage client — new dependency when enabled). All git repos, LFS objects, release assets,
-registry blobs, and package files are routed through the backend interface. Config: `storage.backend: local|s3|gcs`;
-backend-specific keys under `storage.s3.*` / `storage.gcs.*`. Migration from local to S3 is a one-time
-`cz-admin migrate-storage` command.
-
----
-
-### Phase 20.2 — Instance Clustering / HA
-
-_Zero-migration for core; adds a `cluster_nodes` table for node registration._
-
-```sql
-CREATE TABLE cluster_nodes (
-    id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    node_id      TEXT NOT NULL UNIQUE,
-    address      TEXT NOT NULL,
-    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-```
-
-Multiple Cloudzilla instances share the same PostgreSQL database and S3/GCS storage backend. Sticky sessions or a
-session token stored in PostgreSQL (`sessions` table) replace the stateless JWT-only approach for pages that need it.
-Background jobs (webhook retry, CI scheduler, secret scanning) use advisory locks (`SELECT pg_try_advisory_lock(...)`)
-to prevent duplicate execution across nodes. Node health endpoint: `GET /api/cluster/health`.
-
----
-
-### Phase 20.3 — GraphQL API v2
-
-_Zero-migration — GraphQL sits on top of existing services._
-
-Exposes a `POST /api/graphql` endpoint implementing a typed GraphQL schema over the existing service layer. Schema
-covers: `User`, `Repository`, `Issue`, `PullRequest`, `Comment`, `Release`, `Label`, `Milestone`, `Organization`.
-Resolvers call service methods — no store access bypassing the service layer. Built using `encoding/json` + a
-lightweight hand-rolled schema executor (no new GraphQL library required for v1 of the schema). Introspection enabled.
-Authentication via the same JWT/PAT bearer token as the REST API. A GraphQL Playground page at
-`GET /api/graphql/playground` (superadmin only).
-
 ---
 
 ## Roadmap Summary
 
-| Phase | Feature                                               | Status     | Migration(s) |
-| ----- | ----------------------------------------------------- | ---------- | ------------ |
-| 0.1   | Core Platform                                         | ✅ Done    | 001–007      |
-| 0.2   | OAuth & Organizations                                 | ✅ Done    | 008–010      |
-| 0.3   | Webhooks, Notifs, Admin                               | ✅ Done    | 011–015      |
-| 1.1   | Labels                                                | ✅ Done    | 016          |
-| 1.2   | Assignees                                             | ✅ Done    | 017          |
-| 1.3   | Stars                                                 | ✅ Done    | 018          |
-| 2     | Repository Fork                                       | ✅ Done    | 019          |
-| 3.1   | Releases                                              | ✅ Done    | 020          |
-| 3.2   | Commit Status API                                     | ✅ Done    | 021          |
-| 3.3   | Milestones                                            | ✅ Done    | 022          |
-| 4.1   | PR Reviews                                            | ✅ Done    | 023          |
-| 4.2   | PR Line Comments                                      | ✅ Done    | 024          |
-| 4.3   | Search                                                | ✅ Done    | 025          |
-| 5.1   | Personal Access Tokens                                | ✅ Done    | 027          |
-| 5.2   | Deploy Keys                                           | ✅ Done    | 028          |
-| 5.3   | Draft Pull Requests                                   | ✅ Done    | 029          |
-| 6.1   | Protected Branches                                    | ✅ Done    | 030          |
-| 6.2   | CODEOWNERS Support                                    | ✅ Done    | —            |
-| 6.3   | Code Review Suggestions                               | ✅ Done    | 031          |
-| 7.1   | Auto-merge                                            | ✅ Done    | 032          |
-| 7.2   | Issue & PR Templates                                  | ✅ Done    | —            |
-| 7.3   | Comment Reactions                                     | ✅ Done    | 033          |
-| 8.1   | Two-Factor Auth (TOTP)                                | ✅ Done    | 034          |
-| 8.2   | Audit Log                                             | ✅ Done    | 035          |
-| 8.3   | LDAP / SAML SSO                                       | ✅ Done    | 106          |
-| 9.1   | Project Boards / Kanban                               | ✅ Done    | 036          |
-| 9.2   | Wiki                                                  | ✅ Done    | —            |
-| 9.3   | Issue Pinning & Locking                               | ✅ Done    | 038          |
-| 10.1  | Repository Insights & Stats                           | ✅ Done    | —            |
-| 10.2  | @Mentions in Comments                                 | ✅ Done    | 039          |
-| 10.3  | Saved Replies                                         | ✅ Done    | 040          |
-| 11.1  | Email Notifications                                   | ✅ Done    | 041          |
-| 11.2  | OAuth Apps / Third-party Clients                      | ✅ Done    | 042          |
-| 11.3  | Webhook Improvements (retry, filter)                  | ✅ Done    | 043          |
-| 12.1  | Watching                                              | ✅ Done    | 044          |
-| 12.2  | Activity Feed                                         | ✅ Done    | 045          |
-| 12.3  | Discussions                                           | ✅ Done    | 046          |
-| 13.1  | Gists                                                 | ✅ Done    | 047          |
-| 13.2  | Profile README                                        | ✅ Done    | —            |
-| 13.3  | Repository Topics / Tags                              | ✅ Done    | 048          |
-| 14.1  | Private Issues                                        | ✅ Done    | 049          |
-| 14.2  | Archive & Templates                                   | ✅ Done    | 050          |
-| 14.3  | Repository Soft-delete & Recovery                     | ✅ Done    | 051          |
-| 15.1  | Advanced Code Search                                  | ✅ Done    | 052          |
-| 15.2  | Explore / Trending                                    | ✅ Done    | —            |
-| 15.3  | Dependency Graph                                      | ✅ Done    | 053          |
-| 16.1  | Container Registry (Docker)                           | ✅ Done    | 142          |
-| 16.2  | Generic Package Registry                              | ✅ Done    | 142          |
-| 16.3  | Release Asset Enhancements                            | ✅ Done    | 143          |
-| 17.1  | Git LFS Support                                       | ✅ Done    | 144          |
-| 17.2  | Signed Commit Verification (GPG/SSH)                  | ✅ Done    | 130, 131     |
-| 17.3  | Secret Scanning                                       | ✅ Done    | 133-135      |
-| 18.1  | Workflows and Runs                                    | ✅ Done    | 136, 140     |
-| 18.2  | Runners, logs and artifacts                           | ✅ Done    | 137-139      |
-| 18.3  | Actions tab, Checks and integration                   | ✅ Done    | —            |
-| 19.1  | LDAP / SAML Improvements                              | ✅ Done    | —            |
-| 19.2  | IP Allowlisting & Access Policies                     | ✅ Done    | 145          |
-| 19.3  | API Rate Limiting & Quotas                            | ✅ Done    | 110          |
-| 20.1  | S3/GCS Storage Backend (avatars and attachments done) | 🚧 Partial | 104, 109     |
-| 20.2  | Instance Clustering / HA                              | ⬜ Planned | —            |
-| 20.3  | GraphQL API v2                                        | ⬜ Planned | —            |
+| Phase | Feature                              | Status  | Migration(s) |
+| ----- | ------------------------------------ | ------- | ------------ |
+| 0.1   | Core Platform                        | ✅ Done | 001–007      |
+| 0.2   | OAuth & Organizations                | ✅ Done | 008–010      |
+| 0.3   | Webhooks, Notifs, Admin              | ✅ Done | 011–015      |
+| 1.1   | Labels                               | ✅ Done | 016          |
+| 1.2   | Assignees                            | ✅ Done | 017          |
+| 1.3   | Stars                                | ✅ Done | 018          |
+| 2     | Repository Fork                      | ✅ Done | 019          |
+| 3.1   | Releases                             | ✅ Done | 020          |
+| 3.2   | Commit Status API                    | ✅ Done | 021          |
+| 3.3   | Milestones                           | ✅ Done | 022          |
+| 4.1   | PR Reviews                           | ✅ Done | 023          |
+| 4.2   | PR Line Comments                     | ✅ Done | 024          |
+| 4.3   | Search                               | ✅ Done | 025          |
+| 5.1   | Personal Access Tokens               | ✅ Done | 027          |
+| 5.2   | Deploy Keys                          | ✅ Done | 028          |
+| 5.3   | Draft Pull Requests                  | ✅ Done | 029          |
+| 6.1   | Protected Branches                   | ✅ Done | 030          |
+| 6.2   | CODEOWNERS Support                   | ✅ Done | —            |
+| 6.3   | Code Review Suggestions              | ✅ Done | 031          |
+| 7.1   | Auto-merge                           | ✅ Done | 032          |
+| 7.2   | Issue & PR Templates                 | ✅ Done | —            |
+| 7.3   | Comment Reactions                    | ✅ Done | 033          |
+| 8.1   | Two-Factor Auth (TOTP)               | ✅ Done | 034          |
+| 8.2   | Audit Log                            | ✅ Done | 035          |
+| 8.3   | LDAP / SAML SSO                      | ✅ Done | 106          |
+| 9.1   | Project Boards / Kanban              | ✅ Done | 036          |
+| 9.2   | Wiki                                 | ✅ Done | —            |
+| 9.3   | Issue Pinning & Locking              | ✅ Done | 038          |
+| 10.1  | Repository Insights & Stats          | ✅ Done | —            |
+| 10.2  | @Mentions in Comments                | ✅ Done | 039          |
+| 10.3  | Saved Replies                        | ✅ Done | 040          |
+| 11.1  | Email Notifications                  | ✅ Done | 041          |
+| 11.2  | OAuth Apps / Third-party Clients     | ✅ Done | 042          |
+| 11.3  | Webhook Improvements (retry, filter) | ✅ Done | 043          |
+| 12.1  | Watching                             | ✅ Done | 044          |
+| 12.2  | Activity Feed                        | ✅ Done | 045          |
+| 12.3  | Discussions                          | ✅ Done | 046          |
+| 13.1  | Gists                                | ✅ Done | 047          |
+| 13.2  | Profile README                       | ✅ Done | —            |
+| 13.3  | Repository Topics / Tags             | ✅ Done | 048          |
+| 14.1  | Private Issues                       | ✅ Done | 049          |
+| 14.2  | Archive & Templates                  | ✅ Done | 050          |
+| 14.3  | Repository Soft-delete & Recovery    | ✅ Done | 051          |
+| 15.1  | Advanced Code Search                 | ✅ Done | 052          |
+| 15.2  | Explore / Trending                   | ✅ Done | —            |
+| 15.3  | Dependency Graph                     | ✅ Done | 053          |
+| 16.1  | Container Registry (Docker)          | ✅ Done | 142          |
+| 16.2  | Generic Package Registry             | ✅ Done | 142          |
+| 16.3  | Release Asset Enhancements           | ✅ Done | 143          |
+| 17.1  | Git LFS Support                      | ✅ Done | 144          |
+| 17.2  | Signed Commit Verification (GPG/SSH) | ✅ Done | 130, 131     |
+| 17.3  | Secret Scanning                      | ✅ Done | 133-135      |
+| 18.1  | Workflows and Runs                   | ✅ Done | 136, 140     |
+| 18.2  | Runners, logs and artifacts          | ✅ Done | 137-139      |
+| 18.3  | Actions tab, Checks and integration  | ✅ Done | —            |
+| 19.1  | LDAP / SAML Improvements             | ✅ Done | —            |
+| 19.2  | IP Allowlisting & Access Policies    | ✅ Done | 145          |
+| 19.3  | API Rate Limiting & Quotas           | ✅ Done | 110          |
+| 20.1  | S3 Storage Backend                   | ✅ Done | 104, 109     |
 
 Milestone 2 migration numbers are provisional: take the next free number when the work starts.
 

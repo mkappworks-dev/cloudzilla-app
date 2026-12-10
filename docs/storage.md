@@ -1,8 +1,8 @@
 # Object storage
 
 Files that live outside git and PostgreSQL go through `internal/storage`. Today that means avatars, markdown image
-attachments, release assets, CI logs and artifacts, account exports and [Git LFS](./git-lfs.md) objects. Git repos,
-wikis and gists still live under `git.repos_root`.
+attachments, release assets, CI logs and artifacts, account exports, registry blobs, generic package files and
+[Git LFS](./git-lfs.md) objects. Git repos, wikis and gists still live under `git.repos_root`.
 
 ## Backends
 
@@ -78,8 +78,38 @@ The storage tests also run against a real server when these are set:
 
 ```
 TEST_S3_ENDPOINT=http://localhost:7070 TEST_S3_BUCKET=cloudzilla \
-TEST_S3_ACCESS_KEY_ID=cloudzilla-dev TEST_S3_SECRET_ACCESS_KEY=cloudzilla-dev-secret go test ./internal/storage/
+TEST_S3_ACCESS_KEY_ID=cloudzilla-dev TEST_S3_SECRET_ACCESS_KEY=cloudzilla-dev-secret go test ./internal/storage/ ./cmd/cz-admin
 ```
+
+## Moving from local disk to S3
+
+`cz-admin migrate-storage` copies every object under `storage.local.root` to the bucket and prefix in `storage.s3.*`.
+
+1. Fill in `storage.s3.*` and leave `storage.backend` as `local`.
+2. Optionally run `cz-admin migrate-storage` while the server is up, to do the bulk of the copy.
+3. Stop the server and run it again. This pass picks up what was written since the first one. The command can't tell
+   whether a server is running.
+4. Set `storage.backend: s3` and start the server.
+
+With Docker Compose, after putting the `CZ_STORAGE_S3_*` variables in the service's environment:
+
+```bash
+docker compose run --rm --no-deps --entrypoint /app/cz-admin cloudzilla migrate-storage
+```
+
+- Each object is read back from the bucket and compared by SHA-256. A rerun uploads only what is missing or differs, so
+  it is also how you resume. It downloads everything already copied, which your provider may charge for.
+- A failed object is printed and the run carries on, exiting non-zero at the end. A bucket it can't write to and read
+  from, or a missing local root, fails before anything is copied.
+- Local files are never deleted, so you can switch back until the server has written new objects to the bucket.
+- An object deleted between the two passes stays in the bucket as an orphan, which is safe to delete.
+- A single upload stops at 5 GiB, the default `registry.max_blob_bytes`.
+- Temp files from interrupted writes are skipped. Anything else that isn't an object, such as a symlink to a file, is
+  printed. A symlinked directory fails the run, because its objects aren't copied: replace it with a real directory.
+- A new kind of object needs nothing here, as long as it is stored through the `Backend`.
+
+Git repositories, wikis and gists are not objects and stay under `git.repos_root`
+([ADR 0008](./adr/0008-git-repositories-stay-on-a-filesystem.md)).
 
 ## Object layout
 

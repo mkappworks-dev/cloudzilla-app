@@ -94,8 +94,8 @@ Read the matching doc before working in an area:
 - [repo-import](./docs/repo-import.md) — background clone jobs, SSRF guard on go-git's HTTP client, `import.*` config
 - [repo-mirrors](./docs/repo-mirrors.md) — pull mirrors: `MirrorService` sync and lease-based scheduler, read-only
   guard, sealed tokens, `mirror.*` config
-- [storage](./docs/storage.md) — local/S3 `Backend`, object layout and backup, avatar processing and `/avatars/*`
-  serving, `components.Avatar`'s context lookup
+- [storage](./docs/storage.md) — local/S3 `Backend`, object layout and backup, `cz-admin migrate-storage`, avatar
+  processing and `/avatars/*` serving, `components.Avatar`'s context lookup
 - [signed-commits](./docs/signed-commits.md) — `SignatureService` statuses and reasons, the committer-email rule,
   GPG/SSH signing keys, instance-signed server-made commits, rotation, no-`security.secret_key` behaviour
 - [secret-scanning](./docs/secret-scanning.md) — patterns and confidence, alerts and resolutions, push protection and
