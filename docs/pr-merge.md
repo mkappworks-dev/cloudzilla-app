@@ -121,8 +121,8 @@ following `fork_of_id` from each reaches the same root. `pull_requests.head_repo
 - `PullCommits(owner, repo, base, head)` → `([]CommitSummary, error)` (the commits head has and base doesn't, newest
   first)
 - `MergePullRequest(owner, repo, base, head, headHash)` → `error` (fast-forward only)
-- `ThreeWayMergePullRequest(owner, repo, base, head, headHash, author GitAuthor)` → `error`
-- `SquashMergePullRequest(owner, repo, base, head, headHash, author GitAuthor)` → `error`
+- `ThreeWayMergePullRequest(owner, repo, base, head, headHash, author GitAuthor, message)` → `error`
+- `SquashMergePullRequest(owner, repo, base, head, headHash, author GitAuthor, message)` → `error`
 - `checkFastForward(repo, baseCommit, headCommit)` → `bool` (private; `isAncestor`, as `git merge-base --is-ancestor`)
 - `findMergeBase(repo, a, b)` → `(*object.Commit, error)` (private; best common ancestor, as `git merge-base`)
 - `mergeTreesNoConflict(repo, mergeBase, base, head)` → `(plumbing.Hash, bool, error)` (private)
@@ -207,7 +207,7 @@ Two suggestions on one line fail the whole batch with `422`, and nothing changes
 
 ## Closing Issues
 
-GitHub-style closing keywords close issues when a PR merges into the default branch or when commits reach it by a push.
+Closing keywords close issues when a PR merges into the default branch or when commits reach it by a push.
 
 **Keywords:** `close`, `closes`, `closed`, `fix`, `fixes`, `fixed`, `resolve`, `resolves`, `resolved`, case-insensitive,
 with an optional `:`, then whitespace and `#N` (an issue in the same repo) or `owner/repo#N`. One keyword per reference:

@@ -315,9 +315,9 @@ superadmin can mark an address verified from `/admin/settings`. See
 make build
 ```
 
-Produces `dist/cloudzilla` (HTTP server), `dist/cz-admin` (the operator tool, which reads this config and the database)
-and `dist/cz` (the separate remote client for developers; see [cli](./cli.md)). No Node.js required -- the binary embeds
-all templates and compiled CSS.
+Produces `dist/cloudzilla` (HTTP server), `dist/cz-admin` (the operator tool, which reads this config and the database),
+`dist/cz` (the separate remote client for developers; see [cli](./cli.md)) and `dist/cz-runner` (the CI runner; see
+[ci](./ci.md#runners)). No Node.js required -- the binary embeds all templates and compiled CSS.
 
 ### 2. Copy to server
 

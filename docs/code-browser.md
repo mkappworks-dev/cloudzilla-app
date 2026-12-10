@@ -2,20 +2,20 @@
 
 ## URL Patterns
 
-| View                    | Route                                             |
-| ----------------------- | ------------------------------------------------- |
-| Root tree               | `/{owner}/{repo}/tree/{ref}`                      |
-| Subtree                 | `/{owner}/{repo}/tree/{ref}/{path...}`            |
-| Blob                    | `/{owner}/{repo}/blob/{ref}/{path...}`            |
-| Blame                   | `/{owner}/{repo}/blame/{ref}/{path...}`           |
-| Raw file                | `/{owner}/{repo}/raw/{ref}/{path...}`             |
-| Commit log              | `/{owner}/{repo}/commits/{ref}`                   |
-| Commit log (file scope) | `/{owner}/{repo}/commits/{ref}/{path...}`         |
-| Single commit diff      | `/{owner}/{repo}/commit/{sha}`                    |
-| Branches & Tags         | `/{owner}/{repo}/refs`                            |
-| Edit file (GET/POST)    | `/{owner}/{repo}/edit/{branch}/{path...}`         |
-| Edit preview (POST)     | `/{owner}/{repo}/edit-preview/{branch}/{path...}` |
-| Delete file (POST)      | `/{owner}/{repo}/delete/{branch}/{path...}`       |
+| View                    | Route                                          |
+| ----------------------- | ---------------------------------------------- |
+| Root tree               | `/{owner}/{repo}/tree/{ref}`                   |
+| Subtree                 | `/{owner}/{repo}/tree/{ref}/{path...}`         |
+| Blob                    | `/{owner}/{repo}/blob/{ref}/{path...}`         |
+| Blame                   | `/{owner}/{repo}/blame/{ref}/{path...}`        |
+| Raw file                | `/{owner}/{repo}/raw/{ref}/{path...}`          |
+| Commit log              | `/{owner}/{repo}/commits/{ref}`                |
+| Commit log (file scope) | `/{owner}/{repo}/commits/{ref}/{path...}`      |
+| Single commit diff      | `/{owner}/{repo}/commit/{sha}`                 |
+| Branches & Tags         | `/{owner}/{repo}/refs`                         |
+| Edit file (GET/POST)    | `/{owner}/{repo}/edit/{ref}/{path...}`         |
+| Edit preview (POST)     | `/{owner}/{repo}/edit-preview/{ref}/{path...}` |
+| Delete file (POST)      | `/{owner}/{repo}/delete/{ref}/{path...}`       |
 
 `{ref}` = branch name, tag name, or commit SHA. Pagination via `?page=N` (1-indexed, 30 per page).
 
@@ -72,8 +72,8 @@ in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
 - `SplitRefPath(owner, repoName, refPath)` → `(ref, path)`
 - `GetBranchFile(owner, repoName, branch, path, maxContent)` → `*BranchFile` — the file on a branch's tip (any other ref
   is `ErrRefNotFound`) with its SHA and mode, and its content when it's text within `maxContent`
-- `EditFile(owner, repoName, branch, oldPath, newPath, baseSHA, content, author, message)` → `error`;
-  `DeleteFile(owner, repoName, branch, path, baseSHA, author, message)` → `(remainingDir, error)` — see
+- `EditFile(owner, repoName, branch, oldPath, newPath, baseSHA, content, author, message)` → `(RefUpdate, error)`;
+  `DeleteFile(owner, repoName, branch, path, baseSHA, author, message)` → `(remainingDir, RefUpdate, error)` — see
   [Editing and Deleting Files](#editing-and-deleting-files)
 - `DiffContent(oldPath, newPath, oldContent, newContent)` → `FileDiff` — a diff of two byte slices in the shape commit
   and pull request pages render; it reads no repository and highlights nothing

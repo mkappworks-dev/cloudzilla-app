@@ -115,27 +115,34 @@ the project emits no CSS for it — the markup updates and the style is simply m
 
 ### Make targets
 
-| Target                  | Description                                                        |
-| ----------------------- | ------------------------------------------------------------------ |
-| `make setup-tailwind`   | Download Tailwind CLI (one-time)                                   |
-| `make setup-templ`      | Install the templ CLI (one-time)                                   |
-| `make setup-air`        | Install the reloader `make dev` uses (one-time)                    |
-| `make generate-templ`   | Regenerate `*_templ.go` from `*.templ` files                       |
-| `make download-mermaid` | Download mermaid.min.js (one-time; auto-runs in build/dev)         |
-| `make download-htmx`    | Download htmx.min.js (once per version; auto-runs in build/dev)    |
-| `make build-css`        | Compile Tailwind CSS                                               |
-| `make dev`              | Run backend + Tailwind + templ watch concurrently                  |
-| `make build`            | Full build: download assets, compile CSS, generate templ, build Go |
-| `make migrate`          | Run DB migrations                                                  |
-| `make seed`             | Fill a fresh, migrated database with test data                     |
-| `make lint`             | Run golangci-lint                                                  |
-| `make test`             | Run unit tests (no database required)                              |
-| `make test-db`          | Start the test database container                                  |
-| `make test-integration` | Run all tests including integration tests (requires Docker)        |
-| `make clean`            | Remove build artifacts                                             |
-| `make docker-build`     | Build Docker image                                                 |
-| `make docker-run`       | Start with docker compose (detached)                               |
-| `make docker-down`      | Stop and remove containers                                         |
+| Target                      | Description                                                                |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `make setup-tailwind`       | Download Tailwind CLI (one-time)                                           |
+| `make setup-templ`          | Install the templ CLI (one-time)                                           |
+| `make setup-air`            | Install the reloader `make dev` uses (one-time)                            |
+| `make generate-templ`       | Regenerate `*_templ.go` from `*.templ` files                               |
+| `make generate-code-themes` | Regenerate `static/code-themes.css` from `internal/highlight`              |
+| `make mockups`              | Serve the static UI mockups on :4000 (`PORT=n` to change)                  |
+| `make download-mermaid`     | Download mermaid.min.js (one-time; auto-runs in build/dev)                 |
+| `make download-htmx`        | Download htmx.min.js (once per version; auto-runs in build/dev)            |
+| `make build-css`            | Compile Tailwind CSS                                                       |
+| `make dev`                  | Rebuild, restart and refresh the browser on save                           |
+| `make dev-build`            | Regenerate templates and build the dev server (air's build step)           |
+| `make build`                | Full build: assets, CSS, templ, then server, `cz-admin`, `cz`, `cz-runner` |
+| `make build-backend`        | Build `dist/cloudzilla` only                                               |
+| `make build-cli`            | Build `dist/cz-admin` only                                                 |
+| `make build-cz`             | Build the remote client `dist/cz` (no CSS or templ step)                   |
+| `make build-runner`         | Build the CI runner `dist/cz-runner` (no CSS or templ step)                |
+| `make migrate`              | Run DB migrations                                                          |
+| `make seed`                 | Fill a fresh, migrated database with test data                             |
+| `make lint`                 | Run golangci-lint                                                          |
+| `make test`                 | Run unit tests (no database required)                                      |
+| `make test-db`              | Start the test database container                                          |
+| `make test-integration`     | Run all tests including integration tests (requires Docker)                |
+| `make clean`                | Remove build artifacts                                                     |
+| `make docker-build`         | Build Docker image                                                         |
+| `make docker-run`           | Start with docker compose (detached)                                       |
+| `make docker-down`          | Stop and remove containers                                                 |
 
 ## Planning Workflow (Claude Code)
 

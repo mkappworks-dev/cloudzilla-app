@@ -179,9 +179,10 @@ org role stays `owner` or `member`.
 ## Audit log
 
 Profile edits, repository-default changes, and deletes write audit entries (`org.profile.update`, `org.defaults.update`,
-`org.delete`); team changes write `org.team.create`, `org.team.update`, `org.team.delete`, `org.team.member_add`,
-`org.team.member_remove`, `org.team.repo_grant` and `org.team.repo_revoke`, with the team's slug in the details with
-`target_type = 'org'` and `target_id` set to the org ID. The settings page lists the 25 most recent entries for the org.
+`org.rename`, `org.delete`); team changes write `org.team.create`, `org.team.update`, `org.team.delete`,
+`org.team.member_add`, `org.team.member_remove`, `org.team.repo_grant` and `org.team.repo_revoke`, with the team's slug
+in the details with `target_type = 'org'` and `target_id` set to the org ID. The settings page lists the 25 most recent
+entries for the org.
 
 ## API Endpoints
 
@@ -204,6 +205,9 @@ Profile edits, repository-default changes, and deletes write audit entries (`org
 | GET    | `/api/orgs/{org}/teams/{slug}/members`            | Required   | List a team's members; any org member                                                                                                                       |
 | POST   | `/api/orgs/{org}/teams/{slug}/members`            | Required   | Add an org member to the team (`username`); owner only; 422 for someone outside the org                                                                     |
 | DELETE | `/api/orgs/{org}/teams/{slug}/members/{username}` | Required   | Remove a member from the team; owner only                                                                                                                   |
+| GET    | `/api/orgs/{org}/teams/{slug}/repos`              | Required   | List a team's repository grants; any org member, but only an owner gets a non-empty list                                                                    |
+| POST   | `/api/orgs/{org}/teams/{slug}/repos`              | Required   | Grant the team a role on an org repo (`repo`, `role`); owner only; 422 for a repo outside the org                                                           |
+| DELETE | `/api/orgs/{org}/teams/{slug}/repos/{repo}`       | Required   | Revoke the team's grant on a repo; owner only                                                                                                               |
 | POST   | `/api/admin/orgs/{org}/owners`                    | Superadmin | Make a user an owner without being one (`username`); needs the admin's confirmation; see [access-control](./access-control.md#adding-an-organization-owner) |
 | POST   | `/api/orgs/{org}/rename`                          | Required   | Rename the org (`name`, plus the step-up fields); owner only; the old name redirects until someone takes it                                                 |
 | POST   | `/api/orgs/{org}/delete`                          | Required   | Delete the org (`confirm_name` form field); owner only; refused while the org owns repositories                                                             |

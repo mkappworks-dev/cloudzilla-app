@@ -2,21 +2,23 @@
 
 ## HTMX Pattern (Example: Close Issue)
 
-Template:
+Fragment (`internal/view/fragments/issue_detail.templ`):
 
-```html
-<div id="issue-detail" ...>
-  {{if eq .Issue.State "open"}}
-  <button
-    hx-patch="/api/repos/{{.Owner}}/{{.Repo}}/issues/{{.Issue.Number}}"
-    hx-vals='{"state":"closed"}'
-    hx-target="#issue-detail"
-    hx-swap="outerHTML"
-  >
-    Close Issue
-  </button>
-  {{end}}
-</div>
+```templ
+templ IssueDetail(data view.IssueDetailFragData) {
+	<div id="issue-detail" ...>
+		if data.Issue.State == "open" {
+			<button
+				hx-patch={ "/api/repos/" + data.Owner + "/" + data.Repo + "/issues/" + strconv.Itoa(data.Issue.Number) }
+				hx-vals={ `{"state":"closed"}` }
+				hx-target="#issue-detail"
+				hx-swap="outerHTML"
+			>
+				Close issue
+			</button>
+		}
+	</div>
+}
 ```
 
 Handler:
@@ -25,25 +27,14 @@ Handler:
 func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
     // ... fetch and update issue ...
     if r.Header.Get("HX-Request") == "true" {
-        h.renderFragment(w, "fragment-issue-detail", IssueDetailFragData{...})
+        h.render(w, r, fragments.IssueDetail(view.IssueDetailFragData{...}))
         return
     }
     writeJSON(w, http.StatusOK, issue)
 }
 ```
 
-Fragment (`templates/fragments/issue_detail.html`):
-
-```html
-{{define "fragment-issue-detail"}}
-<div id="issue-detail" ...>
-  <!-- Rendered state after toggle -->
-  {{if eq .Issue.State "open"}}...{{end}}
-</div>
-{{end}}
-```
-
-HTMX flow: button click → PATCH → handler returns fragment → HTMX replaces `#issue-detail` outerHTML
+HTMX flow: button click → PATCH → handler renders the fragment → HTMX replaces `#issue-detail` outerHTML
 
 ## Request Parameters
 
@@ -121,47 +112,13 @@ handler through `templ.Attributes{…}...` instead, as `repo_transfers.templ` do
   stashed on submit, before the server answers, so a failed save still shows it on the next page: give a form whose
   handler can fail `hx-post` instead.
 
-## Template Parsing
+## Templ Components
 
-Templates are parsed at startup in `router.mustParseTemplates()`:
+Pages and fragments are Templ components compiled into the binary; there is no startup template parsing. A page renders
+with `h.render(w, r, pages.X(data))`, a fragment with `h.render(w, r, fragments.X(data))`. Components compose directly,
+so a page may embed a fragment with `@fragments.X(data)`.
 
-1. Create a `template.FuncMap` with custom helpers (`add`, `percent`)
-2. Parse `layout.html` into a base template with the FuncMap
-3. Clone base template for each page, parse page file into clone
-4. Parse all fragments into a shared template set (also with the FuncMap)
-5. Store page clones in map, fragment set in handler
-6. Handler calls `tmpl.ExecuteTemplate(w, "layout", data)` for pages or
-   `frags.ExecuteTemplate(w, "fragment-NAME", data)` for fragments
-
-This pattern avoids Go template's global `define` namespace issue.
-
-**Custom FuncMap helpers** (defined in `router.go`):
-
-- `add a b` — integer addition (`{{add .OpenCount .ClosedCount}}`)
-- `percent part total` — integer percentage, 0 when total=0 (`{{percent .ClosedCount $total}}`)
-
-Page templates cannot call fragment templates directly (they are in separate template sets). Fragment templates are only
-used as HTMX swap responses from handlers. Inline the shared HTML in page templates if needed.
-
-## Go Template Attribute Rules
-
-**Keep all `{{if}}` inside `class`/`style` attributes on a single line.** The VS Code HTML formatter wraps long
-attribute values across multiple lines and inserts a leading space into the first string literal after the break —
-turning `"open"` into `" open"`, which will never match `.State`. Project-scoped `.vscode/settings.json` disables HTML
-format-on-save, but keeping conditionals on one line is the belt-and-suspenders fix.
-
-Correct:
-
-```html
-<span class="... {{if eq .State "open"}}bg-green-100{{else}}bg-red-100{{end}}">
-```
-
-Broken (after formatter):
-
-```html
-<span class="...
-  {{if eq .State " open"}}bg-green-100{{else}}bg-red-100{{end}}">
-```
+Conditional classes use `templ.KV`: `class={ "px-3", templ.KV("text-success", ok) }`.
 
 ## Scripts That Act on Swapped Content
 
