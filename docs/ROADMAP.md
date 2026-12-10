@@ -2385,7 +2385,7 @@ _Large file storage, cryptographic commit trust, and security hygiene._
 
 ### Phase 17.1 — Git LFS Support ✅
 
-**Migration** (`143_lfs_objects.sql`): `lfs_blobs` (one row per stored object) and `lfs_objects` (the per-repository
+**Migration** (`144_lfs_objects.sql`): `lfs_blobs` (one row per stored object) and `lfs_objects` (the per-repository
 links).
 
 Batch API and basic transfer over HTTPS, `git-lfs-authenticate` over SSH, objects on the storage `Backend`, an LFS

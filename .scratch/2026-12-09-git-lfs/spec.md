@@ -54,7 +54,7 @@ pull requests, are fetched by imports and pull mirrors, and show as LFS files in
 
 ### Model and storage
 
-- Two tables (migration 143): one row per stored object (oid, size, `unlinked_at`), and one link row per
+- Two tables (migration 144): one row per stored object (oid, size, `unlinked_at`), and one link row per
   (Repository, oid), cascading with the Repository.
 - One object per oid at key `lfs/<oid>`. A link grants access, never the object's existence
   ([ADR 0006](../../docs/adr/0006-lfs-access-comes-from-a-link.md)).
