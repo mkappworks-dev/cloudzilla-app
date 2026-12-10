@@ -346,6 +346,10 @@ A caller who cannot read the target, a path with no alias, and a target in the t
 reply, byte for byte. The redirect is decided only after the normal handler has answered `404`, so a live path costs no
 extra query.
 
+## Git LFS
+
+The LFS Batch API and transfer routes are described in [git-lfs](./git-lfs.md#endpoints).
+
 ## Repository Imports
 
 | Method | Path               | Auth     | Description                                                                                                                                                                                                          |

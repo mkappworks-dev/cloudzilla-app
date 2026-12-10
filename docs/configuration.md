@@ -50,12 +50,19 @@ always override config file values.
 | `rate_limit.search.anonymous`          | `60`                                         | `CZ_RATE_LIMIT_SEARCH_ANONYMOUS`          | Searches per client IP                                                                                                                             |
 | `rate_limit.registry.authenticated`    | `20000`                                      | `CZ_RATE_LIMIT_REGISTRY_AUTHENTICATED`    | Container registry (`/v2/*`) requests per signed-in bucket, keyed on the registry token's user; `/v2/token` counts as `core`                       |
 | `rate_limit.registry.anonymous`        | `2000`                                       | `CZ_RATE_LIMIT_REGISTRY_ANONYMOUS`        | Container registry requests per client IP                                                                                                          |
+| `rate_limit.lfs.authenticated`         | `20000`                                      | `CZ_RATE_LIMIT_LFS_AUTHENTICATED`         | Git LFS requests per signed-in bucket                                                                                                              |
+| `rate_limit.lfs.anonymous`             | `2000`                                       | `CZ_RATE_LIMIT_LFS_ANONYMOUS`             | Git LFS requests per client IP                                                                                                                     |
+| `lfs.enabled`                          | `true`                                       | `CZ_LFS_ENABLED`                          | Serve [Git LFS](./git-lfs.md); `false` makes its endpoints `404`                                                                                   |
+| `lfs.max_object_bytes`                 | `5368709120`                                 | `CZ_LFS_MAX_OBJECT_BYTES`                 | Largest LFS object (5 GiB, the most one S3 put takes)                                                                                              |
+| `lfs.gc_grace`                         | `24h`                                        | `CZ_LFS_GC_GRACE`                         | How long an LFS object no repository links is kept                                                                                                 |
 | `quota.user.repos`                     | `0`                                          | `CZ_QUOTA_USER_REPOS`                     | Live repositories each user may own. `0` is unlimited; see [Quotas](#quotas)                                                                       |
 | `quota.user.storage_bytes`             | `0`                                          | `CZ_QUOTA_USER_STORAGE_BYTES`             | Disk, in bytes, each user's repositories and wikis may use together                                                                                |
 | `quota.org.repos`                      | `0`                                          | `CZ_QUOTA_ORG_REPOS`                      | Live repositories each organization may own                                                                                                        |
 | `quota.org.storage_bytes`              | `0`                                          | `CZ_QUOTA_ORG_STORAGE_BYTES`              | Disk, in bytes, each organization's repositories and wikis may use together                                                                        |
 | `quota.user.package_bytes`             | `0`                                          | `CZ_QUOTA_USER_PACKAGE_BYTES`             | Bytes of packages (container blobs and generic files) under each user's name. Separate from `storage_bytes`; see [Quotas](#quotas)                 |
 | `quota.org.package_bytes`              | `0`                                          | `CZ_QUOTA_ORG_PACKAGE_BYTES`              | The same for each organization                                                                                                                     |
+| `quota.user.lfs_bytes`                 | `0`                                          | `CZ_QUOTA_USER_LFS_BYTES`                 | Bytes of LFS objects each user's repositories link, each object once                                                                               |
+| `quota.org.lfs_bytes`                  | `0`                                          | `CZ_QUOTA_ORG_LFS_BYTES`                  | The same for each organization                                                                                                                     |
 | `storage.backend`                      | `local`                                      | `CZ_STORAGE_BACKEND`                      | Where uploaded files such as avatars go: `local` or `s3`. See [storage](./storage.md)                                                              |
 | `storage.local.root`                   | `./storage`                                  | `CZ_STORAGE_LOCAL_ROOT`                   | Directory for the `local` backend                                                                                                                  |
 | `storage.s3.endpoint`                  | `""` (AWS)                                   | `CZ_STORAGE_S3_ENDPOINT`                  | Endpoint URL of an S3-compatible server (R2, B2, Garage, versitygw)                                                                                |
@@ -152,8 +159,8 @@ rate_limit:
 
 ### Quotas
 
-Four limits, all off (`0`) by default (plus the two package limits below), so upgrading changes nothing until you set
-one. Every user gets the same quota and so does every organization; there are no per-owner overrides. A superadmin's
+Four limits, all off (`0`) by default (plus the package and LFS limits below), so upgrading changes nothing until you
+set one. Every user gets the same quota and so does every organization; there are no per-owner overrides. A superadmin's
 personal account is exempt, but organizations are always subject to theirs. A negative value stops the server at
 startup.
 
@@ -175,6 +182,8 @@ startup.
   blob two packages share counts once for that owner, and again for another owner that links it. A superadmin's personal
   account is exempt. Going over refuses the push or upload naming usage and quota. Zero or a negative `registry.*` or
   `packages.*` limit, or a non-positive TTL or grace, stops the server at startup.
+- **LFS.** (See [git-lfs](./git-lfs.md#quota).) `quota.{user,org}.lfs_bytes` is counted apart from storage and packages:
+  each distinct object the owner's live repositories link, once.
 - **Not exact.** A check and the create that follows aren't atomic, so creates racing each other can overshoot the
   repository limit by a few. A pack is capped at the space left when the push starts, so two simultaneous pushes can
   both fit and together pass the quota.

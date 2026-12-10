@@ -2383,25 +2383,22 @@ visible to writers only.
 
 _Large file storage, cryptographic commit trust, and security hygiene._
 
-### Phase 17.1 — Git LFS Support
+### Phase 17.1 — Git LFS Support ✅
 
-**Migration** (`116_create_lfs_objects.sql`):
+**Migration** (`144_lfs_objects.sql`): `lfs_blobs` (one row per stored object) and `lfs_objects` (the per-repository
+links).
 
-```sql
-CREATE TABLE lfs_objects (
-    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    repo_id    BIGINT NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
-    oid        TEXT NOT NULL,   -- sha256 hex
-    size       BIGINT NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE(repo_id, oid)
-);
-```
+Batch API and basic transfer over HTTPS, `git-lfs-authenticate` over SSH, objects on the storage `Backend`, an LFS
+quota, a sweep of unlinked objects, links carried through forks, templates and merges, and pointer rendering in the web
+UI. See [git-lfs](./git-lfs.md).
 
-Implements the Git LFS Batch API (`POST /{owner}/{repo}.git/info/lfs/objects/batch`) and transfer endpoints
-(`GET/PUT /{owner}/{repo}.git/lfs/objects/{oid}`). LFS objects stored on disk under `<ReposRoot>/../lfs/`. Auth follows
-the same Basic/JWT rules as git HTTP. Standard `git lfs` clients work without modification. No new Go dependencies —
-uses stdlib `crypto/sha256` for OID verification.
+Follow-ups, not built:
+
+- imports and pull mirrors fetch LFS objects;
+- reject pushes whose pointers name missing objects;
+- prune links no ref reaches;
+- LFS checkout in Workflows;
+- file locking.
 
 ---
 
@@ -2685,7 +2682,7 @@ Authentication via the same JWT/PAT bearer token as the REST API. A GraphQL Play
 | 16.1  | Container Registry (Docker)                           | ✅ Done    | 142          |
 | 16.2  | Generic Package Registry                              | ✅ Done    | 142          |
 | 16.3  | Release Asset Enhancements                            | ✅ Done    | 143          |
-| 17.1  | Git LFS Support                                       | ⬜ Planned | 116          |
+| 17.1  | Git LFS Support                                       | ✅ Done    | 144          |
 | 17.2  | Signed Commit Verification (GPG/SSH)                  | ✅ Done    | 130, 131     |
 | 17.3  | Secret Scanning                                       | ✅ Done    | 133-135      |
 | 18.1  | Workflows and Runs                                    | ✅ Done    | 136, 140     |

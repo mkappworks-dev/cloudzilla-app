@@ -81,6 +81,8 @@ Read the matching doc before working in an area:
   `CanRead`/`CanWrite`/`CanManage`/`IsOwner`
 - [access-control](./docs/access-control.md) — instance/org/repo roles, setup flow, invite tokens, login + Google OAuth
 - [sso](./docs/sso.md) — LDAP bind and SAML assertion checks, `findOrProvisionUser` linking rules, `/admin/sso` settings
+- [git-lfs](./docs/git-lfs.md) — Batch API and transfer, `git-lfs-authenticate`, per-repo links (never by oid), fork and
+  merge linking, `quota.*.lfs_bytes`, the sweep, pointer rendering
 - [wiki](./docs/wiki.md) — `<repo>.wiki.git`, slug rule and `.order`, CanWrite/CanManage, quota and `409`
 - [cli](./docs/cli.md) — the `cz` remote client: install, token storage, scopes per command, what it can't do
 - [api-reference](./docs/api-reference.md) — JSON API endpoints

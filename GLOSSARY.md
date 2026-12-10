@@ -55,6 +55,13 @@ marked a pre-release.
 
 **Download count** — how many times the Instance has started sending a Release asset to anyone.
 
+## Large files
+
+**LFS object** — the content of one large file kept outside Git history, named by its SHA-256 (its oid). A Repository
+can read an LFS object only while it is linked to it.
+
+**Pointer file** — the small text file committed to Git in a large file's place, naming its LFS object and size.
+
 ## Credentials
 
 **Personal access token** — a user-created, scoped credential for the API and for Git over HTTP.

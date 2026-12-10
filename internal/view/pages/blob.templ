@@ -36,7 +36,9 @@ templ Blob(data view.BlobData) {
 						RefsURL:  "/" + data.Owner + "/" + data.RepoName + "/refs",
 					})
 					<span class="text-[12px] text-muted-foreground">·</span>
-					if !data.IsBinary {
+					if data.LFSOID != "" {
+						<span class="font-mono text-[11px] text-muted-foreground">LFS · { humanBytes(data.Size) }</span>
+					} else if !data.IsBinary {
 						<span class="font-mono text-[11px] text-muted-foreground">{ components.Count(len(data.Lines), "line", "lines") } · { humanBytes(data.Size) }</span>
 					} else {
 						<span class="font-mono text-[11px] text-muted-foreground">binary · { humanBytes(data.Size) }</span>
@@ -56,7 +58,7 @@ templ Blob(data view.BlobData) {
 							</svg>
 							<h2 id="blob-heading" class="text-[13px] font-medium truncate">{ data.Path }</h2>
 							<div class="ml-auto flex items-center gap-1.5 shrink-0">
-								if !data.IsBinary {
+								if !data.IsBinary && data.LFSOID == "" {
 									@components.LinkButton(data.BlameURL, components.ButtonOutline, components.ButtonSizeSM, nil) {
 										<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
 											<path d="M12 20h9"></path>
@@ -73,7 +75,7 @@ templ Blob(data view.BlobData) {
 									</svg>
 									Raw
 								}
-								if !data.IsBinary {
+								if !data.IsBinary && data.LFSOID == "" {
 									<button
 										type="button"
 										aria-label="Copy file contents"
@@ -125,7 +127,15 @@ templ Blob(data view.BlobData) {
 							</div>
 						}
 
-						if data.IsBinary {
+						if data.LFSOID != "" {
+							<div class="px-4 py-12 text-center text-sm text-muted-foreground flex flex-col items-center gap-3">
+								<p>Stored with Git LFS.</p>
+								<p class="font-mono text-[11px] break-all">sha256:{ data.LFSOID }</p>
+								@components.LinkButton(data.RawURL, components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"download": ""}) {
+									Download
+								}
+							</div>
+						} else if data.IsBinary {
 							<div class="px-4 py-12 text-center text-sm text-muted-foreground flex flex-col items-center gap-3">
 								<p>Binary file — not displayed.</p>
 								@components.LinkButton(data.RawURL, components.ButtonOutline, components.ButtonSizeSM, nil) {

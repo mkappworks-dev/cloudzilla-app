@@ -27,6 +27,12 @@ func CSRF(secure bool) func(http.Handler) http.Handler {
 				return
 			}
 
+			// The LFS handlers read no cookie, only credentials a browser can't attach cross-site.
+			if isLFSPath(r.URL.Path) {
+				next.ServeHTTP(w, r)
+				return
+			}
+
 			// Read or generate CSRF token
 			cookie, err := r.Cookie("csrf_token")
 			var token string

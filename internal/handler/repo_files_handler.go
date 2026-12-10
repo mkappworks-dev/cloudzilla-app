@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -183,6 +184,19 @@ func (h *Handler) RawFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = blob.Close() }()
+
+	if blob.Size < service.LFSPointerMaxBytes && !blob.IsBinary {
+		data, err := io.ReadAll(blob)
+		if err != nil {
+			slog.Error("raw file read failed", "owner", owner, "repo", repoName, "ref", ref, "path", path, "error", err)
+			http.Error(w, "failed to read file", http.StatusInternalServerError)
+			return
+		}
+		if h.serveRawLFS(w, r, repo, data) {
+			return
+		}
+		blob.ReadCloser = io.NopCloser(bytes.NewReader(data))
+	}
 
 	contentType := "text/plain; charset=utf-8"
 	if blob.IsBinary {
@@ -402,6 +416,9 @@ func editRefusal(f *service.BranchFile) string {
 		return editFileTooLargeMsg
 	case !service.IsEditableText(string(f.Content)):
 		return "files that aren't UTF-8, or hold a carriage return outside a CRLF, can't be edited in the browser"
+	}
+	if _, ok := service.ParseLFSPointer(f.Content); ok {
+		return "Git LFS files can't be edited in the browser"
 	}
 	return ""
 }

@@ -65,6 +65,18 @@ func (s *DeployKeyStore) GetByFingerprint(ctx context.Context, fingerprint strin
 	return k, nil
 }
 
+func (s *DeployKeyStore) GetByID(ctx context.Context, id int64) (*model.DeployKey, error) {
+	k := &model.DeployKey{}
+	err := s.db.QueryRowContext(ctx,
+		`SELECT id, repo_id, title, fingerprint, public_key, read_only, last_used_at, created_at
+		 FROM deploy_keys WHERE id = $1`, id,
+	).Scan(&k.ID, &k.RepoID, &k.Title, &k.Fingerprint, &k.PublicKey, &k.ReadOnly, &k.LastUsedAt, &k.CreatedAt)
+	if err != nil {
+		return nil, fmt.Errorf("deploy key get by id: %w", err)
+	}
+	return k, nil
+}
+
 func (s *DeployKeyStore) UpdateLastUsed(ctx context.Context, keyID int64) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE deploy_keys SET last_used_at = NOW() WHERE id = $1`,

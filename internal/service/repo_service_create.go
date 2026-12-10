@@ -232,6 +232,9 @@ func (s *RepoService) CreateFromTemplate(ctx context.Context, templateRepoID, ne
 	if err := s.quota.CheckNewRepo(ctx, QuotaOwner{UserID: newOwnerID}); err != nil {
 		return nil, err
 	}
+	if err := s.checkLFSCopy(ctx, tmpl.ID, QuotaOwner{UserID: newOwnerID}); err != nil {
+		return nil, err
+	}
 
 	dstPath, err := claimRepo(ctx, s.repos, s.cfg.ReposRoot, newOwnerUsername, newName)
 	if err != nil {
@@ -260,6 +263,11 @@ func (s *RepoService) CreateFromTemplate(ctx context.Context, templateRepoID, ne
 	} else if err := initBareRepo(dstPath, newRepo.DefaultBranch); err != nil {
 		abandonNewRepo(ctx, s.repos, newRepo.ID, dstPath)
 		return nil, fmt.Errorf("git init bare for template copy: %w", err)
+	}
+
+	if err := s.copyLFSLinks(ctx, tmpl.ID, newRepo.ID); err != nil {
+		abandonNewRepo(ctx, s.repos, newRepo.ID, dstPath)
+		return nil, err
 	}
 
 	s.quota.Recompute(newRepo)

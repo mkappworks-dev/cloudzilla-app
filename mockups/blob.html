@@ -68,7 +68,7 @@
       </div>
     </div>
         <span class="text-[12px] text-muted-foreground">·</span>
-        <span class="font-mono text-[11px] text-muted-foreground">27 lines · 612 B</span>
+        <span data-meta class="font-mono text-[11px] text-muted-foreground">27 lines · 612 B</span>
       </div>
     </section>
 
@@ -420,7 +420,7 @@
             <svg class="text-muted-foreground shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
             <h2 id="blob-heading" class="text-[13px] font-medium truncate">internal/router/router.go</h2>
             <div class="ml-auto flex items-center gap-1.5 shrink-0">
-              <a href="blame.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
+              <a href="blame.html" data-code-only class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4z"></path></svg>
                 Blame
               </a>
@@ -428,10 +428,10 @@
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path></svg>
                 Raw
               </a>
-              <button type="button" data-copy aria-label="Copy file contents" title="Copy" class="inline-flex items-center justify-center h-7 w-7 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground">
+              <button type="button" data-copy data-code-only aria-label="Copy file contents" title="Copy" class="inline-flex items-center justify-center h-7 w-7 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
               </button>
-              <a href="edit_file.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
+              <a href="edit_file.html" data-code-only class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                 Edit
               </a>
@@ -451,6 +451,12 @@
                 <time datetime="2026-05-13T11:00:00Z">2 hours ago</time>
               </span>
             </div>
+
+          <div data-lfs hidden class="px-4 py-12 text-center text-sm text-muted-foreground flex flex-col items-center gap-3">
+            <p>Stored with Git LFS.</p>
+            <p class="font-mono text-[11px] break-all">sha256:4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393</p>
+            <a href="raw.html" download class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Download</a>
+          </div>
 
           <div class="hl overflow-x-auto bg-card" data-code>
             <table class="w-full font-mono text-[12.5px] leading-[1.6]">
@@ -648,6 +654,12 @@
 <div id="cz-footer"></div>
 <script src="shell.js"></script>
 <script>
+  // ?state=lfs is the file page of a Git LFS pointer.
+  if (new URLSearchParams(location.search).get('state') === 'lfs') {
+    document.querySelectorAll('[data-code], [data-code-only]').forEach(function (el) { el.style.display = 'none'; });
+    document.querySelector('[data-lfs]').hidden = false;
+    document.querySelector('[data-meta]').textContent = 'LFS · 24.0 MB';
+  }
 (function () {
   function closeAll(except) {
     document.querySelectorAll('[data-dropdown]').forEach(function (d) {

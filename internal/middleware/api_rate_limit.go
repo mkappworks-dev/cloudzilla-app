@@ -14,6 +14,8 @@ const (
 	ResourceSearch  = "search"
 	// ResourceRegistry is /v2/*. /v2/token is core: it is one cheap call per docker command, not per layer.
 	ResourceRegistry = "registry"
+	// ResourceLFS is the Git LFS endpoints: a clone makes one request per large file.
+	ResourceLFS = "lfs"
 )
 
 // RateBudget is a resource's budget per window for signed-in and anonymous
@@ -25,6 +27,9 @@ type RateBudget struct {
 
 // APIRateLimitConfig configures APIRateLimit.
 type APIRateLimitConfig struct {
+	LFS interface {
+		RateSubject(token string) (string, bool)
+	}
 	Window  time.Duration
 	Budgets map[string]RateBudget // by resource; a missing resource is unlimited
 
@@ -111,7 +116,15 @@ func (l *apiRateLimiter) subject(r *http.Request, resource string) (*http.Reques
 		return r, subject, signedIn
 	}
 	raw := extractToken(r, l.cfg.CookieName)
-	if raw == "" && (resource == ResourceGit || r.URL.Path == "/v2/token" || genericAPIPath(r.URL.Path) || genericDownloadPath(r.URL.Path)) {
+	if resource == ResourceLFS && l.cfg.LFS != nil {
+		if token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "LFS "); ok {
+			if subject, ok := l.cfg.LFS.RateSubject(token); ok {
+				return r, subject, true
+			}
+			return r, ipKey, false
+		}
+	}
+	if raw == "" && (resource == ResourceGit || resource == ResourceLFS || r.URL.Path == "/v2/token" || genericAPIPath(r.URL.Path) || genericDownloadPath(r.URL.Path)) {
 		// git sends a PAT as the Basic-auth password; see resolveGitUser. So do docker, to the token endpoint, and curl, to the generic paths.
 		if _, password, ok := r.BasicAuth(); ok && strings.HasPrefix(password, "czp_") {
 			raw = password
@@ -188,6 +201,9 @@ func classifyRequest(r *http.Request) (string, bool) {
 			return ResourceCore, true
 		}
 		return ResourceRegistry, true
+	}
+	if isLFSPath(path) {
+		return ResourceLFS, true
 	}
 	switch {
 	case len(seg) == 4 && seg[2] == "info" && seg[3] == "refs",

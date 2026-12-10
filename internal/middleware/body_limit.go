@@ -65,10 +65,23 @@ func IsStreamedUpload(r *http.Request) bool {
 			return true
 		}
 	}
+	if r.Method == http.MethodPut && isLFSPath(r.URL.Path) {
+		return true
+	}
 	if r.Method == http.MethodPut && genericUploadPath.MatchString(r.URL.Path) {
 		return true
 	}
 	return r.Method == http.MethodPost && releaseAssetUploadPath.MatchString(r.URL.Path)
+}
+
+// isLFSPath is /{owner}/{repo}.git/info/lfs/... and /{owner}/{repo}.git/lfs/objects/{oid}. git-lfs always adds the
+// ".git", which no reserved or API prefix has.
+func isLFSPath(path string) bool {
+	seg := strings.Split(strings.TrimPrefix(path, "/"), "/")
+	if len(seg) < 4 || !strings.HasSuffix(seg[1], ".git") {
+		return false
+	}
+	return seg[2] == "info" && seg[3] == "lfs" || seg[2] == "lfs" && seg[3] == "objects"
 }
 
 // isFormBody ignores ParseMediaType's error as net/http does: it reads a form

@@ -184,6 +184,14 @@ func gitTransportScopes(r *http.Request, seg []string) []string {
 			return packageReadScopes
 		}
 		return nil
+	// The batch POST also asks for uploads; its handler requires AllowsRepoWrite for those.
+	case len(seg) == 6 && seg[2] == "info" && seg[3] == "lfs" && seg[4] == "objects" && seg[5] == "batch":
+		return readScopes
+	case len(seg) == 5 && seg[2] == "lfs" && seg[3] == "objects":
+		if r.Method == http.MethodPut {
+			return writeScopes
+		}
+		return readScopes
 	case len(seg) == 4 && seg[2] == "info" && seg[3] == "refs":
 		if r.URL.Query().Get("service") == "git-receive-pack" {
 			return writeScopes
@@ -195,6 +203,11 @@ func gitTransportScopes(r *http.Request, seg []string) []string {
 		return writeScopes
 	}
 	return nil
+}
+
+// AllowsRepoWrite reports whether c's scopes admit writing repository content.
+func AllowsRepoWrite(c Claims) bool {
+	return !c.Scoped || slices.ContainsFunc(writeScopes, c.HasScope)
 }
 
 // ScopeAllows reports whether c may make r: always for unscoped claims, otherwise

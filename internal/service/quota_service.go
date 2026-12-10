@@ -26,11 +26,15 @@ var ErrQuotaReached = errors.New("quota reached")
 // QuotaError is what a refusal for quota carries. Its message is shown to the user as is.
 type QuotaError struct {
 	Storage bool // false: the repository count
+	LFS     bool
 	Used    int64
 	Limit   int64
 }
 
 func (e *QuotaError) Error() string {
+	if e.LFS {
+		return fmt.Sprintf("LFS quota reached (%s of %s)", FormatBytes(e.Used), FormatBytes(e.Limit))
+	}
 	if e.Storage {
 		return fmt.Sprintf("storage quota reached (%s of %s)", FormatBytes(e.Used), FormatBytes(e.Limit))
 	}
@@ -52,6 +56,7 @@ func targetQuotaOwner(t RepoTarget) QuotaOwner { return QuotaOwner{UserID: t.Own
 type QuotaUsage struct {
 	Repos  int
 	Bytes  int64
+	LFS    int64
 	Limits config.QuotaLimits
 }
 
@@ -63,6 +68,9 @@ func (u QuotaUsage) Summary() string {
 	}
 	if u.Limits.StorageBytes > 0 {
 		parts = append(parts, fmt.Sprintf("Storage %s of %s", FormatBytes(u.Bytes), FormatBytes(u.Limits.StorageBytes)))
+	}
+	if u.Limits.LFSBytes > 0 {
+		parts = append(parts, fmt.Sprintf("LFS %s of %s", FormatBytes(u.LFS), FormatBytes(u.Limits.LFSBytes)))
 	}
 	return strings.Join(parts, " · ")
 }
@@ -88,6 +96,7 @@ func FormatBytes(n int64) string {
 type QuotaService struct {
 	repos *store.RepoStore
 	users *store.UserStore
+	lfs   *store.LFSStore
 	cfg   config.QuotaConfig
 	root  string
 
@@ -133,7 +142,54 @@ func (q *QuotaService) Usage(ctx context.Context, o QuotaOwner) (QuotaUsage, err
 		return QuotaUsage{}, err
 	}
 	repos, bytes, err := q.repos.OwnerUsage(ctx, o.UserID, o.OrgID)
-	return QuotaUsage{Repos: repos, Bytes: bytes, Limits: limits}, err
+	if err != nil {
+		return QuotaUsage{}, err
+	}
+	u := QuotaUsage{Repos: repos, Bytes: bytes, Limits: limits}
+	if q.lfs != nil && limits.LFSBytes > 0 {
+		u.LFS, err = q.lfs.OwnerBytes(ctx, o.UserID, o.OrgID)
+	}
+	return u, err
+}
+
+// WithLFS gives the service what LFS usage is counted from.
+func (q *QuotaService) WithLFS(lfs *store.LFSStore) *QuotaService {
+	q.lfs = lfs
+	return q
+}
+
+// CheckLFS refuses linking objects, by oid and size, that would take o past its LFS quota. Concurrent links can
+// each pass and together overshoot.
+func (q *QuotaService) CheckLFS(ctx context.Context, o QuotaOwner, objects map[string]int64) error {
+	if q == nil || q.lfs == nil || len(objects) == 0 {
+		return nil
+	}
+	limits, err := q.limits(ctx, o)
+	if err != nil || limits.LFSBytes <= 0 {
+		return err
+	}
+	used, err := q.lfs.OwnerBytes(ctx, o.UserID, o.OrgID)
+	if err != nil {
+		return err
+	}
+	oids := make([]string, 0, len(objects))
+	for oid := range objects {
+		oids = append(oids, oid)
+	}
+	held, err := q.lfs.OwnerLinked(ctx, o.UserID, o.OrgID, oids)
+	if err != nil {
+		return err
+	}
+	var adding int64
+	for oid, size := range objects {
+		if !held[oid] {
+			adding += size
+		}
+	}
+	if adding > 0 && used+adding > limits.LFSBytes {
+		return &QuotaError{LFS: true, Used: used, Limit: limits.LFSBytes}
+	}
+	return nil
 }
 
 // CheckNewRepo refuses a repository that would take o past its count quota.

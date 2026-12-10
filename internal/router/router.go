@@ -78,12 +78,14 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 				middleware.ResourceArchive:  middleware.RateBudget(rl.Archive),
 				middleware.ResourceSearch:   middleware.RateBudget(rl.Search),
 				middleware.ResourceRegistry: middleware.RateBudget(rl.Registry),
+				middleware.ResourceLFS:      middleware.RateBudget(rl.LFS),
 			},
 			JWTSecret:  cfg.Auth.JWTSecret,
 			CookieName: cfg.Auth.CookieName,
 			PAT:        services.AccessToken,
 			OAuth:      services.OAuthApp,
 			Registry:   services.Registry,
+			LFS:        services.LFS,
 			OnLimited:  h.RateLimited,
 		}))
 	}
@@ -819,6 +821,21 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(gitAuthMW).Get("/{owner}/{repo}/info/refs", h.GitInfoRefs)
 	r.With(gitAuthMW).Post("/{owner}/{repo}/git-upload-pack", h.GitUploadPack)
 	r.With(gitAuthMW).Post("/{owner}/{repo}/git-receive-pack", h.GitReceivePack)
+
+	// Cookies are dropped so a session can never act here: these routes skip CSRF.
+	lfsMW := func(next http.HandlerFunc) http.Handler {
+		authed := gitAuthMW(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			r.Header.Del("Cookie")
+			authed.ServeHTTP(w, r)
+		})
+	}
+	r.Handle("POST /{owner}/{repo}/info/lfs/objects/batch", lfsMW(h.LFSBatch))
+	r.Handle("GET /{owner}/{repo}/lfs/objects/{oid}", lfsMW(h.LFSDownload))
+	r.Handle("PUT /{owner}/{repo}/lfs/objects/{oid}", lfsMW(h.LFSUpload))
+	// git-lfs reads 404 here as "this server has no locking" and pushes normally.
+	r.HandleFunc("/{owner}/{repo}/info/lfs/locks", h.LFSNotFound)
+	r.HandleFunc("/{owner}/{repo}/info/lfs/locks/*", h.LFSNotFound)
 
 	// /v2 is not in RequireSetup's allow-list: before setup it redirects to /setup, as git transport does.
 	if cfg.Registry.Enabled {

@@ -151,6 +151,11 @@ func (s *Server) sessionHandler(session ssh.Session) {
 	}
 
 	gitCmd := cmd[0]
+	if gitCmd == "git-lfs-authenticate" {
+		s.lfsAuthenticate(session, cmd[1:])
+		return
+	}
+	// git-lfs tries git-lfs-transfer first and falls back to git-lfs-authenticate on any failure.
 	if gitCmd != "git-upload-pack" && gitCmd != "git-receive-pack" {
 		exitWithError(session, "unsupported git command: %s\n", gitCmd)
 		return

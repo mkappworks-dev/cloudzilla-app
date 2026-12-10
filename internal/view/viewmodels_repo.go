@@ -377,7 +377,8 @@ type BlobData struct {
 	Tags          []service.TagInfo
 	Lines         []service.CodeLine
 	IsBinary      bool
-	Size          int64
+	Size          int64 // the LFS object's size when LFSOID is set
+	LFSOID        string
 	BlameURL      string
 	RawURL        string
 	EditURL       string
