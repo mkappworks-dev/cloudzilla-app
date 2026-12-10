@@ -2497,15 +2497,26 @@ unchanged; pushes to the fork update the pull request, and deleting the fork or 
 
 _Enterprise hardening: richer SSO, network-level access control, and abuse prevention._
 
-### Phase 19.1 — LDAP / SAML Improvements
+### Phase 19.1 — LDAP / SAML Improvements ✅
 
-_Zero-migration — extends the `sso_configs` JSONB config from Phase 8.3._
+_Done in three PRs, with no migration: everything new lives in the `sso_configs` JSONB from Phase 8.3. The design is in
+[`.scratch/2026-12-09-phase-19.1-sso/spec.md`](../.scratch/2026-12-09-phase-19.1-sso/spec.md); behaviour is described in
+[sso](./sso.md)._
 
-Adds LDAP group-to-role mapping: a config field `group_map` specifies which LDAP groups map to `superadmin` or `user`
-instance roles. SAML improvements: support encrypted assertions, configurable NameID format, and IdP-initiated login
-(unsolicited responses). A "Test connection" button (`POST /admin/sso/test`) validates LDAP bind or fetches SAML
-metadata without saving. Adds a `sync_interval_minutes` config key to periodically re-sync LDAP group memberships in the
-background.
+- **Fixes**: the SAML callback is exempt from CSRF, an assertion ID is claimed in one insert, LDAP refuses an empty
+  password in the service, and a bearer `SubjectConfirmationData` must name `acs_url` and still be valid.
+- **SAML**: signed, expiring `AuthnRequest` IDs that `InResponseTo` must match, `allow_idp_initiated` for unsolicited
+  responses, `nameid_format`, and encrypted assertions (`encryption`: off, optional, required) with a generated keypair
+  sealed by `security.secret_key`.
+- **LDAP group mapping**: `group_map` gives a Directory group the `superadmin` or `user` role, read from `memberOf` on
+  the account's own entry. While set, it promotes and demotes at each sign-in, never demotes the last active superadmin,
+  and audits every change.
+- **Periodic sync**: `sync_interval_minutes` with `sync_bind_dn` and a sealed sync password applies the mapping without
+  a sign-in, demoting accounts the Directory no longer has or Active Directory marks disabled, and abandons a run that
+  would demote every LDAP superadmin.
+- **Test connection**: `POST /admin/sso/test` tries the settings as typed without saving them; a saved sync password
+  goes only to the host, port and TLS setting it was saved for, and a SAML metadata URL is fetched through repository
+  import's guarded client.
 
 ---
 
@@ -2686,7 +2697,7 @@ Authentication via the same JWT/PAT bearer token as the REST API. A GraphQL Play
 | 18.1  | Workflows and Runs                                    | ✅ Done    | 136, 140     |
 | 18.2  | Runners, logs and artifacts                           | ✅ Done    | 137-139      |
 | 18.3  | Actions tab, Checks and integration                   | ✅ Done    | —            |
-| 19.1  | LDAP / SAML Improvements                              | ⬜ Planned | —            |
+| 19.1  | LDAP / SAML Improvements                              | ✅ Done    | —            |
 | 19.2  | IP Allowlisting & Access Policies                     | ✅ Done    | 145          |
 | 19.3  | API Rate Limiting & Quotas                            | ✅ Done    | 110          |
 | 20.1  | S3/GCS Storage Backend (avatars and attachments done) | 🚧 Partial | 104, 109     |

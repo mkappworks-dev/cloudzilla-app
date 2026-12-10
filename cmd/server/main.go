@@ -157,6 +157,7 @@ func main() {
 	concurrency.Go("lfs.sweep", func() { services.LFSGC.Run(workerCtx) })
 	concurrency.Go("registry.pull_counts", func() { services.Registry.RunPullCounts(workerCtx) })
 	concurrency.Go("account_export.run", func() { services.Export.Run(workerCtx) })
+	concurrency.Go("ldap.sync", func() { services.SSO.RunLDAPSync(workerCtx) })
 
 	// Daily purge of soft-deleted repos older than 30 days
 	go func() {

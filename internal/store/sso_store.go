@@ -175,3 +175,42 @@ func (s *SSOStore) ProvisionSSOUser(ctx context.Context, username, email, ssoPro
 	}
 	return u, nil
 }
+
+// ListAccounts returns every account linked to provider, oldest first.
+func (s *SSOStore) ListAccounts(ctx context.Context, provider string) ([]model.SSOAccount, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT id, username, sso_id, is_superadmin, suspended_at IS NOT NULL
+		 FROM users WHERE sso_provider = $1 AND sso_id IS NOT NULL AND `+notGhost+` ORDER BY id`, provider)
+	if err != nil {
+		return nil, fmt.Errorf("sso list accounts: %w", err)
+	}
+	defer rows.Close()
+	var out []model.SSOAccount
+	for rows.Next() {
+		var a model.SSOAccount
+		if err := rows.Scan(&a.UserID, &a.Username, &a.SSOID, &a.IsSuperadmin, &a.Suspended); err != nil {
+			return nil, fmt.Errorf("sso list accounts: %w", err)
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+// TryExclusive runs fn unless another instance is running fn under the same
+// name, and reports whether it ran. The lock lives in a transaction that stays
+// open while fn runs; fn's own writes don't use it.
+func (s *SSOStore) TryExclusive(ctx context.Context, name string, fn func(context.Context) error) (bool, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, fmt.Errorf("sso lock %s: begin: %w", name, err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	var got bool
+	if err := tx.QueryRowContext(ctx, `SELECT pg_try_advisory_xact_lock(hashtext('sso'), hashtext($1))`, name).Scan(&got); err != nil {
+		return false, fmt.Errorf("sso lock %s: %w", name, err)
+	}
+	if !got {
+		return false, nil
+	}
+	return true, fn(ctx)
+}

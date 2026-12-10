@@ -109,7 +109,7 @@ with neither confirms with `email_code`, a code emailed to it. It applies to:
 - making a private repository public (making one private needs nothing);
 - deleting a repository, an organization or the account;
 - superadmin changes: site settings, invitations, manual email verification, the LDAP and SAML configuration, including
-  turning a provider on or off, every [account action](#managing-accounts) and
+  turning a provider on or off and testing its settings, every [account action](#managing-accounts) and
   [adding an organization owner](#adding-an-organization-owner).
 
 Editing a webhook's events needs nothing: it can't point the webhook somewhere new.
@@ -479,10 +479,10 @@ Adding a signing key also needs the password step-up (see [signed-commits](./sig
 
 ### Instance Roles
 
-| Role         | Permissions                                                                                                                                                                                                                                                                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `superadmin` | Manages instance settings, SSO, invitations, accounts and the audit log. On repositories and organizations they are a normal user until they enter [admin mode](#admin-mode). The first is assigned at `/setup`; others are made at `/admin/users`. There is always at least one active superadmin (see [Managing accounts](#managing-accounts)). |
-| `user`       | Normal account. Access governed by org/repo permissions and instance settings.                                                                                                                                                                                                                                                                    |
+| Role         | Permissions                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `superadmin` | Manages instance settings, SSO, invitations, accounts and the audit log. On repositories and organizations they are a normal user until they enter [admin mode](#admin-mode). The first is assigned at `/setup`; others are made at `/admin/users`, or by an LDAP [group mapping](./sso.md#group-mapping), which then decides the role of every LDAP account. There is always at least one active superadmin (see [Managing accounts](#managing-accounts)). |
+| `user`       | Normal account. Access governed by org/repo permissions and instance settings.                                                                                                                                                                                                                                                                                                                                                                              |
 
 ### Organization Roles
 

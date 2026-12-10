@@ -13,6 +13,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
@@ -73,35 +74,19 @@ func (h *Handler) SaveSSOConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var cfg map[string]string
-	switch provider {
-	case "ldap":
-		cfg = map[string]string{
-			model.LDAPKeyHost:       r.FormValue("ldap_host"),
-			model.LDAPKeyPort:       r.FormValue("ldap_port"),
-			model.LDAPKeyBaseDN:     r.FormValue("ldap_base_dn"),
-			model.LDAPKeyBindDNTmpl: r.FormValue("ldap_bind_dn_tmpl"),
-			model.LDAPKeyUseTLS:     r.FormValue("ldap_use_tls"),
-		}
-	case "saml":
-		cfg = map[string]string{
-			model.SAMLKeyEntityID:          r.FormValue("saml_entity_id"),
-			model.SAMLKeySSOURL:            r.FormValue("saml_sso_url"),
-			model.SAMLKeyACSURL:            r.FormValue("saml_acs_url"),
-			model.SAMLKeyCert:              r.FormValue("saml_idp_cert"),
-			model.SAMLKeyNameIDFormat:      r.FormValue("saml_nameid_format"),
-			model.SAMLKeyAllowIdPInitiated: r.FormValue("saml_allow_idp_initiated"),
-			model.SAMLKeyEncryption:        r.FormValue("saml_encryption"),
-		}
-	}
+	cfg := ssoFormConfig(r, provider)
 
 	if err := h.Services.SSO.SaveSettings(r.Context(), provider, cfg); err != nil {
+		var settingErr *service.SSOSettingError
 		switch {
 		case errors.Is(err, service.ErrSSOIncomplete):
 			refuse(name + " sign-in needs that setting. Turn " + name + " off before clearing it.")
 			return
 		case errors.Is(err, service.ErrSSONoSecretKey):
 			refuse("Encrypted assertions need security.secret_key, which is not set on this instance.")
+			return
+		case errors.As(err, &settingErr):
+			refuse(settingErr.Message)
 			return
 		case errors.Is(err, service.ErrSSOInvalidSetting):
 			refuse("Choose a NameID format and an encryption setting from the lists.")
@@ -124,6 +109,63 @@ func (h *Handler) SaveSSOConfig(w http.ResponseWriter, r *http.Request) {
 }
 
 var ssoProviderNames = map[string]string{"ldap": "LDAP", "saml": "SAML"}
+
+// ssoFormConfig reads a provider's settings from the settings form, which
+// POST /admin/sso and POST /admin/sso/test share.
+func ssoFormConfig(r *http.Request, provider string) map[string]string {
+	if provider == "ldap" {
+		return map[string]string{
+			model.LDAPKeyHost:         r.FormValue("ldap_host"),
+			model.LDAPKeyPort:         r.FormValue("ldap_port"),
+			model.LDAPKeyBaseDN:       r.FormValue("ldap_base_dn"),
+			model.LDAPKeyBindDNTmpl:   r.FormValue("ldap_bind_dn_tmpl"),
+			model.LDAPKeyUseTLS:       r.FormValue("ldap_use_tls"),
+			model.LDAPKeyGroupMap:     r.FormValue("ldap_group_map"),
+			model.LDAPKeySyncBindDN:   r.FormValue("ldap_sync_bind_dn"),
+			model.LDAPKeySyncPassword: r.FormValue("ldap_sync_password"),
+			model.LDAPKeySyncInterval: r.FormValue("ldap_sync_interval_minutes"),
+		}
+	}
+	return map[string]string{
+		model.SAMLKeyEntityID:          r.FormValue("saml_entity_id"),
+		model.SAMLKeySSOURL:            r.FormValue("saml_sso_url"),
+		model.SAMLKeyACSURL:            r.FormValue("saml_acs_url"),
+		model.SAMLKeyCert:              r.FormValue("saml_idp_cert"),
+		model.SAMLKeyNameIDFormat:      r.FormValue("saml_nameid_format"),
+		model.SAMLKeyAllowIdPInitiated: r.FormValue("saml_allow_idp_initiated"),
+		model.SAMLKeyEncryption:        r.FormValue("saml_encryption"),
+	}
+}
+
+// TestSSOConfig handles POST /admin/sso/test: it tries the form's settings
+// without saving them. It's confirmed like a save, because a test binds with
+// the saved sync password and makes the server connect where the form says.
+func (h *Handler) TestSSOConfig(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok || !claims.IsSuperadmin {
+		settingsError(w, r, http.StatusForbidden, "forbidden")
+		return
+	}
+	provider := r.FormValue("provider")
+	if _, known := ssoProviderNames[provider]; !known {
+		writeError(w, http.StatusBadRequest, "Unknown provider: "+provider)
+		return
+	}
+	if !h.confirmAction(w, r, claims.UserID, confirmationFrom(r), "#sso-"+provider+"-test-error") {
+		return
+	}
+	var checks []model.SSOCheck
+	if provider == "ldap" {
+		checks = h.Services.SSO.TestLDAP(r.Context(), service.LDAPTest{
+			Config:   ssoFormConfig(r, provider),
+			Username: r.FormValue("ldap_test_username"),
+			Password: r.FormValue("ldap_test_password"),
+		})
+	} else {
+		checks = h.Services.SSO.TestSAML(r.Context(), ssoFormConfig(r, provider), r.FormValue("saml_test_metadata_url"))
+	}
+	h.render(w, r, fragments.SSOTestResult(checks))
+}
 
 // SetSSOEnabled handles POST /api/admin/sso/{provider}/enabled, the switch on
 // each provider's card. It's confirmed for the same reason as SaveSSOConfig.

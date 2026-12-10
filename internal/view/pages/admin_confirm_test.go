@@ -17,6 +17,7 @@ import (
 var (
 	formTag      = regexp.MustCompile(`(?s)<form[^>]*>.*?</form>`)
 	passwordName = regexp.MustCompile(`name="password"`)
+	hxInclude    = regexp.MustCompile(`hx-include="#([^"]*)"`)
 )
 
 // The admin pages ask for the password in the identity dialog, not inline, so
@@ -58,7 +59,7 @@ func TestAdminPages_ConfirmInTheIdentityDialog(t *testing.T) {
 				Confirm:    confirm,
 			}),
 			confirmed: []string{
-				`id="sso-ldap-form"`, `id="sso-saml-form"`,
+				`id="sso-ldap-form"`, `id="sso-saml-form"`, `id="sso-ldap-test-form"`, `id="sso-saml-test-form"`,
 				`hx-post="/api/admin/sso/ldap/enabled"`, `hx-post="/api/admin/sso/saml/enabled"`,
 			},
 		},
@@ -73,8 +74,15 @@ func TestAdminPages_ConfirmInTheIdentityDialog(t *testing.T) {
 			if !strings.Contains(out, `<dialog id="cz-identity-dialog"`) {
 				t.Error("no identity dialog")
 			}
-			if strings.Contains(out, "hx-include") {
-				t.Error("a form still pulls the password from an inline field")
+			// A form may include another confirmed form's settings, never a field outside the dialog's flow.
+			if strings.Count(out, "hx-include=") != len(hxInclude.FindAllString(out, -1)) {
+				t.Error("an hx-include names something other than a form by id")
+			}
+			for _, m := range hxInclude.FindAllStringSubmatch(out, -1) {
+				target := regexp.MustCompile(`<form(?:[^>"]|"[^"]*")*id="` + regexp.QuoteMeta(m[1]) + `"(?:[^>"]|"[^"]*")*>`).FindString(out)
+				if !strings.Contains(target, "data-confirm-identity=") {
+					t.Errorf("hx-include=%q pulls in something other than a confirmed form", "#"+m[1])
+				}
 			}
 			dialog := out[strings.Index(out, `<dialog id="cz-identity-dialog"`):]
 			dialog, _, _ = strings.Cut(dialog, "</dialog>")

@@ -131,3 +131,11 @@ const (
 	AuditActionAdminModeLeave  = "admin.mode.leave"
 	AuditActionAdminModeAction = "admin.mode.action"
 )
+
+// LDAP group mapping: role changes the Directory made, and syncs abandoned
+// because they would have demoted every LDAP superadmin.
+const (
+	AuditActionLDAPRolePromote = "sso.ldap.promote"
+	AuditActionLDAPRoleDemote  = "sso.ldap.demote"
+	AuditActionLDAPSyncAbandon = "sso.ldap.sync_abandon"
+)

@@ -22,7 +22,24 @@ const (
 	LDAPKeyBaseDN     = "base_dn"      // e.g. "dc=example,dc=com"
 	LDAPKeyBindDNTmpl = "bind_dn_tmpl" // e.g. "uid=%s,ou=people,dc=example,dc=com"
 	LDAPKeyUseTLS     = "use_tls"      // "true" / "false"
+	// LDAPKeyGroupMap holds one "role: group DN" per line; while it is set the
+	// Directory decides LDAP accounts' instance role.
+	LDAPKeyGroupMap = "group_map"
+	// LDAPKeySyncInterval is minutes between background role syncs; empty or 0 is off.
+	LDAPKeySyncInterval = "sync_interval_minutes"
+	LDAPKeySyncBindDN   = "sync_bind_dn"
+	// LDAPKeySyncPassword is the sync account's password sealed by secretbox, base64.
+	LDAPKeySyncPassword = "sync_password"
 )
+
+// Instance roles an LDAP group can map to.
+const (
+	LDAPRoleSuperadmin = "superadmin"
+	LDAPRoleUser       = "user"
+)
+
+// LDAPMinSyncInterval is the shortest sync_interval_minutes a save accepts.
+const LDAPMinSyncInterval = 5
 
 // SAML config map keys.
 const (
@@ -100,4 +117,19 @@ func SSOSettingsReady(provider string, config map[string]string) bool {
 // Ready reports whether c's saved settings let its provider be turned on.
 func (c *SSOConfig) Ready() bool {
 	return c != nil && SSOSettingsReady(c.Provider, c.Config)
+}
+
+// SSOAccount is a user linked to an SSO provider, as role sync reads it.
+type SSOAccount struct {
+	UserID       int64
+	Username     string
+	SSOID        string
+	IsSuperadmin bool
+	Suspended    bool
+}
+
+// SSOCheck is one line of a settings test: what was tried and whether it worked.
+type SSOCheck struct {
+	OK   bool
+	Text string
 }

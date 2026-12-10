@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"strings"
 	"time"
@@ -53,16 +54,45 @@ func (s *SSOService) AuthenticateLDAP(ctx context.Context, username, password st
 	bindDN := fmt.Sprintf(bindDNTmpl, escapeLDAPDN(username))
 	addr := net.JoinHostPort(host, port)
 
-	useTLS := cfg.Config[model.LDAPKeyUseTLS] == "true"
-	if err := bindLDAP(addr, bindDN, password, useTLS); err != nil {
+	conn, err := dialLDAP(addr, ldapUseTLS(cfg.Config))
+	if err != nil {
 		return nil, "", fmt.Errorf("ldap authentication failed: %w", err)
 	}
+	if err := conn.bind(bindDN, password); err != nil {
+		conn.Close()
+		return nil, "", fmt.Errorf("ldap authentication failed: %w", err)
+	}
+	// The saved map was checked when saved; a parse error here means nothing is mapped.
+	rules, _ := parseLDAPGroupMap(cfg.Config[model.LDAPKeyGroupMap])
+	var role ldapRole
+	var roleErr error
+	if len(rules) > 0 {
+		role, roleErr = s.directoryRole(cfg.Config, rules, conn, bindDN)
+	}
+	conn.Close()
 
-	// Derive a stable SSO ID (use the bind DN as the canonical unique identifier)
-	ssoID := bindDN
-
+	// The bind DN is the account's stable SSO ID.
 	allowReg := s.siteSetting.AllowRegistration(ctx)
-	return s.findOrProvisionUser(ctx, "ldap", ssoID, username, username+"@ldap.local", allowReg)
+	u, token, err := s.findOrProvisionUser(ctx, "ldap", bindDN, username, username+"@ldap.local", allowReg)
+	if err != nil || len(rules) == 0 {
+		return u, token, err
+	}
+	// A failed lookup must not lock anyone out, nor change a role on no evidence.
+	if roleErr != nil {
+		slog.Warn("ldap sign-in: group lookup failed; role unchanged", "user", u.Username, "error", roleErr)
+		return u, token, nil
+	}
+	changed, err := s.applyLDAPRole(ctx, u.ID, u.Username, u.IsSuperadmin, role, "sign-in")
+	if err != nil {
+		slog.Error("ldap sign-in: role change failed", "user", u.Username, "error", err)
+		return u, token, nil
+	}
+	if !changed {
+		return u, token, nil
+	}
+	u.IsSuperadmin = role.superadmin
+	token, err = s.generateJWT(u)
+	return u, token, err
 }
 
 // CheckLDAPPassword binds as bindDN, the identity an LDAP account signs in with,
@@ -128,14 +158,23 @@ var ldapRootCAs *x509.CertPool
 //	AuthenticationChoice ::= CHOICE {
 //	    simple  [0] OCTET STRING }
 func bindLDAP(addr, dn, password string, useTLS bool) error {
-	// RFC 4513 §5.1.2: a DN with an empty password is an "unauthenticated" bind, which some servers accept.
-	if password == "" {
-		return errors.New("ldap bind: empty password")
+	c, err := dialLDAP(addr, useTLS)
+	if err != nil {
+		return err
 	}
+	defer c.Close()
+	return c.bind(dn, password)
+}
 
+// ldapConn is one LDAPv3 session: a dial, then binds and searches in turn.
+type ldapConn struct {
+	conn  net.Conn
+	msgID int
+}
+
+func dialLDAP(addr string, useTLS bool) (*ldapConn, error) {
 	var conn net.Conn
 	var err error
-
 	dialer := &net.Dialer{Timeout: 5 * time.Second}
 	if useTLS {
 		conn, err = tls.DialWithDialer(dialer, "tcp", addr, &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: ldapRootCAs})
@@ -143,26 +182,35 @@ func bindLDAP(addr, dn, password string, useTLS bool) error {
 		conn, err = dialer.Dial("tcp", addr)
 	}
 	if err != nil {
-		return fmt.Errorf("ldap dial: %w", err)
+		return nil, fmt.Errorf("ldap dial: %w", err)
 	}
-	defer func() { _ = conn.Close() }()
-	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
+	return &ldapConn{conn: conn}, nil
+}
 
-	req := encodeLDAPBindRequest(1, dn, password)
-	if _, err := conn.Write(req); err != nil {
+func (c *ldapConn) Close() { _ = c.conn.Close() }
+
+func (c *ldapConn) nextID() int {
+	c.msgID++
+	return c.msgID
+}
+
+func (c *ldapConn) bind(dn, password string) error {
+	// RFC 4513 §5.1.2: a DN with an empty password is an "unauthenticated" bind, which some servers accept.
+	if password == "" {
+		return errors.New("ldap bind: empty password")
+	}
+	_ = c.conn.SetDeadline(time.Now().Add(10 * time.Second))
+	if _, err := c.conn.Write(encodeLDAPBindRequest(c.nextID(), dn, password)); err != nil {
 		return fmt.Errorf("ldap write: %w", err)
 	}
-
-	resp, err := readLDAPResponse(conn)
+	resp, err := readLDAPResponse(c.conn)
 	if err != nil {
 		return fmt.Errorf("ldap read: %w", err)
 	}
-
 	return parseLDAPBindResponse(resp)
 }
 
 // encodeLDAPBindRequest encodes an LDAPv3 BindRequest as a BER-encoded byte slice.
-// The message ID is fixed at 1.
 //
 // LDAPMessage structure:
 //
@@ -187,9 +235,23 @@ func encodeLDAPBindRequest(msgID int, dn, password string) []byte {
 	return berWrap(0x30, msgBody) // 0x30 = UNIVERSAL CONSTRUCTED SEQUENCE
 }
 
-// berEncodeInteger encodes a small non-negative integer as BER INTEGER TLV.
+// berEncodeInteger encodes a non-negative integer as BER INTEGER TLV.
 func berEncodeInteger(n int) []byte {
-	return berWrap(0x02, []byte{byte(n)})
+	return berWrap(0x02, berIntegerBytes(n))
+}
+
+// berIntegerBytes is n in the fewest two's-complement bytes, so 128 takes a
+// leading zero rather than reading as -128.
+func berIntegerBytes(n int) []byte {
+	b := []byte{byte(n)}
+	for n > 0x7f || b[0]&0x80 != 0 {
+		n >>= 8
+		b = append([]byte{byte(n)}, b...)
+		if n == 0 {
+			break
+		}
+	}
+	return b
 }
 
 // berEncodeOctetString encodes a UTF-8 string as BER OCTET STRING TLV.
@@ -219,6 +281,11 @@ func berWrap(tag byte, value []byte) []byte {
 	return result
 }
 
+// ldapMaxResponseBytes caps one message, which a hostile server could
+// otherwise declare as 4 GiB for us to allocate. An entry with a thousand
+// memberOf values fits in a tenth of it.
+const ldapMaxResponseBytes = 1 << 20
+
 // readLDAPResponse reads exactly one BER TLV from conn.
 func readLDAPResponse(conn net.Conn) ([]byte, error) {
 	// Read tag + first length byte.
@@ -242,6 +309,9 @@ func readLDAPResponse(conn net.Conn) ([]byte, error) {
 		for _, b := range lenBuf {
 			length = length<<8 | int(b)
 		}
+	}
+	if length > ldapMaxResponseBytes {
+		return nil, fmt.Errorf("ldap response of %d bytes is too large", length)
 	}
 	body := make([]byte, length)
 	if _, err := io.ReadFull(conn, body); err != nil {
