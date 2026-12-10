@@ -143,7 +143,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	userSvc := NewUserService(stores.User, cfg.Auth).WithRepoService(repoSvc).WithNoreplyHostFrom(cfg.Server.BaseURL).
 		WithEmailVerification(emailVerificationSvc).WithSecurityNotices(emailSvc)
 	totpSvc := NewTOTPService(stores.User).WithSecurityNotices(emailSvc)
-	ssoSvc := NewSSOService(stores.SSO, stores.User, cfg.Auth, siteSettingSvc).WithSecrets(secrets)
+	ssoSvc := NewSSOService(stores.SSO, stores.User, cfg.Auth, siteSettingSvc).WithSecrets(secrets).WithImportConfig(cfg.Import)
 	reauthSvc := NewReauthService(stores.User, totpSvc).WithEmailCodes(emailSvc).
 		WithProviderSignIn(stores.OAuthState, ssoSvc, cfg.OAuth.GoogleClientID != "")
 	userSvc.WithReauth(reauthSvc)
@@ -191,6 +191,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	eventSvc := NewEventService(stores.Event, stores.User, stores.Repo)
 	auditSvc := NewAuditService(stores.AuditLog)
 	ipGate := NewIPAllowlistGate(stores.IPAllowlist.EnabledCIDRs)
+	ssoSvc.WithAudit(auditSvc)
 	issueCloser := NewIssueCloser(stores.Issue, stores.IssueEvent, stores.Repo, repoSvc, webhookSvc, notifSvc, eventSvc)
 	passwordResetSvc := NewPasswordResetService(stores.PasswordReset, stores.User, reauthSvc, emailSvc, cfg.Server.BaseURL)
 	issueSvc := NewIssueService(stores.Issue, stores.Repo, stores.Pull, repoSvc).WithMentionStore(stores.Mention).WithEventStore(stores.IssueEvent).WithThreadSubscriptions(threadSubSvc)

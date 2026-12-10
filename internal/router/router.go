@@ -133,6 +133,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW, superadminMW).Get("/admin/sso", h.PageSSOSettings)
 	r.With(authMW, superadminMW).Post("/admin/sso", h.SaveSSOConfig)
 	r.With(authMW, superadminMW).Get("/admin/access-policies", h.PageAdminAccessPolicies)
+	r.With(authMW, superadminMW).Post("/admin/sso/test", h.TestSSOConfig)
 	r.With(authMW, superadminMW).Get("/admin/mode", h.PageAdminMode)
 	r.With(authMW).Post("/admin/mode", h.EnterAdminMode)
 	r.With(authMW).Post("/admin/mode/leave", h.LeaveAdminMode)

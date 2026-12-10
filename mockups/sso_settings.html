@@ -66,10 +66,62 @@
       <p id="ldap-tls-warning" class="hidden text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2">
         Warning: TLS is disabled. LDAP credentials will be transmitted in plaintext. Enable TLS or use an ldaps:// host for production use.
       </p>
+      <div class="border-t border-border pt-4 flex flex-col gap-4">
+        <div class="space-y-1.5">
+          <label for="ldap_group_map" class="block text-sm font-medium text-foreground">Group mapping</label>
+          <textarea id="ldap_group_map" name="ldap_group_map" rows="3" aria-describedby="ldap_group_map-help" placeholder="superadmin: cn=cloudzilla-admins,ou=groups,dc=example,dc=com" class="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground">superadmin: cn=cz-admins,ou=groups,dc=example,dc=test
+user: cn=staff,ou=groups,dc=example,dc=test</textarea>
+          <p id="ldap_group_map-help" class="text-xs text-muted-foreground">One per line: <code class="font-mono">superadmin</code> or <code class="font-mono">user</code>, a colon, then the group's DN. Groups are read from the account's own <code class="font-mono">memberOf</code>, so only direct membership counts.</p>
+          <!-- Rendered only while a saved group mapping is set. -->
+          <p class="text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2">
+            The Directory decides the role of every LDAP account at each sign-in and sync: members of a superadmin group are promoted and everyone else is demoted. A change made under Users is undone. The last active superadmin is never demoted.
+          </p>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <label for="ldap_sync_bind_dn" class="block text-sm font-medium text-foreground">Sync bind DN</label>
+            <input id="ldap_sync_bind_dn" type="text" name="ldap_sync_bind_dn" value="cn=cloudzilla-sync,ou=services,dc=example,dc=test" placeholder="cn=cloudzilla-sync,ou=services,dc=example,dc=com" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="ldap_sync_password" class="block text-sm font-medium text-foreground">Sync password</label>
+            <!-- Never filled; the placeholder says whether one is saved. -->
+            <input id="ldap_sync_password" type="password" name="ldap_sync_password" autocomplete="new-password" placeholder="Saved; leave blank to keep" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <label for="ldap_sync_interval_minutes" class="block text-sm font-medium text-foreground">Sync every (minutes)</label>
+          <input id="ldap_sync_interval_minutes" type="number" name="ldap_sync_interval_minutes" min="0" value="15" placeholder="0" aria-describedby="ldap_sync_interval_minutes-help" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 max-w-40" />
+          <p id="ldap_sync_interval_minutes-help" class="text-xs text-muted-foreground">0 is off; otherwise at least 5. Sync reads every LDAP account as the sync account and applies the mapping without a sign-in. An account the Directory no longer has, or Active Directory marks disabled, is demoted, not suspended. Without a sync account, roles change at sign-in only.</p>
+        </div>
+      </div>
+    </form>
+    <form id="sso-ldap-test-form" data-sso-test="ldap" class="mt-6 border-t border-border pt-4 flex flex-col gap-3">
+      <div id="sso-ldap-test-error" class="empty:hidden"></div>
+      <h3 class="text-sm font-medium text-foreground">Test connection</h3>
+      <p class="text-xs text-muted-foreground">Tries the settings above without saving them: connects, binds as the sync account, and signs in as the test user to show the role their groups give. A saved sync password is sent only while host, port and TLS are unchanged.</p>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <label for="ldap_test_username" class="block text-sm font-medium text-foreground">Test username</label>
+          <input id="ldap_test_username" type="text" name="ldap_test_username" autocomplete="off" value="alice" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+        </div>
+        <div class="space-y-1.5">
+          <label for="ldap_test_password" class="block text-sm font-medium text-foreground">Test password</label>
+          <input id="ldap_test_password" type="password" name="ldap_test_password" autocomplete="new-password" value="password" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+        </div>
+      </div>
+      <div id="sso-ldap-test-result" aria-live="polite" class="hidden">
+        <ul class="rounded-md border border-border bg-muted/40 p-3 flex flex-col gap-1.5 text-xs">
+          <li class="flex items-start gap-2"><span aria-hidden="true" class="text-success">&#10003;</span><span class="sr-only">Passed:</span><span class="text-foreground break-words min-w-0">Connected to ldap.example.test:389 over TLS.</span></li>
+          <li class="flex items-start gap-2"><span aria-hidden="true" class="text-success">&#10003;</span><span class="sr-only">Passed:</span><span class="text-foreground break-words min-w-0">Bound as sync account cn=cloudzilla-sync,ou=services,dc=example,dc=test.</span></li>
+          <li class="flex items-start gap-2"><span aria-hidden="true" class="text-success">&#10003;</span><span class="sr-only">Passed:</span><span class="text-foreground break-words min-w-0">Signed in as uid=alice,ou=people,dc=example,dc=test.</span></li>
+          <li class="flex items-start gap-2"><span aria-hidden="true" class="text-success">&#10003;</span><span class="sr-only">Passed:</span><span class="text-foreground break-words min-w-0">alice is in cn=cz-admins,ou=groups,dc=example,dc=test, so would be a superadmin.</span></li>
+        </ul>
+      </div>
     </form>
   </div>
   <div class="flex items-center p-5 border-t border-border">
-    <div class="ml-auto">
+    <div class="ml-auto flex items-center gap-2">
+      <button type="submit" form="sso-ldap-test-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Test connection</button>
       <button type="submit" form="sso-ldap-form" data-sso-save class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Save LDAP Settings</button>
     </div>
   </div>
@@ -147,10 +199,28 @@
         </p>
       </div>
     </form>
+    <form id="sso-saml-test-form" data-sso-test="saml" class="mt-6 border-t border-border pt-4 flex flex-col gap-3">
+      <div id="sso-saml-test-error" class="empty:hidden"></div>
+      <h3 class="text-sm font-medium text-foreground">Test connection</h3>
+      <p class="text-xs text-muted-foreground">Checks the settings above without saving them. Given the IdP's metadata URL, it fetches the metadata and compares its signing certificate and SSO URL.</p>
+      <div class="space-y-1.5">
+        <label for="saml_test_metadata_url" class="block text-sm font-medium text-foreground">IdP metadata URL (optional)</label>
+        <input id="saml_test_metadata_url" type="url" name="saml_test_metadata_url" placeholder="https://idp.example.com/metadata" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+      </div>
+      <div id="sso-saml-test-result" aria-live="polite" class="hidden">
+        <ul class="rounded-md border border-border bg-muted/40 p-3 flex flex-col gap-1.5 text-xs">
+          <li class="flex items-start gap-2"><span aria-hidden="true" class="text-destructive">&#10007;</span><span class="sr-only">Failed:</span><span class="text-foreground break-words min-w-0">Fill in Entity ID.</span></li>
+          <li class="flex items-start gap-2"><span aria-hidden="true" class="text-destructive">&#10007;</span><span class="sr-only">Failed:</span><span class="text-foreground break-words min-w-0">IdP SSO URL must be an absolute http or https URL.</span></li>
+          <li class="flex items-start gap-2"><span aria-hidden="true" class="text-destructive">&#10007;</span><span class="sr-only">Failed:</span><span class="text-foreground break-words min-w-0">ACS URL must be an absolute http or https URL.</span></li>
+          <li class="flex items-start gap-2"><span aria-hidden="true" class="text-destructive">&#10007;</span><span class="sr-only">Failed:</span><span class="text-foreground break-words min-w-0">IdP Certificate does not parse: idp_cert is not configured</span></li>
+        </ul>
+      </div>
+    </form>
   </div>
   <div class="flex items-center p-5 border-t border-border">
     <div id="saml-footer" class="ml-auto flex items-center gap-2">
       <a id="saml-metadata" href="#" class="hidden items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">View SP Metadata</a>
+      <button type="submit" form="sso-saml-test-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Test connection</button>
       <button type="submit" form="sso-saml-form" data-sso-save class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Save SAML Settings</button>
     </div>
   </div>
@@ -284,6 +354,20 @@
         if (p === 'saml') renderSAMLSaved();
         czToast(P[p].name + ' settings saved');
       });
+    });
+  });
+
+  // The real page confirms identity first and swaps in the server's checks; the mock shows sample ones.
+  document.querySelectorAll('[data-sso-test]').forEach(function (form) {
+    var p = form.getAttribute('data-sso-test');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      confirmAction({
+        title: 'Test ' + P[p].name + ' Settings?',
+        msg: 'Tries the settings as typed. Nothing is saved.',
+        label: 'Test ' + P[p].name + ' Settings',
+        danger: false
+      }, function () { document.getElementById('sso-' + p + '-test-result').classList.remove('hidden'); });
     });
   });
 

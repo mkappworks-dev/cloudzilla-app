@@ -140,10 +140,27 @@ templ SSOSettings(data view.SSOSettingsData) {
 								Warning: TLS is disabled. LDAP credentials will be transmitted in plaintext. Enable TLS or use an ldaps:// host for production use.
 							</p>
 						}
+						@ldapGroupOptions(data)
 					</form>
+					@ssoTestForm("ldap", "LDAP") {
+						<p class="text-xs text-muted-foreground">Tries the settings above without saving them: connects, binds as the sync account, and signs in as the test user to show the role their groups give. A saved sync password is sent only while host, port and TLS are unchanged.</p>
+						<div class="grid grid-cols-2 gap-4">
+							<div class="space-y-1.5">
+								<label for="ldap_test_username" class="block text-sm font-medium text-foreground">Test username</label>
+								@components.Input(templ.Attributes{"id": "ldap_test_username", "type": "text", "name": "ldap_test_username", "autocomplete": "off"})
+							</div>
+							<div class="space-y-1.5">
+								<label for="ldap_test_password" class="block text-sm font-medium text-foreground">Test password</label>
+								@components.Input(templ.Attributes{"id": "ldap_test_password", "type": "password", "name": "ldap_test_password", "autocomplete": "new-password"})
+							</div>
+						</div>
+					}
 				}
 				@components.CardFooter() {
-					<div class="ml-auto">
+					<div class="ml-auto flex items-center gap-2">
+						@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "sso-ldap-test-form"}) {
+							Test connection
+						}
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "sso-ldap-form", "data-sso-save": true}) {
 							Save LDAP Settings
 						}
@@ -235,6 +252,13 @@ templ SSOSettings(data view.SSOSettingsData) {
 						</div>
 						@samlOptions(data)
 					</form>
+					@ssoTestForm("saml", "SAML") {
+						<p class="text-xs text-muted-foreground">Checks the settings above without saving them. Given the IdP's metadata URL, it fetches the metadata and compares its signing certificate and SSO URL.</p>
+						<div class="space-y-1.5">
+							<label for="saml_test_metadata_url" class="block text-sm font-medium text-foreground">IdP metadata URL (optional)</label>
+							@components.Input(templ.Attributes{"id": "saml_test_metadata_url", "type": "url", "name": "saml_test_metadata_url", "placeholder": "https://idp.example.com/metadata"})
+						</div>
+					}
 				}
 				@components.CardFooter() {
 					<div class="ml-auto flex items-center gap-2">
@@ -242,6 +266,9 @@ templ SSOSettings(data view.SSOSettingsData) {
 							@components.LinkButton("/auth/saml/metadata", components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"target": "_blank"}) {
 								View SP Metadata
 							}
+						}
+						@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "sso-saml-test-form"}) {
+							Test connection
 						}
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "sso-saml-form", "data-sso-save": true}) {
 							Save SAML Settings
@@ -326,6 +353,93 @@ templ samlOptions(data view.SSOSettingsData) {
 			</p>
 		}
 	</div>
+}
+
+// ldapGroupOptions are the group mapping and the sync account that applies it between sign-ins.
+templ ldapGroupOptions(data view.SSOSettingsData) {
+	<div class="border-t border-border pt-4 flex flex-col gap-4">
+		<div class="space-y-1.5">
+			<label for="ldap_group_map" class="block text-sm font-medium text-foreground">Group mapping</label>
+			<textarea id="ldap_group_map" name="ldap_group_map" rows="3" aria-describedby="ldap_group_map-help" placeholder="superadmin: cn=cloudzilla-admins,ou=groups,dc=example,dc=com" class="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground">{ ldapSetting(data.LDAPConfig, model.LDAPKeyGroupMap) }</textarea>
+			<p id="ldap_group_map-help" class="text-xs text-muted-foreground">One per line: <code class="font-mono">superadmin</code> or <code class="font-mono">user</code>, a colon, then the group's DN. Groups are read from the account's own <code class="font-mono">memberOf</code>, so only direct membership counts.</p>
+			if ldapSetting(data.LDAPConfig, model.LDAPKeyGroupMap) != "" {
+				<p class="text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2">
+					The Directory decides the role of every LDAP account at each sign-in and sync: members of a superadmin group are promoted and everyone else is demoted. A change made under Users is undone. The last active superadmin is never demoted.
+				</p>
+			}
+		</div>
+		<div class="grid grid-cols-2 gap-4">
+			<div class="space-y-1.5">
+				<label for="ldap_sync_bind_dn" class="block text-sm font-medium text-foreground">Sync bind DN</label>
+				@components.Input(templ.Attributes{
+					"id":          "ldap_sync_bind_dn",
+					"type":        "text",
+					"name":        "ldap_sync_bind_dn",
+					"value":       ldapSetting(data.LDAPConfig, model.LDAPKeySyncBindDN),
+					"placeholder": "cn=cloudzilla-sync,ou=services,dc=example,dc=com",
+				})
+			</div>
+			<div class="space-y-1.5">
+				<label for="ldap_sync_password" class="block text-sm font-medium text-foreground">Sync password</label>
+				@components.Input(templ.Attributes{
+					"id":           "ldap_sync_password",
+					"type":         "password",
+					"name":         "ldap_sync_password",
+					"autocomplete": "new-password",
+					"placeholder":  ldapSyncPasswordPlaceholder(data.LDAPConfig),
+				})
+			</div>
+		</div>
+		<div class="space-y-1.5">
+			<label for="ldap_sync_interval_minutes" class="block text-sm font-medium text-foreground">Sync every (minutes)</label>
+			@components.Input(templ.Attributes{
+				"id":               "ldap_sync_interval_minutes",
+				"type":             "number",
+				"name":             "ldap_sync_interval_minutes",
+				"min":              "0",
+				"value":            ldapSetting(data.LDAPConfig, model.LDAPKeySyncInterval),
+				"placeholder":      "0",
+				"class":            "max-w-40",
+				"aria-describedby": "ldap_sync_interval_minutes-help",
+			})
+			<p id="ldap_sync_interval_minutes-help" class="text-xs text-muted-foreground">0 is off; otherwise at least { strconv.Itoa(model.LDAPMinSyncInterval) }. Sync reads every LDAP account as the sync account and applies the mapping without a sign-in. An account the Directory no longer has, or Active Directory marks disabled, is demoted, not suspended. Without a sync account, roles change at sign-in only.</p>
+		</div>
+	</div>
+}
+
+// ssoTestForm posts the provider's settings form, through hx-include, with
+// the test's own fields to POST /admin/sso/test; the footer's button submits it.
+templ ssoTestForm(provider, name string) {
+	<form
+		id={ "sso-" + provider + "-test-form" }
+		hx-post="/admin/sso/test"
+		hx-include={ "#sso-" + provider + "-form" }
+		hx-target={ "#sso-" + provider + "-test-result" }
+		hx-swap="innerHTML"
+		data-confirm-identity={ "Test " + name + " Settings" }
+		class="mt-6 border-t border-border pt-4 flex flex-col gap-3"
+	>
+		<input type="hidden" name="provider" value={ provider }/>
+		<div id={ "sso-" + provider + "-test-error" } class="empty:hidden"></div>
+		<h3 class="text-sm font-medium text-foreground">Test connection</h3>
+		{ children... }
+		<div id={ "sso-" + provider + "-test-result" } aria-live="polite" class="empty:hidden"></div>
+	</form>
+}
+
+func ldapSetting(cfg *model.SSOConfig, key string) string {
+	if cfg == nil {
+		return ""
+	}
+	return cfg.Config[key]
+}
+
+// ldapSyncPasswordPlaceholder says a password is saved without showing it; the field is never filled.
+func ldapSyncPasswordPlaceholder(cfg *model.SSOConfig) string {
+	if ldapSetting(cfg, model.LDAPKeySyncPassword) != "" {
+		return "Saved; leave blank to keep"
+	}
+	return ""
 }
 
 type ssoOption struct{ value, label string }

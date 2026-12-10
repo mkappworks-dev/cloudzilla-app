@@ -20,7 +20,10 @@ type SSOService struct {
 	users       *store.UserStore
 	cfg         config.AuthConfig
 	siteSetting *SiteSettingService
-	// secrets seals the SAML encryption key; nil when security.secret_key is unset.
+	audit       *AuditService
+	// importCfg decides whether a SAML metadata fetch may reach local networks, as for imports.
+	importCfg config.ImportConfig
+	// secrets seals the SAML encryption key and the LDAP sync password; nil when security.secret_key is unset.
 	secrets *secretbox.Box
 	// now is nil outside tests, which pin it to replay a captured IdP response
 	// whose assertion is valid for only seconds.
@@ -39,6 +42,18 @@ func NewSSOService(s *store.SSOStore, users *store.UserStore, cfg config.AuthCon
 // WithSecrets gives the service the box that seals SAML encryption keys.
 func (s *SSOService) WithSecrets(box *secretbox.Box) *SSOService {
 	s.secrets = box
+	return s
+}
+
+// WithAudit records the role changes LDAP group mapping makes.
+func (s *SSOService) WithAudit(a *AuditService) *SSOService {
+	s.audit = a
+	return s
+}
+
+// WithImportConfig applies import.allow_local_networks to the SAML metadata fetch.
+func (s *SSOService) WithImportConfig(cfg config.ImportConfig) *SSOService {
+	s.importCfg = cfg
 	return s
 }
 
@@ -78,6 +93,7 @@ func (s *SSOService) SetConfig(ctx context.Context, provider string, config map[
 }
 
 // SaveSettings replaces a provider's settings and keeps it on or off as it was.
+// For LDAP, config's sync_password is the password as typed; see prepareLDAPSettings.
 func (s *SSOService) SaveSettings(ctx context.Context, provider string, config map[string]string) error {
 	if provider != "ldap" && provider != "saml" {
 		return fmt.Errorf("unknown sso provider: %s", provider)
@@ -89,14 +105,16 @@ func (s *SSOService) SaveSettings(ctx context.Context, provider string, config m
 	if !model.SSOSettingsReady(provider, config) && cur != nil && cur.Enabled {
 		return ErrSSOIncomplete
 	}
-	if provider == "saml" {
-		var prev map[string]string
-		if cur != nil {
-			prev = cur.Config
-		}
-		if err := s.prepareSAMLSettings(config, prev); err != nil {
-			return err
-		}
+	var prev map[string]string
+	if cur != nil {
+		prev = cur.Config
+	}
+	prepare := s.prepareSAMLSettings
+	if provider == "ldap" {
+		prepare = s.prepareLDAPSettings
+	}
+	if err := prepare(config, prev); err != nil {
+		return err
 	}
 	return s.store.SaveConfig(ctx, provider, config)
 }
