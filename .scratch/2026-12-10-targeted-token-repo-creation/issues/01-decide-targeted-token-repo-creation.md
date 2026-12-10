@@ -2,7 +2,7 @@
 
 Created: 2026-12-10
 Category: enhancement
-Status: needs-triage
+Status: done
 
 ## Question
 
@@ -56,6 +56,10 @@ the body, so its check stays in the handler.
 
 ## Acceptance criteria
 
-- [ ] A maintainer picks an option.
-- [ ] `docs/access-control.md` and `docs/api-reference.md` state the rule for all the routes above.
-- [ ] If behaviour changes, tests cover each affected route with a target-limited token.
+- [x] A maintainer picks an option.
+
+The documentation and test criteria moved to tickets 02 and 03.
+
+## Comments
+
+**Claude, 2026-12-10:** The maintainer chose option 2 and added the transfer destination. See [spec.md](../spec.md).

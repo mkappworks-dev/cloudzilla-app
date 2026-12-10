@@ -66,6 +66,9 @@ can read an LFS object only while it is linked to it.
 
 **Personal access token** — a user-created, scoped credential for the API and for Git over HTTP.
 
+**Target** — a Repository or Organization a Personal access token is limited to. The token changes nothing outside its
+targets, including where it creates Repositories.
+
 **OAuth app token** — a scoped credential issued to a third-party application the User approved.
 
 **Deploy key** — an SSH public key attached to one Repository rather than a User.
