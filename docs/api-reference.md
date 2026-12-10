@@ -656,13 +656,16 @@ pushing again is a force push in two steps. `git push --delete` is refused the s
 | POST   | `/api/repos/:owner/:repo/releases/:id/assets`          | CanWrite | Upload one asset (multipart field `file`); 201 with the asset. See [Release assets](#release-assets)                                                         |
 | DELETE | `/api/repos/:owner/:repo/releases/:id/assets/:assetID` | CanWrite | Delete an asset; HTMX requests return `HX-Refresh`                                                                                                           |
 | GET    | `/:owner/:repo/releases/download/:tag/:name`           | Optional | Download an asset (a web route, not under `/api`)                                                                                                            |
+| GET    | `/:owner/:repo/releases/latest/download/:name`         | Optional | Redirect to that asset of the latest release (a web route)                                                                                                   |
 | GET    | `/:owner/:repo/releases/latest`                        | Optional | Redirect to the latest release's tag page; 404 when there is none (a web route)                                                                              |
 
 ### Release assets
 
 `GET` on a release, on `/releases/latest` and on the list adds an `assets` array: `id`, `release_id`, `name`, `size`,
-`sha256`, `uploader_id`, `created_at`, `download_count` and `download_url`. A draft's `assets` is empty unless the
-caller has `CanWrite`.
+`sha256`, `uploader_id`, `created_at`, `download_count` and `download_url`.
+
+A draft release exists only for callers with `CanWrite`: the lists leave it out and `GET` on it, its `title` or its
+`body` answers 404 to everyone else.
 
 Uploads work on a draft or a published release and take one file per request. Send `X-CSRF-Token` with a session, or a
 Bearer token:
@@ -687,6 +690,10 @@ writers only, and an unreadable repo, a draft, an unknown tag and an unknown nam
 `Content-Security-Policy: default-src 'none'; sandbox`, so an uploaded HTML file can't run on the instance's origin.
 Percent-encode a tag that contains `/`. The `ETag` is the file's SHA-256 and `Cache-Control` is `private, no-cache`.
 Each `GET` that serves the file adds one to the asset's `download_count`; `HEAD` and `304` responses don't.
+
+An install script that wants no tag uses `/:owner/:repo/releases/latest/download/:name`, which answers `302` to the URL
+above for the latest release, so follow redirects (`curl -L`). It is 404 when there is no latest release or it has no
+asset of that name.
 
 ## Packages
 

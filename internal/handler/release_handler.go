@@ -75,7 +75,7 @@ func (h *Handler) ReleaseTitleSection(w http.ResponseWriter, r *http.Request) {
 		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	}
 	release, err := h.Services.Release.GetByID(r.Context(), owner, repoName, id)
-	if err != nil {
+	if err != nil || h.hiddenDraft(r, repo, release) {
 		writeError(w, http.StatusNotFound, "release not found")
 		return
 	}
@@ -120,7 +120,7 @@ func (h *Handler) ReleaseBodySection(w http.ResponseWriter, r *http.Request) {
 		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	}
 	release, err := h.Services.Release.GetByID(r.Context(), owner, repoName, id)
-	if err != nil {
+	if err != nil || h.hiddenDraft(r, repo, release) {
 		writeError(w, http.StatusNotFound, "release not found")
 		return
 	}
@@ -247,7 +247,7 @@ func (h *Handler) ListReleases(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	releases, err := h.Services.Release.ListByRepo(r.Context(), owner, repoName)
+	releases, err := h.Services.Release.ListByRepo(r.Context(), owner, repoName, h.viewerCanWrite(r, repo))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "repo not found")
 		return
@@ -267,8 +267,7 @@ type releaseJSON struct {
 	Assets []model.ReleaseAsset `json:"assets"`
 }
 
-// releasesWithAssets attaches assets in one query. A draft's assets are for
-// writers only, so a reader sees an empty list.
+// releasesWithAssets attaches assets in one query. The caller has already dropped hidden drafts.
 func (h *Handler) releasesWithAssets(r *http.Request, repo *model.Repository, releases []model.Release) ([]releaseJSON, error) {
 	ids := make([]int64, len(releases))
 	for i, rel := range releases {
@@ -278,14 +277,9 @@ func (h *Handler) releasesWithAssets(r *http.Request, repo *model.Repository, re
 	if err != nil {
 		return nil, err
 	}
-	canWrite := h.viewerCanWrite(r, repo)
 	out := make([]releaseJSON, len(releases))
 	for i, rel := range releases {
-		assets := []model.ReleaseAsset{}
-		if !rel.IsDraft || canWrite {
-			assets = releaseAssetsWithURLs(repo.OwnerName, repo.Name, rel.TagName, byRelease[rel.ID])
-		}
-		out[i] = releaseJSON{Release: rel, Assets: assets}
+		out[i] = releaseJSON{Release: rel, Assets: releaseAssetsWithURLs(repo.OwnerName, repo.Name, rel.TagName, byRelease[rel.ID])}
 	}
 	return out, nil
 }
@@ -314,7 +308,7 @@ func (h *Handler) GetRelease(w http.ResponseWriter, r *http.Request) {
 	}
 
 	release, err := h.Services.Release.GetByID(r.Context(), owner, repoName, id)
-	if err != nil {
+	if err != nil || h.hiddenDraft(r, repo, release) {
 		writeError(w, http.StatusNotFound, "release not found")
 		return
 	}

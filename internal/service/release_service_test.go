@@ -120,7 +120,7 @@ func TestReleaseService_ListByRepo_ReturnsRelease(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	releases, err := svc.ListByRepo(context.Background(), owner, repo)
+	releases, err := svc.ListByRepo(context.Background(), owner, repo, true)
 	if err != nil {
 		t.Fatalf("ListByRepo: %v", err)
 	}

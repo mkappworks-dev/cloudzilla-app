@@ -35,7 +35,8 @@ func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 		canManage = h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
 	}
 
-	rawReleases, err := h.Services.Release.ListByRepo(r.Context(), owner, repoName)
+	// Not canWrite: that is false on a read-only repo, whose writers still see drafts.
+	rawReleases, err := h.Services.Release.ListByRepo(r.Context(), owner, repoName, h.viewerCanWrite(r, repo))
 	if err != nil {
 		slog.Error("releases: list failed", "owner", owner, "repo", repoName, "error", err)
 		h.ServerError(w, r)
@@ -50,8 +51,6 @@ func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("releases: latest lookup failed", "owner", owner, "repo", repoName, "error", latestErr)
 	}
 
-	// Not canWrite: that is false on a read-only repo, whose writers can still download a draft's assets.
-	seesDrafts := h.viewerCanWrite(r, repo)
 	ids := make([]int64, len(rawReleases))
 	for i, rel := range rawReleases {
 		ids[i] = rel.ID
@@ -69,9 +68,7 @@ func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 		if latest != nil && rel.ID == latest.ID {
 			rv.IsLatest = true
 		}
-		if !rel.IsDraft || seesDrafts {
-			rv.Assets = releaseAssetsWithURLs(owner, repoName, rel.TagName, assets[rel.ID])
-		}
+		rv.Assets = releaseAssetsWithURLs(owner, repoName, rel.TagName, assets[rel.ID])
 		releaseViews[i] = rv
 	}
 
@@ -167,7 +164,7 @@ func (h *Handler) PageReleaseDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	release, err := h.Services.Release.GetByTag(r.Context(), owner, repoName, tagName)
-	if err != nil {
+	if err != nil || h.hiddenDraft(r, repo, release) {
 		http.Error(w, "release not found", http.StatusNotFound)
 		return
 	}
@@ -191,15 +188,11 @@ func (h *Handler) PageReleaseDetail(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("release: resolve tag failed", "owner", owner, "repo", repoName, "tag", release.TagName, "error", rErr)
 	}
 
-	var assets []model.ReleaseAsset
-	if !release.IsDraft || canWrite {
-		list, aErr := h.Services.ReleaseAsset.ListByRelease(r.Context(), release.ID)
-		if aErr != nil {
-			slog.Error("release: list assets failed", "release_id", release.ID, "error", aErr)
-			h.ServerError(w, r)
-			return
-		}
-		assets = releaseAssetsWithURLs(owner, repoName, release.TagName, list)
+	list, err := h.Services.ReleaseAsset.ListByRelease(r.Context(), release.ID)
+	if err != nil {
+		slog.Error("release: list assets failed", "release_id", release.ID, "error", err)
+		h.ServerError(w, r)
+		return
 	}
 
 	h.render(w, h.withAvatars(r, authorName), pages.ReleaseDetail(view.ReleaseDetailData{
@@ -213,7 +206,7 @@ func (h *Handler) PageReleaseDetail(w http.ResponseWriter, r *http.Request) {
 		AuthorName: authorName,
 		IsLatest:   isLatest,
 		CommitSHA:  commitSHA,
-		Assets:     assets,
+		Assets:     releaseAssetsWithURLs(owner, repoName, release.TagName, list),
 
 		MaxAssetBytes: h.Cfg.Release.MaxAssetBytes,
 		MaxAssets:     h.Cfg.Release.MaxAssets,

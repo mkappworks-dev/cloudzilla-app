@@ -163,8 +163,12 @@ func TestReleases_ReadAPI(t *testing.T) {
 	var list []struct {
 		TagName string `json:"tag_name"`
 	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &list); err != nil || len(list) != 2 {
+		t.Fatalf("anonymous list = %s (%v), want the draft left out", rr.Body.String(), err)
+	}
+	rr = e.do(t, metaReq{method: "GET", target: e.path("/releases"), token: e.owner.token})
 	if err := json.Unmarshal(rr.Body.Bytes(), &list); err != nil || len(list) != 3 {
-		t.Fatalf("list = %s (%v)", rr.Body.String(), err)
+		t.Fatalf("owner list = %s (%v)", rr.Body.String(), err)
 	}
 
 	rr = e.do(t, metaReq{method: "GET", target: e.path("/releases/latest")})

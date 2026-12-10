@@ -259,6 +259,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/{owner}/{repo}/releases", h.PageReleases)
 	r.With(authMW).Get("/{owner}/{repo}/releases/new", h.PageReleaseNew)
 	r.With(optAuthMW).Get("/{owner}/{repo}/releases/latest", h.PageReleaseLatest)
+	r.With(optAuthMW).Get("/{owner}/{repo}/releases/latest/download/{name}", h.DownloadLatestReleaseAsset)
+	r.With(optAuthMW).Head("/{owner}/{repo}/releases/latest/download/{name}", h.DownloadLatestReleaseAsset)
 	r.With(optAuthMW).Get("/{owner}/{repo}/releases/tag/{tagName}", h.PageReleaseDetail)
 	r.With(optAuthMW).Get("/{owner}/{repo}/releases/download/{tag}/{name}", h.DownloadReleaseAsset)
 	r.With(optAuthMW).Head("/{owner}/{repo}/releases/download/{tag}/{name}", h.DownloadReleaseAsset)
