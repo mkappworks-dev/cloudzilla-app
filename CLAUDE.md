@@ -77,49 +77,38 @@ line by default. Task, PR, and history context goes in the commit message. When 
 
 Read the matching doc before working in an area:
 
-- [git-transport](./docs/git-transport.md) — HTTP/SSH endpoints, SSH key auth,
-  `CanRead`/`CanWrite`/`CanManage`/`IsOwner`
-- [access-control](./docs/access-control.md) — instance/org/repo roles, setup flow, invite tokens, login + Google OAuth,
-  the IP allowlist
-- [sso](./docs/sso.md) — LDAP bind and SAML assertion checks, `findOrProvisionUser` linking rules, `/admin/sso` settings
-- [git-lfs](./docs/git-lfs.md) — Batch API and transfer, `git-lfs-authenticate`, per-repo links (never by oid), fork and
-  merge linking, `quota.*.lfs_bytes`, the sweep, pointer rendering
-- [wiki](./docs/wiki.md) — `<repo>.wiki.git`, slug rule and `.order`, CanWrite/CanManage, quota and `409`
-- [cli](./docs/cli.md) — the `cz` remote client: install, token storage, scopes per command, what it can't do
+- [git-transport](./docs/git-transport.md) — HTTP/SSH git, SSH key auth, `CanRead`/`CanWrite`/`CanManage`/`IsOwner`
+- [access-control](./docs/access-control.md) — roles, setup, invites, login and Google OAuth, the IP allowlist
+- [sso](./docs/sso.md) — LDAP and SAML sign-in, account linking, group mapping, `/admin/sso`
+- [git-lfs](./docs/git-lfs.md) — Batch API, per-repo links, LFS quotas and sweep
+- [wiki](./docs/wiki.md) — `<repo>.wiki.git`, slugs and `.order`, permissions, quota
+- [cli](./docs/cli.md) — the `cz` remote client and its token scopes
 - [api-reference](./docs/api-reference.md) — JSON API endpoints
-- [configuration](./docs/configuration.md) — config keys and `CZ_*` env vars
-- [deployment](./docs/deployment.md) — Docker, bootstrap
+- [configuration](./docs/configuration.md) — config keys, `CZ_*` env vars, `cz-admin` commands
+- [deployment](./docs/deployment.md) — Docker, bootstrap, backup and restore
 - [code-browser](./docs/code-browser.md) — `CodeService`, ref resolution, `ErrEmptyRepo` → 404
 - [pr-merge](./docs/pr-merge.md) — `ff`/`merge`/`squash`, conflict detection
-- [repo-import](./docs/repo-import.md) — background clone jobs, SSRF guard on go-git's HTTP client, `import.*` config
-- [repo-mirrors](./docs/repo-mirrors.md) — pull mirrors: `MirrorService` sync and lease-based scheduler, read-only
-  guard, sealed tokens, `mirror.*` config
-- [storage](./docs/storage.md) — local/S3 `Backend`, object layout and backup, `cz-admin migrate-storage`, avatar
-  processing and `/avatars/*` serving, `components.Avatar`'s context lookup
-- [signed-commits](./docs/signed-commits.md) — `SignatureService` statuses and reasons, the committer-email rule,
-  GPG/SSH signing keys, instance-signed server-made commits, rotation, no-`security.secret_key` behaviour
-- [secret-scanning](./docs/secret-scanning.md) — patterns and confidence, alerts and resolutions, push protection and
-  its one-line refusal, fail-open budget, allow = close, auto-revoke of `czp_` tokens, history backfill, Security tab
-- [package-registry](./docs/package-registry.md) — `/v2` OCI registry and generic files: path and linking, `packages:*`
-  tokens and `docker login`, status codes, quotas, GC and orphans, reverse proxy, owner rename breaks pulls, conformance
-- [ci](./docs/ci.md) — Workflows, Runs, `cz-runner`, the security model and secrets, fork approval, `workflow_run` and
-  the Actions API, `ci.*` limits
-- [repo-rename](./docs/repo-rename.md) — who may rename, `repo_aliases` rules, redirect table, crash recovery, stable
-  `repository.id`
+- [repo-import](./docs/repo-import.md) — background clone jobs, SSRF guard, `import.*`
+- [repo-mirrors](./docs/repo-mirrors.md) — pull mirrors: sync, scheduler, read-only guard, `mirror.*`
+- [repo-rename](./docs/repo-rename.md) — rename rules, `repo_aliases` and redirects
+- [storage](./docs/storage.md) — local/S3 `Backend`, object layout, avatars, `cz-admin migrate-storage`
+- [signed-commits](./docs/signed-commits.md) — `SignatureService` statuses, signing keys, instance-signed commits
+- [secret-scanning](./docs/secret-scanning.md) — patterns, alerts, push protection, `czp_` auto-revoke
+- [package-registry](./docs/package-registry.md) — `/v2` OCI registry and generic files, `packages:*` tokens, GC
+- [ci](./docs/ci.md) — Workflows, Runs, `cz-runner`, secrets, fork approval, `ci.*` limits
 - [organizations](./docs/organizations.md) — `OrgService`; `/{owner}` resolves user first, then org
 - [webhooks](./docs/webhooks.md) — events, HMAC signing, fire-and-forget `Dispatch`
 - [notifications](./docs/notifications.md) — types; skipped when `actorID == authorID`
-- [htmx-patterns](./docs/htmx-patterns.md) — fragments, params, attribute inheritance, error swaps, `hx-on`, toasts in
-  htmx 4
-- [ui-overhaul-class-map](./docs/ui-overhaul-class-map.md) — mockup → shadcn class map and Tailwind v3 → v4 names; the
-  source of truth when porting UI
-- [mockups](./mockups/README.md) — static Tailwind v4 mocks of the shipped pages, the `make mockups` server, and
-  [COVERAGE](./mockups/COVERAGE.md) of pages with no mock
-- [testing](./docs/testing.md) — what CI runs, why `backup` and `seed` are local-only, `make test-integration`
-- [dev-loop](./docs/dev-loop.md) — the `dev` build tag, disk-served assets, `internal/devreload`, air's config; what CI
-  does not compile
+- [htmx-patterns](./docs/htmx-patterns.md) — fragments, attribute inheritance, error swaps, `hx-on`, toasts (htmx 4)
+- [ui-overhaul-class-map](./docs/ui-overhaul-class-map.md) — mockup → token classes, Tailwind v3 → v4 names
+- [mockups](./mockups/README.md) — standing mocks of the shipped pages, `make mockups`,
+  [COVERAGE](./mockups/COVERAGE.md)
+- [testing](./docs/testing.md) — what CI runs, `make test-integration`
+- [dev-loop](./docs/dev-loop.md) — the `dev` build tag, disk-served assets, hot reload
 
-Formatting: `.md`, `.json`, `.yml` and `.yaml` files are formatted by Prettier (`.prettierrc.json`, version pinned in
+## Formatting
+
+`.md`, `.json`, `.yml` and `.yaml` files are formatted by Prettier (`.prettierrc.json`, version pinned in
 `package.json`): `npm run fmt`. CI's `Format` job runs `npm run fmt:check`. Prose is wrapped at 120 columns with
 `proseWrap: "always"`, so write a paragraph as one logical unit and let Prettier break the lines. It re-aligns tables
 and reformats JSON and YAML code fences in place, so run it after editing a doc. `.scratch/` is excluded because tickets
