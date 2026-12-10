@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"math"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -153,4 +155,134 @@ func (s *SearchService) Suggest(ctx context.Context, query string, requestingUse
 	})
 	_ = g.Wait()
 	return out, nil
+}
+
+const (
+	paletteIssueLimit  = 5
+	paletteRepoLimit   = 4
+	palettePeopleLimit = 4
+
+	PaletteModeDefault = ""
+	PaletteModeIssues  = "issues"
+	PaletteModePeople  = "people"
+)
+
+// PaletteScope is a repository, an owner or nothing, already resolved to canonical names.
+type PaletteScope = store.PaletteScope
+
+// PaletteIssue is an issue or pull request row.
+type PaletteIssue struct {
+	Pull        bool
+	Number      int
+	Title       string
+	Owner, Repo string
+}
+
+// PalettePerson carries what a people row shows; there is no email.
+type PalettePerson struct {
+	Name      string
+	AvatarKey string
+	Org       bool
+}
+
+// PaletteResults are the groups under the ⌘K palette's query row.
+type PaletteResults struct {
+	Issues []PaletteIssue
+	Repos  []model.Repository
+	People []PalettePerson
+}
+
+// Palette searches for the ⌘K palette. Scope narrows issues and pull requests only; repositories, users and
+// organizations are always searched everywhere.
+func (s *SearchService) Palette(ctx context.Context, query, mode string, scope PaletteScope, requestingUserID *int64) (*PaletteResults, error) {
+	out := &PaletteResults{}
+	query = strings.TrimSpace(query)
+	query = strings.TrimSpace(strings.TrimLeft(query, "#@"))
+	if r := []rune(query); len(r) > suggestMaxQuery {
+		query = string(r[:suggestMaxQuery])
+	}
+	if utf8.RuneCountInString(query) < SuggestMinQuery {
+		return out, nil
+	}
+
+	var g errgroup.Group
+	var issues []model.Issue
+	var pulls []model.PullRequest
+	if mode != PaletteModePeople {
+		number := paletteNumber(query)
+		g.Go(func() error {
+			if v, err := s.search.PaletteIssues(ctx, query, number, scope, requestingUserID, paletteIssueLimit); err == nil {
+				issues = v
+			}
+			return nil
+		})
+		g.Go(func() error {
+			if v, err := s.search.PalettePulls(ctx, query, number, scope, requestingUserID, paletteIssueLimit); err == nil {
+				pulls = v
+			}
+			return nil
+		})
+	}
+	var users []model.User
+	var orgs []model.Organization
+	if mode == PaletteModeDefault {
+		g.Go(func() error {
+			if v, err := s.search.SuggestRepos(ctx, query, requestingUserID, paletteRepoLimit); err == nil {
+				out.Repos = v
+			}
+			return nil
+		})
+	}
+	if mode != PaletteModeIssues {
+		g.Go(func() error {
+			if v, err := s.search.SuggestUsers(ctx, query, palettePeopleLimit); err == nil {
+				users = v
+			}
+			return nil
+		})
+		g.Go(func() error {
+			if v, err := s.search.SuggestOrgs(ctx, query, palettePeopleLimit); err == nil {
+				orgs = v
+			}
+			return nil
+		})
+	}
+	_ = g.Wait()
+
+	out.Issues = interleaveIssues(issues, pulls, paletteIssueLimit)
+	for _, u := range users {
+		out.People = append(out.People, PalettePerson{Name: u.Username, AvatarKey: u.AvatarKey})
+	}
+	for _, o := range orgs {
+		out.People = append(out.People, PalettePerson{Name: o.Name, AvatarKey: o.AvatarKey, Org: true})
+	}
+	if len(out.People) > palettePeopleLimit {
+		out.People = out.People[:palettePeopleLimit]
+	}
+	return out, nil
+}
+
+// paletteNumber is the issue or pull request number a query names, or 0 when it is not purely digits.
+func paletteNumber(q string) int {
+	n, err := strconv.Atoi(q)
+	if err != nil || n <= 0 || n > math.MaxInt32 {
+		return 0
+	}
+	return n
+}
+
+// interleaveIssues alternates the two lists, each already ranked, so neither crowds the other out of limit rows.
+func interleaveIssues(issues []model.Issue, pulls []model.PullRequest, limit int) []PaletteIssue {
+	var out []PaletteIssue
+	for i := 0; len(out) < limit && (i < len(issues) || i < len(pulls)); i++ {
+		if i < len(issues) {
+			v := issues[i]
+			out = append(out, PaletteIssue{Number: v.Number, Title: v.Title, Owner: v.RepoOwner, Repo: v.RepoName})
+		}
+		if i < len(pulls) && len(out) < limit {
+			v := pulls[i]
+			out = append(out, PaletteIssue{Pull: true, Number: v.Number, Title: v.Title, Owner: v.RepoOwner, Repo: v.RepoName})
+		}
+	}
+	return out
 }

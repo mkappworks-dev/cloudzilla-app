@@ -1,0 +1,88 @@
+package fragments
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+func paletteIssueHint(i service.PaletteIssue) string { return "#" + strconv.Itoa(i.Number) }
+
+func paletteIssueHref(i service.PaletteIssue) templ.SafeURL {
+	seg := "/issues/"
+	if i.Pull {
+		seg = "/pulls/"
+	}
+	return templ.SafeURL("/" + i.Owner + "/" + i.Repo + seg + strconv.Itoa(i.Number))
+}
+
+func paletteIssueKind(i service.PaletteIssue) string {
+	if i.Pull {
+		return "pull"
+	}
+	return "issue"
+}
+
+func paletteIssueIcon(i service.PaletteIssue) string {
+	if i.Pull {
+		return "pull_requests"
+	}
+	return "issues"
+}
+
+func palettePersonKind(p service.PalettePerson) string {
+	if p.Org {
+		return "org"
+	}
+	return "user"
+}
+
+func palettePersonHint(p service.PalettePerson) string {
+	if p.Org {
+		return "Organization"
+	}
+	return ""
+}
+
+templ paletteHeading(label string) {
+	<div role="presentation" class="px-2 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{ label }</div>
+}
+
+// PaletteResults is the server half of the ⌘K palette's list. Rows copy the markup command-palette.js builds from
+// the layout's <template>s; the script fills each icon slot from its data-icon.
+templ PaletteResults(res *service.PaletteResults, repoScoped bool) {
+	if len(res.Issues) > 0 {
+		@paletteHeading("Issues and pull requests")
+		for _, i := range res.Issues {
+			<a role="option" href={ paletteIssueHref(i) } data-kind={ paletteIssueKind(i) } data-title={ i.Title } data-hint={ paletteIssueHint(i) } class="flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">
+				<span data-slot="icon" data-icon={ paletteIssueIcon(i) } class="contents"></span>
+				<span data-slot="title" class="truncate">{ i.Title }</span>
+				if !repoScoped {
+					<span class="shrink-0 truncate max-w-[40%] text-xs text-muted-foreground">{ i.Owner }/{ i.Repo }</span>
+				}
+				<span data-slot="hint" class="ml-auto shrink-0 text-xs text-muted-foreground">{ paletteIssueHint(i) }</span>
+			</a>
+		}
+	}
+	if len(res.Repos) > 0 {
+		@paletteHeading("Repositories")
+		for _, r := range res.Repos {
+			<a role="option" href={ templ.SafeURL("/" + r.OwnerName + "/" + r.Name) } data-kind="repo" data-title={ r.OwnerName + "/" + r.Name } class="flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">
+				<span data-slot="icon" data-icon="code" class="contents"></span>
+				<span data-slot="title" class="truncate">{ r.OwnerName }/{ r.Name }</span>
+				<span data-slot="hint" class="ml-auto min-w-0 max-w-[50%] truncate text-xs text-muted-foreground">{ r.Description }</span>
+			</a>
+		}
+	}
+	if len(res.People) > 0 {
+		@paletteHeading("People")
+		for _, p := range res.People {
+			<a role="option" href={ templ.SafeURL("/" + p.Name) } data-kind={ palettePersonKind(p) } data-title={ p.Name } class="flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">
+				@components.Avatar(p.Name, components.AvatarSizeXS, "")
+				<span data-slot="title" class="truncate">{ p.Name }</span>
+				<span data-slot="hint" class="ml-auto shrink-0 text-xs text-muted-foreground">{ palettePersonHint(p) }</span>
+			</a>
+		}
+	}
+}

@@ -89,6 +89,9 @@ templ commandPalette(base view.BasePage) {
 		<template data-palette-empty>
 			<div class="p-8 text-center text-sm text-muted-foreground"></div>
 		</template>
+		<template data-palette-note>
+			<div role="presentation" class="px-2 py-2 text-xs text-muted-foreground"></div>
+		</template>
 		<div hidden data-palette-icons>
 			for _, name := range paletteIconNames {
 				<span data-icon={ name }>

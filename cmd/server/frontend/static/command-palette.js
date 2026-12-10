@@ -14,6 +14,9 @@
   var RECENT_ICON = { repo: 'code', issue: 'issues', pull: 'pull_requests' };
   var ownerScope = dlg.dataset.owner || '';
   var repoScope = dlg.dataset.repo ? ownerScope + '/' + dlg.dataset.repo : '';
+  var REMOTE_DEBOUNCE_MS = 150;
+  var REMOTE_MIN_CHARS = 2;
+  var REMOTE_MODES = { '': '', '#': 'issues', '@': 'people' };
   var storageKey = dlg.dataset.userId ? 'cz-recents:' + dlg.dataset.userId : '';
 
   var icons = {};
@@ -38,6 +41,11 @@
   var active = 0;
   // True from each edit until an arrow key or the pointer picks a row.
   var auto = true;
+  // Server rows for the current query; kept across keystrokes so the list does not blink while the next fetch runs.
+  var remoteNodes = [];
+  var remoteKey = '';
+  var remoteTimer = 0;
+  var remoteCtrl = null;
 
   function readRecents() {
     if (!storageKey) return [];
@@ -75,9 +83,66 @@
     return (row.title + ' ' + row.hint).toLowerCase().indexOf(t) !== -1;
   }
 
-  // 04 and 05 return the rows for the default, #, @ and / modes here: fetch /palette/results and /palette/files.
+  // 05 returns the rows for the / mode here: fetch /palette/files.
   function remoteGroups() {
     return [];
+  }
+
+  function remoteRequest() {
+    var v = input.value;
+    var p = prefixOf(v);
+    if (!(p in REMOTE_MODES)) return null;
+    var q = v.slice(p.length).trim();
+    if (q.length < REMOTE_MIN_CHARS) return null;
+    var parts = (scopes[level] || '').split('/');
+    var params = new URLSearchParams({ q: q, mode: REMOTE_MODES[p], owner: parts[0] || '', repo: parts[1] || '' });
+    return '/palette/results?' + params.toString();
+  }
+
+  function setRemote(html) {
+    var holder = document.createElement('div');
+    holder.innerHTML = html;
+    remoteNodes = Array.prototype.slice.call(holder.children);
+    render();
+  }
+
+  function tooManySearches() {
+    var note = tpl('note').cloneNode(true);
+    note.textContent = 'Too many searches — try again in a moment.';
+    remoteNodes = [note];
+    render();
+  }
+
+  function fetchRemote(url) {
+    remoteCtrl = new AbortController();
+    var ctrl = remoteCtrl;
+    fetch(url, { signal: ctrl.signal, headers: { Accept: 'text/html' } })
+      .then(function (res) {
+        if (res.status === 429) return tooManySearches();
+        if (!res.ok) return setRemote('');
+        return res.text().then(setRemote);
+      })
+      .catch(function () {});
+  }
+
+  // Cancels whatever is pending, then fetches for the current query after the debounce.
+  function scheduleRemote() {
+    clearTimeout(remoteTimer);
+    if (remoteCtrl) remoteCtrl.abort();
+    remoteCtrl = null;
+    var url = remoteRequest();
+    // Rows from another mode or scope would be wrong under the new heading, so only same-key rows stay while loading.
+    var key = url ? url.replace(/q=[^&]*&/, '') : '';
+    if (key !== remoteKey) remoteNodes = [];
+    remoteKey = key;
+    if (!url) return;
+    remoteTimer = setTimeout(function () { fetchRemote(url); }, REMOTE_DEBOUNCE_MS);
+  }
+
+  // A new query, mode or scope; render() alone is for changes that keep the server rows valid.
+  function refresh() {
+    scheduleRemote();
+    render();
   }
 
   function prefixOf(v) {
@@ -145,6 +210,13 @@
       frag.appendChild(s);
       n++;
     }
+    remoteNodes.forEach(function (node) {
+      var c = node.cloneNode(true);
+      var icon = c.querySelector('[data-slot=icon][data-icon]');
+      if (icon && icons[icon.dataset.icon]) icon.replaceChildren(icons[icon.dataset.icon].cloneNode(true));
+      frag.appendChild(c);
+      if (c.getAttribute('role') === 'option') n++;
+    });
     groups().forEach(function (g) {
       if (!g[1].length) return;
       var h = tpl('heading').cloneNode(true);
@@ -226,7 +298,8 @@
     resetScopes();
     input.value = q || '';
     auto = true;
-    render();
+    remoteNodes = [];
+    refresh();
     if (!dlg.open) dlg.showModal();
     input.focus();
   }
@@ -259,12 +332,12 @@
       return;
     }
     auto = true;
-    render();
+    refresh();
   }
 
   input.addEventListener('input', function () {
     auto = true;
-    render();
+    refresh();
   });
   input.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -278,7 +351,7 @@
       e.preventDefault();
       level--;
       auto = true;
-      render();
+      refresh();
     } else if (e.key === 'Tab') {
       // Tab searches inside the highlighted row; on a row with nothing inside it, focus must stay in the field.
       e.preventDefault();
