@@ -31,7 +31,45 @@ const (
 	SAMLKeySSOURL      = "sso_url"      // IdP Single Sign-On endpoint (redirect target for AuthnRequest)
 	SAMLKeyACSURL      = "acs_url"      // Assertion Consumer Service URL (our endpoint)
 	SAMLKeyCert        = "idp_cert"     // PEM-encoded IdP signing certificate (base64, no headers)
+	// SAMLKeyAllowIdPInitiated is "true" to accept responses no request asked for.
+	SAMLKeyAllowIdPInitiated = "allow_idp_initiated"
+	SAMLKeyNameIDFormat      = "nameid_format" // one of the SAMLNameID* values; empty is unspecified
+	SAMLKeyEncryption        = "encryption"    // one of the SAMLEncryption* values; empty is off
+	// SAMLKeyEncCert and SAMLKeyEncKey hold the generated encryption keypair: the
+	// certificate as base64 DER, the PKCS #8 private key sealed by secretbox, base64.
+	SAMLKeyEncCert = "sp_enc_cert"
+	SAMLKeyEncKey  = "sp_enc_key"
 )
+
+// NameID formats a SAML provider can ask the IdP for.
+const (
+	SAMLNameIDUnspecified = "unspecified"
+	SAMLNameIDEmail       = "emailAddress"
+	SAMLNameIDPersistent  = "persistent"
+)
+
+// What a SAML provider does with encrypted assertions.
+const (
+	SAMLEncryptionOff      = "off"
+	SAMLEncryptionOptional = "optional"
+	SAMLEncryptionRequired = "required"
+)
+
+// SAMLEncryptionMode returns config's encryption setting, off when unset.
+func SAMLEncryptionMode(config map[string]string) string {
+	if m := config[SAMLKeyEncryption]; m != "" {
+		return m
+	}
+	return SAMLEncryptionOff
+}
+
+// SAMLNameIDFormat returns config's NameID format, unspecified when unset.
+func SAMLNameIDFormat(config map[string]string) string {
+	if f := config[SAMLKeyNameIDFormat]; f != "" {
+		return f
+	}
+	return SAMLNameIDUnspecified
+}
 
 // ssoRequiredKeys are the settings each provider's sign-in fails without, in
 // the order the settings page shows their fields.

@@ -82,7 +82,7 @@ func TestHandleSAMLCallback_AcceptsAHandSignedAssertion(t *testing.T) {
 // leaking through shows up as a provisioned SSO user.
 //
 // Mutation check, run against this test:
-//   - without verifySAMLAssertion's pre-checks the appended, extension-wrapped, nested,
+//   - without verifySAMLResponse's pre-checks the appended, extension-wrapped, nested,
 //     empty-URI, missing-# and both SHA-1 cases sign in as ann, because goxmldsig accepts them;
 //   - the placed-before, copied-signature, other-ID-URI and two-signature cases still fail
 //     to verify, so there the pre-checks only decide which error is reported;

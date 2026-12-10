@@ -147,6 +147,8 @@ type SSOSettingsData struct {
 	BasePage
 	LDAPConfig *model.SSOConfig
 	SAMLConfig *model.SSOConfig
+	// CanEncrypt is false when security.secret_key is unset, so SAML encryption can't be turned on.
+	CanEncrypt bool
 	Error      string
 	Success    string
 	Confirm    components.ConfirmFactors

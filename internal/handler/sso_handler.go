@@ -30,6 +30,7 @@ func (h *Handler) renderSSOSettings(w http.ResponseWriter, r *http.Request, user
 		BasePage:   basePage(r, h.Services),
 		LDAPConfig: ldapCfg,
 		SAMLConfig: samlCfg,
+		CanEncrypt: h.Services.SSO.CanSealKeys(),
 		Error:      errMsg,
 		Success:    success,
 		Confirm:    h.confirmFactors(r, userID),
@@ -84,16 +85,26 @@ func (h *Handler) SaveSSOConfig(w http.ResponseWriter, r *http.Request) {
 		}
 	case "saml":
 		cfg = map[string]string{
-			model.SAMLKeyEntityID: r.FormValue("saml_entity_id"),
-			model.SAMLKeySSOURL:   r.FormValue("saml_sso_url"),
-			model.SAMLKeyACSURL:   r.FormValue("saml_acs_url"),
-			model.SAMLKeyCert:     r.FormValue("saml_idp_cert"),
+			model.SAMLKeyEntityID:          r.FormValue("saml_entity_id"),
+			model.SAMLKeySSOURL:            r.FormValue("saml_sso_url"),
+			model.SAMLKeyACSURL:            r.FormValue("saml_acs_url"),
+			model.SAMLKeyCert:              r.FormValue("saml_idp_cert"),
+			model.SAMLKeyNameIDFormat:      r.FormValue("saml_nameid_format"),
+			model.SAMLKeyAllowIdPInitiated: r.FormValue("saml_allow_idp_initiated"),
+			model.SAMLKeyEncryption:        r.FormValue("saml_encryption"),
 		}
 	}
 
 	if err := h.Services.SSO.SaveSettings(r.Context(), provider, cfg); err != nil {
-		if errors.Is(err, service.ErrSSOIncomplete) {
+		switch {
+		case errors.Is(err, service.ErrSSOIncomplete):
 			refuse(name + " sign-in needs that setting. Turn " + name + " off before clearing it.")
+			return
+		case errors.Is(err, service.ErrSSONoSecretKey):
+			refuse("Encrypted assertions need security.secret_key, which is not set on this instance.")
+			return
+		case errors.Is(err, service.ErrSSOInvalidSetting):
+			refuse("Choose a NameID format and an encryption setting from the lists.")
 			return
 		}
 		slog.Error("save sso config failed", "provider", provider, "error", err)
@@ -217,7 +228,7 @@ func (h *Handler) SAMLCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, token, err := h.Services.SSO.HandleSAMLCallback(r.Context(), samlResponse, h.startedSAMLRequest(w, r))
+	user, token, err := h.Services.SSO.HandleSAMLCallback(r.Context(), samlResponse, service.SAMLCallback{StartedHere: h.startedSAMLRequest(w, r)})
 	if err != nil {
 		msg := "SAML authentication failed."
 		if errors.Is(err, service.ErrAccountSuspended) {
@@ -248,7 +259,7 @@ const samlReturnPath = "/auth/saml/return"
 // cross-site, so the session cookie isn't sent; the state names the account,
 // and the code goes to whichever browser the IdP authenticated as that account.
 func (h *Handler) samlReauthCallback(w http.ResponseWriter, r *http.Request, samlResponse, state string) {
-	user, _, err := h.Services.SSO.HandleSAMLCallback(r.Context(), samlResponse, h.startedSAMLRequest(w, r))
+	user, _, err := h.Services.SSO.HandleSAMLCallback(r.Context(), samlResponse, service.SAMLCallback{StartedHere: h.startedSAMLRequest(w, r), Reauth: true})
 	if err != nil {
 		slog.Warn("saml sign-in to confirm", "error", err)
 		h.failProviderSignIn(w, r, samlReturnPath)
