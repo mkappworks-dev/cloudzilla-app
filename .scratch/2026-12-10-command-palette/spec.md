@@ -61,9 +61,9 @@ outside a text field, and ⌘/Ctrl+K all open the palette. Hidden below `md`, li
 
 ### Server
 
-- `GET /palette/results?q=&mode=&owner=&repo=` returns an HTML fragment. It goes through `SearchService`, so
+- `GET /search/palette?q=&mode=&owner=&repo=` returns an HTML fragment. It goes through `SearchService`, so
   `readableBy` and `issueVisibleTo` apply, and the scope filter is added in SQL.
-- `GET /palette/files?owner=&repo=` returns the default branch's paths as JSON (`CodeService.ListAllFiles`, capped
+- `GET /search/palette/files?owner=&repo=` returns the default branch's paths as JSON (`CodeService.ListAllFiles`, capped
   at 2000) after the same `CanRead` check as the repository page. The list says when it is truncated.
 - Both send `Cache-Control: private, no-store` and are charged to the `search` rate-limit resource. Requests are
   debounced 150 ms and a newer one replaces the one in flight. A `429` shows a line in the palette.

@@ -533,7 +533,7 @@
     }, 60);
   }, true);
 
-  // ⌘K palette: sample data stands in for /palette/results and /palette/files; the modes, scope and keys are the spec's.
+  // ⌘K palette: sample data stands in for /search/palette and /search/palette/files; the modes, scope and keys are the spec's.
   (function () {
     var KIND_ICON = { repo: 'code', issue: 'issues', pr: 'pull_requests', user: 'user', org: 'org', file: 'code', recent: 'clock' };
     var PAL = {

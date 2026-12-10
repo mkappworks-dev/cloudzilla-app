@@ -6,7 +6,7 @@ Status: ready-for-agent
 
 Spec: [spec.md](../spec.md) (Modes, Server)
 
-**What to build:** `GET /palette/results` returning repository, issue, pull request, user and organization rows for the default, `#` and `@` modes, scoped to a repository or owner.
+**What to build:** `GET /search/palette` returning repository, issue, pull request, user and organization rows for the default, `#` and `@` modes, scoped to a repository or owner.
 
 **Blocked by:** 03
 

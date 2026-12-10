@@ -83,7 +83,7 @@
     return (row.title + ' ' + row.hint).toLowerCase().indexOf(t) !== -1;
   }
 
-  // 05 returns the rows for the / mode here: fetch /palette/files.
+  // 05 returns the rows for the / mode here: fetch /search/palette/files.
   function remoteGroups() {
     return [];
   }
@@ -96,7 +96,7 @@
     if (q.length < REMOTE_MIN_CHARS) return null;
     var parts = (scopes[level] || '').split('/');
     var params = new URLSearchParams({ q: q, mode: REMOTE_MODES[p], owner: parts[0] || '', repo: parts[1] || '' });
-    return '/palette/results?' + params.toString();
+    return '/search/palette?' + params.toString();
   }
 
   function setRemote(html) {

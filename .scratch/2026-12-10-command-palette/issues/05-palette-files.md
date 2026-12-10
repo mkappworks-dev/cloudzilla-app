@@ -6,7 +6,7 @@ Status: ready-for-agent
 
 Spec: [spec.md](../spec.md) (Modes, Server)
 
-**What to build:** `/` mode in a repository scope: one fetch of `GET /palette/files` for the default branch's paths, then fuzzy matching in the browser.
+**What to build:** `/` mode in a repository scope: one fetch of `GET /search/palette/files` for the default branch's paths, then fuzzy matching in the browser.
 
 **Blocked by:** 03
 

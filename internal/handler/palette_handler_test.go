@@ -1,6 +1,6 @@
 package handler_test
 
-// Integration tests for /palette/results; they require TEST_DATABASE_DSN and skip otherwise.
+// Integration tests for /search/palette; they require TEST_DATABASE_DSN and skip otherwise.
 
 import (
 	"net/http"
@@ -12,7 +12,7 @@ import (
 )
 
 func paletteGet(f codeSearchFixture, params url.Values, token string) (code int, cache, body string) {
-	rr := requestAPI(f.app, http.MethodGet, "/palette/results?"+params.Encode(), token)
+	rr := requestAPI(f.app, http.MethodGet, "/search/palette?"+params.Encode(), token)
 	return rr.Code, rr.Header().Get("Cache-Control"), rr.Body.String()
 }
 
