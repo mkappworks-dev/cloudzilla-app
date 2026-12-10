@@ -27,7 +27,9 @@ A leading character picks the mode. The rest of the field is the query.
 
 - The scope comes from the page: repository, owner, or none. It shows as a chip before the field.
 - Backspace on an empty field widens it: repository → owner → everywhere.
-- Tab on a highlighted repository or owner narrows the scope to it.
+- Tab searches inside the highlighted row: a repository or owner becomes the scope; Issues or Pull requests (a
+  repository's tabs, or "Your issues" and "Your pull requests" everywhere) switch to `#`; a repository's Code switches
+  to `/`. On any other row Tab does nothing and focus stays in the field.
 - A scope narrows issues and pull requests, with or without `#`, to that repository or owner. Repositories, users and
   organizations are always searched everywhere.
 

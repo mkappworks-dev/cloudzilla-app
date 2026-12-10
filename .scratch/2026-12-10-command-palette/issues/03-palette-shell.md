@@ -12,7 +12,9 @@ Spec: [spec.md](../spec.md) (Modes, Scope, Navigation only, Hint, Keys, Recents,
 
 - [ ] The inline script leaves `command.templ`; the palette is a native `<dialog>` with a combobox input and `aria-activedescendant`, loaded through `assets.URL`
 - [ ] Rows are found at use time, so rows swapped in later work with the keys
-- [ ] Scope from the page (repository, owner or none) shown as a chip; Backspace on an empty field widens; Tab on a repository, user or org row narrows
+- [ ] Scope from the page (repository, owner or none) shown as a chip; Backspace on an empty field widens; Tab on a
+      repository, user or org row narrows to it; Tab on Issues, Pull requests, Your issues or Your pull requests switches
+      to `#`, on a repository's Code to `/`; on any other row Tab does nothing and focus stays in the field
 - [ ] A "Pages" group of navigation only (no creation items) plus Toggle theme; repository tabs follow the subnav's
       gates; `>` lists only this group
 - [ ] `⌘K` hint button beside the topnav search field opens the palette; `Ctrl K` off Apple platforms; hidden below

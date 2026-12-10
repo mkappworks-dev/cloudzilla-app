@@ -610,13 +610,15 @@
     // Navigation only: creating lives in the + menu.
     var commands = [];
     if (repoTab) {
-      REPO_TABS.forEach(function (t) { commands.push(['cmd', t[1], t[2], owner + '/' + repo, t[0]]); });
+      // Tab on these rows enters the matching prefix mode inside the repository.
+      var TAB_MODE = { issues: '#', pull_requests: '#', code: '/' };
+      REPO_TABS.forEach(function (t) { commands.push(['cmd', t[1], t[2], owner + '/' + repo, t[0], TAB_MODE[t[0]] || '']); });
     }
     commands.push(['cmd', 'Home', 'home.html', '', 'code'], ['cmd', 'Explore', 'explore.html', '', 'star']);
     if (!anon) {
       commands.push(['cmd', 'Notifications', 'notifications.html', '', 'clock'], ['cmd', 'Your profile', 'profile.html', '', 'user'],
-        ['cmd', 'Your repositories', 'my_repositories.html', '', 'code'], ['cmd', 'Your pull requests', 'my_pulls.html', '', 'pull_requests'],
-        ['cmd', 'Your issues', 'my_issues.html', '', 'issues'], ['cmd', 'Settings', 'account_settings.html', '', 'settings']);
+        ['cmd', 'Your repositories', 'my_repositories.html', '', 'code'], ['cmd', 'Your pull requests', 'my_pulls.html', '', 'pull_requests', '#', true],
+        ['cmd', 'Your issues', 'my_issues.html', '', 'issues', '#', true], ['cmd', 'Settings', 'account_settings.html', '', 'settings']);
     }
     commands.push(['cmd', 'Toggle theme', '#theme', '⌘⇧L', 'settings']);
 
@@ -639,7 +641,7 @@
       '<div class="flex flex-wrap gap-x-3 gap-y-1 border-t border-border px-3.5 py-2 text-[11px] text-muted-foreground">' +
       '<span><b class="font-mono">#</b> issues &amp; PRs</span><span><b class="font-mono">@</b> people</span>' +
       '<span><b class="font-mono">/</b> files</span><span><b class="font-mono">&gt;</b> pages</span>' +
-      '<span class="ml-auto hidden sm:inline">↑↓ move · ↵ open · ⌘↵ new tab · ⇥ scope · ⌫ widen</span></div></dialog>');
+      '<span class="ml-auto hidden sm:inline">↑↓ move · ↵ open · ⌘↵ new tab · ⇥ search inside · ⌫ widen</span></div></dialog>');
     document.body.appendChild(dlg);
     var input = dlg.querySelector('[data-pal-input]');
     var list = dlg.querySelector('#pal-list');
@@ -674,7 +676,8 @@
         html += '<div role="presentation" class="px-2 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">' + escHtml(g[0]) + '</div>';
         g[1].forEach(function (r) {
           var icon = r[0] === 'cmd' ? r[4] : KIND_ICON[r[0]];
-          html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="' + r[0] + '" data-title="' + escHtml(r[1]) + '" ' +
+          html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="' + r[0] + '" data-title="' + escHtml(r[1]) + '"' +
+            (r[0] === 'cmd' && r[5] ? ' data-mode="' + r[5] + '"' + (r[6] ? ' data-everywhere' : '') : '') + ' ' +
             'href="' + r[2] + '" class="flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">' +
             svg(icon, 14, ' class="shrink-0 text-muted-foreground"') + '<span class="truncate">' + escHtml(r[1]) + '</span>' +
             '<span class="ml-auto shrink-0 text-xs text-muted-foreground">' + escHtml(r[0] === 'cmd' ? r[3] : (r[3] || '')) + '</span></a>';
@@ -710,13 +713,19 @@
         e.preventDefault();
         level--; active = 0; render();
       } else if (e.key === 'Tab') {
+        // Tab searches inside the highlighted row; on a row with nothing inside it must not move focus out of the field.
+        e.preventDefault();
         var opt = options()[active];
         if (!opt) return;
         var kind = opt.dataset.kind, title = opt.dataset.title;
+        if (opt.dataset.mode) {
+          if (opt.hasAttribute('data-everywhere')) level = 0;
+          input.value = opt.dataset.mode; active = 0; render();
+          return;
+        }
         if (kind === 'repo') { scopes = ['', title.split('/')[0], title]; }
         else if (kind === 'user' || kind === 'org') { scopes = ['', title]; }
         else return;
-        e.preventDefault();
         level = scopes.length - 1; input.value = ''; active = 0; render();
       }
     });
