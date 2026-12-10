@@ -24,7 +24,6 @@ services:
     volumes:
       - cloudzilla_data:/data
     environment:
-      CZ_DATABASE_DRIVER: postgres
       CZ_DATABASE_DSN: postgres://cloudzilla:cloudzilla@postgres:5432/cloudzilla?sslmode=disable
       CZ_GIT_REPOS_ROOT: /data/git-repos
       CZ_GIT_SSH_HOST_KEY: /data/cloudzilla_host_key

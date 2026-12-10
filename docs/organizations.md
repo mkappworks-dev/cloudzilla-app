@@ -19,8 +19,8 @@ requires the owner role.
 
 ## Repository ownership
 
-An org repo belongs to the org, as on GitHub. Its `repositories.org_id` names the org and its `owner_id` is `NULL`; a
-`CHECK` constraint requires exactly one of the two. Access comes only from the org and from explicit repo roles:
+An org repo belongs to the org. Its `repositories.org_id` names the org and its `owner_id` is `NULL`; a `CHECK`
+constraint requires exactly one of the two. Access comes only from the org and from explicit repo roles:
 
 - Org owners have owner-level access to every org repo.
 - Members have no implicit access to private org repos; they need a collaborator role (`reader`/`writer`/`admin`) or a
