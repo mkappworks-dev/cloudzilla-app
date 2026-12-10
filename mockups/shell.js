@@ -626,17 +626,31 @@
       chipEl.textContent = scopes[level];
       chipEl.classList.toggle('hidden', !level);
       input.placeholder = ['Search or jump to…', 'Search ' + scopes[1] + '…', 'Search this repository…'][level];
-      var html = '', n = 0;
-      // The typed text is the first row, so Enter searches for it unless an arrow key picked a result.
+      var gs = groups();
       var q = input.value.replace(/^[>#@/]/, '').trim();
-      if (q && input.value[0] !== '/' && input.value[0] !== '>') {
+      var searchRow = q !== '' && input.value[0] !== '/' && input.value[0] !== '>';
+      // active < 0 means no arrow key since the last edit: highlight an exact name match, else the first row, which is
+      // the typed text itself whenever there is one, so Enter searches for it.
+      if (active < 0) {
+        var i = searchRow ? 1 : 0, exact = -1, ql = q.toLowerCase();
+        gs.forEach(function (g) {
+          g[1].forEach(function (r) {
+            if (exact < 0 && r[0] !== 'cmd' && r[0] !== 'file' &&
+              (r[1].toLowerCase() === ql || (r[3] || '').toLowerCase() === '#' + ql)) exact = i;
+            i++;
+          });
+        });
+        active = exact >= 0 ? exact : 0;
+      }
+      var html = '', n = 0;
+      if (searchRow) {
         html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="search" ' +
           'href="search.html?q=' + encodeURIComponent(q) + '" class="mb-1 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">' +
           '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
           '<span class="truncate">' + escHtml(q) + '</span><span class="ml-auto shrink-0 text-xs text-muted-foreground">Search all of Cloudzilla</span></a>';
         n++;
       }
-      groups().forEach(function (g) {
+      gs.forEach(function (g) {
         if (!g[1].length) return;
         html += '<div role="presentation" class="px-2 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">' + escHtml(g[0]) + '</div>';
         g[1].forEach(function (r) {
@@ -664,7 +678,7 @@
       if (opt.getAttribute('href') === '#theme') { dlg.close(); document.getElementById('theme-toggle').click(); return; }
       if (newTab) window.open(opt.href, '_blank'); else location.href = opt.href;
     }
-    input.addEventListener('input', function () { active = 0; render(); });
+    input.addEventListener('input', function () { active = -1; render(); });
     input.addEventListener('keydown', function (e) {
       var n = options().length;
       if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) {
@@ -676,7 +690,7 @@
         open(options()[active], e.metaKey || e.ctrlKey);
       } else if (e.key === 'Backspace' && !input.value && level) {
         e.preventDefault();
-        level--; active = 0; render();
+        level--; active = -1; render();
       } else if (e.key === 'Tab') {
         // Tab searches inside the highlighted row; on a row with nothing inside it must not move focus out of the field.
         e.preventDefault();
@@ -685,13 +699,13 @@
         var kind = opt.dataset.kind, title = opt.dataset.title;
         if (opt.dataset.mode) {
           if (opt.hasAttribute('data-everywhere')) level = 0;
-          input.value = opt.dataset.mode; active = 0; render();
+          input.value = opt.dataset.mode; active = -1; render();
           return;
         }
         if (kind === 'repo') { scopes = ['', title.split('/')[0], title]; }
         else if (kind === 'user' || kind === 'org') { scopes = ['', title]; }
         else return;
-        level = scopes.length - 1; input.value = ''; active = 0; render();
+        level = scopes.length - 1; input.value = ''; active = -1; render();
       }
     });
     list.addEventListener('mousemove', function (e) {
@@ -714,7 +728,7 @@
     function openPalette(q) {
       scopes = repoTab ? ['', owner, owner + '/' + repo] : owner !== me ? ['', owner] : [''];
       level = scopes.length - 1;
-      input.value = q; active = 0; render();
+      input.value = q; active = -1; render();
       if (!dlg.open) dlg.showModal();
       input.focus();
     }

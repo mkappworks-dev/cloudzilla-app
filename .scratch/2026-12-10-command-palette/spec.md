@@ -48,6 +48,10 @@ outside a text field, and ⌘/Ctrl+K all open the palette. Hidden below `md`, li
 - With a query (minus any `#`/`@` prefix), the first row is the query itself, labelled "Search all of Cloudzilla" and
   linking to `/search?q=`. It starts highlighted, so Enter searches for what was typed; ↓ moves into the results. Not
   shown in `/` and `>` modes, where the first result starts highlighted.
+- Exception: when the query is exactly a row's name, that row starts highlighted so Enter jumps. Exact means,
+  case-insensitively, a repository's `owner/name`, a user or organization name, or an issue or pull request number
+  (`#351`). Pages and files never count as exact. The rule reapplies after every edit; an arrow key overrides it until
+  the next edit.
 - The `/search` page keeps its own field and its suggestion dropdown (`topnav-search.js`, `/search/suggest`); only the
   header stops using them. `/` opens the palette there too.
 
