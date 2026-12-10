@@ -11,7 +11,7 @@ Git LFS routes follow the same Repository roles and token scopes as Git transpor
 | API login             | Email + password → JWT in cookie + JSON body; `401 totp_required` if TOTP is on                                        | `POST /api/auth/login`                |
 | Google OAuth          | OAuth 2.0 code flow → JWT cookie                                                                                       | `GET /auth/google` → callback         |
 | LDAP                  | Bind + search → JWT cookie                                                                                             | `POST /auth/ldap`                     |
-| SAML SSO              | SP-initiated, ACS callback → JWT cookie                                                                                | `GET /auth/saml` → callback           |
+| SAML SSO              | SP-initiated (IdP-initiated when allowed), ACS callback → JWT cookie                                                   | `GET /auth/saml` → callback           |
 | Personal Access Token | `Authorization: Bearer <token>` header; HTTP Basic password for git                                                    | Scoped API endpoints (below)          |
 | OAuth App Token       | `Authorization: Bearer <token>` header                                                                                 | Scoped API endpoints (below)          |
 | SSH Public Key        | Key fingerprint lookup in `ssh_keys`/`deploy_keys`                                                                     | Git SSH transport                     |

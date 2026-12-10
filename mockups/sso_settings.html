@@ -103,6 +103,48 @@
         <label for="saml_idp_cert" class="block text-sm font-medium text-foreground">IdP Certificate (base64, no headers)</label>
         <textarea id="saml_idp_cert" name="saml_idp_cert" data-sso-required="IdP Certificate" rows="4" class="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"></textarea>
       </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <label for="saml_nameid_format" class="block text-sm font-medium text-foreground">NameID format</label>
+          <div class="relative">
+            <select id="saml_nameid_format" name="saml_nameid_format" aria-describedby="saml_nameid_format-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+              <option value="unspecified" selected>Unspecified (IdP's choice)</option>
+              <option value="emailAddress">Email address</option>
+              <option value="persistent">Persistent</option>
+            </select>
+            <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+          </div>
+          <p id="saml_nameid_format-help" class="text-xs text-muted-foreground">Accounts are linked by NameID. Changing the format changes the NameID the IdP sends, so existing SAML accounts stop matching.</p>
+        </div>
+        <div class="space-y-1.5">
+          <label for="saml_encryption" class="block text-sm font-medium text-foreground">Encrypted assertions</label>
+          <div class="relative">
+            <select id="saml_encryption" name="saml_encryption" aria-describedby="saml_encryption-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+              <option value="off" selected>Off</option>
+              <option value="optional">Optional</option>
+              <option value="required">Required</option>
+            </select>
+            <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+          </div>
+          <p id="saml_encryption-help" class="text-xs text-muted-foreground">Optional accepts plain and encrypted assertions; Required refuses plain ones. Saving with encryption on creates the key the IdP encrypts to.</p>
+        </div>
+      </div>
+      <!-- Rendered only while the saved encryption setting is on; without security.secret_key the select is disabled and its help reads "Set security.secret_key to turn encryption on: it seals the private key." -->
+      <div id="saml-enc-cert" class="hidden space-y-1.5">
+        <label for="saml_sp_enc_cert" class="block text-sm font-medium text-foreground">SP encryption certificate</label>
+        <textarea id="saml_sp_enc_cert" rows="3" readonly aria-describedby="saml_sp_enc_cert-help" class="flex min-h-[80px] w-full rounded-md border border-input bg-muted/40 px-3 py-2 text-sm font-mono text-muted-foreground shadow-xs">MIIEBDCCAmygAwIBAgIQVdGL2g4+6+ytT5UYHr9gUDANBgkqhkiG9w0BAQsFADA0MTIwMAYDVQQDEylodHRwczovL2N6LmV4YW1wbGUudGVzdC9hdXRoL3NhbWwvbWV0YWRhdGEwHhcNMjYxMjEwMTc1MDMwWhcNNDYxMjEwMTg1MDMwWjA0MTIwMAYDVQQDEylodHRwczovL2N6LmV4YW1wbGUudGVzdC9hdXRoL3NhbWwvbWV0YWRhdGEwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGKAoIBgQC7</textarea>
+        <p id="saml_sp_enc_cert-help" class="text-xs text-muted-foreground">Give this certificate to the IdP as the client's encryption key, or have it read the SP metadata.</p>
+      </div>
+      <div class="space-y-1.5">
+        <label class="flex w-fit items-center gap-2 text-sm text-foreground cursor-pointer">
+          <input type="checkbox" id="saml_allow_idp_initiated" name="saml_allow_idp_initiated" value="true" aria-describedby="saml_allow_idp_initiated-help" class="h-4 w-4 shrink-0 rounded-sm border border-input bg-transparent accent-ring checked:bg-ring checked:border-ring disabled:cursor-not-allowed disabled:opacity-50" />
+          <span>Allow IdP-initiated sign-in</span>
+        </label>
+        <p id="saml_allow_idp_initiated-help" class="text-xs text-muted-foreground">Accepts a response no sign-in here asked for, as from an IdP's app dashboard. Users land only on pages of this site.</p>
+        <p id="saml-idp-warning" class="hidden text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2">
+          Warning: anyone with an account at the IdP can sign a visitor's browser in to Cloudzilla as themselves (login CSRF), and the visitor may not notice whose account they are using.
+        </p>
+      </div>
     </form>
   </div>
   <div class="flex items-center p-5 border-t border-border">
@@ -215,6 +257,11 @@
     m.classList.toggle('hidden', !P.saml.enabled);
     m.classList.toggle('inline-flex', P.saml.enabled);
   }
+  // Both follow the saved settings, as the page renders them.
+  function renderSAMLSaved() {
+    document.getElementById('saml-enc-cert').classList.toggle('hidden', document.getElementById('saml_encryption').value === 'off');
+    document.getElementById('saml-idp-warning').classList.toggle('hidden', !document.getElementById('saml_allow_idp_initiated').checked);
+  }
   function renderTLSWarning() {
     var tls = document.getElementById('ldap_use_tls').checked;
     document.getElementById('ldap-tls-warning').classList.toggle('hidden', !(P.ldap.enabled && !tls));
@@ -233,6 +280,7 @@
         P[p].ready = missing(p).length === 0;
         renderSwitch(p);
         if (p === 'ldap') renderTLSWarning();
+        if (p === 'saml') renderSAMLSaved();
         czToast(P[p].name + ' settings saved');
       });
     });

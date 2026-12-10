@@ -233,6 +233,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 								})
 							}
 						</div>
+						@samlOptions(data)
 					</form>
 				}
 				@components.CardFooter() {
@@ -273,6 +274,91 @@ templ SSOSettings(data view.SSOSettingsData) {
 			})();
 		</script>
 	}
+}
+
+templ samlOptions(data view.SSOSettingsData) {
+	<div class="grid grid-cols-2 gap-4">
+		<div class="space-y-1.5">
+			<label for="saml_nameid_format" class="block text-sm font-medium text-foreground">NameID format</label>
+			@components.Select(templ.Attributes{"id": "saml_nameid_format", "name": "saml_nameid_format", "aria-describedby": "saml_nameid_format-help"}) {
+				for _, o := range samlNameIDOptions {
+					<option value={ o.value } selected?={ samlSetting(data.SAMLConfig, model.SAMLNameIDFormat) == o.value }>{ o.label }</option>
+				}
+			}
+			<p id="saml_nameid_format-help" class="text-xs text-muted-foreground">Accounts are linked by NameID. Changing the format changes the NameID the IdP sends, so existing SAML accounts stop matching.</p>
+		</div>
+		<div class="space-y-1.5">
+			<label for="saml_encryption" class="block text-sm font-medium text-foreground">Encrypted assertions</label>
+			@components.Select(templ.Attributes{"id": "saml_encryption", "name": "saml_encryption", "aria-describedby": "saml_encryption-help", "disabled": !data.CanEncrypt}) {
+				for _, o := range samlEncryptionOptions {
+					<option value={ o.value } selected?={ samlSetting(data.SAMLConfig, model.SAMLEncryptionMode) == o.value }>{ o.label }</option>
+				}
+			}
+			if data.CanEncrypt {
+				<p id="saml_encryption-help" class="text-xs text-muted-foreground">Optional accepts plain and encrypted assertions; Required refuses plain ones. Saving with encryption on creates the key the IdP encrypts to.</p>
+			} else {
+				<p id="saml_encryption-help" class="text-xs text-muted-foreground">Set <code class="font-mono">security.secret_key</code> to turn encryption on: it seals the private key.</p>
+			}
+		</div>
+	</div>
+	if cert := samlEncryptionCert(data.SAMLConfig); cert != "" {
+		<div class="space-y-1.5">
+			<label for="saml_sp_enc_cert" class="block text-sm font-medium text-foreground">SP encryption certificate</label>
+			<textarea id="saml_sp_enc_cert" rows="3" readonly aria-describedby="saml_sp_enc_cert-help" class="flex min-h-[80px] w-full rounded-md border border-input bg-muted/40 px-3 py-2 text-sm font-mono text-muted-foreground shadow-xs">{ cert }</textarea>
+			<p id="saml_sp_enc_cert-help" class="text-xs text-muted-foreground">Give this certificate to the IdP as the client's encryption key, or have it read the SP metadata.</p>
+		</div>
+	}
+	<div class="space-y-1.5">
+		<label class="flex w-fit items-center gap-2 text-sm text-foreground cursor-pointer">
+			@components.Checkbox(templ.Attributes{
+				"id":               "saml_allow_idp_initiated",
+				"name":             "saml_allow_idp_initiated",
+				"value":            "true",
+				"checked":          samlIdPInitiated(data.SAMLConfig),
+				"aria-describedby": "saml_allow_idp_initiated-help",
+			})
+			<span>Allow IdP-initiated sign-in</span>
+		</label>
+		<p id="saml_allow_idp_initiated-help" class="text-xs text-muted-foreground">Accepts a response no sign-in here asked for, as from an IdP's app dashboard. Users land only on pages of this site.</p>
+		if samlIdPInitiated(data.SAMLConfig) {
+			<p class="text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2">
+				Warning: anyone with an account at the IdP can sign a visitor's browser in to Cloudzilla as themselves (login CSRF), and the visitor may not notice whose account they are using.
+			</p>
+		}
+	</div>
+}
+
+type ssoOption struct{ value, label string }
+
+var samlNameIDOptions = []ssoOption{
+	{model.SAMLNameIDUnspecified, "Unspecified (IdP's choice)"},
+	{model.SAMLNameIDEmail, "Email address"},
+	{model.SAMLNameIDPersistent, "Persistent"},
+}
+
+var samlEncryptionOptions = []ssoOption{
+	{model.SAMLEncryptionOff, "Off"},
+	{model.SAMLEncryptionOptional, "Optional"},
+	{model.SAMLEncryptionRequired, "Required"},
+}
+
+func samlSetting(cfg *model.SSOConfig, get func(map[string]string) string) string {
+	if cfg == nil {
+		return get(nil)
+	}
+	return get(cfg.Config)
+}
+
+func samlIdPInitiated(cfg *model.SSOConfig) bool {
+	return cfg != nil && cfg.Config[model.SAMLKeyAllowIdPInitiated] == "true"
+}
+
+// samlEncryptionCert is shown only while encryption is on, as metadata publishes it.
+func samlEncryptionCert(cfg *model.SSOConfig) string {
+	if cfg == nil || model.SAMLEncryptionMode(cfg.Config) == model.SAMLEncryptionOff {
+		return ""
+	}
+	return cfg.Config[model.SAMLKeyEncCert]
 }
 
 // ssoSwitch turns a provider on or off by itself, confirmed like the settings.

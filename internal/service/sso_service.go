@@ -9,6 +9,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/secretbox"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
@@ -19,6 +20,8 @@ type SSOService struct {
 	users       *store.UserStore
 	cfg         config.AuthConfig
 	siteSetting *SiteSettingService
+	// secrets seals the SAML encryption key; nil when security.secret_key is unset.
+	secrets *secretbox.Box
 	// now is nil outside tests, which pin it to replay a captured IdP response
 	// whose assertion is valid for only seconds.
 	now func() time.Time
@@ -31,6 +34,12 @@ type SSOService struct {
 // NewSSOService creates an SSOService with the given stores, auth config, and site settings.
 func NewSSOService(s *store.SSOStore, users *store.UserStore, cfg config.AuthConfig, siteSetting *SiteSettingService) *SSOService {
 	return &SSOService{store: s, users: users, cfg: cfg, siteSetting: siteSetting}
+}
+
+// WithSecrets gives the service the box that seals SAML encryption keys.
+func (s *SSOService) WithSecrets(box *secretbox.Box) *SSOService {
+	s.secrets = box
+	return s
 }
 
 func (s *SSOService) clock() time.Time {
@@ -73,13 +82,20 @@ func (s *SSOService) SaveSettings(ctx context.Context, provider string, config m
 	if provider != "ldap" && provider != "saml" {
 		return fmt.Errorf("unknown sso provider: %s", provider)
 	}
-	if !model.SSOSettingsReady(provider, config) {
-		cur, err := s.GetConfig(ctx, provider)
-		if err != nil {
-			return err
+	cur, err := s.GetConfig(ctx, provider)
+	if err != nil {
+		return err
+	}
+	if !model.SSOSettingsReady(provider, config) && cur != nil && cur.Enabled {
+		return ErrSSOIncomplete
+	}
+	if provider == "saml" {
+		var prev map[string]string
+		if cur != nil {
+			prev = cur.Config
 		}
-		if cur != nil && cur.Enabled {
-			return ErrSSOIncomplete
+		if err := s.prepareSAMLSettings(config, prev); err != nil {
+			return err
 		}
 	}
 	return s.store.SaveConfig(ctx, provider, config)

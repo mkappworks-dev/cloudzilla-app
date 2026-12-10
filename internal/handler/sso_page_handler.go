@@ -34,6 +34,7 @@ func (h *Handler) PageSSOSettings(w http.ResponseWriter, r *http.Request) {
 		BasePage:   basePage(r, h.Services),
 		LDAPConfig: ldapCfg,
 		SAMLConfig: samlCfg,
+		CanEncrypt: h.Services.SSO.CanSealKeys(),
 		Confirm:    h.confirmFactors(r, claims.UserID),
 	}))
 }

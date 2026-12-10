@@ -232,7 +232,7 @@ func saveSAML(t *testing.T, svc *SSOService, signer *samlSigner, enabled bool) {
 }
 
 func callback(svc *SSOService, xml string) (*model.User, string, error) {
-	return svc.HandleSAMLCallback(context.Background(), base64.StdEncoding.EncodeToString([]byte(xml)), nil)
+	return svc.HandleSAMLCallback(context.Background(), base64.StdEncoding.EncodeToString([]byte(xml)), SAMLCallback{})
 }
 
 func TestHandleSAMLCallback_ProvisionsAndIssuesAToken(t *testing.T) {
@@ -369,7 +369,7 @@ func TestHandleSAMLCallback_RejectsMalformedInput(t *testing.T) {
 	saveSAML(t, svc, idpSigner(), true)
 	ctx := context.Background()
 
-	if _, _, err := svc.HandleSAMLCallback(ctx, "%%% not base64", nil); err == nil || !strings.Contains(err.Error(), "decode") {
+	if _, _, err := svc.HandleSAMLCallback(ctx, "%%% not base64", SAMLCallback{}); err == nil || !strings.Contains(err.Error(), "decode") {
 		t.Errorf("non-base64: got %v", err)
 	}
 	if _, _, err := callback(svc, "this is not xml"); err == nil || !strings.Contains(err.Error(), "parse") {
@@ -462,11 +462,11 @@ func TestHandleSAMLCallback_BrowserBinding(t *testing.T) {
 	resp := base64.StdEncoding.EncodeToString([]byte(buildSAMLResponse(t, idpSigner(), spec)))
 
 	var asked string
-	_, _, err := svc.HandleSAMLCallback(context.Background(), resp, func(id string) bool { asked = id; return false })
+	_, _, err := svc.HandleSAMLCallback(context.Background(), resp, SAMLCallback{StartedHere: func(id string) bool { asked = id; return false }})
 	if err == nil || asked != spec.InResponseTo {
 		t.Fatalf("another browser: err %v, asked about %q", err, asked)
 	}
-	if _, _, err := svc.HandleSAMLCallback(context.Background(), resp, func(string) bool { return true }); err != nil {
+	if _, _, err := svc.HandleSAMLCallback(context.Background(), resp, SAMLCallback{StartedHere: func(string) bool { return true }}); err != nil {
 		t.Errorf("the refusal used the request up: %v", err)
 	}
 }
@@ -739,5 +739,120 @@ func TestSAMLAuthnRequestURL_KeepsTheIdPsQueryAndEscapes(t *testing.T) {
 	}
 	if err := xml.Unmarshal([]byte(authn), new(struct{})); err != nil || !strings.Contains(authn, ">a&amp;b</saml:Issuer>") {
 		t.Errorf("AuthnRequest not escaped (%v):\n%s", err, authn)
+	}
+}
+
+func saveSAMLWith(t *testing.T, svc *SSOService, signer *samlSigner, extra map[string]string) {
+	t.Helper()
+	cfg := map[string]string{
+		model.SAMLKeyEntityID: "cz", model.SAMLKeySSOURL: "https://idp.test.invalid/sso",
+		model.SAMLKeyACSURL: samlACS, model.SAMLKeyCert: signer.certPEM,
+	}
+	for k, v := range extra {
+		cfg[k] = v
+	}
+	if err := svc.SetConfig(context.Background(), "saml", cfg, true); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestHandleSAMLCallback_IdPInitiated(t *testing.T) {
+	svc, _ := newSSOTestService(t)
+	saveSAMLWith(t, svc, idpSigner(), map[string]string{model.SAMLKeyAllowIdPInitiated: "true"})
+	unsolicited := func(id string) string {
+		spec := validSAMLSpec(id)
+		spec.InResponseTo = ""
+		return base64.StdEncoding.EncodeToString([]byte(buildSAMLResponse(t, idpSigner(), spec)))
+	}
+	ctx := context.Background()
+
+	// No request, so nothing to bind to the browser.
+	resp := unsolicited("_idp1")
+	asked := false
+	u, token, err := svc.HandleSAMLCallback(ctx, resp, SAMLCallback{StartedHere: func(string) bool { asked = true; return false }})
+	if err != nil || u == nil || token == "" || asked {
+		t.Fatalf("unsolicited sign-in: user %v, err %v, asked about a request = %v", u, err, asked)
+	}
+	if _, _, err := svc.HandleSAMLCallback(ctx, resp, SAMLCallback{}); err == nil || !strings.Contains(err.Error(), "replay") {
+		t.Errorf("replayed unsolicited response: got %v", err)
+	}
+	if _, _, err := svc.HandleSAMLCallback(ctx, unsolicited("_idp2"), SAMLCallback{Reauth: true}); !errors.Is(err, errSAMLRequestID) {
+		t.Errorf("unsolicited confirmation: got %v, want errSAMLRequestID", err)
+	}
+
+	forged := validSAMLSpec("_idp3")
+	forged.InResponseTo = "_abc.9999999999.deadbeef"
+	if _, _, err := callback(svc, buildSAMLResponse(t, idpSigner(), forged)); !errors.Is(err, errSAMLRequestID) {
+		t.Errorf("InResponseTo naming no request of ours: got %v", err)
+	}
+	if _, _, err := callback(svc, buildSAMLResponse(t, idpSigner(), validSAMLSpec("_idp4"))); err != nil {
+		t.Errorf("solicited response: %v", err)
+	}
+}
+
+func TestHandleSAMLCallback_RefusesTransientNameID(t *testing.T) {
+	svc, _ := newSSOTestService(t)
+	saveSAML(t, svc, idpSigner(), true)
+	a := samlAssertionElement(t, validSAMLSpec("_transient"))
+	a.FindElement(".//NameID").CreateAttr("Format", samlTransient)
+	xml := samlResponseOf(t, signSAMLAssertion(t, idpSigner(), a, nil))
+
+	if _, _, err := callback(svc, xml); err == nil || !strings.Contains(err.Error(), "transient") {
+		t.Errorf("got %v, want a transient refusal", err)
+	}
+}
+
+func TestSAMLNameIDFormat_RequestAndMetadata(t *testing.T) {
+	ctx := context.Background()
+	for _, tc := range []struct {
+		format, want string
+	}{
+		{"", ""},
+		{model.SAMLNameIDUnspecified, ""},
+		{model.SAMLNameIDEmail, "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress"},
+		{model.SAMLNameIDPersistent, "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent"},
+	} {
+		svc, _ := newSSOTestService(t)
+		saveSAMLWith(t, svc, idpSigner(), map[string]string{model.SAMLKeyNameIDFormat: tc.format})
+		authnURL, _, err := svc.SAMLAuthnRequestURL(ctx, "", false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req, _ := authnRequestXML(t, authnURL)
+		meta, err := svc.SAMLMetadataXML(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.want == "" {
+			if strings.Contains(req, "NameIDPolicy") || strings.Contains(meta, "NameIDFormat") {
+				t.Errorf("%q: asked for a format:\n%s\n%s", tc.format, req, meta)
+			}
+			continue
+		}
+		if !strings.Contains(req, `<samlp:NameIDPolicy Format="`+tc.want+`" AllowCreate="true"/></samlp:AuthnRequest>`) {
+			t.Errorf("%q: AuthnRequest lacks the policy:\n%s", tc.format, req)
+		}
+		if !strings.Contains(meta, "<md:NameIDFormat>"+tc.want+"</md:NameIDFormat>") {
+			t.Errorf("%q: metadata lacks the format:\n%s", tc.format, meta)
+		}
+	}
+}
+
+func TestSaveSettings_RefusesUnknownSAMLChoices(t *testing.T) {
+	svc, _ := newSSOTestService(t)
+	for _, extra := range []map[string]string{
+		{model.SAMLKeyNameIDFormat: "transient"},
+		{model.SAMLKeyEncryption: "always"},
+	} {
+		cfg := map[string]string{}
+		for k, v := range readySAML {
+			cfg[k] = v
+		}
+		for k, v := range extra {
+			cfg[k] = v
+		}
+		if err := svc.SaveSettings(context.Background(), "saml", cfg); !errors.Is(err, ErrSSOInvalidSetting) {
+			t.Errorf("%v: got %v, want ErrSSOInvalidSetting", extra, err)
+		}
 	}
 }
