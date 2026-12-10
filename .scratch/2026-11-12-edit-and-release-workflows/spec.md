@@ -2,7 +2,7 @@
 
 Created: 2026-11-12
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Specs ticket 27 of [the desktop UI/UX effort](../2026-11-06-uiux-desktop-9.5/issues/27-edit-and-release-workflows.md).
 Every UI ticket here follows that effort's [rules and verification harness](../2026-11-06-uiux-desktop-9.5/spec.md).

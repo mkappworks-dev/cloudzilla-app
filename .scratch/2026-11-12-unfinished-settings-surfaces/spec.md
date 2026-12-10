@@ -2,7 +2,7 @@
 
 Created: 2026-11-12
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Parent: ticket 34 of [`../2026-11-06-uiux-desktop-9.5/`](../2026-11-06-uiux-desktop-9.5/issues/34-unfinished-settings-surfaces.md).
 Every UI ticket here follows the rules in that effort's [spec.md](../2026-11-06-uiux-desktop-9.5/spec.md): update the
