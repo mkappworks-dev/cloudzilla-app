@@ -186,9 +186,10 @@ NameID format and the encryption certificate when set). SAML group mapping is no
 
 `verifySAMLResponse` checks the signature with [goxmldsig](https://github.com/russellhaering/goxmldsig) (exclusive C14N
 and the enveloped-signature transform), so a response from a real IdP such as Keycloak verifies whatever prefixes it
-uses or where it declares them. Only a signature on the assertion signs it in: a signed `Response` around an unsigned
-assertion is refused. (A Response signature is checked as well only to decrypt CBC; see Encrypted assertions.) Before
-the library runs, Cloudzilla refuses a response that:
+uses or where it declares them. Keep goxmldsig at v1.6.1 or later: v1.6.0 and earlier have security advisories. Only a
+signature on the assertion signs it in: a signed `Response` around an unsigned assertion is refused. (A Response
+signature is checked as well only to decrypt CBC; see Encrypted assertions.) Before the library runs, Cloudzilla refuses
+a response that:
 
 - has anything but exactly one `Assertion` or `EncryptedAssertion`, which must be a direct child of `Response`;
 - carries more than one `Signature` on the assertion, or a `Signature` with more than one `Reference`;

@@ -12,30 +12,20 @@ in November 2026; update it when a mock is added.
 | `device_login.templ`    | `/login/device`, `/login/device/confirm` |                 |
 | `not_found.templ`       | any 404                                  |                 |
 
-## Mocks of pages not yet shipped
+## CI mocks
 
-Built-in CI (ROADMAP 18.1-18.3) is drawn ahead of the code. There is no template to copy from yet, so the spec in
-`.scratch/2026-11-06-ci-pipelines/spec.md` is the source; the tickets under it ship the pages.
-
-| Mock                        | Future page                                                             |
-| --------------------------- | ----------------------------------------------------------------------- |
-| `actions.html`              | `/{owner}/{repo}/actions`, the runs list; replaces the repo Checks page |
-| `actions_run.html`          | `/{owner}/{repo}/actions/runs/{n}`: Jobs, Steps, logs and Artifacts     |
-| `repo_settings_ci.html`     | Repository Settings, CI/CD: enable toggle, secrets, repository runners  |
-| `admin_runners.html`        | `/admin/runners`: instance runners, labels, last contact, revoke        |
-| `actions_status_icons.html` | The status icon in a commit-list row, the PR header and the file tree   |
-
-`commits.html`, `tree.html` and `pr.html` carry the status icon: a mix of states on the commit list, success on the
-tree's last-commit row, `pr.html#ci=` on the title.
-
-`pr_checks.html` is a shipped page redrawn for the same work: one Run card per Run with its Jobs, then an "Other
-statuses" card for external CI.
+`actions_status_icons.html` has no page of its own: it collects the CI status icon shown in a commit-list row, the PR
+header and the file tree. `commits.html`, `tree.html` and `pr.html` carry the icon: a mix of states on the commit list,
+success on the tree's last-commit row, `pr.html#ci=` on the title. `pr_checks.html` draws one Run card per Run with its
+Jobs, then an "Other statuses" card for external CI.
 
 ## Pages covered by a differently named mock
 
 | Mock                                      | Real page                                                                |
 | ----------------------------------------- | ------------------------------------------------------------------------ |
-| `actions.html`                            | The repo Actions page, `actions.templ` (replaces `checks.templ`)         |
+| `actions.html`, `actions_run.html`        | `actions.templ`, `actions_run.templ`                                     |
+| `repo_settings_ci.html`                   | `ci_settings.templ`                                                      |
+| `admin_runners.html`                      | `admin_runners.templ`                                                    |
 | `pr.html`                                 | `pull_detail.templ`                                                      |
 | `project.html`, `project_board.html`      | `projects.templ`, `project_detail.templ`                                 |
 | `profile.html`, `org_profile.html`        | `user.templ`, `org.templ`                                                |

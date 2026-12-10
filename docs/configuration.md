@@ -26,6 +26,8 @@ always override config file values.
 | `git.repos_root`                       | `./git-repos`                                | `CZ_GIT_REPOS_ROOT`                       | Bare git repo storage path                                                                                                                         |
 | `git.ssh_port`                         | `2222`                                       | `CZ_GIT_SSH_PORT`                         | SSH server port for git operations                                                                                                                 |
 | `git.ssh_host_key`                     | `./cloudzilla_host_key`                      | `CZ_GIT_SSH_HOST_KEY`                     | SSH host key file (auto-generated if missing)                                                                                                      |
+| `git.max_pack_bytes`                   | `2147483648` (2 GiB)                         | `CZ_GIT_MAX_PACK_BYTES`                   | Cap on a pushed or imported pack after decompression (`0` = no cap); see [git-transport](./git-transport.md)                                       |
+| `git.ssh_max_session`                  | `2h`                                         | `CZ_GIT_SSH_MAX_SESSION`                  | Absolute lifetime of an SSH connection (`0` disables)                                                                                              |
 | `oauth.google_client_id`               | `""`                                         | `CZ_OAUTH_GOOGLE_CLIENT_ID`               | Google OAuth client ID (empty = disabled)                                                                                                          |
 | `oauth.google_client_secret`           | `""`                                         | `CZ_OAUTH_GOOGLE_CLIENT_SECRET`           | Google OAuth client secret                                                                                                                         |
 | `oauth.google_redirect_url`            | `http://localhost:8080/auth/google/callback` | `CZ_OAUTH_GOOGLE_REDIRECT_URL`            | OAuth redirect URI (must match Google Console)                                                                                                     |
@@ -506,6 +508,36 @@ cz-admin ip-allowlist disable --all
 rule, which lets every address in. Unlike the page, the command doesn't refuse a change that would block some address.
 Each change is recorded in the audit log (`admin.ip_allowlist.add` or `.disable`) with no actor ID and the actor name
 `cz-admin`. A running server follows within 10 seconds.
+
+### `cz-admin gc`
+
+Prune loose objects that no ref reaches and that are older than the grace period.
+
+```bash
+cz-admin gc --dry-run
+cz-admin gc --repo alice/project --grace 336h
+```
+
+| Flag        | Default | Meaning                                         |
+| ----------- | ------- | ----------------------------------------------- |
+| `--grace`   | `336h`  | Minimum age before an unreferenced object goes  |
+| `--dry-run` | off     | Report what would be pruned without deleting it |
+| `--repo`    | all     | Prune one repository (`owner/name`)             |
+
+### `cz-admin stats backfill`
+
+Recompute contributor and heatmap stats from git history for one repository (`--repo`) or all of them (`--all`). It is a
+dry run unless `--apply` is given.
+
+```bash
+cz-admin stats backfill --all
+cz-admin stats backfill --repo alice/project --apply
+```
+
+### `cz-admin migrate-storage`
+
+Copy the local storage root to the S3 bucket configured in `storage.s3.*`. Steps and flags are in
+[Moving from local disk to S3](./storage.md#moving-from-local-disk-to-s3).
 
 ### `cz-admin backup`
 

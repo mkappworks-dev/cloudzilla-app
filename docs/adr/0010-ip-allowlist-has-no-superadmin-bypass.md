@@ -1,4 +1,4 @@
-# 6. The IP allowlist has no superadmin bypass
+# 10. The IP allowlist has no superadmin bypass
 
 Status: accepted, 2026-12-09
 
