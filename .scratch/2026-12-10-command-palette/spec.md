@@ -17,8 +17,8 @@ A leading character picks the mode. The rest of the field is the query.
 
 | Prefix | Shows                                                      | Source             |
 | ------ | ---------------------------------------------------------- | ------------------ |
-| none   | recents, commands; from 2 chars also repos, issues, people | browser + server   |
-| `>`    | commands                                                   | in the page        |
+| none   | recents, pages; from 2 chars also repos, issues, people    | browser + server   |
+| `>`    | pages                                                      | in the page        |
 | `#`    | issues and pull requests; `#42` matches the number         | server             |
 | `@`    | users and organizations                                    | server             |
 | `/`    | files in the current repository (repository scope only)    | browser, one fetch |
@@ -30,6 +30,17 @@ A leading character picks the mode. The rest of the field is the query.
 - Tab on a highlighted repository or owner narrows the scope to it.
 - A scope narrows issues and pull requests, with or without `#`, to that repository or owner. Repositories, users and
   organizations are always searched everywhere.
+
+### Navigation only
+
+The palette goes places; it never creates anything, as on GitHub. Creating lives in the `+` menu. Its "Pages" group
+lists Home, Explore, Notifications, your profile, repositories, pull requests, issues and settings, and on a repository
+page that repository's tabs (only those the subnav shows). Toggle theme stays, as the one action.
+
+### Hint
+
+A `⌘K` key hint sits beside the topnav search field (`Ctrl K` off Apple platforms, read from `navigator.platform`).
+It is a button: clicking it opens the palette. Hidden below `md`, like the field.
 
 ### Keys
 
@@ -85,7 +96,7 @@ what can be created where you are, like GitHub's.
   | Item             | Route                                  | Shown when               |
   | ---------------- | -------------------------------------- | ------------------------ |
   | New issue        | `/{owner}/{repo}/issues/new`           | issues on                |
-  | New pull request | `/{owner}/{repo}/pulls/new`            | always                   |
+  | New pull request | `/{owner}/{repo}/pulls/new`            | not a mirror                   |
   | New discussion   | `/{owner}/{repo}/discussions/new`      | `CanWrite`, discussions on |
   | New file         | `/{owner}/{repo}/new/{default branch}` | `CanWrite`, not a mirror or archived |
   | New release      | `/{owner}/{repo}/releases/new`         | `CanWrite`, not a mirror or archived |
@@ -95,8 +106,6 @@ what can be created where you are, like GitHub's.
 - **On an organization's pages** where the viewer may create repositories there: "New repository in {org}"
   (`/repos/new?owner={org}`, which already preselects the owner).
 - **Always**, after a separator: New repository, Import repository, New gist, New organization.
-- The items come from one Go function over `BasePage`. The palette's Commands group lists the same items, so the two
-  never disagree.
 - The gate hides a link; the target page still checks on its own.
 
 ## Out of scope

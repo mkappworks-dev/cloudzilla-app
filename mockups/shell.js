@@ -164,7 +164,13 @@
     '<span class="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-1 grid place-items-center bg-destructive-fill ' +
     'text-destructive-fill-foreground text-[9px] font-medium rounded-full leading-none ring-2 ring-background">99+</span></a>';
 
-  // One list feeds both the + menu and the palette's commands, like the Go function the layout will use.
+  var apple = /Mac|iPhone|iPad/.test(navigator.platform);
+  var paletteHint = '<button type="button" data-palette-hint class="hidden md:inline-flex items-center gap-0.5 h-7 px-1.5 ' +
+    'rounded-md text-[11px] text-muted-foreground hover:text-foreground hover:bg-accent" aria-label="Open command palette" ' +
+    'aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + '">' +
+    '<kbd class="h-5 min-w-5 px-1 grid place-items-center font-sans leading-none border border-border rounded">' + (apple ? '⌘' : 'Ctrl') + '</kbd>' +
+    '<kbd class="h-5 min-w-5 px-1 grid place-items-center font-sans leading-none border border-border rounded">K</kbd></button>';
+
   var CREATE_GROUPS = [];
   if (!anon && repoTab) {
     CREATE_GROUPS.push(['This repository', [
@@ -261,7 +267,7 @@
     '<a href="home.html" class="flex items-center" aria-label="Cloudzilla, home">' +
     '<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>' +
     workspaceBlock + repoBlock +
-    '<nav aria-label="Account" class="ml-auto flex items-center gap-1">' + search + createMenu + (anon ? '' : bell) + themeToggle +
+    '<nav aria-label="Account" class="ml-auto flex items-center gap-1">' + search + paletteHint + createMenu + (anon ? '' : bell) + themeToggle +
     (anon ? anonLinks : userMenu) + '</nav></div>' + subnav + '</header>';
 
   var footer =
@@ -601,10 +607,17 @@
         'cmd/server/frontend/static/topnav-search.js', 'docs/storage.md', 'README.md']
         .map(function (f) { return ['file', f, 'blob.html', '']; }),
     };
+    // Navigation only: creating lives in the + menu.
     var commands = [];
-    CREATE_GROUPS.forEach(function (g) { g[1].forEach(function (it) { commands.push(['cmd', it[1], it[0], g[0] || '', it[2]]); }); });
-    commands.push(['cmd', 'Home', 'home.html', '', 'clock'], ['cmd', 'Explore', 'explore.html', '', 'star']);
-    if (!anon) commands.push(['cmd', 'Notifications', 'notifications.html', '', 'clock'], ['cmd', 'Settings', 'account_settings.html', '', 'settings']);
+    if (repoTab) {
+      REPO_TABS.forEach(function (t) { commands.push(['cmd', t[1], t[2], owner + '/' + repo, t[0]]); });
+    }
+    commands.push(['cmd', 'Home', 'home.html', '', 'code'], ['cmd', 'Explore', 'explore.html', '', 'star']);
+    if (!anon) {
+      commands.push(['cmd', 'Notifications', 'notifications.html', '', 'clock'], ['cmd', 'Your profile', 'profile.html', '', 'user'],
+        ['cmd', 'Your repositories', 'my_repositories.html', '', 'code'], ['cmd', 'Your pull requests', 'my_pulls.html', '', 'pull_requests'],
+        ['cmd', 'Your issues', 'my_issues.html', '', 'issues'], ['cmd', 'Settings', 'account_settings.html', '', 'settings']);
+    }
     commands.push(['cmd', 'Toggle theme', '#theme', '⌘⇧L', 'settings']);
 
     var scopes = [''];
@@ -625,7 +638,7 @@
       '<div id="pal-list" role="listbox" aria-label="Results" class="max-h-[400px] min-h-48 overflow-y-auto p-2"></div>' +
       '<div class="flex flex-wrap gap-x-3 gap-y-1 border-t border-border px-3.5 py-2 text-[11px] text-muted-foreground">' +
       '<span><b class="font-mono">#</b> issues &amp; PRs</span><span><b class="font-mono">@</b> people</span>' +
-      '<span><b class="font-mono">/</b> files</span><span><b class="font-mono">&gt;</b> commands</span>' +
+      '<span><b class="font-mono">/</b> files</span><span><b class="font-mono">&gt;</b> pages</span>' +
       '<span class="ml-auto hidden sm:inline">↑↓ move · ↵ open · ⌘↵ new tab · ⇥ scope · ⌫ widen</span></div></dialog>');
     document.body.appendChild(dlg);
     var input = dlg.querySelector('[data-pal-input]');
@@ -639,12 +652,12 @@
       var v = input.value, p = v && '>#@/'.indexOf(v[0]) !== -1 ? v[0] : '', t = v.slice(p.length).trim().toLowerCase();
       var num = /^\d+$/.test(t);
       var items = PAL.items.filter(function (r) { return inScope(r) && (num ? r[3] === '#' + t : has(r, t)); });
-      if (p === '>') return [['Commands', commands.filter(function (r) { return has(r, t); })]];
+      if (p === '>') return [['Pages', commands.filter(function (r) { return has(r, t); })]];
       if (p === '#') return [['Issues and pull requests', items]];
       if (p === '@') return [['People', PAL.people.filter(function (r) { return has(r, t); })]];
       if (p === '/') return level === 2 ? [['Files in ' + scopes[2], PAL.files.filter(function (r) { return fuzzy(r[1], t); })]] : [];
-      if (!t) return [['Recent', PAL.recent], ['Commands', commands.slice(0, 6)]];
-      var g = [['Commands', commands.filter(function (r) { return has(r, t); })]];
+      if (!t) return [['Recent', PAL.recent], ['Pages', commands.slice(0, 6)]];
+      var g = [['Pages', commands.filter(function (r) { return has(r, t); })]];
       if (t.length >= 2) {
         g.unshift(['Issues and pull requests', items], ['Repositories', PAL.repos.filter(function (r) { return has(r, t); })],
           ['People', PAL.people.filter(function (r) { return has(r, t); })]);
@@ -732,6 +745,8 @@
       input.focus();
     }
     window.czOpenPalette = openPalette;
+    var hint = document.querySelector('[data-palette-hint]');
+    if (hint) hint.addEventListener('click', function () { openPalette(''); });
   })();
 
   document.addEventListener('submit', function (e) {
