@@ -165,7 +165,9 @@
     var p = prefixOf(v);
     if (!(p in REMOTE_MODES)) return null;
     var q = v.slice(p.length).trim();
-    if (q.length < REMOTE_MIN_CHARS && !/^\d+$/.test(q)) return null;
+    // Empty inside a repository asks for its latest open issues and pull requests.
+    var browse = !q && p !== '@' && repoScopeActive();
+    if (!browse && q.length < REMOTE_MIN_CHARS && !/^\d+$/.test(q)) return null;
     var parts = (scopes[level] || '').split('/');
     var params = new URLSearchParams({ q: q, mode: REMOTE_MODES[p], owner: parts[0] || '', repo: parts[1] || '' });
     return '/search/palette?' + params.toString();
@@ -283,14 +285,7 @@
       frag.appendChild(s);
       n++;
     }
-    remoteNodes.forEach(function (node) {
-      var c = node.cloneNode(true);
-      var icon = c.querySelector('[data-slot=icon][data-icon]');
-      if (icon && icons[icon.dataset.icon]) icon.replaceChildren(icons[icon.dataset.icon].cloneNode(true));
-      frag.appendChild(c);
-      if (c.getAttribute('role') === 'option') n++;
-    });
-    groups().forEach(function (g) {
+    function addGroup(g) {
       if (!g[1].length) return;
       var h = tpl('heading').cloneNode(true);
       h.textContent = g[0];
@@ -299,7 +294,18 @@
         frag.appendChild(fill(tpl('row'), row));
         n++;
       });
+    }
+    var gs = groups();
+    // With nothing typed, the viewer's own recents stay on top of the repository's open issues and pull requests.
+    if (!input.value) gs.filter(function (g) { return g[0] === 'Recent'; }).forEach(addGroup);
+    remoteNodes.forEach(function (node) {
+      var c = node.cloneNode(true);
+      var icon = c.querySelector('[data-slot=icon][data-icon]');
+      if (icon && icons[icon.dataset.icon]) icon.replaceChildren(icons[icon.dataset.icon].cloneNode(true));
+      frag.appendChild(c);
+      if (c.getAttribute('role') === 'option') n++;
     });
+    gs.filter(function (g) { return input.value || g[0] !== 'Recent'; }).forEach(addGroup);
     var entry = prefixOf(input.value) === '/' && fileLists[fileScopeKey()];
     if (entry && (entry.truncated || entry.failed)) {
       var note = tpl('note').cloneNode(true);

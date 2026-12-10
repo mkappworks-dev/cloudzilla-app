@@ -193,7 +193,8 @@ type PaletteResults struct {
 }
 
 // Palette searches for the ⌘K palette. Scope narrows issues and pull requests only; repositories, users and
-// organizations are always searched everywhere.
+// organizations are always searched everywhere. An empty query inside a repository lists its latest open issues and
+// pull requests.
 func (s *SearchService) Palette(ctx context.Context, query, mode string, scope PaletteScope, requestingUserID *int64) (*PaletteResults, error) {
 	out := &PaletteResults{}
 	query = strings.TrimSpace(query)
@@ -201,8 +202,9 @@ func (s *SearchService) Palette(ctx context.Context, query, mode string, scope P
 	if r := []rune(query); len(r) > suggestMaxQuery {
 		query = string(r[:suggestMaxQuery])
 	}
+	browse := query == "" && scope.Repo != "" && mode != PaletteModePeople
 	// A number is exact, so #2 is worth a lookup even though it's one character.
-	if utf8.RuneCountInString(query) < SuggestMinQuery && paletteNumber(query) == 0 {
+	if !browse && utf8.RuneCountInString(query) < SuggestMinQuery && paletteNumber(query) == 0 {
 		return out, nil
 	}
 
@@ -226,7 +228,7 @@ func (s *SearchService) Palette(ctx context.Context, query, mode string, scope P
 	}
 	var users []model.User
 	var orgs []model.Organization
-	if mode == PaletteModeDefault {
+	if mode == PaletteModeDefault && !browse {
 		g.Go(func() error {
 			if v, err := s.search.SuggestRepos(ctx, query, requestingUserID, paletteRepoLimit); err == nil {
 				out.Repos = v
@@ -234,7 +236,7 @@ func (s *SearchService) Palette(ctx context.Context, query, mode string, scope P
 			return nil
 		})
 	}
-	if mode != PaletteModeIssues {
+	if mode != PaletteModeIssues && !browse {
 		g.Go(func() error {
 			if v, err := s.search.SuggestUsers(ctx, query, palettePeopleLimit); err == nil {
 				users = v

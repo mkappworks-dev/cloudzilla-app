@@ -80,6 +80,34 @@ func TestPaletteResults_OneDigitNumberIsLookedUp(t *testing.T) {
 	assertContains(t, body, `data-hint="#2"`)
 }
 
+func TestPaletteResults_EmptyQueryInRepoListsOpenIssues(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	f := seedCodeSearchFixture(t, db)
+	seedRepoIssue(t, db, f.public.id, f.public.owner.id, 3)
+	closed := seedRepoIssue(t, db, f.public.id, f.public.owner.id, 4)
+	if _, err := db.Exec(`UPDATE issues SET state = 'closed' WHERE id = $1`, closed); err != nil {
+		t.Fatalf("close issue: %v", err)
+	}
+	inRepo := url.Values{"q": {""}, "owner": {f.public.owner.name}, "repo": {f.public.name}}
+
+	for _, mode := range []string{"", "issues"} {
+		inRepo.Set("mode", mode)
+		code, _, body := paletteGet(f, inRepo, "")
+		if code != http.StatusOK {
+			t.Fatalf("mode %q: want 200, got %d", mode, code)
+		}
+		assertContains(t, body, `data-hint="#3"`)
+		if strings.Contains(body, `data-hint="#4"`) {
+			t.Errorf("mode %q: a closed issue is listed", mode)
+		}
+	}
+
+	_, _, body := paletteGet(f, url.Values{"q": {""}, "owner": {f.public.owner.name}}, "")
+	if strings.Contains(body, `data-hint="#3"`) {
+		t.Errorf("an empty query outside a repository must list nothing:\n%s", body)
+	}
+}
+
 func TestPaletteResults_PublicRepoScopeIsOK(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	f := seedCodeSearchFixture(t, db)

@@ -614,7 +614,8 @@
       if (p === '#') return [['Issues and pull requests', items]];
       if (p === '@') return [['People', PAL.people.filter(function (r) { return has(r, t); })]];
       if (p === '/') return level === 2 ? [['Files in ' + scopes[2], PAL.files.filter(function (r) { return fuzzy(r[1], t); })]] : [];
-      if (!t) return [['Recent', PAL.recent], ['Pages', commands.slice(0, 6)]];
+      // Inside a repository, an empty palette also lists its latest open issues and pull requests.
+      if (!t) return [['Recent', PAL.recent], ['Issues and pull requests', level === 2 ? items.slice(0, 5) : []], ['Pages', commands.slice(0, 6)]];
       var g = [['Pages', commands.filter(function (r) { return has(r, t); })]];
       if (t.length >= 2) {
         g.unshift(['Issues and pull requests', items], ['Repositories', PAL.repos.filter(function (r) { return has(r, t); })],

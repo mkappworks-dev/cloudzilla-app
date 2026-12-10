@@ -23,6 +23,9 @@ A leading character picks the mode. The rest of the field is the query.
 | `@`    | users and organizations                                    | server             |
 | `/`    | files in the current repository (repository scope only)    | browser, one fetch |
 
+With nothing typed in repository scope, the palette and `#` also list the repository's latest open issues and pull
+requests, between Recent and Pages.
+
 ### Scope
 
 - The scope comes from the page: repository, owner, or none. It shows as a chip before the field.

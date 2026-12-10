@@ -273,7 +273,8 @@ func scanPulls(rows *sql.Rows) ([]model.PullRequest, error) {
 // set. The zero value matches everywhere.
 type PaletteScope struct{ Owner, Repo string }
 
-// PaletteIssues finds issues by number when number > 0, else by prefix full-text on the title and body.
+// PaletteIssues finds issues by number when number > 0, else by prefix full-text on the title and body; an empty
+// query lists the latest open ones.
 func (s *SearchStore) PaletteIssues(ctx context.Context, query string, number int, scope PaletteScope, requestingUserID *int64, limit int) ([]model.Issue, error) {
 	match, order, arg := paletteMatch("i", query, number)
 	if match == "" {
@@ -332,6 +333,9 @@ LIMIT $4`
 func paletteMatch(a, query string, number int) (match, order string, arg any) {
 	if number > 0 {
 		return a + ".number = $5", a + ".updated_at DESC", number
+	}
+	if query == "" {
+		return a + ".state = $5", a + ".updated_at DESC", "open"
 	}
 	tsq := prefixTSQuery(query)
 	if tsq == "" {
