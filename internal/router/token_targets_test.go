@@ -159,3 +159,28 @@ func TestTargetLimitedToken_AUserWhoTookATargetedOrgsNameIsNotCovered(t *testing
 		t.Errorf("%d transfers offered to the user", n)
 	}
 }
+
+func TestTargetLimitedToken_AStaleOrgTargetCoversNothing(t *testing.T) {
+	smtp, _ := testutil.FakeSMTP(t)
+	e := newForkEnv(t, smtp)
+	ctx := context.Background()
+	if _, err := e.svc.Repo.Create(ctx, e.userID, e.user, "mine", "", false, service.RepoInitOptions{}); err != nil {
+		t.Fatalf("create repo: %v", err)
+	}
+	gone := e.org(t, e.userID)
+	// The stale target is the token's only one: dropping it would leave the token unlimited.
+	send := e.targetedToken(t, gone.Name)
+	testutil.Exec(t, e.db, `DELETE FROM organizations WHERE id = $1`, gone.ID)
+	testutil.Exec(t, e.db, `UPDATE users SET username = $1 WHERE id = $2`, gone.Name, e.ownerID)
+	testutil.Exec(t, e.db, `UPDATE repositories SET owner_name = $1 WHERE owner_id = $2`, gone.Name, e.ownerID)
+
+	for _, path := range []string{
+		"/api/repos/" + gone.Name + "/src",
+		"/api/repos/" + e.user + "/mine",
+		"/" + gone.Name + "/src.git/info/refs?service=git-upload-pack",
+	} {
+		if rr := send(http.MethodGet, path, "application/json", ""); rr.Code != http.StatusForbidden {
+			t.Errorf("GET %s: got %d %s, want 403", path, rr.Code, rr.Body)
+		}
+	}
+}

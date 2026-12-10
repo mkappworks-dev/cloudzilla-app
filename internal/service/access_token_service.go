@@ -212,6 +212,9 @@ func (s *AccessTokenService) Validate(ctx context.Context, rawToken string) (*mo
 	if user.Suspended() {
 		return nil, nil, ErrAccountSuspended
 	}
+	if err := s.targets.voidStaleOrgs(ctx, t.Targets); err != nil {
+		return nil, nil, err
+	}
 	return t, user, nil
 }
 

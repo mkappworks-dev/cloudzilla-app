@@ -203,7 +203,7 @@ func (h *Handler) TransferRepo(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "new_owner is required")
 		return
 	}
-	if !h.tokenMayPlaceRepoIn(r.Context(), claims, newOwner) {
+	if !tokenMayPlaceRepoIn(claims, newOwner) {
 		writeError(w, http.StatusForbidden, middleware.TargetRefusal)
 		return
 	}

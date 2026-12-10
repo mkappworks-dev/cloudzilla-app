@@ -170,8 +170,10 @@ A token with targets creates repositories only in an organization that is itself
 `acme/site` doesn't allow creating in `acme`. `POST /api/repos` and `POST /api/repos/from-template` always create in the
 caller's account, so `TargetAllows` refuses them. A fork names its destination in the request body, so its handler
 refuses any destination that isn't an organization target, the caller's own account included. A transfer's `new_owner`
-is held to the same rule, so such a token can't move a repository to a user. The destination must also still be an
-organization: a target is only a name, which a user may have taken since.
+is held to the same rule, so such a token can't move a repository to a user.
+
+A target is only a name. `AccessTokenService.Validate` checks on each use that an organization target still names an
+organization, and one that doesn't covers nothing, so a user who has taken the name isn't covered.
 
 `authMW` and `optAuthMW` check a bound token's signature (`AccessTokenService.VerifySignedRequest`) before anything else
 uses it, and fail closed when the validator can't check one. The signature covers the method, path and query, a Unix
