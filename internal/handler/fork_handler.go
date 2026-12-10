@@ -44,8 +44,8 @@ func (h *Handler) ForkRepo(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if !tokenMayForkInto(claims, req.Owner) {
-		writeError(w, http.StatusForbidden, "this token isn't allowed for that repository or organization")
+	if !h.tokenMayPlaceRepoIn(r.Context(), claims, req.Owner) {
+		writeError(w, http.StatusForbidden, middleware.TargetRefusal)
 		return
 	}
 
@@ -94,9 +94,17 @@ func (h *Handler) ForkRepo(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// tokenMayForkInto applies a target-limited token to the destination named in
-// the body: the auth middleware only sees the source in the path. An empty owner
-// is the caller's own account, which no target covers.
-func tokenMayForkInto(claims middleware.Claims, owner string) bool {
-	return len(claims.Targets) == 0 || model.TargetsCoverOrg(claims.Targets, owner)
+// tokenMayPlaceRepoIn applies a target-limited token to a destination named in
+// the body, which the auth middleware can't see. A target is only a name, so it
+// must still be an organization's: a user may have taken it, and "" is the
+// caller's own account.
+func (h *Handler) tokenMayPlaceRepoIn(ctx context.Context, claims middleware.Claims, owner string) bool {
+	if len(claims.Targets) == 0 {
+		return true
+	}
+	if !model.TargetsCoverOrg(claims.Targets, owner) {
+		return false
+	}
+	_, err := h.Services.Org.Get(ctx, owner)
+	return err == nil
 }

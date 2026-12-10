@@ -268,6 +268,8 @@ func signedRequest(r *http.Request, v PATValidator, token *model.AccessToken) (*
 	return r, err == nil
 }
 
+const TargetRefusal = "this token isn't allowed for that repository or organization"
+
 // writeAccountSuspended answers a suspended user's token, which must never
 // fall through to anonymous access on optional-auth routes.
 func writeAccountSuspended(w http.ResponseWriter) {
@@ -293,7 +295,7 @@ func serveScoped(w http.ResponseWriter, r *http.Request, next http.Handler, clai
 	if len(claims.Targets) > 0 && !TargetAllows(claims.Targets, r) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusForbidden)
-		_, _ = w.Write([]byte(`{"error":"this token isn't allowed for that repository or organization"}`))
+		_, _ = w.Write([]byte(`{"error":"` + TargetRefusal + `"}`))
 		return
 	}
 	next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), claimsKey, claims)))

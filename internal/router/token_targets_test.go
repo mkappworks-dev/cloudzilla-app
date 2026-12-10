@@ -18,8 +18,6 @@ import (
 
 const targetRefusal = "isn't allowed for that repository or organization"
 
-// targetedToken makes a signed repo:admin and repo:write token for e.user and
-// returns a function that sends a request with it.
 func (e forkEnv) targetedToken(t *testing.T, targets ...string) func(method, path, contentType, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	signer, signingKey := testutil.NewSigningKey(t)
@@ -136,5 +134,28 @@ func TestTargetLimitedToken_TransfersOnlyIntoItsOrgs(t *testing.T) {
 	}
 	if _, err := e.svc.Repo.Get(ctx, named.Name, "mine"); err != nil {
 		t.Errorf("not moved into the targeted org: %v", err)
+	}
+}
+
+func TestTargetLimitedToken_AUserWhoTookATargetedOrgsNameIsNotCovered(t *testing.T) {
+	smtp, _ := testutil.FakeSMTP(t)
+	e := newForkEnv(t, smtp)
+	ctx := context.Background()
+	if _, err := e.svc.Repo.Create(ctx, e.userID, e.user, "mine", "", false, service.RepoInitOptions{}); err != nil {
+		t.Fatalf("create target repo: %v", err)
+	}
+	gone := e.org(t, e.userID)
+	send := e.targetedToken(t, e.user+"/mine", gone.Name)
+	testutil.Exec(t, e.db, `DELETE FROM organizations WHERE id = $1`, gone.ID)
+	testutil.Exec(t, e.db, `UPDATE users SET username = $1 WHERE id = $2`, gone.Name, e.ownerID)
+	testutil.Exec(t, e.db, `UPDATE repositories SET owner_name = $1 WHERE owner_id = $2`, gone.Name, e.ownerID)
+
+	rr := send(http.MethodPost, "/api/repos/"+e.user+"/mine/transfer", "application/x-www-form-urlencoded", url.Values{"new_owner": {gone.Name}}.Encode())
+
+	if rr.Code != http.StatusForbidden || !strings.Contains(rr.Body.String(), targetRefusal) {
+		t.Errorf("got %d %s, want 403", rr.Code, rr.Body)
+	}
+	if n := countRows(t, e.db, `SELECT COUNT(*) FROM repo_transfers WHERE requester_id = $1`, e.userID); n != 0 {
+		t.Errorf("%d transfers offered to the user", n)
 	}
 }
