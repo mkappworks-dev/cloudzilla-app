@@ -86,6 +86,11 @@ type RepoSubnavInfo struct {
 	// CanWrite shows the Security tab, which readers and anonymous visitors must not see.
 	CanWrite bool
 	Private  bool
+	// DefaultBranch is where "New file" opens.
+	DefaultBranch string
+	// ContentReadOnly is an archived repo or a pull mirror.
+	ContentReadOnly bool
+	IsMirror        bool
 	// ShowActions shows the Actions tab: ci.enabled is on, and CI is on for the repo or it has Runs to read.
 	ShowActions bool
 	// Feature toggles — when false the corresponding tab is hidden.

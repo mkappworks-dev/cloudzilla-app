@@ -189,6 +189,37 @@ templ Base(base view.BasePage, title string) {
 							</form>
 						}
 
+						if groups := base.CreateMenu(); len(groups) > 0 {
+							<div class="hidden sm:block">
+								@components.DropdownMenu() {
+									@components.DropdownMenuTrigger(templ.Attributes{
+										"class":      "flex items-center gap-0.5 h-7 px-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent",
+										"aria-label": "Create new…",
+									}) {
+										<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+										<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+									}
+									@components.DropdownMenuContent(components.DropdownAlignEnd) {
+										for i, g := range groups {
+											if g.Label != "" {
+												@components.DropdownMenuLabel() {
+													{ g.Label }
+												}
+											} else if i > 0 {
+												@components.DropdownMenuSeparator()
+											}
+											for _, it := range g.Items {
+												@components.DropdownMenuLink(it.Href, templ.Attributes{"class": "whitespace-nowrap"}) {
+													@createIcon(it.Icon)
+													{ it.Label }
+												}
+											}
+										}
+									}
+								}
+							</div>
+						}
+
 						if base.CurrentUser != nil {
 							<a href="/notifications" class="relative h-7 w-7 grid place-items-center text-muted-foreground hover:text-foreground rounded-md hover:bg-accent" aria-label={ notificationsAriaLabel(base.UnreadNotifCount) }>
 								<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg>
@@ -649,6 +680,39 @@ func orgRoleLabel(role model.OrgRole) string {
 		return "Member"
 	}
 	return string(role)
+}
+
+templ createIcon(name string) {
+	<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true" focusable="false">
+		switch name {
+			case "issues":
+				<circle cx="12" cy="12" r="9"></circle>
+				<circle cx="12" cy="12" r="3"></circle>
+			case "pull_requests":
+				<circle cx="6" cy="6" r="2"></circle>
+				<circle cx="6" cy="18" r="2"></circle>
+				<circle cx="18" cy="18" r="2"></circle>
+				<path d="M6 8v8M6 18h6a6 6 0 006-6v-2"></path>
+			case "discussions":
+				<path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
+			case "releases":
+				<path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"></path>
+				<line x1="7" y1="7" x2="7.01" y2="7"></line>
+			case "milestones":
+				<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+				<line x1="4" y1="22" x2="4" y2="15"></line>
+			case "wiki":
+				<path d="M4 19.5A2.5 2.5 0 016.5 17H20"></path>
+				<path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"></path>
+			case "org":
+				<path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"></path>
+			case "plus":
+				<path d="M12 5v14M5 12h14"></path>
+			default:
+				<polyline points="16 18 22 12 16 6"></polyline>
+				<polyline points="8 6 2 12 8 18"></polyline>
+		}
+	</svg>
 }
 
 templ workspaceChip(name, avatarKey string) {

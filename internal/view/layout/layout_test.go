@@ -183,6 +183,33 @@ func TestBase_BellBadgeCapsAt99(t *testing.T) {
 	}
 }
 
+func TestBase_CreateMenuOnlyForSignedInUsers(t *testing.T) {
+	const trigger = `aria-label="Create new…"`
+	for _, tc := range []struct {
+		name string
+		base view.BasePage
+		want bool
+	}{
+		{"anonymous", view.BasePage{}, false},
+		{"setup pending", view.BasePage{CurrentUser: &middleware.Claims{Username: "alice"}, SetupPending: true}, false},
+		{"signed in", view.BasePage{CurrentUser: &middleware.Claims{Username: "alice"}}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var page strings.Builder
+			if err := layout.Base(tc.base, "Home").Render(context.Background(), &page); err != nil {
+				t.Fatalf("render: %v", err)
+			}
+			html := page.String()
+			if got := strings.Contains(html, trigger); got != tc.want {
+				t.Errorf("create menu present = %v, want %v", got, tc.want)
+			}
+			if tc.want && !strings.Contains(html, `href="/gists/new"`) {
+				t.Errorf("menu lacks the New gist link")
+			}
+		})
+	}
+}
+
 func TestBase_AdminModeBannerShowsExpiryAndTimeLeft(t *testing.T) {
 	expires := time.Now().Add(2*time.Hour + 10*time.Minute)
 	var page strings.Builder
