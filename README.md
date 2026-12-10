@@ -11,15 +11,6 @@ A minimal, self-hosted Git forge — single binary, no external runtime dependen
 
 ---
 
-## Milestones
-
-| Milestone                                       | Scope                                                                                                                             | Status       |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| **M1 — Core Platform** (Phases 0–15.3)          | Identity, git hosting, issues, PRs, code review, orgs, wikis, discussions, gists, search, and 50+ features across 100+ migrations | **Complete** |
-| **M2 — Advanced Infrastructure** (Phases 16–20) | Container registry, Git LFS, CI/CD pipelines                                                                                      | In progress  |
-
----
-
 ## Architecture
 
 ```mermaid
@@ -88,7 +79,8 @@ graph TB
 - **Organizations**: shared namespaces with owner/member roles, org profile pages, member management
 - **Access control**: three-tier permissions (instance/org/repo), branch protection rules, deploy keys, personal access
   tokens
-- **Authentication**: JWT cookies, Google OAuth, TOTP 2FA with recovery codes, LDAP/SAML SSO, invitation system
+- **Authentication**: JWT cookies, Google OAuth, TOTP 2FA with recovery codes, LDAP/SAML SSO with LDAP group-to-role
+  mapping, invitation system
 - **Collaboration**: wikis, discussions, gists, profile READMEs, repository topics, stars, forks, reactions, @mentions,
   saved replies
 - **Notifications**: in-app notifications with unread badge, email notifications (SMTP), watching/subscriptions
@@ -96,8 +88,14 @@ graph TB
 - **Search**: full-text search across repos, issues, PRs, and users (PostgreSQL tsvector + GIN) with word-prefix
   matching and live topnav suggestions; advanced code search
 - **Project management**: Kanban boards, milestones with progress tracking, activity feed
-- **Infrastructure**: releases with tags, commit status API, audit log, OAuth apps, repository archive/templates,
-  soft-delete/recovery, explore/trending, dependency graph
+- **Releases and packages**: releases with assets, download counts and a latest-release redirect; an OCI container
+  registry and generic package files; Git LFS
+- **CI**: built-in workflows in a GitHub Actions subset, run by `cz-runner` in containers, with secrets, fork approval
+  and an Actions tab; results feed commit statuses and branch protection
+- **Security**: GPG/SSH signed-commit verification and instance-signed server commits, secret scanning with push
+  protection, an IP allowlist for HTTP and SSH
+- **Infrastructure**: commit status API, audit log, OAuth apps, repository archive/templates, soft-delete/recovery,
+  explore/trending, dependency graph
 - **Repositories**: import from another Git host, pull mirrors with scheduled sync, edit, rename and delete files from
   the browser
 - **Storage**: uploads, CI output, packages and LFS objects on local disk or S3-compatible storage (AWS S3, Cloudflare
@@ -171,25 +169,34 @@ visiting `/setup`. It writes the repositories to `./git-repos`, where `make dev`
 
 ## Documentation
 
-| Document                                           | Description                                                 |
-| -------------------------------------------------- | ----------------------------------------------------------- |
-| [CLAUDE.md](./CLAUDE.md)                           | Developer guide: conventions, architecture, adding features |
-| [docs/api-reference.md](./docs/api-reference.md)   | Full API endpoint tables with auth levels                   |
-| [docs/cli.md](./docs/cli.md)                       | `cz` remote client: install, login, scopes per command      |
-| [docs/configuration.md](./docs/configuration.md)   | Config reference, env vars, CLI, production deployment      |
-| [docs/ROADMAP.md](./docs/ROADMAP.md)               | Full feature roadmap with phase specs and migration details |
-| [docs/access-control.md](./docs/access-control.md) | Permission model: instance, org, and repo levels            |
-| [docs/code-browser.md](./docs/code-browser.md)     | Code browser URL patterns, CodeService API, ref resolution  |
-| [docs/deployment.md](./docs/deployment.md)         | Docker quick start, env var overrides                       |
-| [docs/git-transport.md](./docs/git-transport.md)   | HTTP smart protocol, SSH auth, permission rules             |
-| [docs/htmx-patterns.md](./docs/htmx-patterns.md)   | Fragments, params, inheritance, errors, hx-on, toasts       |
-| [docs/notifications.md](./docs/notifications.md)   | Notification types, service API, extension pattern          |
-| [docs/organizations.md](./docs/organizations.md)   | OrgService API, endpoints, role model                       |
-| [docs/pr-merge.md](./docs/pr-merge.md)             | Merge strategies, conflict detection, PRDiffResult          |
-| [docs/repo-import.md](./docs/repo-import.md)       | Background clone jobs, SSRF guard, `import.*` config        |
-| [docs/repo-mirrors.md](./docs/repo-mirrors.md)     | Pull mirrors: sync, scheduler, read-only guard, credentials |
-| [docs/storage.md](./docs/storage.md)               | Local and S3 backends, object layout, moving to S3          |
-| [docs/webhooks.md](./docs/webhooks.md)             | Webhook events, HMAC signing, dispatch pattern              |
+| Document                                               | Description                                                 |
+| ------------------------------------------------------ | ----------------------------------------------------------- |
+| [CLAUDE.md](./CLAUDE.md)                               | Developer guide: conventions, architecture, adding features |
+| [docs/access-control.md](./docs/access-control.md)     | Permission model: instance, org, and repo levels            |
+| [docs/api-reference.md](./docs/api-reference.md)       | Full API endpoint tables with auth levels                   |
+| [docs/ci.md](./docs/ci.md)                             | Workflows, runs, `cz-runner`, secrets, fork approval        |
+| [docs/cli.md](./docs/cli.md)                           | `cz` remote client: install, login, scopes per command      |
+| [docs/code-browser.md](./docs/code-browser.md)         | Code browser URL patterns, CodeService API, ref resolution  |
+| [docs/configuration.md](./docs/configuration.md)       | Config reference, env vars, CLI, production deployment      |
+| [docs/deployment.md](./docs/deployment.md)             | Docker quick start, env var overrides                       |
+| [docs/dev-loop.md](./docs/dev-loop.md)                 | `make dev` hot reload, disk-served assets                   |
+| [docs/git-lfs.md](./docs/git-lfs.md)                   | Git LFS: Batch API, linking, quotas, sweep                  |
+| [docs/git-transport.md](./docs/git-transport.md)       | HTTP smart protocol, SSH auth, permission rules             |
+| [docs/htmx-patterns.md](./docs/htmx-patterns.md)       | Fragments, params, inheritance, errors, hx-on, toasts       |
+| [docs/notifications.md](./docs/notifications.md)       | Notification types, service API, extension pattern          |
+| [docs/organizations.md](./docs/organizations.md)       | OrgService API, endpoints, role model                       |
+| [docs/package-registry.md](./docs/package-registry.md) | OCI registry and generic packages, tokens, quotas, GC       |
+| [docs/pr-merge.md](./docs/pr-merge.md)                 | Merge strategies, conflict detection, PRDiffResult          |
+| [docs/repo-import.md](./docs/repo-import.md)           | Background clone jobs, SSRF guard, `import.*` config        |
+| [docs/repo-mirrors.md](./docs/repo-mirrors.md)         | Pull mirrors: sync, scheduler, read-only guard, credentials |
+| [docs/repo-rename.md](./docs/repo-rename.md)           | Repository rename, aliases and redirects                    |
+| [docs/secret-scanning.md](./docs/secret-scanning.md)   | Secret patterns, alerts, push protection                    |
+| [docs/signed-commits.md](./docs/signed-commits.md)     | GPG/SSH signature verification, instance signing            |
+| [docs/sso.md](./docs/sso.md)                           | LDAP and SAML sign-in, group mapping, role sync             |
+| [docs/storage.md](./docs/storage.md)                   | Local and S3 backends, object layout, moving to S3          |
+| [docs/testing.md](./docs/testing.md)                   | What CI runs, integration tests                             |
+| [docs/webhooks.md](./docs/webhooks.md)                 | Webhook events, HMAC signing, dispatch pattern              |
+| [docs/wiki.md](./docs/wiki.md)                         | Wiki repositories, slugs, permissions, quota                |
 
 ---
 

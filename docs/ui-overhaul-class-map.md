@@ -1,8 +1,7 @@
 # Mockup → shadcn class translation map
 
-Source of truth for the UI overhaul. Every per-phase page port translates mockup classes mechanically using this map. If
-a mockup uses a class not in this map, **halt and update the map first** — do not invent ad-hoc replacements during a
-port.
+Source of truth for porting a mockup to a page: translate mockup classes mechanically using this map. If a mockup uses a
+class not in this map, **halt and update the map first** — do not invent ad-hoc replacements during a port.
 
 The original May 2026 mockups were Tailwind v3 play-CDN pages with their own token classes. They now live in
 [`mockups/`](../mockups/README.md), already ported to the classes below and to Tailwind v4, so the map only matters when
@@ -10,23 +9,23 @@ translating an older mock or snippet.
 
 ## Token reference (CSS variables)
 
-| Mockup variable   | shadcn variable in `tailwind/input.css`   | Tailwind utility                                                                                       |
-| ----------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `--bg`            | `--background`                            | `bg-background`                                                                                        |
-| `--surface`       | `--card`                                  | `bg-card`                                                                                              |
-| `--elevated`      | `--accent`                                | `bg-accent`                                                                                            |
-| `--border`        | `--border`                                | `border-border`                                                                                        |
-| `--border-strong` | `--border-strong` (new — added in Task 3) | `border-border-strong`                                                                                 |
-| `--fg`            | `--foreground`                            | `text-foreground`                                                                                      |
-| `--fg-2`          | `--muted-foreground`                      | `text-muted-foreground`                                                                                |
-| `--fg-3`          | `--muted-foreground` at 70% opacity       | `text-muted-foreground/70`                                                                             |
-| `--focus`         | `--ring`                                  | `focus-visible:outline-ring`                                                                           |
-| `--link`          | `--primary`                               | `text-primary`                                                                                         |
-| `--success`       | `--success`                               | `text-success`, `bg-success`                                                                           |
-| `--warn`          | `--warning`                               | `text-warning`                                                                                         |
-| `--danger`        | `--destructive`                           | `text-destructive`                                                                                     |
-| (solid button)    | `--success-fill`, `--destructive-fill`    | `bg-success-fill text-success-fill-foreground`, `bg-destructive-fill text-destructive-fill-foreground` |
-| (field border)    | `--input`                                 | `border-input`                                                                                         |
+| Mockup variable   | shadcn variable in `tailwind/input.css` | Tailwind utility                                                                                       |
+| ----------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `--bg`            | `--background`                          | `bg-background`                                                                                        |
+| `--surface`       | `--card`                                | `bg-card`                                                                                              |
+| `--elevated`      | `--accent`                              | `bg-accent`                                                                                            |
+| `--border`        | `--border`                              | `border-border`                                                                                        |
+| `--border-strong` | `--border-strong`                       | `border-border-strong`                                                                                 |
+| `--fg`            | `--foreground`                          | `text-foreground`                                                                                      |
+| `--fg-2`          | `--muted-foreground`                    | `text-muted-foreground`                                                                                |
+| `--fg-3`          | `--muted-foreground` at 70% opacity     | `text-muted-foreground/70`                                                                             |
+| `--focus`         | `--ring`                                | `focus-visible:outline-ring`                                                                           |
+| `--link`          | `--primary`                             | `text-primary`                                                                                         |
+| `--success`       | `--success`                             | `text-success`, `bg-success`                                                                           |
+| `--warn`          | `--warning`                             | `text-warning`                                                                                         |
+| `--danger`        | `--destructive`                         | `text-destructive`                                                                                     |
+| (solid button)    | `--success-fill`, `--destructive-fill`  | `bg-success-fill text-success-fill-foreground`, `bg-destructive-fill text-destructive-fill-foreground` |
+| (field border)    | `--input`                               | `border-input`                                                                                         |
 
 Utilities reach these variables through the `@theme inline` block in `tailwind/input.css`; a new token needs a
 `--color-*` entry there too. Solid buttons use the `*-fill` pair, not `bg-success`/`bg-destructive`: those are tuned as
@@ -41,7 +40,7 @@ text on dark surfaces and turn neon or salmon as a fill. Form fields use `border
 | `fg2`                  | `text-muted-foreground`             |                                                                                                                                                            |
 | `fg3`                  | `text-muted-foreground/70`          |                                                                                                                                                            |
 | `b` (border container) | `border-border`                     | combine with `border` Tailwind utility                                                                                                                     |
-| `bs` (stronger border) | `border-border-strong`              | requires the `--border-strong` token (Task 3)                                                                                                              |
+| `bs` (stronger border) | `border-border-strong`              | requires the `--border-strong` token                                                                                                                       |
 | `surface`              | `bg-card`                           |                                                                                                                                                            |
 | `elevated`             | `bg-accent`                         |                                                                                                                                                            |
 | `hover-row`            | `hover:bg-accent`                   | apply on table rows / list items                                                                                                                           |
@@ -121,7 +120,7 @@ original names** in templ files.
 
 ## Updating this map
 
-When a per-phase port discovers a mockup class missing from this map:
+When a port discovers a mockup class missing from this map:
 
 1. Stop the port.
 2. Decide which case it is:

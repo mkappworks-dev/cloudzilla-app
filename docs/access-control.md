@@ -24,7 +24,8 @@ the existing-account check that makes LDAP and SAML refuse to auto-link. The `us
 A superadmin sets LDAP and SAML up at `/admin/sso`. Saving a provider's settings leaves it on or off; the switch on its
 card (`POST /api/admin/sso/{provider}/enabled`) turns it on or off on its own. It won't turn on until the settings
 sign-in needs are saved (`model.SSOSettingsReady`: LDAP needs a host and bind DN template; SAML an entity ID, IdP SSO
-URL, ACS URL and certificate), and a save can't clear one of them while the provider is on (`ErrSSOIncomplete`).
+URL, ACS URL and certificate), and a save can't clear one of them while the provider is on (`ErrSSOIncomplete`). LDAP
+group mapping, periodic role sync and the test-connection check are in [sso](./sso.md#group-mapping).
 
 Usernames and organization names follow one rule and share one case-insensitive namespace; see [Usernames](#usernames).
 
@@ -1016,7 +1017,7 @@ made by `cz-admin` or another replica takes effect within that; a change made on
 there at once. A database error while reloading keeps the last rules. A process that has never loaded them answers `503`
 (and SSH refuses) until it can, retrying at most once a second.
 
-**No superadmin bypass** ([ADR 6](./adr/0006-ip-allowlist-has-no-superadmin-bypass.md)). A signed-in superadmin from
+**No superadmin bypass** ([ADR 0010](./adr/0010-ip-allowlist-has-no-superadmin-bypass.md)). A signed-in superadmin from
 outside the list is refused like anyone else. Instead, any change from the page (add, enable, disable, delete) that
 would leave the requesting address blocked is refused with `409` and the reason. The change and the check run in one
 transaction holding a table lock, so two changes that are each safe alone can't together lock the admin out. Disabling

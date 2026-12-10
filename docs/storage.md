@@ -2,7 +2,7 @@
 
 Files that live outside git and PostgreSQL go through `internal/storage`. Today that means avatars, markdown image
 attachments, release assets, CI logs and artifacts, account exports, registry blobs, generic package files and
-[Git LFS](./git-lfs.md) objects. Git repos, wikis and gists still live under `git.repos_root`.
+[Git LFS](./git-lfs.md) objects. Git repos, wikis and gists live on a filesystem under `git.repos_root`.
 
 ## Backends
 

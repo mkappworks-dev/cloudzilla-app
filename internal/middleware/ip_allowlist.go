@@ -19,7 +19,7 @@ const (
 
 // IPAllowlist refuses requests from addresses outside the Instance's IP
 // allowlist. It runs after ClientIP. A signed-in superadmin is not exempt
-// (ADR 0006), and refusals are logged, not audited: they come before sign-in
+// (ADR 0010), and refusals are logged, not audited: they come before sign-in
 // and anyone can cause them.
 func IPAllowlist(gate AllowlistGate) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {

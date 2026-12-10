@@ -109,6 +109,8 @@ Read the matching doc before working in an area:
 - [organizations](./docs/organizations.md) — `OrgService`; `/{owner}` resolves user first, then org
 - [webhooks](./docs/webhooks.md) — events, HMAC signing, fire-and-forget `Dispatch`
 - [notifications](./docs/notifications.md) — types; skipped when `actorID == authorID`
+- [htmx-patterns](./docs/htmx-patterns.md) — fragments, params, attribute inheritance, error swaps, `hx-on`, toasts in
+  htmx 4
 - [ui-overhaul-class-map](./docs/ui-overhaul-class-map.md) — mockup → shadcn class map and Tailwind v3 → v4 names; the
   source of truth when porting UI
 - [mockups](./mockups/README.md) — static Tailwind v4 mocks of the shipped pages, the `make mockups` server, and
@@ -116,7 +118,6 @@ Read the matching doc before working in an area:
 - [testing](./docs/testing.md) — what CI runs, why `backup` and `seed` are local-only, `make test-integration`
 - [dev-loop](./docs/dev-loop.md) — the `dev` build tag, disk-served assets, `internal/devreload`, air's config; what CI
   does not compile
-- [ROADMAP](./docs/ROADMAP.md) — phase status
 
 Formatting: `.md`, `.json`, `.yml` and `.yaml` files are formatted by Prettier (`.prettierrc.json`, version pinned in
 `package.json`): `npm run fmt`. CI's `Format` job runs `npm run fmt:check`. Prose is wrapped at 120 columns with
@@ -126,8 +127,8 @@ carry machine-parsed `Status:` and `Blocked by:` lines that a reflow would merge
 
 ## Branches
 
-`<type>/<slug>`, where `type` is `feat`, `fix` (or `bug`), or `tech`. Prefix the slug with `phase-<n>-` when the work
-belongs to a roadmap phase — e.g. `feat/phase-12.3-discussions`, `fix/contributor-stats-sha-dedup`.
+`<type>/<slug>`, where `type` is `feat`, `fix` (or `bug`), or `tech` — e.g. `feat/discussions`,
+`fix/contributor-stats-sha-dedup`.
 
 Worktrees go in `<main checkout>/.worktrees/<type>+<slug>` (gitignored), mirroring the branch:
 `git worktree add .worktrees/fix+foo -b fix/foo`. From inside another worktree (e.g. one under `.claude/worktrees/`),
@@ -139,7 +140,7 @@ refuses git in any other worktree. Start a new session for each new worktree, or
 ## Pull requests
 
 - Title: Conventional Commits, enforced by `.github/workflows/pr-title-lint.yml` — e.g.
-  `feat(ui): UI overhaul phase 8 — dashboard`.
+  `feat(releases): asset download counts and latest-release redirect`.
 - Body: write it with the plugin's `pr` skill and
   [`.github/pull_request_template.md`](./.github/pull_request_template.md), ticking only the checklist items that apply
   and striking through the rest (`- [ ] ~~item~~`) so a reviewer can tell "not applicable" from "forgot".
