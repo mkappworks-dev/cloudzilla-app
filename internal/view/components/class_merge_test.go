@@ -41,8 +41,6 @@ func TestComponents_MergeCallerClass(t *testing.T) {
 		{"Checkbox", func(a templ.Attributes) templ.Component { return Checkbox(a) }, "accent-ring"},
 		{"Switch", func(a templ.Attributes) templ.Component { return Switch(a) }, "sr-only"},
 		{"Radio", func(a templ.Attributes) templ.Component { return Radio(a) }, "accent-ring"},
-		{"CommandItemLink", func(a templ.Attributes) templ.Component { return CommandItem("/x", a) }, "gap-2.5"},
-		{"CommandItemButton", func(a templ.Attributes) templ.Component { return CommandItem("", a) }, "gap-2.5"},
 		{"CommentEditor", func(a templ.Attributes) templ.Component { return CommentEditor(a) }, "overflow-hidden"},
 		{"DropdownMenuItem", func(a templ.Attributes) templ.Component { return DropdownMenuItem(a) }, "rounded-xs"},
 		{"DropdownMenuLink", func(a templ.Attributes) templ.Component { return DropdownMenuLink("/x", a) }, "rounded-xs"},
@@ -102,7 +100,6 @@ func TestComponents_CallerTypeReplacesButtonDefault(t *testing.T) {
 		name   string
 		render build
 	}{
-		{"CommandItemButton", func(a templ.Attributes) templ.Component { return CommandItem("", a) }},
 		{"DropdownMenuItem", func(a templ.Attributes) templ.Component { return DropdownMenuItem(a) }},
 		{"DropdownMenuTrigger", func(a templ.Attributes) templ.Component { return DropdownMenuTrigger(a) }},
 		{"Toggle", func(a templ.Attributes) templ.Component { return Toggle(ToggleDefault, ButtonSizeSM, a) }},

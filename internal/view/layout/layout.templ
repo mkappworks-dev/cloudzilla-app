@@ -152,42 +152,7 @@ templ Base(base view.BasePage, title string) {
 
 					<nav aria-label="Account" class="ml-auto flex items-center gap-1">
 						if !base.SetupPending {
-							<form action="/search" method="GET" class="hidden md:block" x-data="topnavSearch" x-on:click.outside="close()">
-								<label for="topnav-search" class="sr-only">Search Cloudzilla</label>
-								<div class="relative" x-data="{ q: '' }">
-									<input
-										id="topnav-search"
-										name="q"
-										type="search"
-										x-ref="q"
-										x-model="q"
-										placeholder="Search…"
-										autocomplete="off"
-										role="combobox"
-										aria-autocomplete="list"
-										aria-haspopup="listbox"
-										aria-controls="topnav-suggest"
-										x-bind:aria-expanded="open"
-										x-bind:aria-activedescendant="active >= 0 ? optionId(active) : null"
-										hx-get="/search/suggest?list=topnav-suggest"
-										hx-trigger="input changed delay:200ms"
-										hx-target="#topnav-suggest"
-										hx-sync="this:replace"
-										x-on:keydown.arrow-down.prevent="move(1)"
-										x-on:keydown.arrow-up.prevent="move(-1)"
-										x-on:keydown.enter="follow($event)"
-										x-on:keydown.escape="escape($event)"
-										x-on:focus="reopen()"
-										class="w-72 focus:w-96 transition-[width] duration-150 h-7 pl-7 pr-14 text-[13px] bg-muted border border-transparent hover:border-border focus:bg-background focus:border-border rounded-md placeholder:text-muted-foreground"
-									/>
-									<svg class="absolute left-2 top-1.5 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-									<button type="button" x-cloak x-show="q" x-on:click="q = ''; clear(); $refs.q.focus()" class="absolute right-1.5 top-1 h-5 w-5 grid place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-accent" aria-label="Clear search">
-										<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"/></svg>
-									</button>
-									<kbd x-show="!q" class="absolute right-1.5 top-1 h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none text-muted-foreground border border-border rounded" aria-hidden="true">/</kbd>
-									<div id="topnav-suggest" x-show="open" x-cloak class="absolute inset-x-0 top-full mt-1 z-50 overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-lg"></div>
-								</div>
-							</form>
+							@paletteOpener()
 						}
 
 						if groups := base.CreateMenu(); len(groups) > 0 {
@@ -284,7 +249,7 @@ templ Base(base view.BasePage, title string) {
 											{ "Changelog" }
 										}
 										@components.DropdownMenuSeparator()
-										<form method="POST" action="/api/auth/logout" class="contents">
+										<form method="POST" action="/api/auth/logout" class="contents" data-palette-signout>
 											@components.DropdownMenuItem(templ.Attributes{"type": "submit"}) {
 												<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-destructive" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
 												<span class="text-destructive">Sign out</span>
@@ -343,68 +308,7 @@ templ Base(base view.BasePage, title string) {
 			</footer>
 
 			if !base.SetupPending {
-				@components.CommandPalette("global-cmd") {
-					@components.CommandGroup("Navigation") {
-						@components.CommandItem("/", nil) {
-							{ "Home" }
-						}
-						@components.CommandItem("/explore", nil) {
-							{ "Explore" }
-						}
-						if base.CurrentUser != nil {
-							@components.CommandItem("/repos/new", nil) {
-								{ "New repository" }
-							}
-							@components.CommandItem("/notifications", nil) {
-								{ "Notifications" }
-							}
-						}
-					}
-					if base.CurrentUser != nil {
-						@components.CommandGroup("Account") {
-							@components.CommandItem("/"+base.CurrentUser.Username, nil) {
-								{ "Your profile" }
-							}
-							@components.CommandItem("/pulls", nil) {
-								{ "Your pull requests" }
-							}
-							@components.CommandItem("/issues", nil) {
-								{ "Your issues" }
-							}
-							@components.CommandItem("/"+base.CurrentUser.Username+"?tab=gists", nil) {
-								{ "Your gists" }
-							}
-							@components.CommandItem("/"+base.CurrentUser.Username+"?tab=stars", nil) {
-								{ "Your stars" }
-							}
-							@components.CommandItem("/settings", nil) {
-								{ "Settings" }
-							}
-						}
-						if base.CurrentUser.IsSuperadmin {
-							@components.CommandGroup("Admin") {
-								@components.CommandItem("/admin/settings", nil) {
-									{ "Admin settings" }
-								}
-								@components.CommandItem("/admin/audit-log", nil) {
-									{ "Audit log" }
-								}
-								@components.CommandItem("/admin/sso", nil) {
-									{ "Single sign-on" }
-								}
-							}
-						}
-					}
-					@components.CommandGroup("Preferences") {
-						@components.CommandItem("", templ.Attributes{"onclick": templ.JSUnsafeFuncCall("document.getElementById('theme-toggle').click(); this.closest('dialog').close()")}) {
-							{ "Toggle theme" }
-							@components.CommandShortcut() {
-								{ "⌘⇧L" }
-							}
-						}
-					}
-				}
-				@components.CommandKHook()
+				@commandPalette(base)
 			}
 			@components.ToastContainer()
 			@components.ConfirmDialog()
@@ -582,6 +486,7 @@ templ Base(base view.BasePage, title string) {
 			<!-- Before Alpine: it registers its component on alpine:init. -->
 			<script src={ assets.URL("/static/select-menu.js") } defer></script>
 			<script src={ assets.URL("/static/topnav-search.js") } defer></script>
+			<script src={ assets.URL("/static/command-palette.js") } defer></script>
 			<script src={ assets.URL("/static/switcher-filter.js") } defer></script>
 			<script src={ assets.URL("/static/settings-sections.js") } defer></script>
 			<script src={ assets.URL("/alpine.min.js") } defer></script>
@@ -715,7 +620,7 @@ func orgRoleLabel(role model.OrgRole) string {
 }
 
 templ createIcon(name string) {
-	<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true" focusable="false">
+	<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 text-muted-foreground" aria-hidden="true" focusable="false">
 		switch name {
 			case "issues":
 				<circle cx="12" cy="12" r="9"></circle>
@@ -740,6 +645,37 @@ templ createIcon(name string) {
 				<path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"></path>
 			case "plus":
 				<path d="M12 5v14M5 12h14"></path>
+			case "home":
+				<path d="M3 11l9-8 9 8"></path>
+				<path d="M5 10v10h14V10"></path>
+			case "star":
+				<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+			case "bell":
+				<path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"></path>
+				<path d="M10.3 21a1.94 1.94 0 003.4 0"></path>
+			case "user":
+				<path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"></path>
+				<circle cx="12" cy="7" r="4"></circle>
+			case "actions":
+				<circle cx="12" cy="12" r="9"></circle>
+				<polygon points="10 8 16 12 10 16 10 8"></polygon>
+			case "projects":
+				<rect x="3" y="3" width="7" height="9" rx="1"></rect>
+				<rect x="14" y="3" width="7" height="5" rx="1"></rect>
+				<rect x="14" y="12" width="7" height="9" rx="1"></rect>
+				<rect x="3" y="16" width="7" height="5" rx="1"></rect>
+			case "packages":
+				<path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"></path>
+				<polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+				<line x1="12" y1="22.08" x2="12" y2="12"></line>
+			case "security":
+				<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+			case "settings":
+				<circle cx="12" cy="12" r="3"></circle>
+				<path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"></path>
+			case "clock":
+				<circle cx="12" cy="12" r="10"></circle>
+				<path d="M12 6v6l4 2"></path>
 			default:
 				<polyline points="16 18 22 12 16 6"></polyline>
 				<polyline points="8 6 2 12 8 18"></polyline>

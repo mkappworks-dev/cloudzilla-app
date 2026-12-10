@@ -58,14 +58,3 @@ document.addEventListener('alpine:init', () => {
     };
   });
 });
-
-document.addEventListener('keydown', (e) => {
-  if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
-  const t = e.target;
-  if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
-  const input = document.getElementById('topnav-search');
-  if (!input || input.offsetParent === null) return; // hidden below md: leave "/" to the browser
-  e.preventDefault();
-  input.focus();
-  input.select();
-});

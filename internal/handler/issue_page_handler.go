@@ -240,7 +240,8 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 	collaboratorNames := collaboratorUsernames(collaborators)
 	r = h.withAvatars(r, slices.Concat([]string{issue.AuthorName}, commentAuthors(rendered), usernames(issueAssignees), collaboratorNames)...)
 	h.render(w, r, pages.IssueDetail(view.IssueDetailData{
-		BasePage:           h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage),
+		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage).
+			WithVisit("issue", issue.Title, fmt.Sprintf("/%s/%s/issues/%d", owner, repoName, issue.Number), issue.Number),
 		Repo:               *repo,
 		Issue:              *issue,
 		Comments:           rendered,

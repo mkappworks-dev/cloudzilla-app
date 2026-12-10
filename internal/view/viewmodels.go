@@ -47,6 +47,8 @@ type BasePage struct {
 	// AvatarKey is the viewer's avatar, for the nav menu.
 	AvatarKey string
 	AdminMode *AdminModeInfo
+	// Visit is the issue or pull request on screen, for the palette's recents; a repository page records itself.
+	Visit *PaletteVisit
 }
 
 type AdminModeInfo struct {

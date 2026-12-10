@@ -1,0 +1,330 @@
+(function () {
+  var dlg = document.getElementById('command-palette');
+  if (!dlg) return;
+
+  var input = dlg.querySelector('[data-palette-input]');
+  var list = dlg.querySelector('[data-palette-list]');
+  var chipEl = dlg.querySelector('[data-palette-chip]');
+  var tpl = function (name) {
+    return dlg.querySelector('template[data-palette-' + name + ']').content.firstElementChild;
+  };
+  var MAX_RECENTS = 8;
+  var PAGES_PREVIEW = 6;
+  var PREFIXES = '>#@/';
+  var RECENT_ICON = { repo: 'code', issue: 'issues', pull: 'pull_requests' };
+  var ownerScope = dlg.dataset.owner || '';
+  var repoScope = dlg.dataset.repo ? ownerScope + '/' + dlg.dataset.repo : '';
+  var storageKey = dlg.dataset.userId ? 'cz-recents:' + dlg.dataset.userId : '';
+
+  var icons = {};
+  dlg.querySelectorAll('[data-palette-icons] [data-icon]').forEach(function (el) {
+    icons[el.dataset.icon] = el.firstElementChild;
+  });
+  var pages = Array.prototype.map.call(dlg.querySelectorAll('[data-palette-pages] [data-title]'), function (el) {
+    return {
+      kind: 'page',
+      title: el.dataset.title,
+      href: el.dataset.href,
+      hint: el.dataset.hint || '',
+      icon: el.dataset.icon,
+      mode: el.dataset.mode || '',
+      everywhere: el.hasAttribute('data-everywhere'),
+      action: el.dataset.action || '',
+    };
+  });
+
+  var scopes = [];
+  var level = 0;
+  var active = 0;
+  // True from each edit until an arrow key or the pointer picks a row.
+  var auto = true;
+
+  function readRecents() {
+    if (!storageKey) return [];
+    try {
+      var v = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      return Array.isArray(v) ? v.slice(0, MAX_RECENTS) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function writeRecents(items) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(items));
+    } catch (e) {}
+  }
+  function recordVisit() {
+    var d = dlg.dataset;
+    if (!storageKey || !d.visitUrl) return;
+    var visit = { kind: d.visitKind, title: d.visitTitle, href: d.visitUrl, hint: d.visitNumber ? '#' + d.visitNumber : 'Repository' };
+    var items = readRecents().filter(function (r) { return r.href !== visit.href; });
+    items.unshift(visit);
+    writeRecents(items.slice(0, MAX_RECENTS));
+  }
+  // The key is per user id, so another account on this browser never sees these; sign-out still wipes them.
+  document.querySelectorAll('form[data-palette-signout]').forEach(function (f) {
+    f.addEventListener('submit', function () {
+      try {
+        if (storageKey) localStorage.removeItem(storageKey);
+      } catch (e) {}
+    });
+  });
+  recordVisit();
+
+  function matches(row, t) {
+    return (row.title + ' ' + row.hint).toLowerCase().indexOf(t) !== -1;
+  }
+
+  // 04 and 05 return the rows for the default, #, @ and / modes here: fetch /palette/results and /palette/files.
+  function remoteGroups() {
+    return [];
+  }
+
+  function prefixOf(v) {
+    return v && PREFIXES.indexOf(v[0]) !== -1 ? v[0] : '';
+  }
+
+  function groups() {
+    var v = input.value;
+    var p = prefixOf(v);
+    var t = v.slice(p.length).trim().toLowerCase();
+    var pageRows = pages.filter(function (r) { return matches(r, t); });
+    if (p === '>') return [['Pages', pageRows]];
+    if (p) return remoteGroups(p, t);
+    if (!t) {
+      var recent = readRecents().map(function (r) {
+        return { kind: r.kind, title: r.title, href: r.href, hint: r.hint, icon: RECENT_ICON[r.kind] || 'code' };
+      });
+      return [['Recent', recent], ['Pages', pages.slice(0, PAGES_PREVIEW)]];
+    }
+    var g = [['Pages', pageRows]];
+    if (t.length >= 2) g = remoteGroups('', t).concat(g);
+    return g;
+  }
+
+  function searchQuery() {
+    var v = input.value;
+    var p = prefixOf(v);
+    if (p === '/' || p === '>') return '';
+    return v.slice(p.length).trim();
+  }
+
+  function fill(node, row) {
+    var a = node.cloneNode(true);
+    a.href = row.href;
+    a.dataset.kind = row.kind;
+    a.dataset.title = row.title;
+    a.dataset.hint = row.hint || '';
+    if (row.mode) a.dataset.mode = row.mode;
+    if (row.everywhere) a.dataset.everywhere = '';
+    if (row.action) a.dataset.action = row.action;
+    var icon = a.querySelector('[data-slot=icon]');
+    if (icon && icons[row.icon]) icon.replaceChildren(icons[row.icon].cloneNode(true));
+    a.querySelector('[data-slot=title]').textContent = row.title;
+    var hint = a.querySelector('[data-slot=hint]');
+    if (hint) hint.textContent = row.hint || '';
+    return a;
+  }
+
+  function render() {
+    chipEl.textContent = scopes[level];
+    chipEl.classList.toggle('hidden', !level);
+    if (!level) input.placeholder = 'Search or jump to…';
+    else if (scopes[level] === repoScope) input.placeholder = 'Search this repository…';
+    else input.placeholder = 'Search ' + scopes[level] + '…';
+
+    var frag = document.createDocumentFragment();
+    var n = 0;
+    // The typed text is the first row, so Enter searches for it unless an arrow key picked a result.
+    var q = searchQuery();
+    if (q) {
+      var s = tpl('search').cloneNode(true);
+      s.href = '/search?q=' + encodeURIComponent(q);
+      s.dataset.kind = 'search';
+      s.querySelector('[data-slot=title]').textContent = q;
+      frag.appendChild(s);
+      n++;
+    }
+    groups().forEach(function (g) {
+      if (!g[1].length) return;
+      var h = tpl('heading').cloneNode(true);
+      h.textContent = g[0];
+      frag.appendChild(h);
+      g[1].forEach(function (row) {
+        frag.appendChild(fill(tpl('row'), row));
+        n++;
+      });
+    });
+    if (!n) {
+      var e = tpl('empty').cloneNode(true);
+      e.textContent = input.value[0] === '/' && !repoScopeActive() ? 'Open a repository to search its files.' : 'No results found.';
+      frag.appendChild(e);
+    }
+    list.replaceChildren(frag);
+    sync();
+  }
+
+  function repoScopeActive() {
+    return scopes[level] && scopes[level].indexOf('/') !== -1;
+  }
+
+  function options() {
+    return list.querySelectorAll('[role=option]');
+  }
+
+  // The typed text is row 0, so Enter searches for it unless the text is exactly a repository, user, organization or
+  // issue/PR number that is listed; Pages and files never count.
+  function autoIndex(opts) {
+    var ql = searchQuery().toLowerCase();
+    if (!ql) return 0;
+    for (var i = 0; i < opts.length; i++) {
+      var d = opts[i].dataset;
+      if (['repo', 'user', 'org', 'issue', 'pull'].indexOf(d.kind) === -1) continue;
+      if ((d.title || '').toLowerCase() === ql || (d.hint || '').toLowerCase() === '#' + ql) return i;
+    }
+    return 0;
+  }
+
+  // Rows may be swapped in after render (04's fetch), so ids and selection are derived from the DOM each time.
+  function sync() {
+    var opts = options();
+    if (auto) active = autoIndex(opts);
+    if (active >= opts.length) active = 0;
+    opts.forEach(function (o, i) {
+      o.id = 'palette-opt-' + i;
+      o.setAttribute('aria-selected', String(i === active));
+    });
+    if (opts.length) {
+      input.setAttribute('aria-activedescendant', 'palette-opt-' + active);
+      opts[active].scrollIntoView({ block: 'nearest' });
+    } else {
+      input.removeAttribute('aria-activedescendant');
+    }
+  }
+  new MutationObserver(sync).observe(list, { childList: true });
+
+  function open(opt, newTab) {
+    if (!opt) return;
+    if (opt.dataset.action === 'theme') {
+      dlg.close();
+      document.getElementById('theme-toggle').click();
+      return;
+    }
+    if (newTab) window.open(opt.href, '_blank', 'noopener');
+    else location.href = opt.href;
+  }
+
+  function resetScopes() {
+    scopes = [''];
+    if (ownerScope) scopes.push(ownerScope);
+    if (repoScope) scopes.push(repoScope);
+    level = scopes.length - 1;
+  }
+
+  // Reset on open, not on close: Chrome can deliver `close` after a quick reopen and wipe the new query.
+  function openPalette(q) {
+    resetScopes();
+    input.value = q || '';
+    auto = true;
+    render();
+    if (!dlg.open) dlg.showModal();
+    input.focus();
+  }
+
+  function move(delta) {
+    var n = options().length;
+    if (!n) return;
+    auto = false;
+    active = (active + delta + n) % n;
+    sync();
+  }
+
+  function narrow(opt) {
+    var title = opt.dataset.title;
+    if (opt.dataset.mode) {
+      if ('everywhere' in opt.dataset) {
+        scopes = [''];
+        level = 0;
+      }
+      input.value = opt.dataset.mode;
+    } else if (opt.dataset.kind === 'repo') {
+      scopes = ['', title.split('/')[0], title];
+      level = 2;
+      input.value = '';
+    } else if (opt.dataset.kind === 'user' || opt.dataset.kind === 'org') {
+      scopes = ['', title];
+      level = 1;
+      input.value = '';
+    } else {
+      return;
+    }
+    auto = true;
+    render();
+  }
+
+  input.addEventListener('input', function () {
+    auto = true;
+    render();
+  });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      move(e.key === 'ArrowDown' ? 1 : -1);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      var opt = options()[active];
+      if (opt) open(opt, e.metaKey || e.ctrlKey);
+    } else if (e.key === 'Backspace' && !input.value && level) {
+      e.preventDefault();
+      level--;
+      auto = true;
+      render();
+    } else if (e.key === 'Tab') {
+      // Tab searches inside the highlighted row; on a row with nothing inside it, focus must stay in the field.
+      e.preventDefault();
+      var cur = options()[active];
+      if (cur) narrow(cur);
+    }
+  });
+  list.addEventListener('mousemove', function (e) {
+    var opt = e.target.closest('[role=option]');
+    if (!opt) return;
+    var i = Array.prototype.indexOf.call(options(), opt);
+    if (i !== active) {
+      auto = false;
+      active = i;
+      sync();
+    }
+  });
+  list.addEventListener('click', function (e) {
+    var opt = e.target.closest('[role=option]');
+    if (!opt) return;
+    e.preventDefault();
+    open(opt, e.metaKey || e.ctrlKey);
+  });
+  dlg.addEventListener('click', function (e) {
+    if (e.target === dlg) dlg.close();
+  });
+
+  var apple = /Mac|iPhone|iPad/.test(navigator.platform);
+  document.querySelectorAll('[data-palette-open]').forEach(function (btn) {
+    btn.addEventListener('click', function () { openPalette(''); });
+    if (apple) btn.setAttribute('aria-keyshortcuts', 'Meta+K /');
+    var mod = btn.querySelector('[data-palette-mod]');
+    if (mod && apple) mod.textContent = '⌘';
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (dlg.open) dlg.close();
+      else openPalette('');
+      return;
+    }
+    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || dlg.open) return;
+    var t = e.target;
+    if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    e.preventDefault();
+    openPalette('');
+  });
+})();
