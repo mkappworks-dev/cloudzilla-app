@@ -39,7 +39,11 @@ type releaseAssetEnv struct {
 
 func newReleaseAssetEnv(t *testing.T) releaseAssetEnv {
 	t.Helper()
-	db := testutil.OpenTestDB(t)
+	return newReleaseAssetEnvOn(t, testutil.OpenTestDB(t))
+}
+
+func newReleaseAssetEnvOn(t *testing.T, db *sql.DB) releaseAssetEnv {
+	t.Helper()
 	cfg := &config.Config{
 		Server:  config.ServerConfig{BaseURL: "http://localhost:8080"},
 		Auth:    config.AuthConfig{JWTSecret: testJWTSecret, JWTExpiry: 24 * time.Hour, CookieName: testCookieName},
@@ -557,5 +561,17 @@ func TestPageReleaseLatest_RedirectsPastDraftsAndPrereleases(t *testing.T) {
 	seedRelease(t, e.db, private, "v1", false)
 	if rr := e.do(t, http.MethodGet, private.path+"/releases/latest", "", nil); rr.Code != http.StatusNotFound {
 		t.Errorf("private repo: %d, want 404", rr.Code)
+	}
+}
+
+func TestGetLatestRelease_LookupFails_Is500(t *testing.T) {
+	db := testutil.OpenFreshTestDB(t)
+	e := newReleaseAssetEnvOn(t, db)
+	repo := seedOwnedRepo(t, db, false)
+	testutil.Exec(t, db, `ALTER TABLE releases RENAME TO releases_gone`)
+
+	rr := e.do(t, http.MethodGet, "/api/repos/"+repo.owner.name+"/"+repo.name+"/releases/latest", "", nil)
+	if rr.Code != http.StatusInternalServerError || strings.Contains(rr.Body.String(), "releases") {
+		t.Errorf("latest = %d %s, want a 500 without the database error", rr.Code, rr.Body.String())
 	}
 }
