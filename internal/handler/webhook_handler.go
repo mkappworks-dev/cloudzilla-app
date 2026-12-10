@@ -58,7 +58,7 @@ func readWebhookInput(w http.ResponseWriter, r *http.Request) (webhookInput, boo
 }
 
 // webhookEvents are the events a hook can subscribe to; a new hook gets the first three.
-var webhookEvents = []string{"push", "issues", "pull_request", "workflow_run"}
+var webhookEvents = []string{"push", "issues", "pull_request", "workflow_run", "release"}
 
 // readWebhookEvents reads the event filter of an update request, answering 400 itself when it is invalid.
 func readWebhookEvents(w http.ResponseWriter, r *http.Request) (string, bool) {

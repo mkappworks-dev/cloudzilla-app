@@ -14,6 +14,8 @@ them for every repository the organization owns.
   fires the base repository's hooks only; a push to the fork fires the fork's own `push` hooks
 - `workflow_run` — fired once when a CI Run reaches a final status: success, failure or cancelled (see
   [below](#workflow_run))
+- `release` — fired when a release is published, with `action: "published"` and the release's `id`, `tag_name`, `name`,
+  `is_prerelease` and `is_draft`. Off unless selected, like `workflow_run`
 
 There is no event for secret scanning: alerts reach admins as [notifications](./notifications.md), not webhooks (see
 [secret-scanning](./secret-scanning.md#notifications-and-audit)).
@@ -114,8 +116,8 @@ as a repository webhook.
 
 HTMX requests for create/delete swap `fragment-webhooks-list` into `#webhooks-list`.
 
-Default events when `events` is omitted: `push,issues,pull_request`. A `PATCH` accepts `push`, `issues`, `pull_request`
-and `workflow_run`.
+Default events when `events` is omitted: `push,issues,pull_request`. A `PATCH` accepts `push`, `issues`, `pull_request`,
+`workflow_run` and `release`.
 
 ## WebhookService (`internal/service/webhook_service.go`)
 
