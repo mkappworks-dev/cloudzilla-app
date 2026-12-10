@@ -477,7 +477,7 @@
     });
     panel.querySelector('[data-switcher-empty]').classList.toggle('hidden', hits > 0);
     var all = panel.querySelector('[data-switcher-all]');
-    all.textContent = t ? 'View all ' + hits + ' matches' : all.dataset.label;
+    all.textContent = t ? (hits === 1 ? 'View 1 match' : 'View all ' + hits + ' matches') : all.dataset.label;
     if (all.dataset.base) all.href = all.dataset.base + (t ? '&q=' + encodeURIComponent(t) : '');
   }
   document.addEventListener('input', function (e) {

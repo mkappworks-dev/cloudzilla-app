@@ -2,7 +2,7 @@
 
 Created: 2026-12-10
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [spec.md](../spec.md) (Switcher filter)
 
@@ -17,5 +17,5 @@ Spec: [spec.md](../spec.md) (Switcher filter)
 - [x] An org profile's repositories tab filters by `?q=` like a user profile does
 - [x] A list of 8 or fewer has no field
 - [x] The dropdown stays open when the field is clicked
-- [ ] Layout test for the field threshold and the hidden overflow; browser check of keys in light and dark
+- [x] Layout test for the field threshold and the hidden overflow; browser check of keys in light and dark
 - [x] `mockups/shell.js` already renders the filter; keep it in step with what ships

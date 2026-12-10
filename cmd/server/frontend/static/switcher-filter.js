@@ -17,7 +17,7 @@
     panel.querySelector('[data-switcher-empty]').classList.toggle('hidden', hits > 0);
     var all = panel.querySelector('[data-switcher-all]');
     var text = all.querySelector('[data-switcher-all-text]') || all;
-    text.textContent = t ? 'View all ' + hits + ' matches' : all.dataset.label;
+    text.textContent = t ? (hits === 1 ? 'View 1 match' : 'View all ' + hits + ' matches') : all.dataset.label;
     if (all.dataset.base) all.href = all.dataset.base + (t ? '&q=' + encodeURIComponent(t) : '');
   }
 
