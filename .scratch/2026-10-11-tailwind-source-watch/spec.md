@@ -2,7 +2,7 @@
 
 Created: 2026-10-11
 Category: bug
-Status: needs-triage
+Status: done
 
 ## Problem
 
@@ -38,6 +38,19 @@ Worth checking before fixing:
 
 ## Acceptance criteria
 
-- [ ] Adding a never-before-used Tailwind class to a `.templ` file results in that class's CSS
+- [x] Adding a never-before-used Tailwind class to a `.templ` file results in that class's CSS
       appearing in `main.css` while `make dev` is running, with no manual command
-- [ ] The CONTRIBUTING.md caveat about `make build-css` is removed once it no longer applies
+- [x] The CONTRIBUTING.md caveat about `make build-css` is removed once it no longer applies
+
+## Comments
+
+**2026-12-11, Claude:** Triaged as `bug` and could not reproduce, so no code changed. Tailwind's watcher rescans the
+`@source` glob on both v4.3.3 (the version reported) and the pinned v4.3.4:
+
+- macOS, appending to a file, atomic-rename save, new file and new directory: plain, nested-worktree, symlinked and
+  wrong-case checkouts
+- Linux (Debian container, copy of `tailwind/` and `internal/view/`): the same five edits
+- real `make dev` with a scratch database: a new class on `login.templ` was in the served `main.css` with no manual
+  command
+
+The original cause is unknown. Reopen with the checkout path and how the file was saved if it recurs.
