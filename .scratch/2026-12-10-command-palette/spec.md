@@ -135,4 +135,4 @@ Code-content search inside the palette, server-side recents, user-defined shortc
 
 ## Mock
 
-[mock.html](./mock.html). The mockups change in the same PR as the palette.
+`mockups/shell.js` renders the palette, the switcher filter and the create menu on every mock page (`make mockups`).
