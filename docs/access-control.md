@@ -159,13 +159,14 @@ for the format.
 
 A token's targets (`access_tokens.targets`, migration 098) limit every request it makes that names a repository or
 organization (`middleware.TargetAllows`): `/api/repos/{owner}/{repo}/…` must match a repository target or an
-organization target named `owner`, and `/api/orgs/{org}/…` must match an organization target. Anything else gets
-`403 {"error":"this token isn't allowed for that repository or organization"}`. An organization covers its settings and
-every repository it owns, including ones added later. Targets are checked to exist and to be the creator's to administer
-when the token is made; a repository that doesn't exist and one that isn't yours are refused alike, and a target that's
-renamed or transferred later no longer matches. The fork API checks one more thing: the path names only the source, so
-the handler also checks the owner named in the request body against the token's organization targets (the caller's own
-account always passes).
+organization target named `owner`, and `/api/orgs/{org}/…` must match an organization target. The repository routes
+outside `/api` that tokens can reach (Git over HTTP, Git LFS and generic package downloads) must match the same way as
+`/api/repos`. Anything else gets `403 {"error":"this token isn't allowed for that repository or organization"}`. An
+organization covers its settings and every repository it owns, including ones added later. Targets are checked to exist
+and to be the creator's to administer when the token is made; a repository that doesn't exist and one that isn't yours
+are refused alike, and a target that's renamed or transferred later no longer matches. The fork API checks one more
+thing: the path names only the source, so the handler also checks the owner named in the request body against the
+token's organization targets (the caller's own account always passes).
 
 `authMW` and `optAuthMW` check a bound token's signature (`AccessTokenService.VerifySignedRequest`) before anything else
 uses it, and fail closed when the validator can't check one. The signature covers the method, path and query, a Unix

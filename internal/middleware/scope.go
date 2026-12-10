@@ -73,7 +73,8 @@ func pathSegments(r *http.Request) []string {
 // TargetAllows reports whether r stays within targets, the repositories
 // ("owner/repo") and organizations ("org") a token is limited to. An
 // organization covers its own routes and every repository it owns. A request
-// that names neither is left to the token's scopes.
+// that names neither is left to the token's scopes. A repo route outside
+// /api/repos must be one gitTransportScopes lists, or targets don't limit it.
 func TargetAllows(targets []string, r *http.Request) bool {
 	seg := pathSegments(r)
 	switch {
@@ -83,6 +84,8 @@ func TargetAllows(targets []string, r *http.Request) bool {
 		return slices.ContainsFunc(targets, func(t string) bool {
 			return !strings.Contains(t, "/") && strings.EqualFold(t, seg[2])
 		})
+	case seg[0] != "api" && gitTransportScopes(r, seg) != nil:
+		return model.TargetsCover(targets, seg[0], strings.TrimSuffix(seg[1], ".git"))
 	default:
 		return true
 	}
