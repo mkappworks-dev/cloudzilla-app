@@ -184,3 +184,43 @@ func TestTargetLimitedToken_AStaleOrgTargetCoversNothing(t *testing.T) {
 		}
 	}
 }
+
+func TestTargetLimitedToken_AReusedNameIsNotCovered(t *testing.T) {
+	smtp, _ := testutil.FakeSMTP(t)
+	e := newForkEnv(t, smtp)
+	ctx := context.Background()
+	create := func(name string) {
+		t.Helper()
+		if _, err := e.svc.Repo.Create(ctx, e.userID, e.user, name, "", false, service.RepoInitOptions{}); err != nil {
+			t.Fatalf("create repo: %v", err)
+		}
+	}
+	create("mine")
+	create("kept")
+	gone := e.org(t, e.userID)
+	send := e.targetedToken(t, e.user+"/mine", e.user+"/kept", gone.Name)
+	get := func(path string, want int) {
+		t.Helper()
+		if rr := send(http.MethodGet, path, "application/json", ""); rr.Code != want {
+			t.Errorf("GET %s: got %d %s, want %d", path, rr.Code, rr.Body, want)
+		}
+	}
+
+	testutil.Exec(t, e.db, `DELETE FROM organizations WHERE id = $1`, gone.ID)
+	if _, err := e.svc.Org.Create(ctx, e.userID, gone.Name, "", ""); err != nil {
+		t.Fatalf("recreate org: %v", err)
+	}
+	mine, err := e.svc.Repo.Get(ctx, e.user, "mine")
+	if err != nil {
+		t.Fatalf("get repo: %v", err)
+	}
+	if err := e.svc.Repo.RenameRepo(ctx, mine, e.userID, "moved"); err != nil {
+		t.Fatalf("rename repo: %v", err)
+	}
+	create("mine")
+
+	get("/api/repos/"+e.user+"/mine", http.StatusForbidden)
+	get("/api/orgs/"+gone.Name, http.StatusForbidden)
+	get("/"+e.user+"/mine.git/info/refs?service=git-upload-pack", http.StatusForbidden)
+	get("/api/repos/"+e.user+"/kept", http.StatusOK)
+}

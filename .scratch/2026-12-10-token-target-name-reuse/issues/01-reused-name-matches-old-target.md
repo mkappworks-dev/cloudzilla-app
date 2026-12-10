@@ -2,7 +2,7 @@
 
 Created: 2026-12-10
 Category: bug
-Status: needs-triage
+Status: done
 
 ## Problem
 
@@ -49,4 +49,15 @@ target is only a name…") describes the organization check and doesn't mention 
 
 ## Acceptance criteria
 
-To be set at triage.
+- [x] A new organization that takes a targeted organization's name isn't covered
+- [x] A repository that takes a targeted repository's path isn't covered
+- [x] Untouched targets of the same token still work, and a token with only dead targets stays limited
+- [x] Existing tokens get IDs by migration 146
+- [x] `docs/access-control.md` and `docs/api-reference.md` state the rule
+
+## Comments
+
+**Claude, 2026-12-10:** The maintainer asked for the fix on this branch, skipping triage. Built a variant of the first
+option: names stay and IDs are stored beside them, so matching and the "renamed or transferred no longer matches" rule
+are unchanged. Known limit: the migration can't detect an older repository renamed or transferred onto a targeted path
+before the upgrade.

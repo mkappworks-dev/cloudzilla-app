@@ -164,7 +164,7 @@ outside `/api` that tokens can reach (Git over HTTP, Git LFS and generic package
 `/api/repos`. Anything else gets `403 {"error":"this token isn't allowed for that repository or organization"}`. An
 organization covers its settings and every repository it owns, including ones added later. Targets are checked to exist
 and to be the creator's to administer when the token is made; a repository that doesn't exist and one that isn't yours
-are refused alike, and a target that's renamed or transferred later no longer matches.
+are refused alike.
 
 A token with targets creates repositories only in an organization that is itself a target; a repository target such as
 `acme/site` doesn't allow creating in `acme`. `POST /api/repos` and `POST /api/repos/from-template` always create in the
@@ -172,8 +172,13 @@ caller's account, so `TargetAllows` refuses them. A fork names its destination i
 refuses any destination that isn't an organization target, the caller's own account included. A transfer's `new_owner`
 is held to the same rule, so such a token can't move a repository to a user.
 
-A target is only a name. `AccessTokenService.Validate` checks on each use that an organization target still names an
-organization, and one that doesn't covers nothing, so a user who has taken the name isn't covered.
+A target is stored as a name with the id of what it named (`access_tokens.target_ids`, migration 146).
+`AccessTokenService.Validate` looks the name up on each use, and a target whose name now belongs to nothing or to a
+different id covers nothing. So a renamed, transferred or deleted target stops matching, and a repository or
+organization that later takes the name isn't covered. A deleted repository keeps its path until a live one takes it, so
+its token can still restore it. Migration 146 gave existing tokens the holder of each name at upgrade time, unless it
+was created after the token. An older repository that had already been renamed or transferred onto a targeted path is
+covered; re-create the token to be sure of what it names.
 
 `authMW` and `optAuthMW` check a bound token's signature (`AccessTokenService.VerifySignedRequest`) before anything else
 uses it, and fail closed when the validator can't check one. The signature covers the method, path and query, a Unix
