@@ -1,12 +1,12 @@
-# 03: Palette front end, pages, recents and the ⌘K hint
+# 03: Palette front end, pages, recents and the header search button
 
 Created: 2026-12-10
 Category: enhancement
 Status: ready-for-agent
 
-Spec: [spec.md](../spec.md) (Modes, Scope, Navigation only, Hint, Keys, Recents, Front end)
+Spec: [spec.md](../spec.md) (Modes, Scope, Navigation only, One search box, Keys, Recents, Front end)
 
-**What to build:** the ⌘K palette rebuilt on `static/command-palette.js`, with the client-only parts working end to end: scope chip, `>` pages, recents, the keys and the ⌘K hint. The server modes in 04 and 05 plug into it.
+**What to build:** the ⌘K palette rebuilt on `static/command-palette.js`, with the client-only parts working end to end: scope chip, `>` pages, recents, the keys, and the header search field turned into the palette's opener. The server modes in 04 and 05 plug into it.
 
 **Blocked by:** None (can start immediately).
 
@@ -17,10 +17,11 @@ Spec: [spec.md](../spec.md) (Modes, Scope, Navigation only, Hint, Keys, Recents,
       to `#`, on a repository's Code to `/`; on any other row Tab does nothing and focus stays in the field
 - [ ] A "Pages" group of navigation only (no creation items) plus Toggle theme; repository tabs follow the subnav's
       gates; `>` lists only this group
-- [ ] `⌘K` hint button beside the topnav search field opens the palette; `Ctrl K` off Apple platforms; hidden below
-      `md`
+- [ ] The header search field becomes a button styled like it, with the `⌘K` / `Ctrl K` hint inside, hidden below
+      `md`; clicking it, `/` outside a text field, and ⌘/Ctrl+K open the palette
+- [ ] With a query, the last row is "Search all of Cloudzilla for “…”" → `/search?q=` (not in `/` or `>` modes)
+- [ ] The `/search` page keeps its own field and suggestion dropdown; the header no longer uses `topnavSearch`
 - [ ] Recents: last 8 repositories, issues and pull requests visited, in `localStorage` keyed by user id; none when signed out; cleared on sign-out; storage failures ignored
 - [ ] ↑/↓ wrap, Enter opens, ⌘/Ctrl+Enter opens in a new tab, Esc closes; state resets on open, not on `close` (Chrome can fire `close` after a quick reopen)
-- [ ] `/` still focuses the topnav field
 - [ ] Browser check of each key and the scope chip in light and dark, at 1440 and phone width
 - [ ] `mockups/COVERAGE.md` no longer lists the command palette as unmocked

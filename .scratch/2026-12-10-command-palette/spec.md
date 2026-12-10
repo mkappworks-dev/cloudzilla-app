@@ -39,15 +39,20 @@ The palette goes places; it never creates anything, as on GitHub. Creating lives
 lists Home, Explore, Notifications, your profile, repositories, pull requests, issues and settings, and on a repository
 page that repository's tabs (only those the subnav shows). Toggle theme stays, as the one action.
 
-### Hint
+### One search box
 
-A `⌘K` key hint sits beside the topnav search field (`Ctrl K` off Apple platforms, read from `navigator.platform`).
-It is a button: clicking it opens the palette. Hidden below `md`, like the field.
+The header's search field and the palette are one thing. The field becomes a button styled like it, reading "Search
+or jump to…" with the `⌘K` hint inside (`Ctrl K` off Apple platforms, from `navigator.platform`); clicking it, `/`
+outside a text field, and ⌘/Ctrl+K all open the palette. Hidden below `md`, like the field was.
+
+- With a query (minus any `#`/`@` prefix), the list ends with "Search all of Cloudzilla for “…”", linking to
+  `/search?q=`. Not shown in `/` and `>` modes.
+- The `/search` page keeps its own field and its suggestion dropdown (`topnav-search.js`, `/search/suggest`); only the
+  header stops using them. `/` opens the palette there too.
 
 ### Keys
 
-↑/↓ move and wrap, Enter opens, ⌘/Ctrl+Enter opens in a new tab, Esc closes. The `/` page shortcut still focuses the
-topnav field, which keeps its current dropdown.
+↑/↓ move and wrap, Enter opens, ⌘/Ctrl+Enter opens in a new tab, Esc closes.
 
 ### Server
 

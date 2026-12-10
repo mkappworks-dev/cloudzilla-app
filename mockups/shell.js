@@ -143,19 +143,16 @@
       'text-muted-foreground">Public</span>';
   }
 
+  // The header has no search field of its own: this opens the ⌘K palette, which also searches.
+  var apple = /Mac|iPhone|iPad/.test(navigator.platform);
   var search =
-    '<form action="search.html" method="GET" class="hidden md:block" data-cz-search><label for="topnav-search" class="sr-only">Search Cloudzilla</label>' +
-    '<div class="relative"><input id="topnav-search" name="q" type="search" placeholder="Search…" autocomplete="off" role="combobox" ' +
-    'aria-autocomplete="list" aria-haspopup="listbox" aria-controls="topnav-suggest" aria-expanded="false" ' +
-    'class="w-72 focus:w-96 transition-[width] duration-150 h-7 pl-7 pr-14 text-[13px] bg-muted border border-transparent ' +
-    'hover:border-input focus:bg-background focus:border-input rounded-md placeholder:text-muted-foreground" />' +
-    '<svg class="absolute left-2 top-1.5 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" ' +
-    'stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
-    '<button type="button" data-cz-clear class="hidden absolute right-1.5 top-1 h-5 w-5 grid place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-accent" aria-label="Clear search">' +
-    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"/></svg></button>' +
-    '<kbd data-cz-kbd class="absolute right-1.5 top-1 h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none ' +
-    'text-muted-foreground border border-border rounded" aria-hidden="true">/</kbd>' +
-    '<div id="topnav-suggest" class="hidden absolute inset-x-0 top-full mt-1 z-50 overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-lg"></div></div></form>';
+    '<button type="button" data-palette-open aria-label="Search or jump to" aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + ' /" ' +
+    'class="hidden md:flex items-center gap-2 w-72 h-7 pl-2 pr-1 text-[13px] bg-muted border border-transparent hover:border-input rounded-md text-muted-foreground">' +
+    '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
+    '<span class="flex-1 text-left truncate">Search or jump to…</span>' +
+    '<span class="flex items-center gap-0.5" aria-hidden="true">' +
+    '<kbd class="h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none border border-border rounded">' + (apple ? '⌘' : 'Ctrl') + '</kbd>' +
+    '<kbd class="h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none border border-border rounded">K</kbd></span></button>';
 
   var bell = '<a href="notifications.html" class="relative h-7 w-7 grid place-items-center text-muted-foreground ' +
     'hover:text-foreground rounded-md hover:bg-accent" aria-label="Notifications, 1492 unread">' +
@@ -164,12 +161,6 @@
     '<span class="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-1 grid place-items-center bg-destructive-fill ' +
     'text-destructive-fill-foreground text-[9px] font-medium rounded-full leading-none ring-2 ring-background">99+</span></a>';
 
-  var apple = /Mac|iPhone|iPad/.test(navigator.platform);
-  var paletteHint = '<button type="button" data-palette-hint class="hidden md:inline-flex items-center gap-0.5 h-7 px-1.5 ' +
-    'rounded-md text-[11px] text-muted-foreground hover:text-foreground hover:bg-accent" aria-label="Open command palette" ' +
-    'aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + '">' +
-    '<kbd class="h-5 min-w-5 px-1 grid place-items-center font-sans leading-none border border-border rounded">' + (apple ? '⌘' : 'Ctrl') + '</kbd>' +
-    '<kbd class="h-5 min-w-5 px-1 grid place-items-center font-sans leading-none border border-border rounded">K</kbd></button>';
 
   var CREATE_GROUPS = [];
   if (!anon && repoTab) {
@@ -267,7 +258,7 @@
     '<a href="home.html" class="flex items-center" aria-label="Cloudzilla, home">' +
     '<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>' +
     workspaceBlock + repoBlock +
-    '<nav aria-label="Account" class="ml-auto flex items-center gap-1">' + search + paletteHint + createMenu + (anon ? '' : bell) + themeToggle +
+    '<nav aria-label="Account" class="ml-auto flex items-center gap-1">' + search + createMenu + (anon ? '' : bell) + themeToggle +
     (anon ? anonLinks : userMenu) + '</nav></div>' + subnav + '</header>';
 
   var footer =
@@ -407,41 +398,6 @@
     return { close: function () { panel.innerHTML = ''; setOpen(false); } };
   }
   window.czAttachSuggest = attachSuggest;
-
-  var searchForm = document.querySelector('form[data-cz-search]');
-  if (searchForm) {
-    var searchInput = searchForm.querySelector('input[name=q]');
-    var clearBtn = searchForm.querySelector('[data-cz-clear]');
-    var kbd = searchForm.querySelector('[data-cz-kbd]');
-    var topSuggest = attachSuggest(searchInput, document.getElementById('topnav-suggest'));
-    var syncClear = function () {
-      var has = searchInput.value !== '';
-      clearBtn.classList.toggle('hidden', !has);
-      kbd.classList.toggle('hidden', has);
-    };
-    searchInput.addEventListener('input', syncClear);
-    clearBtn.addEventListener('click', function () {
-      searchInput.value = '';
-      topSuggest.close();
-      syncClear();
-      searchInput.focus();
-    });
-    // The generic submit handler below would only toast; this form really navigates.
-    searchForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var q = searchInput.value.trim();
-      location.href = 'search.html' + (q ? '?q=' + encodeURIComponent(q) : '');
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
-      var t = e.target;
-      if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
-      if (searchInput.offsetParent === null) return;
-      e.preventDefault();
-      searchInput.focus();
-      searchInput.select();
-    });
-  }
 
   // Theme: same storage key and class polarity as the layout's bootstrap (dark by default, `light` opts out).
   var root = document.documentElement;
@@ -684,6 +640,14 @@
           n++;
         });
       });
+      var q = input.value.replace(/^[>#@/]/, '').trim();
+      if (q && input.value[0] !== '/' && input.value[0] !== '>') {
+        html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="search" ' +
+          'href="search.html?q=' + encodeURIComponent(q) + '" class="mt-1 flex items-center gap-2.5 rounded-md border-t border-border px-2 py-2 text-sm text-muted-foreground aria-selected:bg-accent aria-selected:text-accent-foreground">' +
+          '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
+          '<span class="truncate">Search all of Cloudzilla for “' + escHtml(q) + '”</span></a>';
+        n++;
+      }
       if (!n) {
         html = '<div class="p-8 text-center text-sm text-muted-foreground">' +
           (input.value[0] === '/' && level !== 2 ? 'Open a repository to search its files.' : 'No results found.') + '</div>';
@@ -754,8 +718,15 @@
       input.focus();
     }
     window.czOpenPalette = openPalette;
-    var hint = document.querySelector('[data-palette-hint]');
-    if (hint) hint.addEventListener('click', function () { openPalette(''); });
+    var opener = document.querySelector('[data-palette-open]');
+    if (opener) opener.addEventListener('click', function () { openPalette(''); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || dlg.open) return;
+      var t = e.target;
+      if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      e.preventDefault();
+      openPalette('');
+    });
   })();
 
   document.addEventListener('submit', function (e) {
