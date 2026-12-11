@@ -304,27 +304,9 @@ templ Home(data view.HomeData) {
 									<h3 id="activity-heading" class="text-[13px] font-medium">Activity</h3>
 									<a href="/activity" class="text-[12px] text-muted-foreground hover:text-foreground">All<span aria-hidden="true"> →</span><span class="sr-only"> activity</span></a>
 								</div>
-								<ol class="space-y-3">
-									for _, ev := range data.Activity {
-										<li class="text-[12px] flex gap-2.5">
-											<span class={ "mt-1 shrink-0 h-1.5 w-1.5 rounded-full", activityDotClass(ev.EventType) } aria-hidden="true"></span>
-											<div class="min-w-0 flex-1">
-												<p>
-													<a href={ templ.SafeURL("/" + ev.ActorName) } class="hover:underline">{ "@" + ev.ActorName }</a>
-													<span class="text-muted-foreground">{ " " + eventVerb(ev.EventType) + " " }</span>
-													if ev.OwnerName != "" && ev.RepoName != "" {
-														<span class="font-mono">{ ev.RepoName }</span>
-													}
-												</p>
-												<p class="text-muted-foreground mt-0.5 font-mono text-[12px]">
-													if ev.OwnerName != "" && ev.RepoName != "" {
-														{ ev.OwnerName + "/" + ev.RepoName }
-														<span aria-hidden="true">{ " · " }</span>
-													}
-													<time datetime={ ev.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(ev.CreatedAt) }</time>
-												</p>
-											</div>
-										</li>
+								<ol class="flex flex-col gap-4">
+									for _, row := range groupActivityRows(data.Activity) {
+										@components.ActivityRow(withCompact(row))
 									}
 								</ol>
 							</section>
@@ -371,38 +353,13 @@ templ repoIcon() {
 }
 
 
+func withCompact(r components.ActivityRowData) components.ActivityRowData {
+	r.Compact = true
+	return r
+}
+
 func homeHasSidebar(data view.HomeData) bool {
 	return len(data.Activity) > 0 || len(data.Templates) > 0
-}
-
-func activityDotClass(eventType string) string {
-	switch eventType {
-	case model.EventPRMerged:
-		return "bg-[hsl(270_70%_70%)]"
-	case model.EventIssueOpened, model.EventPROpened:
-		return "bg-success"
-	case model.EventIssueClosed, model.EventPRClosed:
-		return "bg-destructive"
-	default:
-		return "bg-muted-foreground"
-	}
-}
-
-func eventVerb(eventType string) string {
-	switch eventType {
-	case model.EventPRMerged:
-		return "merged"
-	case model.EventPROpened:
-		return "opened a pull request in"
-	case model.EventPRClosed:
-		return "closed a pull request in"
-	case model.EventIssueOpened:
-		return "opened an issue in"
-	case model.EventIssueClosed:
-		return "closed an issue in"
-	default:
-		return "pushed to"
-	}
 }
 
 // Lossy: event types without a clear TimelineEntryKind fall through to TimelineEntryComment.

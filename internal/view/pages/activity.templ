@@ -153,8 +153,8 @@ templ Activity(data view.ActivityData) {
 			<section class="border border-border rounded-md bg-card overflow-hidden" aria-labelledby="feed-heading">
 				<h2 id="feed-heading" class="sr-only">Activity feed</h2>
 				<ol class="divide-y divide-border">
-					for _, e := range data.Events {
-						@components.ActivityRow(eventToActivityRow(e))
+					for _, row := range groupActivityRows(data.Events) {
+						@components.ActivityRow(row)
 					}
 				</ol>
 			</section>

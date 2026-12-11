@@ -61,7 +61,7 @@
   var EVENTS = [
     { k: 'pr_merged', a: 'daisy', repo: 'mkappworks/cloudzilla', ref: '#338', href: 'pr.html', when: '12 minutes ago', s: ['all', 'watching'] },
     { k: 'pr_opened', a: 'yumi', repo: 'mkappworks/cloudzilla', ref: '#341', href: 'pr.html', title: 'Add OAuth scopes to access tokens', when: '2 hours ago', s: ['all', 'watching'] },
-    { k: 'push', a: 'mkappworks', repo: 'mkappworks/ingest-pipeline', branch: 'main', total: 5, commits: [['a3f9c21', 'Add replay window to consumer'], ['7be10d4', 'Backoff on ClickHouse insert errors'], ['c04e8aa', 'Bump kafka client']], when: '3 hours ago', s: ['all', 'yours'] },
+    { k: 'push', a: 'mkappworks', repo: 'mkappworks/ingest-pipeline', branch: 'main', total: 5, grouped: true, commits: [['a3f9c21', 'Add replay window to consumer']], when: '3 hours ago', s: ['all', 'yours'] },
     { k: 'issue_opened', a: 'daisy', repo: 'acme-corp/db', ref: '#88', href: 'issue_detail.html', title: 'Schema migration rollback plan', when: '8 hours ago', s: ['all', 'watching'] },
     { k: 'comment', a: 'mkappworks', repo: 'mkappworks/cloudzilla', ref: '#312', href: 'issue_detail.html', quote: 'Reproduced on main, bisecting now.', when: 'yesterday', s: ['all', 'yours'] },
     { k: 'issue_closed', a: 'kiyo', repo: 'openforge/runner', ref: '#41', href: 'issue_detail.html', when: '2 days ago', s: ['all', 'watching'] },
@@ -75,7 +75,7 @@
     else head += '<span class="text-muted-foreground"> ' + VERB[e.k] + '</span>' + (e.ref ? '<span class="text-muted-foreground"> </span><a href="' + e.href + '" class="font-mono hover:underline text-primary">' + e.ref + '</a>' : '');
     head += '<span class="text-muted-foreground">' + (e.k === 'star' || e.k === 'fork' ? ' ' : ' in ') + '</span><a href="repo.html" class="font-mono text-muted-foreground hover:underline">' + e.repo + '</a>';
     var body = '';
-    if (e.k === 'push') body = '<ul class="mt-1 text-[12.5px] text-muted-foreground space-y-0.5">' + e.commits.map(function (c) { return '<li class="truncate"><span class="font-mono text-[11px] text-muted-foreground mr-1">' + c[0] + '</span>' + c[1] + '</li>'; }).join('') + '<li class="text-[11px] text-muted-foreground">and ' + (e.total - e.commits.length) + ' more commits</li></ul>';
+    if (e.k === 'push') body = '<ul class="mt-1 text-[12.5px] text-muted-foreground space-y-0.5">' + e.commits.map(function (c) { return '<li class="truncate"><span class="font-mono text-[11px] text-muted-foreground mr-1">' + c[0] + '</span>' + c[1] + '</li>'; }).join('') + (e.grouped ? '' : '<li class="text-[11px] text-muted-foreground">and ' + (e.total - e.commits.length) + ' more commits</li>') + '</ul>';
     else if (e.quote) body = '<blockquote class="mt-1 pl-3 border-l border-border text-[12.5px] text-muted-foreground italic">“' + e.quote + '”</blockquote>';
     else if (e.title) body = '<p class="mt-0.5 text-[12.5px] text-muted-foreground truncate">' + e.title + '</p>';
     return '<li class="px-4 py-3 flex items-start gap-3 hover:bg-accent"><span class="flex shrink-0 mt-0.5 select-none"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-[11px]" aria-hidden="true">' + e.a[0].toUpperCase() + '</span></span>' +
