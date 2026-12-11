@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -105,6 +106,13 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 			Comment:  c,
 			BodyHTML: renderMentionsHTML(markdown.RenderCtx(r.Context(), c.Body)),
 		})
+	}
+
+	viewer := viewerIDOf(r)
+	reviewThreads, err := h.reviewThreadItems(r.Context(), pull.ID, owner, repoName, number, viewer)
+	if err != nil {
+		slog.Warn("pull detail: review threads failed; reviews render without their thread lists",
+			"owner", owner, "repo", repoName, "pull_number", number, "error", err)
 	}
 
 	mergeabilityBox := components.MergeabilityBoxData{
@@ -267,6 +275,19 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 		AutoMergeEnabled:   pull.AutoMergeEnabled,
 		AutoMergeStrategy:  pull.AutoMergeStrategy,
 		Mergeability:       mergeabilityBox,
-		PendingCount:       h.pendingCount(r.Context(), pull.ID, viewerIDOf(r)),
+		PendingCount:       h.pendingCount(r.Context(), pull.ID, viewer),
+		ReviewThreads:      reviewThreads,
 	}))
+}
+
+func (h *Handler) reviewThreadItems(ctx context.Context, pullID int64, owner, repoName string, number int, viewer int64) (map[int64][]view.ReviewThreadItem, error) {
+	threads, err := h.Services.PullLineComment.ListThreads(ctx, pullID, viewer)
+	if err != nil {
+		return nil, err
+	}
+	comments, err := h.Services.PullLineComment.ListByPull(ctx, owner, repoName, number, viewer)
+	if err != nil {
+		return nil, err
+	}
+	return view.ReviewThreadsByReview(threads, comments), nil
 }

@@ -2,6 +2,7 @@ package view
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -108,6 +109,8 @@ type PullDetailData struct {
 	Mergeability       components.MergeabilityBoxData
 	// PendingCount is how many comments the viewer holds in their pending review.
 	PendingCount int
+	// ReviewThreads lists, per review ID, the threads that review published.
+	ReviewThreads map[int64][]ReviewThreadItem
 }
 
 type PullCommitsData struct {
@@ -364,4 +367,58 @@ type PullCompareData struct {
 	HeadLabel string
 	// Comparison is nil when it couldn't be computed.
 	Comparison *service.Comparison
+}
+
+// ReviewThreadItem is one line of a review's thread list on the Conversation tab.
+type ReviewThreadItem struct {
+	ID       int64
+	Path     string
+	Line     int
+	Excerpt  string
+	Replies  int
+	Resolved bool
+	Outdated bool
+}
+
+const reviewExcerptRunes = 90
+
+// ReviewThreadsByReview groups threads under each review that published a comment in them. Both inputs must already be
+// filtered for the viewer; pending comments are skipped so a reply count never includes unpublished ones.
+func ReviewThreadsByReview(threads []model.PullReviewThread, comments []model.PullLineComment) map[int64][]ReviewThreadItem {
+	byThread := map[int64][]model.PullLineComment{}
+	for _, c := range comments {
+		if !c.IsPending() {
+			byThread[c.ThreadID] = append(byThread[c.ThreadID], c)
+		}
+	}
+	out := map[int64][]ReviewThreadItem{}
+	for _, t := range threads {
+		cs := byThread[t.ID]
+		if len(cs) == 0 {
+			continue
+		}
+		item := ReviewThreadItem{
+			ID: t.ID, Path: t.Path, Line: t.Line, Excerpt: reviewExcerpt(cs[0].Body),
+			Replies: len(cs) - 1, Resolved: t.Resolved(), Outdated: t.OutdatedAt != nil,
+		}
+		seen := map[int64]bool{}
+		for _, c := range cs {
+			if c.ReviewID != nil && !seen[*c.ReviewID] {
+				seen[*c.ReviewID] = true
+				out[*c.ReviewID] = append(out[*c.ReviewID], item)
+			}
+		}
+	}
+	return out
+}
+
+func reviewExcerpt(body string) string {
+	text := strings.Join(strings.Fields(service.WithoutSuggestion(body)), " ")
+	if text == "" {
+		return "Suggested change"
+	}
+	if utf8.RuneCountInString(text) <= reviewExcerptRunes {
+		return text
+	}
+	return string([]rune(text)[:reviewExcerptRunes]) + "…"
 }

@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"fmt"
 	"net/url"
 	"sort"
 	"strconv"
@@ -108,7 +109,7 @@ templ pullDetailBody(data view.PullDetailData) {
 					if e.Comment != nil {
 						@fragments.Comment(view.CommentFragData{Comment: *e.Comment})
 					} else if e.Review != nil {
-						@reviewTimelineEntry(*e.Review)
+						@reviewTimelineEntry(*e.Review, data.ReviewThreads[e.Review.ID], data.Owner, data.RepoName, data.Pull.Number)
 					} else if e.Event != nil {
 						@pullEventEntry(*e.Event)
 					}
@@ -408,7 +409,7 @@ func reviewerRequested(reviews []model.PullReview, username string) bool {
 	return false
 }
 
-templ reviewTimelineEntry(rev model.PullReview) {
+templ reviewTimelineEntry(rev model.PullReview, threads []view.ReviewThreadItem, owner, repo string, pullNumber int) {
 	@components.TimelineItem() {
 		@components.TimelineIcon(reviewTimelineVariant(rev.State)) {
 			switch rev.State {
@@ -429,6 +430,9 @@ templ reviewTimelineEntry(rev model.PullReview) {
 			if rev.Body != "" {
 				<div class="mt-1.5 rounded-md border border-border bg-card px-4 py-3 text-sm text-foreground/85">{ rev.Body }</div>
 			}
+			if len(threads) > 0 {
+				@reviewThreadList(threads, owner, repo, pullNumber)
+			}
 			if rev.State == model.PRReviewDismissed {
 				<p class="mt-1.5 text-[12px] text-muted-foreground">
 					Dismissed by <a href={ templ.SafeURL("/" + rev.DismissedBy) } class="font-medium text-foreground hover:underline">{ rev.DismissedBy }</a>:
@@ -437,6 +441,40 @@ templ reviewTimelineEntry(rev model.PullReview) {
 			}
 		</div>
 	}
+}
+
+templ reviewThreadList(threads []view.ReviewThreadItem, owner, repo string, pullNumber int) {
+	<ul aria-label="Threads from this review" class="mt-1.5 rounded-md border border-border bg-card overflow-hidden flex flex-col divide-y divide-border">
+		for _, t := range threads {
+			<li>
+				<a href={ templ.SafeURL(fmt.Sprintf("/%s/%s/pulls/%d/files#thread-%d", owner, repo, pullNumber, t.ID)) } class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
+					<span class="flex items-center gap-2 min-w-0">
+						<span class="font-mono text-[12px] text-foreground truncate min-w-0 flex-1">{ t.Path }:{ strconv.Itoa(t.Line) }</span>
+						if t.Resolved {
+							<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Resolved</span>
+						}
+						if t.Outdated {
+							<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
+						}
+					</span>
+					<span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0">
+						<span class="truncate min-w-0 flex-1">{ t.Excerpt }</span>
+						<span class="shrink-0 text-[11px]">{ replyCountLabel(t.Replies) }</span>
+					</span>
+				</a>
+			</li>
+		}
+	</ul>
+}
+
+func replyCountLabel(n int) string {
+	switch n {
+	case 0:
+		return "No replies"
+	case 1:
+		return "1 reply"
+	}
+	return strconv.Itoa(n) + " replies"
 }
 
 templ reviewStateBadge(state string) {

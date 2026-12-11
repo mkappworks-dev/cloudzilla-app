@@ -528,3 +528,19 @@ func TestPullFiles_ThreadsAwayFromTheirLineRenderCollapsedAboveTheirFile(t *test
 		t.Errorf("Outdated pills = %d, want 1: the thread outside every hunk has none", got)
 	}
 }
+
+func TestReviewTimelineEntry_ListsThreadsOnlyWhenThereAreSome(t *testing.T) {
+	rev := model.PullReview{ID: 1, AuthorName: "yumi", State: model.PRReviewApproved}
+	with := renderHTML(t, reviewTimelineEntry(rev, []view.ReviewThreadItem{
+		{ID: 7, Path: "internal/a.go", Line: 12, Excerpt: "why <b>this</b>?", Replies: 2, Resolved: true},
+		{ID: 8, Path: "b.go", Line: 3, Replies: 1, Outdated: true},
+	}, "o", "r", 5))
+	for _, want := range []string{`href="/o/r/pulls/5/files#thread-7"`, `href="/o/r/pulls/5/files#thread-8"`, "internal/a.go:12", "2 replies", "1 reply", "Resolved", "Outdated", "why &lt;b&gt;this&lt;/b&gt;?"} {
+		if !strings.Contains(with, want) {
+			t.Errorf("entry lacks %q:\n%s", want, with)
+		}
+	}
+	if without := renderHTML(t, reviewTimelineEntry(rev, nil, "o", "r", 5)); strings.Contains(without, "<ul") {
+		t.Errorf("a review with no threads renders a list:\n%s", without)
+	}
+}

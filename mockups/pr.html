@@ -229,6 +229,20 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <time class="text-muted-foreground text-xs" datetime="2026-05-13">May 13, 2026</time>
           </p>
           <div class="mt-1.5 rounded-md border border-border bg-card px-4 py-3 text-sm text-foreground/85"><code>internal/middleware/auth.go:88</code> treats a token with no scopes as having every scope. Tokens created before this change would keep full access without anyone choosing that.</div>
+          <ul aria-label="Threads from this review" class="mt-1.5 rounded-md border border-border bg-card overflow-hidden flex flex-col divide-y divide-border">
+          <li><a href="pr_files.html#thread-1" class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
+            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground truncate min-w-0 flex-1">internal/middleware/auth.go:88</span></span>
+            <span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 flex-1">This treats an empty scopes column as every scope, which keeps legacy tokens at full access…</span><span class="shrink-0 text-[11px]">2 replies</span></span>
+          </a></li>
+          <li><a href="pr_files.html#thread-2" class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
+            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground truncate min-w-0 flex-1">internal/store/token_store.go:41</span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Resolved</span></span>
+            <span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 flex-1">Should this query filter on revoked_at too?</span><span class="shrink-0 text-[11px]">1 reply</span></span>
+          </a></li>
+          <li><a href="pr_files.html#thread-3" class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
+            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground truncate min-w-0 flex-1">docs/api-reference.md:212</span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Outdated</span></span>
+            <span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 flex-1">The example response still lists the old scope names.</span><span class="shrink-0 text-[11px]">No replies</span></span>
+          </a></li>
+          </ul>
         </div>
       </li>
       <li class="text-[13px] text-muted-foreground">

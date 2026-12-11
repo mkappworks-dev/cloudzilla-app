@@ -71,6 +71,9 @@ Mocks show the happy path. These real states are not drawn:
   or removed) renders collapsed above its file's first hunk with an "Outdated" pill and its line, in
   `docs/api-reference.md`; Show expands it, and it isn't counted in the demo's unresolved total. A thread whose line is
   in no hunk looks the same without the pill, and one on a file no longer in the diff sits above the first file.
+- **Reviews on the Conversation tab.** In `pr.html` the review-bot "Changes requested" entry lists the threads it
+  published: path and line, the first comment's opening words, the reply count and a Resolved or Outdated pill, each a
+  link to the thread on the Files tab. The "Approved" entry holds no threads and shows no list.
 - **Pending review.** Both new-comment and reply forms offer "Start a review" and "Add single comment"
   (`viewer=readonly` sees "Comment" and "Reply"); the first marks the comment "Pending", and the "Review changes" button
   reads "Finish review" with a count, in `pr_files.html` and, through `#pending=yes`, `pr.html` (open, draft, merged or

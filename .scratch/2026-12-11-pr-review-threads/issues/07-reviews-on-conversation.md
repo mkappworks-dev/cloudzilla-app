@@ -17,7 +17,7 @@ Files. Only threads visible to the viewer are listed.
 
 ## Acceptance criteria
 
-- [ ] A review with threads lists them with links; a review without any shows no list (templ test)
-- [ ] Another user's pending comments never appear in the list (templ or handler test)
+- [x] A review with threads lists them with links; a review without any shows no list (templ test)
+- [x] Another user's pending comments never appear in the list (templ or handler test)
 - [ ] Each link lands on its thread on the Files tab (behaviour from ticket 02; checked on the real page)
-- [ ] Mock and real Conversation tab checked at 1440, light and dark
+- [ ] Mock and real Conversation tab checked at 1440, light and dark (mock checked at 1440, 768, 390; real page not yet)
