@@ -52,18 +52,15 @@ backslash before any `?`, or contain control characters. Anything else goes to `
 Password sign-in (`/login`, `/api/auth/login`) and LDAP sign-in (`/auth/ldap`) also count failures per account, on top
 of the per-IP limit, so credential stuffing from many addresses has a ceiling. `LoginThrottleService` keys the count by
 what the request named: the email, lower-cased, or `ldap:` and the username. It lives in the `login_failures` table
-(migration 153), so every instance shares it. Ten attempts within an hour are free; each one after that locks the
-identifier for 1, 2, 4… minutes, up to an hour. During a lockout a sign-in is refused without checking the password,
-even a right one. An attempt is counted, and the lockout set, in one statement before the password is checked, so
-concurrent attempts can't overrun the budget. The run ends on a successful sign-in, a completed password reset, or an
-hour with no attempt. An email with no account is throttled exactly the same way, so a lockout reveals nothing; a
-suspended account counts as a success because its password was right.
+(migration 153), so every instance shares it. Ten failures within an hour are free; each one after that refuses the
+identifier for 1, 2, 4… minutes, up to an hour, without checking the password, even a right one. The run ends on a
+successful sign-in or after an hour with no failure. An email with no account is throttled exactly the same way, so a
+lockout reveals nothing; a suspended account counts as a success because its password was right.
 
 A refused web sign-in says "Too many failed sign-ins for this account. Try again in N minutes, or reset your password."
-The API answers `429` with `Retry-After`. The first lockout of a password run writes a `user.login.throttled` audit
-entry (target the account, metadata `locked_seconds`) and, with SMTP set up, mails the owner a security notice. An LDAP
-lockout does neither, since an LDAP username needn't be a local account's. Someone can keep an account locked by trying
-once an hour; a password reset clears it, and Google, SAML and access tokens still work meanwhile.
+The API answers `429` with `Retry-After`. The first lockout of a run writes a `user.login.throttled` audit entry (target
+the account, metadata `locked_seconds`) and, with SMTP set up, mails the owner a security notice. Someone can keep an
+account locked by failing once an hour; password reset, Google, SAML and access tokens still work meanwhile.
 
 ### Two-factor authentication
 

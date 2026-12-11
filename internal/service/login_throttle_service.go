@@ -13,13 +13,14 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// LoginFreeFailures is how many wrong passwords an identifier gets before each further one locks it out.
-const LoginFreeFailures = 10
-
-// A run of failures ends after an hour without one.
-const loginFailureDecay = time.Hour
-
-var loginLockout = store.LoginLockout{Free: LoginFreeFailures, First: time.Minute, Ceiling: time.Hour}
+const (
+	// LoginFreeFailures is how many wrong passwords an identifier gets before each further one locks it out.
+	LoginFreeFailures = 10
+	// A run of failures ends after this long without one.
+	loginFailureDecay   = time.Hour
+	loginLockoutFirst   = time.Minute
+	loginLockoutCeiling = time.Hour
+)
 
 // LoginThrottledError refuses a sign-in without checking the password.
 type LoginThrottledError struct{ RetryAfter time.Duration }
@@ -59,17 +60,10 @@ func (k LoginKey) Identifier() string {
 	return "password:" + k.Email
 }
 
-// LoginTrip is a failure that started a lockout. User is the account it protects: nil when the email has no account,
-// and always for LDAP, whose username needn't match a local one.
+// LoginTrip is a failure that started a lockout; User is the account it protects, nil when the name has none.
 type LoginTrip struct {
 	LockedFor time.Duration
 	User      *model.User
-}
-
-// LoginAttempt is a claimed sign-in attempt, from Begin.
-type LoginAttempt struct {
-	key LoginKey
-	n   int
 }
 
 // LoginThrottleService caps wrong passwords per account across every client IP and instance: LoginFreeFailures
@@ -85,48 +79,45 @@ func NewLoginThrottleService(failures *store.LoginFailureStore, users *store.Use
 	return &LoginThrottleService{failures: failures, users: users, email: email}
 }
 
-// Begin claims an attempt for key before its password is checked, or returns a *LoginThrottledError during a
-// lockout. An attempt past the free ones locks key as it is counted, so concurrent attempts are refused while it is checked.
-// A database error lets the sign-in through uncounted: the per-IP limit still applies, and refusing every sign-in on
-// a blip would lock everyone out.
-func (s *LoginThrottleService) Begin(ctx context.Context, key LoginKey) (*LoginAttempt, error) {
+// Check returns a *LoginThrottledError while key is locked out. A failed lookup lets the sign-in through: the
+// per-IP limit still applies, and refusing every sign-in on a database blip would lock everyone out.
+func (s *LoginThrottleService) Check(ctx context.Context, key LoginKey) error {
 	if s == nil {
-		return &LoginAttempt{key: key}, nil
-	}
-	n, err := s.failures.ClaimAttempt(ctx, key.Identifier(), loginFailureDecay, loginLockout)
-	if err != nil {
-		slog.Error("login throttle: claim", "error", err)
-		return &LoginAttempt{key: key}, nil
-	}
-	if n == 0 {
-		until, err := s.failures.LockedUntil(ctx, key.Identifier())
-		if err != nil {
-			slog.Error("login throttle: locked until", "error", err)
-		}
-		return nil, &LoginThrottledError{RetryAfter: max(time.Until(until), time.Second)}
-	}
-	return &LoginAttempt{key: key, n: n}, nil
-}
-
-// Failed reports the lockout a failed attempt started, if any; the first of a run also mails the account's owner.
-func (s *LoginThrottleService) Failed(ctx context.Context, a *LoginAttempt) *LoginTrip {
-	lock := loginLockout.For(a.n)
-	if s == nil || lock == 0 {
 		return nil
 	}
-	trip := &LoginTrip{LockedFor: lock}
-	if a.key.Username == "" {
-		if u, err := s.users.GetByEmail(ctx, a.key.Email); err == nil {
-			trip.User = u
-		}
+	until, err := s.failures.LockedUntil(ctx, key.Identifier())
+	if err != nil {
+		slog.Error("login throttle: check", "error", err)
+		return nil
 	}
-	if a.n == LoginFreeFailures+1 && trip.User != nil {
-		s.notify(*trip.User)
+	if until.IsZero() {
+		return nil
 	}
-	return trip
+	return &LoginThrottledError{RetryAfter: time.Until(until)}
 }
 
-// Succeeded clears key's failures and any lockout: after a right password, or a password reset.
+// Failed counts a wrong password. Past LoginFreeFailures it locks key out and returns the trip; the first lockout of
+// a run also mails the account's owner.
+func (s *LoginThrottleService) Failed(ctx context.Context, key LoginKey) (*LoginTrip, error) {
+	if s == nil {
+		return nil, nil
+	}
+	n, err := s.failures.RecordFailure(ctx, key.Identifier(), loginFailureDecay)
+	if err != nil || n <= LoginFreeFailures {
+		return nil, err
+	}
+	lock := min(loginLockoutFirst<<min(n-LoginFreeFailures-1, 10), loginLockoutCeiling)
+	if err := s.failures.Lock(ctx, key.Identifier(), lock); err != nil {
+		return nil, err
+	}
+	trip := &LoginTrip{LockedFor: lock, User: s.account(ctx, key)}
+	if n == LoginFreeFailures+1 && trip.User != nil {
+		s.notify(*trip.User)
+	}
+	return trip, nil
+}
+
+// Succeeded clears key's failures.
 func (s *LoginThrottleService) Succeeded(ctx context.Context, key LoginKey) {
 	if s == nil {
 		return
@@ -134,6 +125,20 @@ func (s *LoginThrottleService) Succeeded(ctx context.Context, key LoginKey) {
 	if err := s.failures.Reset(ctx, key.Identifier()); err != nil {
 		slog.Error("login throttle: reset", "error", err)
 	}
+}
+
+func (s *LoginThrottleService) account(ctx context.Context, key LoginKey) *model.User {
+	var u *model.User
+	var err error
+	if key.Username != "" {
+		u, err = s.users.GetByUsername(ctx, key.Username)
+	} else {
+		u, err = s.users.GetByEmail(ctx, key.Email)
+	}
+	if err != nil {
+		return nil
+	}
+	return u
 }
 
 func (s *LoginThrottleService) notify(u model.User) {
