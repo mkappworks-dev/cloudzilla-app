@@ -67,7 +67,10 @@ Resolve each by deleting whichever key the owner no longer wants; nothing remove
 ### Authentication
 
 - **Public repos**: No authentication required
-- **Private repos**: Requires HTTP Basic Auth (PAT as password), a Bearer token, or JWT cookie
+- **Private repos**: Requires HTTP Basic Auth (PAT as password) or a Bearer token. The routes drop the `Cookie` header,
+  so a browser session can't clone or push, and they are outside CSRF. The CSRF exemption matches these three route
+  patterns exactly, so a web route that merely ends in `info/refs` (a file of that name in the editor) still needs its
+  token
 - **Tokens** (PATs, and OAuth-app tokens via `Authorization: Bearer`): need any repo scope to clone/fetch and
   `repo:write` to push. A PAT sent as the Basic password and lacking the scope gets a plain-text `403`, not `401`, so
   git keeps the stored credential; see [access-control](./access-control.md#token-scopes)
@@ -95,8 +98,9 @@ and every check before the repo lookup answers the same whether the repo exists 
 | Push by a reader without write access                                      | `403 access denied`, not `401`, so git keeps the credential                                 |
 | Push to an archived repo                                                   | `403`                                                                                       |
 
-An invalid or expired PAT counts as anonymous. `TestGitHTTP_PrivateRepo_LooksLikeMissingRepo` compares the status,
-challenge and body for a private and a missing repo on all three endpoints.
+An invalid or expired PAT counts as anonymous. An `upload-pack` failure is logged and answers a plain
+`500 upload-pack failed`. `TestGitHTTP_PrivateRepo_LooksLikeMissingRepo` compares the status, challenge and body for a
+private and a missing repo on all three endpoints.
 
 ### Renamed repositories
 

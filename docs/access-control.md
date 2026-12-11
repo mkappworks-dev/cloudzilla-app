@@ -52,7 +52,10 @@ backslash before any `?`, or contain control characters. Anything else goes to `
 TOTP is opt-in per user, from the Security tab of `/settings`. The password, LDAP, Google and SAML routes all end in
 `signIn` (`auth_page_handler.go`). For a user with TOTP on, it sets a five-minute `cz_totp_pending` cookie and redirects
 to `/auth/2fa` instead of issuing `cz_token`; `VerifyTOTP` starts the session once a code or backup code checks out.
-Every web session starts in `startSession`, which records the `login` audit event.
+Both tokens are JWTs signed with `auth.jwt_secret`, told apart by their `typ` claim: `session` for `cz_token`,
+`2fa_pending` for `cz_totp_pending`. The auth middleware refuses any `typ` but `session` (a session minted before the
+claim existed has none and still counts), and `TOTPService.ParsePendingToken` accepts only `2fa_pending`. Every web
+session starts in `startSession`, which records the `login` audit event.
 
 `VerifyTOTP` checks the code with `ReauthService.CheckSecondFactor`, which draws on the per-user failure limit of
 [confirmations](#confirming-sensitive-actions). After five wrong codes or backup codes in 15 minutes, the page refuses

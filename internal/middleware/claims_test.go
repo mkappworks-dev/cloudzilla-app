@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/golang-jwt/jwt/v5"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
 func TestClaimsFromMap(t *testing.T) {
@@ -49,6 +51,18 @@ func TestClaimsFromMap(t *testing.T) {
 		{
 			name:   "username is number not string",
 			claims: jwt.MapClaims{"sub": float64(1), "username": float64(123)},
+			wantOK: false,
+		},
+		{
+			name:       "session typ",
+			claims:     jwt.MapClaims{"sub": float64(7), "username": "dan", "typ": model.TokenTypeSession},
+			wantOK:     true,
+			wantUserID: 7,
+			wantUser:   "dan",
+		},
+		{
+			name:   "pending two-factor token with a username",
+			claims: jwt.MapClaims{"sub": float64(7), "username": "dan", "typ": model.TokenTypePending2FA},
 			wantOK: false,
 		},
 		{

@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 1: lock the doors)
 
@@ -20,6 +20,12 @@ Defence in depth: `SameSite=Lax` blocks the cross-site case today, but a same-si
 
 ## What to build
 
-- [ ] Git routes strip `Cookie` the way `lfsMW` does
-- [ ] `isGitEndpoint` matches the registered git route patterns, not a suffix
-- [ ] Router tests: cookie-only receive-pack gets 401; `POST .../edit/main/info/refs` without a token gets 403
+- [x] Git routes strip `Cookie` the way `lfsMW` does
+- [x] `isGitEndpoint` matches the registered git route patterns, not a suffix
+- [x] Router tests: cookie-only receive-pack gets 401; `POST .../edit/main/info/refs` without a token gets 403
+
+## Comments
+
+Claude, 2026-12-11: the git and LFS routes share one cookie-stripping wrapper in `router.go`. The router test also
+checks `info/refs?service=git-receive-pack` with only a cookie, and `.../edit/main/git-receive-pack` and
+`git-upload-pack` without a token.

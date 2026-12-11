@@ -63,6 +63,7 @@ func (s *SSOService) generateJWT(u *model.User) (string, error) {
 		return "", ErrAccountSuspended
 	}
 	claims := jwt.MapClaims{
+		"typ":           model.TokenTypeSession,
 		"sv":            u.SessionVersion,
 		"sub":           u.ID,
 		"username":      u.Username,

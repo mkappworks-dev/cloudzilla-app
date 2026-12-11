@@ -316,6 +316,10 @@ func RequireSuperadmin(onForbidden http.HandlerFunc) func(http.Handler) http.Han
 }
 
 func claimsFromMap(m jwt.MapClaims) (Claims, bool) {
+	// Sessions minted before the typ claim have none; any other token signed with the secret names its own type.
+	if typ, present := m["typ"]; present && typ != model.TokenTypeSession {
+		return Claims{}, false
+	}
 	sub, ok := m["sub"].(float64)
 	if !ok {
 		return Claims{}, false

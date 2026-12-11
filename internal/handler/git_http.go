@@ -351,7 +351,8 @@ func (h *Handler) GitUploadPack(w http.ResponseWriter, r *http.Request) {
 
 	resp, err := sess.UploadPack(r.Context(), req)
 	if err != nil {
-		http.Error(w, "upload-pack failed: "+err.Error(), http.StatusInternalServerError)
+		slog.Error("git-http: upload-pack failed", "owner", owner, "repo", repoName, "error", err)
+		http.Error(w, "upload-pack failed", http.StatusInternalServerError)
 		return
 	}
 
