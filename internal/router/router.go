@@ -217,6 +217,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Get("/gists/new", h.PageGistNew)
 	r.With(optAuthMW).Get("/gists/{id}", h.PageGistDetail)
 	r.With(authMW).Get("/gists/{id}/edit", h.PageGistEdit)
+	r.With(optAuthMW).Get("/gists/{id}/raw/*", h.RawGistFile)
+	r.With(optAuthMW).Get("/gists/{id}/archive.zip", h.GistArchive)
 
 	// Gist API routes
 	r.Route("/api/gists", func(r chi.Router) {
@@ -225,6 +227,10 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.With(authMW).Get("/file-row", h.AddFileFragment)
 		r.With(authMW).Patch("/{id}", h.UpdateGist)
 		r.With(authMW).Delete("/{id}", h.DeleteGist)
+		r.With(authMW).Post("/{id}/star", h.StarGist)
+		r.With(authMW).Delete("/{id}/star", h.UnstarGist)
+		r.With(authMW).Post("/{id}/fork", h.ForkGist)
+		r.With(authMW).Post("/{id}/comments", h.CreateGistComment)
 	})
 
 	// Account-level cross-repo pages

@@ -1,0 +1,58 @@
+package fragments
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+templ GistStarButton(data view.GistStarData) {
+	<div id="gist-star-button" class="flex border border-border rounded-md overflow-hidden">
+		if !data.LoggedIn {
+			<a href="/login" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent">
+				@gistStarIcon(false)
+				Star
+			</a>
+		} else if data.Social.Starred {
+			<button
+				type="button"
+				hx-delete={ "/api/gists/" + data.GistID + "/star" }
+				hx-target="#gist-star-button"
+				hx-swap="outerHTML"
+				aria-pressed="true"
+				class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 bg-warning/10 text-warning hover:bg-warning/15"
+			>
+				@gistStarIcon(true)
+				Starred
+			</button>
+		} else {
+			<button
+				type="button"
+				hx-post={ "/api/gists/" + data.GistID + "/star" }
+				hx-target="#gist-star-button"
+				hx-swap="outerHTML"
+				aria-pressed="false"
+				class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent"
+			>
+				@gistStarIcon(false)
+				Star
+			</button>
+		}
+		<span class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border">
+			{ strconv.FormatInt(data.Social.Stars, 10) }
+			<span class="sr-only">{ " " + components.Pluralize(int(data.Social.Stars), "star", "stars") }</span>
+		</span>
+	</div>
+}
+
+templ gistStarIcon(filled bool) {
+	<svg width="13" height="13" viewBox="0 0 24 24" fill={ gistStarFill(filled) } stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+}
+
+func gistStarFill(filled bool) string {
+	if filled {
+		return "currentColor"
+	}
+	return "none"
+}

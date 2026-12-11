@@ -128,40 +128,52 @@ func (h *Handler) PageGistNew(w http.ResponseWriter, r *http.Request) {
 
 // PageGistDetail renders a gist's detail page.
 func (h *Handler) PageGistDetail(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
 	ctx := r.Context()
-	g, files, err := h.Services.Gist.Get(ctx, id)
-	if err != nil {
-		http.Error(w, "gist not found", http.StatusNotFound)
-		return
-	}
-	if files == nil {
-		files = []model.GistFile{}
-	}
-	isOwner := false
 	claims, signedIn := middleware.ClaimsFromContext(ctx)
+	var viewerID int64
 	if signedIn {
-		isOwner = claims.UserID == g.OwnerID
+		viewerID = claims.UserID
 	}
-	// Private gists are only visible to their owner.
-	if !g.Public && !isOwner {
-		http.Error(w, "not found", http.StatusNotFound)
+	g, files, ok := h.readableGist(w, r, viewerID)
+	if !ok {
 		return
 	}
 	data := view.GistDetailData{
 		BasePage: basePage(r, h.Services),
 		Gist:     *g,
 		Files:    files,
-		IsOwner:  isOwner,
+		IsOwner:  signedIn && viewerID == g.OwnerID,
+	}
+	var err error
+	if data.Social, err = h.Services.Gist.Social(ctx, g.ID, viewerID); err != nil {
+		slog.Error("gist: social counts failed", "gist_id", g.ID, "error", err)
+		h.ServerError(w, r)
+		return
+	}
+	if g.ForkedFromID != nil {
+		if src, _, err := h.Services.Gist.GetReadable(ctx, *g.ForkedFromID, viewerID); err == nil {
+			data.ForkedFrom = src
+		}
+	}
+	comments, err := h.Services.Gist.ListComments(ctx, g.ID)
+	if err != nil {
+		slog.Error("gist: comments failed", "gist_id", g.ID, "error", err)
+		h.ServerError(w, r)
+		return
+	}
+	names := []string{g.OwnerName}
+	for _, c := range comments {
+		data.Comments = append(data.Comments, renderGistComment(r, c))
+		names = append(names, c.AuthorName)
 	}
 	if signedIn {
 		active := "explore-gists"
-		if isOwner {
+		if data.IsOwner {
 			active = "gists"
 		}
 		data.BasePage = withAccountSubnav(data.BasePage, active, h.accountCounts(ctx, claims.UserID))
 	}
-	h.render(w, h.withAvatars(r, g.OwnerName), pages.GistDetail(data))
+	h.render(w, h.withAvatars(r, names...), pages.GistDetail(data))
 }
 
 // PageGistEdit renders the gist edit form.
