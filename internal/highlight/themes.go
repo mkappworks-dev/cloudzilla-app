@@ -1,6 +1,8 @@
 package highlight
 
 import (
+	"slices"
+
 	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/styles"
 )
@@ -60,9 +62,10 @@ func Swatch(id string) []string {
 	if id == DefaultDark {
 		out[0] = neutralBackground
 	}
+	dark := slices.ContainsFunc(Themes, func(t Theme) bool { return t.ID == id && t.Dark })
 	for _, tt := range []chroma.TokenType{chroma.Keyword, chroma.LiteralString, chroma.NameFunction} {
 		if c := style.Get(tt).Colour; c.IsSet() {
-			out = append(out, c.String())
+			out = append(out, readable(c, themeGround(id, bg), dark).String())
 		}
 	}
 	return out

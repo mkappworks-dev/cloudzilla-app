@@ -258,6 +258,12 @@ repo home, the default branch opens the home page and other refs open their tree
 `users.code_theme_light/dark`) onto `<html>`, so the site's light/dark toggle switches code themes with no script. Code
 containers carry the `hl` class for the theme's background.
 
+Generation enforces WCAG AA: a token colour under 4.5:1 against its background, or against that background under a diff
+row's add or delete tint, is moved in lightness only, keeping its hue, until it passes (`highlight.readable`). Many
+catalog themes ship comments and keywords well under that (Solarized Light's keywords are 3:1). GitHub Dark, the default
+dark theme, draws on the site background in place of its blue-black. `TestStylesheet_TokensMeetAAOnTheirBackground`
+checks every emitted colour.
+
 - **Where:** `GetBlob` and `GetBlame` fill `CodeLine.HTML`/`BlameLine.HTML`; the gist page and `internal/markdown`
   (fenced blocks in a known language) call `highlight.BlockWithin` against a per-page or per-document `Budget`. Diffs
   are highlighted only when a page calls `CodeService.HighlightDiffs`: `GetCommit` and `GetPullDiff` also serve
