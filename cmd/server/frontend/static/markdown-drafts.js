@@ -1,14 +1,18 @@
-// Keeps unsent Markdown editor text across reloads: each editor's textarea is saved under its page path and id,
-// restored on the next visit, and cleared once its form submits successfully.
+// Keeps unsent Markdown editor text across reloads: each editor's textarea is saved under the viewer, its page path
+// and its id, restored on the next visit, and cleared once its form submits successfully. Keys carry the user id and
+// sign-out drops them all, so a shared browser never shows one account's private draft to another.
 (function () {
   var PREFIX = 'cz-draft:';
+  var palette = document.getElementById('command-palette');
+  var user = palette && palette.dataset.userId;
+  if (!user) return;
   var SENT = 'cz-draft-sent';
   var MAX_AGE = 14 * 24 * 3600e3;
 
   function storage() {
     try { return window.localStorage; } catch (e) { return null; }
   }
-  function keyOf(ta) { return PREFIX + location.pathname + '#' + ta.id; }
+  function keyOf(ta) { return PREFIX + user + ':' + location.pathname + '#' + ta.id; }
   function read(key) {
     var st = storage();
     try { return st && JSON.parse(st.getItem(key) || 'null'); } catch (e) { return null; }
@@ -99,6 +103,7 @@
   // (a validation error re-renders the form where it was).
   document.addEventListener('submit', function (e) {
     var form = e.target;
+    if (form.matches('[data-palette-signout]')) { dropAll(); return; }
     if (e.defaultPrevented || ['hx-post', 'hx-put', 'hx-patch'].some(function (a) { return form.hasAttribute(a); })) return;
     var keys = editorAreas(form).map(keyOf);
     if (!keys.length) return;
@@ -109,6 +114,15 @@
     var sent;
     try { sent = JSON.parse(sessionStorage.getItem(SENT) || 'null'); sessionStorage.removeItem(SENT); } catch (e) { return; }
     if (sent && sent.from !== location.pathname) sent.keys.forEach(remove);
+  }
+
+  function dropAll() {
+    var st = storage();
+    try {
+      for (var i = st.length - 1; i >= 0; i--) {
+        if (st.key(i).indexOf(PREFIX) === 0) st.removeItem(st.key(i));
+      }
+    } catch (e) {}
   }
 
   function prune() {

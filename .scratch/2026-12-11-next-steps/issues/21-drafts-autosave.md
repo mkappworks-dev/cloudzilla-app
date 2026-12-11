@@ -25,8 +25,9 @@ Reopening, requesting a review or updating a branch while a comment is half-writ
 
 ## Comments
 
-2026-12-11 (Claude): `static/markdown-drafts.js` saves every `MarkdownEditor` textarea to `localStorage` under its page
-path and id (300ms after typing), restores it with a "Restored your unsent draft. Discard it" note, and clears it when
+2026-12-11 (Claude): `static/markdown-drafts.js` saves every `MarkdownEditor` textarea to `localStorage` under the
+viewer's user id, page path and textarea id (sign-out drops them all, so a shared browser never shows another account's
+draft) (300ms after typing), restores it with a "Restored your unsent draft. Discard it" note, and clears it when
 its htmx form succeeds (a `HX-Retarget` form error keeps it) or, for a plain form, on the next page if that page is a
 different one. A draft for an edit form is restored only while the server text is still the one it started from, and
 drafts older than 14 days are pruned. Line-comment, reply and edit drafts reopen their collapsed form. Deliberate: the
