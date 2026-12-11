@@ -438,7 +438,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 						if data.UnreadCount > 0 && data.Reason == "" {
 							<button
 								type="button"
-								class="h-7 px-2.5 text-[12px] text-foreground border border-border rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
+								class="h-7 px-2.5 text-[12px] text-foreground border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 								hx-post={ "/api/notifications/read-all" + notifAPIQuery(data.Filter, data.Reason, data.Page) }
 								hx-target="#notifications-view"
 								hx-swap="outerHTML"
@@ -460,7 +460,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 						<span class="flex-1"></span>
 						<button
 							type="button"
-							class="h-7 px-2.5 text-[12px] border border-border rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
+							class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 							hx-post={ "/api/notifications/done" + notifAPIQuery(data.Filter, data.Reason, data.Page) }
 							hx-include="#notifications-form"
 							hx-target="#notifications-view"
@@ -471,7 +471,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 						</button>
 						<button
 							type="button"
-							class="h-7 px-2.5 text-[12px] border border-border rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
+							class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 							hx-post={ "/api/notifications/unread" + notifAPIQuery(data.Filter, data.Reason, data.Page) }
 							hx-include="#notifications-form"
 							hx-target="#notifications-view"
@@ -482,7 +482,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 						</button>
 						<button
 							type="button"
-							class="h-7 px-2.5 text-[12px] border border-border rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
+							class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 							title="Mute the selected threads"
 							hx-post={ "/api/notifications/unsubscribe" + notifAPIQuery(data.Filter, data.Reason, data.Page) }
 							hx-include="#notifications-form"

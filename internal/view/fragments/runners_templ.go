@@ -821,7 +821,7 @@ func RunnerToken(data view.RunnerTokenFragData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</div><div class=\"space-y-1.5\"><div class=\"flex items-center justify-between\"><label for=\"runner-command\" class=\"block text-xs font-medium\">Run this on the runner host</label> <button type=\"button\" onclick=\"navigator.clipboard.writeText(document.getElementById('runner-command').value);document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Command copied'}}))\" class=\"h-7 px-2.5 text-[12px] border border-border rounded-md hover:bg-accent inline-flex items-center gap-1.5\">Copy command</button></div><textarea id=\"runner-command\" readonly rows=\"4\" class=\"flex w-full rounded-md border border-input bg-muted/50 px-3 py-2 text-xs font-mono leading-relaxed\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</div><div class=\"space-y-1.5\"><div class=\"flex items-center justify-between\"><label for=\"runner-command\" class=\"block text-xs font-medium\">Run this on the runner host</label> <button type=\"button\" onclick=\"navigator.clipboard.writeText(document.getElementById('runner-command').value);document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Command copied'}}))\" class=\"h-7 px-2.5 text-[12px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5\">Copy command</button></div><textarea id=\"runner-command\" readonly rows=\"4\" class=\"flex w-full rounded-md border border-input bg-muted/50 px-3 py-2 text-xs font-mono leading-relaxed\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

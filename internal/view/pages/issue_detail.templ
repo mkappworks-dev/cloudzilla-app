@@ -244,7 +244,7 @@ templ MaintainerFragment(owner, repoName string, number int, pinned, locked bool
 // issueLockedBadge renders the header "Locked" pill in a stable wrapper so the
 // lock toggle can refresh it via an out-of-band swap (oob=true).
 templ issueLockedBadge(locked, oob bool) {
-	<span id="issue-locked-badge" if oob { hx-swap-oob="true" }>
+	<span id="issue-locked-badge" class="empty:hidden" if oob { hx-swap-oob="true" }>
 		if locked {
 			@components.Badge(components.BadgeSecondary) {
 				Locked
@@ -288,7 +288,9 @@ templ issueCommentEntry(owner, repoName string, c view.RenderedComment) {
 		<div class="px-4 py-3 prose prose-sm dark:prose-invert max-w-none">
 			@templ.Raw(c.BodyHTML)
 		</div>
-		<div id={ "reactions-" + strconv.FormatInt(c.ID, 10) } hx-get={ "/api/repos/" + owner + "/" + repoName + "/comments/" + strconv.FormatInt(c.ID, 10) + "/reactions" } hx-trigger="load" hx-swap="outerHTML" class="px-4 pb-2"></div>
+		<div class="px-4 pb-3">
+			<div id={ "reactions-" + strconv.FormatInt(c.ID, 10) } hx-get={ "/api/repos/" + owner + "/" + repoName + "/comments/" + strconv.FormatInt(c.ID, 10) + "/reactions" } hx-trigger="load" hx-swap="outerHTML"></div>
+		</div>
 	</li>
 }
 

@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
@@ -35,10 +35,10 @@ Found by the wave 3 re-score.
 
 ## Acceptance criteria
 
-- [ ] Dark form controls and code blocks use the neutral tokens
-- [ ] Secondary controls in dark have visible bounds
-- [ ] One language-colour map
-- [ ] Mocks updated, light and dark
+- [x] Dark form controls and code blocks use the neutral tokens
+- [x] Secondary controls in dark have visible bounds
+- [x] One language-colour map
+- [x] Mocks updated, light and dark
 
 ## Verification
 
@@ -47,3 +47,16 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-11 (wave 3 re-score): opened by ticket 22; ready-for-agent.
+
+2026-12-11 (Claude): shipped.
+
+- Form controls: a new `--field` token (`bg-field`), white in light and `0 0% 100% / 0.04` in dark, replaces the mix of
+  `bg-background`, `bg-transparent` and `bg-card` on every bordered input, textarea and select (127 in templates).
+- Code: GitHub Dark, the default dark theme, now uses `hsl(var(--background))` in place of its blue-black `#0d1117`;
+  the light default's `#f7f7f7` was already neutral, and themes a user picks keep their own background.
+- Secondary controls: 94 bordered buttons, links and selects moved from `border-border` (10% white in dark) to
+  `border-input` (35%, 3:1 on cards). In light both tokens are the same grey, so light mode does not change.
+- One language-colour map, `components.LangColor` (GitHub Linguist's), now drives the home table, the repository lists,
+  pinned cards and the languages bar; `languageDotClass` and `languageColorClass` are gone.
+- Pinned cards lead with the repository icon; the reaction bar sits inside the comment's padding; an unlocked issue's
+  empty badge slot no longer adds a gap before the author.

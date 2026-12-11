@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/alecthomas/chroma/v2"
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
@@ -28,6 +29,10 @@ func Stylesheet() []byte {
 		if !bg.Colour.IsSet() {
 			// Prose sets its own pre color, which would be unreadable on a light theme's background.
 			base = "color: hsl(var(--foreground)); " + base
+		}
+		if th.ID == DefaultDark {
+			// GitHub Dark's blue-black clashes with the neutral greys around it; the light default is already neutral.
+			base = strings.Replace(base, "background-color: "+bg.Background.String(), "background-color: "+neutralBackground, 1)
 		}
 		fmt.Fprintf(&b, "%s .hl { %s }\n", scope, base)
 		for _, tt := range types {

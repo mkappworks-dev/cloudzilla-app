@@ -224,7 +224,7 @@ func orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage b
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "\" class=\"flex h-8 rounded-md border border-input bg-transparent px-2 text-[12px] shadow-xs w-[110px]\"><option value=\"owner\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "\" class=\"flex h-8 rounded-md border border-input bg-field px-2 text-[12px] shadow-xs w-[110px]\"><option value=\"owner\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -293,7 +293,7 @@ func orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage b
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "\" data-confirm-label=\"Remove\" data-confirm-danger=\"true\" data-toast=\"Member removed\" class=\"h-8 px-2.5 text-[12px] rounded-md border border-border hover:bg-accent text-destructive shrink-0\">Remove</button>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "\" data-confirm-label=\"Remove\" data-confirm-danger=\"true\" data-toast=\"Member removed\" class=\"h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0\">Remove</button>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -316,7 +316,7 @@ func orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage b
 				return templ_7745c5c3_Err
 			}
 			if isSelf {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<button type=\"button\" disabled title=\"You can't remove yourself\" class=\"h-8 px-2.5 text-[12px] rounded-md border border-border text-muted-foreground opacity-60 shrink-0 cursor-not-allowed\">Remove</button>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<button type=\"button\" disabled title=\"You can't remove yourself\" class=\"h-8 px-2.5 text-[12px] rounded-md border border-input text-muted-foreground opacity-60 shrink-0 cursor-not-allowed\">Remove</button>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

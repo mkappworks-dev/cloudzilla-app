@@ -31,11 +31,11 @@
             <span class="text-muted-foreground font-normal" aria-label="Issue number 214">#214</span>
           </h1>
           <form id="title-form" hidden class="flex flex-1 items-center gap-2 min-w-0">
-            <input type="text" id="title-input" value="SSH host key rotation breaks existing client fingerprints" required aria-label="Issue title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-background text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+            <input type="text" id="title-input" value="SSH host key rotation breaks existing client fingerprints" required aria-label="Issue title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"/>
             <button type="submit" class="h-9 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 shrink-0">Save</button>
-            <button type="button" id="title-cancel" class="h-9 px-3 text-[13px] rounded-md border border-border hover:bg-muted shrink-0">Cancel</button>
+            <button type="button" id="title-cancel" class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted shrink-0">Cancel</button>
           </form>
-          <button type="button" id="title-edit" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted inline-flex items-center shrink-0">Edit</button>
+          <button type="button" id="title-edit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0">Edit</button>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-3">
@@ -60,7 +60,7 @@
             <strong class="text-foreground">yumi</strong>
             <span class="text-muted-foreground">opened</span>
             <time class="text-muted-foreground ml-auto text-xs">May 12, 2026</time>
-            <button type="button" id="desc-edit" class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-border hover:bg-muted text-[12px] text-muted-foreground">
+            <button type="button" id="desc-edit" class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-muted text-[12px] text-muted-foreground">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
               Edit
             </button>
@@ -109,7 +109,7 @@ Two things would help:
       </div>
             </div>
             <div class="flex justify-end gap-2 mt-3">
-              <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted">Cancel</button>
+              <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
               <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
             </div>
           </form>

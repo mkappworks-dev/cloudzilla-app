@@ -27,9 +27,9 @@
 
 <div class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground" aria-label="Mock state">
   <span class="font-mono text-[10px] uppercase tracking-wider">Mock state</span>
-  <a href="?state=runners" data-mock-state="runners" class="h-7 px-2.5 inline-flex items-center rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Runners</a>
-  <a href="?state=empty" data-mock-state="empty" class="h-7 px-2.5 inline-flex items-center rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Empty</a>
-  <a href="?state=new-runner" data-mock-state="new-runner" class="h-7 px-2.5 inline-flex items-center rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">New runner</a>
+  <a href="?state=runners" data-mock-state="runners" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Runners</a>
+  <a href="?state=empty" data-mock-state="empty" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Empty</a>
+  <a href="?state=new-runner" data-mock-state="new-runner" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">New runner</a>
 </div>
 
 <div class="flex justify-between items-center">
@@ -127,7 +127,7 @@
   <div class="p-5 text-sm space-y-4">
     <form id="runner-form" class="space-y-1.5" onsubmit="return false">
       <label for="runner-labels" class="block text-xs font-medium">Labels</label>
-      <input id="runner-labels" type="text" name="labels" value="docker" autocomplete="off" spellcheck="false" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm font-mono shadow-xs" />
+      <input id="runner-labels" type="text" name="labels" value="docker" autocomplete="off" spellcheck="false" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs" />
       <p class="text-[12px] text-muted-foreground">Comma-separated. A Job's <span class="font-mono">runs-on</span> must match one of them.</p>
     </form>
     <div id="runner-result" hidden class="space-y-3">
@@ -142,7 +142,7 @@
       <div class="space-y-1.5">
         <div class="flex items-center justify-between">
           <label for="runner-command" class="block text-xs font-medium">Run this on the runner host</label>
-          <button type="button" data-copy="runner-command" class="h-7 px-2.5 text-[12px] border border-border rounded-md hover:bg-accent inline-flex items-center gap-1.5">Copy command</button>
+          <button type="button" data-copy="runner-command" class="h-7 px-2.5 text-[12px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">Copy command</button>
         </div>
         <textarea id="runner-command" readonly rows="4" class="flex w-full rounded-md border border-input bg-muted/50 px-3 py-2 text-xs font-mono leading-relaxed"></textarea>
       </div>

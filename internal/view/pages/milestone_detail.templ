@@ -214,7 +214,7 @@ templ milestonePager(data view.MilestoneDetailData, base string) {
 		if data.TotalPages > 1 {
 			<nav class="flex items-center gap-1" aria-label="Pagination">
 				if data.Page > 1 {
-					<a href={ templ.SafeURL(pageBase + strconv.Itoa(data.Page-1)) } class="h-7 px-2 inline-flex items-center rounded-md border border-border text-[12px] text-muted-foreground hover:bg-muted">Prev</a>
+					<a href={ templ.SafeURL(pageBase + strconv.Itoa(data.Page-1)) } class="h-7 px-2 inline-flex items-center rounded-md border border-input text-[12px] text-muted-foreground hover:bg-muted">Prev</a>
 				} else {
 					<span class="h-7 px-2 inline-flex items-center rounded-md border border-border text-[12px] text-muted-foreground/40">Prev</span>
 				}
@@ -222,11 +222,11 @@ templ milestonePager(data view.MilestoneDetailData, base string) {
 					if p == data.Page {
 						<span class="h-7 min-w-[28px] px-2 inline-flex items-center justify-center rounded-md border border-border bg-muted text-[12px] font-medium" aria-current="page">{ strconv.Itoa(p) }</span>
 					} else {
-						<a href={ templ.SafeURL(pageBase + strconv.Itoa(p)) } class="h-7 min-w-[28px] px-2 inline-flex items-center justify-center rounded-md border border-border text-[12px] text-muted-foreground hover:bg-muted">{ strconv.Itoa(p) }</a>
+						<a href={ templ.SafeURL(pageBase + strconv.Itoa(p)) } class="h-7 min-w-[28px] px-2 inline-flex items-center justify-center rounded-md border border-input text-[12px] text-muted-foreground hover:bg-muted">{ strconv.Itoa(p) }</a>
 					}
 				}
 				if data.Page < data.TotalPages {
-					<a href={ templ.SafeURL(pageBase + strconv.Itoa(data.Page+1)) } class="h-7 px-2 inline-flex items-center rounded-md border border-border text-[12px] text-muted-foreground hover:bg-muted">Next</a>
+					<a href={ templ.SafeURL(pageBase + strconv.Itoa(data.Page+1)) } class="h-7 px-2 inline-flex items-center rounded-md border border-input text-[12px] text-muted-foreground hover:bg-muted">Next</a>
 				} else {
 					<span class="h-7 px-2 inline-flex items-center rounded-md border border-border text-[12px] text-muted-foreground/40">Next</span>
 				}

@@ -84,7 +84,7 @@ templ OrgTeam(data view.OrgTeamData) {
 								</div>
 								<div>
 									<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="team-description">Description</label>
-									<textarea id="team-description" name="description" rows="3" maxlength="500" class="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs">{ data.Team.Description }</textarea>
+									<textarea id="team-description" name="description" rows="3" maxlength="500" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs">{ data.Team.Description }</textarea>
 								</div>
 								<div class="flex items-center justify-end gap-2">
 									@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {

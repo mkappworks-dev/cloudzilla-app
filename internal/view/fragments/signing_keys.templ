@@ -144,7 +144,7 @@ templ signingKeyRemove(path, id, title string) {
 		data-confirm-label="Remove"
 		data-confirm-danger="true"
 		data-toast="Signing key removed"
-		class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive"
+		class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive"
 	>Remove</button>
 }
 
@@ -159,7 +159,7 @@ templ signingKeyRevoke(path, id, title string) {
 		data-confirm-label="Revoke"
 		data-confirm-danger="true"
 		data-toast="Signing key revoked"
-		class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive"
+		class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive"
 	>Revoke</button>
 }
 
@@ -167,7 +167,7 @@ templ signingKeyRestore(kind, path, id string) {
 	<button
 		type="button"
 		x-on:click={ "kind = '" + kind + "'; restoreURL = '" + path + id + "/restore'; document.getElementById('restore-signing-key-dialog').showModal()" }
-		class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted"
+		class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted"
 	>Restore</button>
 }
 

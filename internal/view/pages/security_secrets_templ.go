@@ -116,7 +116,7 @@ func SecurityAlerts(data view.SecretAlertsData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<div class=\"ml-auto flex items-center gap-1.5 pb-1.5\"><div class=\"relative\"><select name=\"type\" aria-label=\"Filter by secret type\" onchange=\"this.form.requestSubmit()\" class=\"h-8 pl-3 pr-7 text-[13px] bg-card border border-border rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none\"><option value=\"\">All secret types</option> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<div class=\"ml-auto flex items-center gap-1.5 pb-1.5\"><div class=\"relative\"><select name=\"type\" aria-label=\"Filter by secret type\" onchange=\"this.form.requestSubmit()\" class=\"h-8 pl-3 pr-7 text-[13px] bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none\"><option value=\"\">All secret types</option> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

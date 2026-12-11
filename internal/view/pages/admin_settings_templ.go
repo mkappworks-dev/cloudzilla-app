@@ -401,14 +401,14 @@ func AdminSettings(data view.AdminSettingsData) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<form method=\"POST\" action=\"/api/admin/terms\" hx-post=\"/api/admin/terms\" hx-swap=\"none\" data-toast=\"Terms saved\" data-confirm-identity=\"Save terms\" class=\"space-y-3\"><label for=\"terms-content\" class=\"block text-xs font-medium text-muted-foreground\">Terms (Markdown)</label> <textarea id=\"terms-content\" name=\"terms\" rows=\"16\" maxlength=\"50000\" class=\"flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-sm shadow-xs\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<form method=\"POST\" action=\"/api/admin/terms\" hx-post=\"/api/admin/terms\" hx-swap=\"none\" data-toast=\"Terms saved\" data-confirm-identity=\"Save terms\" class=\"space-y-3\"><label for=\"terms-content\" class=\"block text-xs font-medium text-muted-foreground\">Terms (Markdown)</label> <textarea id=\"terms-content\" name=\"terms\" rows=\"16\" maxlength=\"50000\" class=\"flex w-full rounded-md border border-input bg-field px-3 py-2 font-mono text-sm shadow-xs\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var19 string
 					templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(data.Terms)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_settings.templ`, Line: 83, Col: 192}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_settings.templ`, Line: 83, Col: 186}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
 					if templ_7745c5c3_Err != nil {

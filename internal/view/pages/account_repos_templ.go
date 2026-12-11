@@ -121,7 +121,7 @@ func AccountRepos(data view.AccountReposData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div><div class=\"flex items-center gap-2 mb-4 flex-wrap\"><div class=\"relative flex-1 min-w-[240px]\"><label for=\"repo-filter\" class=\"sr-only\">Filter repositories</label> <input id=\"repo-filter\" type=\"search\" placeholder=\"Filter by name…\" autocomplete=\"off\" x-model=\"q\" class=\"w-full h-9 pl-8 pr-3 text-[13px] bg-card border border-input rounded-md text-foreground placeholder:text-muted-foreground\"> <svg class=\"absolute left-2.5 top-2.5 text-muted-foreground\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"11\" cy=\"11\" r=\"7\"></circle> <path d=\"M21 21l-4.3-4.3\"></path></svg></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div><div class=\"flex items-center gap-2 mb-4 flex-wrap\"><div class=\"relative flex-1 min-w-[240px]\"><label for=\"repo-filter\" class=\"sr-only\">Filter repositories</label> <input id=\"repo-filter\" type=\"search\" placeholder=\"Filter by name…\" autocomplete=\"off\" x-model=\"q\" class=\"w-full h-9 pl-8 pr-3 text-[13px] bg-field border border-input rounded-md text-foreground placeholder:text-muted-foreground\"> <svg class=\"absolute left-2.5 top-2.5 text-muted-foreground\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"11\" cy=\"11\" r=\"7\"></circle> <path d=\"M21 21l-4.3-4.3\"></path></svg></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -156,7 +156,7 @@ func AccountRepos(data view.AccountReposData) templ.Component {
 						Role:      repoRoleLabel(repo.OwnerID, data.UserID),
 						RoleClass: repoRoleColorClass(repo.OwnerID, data.UserID),
 						Language:  repoLanguage(repo),
-						LangClass: languageColorClass(repoLanguage(repo)),
+						LangColor: components.LangColor(repoLanguage(repo)),
 						Time:      "Updated " + timefmt.Relative(repo.UpdatedAt),
 						TimeISO:   repo.UpdatedAt.UTC().Format(time.RFC3339),
 						Topics:    repoTopicNames(data.Topics[repo.ID]),
@@ -202,7 +202,7 @@ func AccountRepos(data view.AccountReposData) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" class=\"h-8 px-3 border border-border rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5\">← Newer</a> ")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" class=\"h-8 px-3 border border-input rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5\">← Newer</a> ")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -256,7 +256,7 @@ func AccountRepos(data view.AccountReposData) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\" class=\"h-8 px-3 border border-border rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5\">Older →</a>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\" class=\"h-8 px-3 border border-input rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5\">Older →</a>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -363,7 +363,7 @@ func repoFilterMenu(key, triggerLabel, ariaLabel, header string, items []repoMen
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "\" class=\"h-9 px-2.5 text-[13px] bg-background border border-border rounded-md text-foreground inline-flex items-center gap-1.5\"><span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "\" class=\"h-9 px-2.5 text-[13px] bg-background border border-input rounded-md text-foreground inline-flex items-center gap-1.5\"><span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -641,61 +641,6 @@ func repoLanguageMenu(data view.AccountReposData) []repoMenuItem {
 		})
 	}
 	return items
-}
-
-// languageColorClass returns a Tailwind background class carrying the
-// GitHub-Linguist brand color for a language's dot.
-func languageColorClass(lang string) string {
-	switch lang {
-	case "Go":
-		return "bg-[#00ADD8]"
-	case "TypeScript":
-		return "bg-[#3178C6]"
-	case "JavaScript":
-		return "bg-[#F1E05A]"
-	case "Python":
-		return "bg-[#3572A5]"
-	case "Rust":
-		return "bg-[#DEA584]"
-	case "Ruby":
-		return "bg-[#701516]"
-	case "Java":
-		return "bg-[#B07219]"
-	case "Kotlin":
-		return "bg-[#A97BFF]"
-	case "C":
-		return "bg-[#555555]"
-	case "C++":
-		return "bg-[#F34B7D]"
-	case "C#":
-		return "bg-[#178600]"
-	case "Shell", "Bash":
-		return "bg-[#89E051]"
-	case "HTML":
-		return "bg-[#E34C26]"
-	case "CSS":
-		return "bg-[#563D7C]"
-	case "PHP":
-		return "bg-[#4F5D95]"
-	case "Swift":
-		return "bg-[#F05138]"
-	case "Scala":
-		return "bg-[#C22D40]"
-	case "Elixir":
-		return "bg-[#6E4A7E]"
-	case "Haskell":
-		return "bg-[#5E5086]"
-	case "Dart":
-		return "bg-[#00B4AB]"
-	case "Lua":
-		return "bg-[#000080]"
-	case "SQL", "PLpgSQL":
-		return "bg-[#E38C00]"
-	case "Vue":
-		return "bg-[#41B883]"
-	default:
-		return "bg-muted-foreground"
-	}
 }
 
 var _ = templruntime.GeneratedTemplate

@@ -245,7 +245,7 @@ templ IssueTitleSection(owner, repoName string, number int, title string, canWri
 					required
 					autofocus
 					aria-label="Issue title"
-					class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-background text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"
+					class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"
 				/>
 				<button type="submit" class="h-9 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 shrink-0">Save</button>
 				<button
@@ -253,7 +253,7 @@ templ IssueTitleSection(owner, repoName string, number int, title string, canWri
 					hx-get={ base }
 					hx-target="#issue-title-section"
 					hx-swap="outerHTML"
-					class="h-9 px-3 text-[13px] rounded-md border border-border hover:bg-muted shrink-0"
+					class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted shrink-0"
 				>Cancel</button>
 			</form>
 		} else {
@@ -267,7 +267,7 @@ templ IssueTitleSection(owner, repoName string, number int, title string, canWri
 					hx-get={ base + "?mode=edit" }
 					hx-target="#issue-title-section"
 					hx-swap="outerHTML"
-					class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted inline-flex items-center shrink-0"
+					class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0"
 				>Edit</button>
 			}
 		}
@@ -297,7 +297,7 @@ templ IssueBodyCard(data view.IssueBodyCardData) {
 					hx-get={ base + "?mode=edit" }
 					hx-target="#issue-body-card"
 					hx-swap="outerHTML"
-					class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-border hover:bg-muted text-[12px] text-muted-foreground"
+					class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-muted text-[12px] text-muted-foreground"
 				>
 					@metaEditIcon()
 					Edit
@@ -365,7 +365,7 @@ templ IssueBodyCard(data view.IssueBodyCardData) {
 						hx-get={ base }
 						hx-target="#issue-body-card"
 						hx-swap="outerHTML"
-						class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted"
+						class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted"
 					>Cancel</button>
 					<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
 				</div>

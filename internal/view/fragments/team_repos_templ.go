@@ -50,7 +50,7 @@ func TeamRepos(data view.TeamReposFragData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" hx-target=\"#team-repos\" hx-swap=\"outerHTML\" data-toast=\"Repository added\" class=\"flex flex-col gap-2\"><div id=\"team-repo-form-error\" class=\"empty:hidden\"></div><div class=\"flex items-end gap-2\"><div class=\"flex-1 min-w-0\"><label for=\"team-add-repo\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Repository</label> <select id=\"team-add-repo\" name=\"repo\" required class=\"flex h-9 w-full rounded-md border border-input bg-background px-3 text-[13px] shadow-xs\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" hx-target=\"#team-repos\" hx-swap=\"outerHTML\" data-toast=\"Repository added\" class=\"flex flex-col gap-2\"><div id=\"team-repo-form-error\" class=\"empty:hidden\"></div><div class=\"flex items-end gap-2\"><div class=\"flex-1 min-w-0\"><label for=\"team-add-repo\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Repository</label> <select id=\"team-add-repo\" name=\"repo\" required class=\"flex h-9 w-full rounded-md border border-input bg-field px-3 text-[13px] shadow-xs\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -86,7 +86,7 @@ func TeamRepos(data view.TeamReposFragData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</select></div><div><label for=\"team-add-role\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Role</label> <select id=\"team-add-role\" name=\"role\" class=\"flex h-9 rounded-md border border-input bg-background px-3 text-[13px] shadow-xs\"><option value=\"reader\">Reader</option> <option value=\"writer\">Writer</option> <option value=\"admin\">Admin</option></select></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</select></div><div><label for=\"team-add-role\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Role</label> <select id=\"team-add-role\" name=\"role\" class=\"flex h-9 rounded-md border border-input bg-field px-3 text-[13px] shadow-xs\"><option value=\"reader\">Reader</option> <option value=\"writer\">Writer</option> <option value=\"admin\">Admin</option></select></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -214,7 +214,7 @@ func TeamRepos(data view.TeamReposFragData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\" name=\"role\" class=\"flex h-8 rounded-md border border-input bg-background px-2 text-[12px] shadow-xs\"><option value=\"reader\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\" name=\"role\" class=\"flex h-8 rounded-md border border-input bg-field px-2 text-[12px] shadow-xs\"><option value=\"reader\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -283,7 +283,7 @@ func TeamRepos(data view.TeamReposFragData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "\" data-confirm-label=\"Remove\" data-confirm-danger=\"true\" data-toast=\"Repository removed\" class=\"h-8 px-2.5 text-[12px] rounded-md border border-border hover:bg-accent text-destructive shrink-0\">Remove</button></li>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "\" data-confirm-label=\"Remove\" data-confirm-danger=\"true\" data-toast=\"Repository removed\" class=\"h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0\">Remove</button></li>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

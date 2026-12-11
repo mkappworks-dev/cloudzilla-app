@@ -46,18 +46,18 @@
     <div class="flex items-center gap-2 mb-4 flex-wrap">
       <div class="relative flex-1 min-w-[240px]">
         <label for="repo-filter" class="sr-only">Filter repositories</label>
-        <input id="repo-filter" type="search" placeholder="Filter by name…" autocomplete="off" class="w-full h-9 pl-8 pr-3 text-[13px] bg-card border border-input rounded-md text-foreground placeholder:text-muted-foreground"/>
+        <input id="repo-filter" type="search" placeholder="Filter by name…" autocomplete="off" class="w-full h-9 pl-8 pr-3 text-[13px] bg-field border border-input rounded-md text-foreground placeholder:text-muted-foreground"/>
         <svg class="absolute left-2.5 top-2.5 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
       </div>
       <div class="relative" data-dropdown>
-        <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Filter by language" class="h-9 px-2.5 text-[13px] bg-background border border-border rounded-md text-foreground inline-flex items-center gap-1.5">
+        <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Filter by language" class="h-9 px-2.5 text-[13px] bg-background border border-input rounded-md text-foreground inline-flex items-center gap-1.5">
           <span id="lang-label">All languages</span>
           <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
         </button>
         <div role="menu" aria-label="Filter by language" id="lang-menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[200px] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1"></div>
       </div>
       <div class="relative" data-dropdown>
-        <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Sort repositories" class="h-9 px-2.5 text-[13px] bg-background border border-border rounded-md text-foreground inline-flex items-center gap-1.5">
+        <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Sort repositories" class="h-9 px-2.5 text-[13px] bg-background border border-input rounded-md text-foreground inline-flex items-center gap-1.5">
           <span id="sort-label">Sort: last updated</span>
           <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
         </button>
@@ -74,7 +74,7 @@
     <nav class="mt-6 flex items-center justify-between text-[12px]" aria-label="Pagination">
       <span class="h-8 px-3 border border-border rounded-md text-muted-foreground/40 inline-flex items-center gap-1.5" aria-disabled="true">← Newer</span>
       <span class="font-mono text-muted-foreground">page 1 of 2</span>
-      <a href="my_repositories.html" class="h-8 px-3 border border-border rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5">Older →</a>
+      <a href="my_repositories.html" class="h-8 px-3 border border-input rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5">Older →</a>
     </nav>
   </div>
 </main>

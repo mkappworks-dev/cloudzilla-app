@@ -11,7 +11,7 @@ type RepoListRowData struct {
 	Role        string // "Owner", "Collaborator"; empty omits it
 	RoleClass   string
 	Language    string
-	LangClass   string // background class of the language dot
+	LangColor   string // CSS colour of the language dot
 	Time        string // pre-formatted, e.g. "Updated 2h ago"
 	TimeISO     string
 	Topics      []string
@@ -53,7 +53,7 @@ templ RepoListRow(d RepoListRowData) {
 					}
 					if d.Language != "" {
 						<span class="inline-flex items-center gap-1">
-							<span class={ "w-2 h-2 rounded-full", d.LangClass } aria-hidden="true"></span>
+							<span class="w-2 h-2 rounded-full" style={ "background-color: " + d.LangColor } aria-hidden="true"></span>
 							{ d.Language }
 						</span>
 						<span class="opacity-50" aria-hidden="true">·</span>

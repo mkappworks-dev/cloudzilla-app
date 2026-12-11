@@ -44,20 +44,20 @@
       <div class="grid grid-cols-2 gap-4">
           <div class="space-y-1.5">
             <label for="ldap_host" class="block text-sm font-medium text-foreground">Host</label>
-            <input id="ldap_host" type="text" name="ldap_host" value="ldap.example.test" data-sso-required="Host" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+            <input id="ldap_host" type="text" name="ldap_host" value="ldap.example.test" data-sso-required="Host" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
           </div>
           <div class="space-y-1.5">
             <label for="ldap_port" class="block text-sm font-medium text-foreground">Port</label>
-            <input id="ldap_port" type="text" name="ldap_port" value="389" placeholder="389" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+            <input id="ldap_port" type="text" name="ldap_port" value="389" placeholder="389" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
           </div>
       </div>
           <div class="space-y-1.5">
             <label for="ldap_base_dn" class="block text-sm font-medium text-foreground">Base DN</label>
-            <input id="ldap_base_dn" type="text" name="ldap_base_dn" value="ou=people,dc=example,dc=test" placeholder="dc=example,dc=com" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+            <input id="ldap_base_dn" type="text" name="ldap_base_dn" value="ou=people,dc=example,dc=test" placeholder="dc=example,dc=com" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
           </div>
           <div class="space-y-1.5">
             <label for="ldap_bind_dn_tmpl" class="block text-sm font-medium text-foreground">Bind DN Template</label>
-            <input id="ldap_bind_dn_tmpl" type="text" name="ldap_bind_dn_tmpl" value="uid=%s,ou=people,dc=example,dc=test" placeholder="uid=%s,ou=people,dc=example,dc=com" data-sso-required="Bind DN Template" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+            <input id="ldap_bind_dn_tmpl" type="text" name="ldap_bind_dn_tmpl" value="uid=%s,ou=people,dc=example,dc=test" placeholder="uid=%s,ou=people,dc=example,dc=com" data-sso-required="Bind DN Template" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
           </div>
       <label class="flex w-fit items-center gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" id="ldap_use_tls" name="ldap_use_tls" value="true" checked class="h-4 w-4 shrink-0 rounded-sm border border-input bg-transparent accent-ring checked:bg-ring checked:border-ring disabled:cursor-not-allowed disabled:opacity-50" />
@@ -69,7 +69,7 @@
       <div class="border-t border-border pt-4 flex flex-col gap-4">
         <div class="space-y-1.5">
           <label for="ldap_group_map" class="block text-sm font-medium text-foreground">Group mapping</label>
-          <textarea id="ldap_group_map" name="ldap_group_map" rows="3" aria-describedby="ldap_group_map-help" placeholder="superadmin: cn=cloudzilla-admins,ou=groups,dc=example,dc=com" class="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground">superadmin: cn=cz-admins,ou=groups,dc=example,dc=test
+          <textarea id="ldap_group_map" name="ldap_group_map" rows="3" aria-describedby="ldap_group_map-help" placeholder="superadmin: cn=cloudzilla-admins,ou=groups,dc=example,dc=com" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground">superadmin: cn=cz-admins,ou=groups,dc=example,dc=test
 user: cn=staff,ou=groups,dc=example,dc=test</textarea>
           <p id="ldap_group_map-help" class="text-xs text-muted-foreground">One per line: <code class="font-mono">superadmin</code> or <code class="font-mono">user</code>, a colon, then the group's DN. Groups are read from the account's own <code class="font-mono">memberOf</code>, so only direct membership counts.</p>
           <!-- Rendered only while a saved group mapping is set. -->
@@ -80,17 +80,17 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
         <div class="grid grid-cols-2 gap-4">
           <div class="space-y-1.5">
             <label for="ldap_sync_bind_dn" class="block text-sm font-medium text-foreground">Sync bind DN</label>
-            <input id="ldap_sync_bind_dn" type="text" name="ldap_sync_bind_dn" value="cn=cloudzilla-sync,ou=services,dc=example,dc=test" placeholder="cn=cloudzilla-sync,ou=services,dc=example,dc=com" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+            <input id="ldap_sync_bind_dn" type="text" name="ldap_sync_bind_dn" value="cn=cloudzilla-sync,ou=services,dc=example,dc=test" placeholder="cn=cloudzilla-sync,ou=services,dc=example,dc=com" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
           </div>
           <div class="space-y-1.5">
             <label for="ldap_sync_password" class="block text-sm font-medium text-foreground">Sync password</label>
             <!-- Never filled; the placeholder says whether one is saved. -->
-            <input id="ldap_sync_password" type="password" name="ldap_sync_password" autocomplete="new-password" placeholder="Saved; leave blank to keep" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+            <input id="ldap_sync_password" type="password" name="ldap_sync_password" autocomplete="new-password" placeholder="Saved; leave blank to keep" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
           </div>
         </div>
         <div class="space-y-1.5">
           <label for="ldap_sync_interval_minutes" class="block text-sm font-medium text-foreground">Sync every (minutes)</label>
-          <input id="ldap_sync_interval_minutes" type="number" name="ldap_sync_interval_minutes" min="0" value="15" placeholder="0" aria-describedby="ldap_sync_interval_minutes-help" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 max-w-40" />
+          <input id="ldap_sync_interval_minutes" type="number" name="ldap_sync_interval_minutes" min="0" value="15" placeholder="0" aria-describedby="ldap_sync_interval_minutes-help" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 max-w-40" />
           <p id="ldap_sync_interval_minutes-help" class="text-xs text-muted-foreground">0 is off; otherwise at least 5. Sync reads every LDAP account as the sync account and applies the mapping without a sign-in. An account the Directory no longer has, or Active Directory marks disabled, is demoted, not suspended. Without a sync account, roles change at sign-in only.</p>
         </div>
       </div>
@@ -102,11 +102,11 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
       <div class="grid grid-cols-2 gap-4">
         <div class="space-y-1.5">
           <label for="ldap_test_username" class="block text-sm font-medium text-foreground">Test username</label>
-          <input id="ldap_test_username" type="text" name="ldap_test_username" autocomplete="off" value="alice" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+          <input id="ldap_test_username" type="text" name="ldap_test_username" autocomplete="off" value="alice" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
         </div>
         <div class="space-y-1.5">
           <label for="ldap_test_password" class="block text-sm font-medium text-foreground">Test password</label>
-          <input id="ldap_test_password" type="password" name="ldap_test_password" autocomplete="new-password" value="password" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+          <input id="ldap_test_password" type="password" name="ldap_test_password" autocomplete="new-password" value="password" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
         </div>
       </div>
       <div id="sso-ldap-test-result" aria-live="polite" class="hidden">
@@ -142,25 +142,25 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
       <div id="sso-saml-form-error" class="empty:hidden"></div>
           <div class="space-y-1.5">
             <label for="saml_entity_id" class="block text-sm font-medium text-foreground">Entity ID</label>
-            <input id="saml_entity_id" type="text" name="saml_entity_id" data-sso-required="Entity ID" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+            <input id="saml_entity_id" type="text" name="saml_entity_id" data-sso-required="Entity ID" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
           </div>
           <div class="space-y-1.5">
             <label for="saml_sso_url" class="block text-sm font-medium text-foreground">IdP SSO URL</label>
-            <input id="saml_sso_url" type="text" name="saml_sso_url" data-sso-required="IdP SSO URL" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+            <input id="saml_sso_url" type="text" name="saml_sso_url" data-sso-required="IdP SSO URL" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
           </div>
           <div class="space-y-1.5">
             <label for="saml_acs_url" class="block text-sm font-medium text-foreground">Assertion Consumer Service (ACS) URL</label>
-            <input id="saml_acs_url" type="text" name="saml_acs_url" placeholder="https://yourdomain/auth/saml/callback" data-sso-required="ACS URL" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+            <input id="saml_acs_url" type="text" name="saml_acs_url" placeholder="https://yourdomain/auth/saml/callback" data-sso-required="ACS URL" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
           </div>
       <div class="space-y-1.5">
         <label for="saml_idp_cert" class="block text-sm font-medium text-foreground">IdP Certificate (base64, no headers)</label>
-        <textarea id="saml_idp_cert" name="saml_idp_cert" data-sso-required="IdP Certificate" rows="4" class="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"></textarea>
+        <textarea id="saml_idp_cert" name="saml_idp_cert" data-sso-required="IdP Certificate" rows="4" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"></textarea>
       </div>
       <div class="grid grid-cols-2 gap-4">
         <div class="space-y-1.5">
           <label for="saml_nameid_format" class="block text-sm font-medium text-foreground">NameID format</label>
           <div class="relative">
-            <select id="saml_nameid_format" name="saml_nameid_format" aria-describedby="saml_nameid_format-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+            <select id="saml_nameid_format" name="saml_nameid_format" aria-describedby="saml_nameid_format-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
               <option value="unspecified" selected>Unspecified (IdP's choice)</option>
               <option value="emailAddress">Email address</option>
               <option value="persistent">Persistent</option>
@@ -172,7 +172,7 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
         <div class="space-y-1.5">
           <label for="saml_encryption" class="block text-sm font-medium text-foreground">Encrypted assertions</label>
           <div class="relative">
-            <select id="saml_encryption" name="saml_encryption" aria-describedby="saml_encryption-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+            <select id="saml_encryption" name="saml_encryption" aria-describedby="saml_encryption-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
               <option value="off" selected>Off</option>
               <option value="optional">Optional</option>
               <option value="required">Required</option>
@@ -205,7 +205,7 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
       <p class="text-xs text-muted-foreground">Checks the settings above without saving them. Given the IdP's metadata URL, it fetches the metadata and compares its signing certificate and SSO URL.</p>
       <div class="space-y-1.5">
         <label for="saml_test_metadata_url" class="block text-sm font-medium text-foreground">IdP metadata URL (optional)</label>
-        <input id="saml_test_metadata_url" type="url" name="saml_test_metadata_url" placeholder="https://idp.example.com/metadata" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+        <input id="saml_test_metadata_url" type="url" name="saml_test_metadata_url" placeholder="https://idp.example.com/metadata" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
       </div>
       <div id="sso-saml-test-result" aria-live="polite" class="hidden">
         <ul class="rounded-md border border-border bg-muted/40 p-3 flex flex-col gap-1.5 text-xs">

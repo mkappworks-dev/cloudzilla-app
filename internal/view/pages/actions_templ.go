@@ -717,7 +717,7 @@ func actionsFilters(data view.ActionsData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "<button type=\"submit\" class=\"h-8 px-3 text-[13px] bg-accent text-accent-foreground border border-border rounded-md hover:bg-accent/80\">Apply</button></form>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "<button type=\"submit\" class=\"h-8 px-3 text-[13px] bg-accent text-accent-foreground border border-input rounded-md hover:bg-accent/80\">Apply</button></form>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1596,7 +1596,7 @@ func dispatchPopover(d view.DispatchData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 120, "<div><label for=\"dispatch-workflow\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Workflow</label><div class=\"relative\"><select id=\"dispatch-workflow\" name=\"workflow\" class=\"appearance-none flex h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 120, "<div><label for=\"dispatch-workflow\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Workflow</label><div class=\"relative\"><select id=\"dispatch-workflow\" name=\"workflow\" class=\"appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1653,7 +1653,7 @@ func dispatchPopover(d view.DispatchData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 126, "</div><p class=\"text-[11px] text-muted-foreground mt-1\">Only workflows with <span class=\"font-mono\">on: workflow_dispatch</span> are listed.</p></div><div><label for=\"dispatch-ref\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Branch or tag</label><div class=\"relative\"><select id=\"dispatch-ref\" name=\"ref\" class=\"appearance-none flex h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-xs font-mono disabled:cursor-not-allowed disabled:opacity-50\"><optgroup label=\"Branches\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 126, "</div><p class=\"text-[11px] text-muted-foreground mt-1\">Only workflows with <span class=\"font-mono\">on: workflow_dispatch</span> are listed.</p></div><div><label for=\"dispatch-ref\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Branch or tag</label><div class=\"relative\"><select id=\"dispatch-ref\" name=\"ref\" class=\"appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono disabled:cursor-not-allowed disabled:opacity-50\"><optgroup label=\"Branches\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

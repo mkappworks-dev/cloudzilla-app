@@ -40,9 +40,9 @@ templ IssueNew(data view.IssueNewData) {
 				if len(data.Templates) > 0 {
 					<div class="flex flex-wrap gap-2" role="group" aria-label="Issue templates">
 						for _, t := range data.Templates {
-							<a href={ templ.SafeURL("?template=" + t.Slug) } class="inline-flex items-center px-3 h-8 rounded-md border border-border bg-card text-[13px] font-medium hover:bg-muted/50 transition">{ t.Name }</a>
+							<a href={ templ.SafeURL("?template=" + t.Slug) } class="inline-flex items-center px-3 h-8 rounded-md border border-input bg-card text-[13px] font-medium hover:bg-muted/50 transition">{ t.Name }</a>
 						}
-						<a href="?blank=1" class="inline-flex items-center px-3 h-8 rounded-md border border-border bg-card text-[13px] text-muted-foreground hover:bg-muted/50 transition">Blank issue</a>
+						<a href="?blank=1" class="inline-flex items-center px-3 h-8 rounded-md border border-input bg-card text-[13px] text-muted-foreground hover:bg-muted/50 transition">Blank issue</a>
 					</div>
 				}
 

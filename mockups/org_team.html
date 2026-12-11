@@ -51,7 +51,7 @@
             <div class="flex items-end gap-2">
               <div class="flex-1 min-w-0">
               <label for="team-add-username" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Organization member</label>
-              <select id="team-add-username" name="username" required class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-[13px] shadow-xs"><option value="jlee">jlee</option><option value="mkappworks">mkappworks</option><option value="sana">sana</option></select>
+              <select id="team-add-username" name="username" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 text-[13px] shadow-xs"><option value="jlee">jlee</option><option value="mkappworks">mkappworks</option><option value="sana">sana</option></select>
               </div>
               <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add to team</button>
             </div>
@@ -63,7 +63,7 @@
               <a href="profile.html" class="text-[13.5px] font-medium hover:underline">daisy</a>
               <p class="text-[11.5px] text-muted-foreground font-mono">@daisy</p>
             </div>
-            <button type="button" data-owner-only data-remove-member data-confirm-title="Remove daisy from this team?" data-confirm="daisy stays in the organization but leaves this team." data-confirm-label="Remove" data-confirm-danger data-toast="Member removed" class="h-8 px-2.5 text-[12px] rounded-md border border-border hover:bg-accent text-destructive shrink-0">Remove</button>
+            <button type="button" data-owner-only data-remove-member data-confirm-title="Remove daisy from this team?" data-confirm="daisy stays in the organization but leaves this team." data-confirm-label="Remove" data-confirm-danger data-toast="Member removed" class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0">Remove</button>
           </li>
           <li class="px-4 py-3 flex items-center gap-3" data-team-member>
             <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="rchen">R</span>
@@ -71,7 +71,7 @@
               <a href="profile.html" class="text-[13.5px] font-medium hover:underline">rchen</a>
               <p class="text-[11.5px] text-muted-foreground font-mono">@rchen</p>
             </div>
-            <button type="button" data-owner-only data-remove-member data-confirm-title="Remove rchen from this team?" data-confirm="rchen stays in the organization but leaves this team." data-confirm-label="Remove" data-confirm-danger data-toast="Member removed" class="h-8 px-2.5 text-[12px] rounded-md border border-border hover:bg-accent text-destructive shrink-0">Remove</button>
+            <button type="button" data-owner-only data-remove-member data-confirm-title="Remove rchen from this team?" data-confirm="rchen stays in the organization but leaves this team." data-confirm-label="Remove" data-confirm-danger data-toast="Member removed" class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0">Remove</button>
           </li>
           <li class="px-4 py-3 flex items-center gap-3" data-team-member>
             <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="tomas">T</span>
@@ -79,7 +79,7 @@
               <a href="profile.html" class="text-[13.5px] font-medium hover:underline">tomas</a>
               <p class="text-[11.5px] text-muted-foreground font-mono">@tomas</p>
             </div>
-            <button type="button" data-owner-only data-remove-member data-confirm-title="Remove tomas from this team?" data-confirm="tomas stays in the organization but leaves this team." data-confirm-label="Remove" data-confirm-danger data-toast="Member removed" class="h-8 px-2.5 text-[12px] rounded-md border border-border hover:bg-accent text-destructive shrink-0">Remove</button>
+            <button type="button" data-owner-only data-remove-member data-confirm-title="Remove tomas from this team?" data-confirm="tomas stays in the organization but leaves this team." data-confirm-label="Remove" data-confirm-danger data-toast="Member removed" class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0">Remove</button>
           </li>
           <li class="px-4 py-3 flex items-center gap-3" data-team-member>
             <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="priya">P</span>
@@ -87,7 +87,7 @@
               <a href="profile.html" class="text-[13.5px] font-medium hover:underline">priya</a>
               <p class="text-[11.5px] text-muted-foreground font-mono">@priya</p>
             </div>
-            <button type="button" data-owner-only data-remove-member data-confirm-title="Remove priya from this team?" data-confirm="priya stays in the organization but leaves this team." data-confirm-label="Remove" data-confirm-danger data-toast="Member removed" class="h-8 px-2.5 text-[12px] rounded-md border border-border hover:bg-accent text-destructive shrink-0">Remove</button>
+            <button type="button" data-owner-only data-remove-member data-confirm-title="Remove priya from this team?" data-confirm="priya stays in the organization but leaves this team." data-confirm-label="Remove" data-confirm-danger data-toast="Member removed" class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0">Remove</button>
           </li>
           </ul>
         </div>
@@ -101,11 +101,11 @@
             <div class="flex items-end gap-2">
               <div class="flex-1 min-w-0">
                 <label for="team-add-repo" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository</label>
-                <select id="team-add-repo" name="repo" required class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-[13px] shadow-xs"><option value="gateway">gateway</option><option value="website">website</option></select>
+                <select id="team-add-repo" name="repo" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 text-[13px] shadow-xs"><option value="gateway">gateway</option><option value="website">website</option></select>
               </div>
               <div>
                 <label for="team-add-role" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Role</label>
-                <select id="team-add-role" name="role" class="flex h-9 rounded-md border border-input bg-background px-3 text-[13px] shadow-xs"><option value="reader">Reader</option><option value="writer">Writer</option><option value="admin">Admin</option></select>
+                <select id="team-add-role" name="role" class="flex h-9 rounded-md border border-input bg-field px-3 text-[13px] shadow-xs"><option value="reader">Reader</option><option value="writer">Writer</option><option value="admin">Admin</option></select>
               </div>
               <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add repository</button>
             </div>
@@ -116,24 +116,24 @@
               <a href="repo.html" class="text-[13.5px] font-medium hover:underline">cloudzilla</a>
             </div>
             <label for="team-role-cloudzilla" class="text-[12px] text-muted-foreground">Role<span class="sr-only"> on cloudzilla</span></label>
-            <select id="team-role-cloudzilla" name="role" data-role-select class="flex h-8 rounded-md border border-input bg-background px-2 text-[12px] shadow-xs"><option value="reader">Reader</option><option value="writer" selected>Writer</option><option value="admin">Admin</option></select>
-            <button type="button" data-remove-repo data-confirm-title="Remove cloudzilla from this team?" data-confirm="Members of this team lose the access it gave them to cloudzilla. Roles they hold directly stay." data-confirm-label="Remove" data-confirm-danger data-toast="Repository removed" class="h-8 px-2.5 text-[12px] rounded-md border border-border hover:bg-accent text-destructive shrink-0">Remove</button>
+            <select id="team-role-cloudzilla" name="role" data-role-select class="flex h-8 rounded-md border border-input bg-field px-2 text-[12px] shadow-xs"><option value="reader">Reader</option><option value="writer" selected>Writer</option><option value="admin">Admin</option></select>
+            <button type="button" data-remove-repo data-confirm-title="Remove cloudzilla from this team?" data-confirm="Members of this team lose the access it gave them to cloudzilla. Roles they hold directly stay." data-confirm-label="Remove" data-confirm-danger data-toast="Repository removed" class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0">Remove</button>
           </li>
           <li class="px-4 py-3 flex items-center gap-3" data-team-repo>
             <div class="min-w-0 flex-1">
               <a href="repo.html" class="text-[13.5px] font-medium hover:underline">infra</a>
             </div>
             <label for="team-role-infra" class="text-[12px] text-muted-foreground">Role<span class="sr-only"> on infra</span></label>
-            <select id="team-role-infra" name="role" data-role-select class="flex h-8 rounded-md border border-input bg-background px-2 text-[12px] shadow-xs"><option value="reader">Reader</option><option value="writer">Writer</option><option value="admin" selected>Admin</option></select>
-            <button type="button" data-remove-repo data-confirm-title="Remove infra from this team?" data-confirm="Members of this team lose the access it gave them to infra. Roles they hold directly stay." data-confirm-label="Remove" data-confirm-danger data-toast="Repository removed" class="h-8 px-2.5 text-[12px] rounded-md border border-border hover:bg-accent text-destructive shrink-0">Remove</button>
+            <select id="team-role-infra" name="role" data-role-select class="flex h-8 rounded-md border border-input bg-field px-2 text-[12px] shadow-xs"><option value="reader">Reader</option><option value="writer">Writer</option><option value="admin" selected>Admin</option></select>
+            <button type="button" data-remove-repo data-confirm-title="Remove infra from this team?" data-confirm="Members of this team lose the access it gave them to infra. Roles they hold directly stay." data-confirm-label="Remove" data-confirm-danger data-toast="Repository removed" class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0">Remove</button>
           </li>
           <li class="px-4 py-3 flex items-center gap-3" data-team-repo>
             <div class="min-w-0 flex-1">
               <a href="repo.html" class="text-[13.5px] font-medium hover:underline">docs-site</a>
             </div>
             <label for="team-role-docs-site" class="text-[12px] text-muted-foreground">Role<span class="sr-only"> on docs-site</span></label>
-            <select id="team-role-docs-site" name="role" data-role-select class="flex h-8 rounded-md border border-input bg-background px-2 text-[12px] shadow-xs"><option value="reader" selected>Reader</option><option value="writer">Writer</option><option value="admin">Admin</option></select>
-            <button type="button" data-remove-repo data-confirm-title="Remove docs-site from this team?" data-confirm="Members of this team lose the access it gave them to docs-site. Roles they hold directly stay." data-confirm-label="Remove" data-confirm-danger data-toast="Repository removed" class="h-8 px-2.5 text-[12px] rounded-md border border-border hover:bg-accent text-destructive shrink-0">Remove</button>
+            <select id="team-role-docs-site" name="role" data-role-select class="flex h-8 rounded-md border border-input bg-field px-2 text-[12px] shadow-xs"><option value="reader" selected>Reader</option><option value="writer">Writer</option><option value="admin">Admin</option></select>
+            <button type="button" data-remove-repo data-confirm-title="Remove docs-site from this team?" data-confirm="Members of this team lose the access it gave them to docs-site. Roles they hold directly stay." data-confirm-label="Remove" data-confirm-danger data-toast="Repository removed" class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0">Remove</button>
           </li>
           </ul>
         </div>
@@ -145,11 +145,11 @@
         <form class="space-y-5" onsubmit="return false">
           <div>
             <label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="team-name">Name</label>
-            <input id="team-name" type="text" name="name" value="Platform" required maxlength="64" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors" />
+            <input id="team-name" type="text" name="name" value="Platform" required maxlength="64" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors" />
           </div>
           <div>
             <label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="team-description">Description</label>
-            <textarea id="team-description" name="description" rows="3" maxlength="500" class="w-full bg-background border border-input rounded-md px-3 py-2 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring">Build, CI and release tooling.</textarea>
+            <textarea id="team-description" name="description" rows="3" maxlength="500" class="w-full bg-field border border-input rounded-md px-3 py-2 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring">Build, CI and release tooling.</textarea>
           </div>
           <div class="flex items-center justify-end gap-2">
             <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>

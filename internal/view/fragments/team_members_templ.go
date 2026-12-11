@@ -51,7 +51,7 @@ func TeamMembers(data view.TeamMembersFragData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" hx-target=\"#team-members\" hx-swap=\"outerHTML\" data-toast=\"Member added\" class=\"flex flex-col gap-2\"><div id=\"team-member-form-error\" class=\"empty:hidden\"></div><div class=\"flex items-end gap-2\"><div class=\"flex-1 min-w-0\"><label for=\"team-add-username\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Organization member</label> <select id=\"team-add-username\" name=\"username\" required class=\"flex h-9 w-full rounded-md border border-input bg-background px-3 text-[13px] shadow-xs\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" hx-target=\"#team-members\" hx-swap=\"outerHTML\" data-toast=\"Member added\" class=\"flex flex-col gap-2\"><div id=\"team-member-form-error\" class=\"empty:hidden\"></div><div class=\"flex items-end gap-2\"><div class=\"flex-1 min-w-0\"><label for=\"team-add-username\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Organization member</label> <select id=\"team-add-username\" name=\"username\" required class=\"flex h-9 w-full rounded-md border border-input bg-field px-3 text-[13px] shadow-xs\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -221,7 +221,7 @@ func TeamMembers(data view.TeamMembersFragData) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\" data-confirm-label=\"Remove\" data-confirm-danger=\"true\" data-toast=\"Member removed\" class=\"h-8 px-2.5 text-[12px] rounded-md border border-border hover:bg-accent text-destructive shrink-0\">Remove</button>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\" data-confirm-label=\"Remove\" data-confirm-danger=\"true\" data-toast=\"Member removed\" class=\"h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0\">Remove</button>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

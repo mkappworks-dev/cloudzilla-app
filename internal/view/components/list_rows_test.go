@@ -56,7 +56,7 @@ func TestIssueListRow(t *testing.T) {
 func TestRepoListRow(t *testing.T) {
 	d := RepoListRowData{
 		Owner: "alice", Name: "app", Description: "does things", Private: true, Template: true,
-		Role: "Owner", RoleClass: "text-x", Language: "Go", LangClass: "bg-go", Time: "Updated 2h ago",
+		Role: "Owner", RoleClass: "text-x", Language: "Go", LangColor: "#00ADD8", Time: "Updated 2h ago",
 		Topics: []string{"cli"}, ShowStats: true, Stars: 3, Forks: 1, Commits: 12,
 	}
 	assertHas(t, render(t, RepoListRow(d)),

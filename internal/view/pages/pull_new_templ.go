@@ -386,7 +386,7 @@ func pullNewHeadRepoSelect(data view.PullNewData) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<div class=\"flex-1 min-w-[10rem] space-y-1.5\"><label for=\"head_repo\" class=\"block text-[12px] font-medium text-muted-foreground\">Head repository</label> <select id=\"head_repo\" name=\"head_repo\" class=\"h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm font-mono shadow-xs\" onchange=\"const u=new URL(location.href);u.searchParams.set('head_repo',this.value);u.searchParams.delete('head');location.assign(u)\"><option value=\"\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<div class=\"flex-1 min-w-[10rem] space-y-1.5\"><label for=\"head_repo\" class=\"block text-[12px] font-medium text-muted-foreground\">Head repository</label> <select id=\"head_repo\" name=\"head_repo\" class=\"h-9 w-full rounded-md border border-input bg-field px-3 text-sm font-mono shadow-xs\" onchange=\"const u=new URL(location.href);u.searchParams.set('head_repo',this.value);u.searchParams.delete('head');location.assign(u)\"><option value=\"\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -560,7 +560,7 @@ func pullNewBranchSelect(id, labelText, hint string, branches []service.BranchIn
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "\" hx-include=\"#base_branch, #head_branch, #head_repo\" hx-target=\"#compare-summary\" hx-swap=\"outerHTML\" class=\"h-9 w-full rounded-md border border-input bg-transparent pl-8 pr-3 text-sm font-mono shadow-xs\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "\" hx-include=\"#base_branch, #head_branch, #head_repo\" hx-target=\"#compare-summary\" hx-swap=\"outerHTML\" class=\"h-9 w-full rounded-md border border-input bg-field pl-8 pr-3 text-sm font-mono shadow-xs\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

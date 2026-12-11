@@ -105,7 +105,7 @@ templ actionsFilters(data view.ActionsData) {
 				@chevronDown()
 			</div>
 		}
-		<button type="submit" class="h-8 px-3 text-[13px] bg-accent text-accent-foreground border border-border rounded-md hover:bg-accent/80">Apply</button>
+		<button type="submit" class="h-8 px-3 text-[13px] bg-accent text-accent-foreground border border-input rounded-md hover:bg-accent/80">Apply</button>
 	</form>
 }
 
@@ -281,7 +281,7 @@ templ dispatchPopover(d view.DispatchData) {
 					<div>
 						<label for="dispatch-workflow" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Workflow</label>
 						<div class="relative">
-							<select id="dispatch-workflow" name="workflow" class="appearance-none flex h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+							<select id="dispatch-workflow" name="workflow" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
 								for _, w := range d.Workflows {
 									<option value={ dispatchFile(w) }>{ w.Name } · { dispatchFile(w) }</option>
 								}
@@ -293,7 +293,7 @@ templ dispatchPopover(d view.DispatchData) {
 					<div>
 						<label for="dispatch-ref" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Branch or tag</label>
 						<div class="relative">
-							<select id="dispatch-ref" name="ref" class="appearance-none flex h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-xs font-mono disabled:cursor-not-allowed disabled:opacity-50">
+							<select id="dispatch-ref" name="ref" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono disabled:cursor-not-allowed disabled:opacity-50">
 								<optgroup label="Branches">
 									for _, b := range d.Branches {
 										<option value={ b } { selectedIf(b == d.Default)... }>{ b }</option>

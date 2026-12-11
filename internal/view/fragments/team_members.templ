@@ -21,7 +21,7 @@ templ TeamMembers(data view.TeamMembersFragData) {
 					<div class="flex items-end gap-2">
 						<div class="flex-1 min-w-0">
 							<label for="team-add-username" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Organization member</label>
-							<select id="team-add-username" name="username" required class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-[13px] shadow-xs">
+							<select id="team-add-username" name="username" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 text-[13px] shadow-xs">
 								for _, u := range data.Candidates {
 									<option value={ u }>{ u }</option>
 								}
@@ -56,7 +56,7 @@ templ TeamMembers(data view.TeamMembersFragData) {
 								data-confirm-label="Remove"
 								data-confirm-danger="true"
 								data-toast="Member removed"
-								class="h-8 px-2.5 text-[12px] rounded-md border border-border hover:bg-accent text-destructive shrink-0"
+								class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0"
 							>
 								Remove
 							</button>

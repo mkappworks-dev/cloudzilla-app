@@ -35,6 +35,9 @@ const (
 	DefaultDark  = "github-dark"
 )
 
+// neutralBackground replaces the default dark theme's own background.
+const neutralBackground = "hsl(var(--background))"
+
 // PlainTheme leaves code in the site's own text and background colours. It is
 // offered in both modes and has no rules in code-themes.css.
 const PlainTheme = "plain"
@@ -54,6 +57,9 @@ func Swatch(id string) []string {
 	}
 	bg := style.Get(chroma.Background)
 	out := []string{bg.Background.String()}
+	if id == DefaultDark {
+		out[0] = neutralBackground
+	}
 	for _, tt := range []chroma.TokenType{chroma.Keyword, chroma.LiteralString, chroma.NameFunction} {
 		if c := style.Get(tt).Colour; c.IsSet() {
 			out = append(out, c.String())

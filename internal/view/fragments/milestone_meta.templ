@@ -26,7 +26,7 @@ templ MilestoneTitleSection(owner, repoName string, number int, title string, ca
 					required
 					autofocus
 					aria-label="Milestone title"
-					class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-background text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"
+					class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"
 				/>
 				<button type="submit" class="h-9 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 shrink-0">Save</button>
 				<button
@@ -34,7 +34,7 @@ templ MilestoneTitleSection(owner, repoName string, number int, title string, ca
 					hx-get={ base }
 					hx-target="#milestone-title-section"
 					hx-swap="outerHTML"
-					class="h-9 px-3 text-[13px] rounded-md border border-border hover:bg-muted shrink-0"
+					class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted shrink-0"
 				>Cancel</button>
 			</form>
 		} else {
@@ -45,7 +45,7 @@ templ MilestoneTitleSection(owner, repoName string, number int, title string, ca
 					hx-get={ base + "?mode=edit" }
 					hx-target="#milestone-title-section"
 					hx-swap="outerHTML"
-					class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted inline-flex items-center shrink-0"
+					class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0"
 				>Edit</button>
 			}
 		}
@@ -92,7 +92,7 @@ templ MilestoneBodyCard(data view.MilestoneBodyCardData) {
 					hx-get={ base + "?mode=edit" }
 					hx-target="#milestone-body-card"
 					hx-swap="outerHTML"
-					class="ml-auto inline-flex items-center gap-1 h-7 px-2 rounded-md border border-border hover:bg-muted text-[12px] text-muted-foreground"
+					class="ml-auto inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-muted text-[12px] text-muted-foreground"
 				>
 					@metaEditIcon()
 					Edit
@@ -108,7 +108,7 @@ templ MilestoneBodyCard(data view.MilestoneBodyCardData) {
 						hx-get={ base }
 						hx-target="#milestone-body-card"
 						hx-swap="outerHTML"
-						class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted"
+						class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted"
 					>Cancel</button>
 					<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
 				</div>
@@ -152,7 +152,7 @@ templ MilestoneDueSection(owner, repoName string, number int, due *time.Time, ca
 					name="due_date"
 					value={ milestoneDueInput(due) }
 					aria-labelledby="ms-due-heading"
-					class="w-full h-9 px-3 rounded-md border border-input bg-background text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
+					class="w-full h-9 px-3 rounded-md border border-input bg-field text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
 				/>
 				<div class="flex justify-end gap-2">
 					<button
@@ -160,7 +160,7 @@ templ MilestoneDueSection(owner, repoName string, number int, due *time.Time, ca
 						hx-get={ base }
 						hx-target="#milestone-due-section"
 						hx-swap="outerHTML"
-						class="h-7 px-2.5 text-[12px] rounded-md border border-border hover:bg-muted"
+						class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-muted"
 					>Cancel</button>
 					<button type="submit" class="h-7 px-2.5 text-[12px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
 				</div>

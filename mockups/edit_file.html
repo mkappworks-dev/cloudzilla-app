@@ -31,14 +31,14 @@
 
     <div data-mock-only class="flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
       <span>Mock state:</span>
-      <button type="button" data-ef-state="open" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent">Just opened</button>
-      <button type="button" data-ef-state="clean" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent">Clean merge</button>
-      <button type="button" data-ef-state="conflict" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent">Conflict markers</button>
-      <button type="button" data-ef-state="markers" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent">Markers refused</button>
-      <button type="button" data-ef-state="deleted" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent">Deleted upstream</button>
-      <button type="button" data-ef-state="protected" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent">Protected branch</button>
-      <button type="button" data-ef-state="secret" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent">Secret refused</button>
-      <button type="button" data-ef-state="taken" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent">Branch name taken</button>
+      <button type="button" data-ef-state="open" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent">Just opened</button>
+      <button type="button" data-ef-state="clean" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent">Clean merge</button>
+      <button type="button" data-ef-state="conflict" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent">Conflict markers</button>
+      <button type="button" data-ef-state="markers" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent">Markers refused</button>
+      <button type="button" data-ef-state="deleted" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent">Deleted upstream</button>
+      <button type="button" data-ef-state="protected" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent">Protected branch</button>
+      <button type="button" data-ef-state="secret" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent">Secret refused</button>
+      <button type="button" data-ef-state="taken" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent">Branch name taken</button>
     </div>
 
     <div id="ef-secret" role="alert" class="hidden text-sm bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2.5 space-y-1">
@@ -78,12 +78,12 @@
         <div id="ef-pane-edit" role="tabpanel" aria-labelledby="ef-tab-edit" class="p-5 space-y-4">
         <div>
           <label for="ef-path" class="block text-[12px] font-medium mb-1.5">File path</label>
-          <input id="ef-path" name="path" type="text" value="internal/router/router.go" required class="w-full h-9 px-3 text-[13px] font-mono bg-background border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring" />
+          <input id="ef-path" name="path" type="text" value="internal/router/router.go" required class="w-full h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring" />
           <p class="text-[11px] text-muted-foreground mt-1">Change the path to rename or move the file.</p>
         </div>
         <div data-field>
           <label for="ef-content" class="block text-[12px] font-medium mb-1.5">Contents</label>
-          <textarea id="ef-content" name="content" rows="24" spellcheck="false" class="w-full px-3 py-2 text-[13px] font-mono bg-background border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring resize-y aria-invalid:border-destructive">
+          <textarea id="ef-content" name="content" rows="24" spellcheck="false" class="w-full px-3 py-2 text-[13px] font-mono bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring resize-y aria-invalid:border-destructive">
 package router
  
 import (
@@ -160,7 +160,7 @@ func New(h *handler.Handlers) http.Handler {
       <div class="rounded-md border border-border bg-card p-5 flex flex-col gap-5">
         <div>
           <label for="ef-message" class="block text-[12px] font-medium mb-1.5">Commit message</label>
-          <input id="ef-message" name="message" type="text" value="" placeholder="Update internal/router/router.go" class="w-full h-9 px-3 text-[13px] bg-background border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
+          <input id="ef-message" name="message" type="text" value="" placeholder="Update internal/router/router.go" class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
         </div>
         <fieldset class="flex flex-col gap-3">
           <legend class="block text-[12px] font-medium mb-1.5">Commit to</legend>
@@ -177,14 +177,14 @@ func New(h *handler.Handlers) http.Handler {
           </label>
           <div id="ef-branch-field" data-field class="hidden ml-6">
             <label for="ef-branch" class="block text-[12px] font-medium mb-1.5">New branch name</label>
-            <input id="ef-branch" name="new_branch" type="text" value="alice-patch-1" spellcheck="false" autocomplete="off" class="w-full max-w-sm h-9 px-3 text-[13px] font-mono bg-background border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring aria-invalid:border-destructive" />
+            <input id="ef-branch" name="new_branch" type="text" value="alice-patch-1" spellcheck="false" autocomplete="off" class="w-full max-w-sm h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring aria-invalid:border-destructive" />
             <p id="ef-branch-error" data-field-error class="hidden mt-1.5 text-xs text-destructive"></p>
           </div>
         </fieldset>
       </div>
 
       <div class="flex items-center justify-end gap-2">
-        <a href="blob.html" class="h-9 px-3 inline-flex items-center text-[13px] border border-border rounded-md hover:bg-accent">Cancel</a>
+        <a href="blob.html" class="h-9 px-3 inline-flex items-center text-[13px] border border-input rounded-md hover:bg-accent">Cancel</a>
         <button type="submit" class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium"id="ef-submit">Commit changes</button>
       </div>
     </form>

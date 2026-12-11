@@ -13,6 +13,7 @@
   --color-border: hsl(var(--border));
   --color-border-strong: hsl(var(--border-strong));
   --color-input: hsl(var(--input));
+  --color-field: hsl(var(--field));
   --color-ring: hsl(var(--ring));
   --color-switch: hsl(var(--switch));
   --color-background: hsl(var(--background));
@@ -156,6 +157,7 @@
     --border: 240 5.9% 88%;
     --border-strong: 240 5.9% 70%;
     --input: 240 5.9% 88%;
+    --field: 0 0% 100%;
     --ring: 222 88% 56%;
     --switch: 212.4 100% 47.6%; /* Vercel Geist's toggle blue, #0070F3, in both themes, so .dark leaves it alone */
 
@@ -208,6 +210,7 @@
     --border: 0 0% 100% / 0.10;
     --border-strong: 0 0% 100% / 0.18;
     --input: 0 0% 100% / 0.35; /* 3:1 against the card (WCAG 1.4.11) */
+    --field: 0 0% 100% / 0.04; /* form controls: a step above whatever surface holds them */
     --ring: 222 100% 71%;
   }
 

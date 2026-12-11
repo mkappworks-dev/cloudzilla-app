@@ -46,7 +46,7 @@ templ AccountRepos(data view.AccountReposData) {
 						placeholder="Filter by name…"
 						autocomplete="off"
 						x-model="q"
-						class="w-full h-9 pl-8 pr-3 text-[13px] bg-card border border-input rounded-md text-foreground placeholder:text-muted-foreground"
+						class="w-full h-9 pl-8 pr-3 text-[13px] bg-field border border-input rounded-md text-foreground placeholder:text-muted-foreground"
 					/>
 					<svg class="absolute left-2.5 top-2.5 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
 						<circle cx="11" cy="11" r="7"></circle>
@@ -71,7 +71,7 @@ templ AccountRepos(data view.AccountReposData) {
 								Role:      repoRoleLabel(repo.OwnerID, data.UserID),
 								RoleClass: repoRoleColorClass(repo.OwnerID, data.UserID),
 								Language:  repoLanguage(repo),
-								LangClass: languageColorClass(repoLanguage(repo)),
+								LangColor: components.LangColor(repoLanguage(repo)),
 								Time:      "Updated " + timefmt.Relative(repo.UpdatedAt),
 								TimeISO:   repo.UpdatedAt.UTC().Format(time.RFC3339),
 								Topics:    repoTopicNames(data.Topics[repo.ID]),
@@ -93,13 +93,13 @@ templ AccountRepos(data view.AccountReposData) {
 			if data.TotalPages > 1 {
 				<nav class="mt-6 flex items-center justify-between text-[12px]" aria-label="Pagination">
 					if data.Page > 1 {
-						<a href={ templ.SafeURL(reposURL(data.Filter, data.Language, data.Sort, data.Page-1)) } class="h-8 px-3 border border-border rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5">← Newer</a>
+						<a href={ templ.SafeURL(reposURL(data.Filter, data.Language, data.Sort, data.Page-1)) } class="h-8 px-3 border border-input rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5">← Newer</a>
 					} else {
 						<span class="h-8 px-3 border border-border rounded-md text-muted-foreground/40 inline-flex items-center gap-1.5" aria-disabled="true">← Newer</span>
 					}
 					<span class="font-mono text-muted-foreground">page { strconv.Itoa(data.Page) } of { strconv.Itoa(data.TotalPages) }</span>
 					if data.Page < data.TotalPages {
-						<a href={ templ.SafeURL(reposURL(data.Filter, data.Language, data.Sort, data.Page+1)) } class="h-8 px-3 border border-border rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5">Older →</a>
+						<a href={ templ.SafeURL(reposURL(data.Filter, data.Language, data.Sort, data.Page+1)) } class="h-8 px-3 border border-input rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5">Older →</a>
 					} else {
 						<span class="h-8 px-3 border border-border rounded-md text-muted-foreground/40 inline-flex items-center gap-1.5" aria-disabled="true">Older →</span>
 					}
@@ -126,7 +126,7 @@ templ repoFilterMenu(key, triggerLabel, ariaLabel, header string, items []repoMe
 			:aria-expanded={ "openMenu === '" + key + "' ? 'true' : 'false'" }
 			aria-haspopup="menu"
 			aria-label={ ariaLabel }
-			class="h-9 px-2.5 text-[13px] bg-background border border-border rounded-md text-foreground inline-flex items-center gap-1.5"
+			class="h-9 px-2.5 text-[13px] bg-background border border-input rounded-md text-foreground inline-flex items-center gap-1.5"
 		>
 			<span>{ triggerLabel }</span>
 			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
@@ -298,57 +298,3 @@ func repoLanguageMenu(data view.AccountReposData) []repoMenuItem {
 	return items
 }
 
-// languageColorClass returns a Tailwind background class carrying the
-// GitHub-Linguist brand color for a language's dot.
-func languageColorClass(lang string) string {
-	switch lang {
-	case "Go":
-		return "bg-[#00ADD8]"
-	case "TypeScript":
-		return "bg-[#3178C6]"
-	case "JavaScript":
-		return "bg-[#F1E05A]"
-	case "Python":
-		return "bg-[#3572A5]"
-	case "Rust":
-		return "bg-[#DEA584]"
-	case "Ruby":
-		return "bg-[#701516]"
-	case "Java":
-		return "bg-[#B07219]"
-	case "Kotlin":
-		return "bg-[#A97BFF]"
-	case "C":
-		return "bg-[#555555]"
-	case "C++":
-		return "bg-[#F34B7D]"
-	case "C#":
-		return "bg-[#178600]"
-	case "Shell", "Bash":
-		return "bg-[#89E051]"
-	case "HTML":
-		return "bg-[#E34C26]"
-	case "CSS":
-		return "bg-[#563D7C]"
-	case "PHP":
-		return "bg-[#4F5D95]"
-	case "Swift":
-		return "bg-[#F05138]"
-	case "Scala":
-		return "bg-[#C22D40]"
-	case "Elixir":
-		return "bg-[#6E4A7E]"
-	case "Haskell":
-		return "bg-[#5E5086]"
-	case "Dart":
-		return "bg-[#00B4AB]"
-	case "Lua":
-		return "bg-[#000080]"
-	case "SQL", "PLpgSQL":
-		return "bg-[#E38C00]"
-	case "Vue":
-		return "bg-[#41B883]"
-	default:
-		return "bg-muted-foreground"
-	}
-}

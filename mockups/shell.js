@@ -97,7 +97,7 @@
     var html = filter
       ? '<div class="p-1 pb-1.5"><input type="text" data-switcher-filter placeholder="' + placeholder + '" aria-label="' +
         placeholder.replace('…', '') + '" autocomplete="off" spellcheck="false" class="h-7 w-full rounded-md border ' +
-        'border-input bg-background px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden ' +
+        'border-input bg-field px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden ' +
         'focus:ring-1 focus:ring-ring" /></div>'
       : '';
     html += rows.map(function (r, i) {
@@ -192,7 +192,7 @@
     }).join(''), 'Create new…') + '</div>';
 
   var themeToggle = '<button type="button" id="theme-toggle" class="text-muted-foreground hover:text-foreground h-7 w-7 ' +
-    'grid place-items-center rounded-md border border-border hover:bg-accent" aria-pressed="false" aria-label="Switch to light theme" title="Switch to light theme">' +
+    'grid place-items-center rounded-md border border-input hover:bg-accent" aria-pressed="false" aria-label="Switch to light theme" title="Switch to light theme">' +
     '<svg class="dark-only" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>' +
     '<svg class="light-only hidden" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>';
 

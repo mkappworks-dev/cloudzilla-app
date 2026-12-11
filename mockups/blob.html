@@ -31,7 +31,7 @@
       </h1>
       <div class="mt-3 flex flex-wrap items-center gap-2">
     <div class="relative" data-dropdown>
-      <button type="button" data-dropdown-btn aria-expanded="false" aria-haspopup="menu" aria-label="Switch branch or tag, current: main" class="h-8 px-3 text-[13px] text-foreground border border-border rounded-md hover:bg-accent inline-flex items-center gap-1.5">
+      <button type="button" data-dropdown-btn aria-expanded="false" aria-haspopup="menu" aria-label="Switch branch or tag, current: main" class="h-8 px-3 text-[13px] text-foreground border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
         <span class="font-medium">main</span>
         <svg class="text-muted-foreground" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
@@ -39,7 +39,7 @@
       <div hidden data-dropdown-panel role="menu" aria-label="Switch branches and tags" class="absolute left-0 top-full mt-1.5 z-50 w-[300px] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
         <div class="px-1.5 pb-1.5">
           <label for="branch-filter" class="sr-only">Find a branch or tag</label>
-          <input id="branch-filter" type="search" data-ref-filter placeholder="Find a branch or tag…" class="w-full h-7 px-2.5 text-[12px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+          <input id="branch-filter" type="search" data-ref-filter placeholder="Find a branch or tag…" class="w-full h-7 px-2.5 text-[12px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
         </div>
         <p class="px-2.5 pt-1 pb-0.5 text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Branches</p>
         <a href="blob.html" role="menuitem" data-ref="main" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent bg-accent">
@@ -87,7 +87,7 @@
           </button>
         </header>
         <div class="px-2 py-1.5 border-b border-border shrink-0">
-          <input data-tree-filter type="search" placeholder="Filter files…" class="w-full h-7 px-2 text-[12px] bg-transparent border border-input rounded-xs placeholder:text-muted-foreground focus:outline-hidden focus:border-foreground/30" aria-label="Filter files"/>
+          <input data-tree-filter type="search" placeholder="Filter files…" class="w-full h-7 px-2 text-[12px] bg-field border border-input rounded-xs placeholder:text-muted-foreground focus:outline-hidden focus:border-foreground/30" aria-label="Filter files"/>
         </div>
         <div class="overflow-y-auto flex-1 flex flex-col">
           <ol class="overflow-y-auto py-1 flex-1 text-[12.5px]" role="tree">
@@ -432,7 +432,7 @@
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path></svg>
                 Raw
               </a>
-              <button type="button" data-copy data-code-only aria-label="Copy file contents" title="Copy" class="inline-flex items-center justify-center h-7 w-7 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground">
+              <button type="button" data-copy data-code-only aria-label="Copy file contents" title="Copy" class="inline-flex items-center justify-center h-7 w-7 rounded-md border border-input bg-card hover:bg-muted text-muted-foreground">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
               </button>
               <a href="edit_file.html" data-code-only class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
@@ -656,7 +656,7 @@
       </div>
       <div class="p-5 text-sm">
         <label for="blob-delete-message" class="block text-[12px] font-medium mb-1.5">Commit message</label>
-        <input id="blob-delete-message" name="message" type="text" placeholder="Delete internal/router/router.go" class="w-full h-9 px-3 text-[13px] bg-background border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+        <input id="blob-delete-message" name="message" type="text" placeholder="Delete internal/router/router.go" class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
       </div>
       <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
         <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>

@@ -34,7 +34,7 @@ templ AvatarControl(d AvatarControlData) {
 				</form>
 				if d.AvatarKey != "" {
 					<form hx-post={ d.RemoveURL } hx-swap="none" data-toast="Picture removed">
-						<button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground">Remove</button>
+						<button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card text-muted-foreground hover:bg-accent hover:text-foreground">Remove</button>
 					</form>
 				}
 			</div>

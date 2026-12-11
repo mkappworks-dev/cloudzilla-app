@@ -67,7 +67,7 @@
           <div id="profile-form-error" class="empty:hidden"></div>
           <div>
             <label for="acct-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Name</label>
-            <input id="acct-name" name="name" type="text" value="Malith Kuruppu" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+            <input id="acct-name" name="name" type="text" value="Malith Kuruppu" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
           </div>
           <div>
             <label for="acct-username" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Username</label>
@@ -76,32 +76,32 @@
           </div>
           <div>
             <label for="acct-email" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Email</label>
-            <input id="acct-email" name="email" type="email" value="info.mkappworks@gmail.com" required class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
+            <input id="acct-email" name="email" type="email" value="info.mkappworks@gmail.com" required class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
             <p class="mt-1 text-[11.5px] text-muted-foreground">Used for sign-in and notifications. A new address has to be verified again.</p>
             <div id="email-confirm" hidden class="mt-3 flex flex-wrap items-end gap-3">
               <div class="min-w-0">
                 <label for="email-change-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                <input id="email-change-password" name="password" type="password" autocomplete="current-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+                <input id="email-change-password" name="password" type="password" autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
               </div>
               <p class="basis-full text-[11.5px] text-muted-foreground">Changing your email needs your password.</p>
             </div>
           </div>
           <div>
             <label for="acct-bio" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Bio</label>
-            <textarea id="acct-bio" name="bio" rows="3" placeholder="A short description of yourself" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring">Building Cloudzilla, a self-hosted Git forge. Go, HTMX and too much Tailwind.</textarea>
+            <textarea id="acct-bio" name="bio" rows="3" placeholder="A short description of yourself" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring">Building Cloudzilla, a self-hosted Git forge. Go, HTMX and too much Tailwind.</textarea>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label for="acct-company" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Company</label>
-              <input id="acct-company" name="company" type="text" value="Benchlabs" placeholder="Company or @organization" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+              <input id="acct-company" name="company" type="text" value="Benchlabs" placeholder="Company or @organization" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
             </div>
             <div>
               <label for="acct-location" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Location</label>
-              <input id="acct-location" name="location" type="text" value="Colombo, Sri Lanka" placeholder="City, Country" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+              <input id="acct-location" name="location" type="text" value="Colombo, Sri Lanka" placeholder="City, Country" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
             </div>
           </div>
           <div class="flex items-center justify-end gap-2">
-            <button type="reset" class="h-9 px-4 text-sm rounded-md border border-border hover:bg-muted text-foreground">Cancel</button>
+            <button type="reset" class="h-9 px-4 text-sm rounded-md border border-input hover:bg-muted text-foreground">Cancel</button>
             <button type="submit" class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save profile</button>
           </div>
         </form>
@@ -115,7 +115,7 @@
             <label for="code_theme_light" class="block text-sm font-medium text-foreground">Light mode code theme</label>
             <div class="w-52 shrink-0">
               <div class="relative">
-                <select id="code_theme_light" name="code_theme_light" class="appearance-none flex h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-xs">
+                <select id="code_theme_light" name="code_theme_light" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs">
                   <option value="github-light" selected>GitHub Light</option><option value="solarized-light">Solarized Light</option><option value="catppuccin-latte">Catppuccin Latte</option>
                 </select>
                 <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
@@ -126,7 +126,7 @@
             <label for="code_theme_dark" class="block text-sm font-medium text-foreground">Dark mode code theme</label>
             <div class="w-52 shrink-0">
               <div class="relative">
-                <select id="code_theme_dark" name="code_theme_dark" class="appearance-none flex h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-xs">
+                <select id="code_theme_dark" name="code_theme_dark" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs">
                   <option value="github-dark" selected>GitHub Dark</option><option value="solarized-dark">Solarized Dark</option><option value="catppuccin-mocha">Catppuccin Mocha</option>
                 </select>
                 <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
@@ -150,7 +150,7 @@
                 <p class="text-[13.5px] font-medium">Password</p>
                 <p class="mt-0.5 text-[12.5px] text-muted-foreground">Changing it signs out every session, so anyone else who knows the old one is signed out too.</p>
               </div>
-              <button type="button" data-open="change-password-dialog" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-foreground shrink-0">Change password</button>
+              <button type="button" data-open="change-password-dialog" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground shrink-0">Change password</button>
             </div>
           </li>
           <li class="py-4">
@@ -164,7 +164,7 @@
               </div>
             </div>
             <form id="totp-setup" onsubmit="return false" class="mt-3">
-              <button type="button" id="totp-start" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-foreground">Set up 2FA</button>
+              <button type="button" id="totp-start" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground">Set up 2FA</button>
             </form>
             <div id="totp-pending" hidden class="mt-4 space-y-4">
               <div class="flex gap-6 items-start">
@@ -177,11 +177,11 @@
               <form id="totp-enable" onsubmit="return false" class="flex flex-wrap items-end gap-3">
                 <div class="min-w-0">
                   <label for="totp-enable-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                  <input id="totp-enable-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+                  <input id="totp-enable-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
                 </div>
                 <div>
                   <label for="totp-enable-code" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Enter the 6-digit code from your app</label>
-                  <input id="totp-enable-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autocomplete="one-time-code" placeholder="000000" class="w-32 font-mono text-center text-base bg-background border border-input rounded-md px-3 py-2 text-foreground focus:outline-hidden focus:border-ring"/>
+                  <input id="totp-enable-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autocomplete="one-time-code" placeholder="000000" class="w-32 font-mono text-center text-base bg-field border border-input rounded-md px-3 py-2 text-foreground focus:outline-hidden focus:border-ring"/>
                 </div>
                 <button type="submit" class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Verify &amp; enable</button>
               </form>
@@ -189,11 +189,11 @@
             <form id="totp-disable" hidden onsubmit="return false" class="mt-4 flex flex-wrap items-end gap-3">
               <div class="min-w-0">
                 <label for="totp-disable-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                <input id="totp-disable-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+                <input id="totp-disable-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
               </div>
               <div>
                 <label for="totp-disable-code" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Verification code</label>
-                <input id="totp-disable-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autocomplete="one-time-code" placeholder="000000" class="w-32 font-mono text-center text-base bg-background border border-input rounded-md px-3 py-2 text-foreground focus:outline-hidden focus:border-ring"/>
+                <input id="totp-disable-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autocomplete="one-time-code" placeholder="000000" class="w-32 font-mono text-center text-base bg-field border border-input rounded-md px-3 py-2 text-foreground focus:outline-hidden focus:border-ring"/>
               </div>
               <button type="submit" class="h-9 px-4 text-sm rounded-md border border-destructive/40 text-destructive hover:bg-destructive/10">Disable 2FA</button>
             </form>
@@ -216,7 +216,7 @@
               <form onsubmit="return false" class="mt-3 flex flex-wrap items-end gap-3">
                 <div class="min-w-0">
                   <label for="google-connect-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                  <input id="google-connect-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+                  <input id="google-connect-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
                 </div>
                 <button type="submit" class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Connect Google</button>
               </form>
@@ -244,7 +244,7 @@
               <p class="text-[11.5px] text-muted-foreground font-mono break-all">SHA256:Zk1p7vQ3nXh0e9LwYb2sAq5cT8uRfJdM4oGiNxVa6Hw</p>
               <p class="text-[11.5px] text-muted-foreground mt-0.5">Added <time datetime="2026-01-14T00:00:00Z">Jan 14, 2026</time></p>
             </div>
-            <button type="button" data-remove data-confirm-title="Remove this SSH key?" data-confirm-label="Remove" data-confirm-msg="The MacBook Pro key will immediately lose access. Any system using it for git operations will stop working." data-toast="SSH key removed" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive shrink-0">Remove</button>
+            <button type="button" data-remove data-confirm-title="Remove this SSH key?" data-confirm-label="Remove" data-confirm-msg="The MacBook Pro key will immediately lose access. Any system using it for git operations will stop working." data-toast="SSH key removed" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive shrink-0">Remove</button>
           </div>
           <div class="flex items-center gap-3 border border-border rounded-md p-3">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
@@ -253,7 +253,7 @@
               <p class="text-[11.5px] text-muted-foreground font-mono break-all">SHA256:Hq8dLw2mTz9yPb4XvNe1sCk7uRgJfA5oIiVx3MaYt0E</p>
               <p class="text-[11.5px] text-muted-foreground mt-0.5">Added <time datetime="2026-03-02T00:00:00Z">Mar 2, 2026</time></p>
             </div>
-            <button type="button" data-remove data-confirm-title="Remove this SSH key?" data-confirm-label="Remove" data-confirm-msg="The CI deploy key key will immediately lose access. Any system using it for git operations will stop working." data-toast="SSH key removed" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive shrink-0">Remove</button>
+            <button type="button" data-remove data-confirm-title="Remove this SSH key?" data-confirm-label="Remove" data-confirm-msg="The CI deploy key key will immediately lose access. Any system using it for git operations will stop working." data-toast="SSH key removed" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive shrink-0">Remove</button>
           </div>
         </div>
       </section>
@@ -294,7 +294,7 @@
                     </div>
                     <p class="text-[11.5px] text-muted-foreground mt-1">Signing subkey <span class="font-mono">4F2A9E01C77B3D65</span> · Added <time datetime="2026-02-03T00:00:00Z">Feb 3, 2026</time> · expires <time datetime="2027-03-01T00:00:00Z">Mar 1, 2027</time></p>
                   </div>
-                  <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="remove" data-confirm-title="Remove this GPG key?" data-confirm-label="Remove" data-confirm-msg="Commits made before today stay Verified; later commits signed with this key won't. If the key is compromised, use Revoke instead." data-toast="Signing key removed" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive">Remove</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this GPG key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive">Revoke</button></div>
+                  <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="remove" data-confirm-title="Remove this GPG key?" data-confirm-label="Remove" data-confirm-msg="Commits made before today stay Verified; later commits signed with this key won't. If the key is compromised, use Revoke instead." data-toast="Signing key removed" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Remove</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this GPG key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Revoke</button></div>
                 </div>
                 <div data-sk="g2" data-sk-kind="gpg" data-sk-view="full" class="flex items-start gap-3 border border-border rounded-md p-3">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0 mt-1" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
@@ -307,7 +307,7 @@
                     <p class="text-[11.5px] text-muted-foreground font-mono break-all">71D3 0B5A 92CE 44F1 08A7 6E2D 9C21 D0B7 E4A6 8F13</p>
                     <p class="text-[11.5px] text-muted-foreground mt-1">Added <time datetime="2026-02-03T00:00:00Z">Feb 3, 2026</time> · expired <time datetime="2026-06-30T00:00:00Z">Jun 30, 2026</time>. Commits signed before then stay Verified.</p>
                   </div>
-                  <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="remove" data-confirm-title="Remove this GPG key?" data-confirm-label="Remove" data-confirm-msg="Commits made before today stay Verified; later commits signed with this key won't. If the key is compromised, use Revoke instead." data-toast="Signing key removed" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive">Remove</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this GPG key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive">Revoke</button></div>
+                  <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="remove" data-confirm-title="Remove this GPG key?" data-confirm-label="Remove" data-confirm-msg="Commits made before today stay Verified; later commits signed with this key won't. If the key is compromised, use Revoke instead." data-toast="Signing key removed" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Remove</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this GPG key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Revoke</button></div>
                 </div>
                 <div data-sk="g3" data-sk-kind="gpg" data-sk-view="full" class="flex items-start gap-3 border border-border rounded-md p-3">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0 mt-1" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
@@ -331,7 +331,7 @@
                     <p class="text-[11.5px] text-muted-foreground font-mono break-all">A93B 5C07 E1D4 28F6 E7A1 0C5D 93B2 4F68</p>
                     <p class="text-[11.5px] text-muted-foreground mt-1">Added <time datetime="2025-05-20T00:00:00Z">May 20, 2025</time></p>
                   </div>
-                  <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="remove" data-confirm-title="Remove this GPG key?" data-confirm-label="Remove" data-confirm-msg="Commits made before today stay Verified; later commits signed with this key won't. If the key is compromised, use Revoke instead." data-toast="Signing key removed" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive">Remove</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this GPG key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive">Revoke</button></div>
+                  <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="remove" data-confirm-title="Remove this GPG key?" data-confirm-label="Remove" data-confirm-msg="Commits made before today stay Verified; later commits signed with this key won't. If the key is compromised, use Revoke instead." data-toast="Signing key removed" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Remove</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this GPG key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Revoke</button></div>
                 </div>
               </div>
             </div>
@@ -349,7 +349,7 @@
                     <p class="text-[11.5px] text-muted-foreground font-mono break-all">SHA256:Zk1p7vQ3nXh0e9LwYb2sAq5cT8uRfJdM4oGiNxVa6Hw</p>
                     <p class="text-[11.5px] text-muted-foreground mt-0.5">Added <time datetime="2026-01-14T00:00:00Z">Jan 14, 2026</time> · also an auth key</p>
                   </div>
-                  <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="remove" data-confirm-title="Remove this SSH signing key?" data-confirm-label="Remove" data-confirm-msg="Commits made before today stay Verified; later commits signed with this key won't. If the key is compromised, use Revoke instead." data-toast="Signing key removed" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive">Remove</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this SSH signing key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive">Revoke</button></div>
+                  <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="remove" data-confirm-title="Remove this SSH signing key?" data-confirm-label="Remove" data-confirm-msg="Commits made before today stay Verified; later commits signed with this key won't. If the key is compromised, use Revoke instead." data-toast="Signing key removed" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Remove</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this SSH signing key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Revoke</button></div>
                 </div>
                 <div data-sk="s2" data-sk-kind="ssh" data-sk-view="full" class="flex items-center gap-3 border border-border rounded-md p-3">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
@@ -361,7 +361,7 @@
                     <p class="text-[11.5px] text-muted-foreground font-mono break-all">SHA256:Hq8dLw2mTz9yPb4XvNe1sCk7uRgJfA5oIiVx3MaYt0E</p>
                     <p class="text-[11.5px] text-muted-foreground mt-0.5">Added <time datetime="2026-09-12T00:00:00Z">Sep 12, 2026</time></p>
                   </div>
-                  <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="remove" data-confirm-title="Remove this SSH signing key?" data-confirm-label="Remove" data-confirm-msg="Commits made before today stay Verified; later commits signed with this key won't. If the key is compromised, use Revoke instead." data-toast="Signing key removed" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive">Remove</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this SSH signing key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive">Revoke</button></div>
+                  <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="remove" data-confirm-title="Remove this SSH signing key?" data-confirm-label="Remove" data-confirm-msg="Commits made before today stay Verified; later commits signed with this key won't. If the key is compromised, use Revoke instead." data-toast="Signing key removed" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Remove</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this SSH signing key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Revoke</button></div>
                 </div>
                 <div data-sk="s3" data-sk-kind="ssh" data-sk-view="full" hidden class="flex items-center gap-3 border border-border rounded-md p-3">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
@@ -373,7 +373,7 @@
                     <p class="text-[11.5px] text-muted-foreground font-mono break-all">SHA256:Rt4nWc8yQe1LkZx6VbA0sGm3uHdJfP7oIiNx9TaYe2B</p>
                     <p class="text-[11.5px] text-muted-foreground mt-0.5">Added <time datetime="2025-04-02T00:00:00Z">Apr 2, 2025</time></p>
                   </div>
-                  <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="remove" data-confirm-title="Remove this SSH signing key?" data-confirm-label="Remove" data-confirm-msg="Commits made before today stay Verified; later commits signed with this key won't. If the key is compromised, use Revoke instead." data-toast="Signing key removed" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive">Remove</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this SSH signing key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive">Revoke</button></div>
+                  <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="remove" data-confirm-title="Remove this SSH signing key?" data-confirm-label="Remove" data-confirm-msg="Commits made before today stay Verified; later commits signed with this key won't. If the key is compromised, use Revoke instead." data-toast="Signing key removed" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Remove</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this SSH signing key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Revoke</button></div>
                 </div>
               </div>
             </div>
@@ -388,7 +388,7 @@
                       <p class="text-[11.5px] text-muted-foreground font-mono break-all">A93B 5C07 E1D4 28F6 E7A1 0C5D 93B2 4F68</p>
                       <p class="text-[11.5px] text-muted-foreground mt-0.5">Removed <time datetime="2026-10-21T00:00:00Z">Oct 21, 2026</time></p>
                     </div>
-                    <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="restore" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted">Restore</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this GPG key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive">Revoke</button></div>
+                    <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="restore" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Restore</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this GPG key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Revoke</button></div>
                   </div>
                   <div data-sk="s3" data-sk-kind="ssh" data-sk-view="compact" class="flex items-center gap-3 border border-border rounded-md p-3">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
@@ -397,7 +397,7 @@
                       <p class="text-[11.5px] text-muted-foreground font-mono break-all">SHA256:Rt4nWc8yQe1LkZx6VbA0sGm3uHdJfP7oIiNx9TaYe2B</p>
                       <p class="text-[11.5px] text-muted-foreground mt-0.5">Removed <time datetime="2026-11-02T00:00:00Z">Nov 2, 2026</time></p>
                     </div>
-                    <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="restore" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted">Restore</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this SSH signing key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive">Revoke</button></div>
+                    <div data-sk-actions class="flex items-center gap-2 shrink-0"><button type="button" data-sk-act="restore" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Restore</button><button type="button" data-sk-act="revoke" data-confirm-title="Revoke this SSH signing key?" data-confirm-label="Revoke" data-confirm-msg="All commits signed with this key, past and future, will show Unverified. This can't be undone." data-toast="Signing key revoked" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Revoke</button></div>
                   </div>
               </div>
             </details>
@@ -424,7 +424,7 @@
               <p class="text-[12px] text-muted-foreground">scopes: <span class="font-mono">repo:read</span>, <span class="font-mono">repo:write</span> · expires <time datetime="2026-12-01T00:00:00Z">Dec 1, 2026</time></p>
             </div>
             <span class="text-[11px] text-muted-foreground font-mono">…a91f03bc</span>
-            <button type="button" data-remove data-confirm-title="Revoke this token?" data-confirm-label="Revoke" data-confirm-msg="The CI deploy token will immediately lose access. Any script or integration using it will stop working." data-toast="Token revoked" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive shrink-0">Revoke</button>
+            <button type="button" data-remove data-confirm-title="Revoke this token?" data-confirm-label="Revoke" data-confirm-msg="The CI deploy token will immediately lose access. Any script or integration using it will stop working." data-toast="Token revoked" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive shrink-0">Revoke</button>
           </div>
           <div class="flex items-center gap-3 border border-border rounded-md p-3">
             <span role="img" class="h-2 w-2 rounded-full bg-success shrink-0" aria-label="Active"></span>
@@ -433,7 +433,7 @@
               <p class="text-[12px] text-muted-foreground">scopes: <span class="font-mono">repo:read</span>, <span class="font-mono">issues:write</span>, <span class="font-mono">pulls:write</span> · no expiry</p>
             </div>
             <span class="text-[11px] text-muted-foreground font-mono">…47d2e8f0</span>
-            <button type="button" data-remove data-confirm-title="Revoke this token?" data-confirm-label="Revoke" data-confirm-msg="The cz CLI token will immediately lose access. Any script or integration using it will stop working." data-toast="Token revoked" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive shrink-0">Revoke</button>
+            <button type="button" data-remove data-confirm-title="Revoke this token?" data-confirm-label="Revoke" data-confirm-msg="The cz CLI token will immediately lose access. Any script or integration using it will stop working." data-toast="Token revoked" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive shrink-0">Revoke</button>
           </div>
         </div>
       </section>
@@ -458,7 +458,7 @@
                 <p class="text-[11.5px] text-muted-foreground font-mono break-all">Client ID: czo_5f2c9e1a7b3d4c68</p>
                 <p class="text-[11.5px] text-muted-foreground font-mono break-all mt-0.5">Redirect: https://deploy.example.com/callback</p>
               </div>
-              <button type="button" data-remove class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive shrink-0">Delete</button>
+              <button type="button" data-remove class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive shrink-0">Delete</button>
             </div>
           </div>
         </div>
@@ -470,7 +470,7 @@
               <p class="text-[13.5px] font-medium">App ID <span class="font-mono">3</span></p>
               <p class="text-[12px] text-muted-foreground">scopes: <span class="font-mono">repo:read, issues:write</span></p>
             </div>
-            <button type="button" data-remove class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive shrink-0">Revoke</button>
+            <button type="button" data-remove class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive shrink-0">Revoke</button>
           </div>
         </div>
       </section>
@@ -497,7 +497,7 @@
             </span>
             <div class="w-40 shrink-0">
               <div class="relative">
-                <select id="email_digest" name="email_digest" class="appearance-none flex h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-xs">
+                <select id="email_digest" name="email_digest" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs">
                   <option value="immediate" selected>Immediately</option><option value="daily">Daily digest</option><option value="weekly">Weekly digest</option><option value="never">Never</option>
                 </select>
                 <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
@@ -549,21 +549,21 @@
                 <p class="mt-0.5 text-[12px] text-muted-foreground whitespace-pre-wrap break-words">Thanks for opening this. I can reproduce it on main and will follow up here once there's a fix.</p>
               </div>
               <div class="flex gap-2 shrink-0">
-                <button type="button" data-edit class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-foreground">Edit</button>
-                <button type="button" data-remove class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive">Delete</button>
+                <button type="button" data-edit class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground">Edit</button>
+                <button type="button" data-remove class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Delete</button>
               </div>
             </div>
             <form onsubmit="return false" class="hidden mt-3 pt-3 border-t border-border space-y-3">
               <div>
                 <label for="reply-title-1" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Title</label>
-                <input id="reply-title-1" name="title" type="text" value="Thanks for the report" required class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+                <input id="reply-title-1" name="title" type="text" value="Thanks for the report" required class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
               </div>
               <div>
                 <label for="reply-body-1" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Content</label>
-                <textarea id="reply-body-1" name="body" rows="4" required class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring">Thanks for opening this. I can reproduce it on main and will follow up here once there's a fix.</textarea>
+                <textarea id="reply-body-1" name="body" rows="4" required class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring">Thanks for opening this. I can reproduce it on main and will follow up here once there's a fix.</textarea>
               </div>
               <div class="flex justify-end gap-2">
-                <button type="button" data-cancel-edit class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-foreground">Cancel</button>
+                <button type="button" data-cancel-edit class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground">Cancel</button>
                 <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
               </div>
             </form>
@@ -578,7 +578,7 @@
             <p class="text-[12.5px] text-muted-foreground">Browsers signed in to your account. Access tokens, SSH keys and authorized apps are revoked in their own sections.</p>
           </div>
           <form onsubmit="return false" class="shrink-0">
-            <button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-foreground">Sign out other sessions</button>
+            <button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground">Sign out other sessions</button>
           </form>
         </div>
         <ul class="divide-y divide-border">
@@ -623,7 +623,7 @@
             <form onsubmit="return false" hidden class="mt-3 flex flex-wrap items-end gap-3">
               <div class="min-w-0">
                 <label for="remove-email-1-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                <input id="remove-email-1-password" name="password" type="password" autocomplete="current-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+                <input id="remove-email-1-password" name="password" type="password" autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
               </div>
               <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px]">Remove address</button>
               <p class="basis-full text-[12px] text-muted-foreground">Commits pushed with this address stop being credited to you. Removing it needs your password.</p>
@@ -642,7 +642,7 @@
             <form onsubmit="return false" hidden class="mt-3 flex flex-wrap items-end gap-3">
               <div class="min-w-0">
                 <label for="remove-email-2-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                <input id="remove-email-2-password" name="password" type="password" autocomplete="current-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+                <input id="remove-email-2-password" name="password" type="password" autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
               </div>
               <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px]">Remove address</button>
               <p class="basis-full text-[12px] text-muted-foreground">Commits pushed with this address stop being credited to you. Removing it needs your password.</p>
@@ -653,11 +653,11 @@
           <div class="flex flex-wrap items-end gap-3">
             <div class="min-w-0 basis-full sm:basis-72">
               <label for="additional-email" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Email address</label>
-              <input id="additional-email" name="email" type="email" required autocomplete="email" class="w-full h-9 bg-background border border-input rounded-md px-3 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
+              <input id="additional-email" name="email" type="email" required autocomplete="email" class="w-full h-9 bg-field border border-input rounded-md px-3 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
             </div>
             <div class="min-w-0">
               <label for="additional-email-add-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-              <input id="additional-email-add-password" name="password" type="password" autocomplete="current-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+              <input id="additional-email-add-password" name="password" type="password" autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
             </div>
             <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Send verification link</button>
           </div>
@@ -708,7 +708,7 @@
             <form data-export-state="ready" hidden method="POST" action="#" onsubmit="return false" class="mt-3 flex flex-wrap items-end gap-3">
               <div class="min-w-0">
                 <label for="export-download-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                <input id="export-download-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+                <input id="export-download-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
               </div>
               <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Download zip</button>
               <p class="basis-full text-[12px] text-muted-foreground">Ready since Nov 12, 2026 09:14 UTC; deleted after Nov 19, 2026. Downloading needs your password.</p>
@@ -723,9 +723,9 @@
             <form method="POST" action="#" onsubmit="return confirm('Permanently delete @mkappworks? This cannot be undone.') && false" class="shrink-0 flex flex-wrap items-end gap-2">
               <div class="min-w-0">
                 <label for="delete-account-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                <input id="delete-account-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+                <input id="delete-account-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
               </div>
-              <div class="space-y-1"><label for="delete-account-username" class="block text-[11.5px] text-muted-foreground">Type your username to confirm</label><input id="delete-account-username" type="text" name="confirm_username" placeholder="mkappworks" required autocomplete="off" class="h-8 w-44 bg-background border border-input rounded-md px-3 text-[12.5px] font-mono text-foreground focus:outline-hidden focus:border-ring"/></div>
+              <div class="space-y-1"><label for="delete-account-username" class="block text-[11.5px] text-muted-foreground">Type your username to confirm</label><input id="delete-account-username" type="text" name="confirm_username" placeholder="mkappworks" required autocomplete="off" class="h-8 w-44 bg-field border border-input rounded-md px-3 text-[12.5px] font-mono text-foreground focus:outline-hidden focus:border-ring"/></div>
               <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Delete account</button>
             </form>
           </li>
@@ -745,16 +745,16 @@
         <div class="space-y-4">
           <div class="basis-full min-w-0">
             <label for="password-change-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-            <input id="password-change-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+            <input id="password-change-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
           </div>
           <div>
             <label for="new-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">New password</label>
-            <input id="new-password" name="new_password" type="password" required minlength="8" autocomplete="new-password" aria-describedby="new-password-help" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+            <input id="new-password" name="new_password" type="password" required minlength="8" autocomplete="new-password" aria-describedby="new-password-help" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
             <p id="new-password-help" class="mt-1 text-[11.5px] text-muted-foreground">At least 8 characters.</p>
           </div>
           <div>
             <label for="new-password-confirm" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Confirm new password</label>
-            <input id="new-password-confirm" name="new_password_confirm" type="password" required minlength="8" autocomplete="new-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+            <input id="new-password-confirm" name="new_password_confirm" type="password" required minlength="8" autocomplete="new-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
           </div>
         </div>
       </div>
@@ -775,16 +775,16 @@
         <div class="space-y-4">
           <div>
             <label for="key-title" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Title</label>
-            <input id="key-title" name="title" type="text" required placeholder="e.g. laptop" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+            <input id="key-title" name="title" type="text" required placeholder="e.g. laptop" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
           </div>
           <div>
             <label for="public-key" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Public key</label>
-            <textarea id="public-key" name="public_key" rows="5" required placeholder="ssh-ed25519 AAAA…" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[12px] font-mono text-foreground focus:outline-hidden focus:border-ring"></textarea>
+            <textarea id="public-key" name="public_key" rows="5" required placeholder="ssh-ed25519 AAAA…" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[12px] font-mono text-foreground focus:outline-hidden focus:border-ring"></textarea>
           </div>
           <div class="flex flex-wrap items-end gap-3">
             <div class="min-w-0">
               <label for="ssh-key-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-              <input id="ssh-key-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+              <input id="ssh-key-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
             </div>
           </div>
         </div>
@@ -812,18 +812,18 @@
           </fieldset>
           <div data-kind-show="ssh" hidden>
             <label for="signing-key-title" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Title</label>
-            <input id="signing-key-title" name="title" type="text" placeholder="e.g. laptop" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+            <input id="signing-key-title" name="title" type="text" placeholder="e.g. laptop" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
           </div>
           <div>
             <label for="signing-public-key" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Public key</label>
-            <textarea id="signing-public-key" name="public_key" rows="6" required placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[12px] font-mono text-foreground focus:outline-hidden focus:border-ring"></textarea>
+            <textarea id="signing-public-key" name="public_key" rows="6" required placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[12px] font-mono text-foreground focus:outline-hidden focus:border-ring"></textarea>
             <p data-kind-show="gpg" class="text-[12px] text-muted-foreground mt-1">Paste the output of <span class="font-mono">gpg --armor --export &lt;key-id&gt;</span>. The title is the key ID.</p>
             <p data-kind-show="ssh" hidden class="text-[12px] text-muted-foreground mt-1">Paste a <span class="font-mono">.pub</span> file. A key already added under SSH keys can be added here too.</p>
           </div>
           <div class="flex flex-wrap items-end gap-3">
             <div class="min-w-0">
               <label for="signing-key-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-              <input id="signing-key-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+              <input id="signing-key-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
             </div>
           </div>
         </div>
@@ -847,7 +847,7 @@
           <div class="flex flex-wrap items-end gap-3">
             <div class="min-w-0">
               <label for="signing-key-restore-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-              <input id="signing-key-restore-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+              <input id="signing-key-restore-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
             </div>
           </div>
         </div>
@@ -869,7 +869,7 @@
         <div class="space-y-4">
           <div>
             <label for="token-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Name</label>
-            <input id="token-name" name="name" type="text" required placeholder="e.g. CI deploy" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+            <input id="token-name" name="name" type="text" required placeholder="e.g. CI deploy" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
           </div>
           <fieldset>
             <legend class="block text-[12px] font-medium text-muted-foreground mb-1.5">Scopes</legend>
@@ -886,23 +886,23 @@
           </fieldset>
           <div>
             <label for="token-targets" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repositories and organizations (required with repo:admin)</label>
-            <textarea id="token-targets" name="targets" rows="2" placeholder="acme/app" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[12px] font-mono text-foreground focus:outline-hidden focus:border-ring"></textarea>
+            <textarea id="token-targets" name="targets" rows="2" placeholder="acme/app" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[12px] font-mono text-foreground focus:outline-hidden focus:border-ring"></textarea>
             <p class="text-[11px] text-muted-foreground mt-1">One per line: a repository you manage as <span class="font-mono">owner/repo</span>, or an organization you own, which covers its settings and all its repositories. The token can't touch anything else.</p>
           </div>
           <div>
             <label for="token-signing-key" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Signing key (required with repo:admin)</label>
-            <textarea id="token-signing-key" name="signing_key" rows="2" placeholder="ssh-ed25519 AAAA…" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[12px] font-mono text-foreground focus:outline-hidden focus:border-ring"></textarea>
+            <textarea id="token-signing-key" name="signing_key" rows="2" placeholder="ssh-ed25519 AAAA…" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[12px] font-mono text-foreground focus:outline-hidden focus:border-ring"></textarea>
             <p class="text-[11px] text-muted-foreground mt-1">An SSH public key, which can live on a hardware key (sk-). Every request with this token must then be signed with its private key (<span class="font-mono">ssh-keygen -Y sign</span>), so the token alone is useless to anyone who copies it.</p>
           </div>
           <div>
             <label for="token-expires" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Expiration (optional)</label>
-            <input id="token-expires" name="expires_at" type="date" class="bg-background border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+            <input id="token-expires" name="expires_at" type="date" class="bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
             <p class="text-[11px] text-muted-foreground mt-1">Leave blank for a non-expiring token.</p>
           </div>
           <div class="flex flex-wrap items-end gap-3">
             <div class="min-w-0">
               <label for="token-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-              <input id="token-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+              <input id="token-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
             </div>
           </div>
         </div>
@@ -924,20 +924,20 @@
         <div class="space-y-4">
           <div>
             <label for="oauth-app-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Application name</label>
-            <input id="oauth-app-name" name="name" type="text" required class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+            <input id="oauth-app-name" name="name" type="text" required class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
           </div>
           <div>
             <label for="oauth-app-homepage" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Homepage URL</label>
-            <input id="oauth-app-homepage" name="homepage_url" type="url" placeholder="https://example.com" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+            <input id="oauth-app-homepage" name="homepage_url" type="url" placeholder="https://example.com" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
           </div>
           <div>
             <label for="oauth-app-redirect" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Redirect URI</label>
-            <input id="oauth-app-redirect" name="redirect_uri" type="url" placeholder="https://example.com/callback" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
+            <input id="oauth-app-redirect" name="redirect_uri" type="url" placeholder="https://example.com/callback" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
             <p class="text-[11px] text-muted-foreground mt-1">Leave blank to accept any redirect URI.</p>
           </div>
           <div>
             <label for="oauth-app-desc" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Description (optional)</label>
-            <textarea id="oauth-app-desc" name="description" rows="3" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"></textarea>
+            <textarea id="oauth-app-desc" name="description" rows="3" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"></textarea>
           </div>
         </div>
       </div>
@@ -958,11 +958,11 @@
         <div class="space-y-4">
           <div>
             <label for="reply-title" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Title</label>
-            <input id="reply-title" name="title" type="text" required placeholder="e.g. Thanks for the report" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+            <input id="reply-title" name="title" type="text" required placeholder="e.g. Thanks for the report" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
           </div>
           <div>
             <label for="reply-body" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Content</label>
-            <textarea id="reply-body" name="body" rows="5" required placeholder="Your reusable comment text…" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"></textarea>
+            <textarea id="reply-body" name="body" rows="5" required placeholder="Your reusable comment text…" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"></textarea>
           </div>
         </div>
       </div>

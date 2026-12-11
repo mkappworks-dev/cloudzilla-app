@@ -511,7 +511,7 @@ templ cardDialog(data view.ProjectDetailData) {
 								autocomplete="off"
 								x-bind:disabled="editor.fields.title.saving"
 								@keydown.enter.prevent="saveTitle()"
-								class="h-9 w-full rounded-md border border-input bg-card px-2.5 text-[15px] font-semibold focus:outline-hidden focus:ring-2 focus:ring-ring disabled:opacity-70"
+								class="h-9 w-full rounded-md border border-input bg-field px-2.5 text-[15px] font-semibold focus:outline-hidden focus:ring-2 focus:ring-ring disabled:opacity-70"
 							/>
 							@cardFieldActions("title", "saveTitle()", "!editor.title.trim()")
 						</div>
@@ -542,7 +542,7 @@ templ cardDialog(data view.ProjectDetailData) {
 									x-model="editor.title"
 									maxlength="256"
 									autocomplete="off"
-									class="h-9 w-full rounded-md border border-input bg-card px-2.5 text-[13px] focus:outline-hidden focus:ring-2 focus:ring-ring"
+									class="h-9 w-full rounded-md border border-input bg-field px-2.5 text-[13px] focus:outline-hidden focus:ring-2 focus:ring-ring"
 								/>
 								<p x-text="titleHint" class="mt-1 text-[11px] text-muted-foreground"></p>
 							</div>
@@ -725,7 +725,7 @@ templ cardDialog(data view.ProjectDetailData) {
 										placeholder="Find an issue or PR by title or #number"
 										autocomplete="off"
 										x-bind:disabled="editor.busy || editor.fields.link.saving"
-										class="h-9 w-full rounded-md border border-input bg-card px-2.5 text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring disabled:opacity-70"
+										class="h-9 w-full rounded-md border border-input bg-field px-2.5 text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring disabled:opacity-70"
 										@input="search()"
 										@keydown.enter.prevent="enterPick()"
 										@keydown.escape="showList && ($event.preventDefault(), $event.stopPropagation(), reset())"

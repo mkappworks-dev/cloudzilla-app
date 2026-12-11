@@ -80,7 +80,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 							<div class="flex flex-wrap items-end gap-3">
 								<div class="flex min-w-0 flex-1 items-center gap-2">
 									<span class="text-[13px] text-muted-foreground font-mono">/</span>
-									<input id="org-slug" type="text" name="name" x-model="name" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+									<input id="org-slug" type="text" name="name" x-model="name" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 								</div>
 								@components.ConfirmFields("rename-org", data.Confirm, true)
 								@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
@@ -111,7 +111,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 
 							<div>
 								<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-description">Description</label>
-								<textarea id="org-description" name="description" rows="3" class="w-full bg-background border border-input rounded-md px-3 py-2 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring">{ data.Org.Description }</textarea>
+								<textarea id="org-description" name="description" rows="3" class="w-full bg-field border border-input rounded-md px-3 py-2 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring">{ data.Org.Description }</textarea>
 							</div>
 
 							<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -194,7 +194,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 									type="search"
 									placeholder="Filter by name or @handle…"
 									data-org-member-filter-input
-									class="w-full bg-background border border-input rounded-md pl-8 pr-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"
+									class="w-full bg-field border border-input rounded-md pl-8 pr-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"
 								/>
 								<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
 							</div>
@@ -202,7 +202,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 							<select
 								id="org-member-filter-role"
 								data-org-member-filter-role
-								class="flex h-9 w-40 rounded-md border border-input bg-background px-3 text-[13px] shadow-xs"
+								class="flex h-9 w-40 rounded-md border border-input bg-field px-3 text-[13px] shadow-xs"
 							>
 								<option value="">All roles</option>
 								<option value="owner">Owners</option>
@@ -270,7 +270,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 							<div id="org-repo-defaults-form-error" class="empty:hidden"></div>
 							<div>
 								<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-default-visibility">Default visibility</label>
-								<select id="org-default-visibility" name="default_repo_visibility" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs">
+								<select id="org-default-visibility" name="default_repo_visibility" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs">
 									<option value="private" selected?={ data.Org.DefaultRepoVisibility != "public" }>Private</option>
 									<option value="public" selected?={ data.Org.DefaultRepoVisibility == "public" }>Public</option>
 								</select>
@@ -353,7 +353,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 								<button
 									type="button"
 									onclick="document.getElementById('transfer-org-dialog').showModal()"
-									class="h-9 px-4 text-sm rounded-md font-medium border border-border bg-transparent hover:bg-accent text-destructive shrink-0"
+									class="h-9 px-4 text-sm rounded-md font-medium border border-input bg-transparent hover:bg-accent text-destructive shrink-0"
 								>
 									Transfer
 								</button>
@@ -540,7 +540,7 @@ templ orgInviteMemberDialog(orgName string, confirm components.ConfirmFactors) {
 							required
 							autocomplete="off"
 							placeholder="@handle"
-							class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
+							class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
 						/>
 					</div>
 					<div>
@@ -549,7 +549,7 @@ templ orgInviteMemberDialog(orgName string, confirm components.ConfirmFactors) {
 							id="invite-role"
 							name="role"
 							x-model="role"
-							class="w-full h-9 rounded-md border border-input bg-background px-3 text-[13px] shadow-xs"
+							class="w-full h-9 rounded-md border border-input bg-field px-3 text-[13px] shadow-xs"
 						>
 							<option value="member" selected>Member</option>
 							<option value="owner">Owner</option>
@@ -599,7 +599,7 @@ templ orgTransferDialog(orgName string, confirm components.ConfirmFactors) {
 							required
 							autocomplete="off"
 							placeholder="@handle"
-							class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
+							class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
 						/>
 					</div>
 					<div>
@@ -613,7 +613,7 @@ templ orgTransferDialog(orgName string, confirm components.ConfirmFactors) {
 							required
 							pattern={ orgName }
 							autocomplete="off"
-							class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
+							class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
 						/>
 					</div>
 					@components.ConfirmFields("transfer-org", confirm, true)
@@ -662,7 +662,7 @@ templ orgDeleteDialog(orgName string, memberCount int, confirm components.Confir
 							required
 							pattern={ orgName }
 							autocomplete="off"
-							class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
+							class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
 						/>
 					</div>
 					<label class="flex items-start gap-2 text-[12.5px] text-muted-foreground">

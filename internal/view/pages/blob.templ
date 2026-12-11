@@ -84,7 +84,7 @@ templ Blob(data view.BlobData) {
 										aria-label="Copy file contents"
 										title="Copy"
 										@click="copy()"
-										class="inline-flex items-center justify-center h-7 w-7 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground"
+										class="inline-flex items-center justify-center h-7 w-7 rounded-md border border-input bg-card hover:bg-muted text-muted-foreground"
 									>
 										<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
 											<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -201,7 +201,7 @@ templ Blob(data view.BlobData) {
 							name="message"
 							type="text"
 							placeholder={ "Delete " + data.Path }
-							class="w-full h-9 px-3 text-[13px] bg-background border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+							class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
 						/>
 					}
 					@components.DialogFooter() {

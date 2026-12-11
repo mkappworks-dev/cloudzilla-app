@@ -51,7 +51,7 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 				</h1>
 				<div class="flex items-center gap-1.5 shrink-0">
 					if data.CanWrite {
-						<button type="button" id="edit-pr-btn" data-pr-patch={ "/api/repos" + pullPath } class="h-8 px-3 text-[13px] border border-border rounded-md hover:bg-accent">Edit</button>
+						<button type="button" id="edit-pr-btn" data-pr-patch={ "/api/repos" + pullPath } class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent">Edit</button>
 					}
 					if !data.Pull.CrossRepo {
 						@components.DropdownMenu() {

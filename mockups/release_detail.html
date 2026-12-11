@@ -30,11 +30,11 @@
       <h1 id="rel-title" class="text-2xl font-semibold tracking-tight">Phase 15.3 — Dependency graph</h1>
       <code id="title-tag" class="font-mono px-2 py-0.5 border border-border bg-muted rounded-sm text-[12px]">v0.2.0</code>
       <span id="title-badge" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Latest</span>
-      <button type="button" id="edit-title-btn" class="ml-auto h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted inline-flex items-center shrink-0">Edit</button>
+      <button type="button" id="edit-title-btn" class="ml-auto h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0">Edit</button>
       <form id="title-form" class="hidden flex-1 items-center gap-2 min-w-0">
-        <input type="text" id="title-input" value="Phase 15.3 — Dependency graph" placeholder="v0.2.0" aria-label="Release title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-background text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring" />
+        <input type="text" id="title-input" value="Phase 15.3 — Dependency graph" placeholder="v0.2.0" aria-label="Release title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring" />
         <button type="submit" class="h-9 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 shrink-0">Save</button>
-        <button type="button" id="title-cancel" class="h-9 px-3 text-[13px] rounded-md border border-border hover:bg-muted shrink-0">Cancel</button>
+        <button type="button" id="title-cancel" class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted shrink-0">Cancel</button>
       </form>
     </div>
     <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
@@ -54,7 +54,7 @@
       <section id="release-body-card" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="rel-notes-heading">
         <header class="px-5 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
           <h2 id="rel-notes-heading" class="text-[13px] font-medium">Release notes</h2>
-          <button type="button" id="edit-desc-btn" class="ml-auto inline-flex items-center gap-1 h-7 px-2 rounded-md border border-border hover:bg-muted text-[12px] text-muted-foreground">
+          <button type="button" id="edit-desc-btn" class="ml-auto inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-muted text-[12px] text-muted-foreground">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
             Edit
           </button>
@@ -92,7 +92,7 @@ This release ships the dependency graph for `go.mod` and `package.json` manifest
 No migrations are required. The dependency graph is computed on first view and cached per commit.</textarea></div>
           </div>
           <div class="flex justify-end gap-2 mt-3">
-            <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted">Cancel</button>
+            <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
             <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
           </div>
         </form>
@@ -104,7 +104,7 @@ No migrations are required. The dependency graph is computed on first view and c
           <h2 id="assets-heading" class="text-[13px] font-medium">Assets</h2>
           <span id="assets-count" class="text-[12px] text-muted-foreground">3</span>
           <input type="file" id="asset-file" class="sr-only" tabindex="-1" aria-label="Choose a file to add as an asset" />
-          <button type="button" id="asset-add" class="ml-auto h-7 px-2.5 border border-border rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] disabled:opacity-50 disabled:pointer-events-none">
+          <button type="button" id="asset-add" class="ml-auto h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] disabled:opacity-50 disabled:pointer-events-none">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
             Add asset
           </button>
@@ -113,7 +113,7 @@ No migrations are required. The dependency graph is computed on first view and c
           <li class="flex items-center gap-3 px-5 py-3">
             <svg class="text-muted-foreground shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
             <span class="font-mono text-[13px] min-w-0 truncate">Source code (zip)</span>
-            <a href="#" onclick="czToast('Downloading Source code (zip) (mock)'); return false" class="ml-auto h-7 px-2.5 border border-border rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
+            <a href="#" onclick="czToast('Downloading Source code (zip) (mock)'); return false" class="ml-auto h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
               Download
             </a>
@@ -132,11 +132,11 @@ No migrations are required. The dependency graph is computed on first view and c
                 <span class="font-mono" title="SHA-256 9f2c41d7a0b35e8c6d1f7a4b2e9083c5d6f1a7b8c3e2d4f50691a8b7c6d5e4f3">sha256:9f2c41d7a0b3</span>
               </p>
             </div>
-            <a href="#" onclick="czToast('Downloading cloudzilla-0.2.0-linux-amd64.tar.gz (mock)'); return false" aria-label="Download cloudzilla-0.2.0-linux-amd64.tar.gz" class="ml-auto h-7 px-2.5 border border-border rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
+            <a href="#" onclick="czToast('Downloading cloudzilla-0.2.0-linux-amd64.tar.gz (mock)'); return false" aria-label="Download cloudzilla-0.2.0-linux-amd64.tar.gz" class="ml-auto h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
               Download
             </a>
-            <button type="button" data-open="asset-delete-dialog" data-name="cloudzilla-0.2.0-linux-amd64.tar.gz" aria-label="Delete cloudzilla-0.2.0-linux-amd64.tar.gz" title="Delete cloudzilla-0.2.0-linux-amd64.tar.gz" class="h-7 w-7 border border-border rounded-md hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 text-muted-foreground inline-flex items-center justify-center shrink-0">
+            <button type="button" data-open="asset-delete-dialog" data-name="cloudzilla-0.2.0-linux-amd64.tar.gz" aria-label="Delete cloudzilla-0.2.0-linux-amd64.tar.gz" title="Delete cloudzilla-0.2.0-linux-amd64.tar.gz" class="h-7 w-7 border border-input rounded-md hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 text-muted-foreground inline-flex items-center justify-center shrink-0">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"></path></svg>
             </button>
           </li>
@@ -154,11 +154,11 @@ No migrations are required. The dependency graph is computed on first view and c
                 <span class="font-mono" title="SHA-256 3b7e91c0d4a2f68e5c1b9d7a3f0e8264b5c7d9a1e3f2046c8b7a5d4e3f1c0b9a">sha256:3b7e91c0d4a2</span>
               </p>
             </div>
-            <a href="#" onclick="czToast('Downloading SHA256SUMS (mock)'); return false" aria-label="Download SHA256SUMS" class="ml-auto h-7 px-2.5 border border-border rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
+            <a href="#" onclick="czToast('Downloading SHA256SUMS (mock)'); return false" aria-label="Download SHA256SUMS" class="ml-auto h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
               Download
             </a>
-            <button type="button" data-open="asset-delete-dialog" data-name="SHA256SUMS" aria-label="Delete SHA256SUMS" title="Delete SHA256SUMS" class="h-7 w-7 border border-border rounded-md hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 text-muted-foreground inline-flex items-center justify-center shrink-0">
+            <button type="button" data-open="asset-delete-dialog" data-name="SHA256SUMS" aria-label="Delete SHA256SUMS" title="Delete SHA256SUMS" class="h-7 w-7 border border-input rounded-md hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 text-muted-foreground inline-flex items-center justify-center shrink-0">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"></path></svg>
             </button>
           </li>

@@ -42,7 +42,7 @@
             </label>
             <div class="relative">
               <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
-              <select id="base_branch" name="base_branch" required class="h-9 w-full rounded-md border border-input bg-transparent pl-8 pr-3 text-sm font-mono shadow-xs">
+              <select id="base_branch" name="base_branch" required class="h-9 w-full rounded-md border border-input bg-field pl-8 pr-3 text-sm font-mono shadow-xs">
               <option value="main" selected>main</option>
               <option value="daisy/oauth-scopes">daisy/oauth-scopes</option>
               <option value="feat/search-as-you-type">feat/search-as-you-type</option>
@@ -53,7 +53,7 @@
             <span class="text-muted-foreground pb-2" aria-hidden="true">←</span>
             <div class="flex-1 min-w-[10rem] space-y-1.5">
               <label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">Head repository</label>
-              <select id="head_repo" name="head_repo" class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm font-mono shadow-xs">
+              <select id="head_repo" name="head_repo" class="h-9 w-full rounded-md border border-input bg-field px-3 text-sm font-mono shadow-xs">
                 <option value="">mkappworks/cloudzilla</option>
                 <option value="daisy/cloudzilla" selected>daisy/cloudzilla</option>
               </select>
@@ -64,7 +64,7 @@
             </label>
             <div class="relative">
               <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
-              <select id="head_branch" name="head_branch" required class="h-9 w-full rounded-md border border-input bg-transparent pl-8 pr-3 text-sm font-mono shadow-xs">
+              <select id="head_branch" name="head_branch" required class="h-9 w-full rounded-md border border-input bg-field pl-8 pr-3 text-sm font-mono shadow-xs">
               <option value="main">main</option>
               <option value="daisy/oauth-scopes" selected>daisy/oauth-scopes</option>
               <option value="feat/search-as-you-type">feat/search-as-you-type</option>
@@ -87,7 +87,7 @@
 
         <div class="space-y-1.5">
           <label for="title" class="block text-sm font-medium">Title</label>
-          <input id="title" name="title" type="text" required autofocus placeholder="Summary of changes" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+          <input id="title" name="title" type="text" required autofocus placeholder="Summary of changes" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
         </div>
 
         <div class="space-y-1.5">

@@ -26,7 +26,7 @@ templ ReactionBar(endpoint, domID string, reactions []model.ReactionSummary, log
 		}
 		if loggedIn {
 			<details class="relative">
-				<summary class="list-none inline-flex items-center justify-center w-7 h-7 rounded-full border border-border text-muted-foreground hover:border-primary/40 hover:text-foreground cursor-pointer text-sm transition-colors">+</summary>
+				<summary class="list-none inline-flex items-center justify-center w-7 h-7 rounded-full border border-input text-muted-foreground hover:border-primary/40 hover:text-foreground cursor-pointer text-sm transition-colors">+</summary>
 				<div class="absolute z-10 left-0 top-8 bg-background border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap">
 					for _, e := range reactionEmojis {
 						<button hx-post={ endpoint } hx-vals={ `{"emoji":"` + e + `"}` } hx-target={ "#" + domID } hx-swap="outerHTML" class="text-lg hover:scale-125 transition-transform leading-none">{ view.EmojiChar(e) }</button>

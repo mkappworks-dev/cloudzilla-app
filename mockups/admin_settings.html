@@ -59,7 +59,7 @@
     <form id="invite-form" class="flex items-end gap-3 mb-6">
       <div class="flex-1 space-y-1.5">
         <label for="invite-email" class="block text-xs font-medium text-muted-foreground">Invitee email</label>
-        <input id="invite-email" type="email" name="email" placeholder="user@example.com" required class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 flex-1" />
+        <input id="invite-email" type="email" name="email" placeholder="user@example.com" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 flex-1" />
       </div>
       <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Send invite</button>
     </form>
@@ -97,7 +97,7 @@
   <div class="p-5">
     <form class="space-y-3" onsubmit="return false">
       <label for="terms-content" class="block text-xs font-medium text-muted-foreground">Terms (Markdown)</label>
-      <textarea id="terms-content" name="terms" rows="16" maxlength="50000" class="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-sm shadow-xs"># Terms of Service
+      <textarea id="terms-content" name="terms" rows="16" maxlength="50000" class="flex w-full rounded-md border border-input bg-field px-3 py-2 font-mono text-sm shadow-xs"># Terms of Service
 
 These terms apply to everyone who uses this Cloudzilla instance. The instance administrator can change them at any time.
 
@@ -117,10 +117,10 @@ You are responsible for activity under your account and for keeping your credent
   <div class="p-5 space-y-4">
     <div data-mock-only class="flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
       <span>Mock state:</span>
-      <button type="button" data-sk-state="key" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent">Active key</button>
-      <button type="button" data-sk-state="none" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent">No key yet</button>
-      <button type="button" data-sk-state="nosecret" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent">No secret key</button>
-      <button type="button" data-sk-state="unreadable" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent">Key unreadable</button>
+      <button type="button" data-sk-state="key" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent">Active key</button>
+      <button type="button" data-sk-state="none" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent">No key yet</button>
+      <button type="button" data-sk-state="nosecret" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent">No secret key</button>
+      <button type="button" data-sk-state="unreadable" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent">Key unreadable</button>
     </div>
     <div id="admin-signing-key" class="space-y-4">
       <div id="sk-nosecret" role="status" hidden class="border border-warning/40 bg-warning/10 rounded-md p-4 text-[13px] space-y-1">
@@ -166,11 +166,11 @@ You are responsible for activity under your account and for keeping your credent
     <form id="verify-form" class="flex flex-col sm:flex-row sm:items-end gap-3">
       <div class="flex-1 space-y-1.5">
         <label for="verify-username" class="block text-xs font-medium text-muted-foreground">Username</label>
-        <input id="verify-username" type="text" name="username" placeholder="username" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 flex-1" />
+        <input id="verify-username" type="text" name="username" placeholder="username" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 flex-1" />
       </div>
       <div class="flex-1 space-y-1.5">
         <label for="verify-email" class="block text-xs font-medium text-muted-foreground">Email</label>
-        <input id="verify-email" type="email" name="email" placeholder="user@example.com" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 flex-1" />
+        <input id="verify-email" type="email" name="email" placeholder="user@example.com" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 flex-1" />
       </div>
       <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Mark verified</button>
     </form>

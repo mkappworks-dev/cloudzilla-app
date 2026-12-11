@@ -26,11 +26,12 @@ translating an older mock or snippet.
 | `--danger`        | `--destructive`                         | `text-destructive`                                                                                     |
 | (solid button)    | `--success-fill`, `--destructive-fill`  | `bg-success-fill text-success-fill-foreground`, `bg-destructive-fill text-destructive-fill-foreground` |
 | (field border)    | `--input`                               | `border-input`                                                                                         |
+| (field surface)   | `--field`                               | `bg-field`                                                                                             |
 
 Utilities reach these variables through the `@theme inline` block in `tailwind/input.css`; a new token needs a
 `--color-*` entry there too. Solid buttons use the `*-fill` pair, not `bg-success`/`bg-destructive`: those are tuned as
-text on dark surfaces and turn neon or salmon as a fill. Form fields use `border-input`, which is stronger than
-`border-border` in dark.
+text on dark surfaces and turn neon or salmon as a fill. Form fields use `bg-field` (white in light, a 4% white lift in
+dark, so a field reads the same on any surface) and `border-input`, which is stronger than `border-border` in dark.
 
 ## Utility classes
 

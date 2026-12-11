@@ -96,10 +96,10 @@
             </ul>
           </div>
           <form id="readme-form" hidden onsubmit="return false" class="p-5 space-y-3">
-            <textarea name="content" required class="w-full min-h-[320px] font-mono text-[13px] bg-card border border-input rounded-sm p-3 focus:outline-hidden focus:ring-2 focus:ring-ring"># Hi, I'm Malith
+            <textarea name="content" required class="w-full min-h-[320px] font-mono text-[13px] bg-field border border-input rounded-sm p-3 focus:outline-hidden focus:ring-2 focus:ring-ring"># Hi, I'm Malith
 
 I build developer tooling and self-hosted infrastructure.</textarea>
-            <input type="text" name="message" placeholder="Update profile README" class="w-full text-[13px] bg-card border border-input rounded-sm px-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+            <input type="text" name="message" placeholder="Update profile README" class="w-full text-[13px] bg-field border border-input rounded-sm px-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-ring"/>
             <div class="flex items-center justify-end gap-2">
               <button type="button" id="readme-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Cancel</button>
               <button type="submit" id="readme-save" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Save</button>
@@ -115,7 +115,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
             <a href="repo.html" class="block rounded-md border border-border bg-card p-4 hover:border-border-strong">
               <div class="flex items-center gap-2">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-muted-foreground"><path d="M9 12l2 2 4-4"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>
                 <span class="text-sm font-medium truncate">mkappworks/cloudzilla</span>
               </div>
               <p class="text-xs text-muted-foreground mt-2 line-clamp-2">Self-hosted Git forge with HTMX</p>
@@ -126,7 +126,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
             </a>
             <a href="repo.html" class="block rounded-md border border-border bg-card p-4 hover:border-border-strong">
               <div class="flex items-center gap-2">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-muted-foreground"><path d="M9 12l2 2 4-4"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>
                 <span class="text-sm font-medium truncate">mkappworks/ingest-pipeline</span>
               </div>
               <p class="text-xs text-muted-foreground mt-2 line-clamp-2">Event ingestion: Kafka → ClickHouse with replay</p>
@@ -137,7 +137,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
             </a>
             <a href="repo.html" class="block rounded-md border border-border bg-card p-4 hover:border-border-strong">
               <div class="flex items-center gap-2">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-muted-foreground"><path d="M9 12l2 2 4-4"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>
                 <span class="text-sm font-medium truncate">mkappworks/benchlabs-site</span>
               </div>
               <p class="text-xs text-muted-foreground mt-2 line-clamp-2">Marketing site, Astro + Tailwind</p>
@@ -258,13 +258,13 @@ I build developer tooling and self-hosted infrastructure.</textarea>
       <form onsubmit="return false" class="flex items-center gap-2 mb-4 flex-wrap">
         <div class="relative flex-1 min-w-[240px]">
           <label for="repo-search" class="sr-only">Filter repositories</label>
-          <input id="repo-search" type="search" name="q" placeholder="Filter by name…" class="w-full h-9 pl-8 pr-3 text-[13px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:border-border-strong"/>
+          <input id="repo-search" type="search" name="q" placeholder="Filter by name…" class="w-full h-9 pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:border-border-strong"/>
           <svg class="absolute left-2.5 top-2.5 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
         </div>
-        <select name="type" id="repo-type" class="h-9 bg-card border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-border-strong" aria-label="Filter by type" style="width:auto">
+        <select name="type" id="repo-type" class="h-9 bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-border-strong" aria-label="Filter by type" style="width:auto">
           <option value="">All types</option><option value="sources">Sources</option><option value="forks">Forks</option><option value="templates">Templates</option>
         </select>
-        <select name="status" id="repo-status" class="h-9 bg-card border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-border-strong" aria-label="Filter by visibility" style="width:auto">
+        <select name="status" id="repo-status" class="h-9 bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-border-strong" aria-label="Filter by visibility" style="width:auto">
           <option value="">All visibility</option><option value="public">Public</option><option value="private">Private</option>
         </select>
       </form>
@@ -276,7 +276,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
       <nav class="mt-6 flex items-center justify-between text-[12px]" aria-label="Pagination">
         <span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50 pointer-events-none" aria-disabled="true">← Newer</span>
         <span class="text-muted-foreground font-mono">page 1 of 2</span>
-        <a href="#repositories" class="h-8 px-3 border border-border rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5">Older →</a>
+        <a href="#repositories" class="h-8 px-3 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5">Older →</a>
       </nav>
     </section>
 
