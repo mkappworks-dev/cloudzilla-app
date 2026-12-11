@@ -2,7 +2,7 @@
 
 Created: 2026-11-06
 Category: enhancement
-Status: ready-for-human
+Status: done
 Blocked by: 11
 
 Specced in .scratch/2026-11-12-edit-and-release-workflows/; builds tracked there.
@@ -37,9 +37,9 @@ Found by the wave 1 re-score (Codex).
 
 ## Acceptance criteria
 
-- [ ] A conflicting edit shows the upstream diff and keeps the user's text
-- [ ] A file edit can go to a new branch with a pull request
-- [ ] A release can carry uploaded assets, listed on the detail page and served for download
+- [x] A conflicting edit shows the upstream diff and keeps the user's text
+- [x] A file edit can go to a new branch with a pull request
+- [x] A release can carry uploaded assets, listed on the detail page and served for download
 
 ## Verification
 
@@ -54,3 +54,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 2026-11-12 (wave 2 re-score): Wave 2 re-score (Claude): the release form still describes packaging downloads with no asset upload (`repo-release-new`); its placeholder "Phase 16 — performance" leaked roadmap language and was reworded in the wave 2 polish PR.
 
 2026-11-12 (spec): specced with the maintainer in [`../../2026-11-12-edit-and-release-workflows/spec.md`](../../2026-11-12-edit-and-release-workflows/spec.md): five tickets (edit preview, conflict recovery with a three-way merge, new-branch + PR, release assets, new-release uploads). Builds are tracked there; this ticket closes when they are done.
+
+2026-12-11 (Claude): done. All five build tickets in `.scratch/2026-11-12-edit-and-release-workflows/` are `done`.

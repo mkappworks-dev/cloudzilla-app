@@ -48,8 +48,9 @@ reviewers' estimates, not measurements.
 Mocks score 7.0; mock↔real fidelity 7.6 (Claude 7.0, Codex 8.2). The mocks track (ticket 20; 21 was dropped) targets 9.5 for both.
 
 Measured so far (mean of both reviewers; details under Comments): 7.0 baseline, **7.63** after wave 1, **7.42** after
-wave 2. The wave 2 pass used full-page shots of every state and both reviewers saw all of them, so it is stricter than
-wave 1's: treat 7.42 as the baseline for what follows.
+wave 2, **8.20** after wave 3 (Claude 7.88, Codex 8.53). The wave 2 and 3 passes used full-page shots of every state and
+both reviewers saw all of them, so they are stricter than wave 1's. No dimension reached 9.5 with either reviewer; the
+wave 3 findings are tickets 41–50.
 
 ## Run order
 
@@ -60,8 +61,12 @@ The current order, updated after each re-score. Rows in one step run as parallel
 | ---- | -------------------------- | ----------------------------------------------- | ------------------------------------------- |
 | ✅    | 00–14, 20, 22 (waves 1–2), 23–26, 28–33, 35–40 | —                  | merged (24, 32, 33, 38, 39: #291–#295; 25, 31, 35, 36, 37, 40: #296–#301; 26, 28: #303, #304; 29: #302) |
 | ✅    | 27, 34, 15                 | built from their specs in `.scratch/2026-11-12-edit-and-release-workflows/`, `.scratch/2026-11-12-unfinished-settings-surfaces/` and `.scratch/2026-11-12-repo-rename/` | merged (#308–#326) |
-| 7    | 16, 17, 18, 19             | spec sessions any time; builds here             | 16 done (#327, `.scratch/2026-11-06-security-signing-secrets/`); 17 done (#330, `spec-secret-scanning.md` there); 18 done (#331, `.scratch/2026-11-06-ci-pipelines/`); 19 built on `feat/phase-16-package-registry` (`.scratch/2026-11-06-package-registry/`), PR to open |
-| 8    | 22 (wave 3)                | after 19                                        | ready: re-score and polish (19's PR is to open)  |
+| ✅    | 16, 17, 18, 19             | spec sessions any time; builds here             | merged (#327, #330, #331, #333) |
+| ✅    | 22 (wave 3)                | after 19                                        | re-scored at 8.20; polish in `fix/uiux-polish-wave-3` |
+| 9    | 41, 43, 44, 45, 48, 49, 50 | parallel sessions                               | ready-for-agent |
+| 9    | 42, 46                     | `/grill-with-docs` + `/to-spec` first           | ready-for-human |
+| 9    | 47                         | after `/triage` (reopens a wave 2 decision)     | needs-triage |
+| 10   | 22 (wave 4)                | after step 9                                    | re-score |
 | —    | 21 mock generator          | —                                               | wontfix: mocks stay hand-written            |
 
 Polish tickets update the hand mocks in `mockups/` in the same PR as the page (ticket 21, the generator, is `wontfix`).
@@ -151,6 +156,21 @@ Opened by the wave 2 re-score. All `needs-triage`.
 | 1    | 38  | Account issue and PR lists use the qualifier bar | `feat/account-lists-qualifier-bar`    | —          | IA +0.2, Features +0.1        |
 | 1    | 39  | Commit identity, pulse and blame presentation   | `fix/history-identity-pulse-blame`     | —          | Content +0.2, Visual +0.1     |
 | 1    | 40  | Admin console follow-ups                        | `fix/admin-console-followups`          | —          | Content +0.1, IA +0.1         |
+
+Opened by the wave 3 re-score.
+
+| Step | #   | Ticket                                                    | Branch                              | Depends on | Gain                                   |
+| ---- | --- | --------------------------------------------------------- | ----------------------------------- | ---------- | -------------------------------------- |
+| 9    | 41  | Gist reuse actions and comments                           | `feat/gist-reuse-and-comments`      | —          | Features +0.3, Interaction +0.1        |
+| 9    | 42  | PR review threads, viewed files, blocker summary          | `feat/pr-review-threads`            | —          | Features +0.4, Interaction +0.3, IA +0.1 |
+| 9    | 43  | Compare preview on a new pull request                     | `feat/pull-new-compare-preview`     | —          | Features +0.2, Content +0.1            |
+| 9    | 44  | Add a file matches the edit page                          | `feat/new-file-commit-parity`       | —          | Features +0.2, Visual +0.1             |
+| 9    | 45  | Rendered Markdown blobs, release notes, compact commits   | `feat/markdown-rendering-history`   | —          | Features +0.2, Visual +0.1, IA +0.1    |
+| 9    | 46  | Account, org and repo navigation consistency              | `fix/navigation-consistency`        | —          | IA +0.5, Visual +0.1                   |
+| 9    | 47  | Palette matching, filter menus, out-of-range pages        | `fix/search-and-filter-feedback`    | —          | Interaction +0.2, Edge +0.2, Features +0.1 |
+| 9    | 48  | Visible labels, status names, chart alternatives          | `fix/a11y-labels-status-charts`     | —          | A11y +0.6, Content +0.1                |
+| 9    | 49  | Visual consistency and dark-mode tokens                   | `fix/visual-and-dark-tokens`        | —          | Dark +0.4, Visual +0.3                 |
+| 9    | 50  | Recovery contact, overdue milestones, empty states, counts | `fix/edge-and-content-followups`   | —          | Edge +0.4, Content +0.2, Interaction +0.1 |
 
 ### Mocks track
 
@@ -303,3 +323,46 @@ their own PRs.
 
 2026-11-12 (maintainer): ticket 21 is `wontfix`; mocks stay design-first and hand-written. See
 [`../2026-11-12-mockups-design-first/spec.md`](../2026-11-12-mockups-design-first/spec.md).
+
+2026-12-11 (wave 3 re-score, ticket 22): real app, desktop, 1440 light and dark, at origin/main 09a7a92e (tickets 15–19,
+27, 34 and the wave 2 polish merged), seeded throwaway server. Same brief as wave 2, extended to the states shipped
+since: CI runs, packages, release assets, secret alerts and a blocked web commit, teams, edit preview, the command
+palette and create menu, admin access policies and runners. 135 states per theme, 153 slices; both reviewers viewed all
+306. Claude (Sonnet 5.5, medium) and Codex (GPT-6.1 Sol, high), neither told the baseline, target or earlier scores.
+
+| Dimension                | Baseline | Wave 1   | Wave 2   | Target | Claude    | Codex     | Mean of both |
+| ------------------------ | -------- | -------- | -------- | ------ | --------- | --------- | ------------ |
+| Visual design            | 7.9      | 8.0      | 7.75     | 9.5    | 8.0       | 8.75      | 8.38         |
+| Information architecture | 7.75     | 7.88     | 7.5      | 9.5    | 7.75      | 8.5       | 8.13         |
+| Interaction & feedback   | 6.0      | 7.38     | 7.13     | 9.5    | 7.75      | 8.5       | 8.13         |
+| Empty / error / edge     | 6.2      | 7.25     | 7.0      | 9.5    | 7.75      | 8.5       | 8.13         |
+| Accessibility            | 6.6      | 7.5      | 6.88     | 9.5    | 7.25      | 8.25      | 7.75         |
+| Content & microcopy      | 6.85     | 7.5      | 7.5      | 9.5    | 8.0       | 8.5       | 8.25         |
+| Dark mode                | 8.25     | 8.25     | 8.25     | 9.5    | 8.75      | 8.75      | 8.75         |
+| Feature completeness     | 6.2      | 7.25     | 7.38     | 9.5    | 7.75      | 8.5       | 8.13         |
+| **Overall**              | **7.0**  | **7.63** | **7.42** | **9.5** | **7.88** | **8.53**  | **8.20**     |
+
+Wave 3 rose 0.78 over wave 2, and every dimension rose, but it did **not** reach 9.5: no dimension got 9.5 from either
+reviewer. Accessibility is lowest (7.75), Dark mode highest (8.75). Claude scored lower than Codex on every dimension
+except Dark mode (equal). Claude's 32 findings lean to missing workflows and navigation; Codex's 14 lean to workflow
+parity and labels.
+
+Harness notes:
+
+- The data the seed lacks was added over the API before capture: a team with a member and a repository grant, a
+  generic package, a release with an asset, a registered `cz-runner` running a three-job workflow, and two secret
+  alerts (one from a low-confidence key that was let through, one blocked web commit). An organization webhook was not
+  created (the form wants the confirmation fields), so org settings show its empty state.
+- No PR in the seed has a standing "changes requested" review, and the admin cannot post one on another user's repo,
+  so `pull-changes-requested` shows a ready PR; the changes-requested box appears on `pull-owner-open`.
+- `command-palette` was a full-page shot, so the overlay covers only the first viewport. Its empty list is real, not a
+  timing artefact: repository suggestions match the name's start only (ticket 47).
+- The first capture hit a 500 on `/siteadmin/bright-harbor/pulls` (fixed, below).
+
+Fixed in the polish PR: the repository pull request list returned 500 for any repository with a reviewed pull request
+(`ListByPullIDs` selected 10 columns for a 13-column scan); a web commit blocked by push protection showed git's raw
+status line (now a titled alert naming the secret type, file and line, with a link to the alert); secret-alert
+notifications showed the raw type id (`generic_api_key`); notification times wrapped to two lines; the identity dialog
+said "This change needs your password" when entering admin mode. Opened as tickets: 41–50. Not a bug: the
+`sort:comments-desc` warning (the harness probes an invalid sort value on purpose). Reopened for triage in 47: wave 2's
+decision to keep unknown qualifier keys silent, which both reviewers flagged again.

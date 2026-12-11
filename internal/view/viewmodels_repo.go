@@ -55,6 +55,7 @@ type NewFileData struct {
 	Content  string
 	Message  string
 	Error    string
+	Secret   *SecretBlock
 	// UploadName is the file a refused submit carried: a file input can't be
 	// refilled, so the page asks for it again.
 	UploadName string
@@ -73,6 +74,7 @@ type EditFileData struct {
 	Content  string
 	Message  string
 	Error    string
+	Secret   *SecretBlock
 	// ContentError is the inline error on the contents field.
 	ContentError string
 	// Notice and Upstream are set when the file changed after the page

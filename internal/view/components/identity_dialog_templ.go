@@ -95,7 +95,7 @@ func ConfirmIdentityDialog(f ConfirmFactors) templ.Component {
 					}
 					ctx = templ.InitializeContext(ctx)
 					var templ_7745c5c3_Var6 string
-					templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs("This change needs " + f.Needs() + ".")
+					templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs("This action needs " + f.Needs() + ".")
 					if templ_7745c5c3_Err != nil {
 						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/identity_dialog.templ`, Line: 17, Col: 45}
 					}

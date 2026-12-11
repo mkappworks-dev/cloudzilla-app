@@ -15,6 +15,15 @@ var SecretTypes = []struct{ ID, Label string }{
 	{"generic_api_key", "Generic API key"},
 }
 
+// SecretBlock is a web commit refused by push protection, for the editor's alert.
+type SecretBlock struct {
+	TypeLabel, Path string
+	Line, More      int
+	// Revoked marks a Cloudzilla token the instance deleted: there is nothing to allow.
+	Revoked  bool
+	AlertURL string
+}
+
 func SecretTypeLabel(id string) string {
 	for _, t := range SecretTypes {
 		if t.ID == id {
