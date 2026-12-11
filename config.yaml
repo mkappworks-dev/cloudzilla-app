@@ -11,6 +11,8 @@ database:
 
 auth:
   jwt_secret: dev-only-do-not-use-in-production-override-via-CZ_AUTH_JWT_SECRET
+  # Development only: lets the server start on the dev secret above.
+  allow_insecure_jwt_secret: true
   jwt_expiry: 24h
   cookie_name: cz_token
 

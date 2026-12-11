@@ -151,7 +151,7 @@ func actions() []action {
 			return e.discussionN, err
 		}},
 		{"review pull", other, model.ThreadKindPull, model.ThreadReasonReview, func(ctx context.Context, e *autoSubEnv) (int, error) {
-			_, err := e.reviews.SubmitReview(ctx, e.ownerName, e.repoName, e.pullN, e.other, e.otherName, "approved", "LGTM")
+			_, err := e.reviews.SubmitReview(ctx, e.ownerName, e.repoName, e.pullN, e.other, e.otherName, "approved", "LGTM", "")
 			return e.pullN, err
 		}},
 		{"assign to issue", third, model.ThreadKindIssue, model.ThreadReasonAssign, func(ctx context.Context, e *autoSubEnv) (int, error) {

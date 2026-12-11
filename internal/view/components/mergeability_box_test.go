@@ -297,3 +297,11 @@ func TestMergeabilityBox_DraftOffersReadyForReviewNotMerge(t *testing.T) {
 		t.Error("a draft must not offer merge or auto-merge")
 	}
 }
+
+func TestMergeabilityBox_SaysWhenApprovalsPredateThePush(t *testing.T) {
+	d := writerBox()
+	d.RequiredReviews, d.ApprovedReviews, d.StaleApprovals = 1, 0, 1
+	if out, want := renderBox(t, d), "0 of 1 required review approved; 1 approval predates the latest push and no longer counts"; !strings.Contains(out, want) {
+		t.Errorf("missing %q in %s", want, out)
+	}
+}

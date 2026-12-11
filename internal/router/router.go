@@ -65,6 +65,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	// Global middleware
 	r.Use(middleware.Metrics)
 	r.Use(chiMiddleware.RequestID)
+	r.Use(middleware.SecurityHeaders(cfg.Server.IsHTTPS()))
 	r.Use(middleware.ClientIP(trustedProxies))
 	r.Use(h.Recoverer)
 	r.Use(middleware.Logger)
@@ -841,22 +842,22 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		})
 	}
 
-	// Git HTTP Smart Protocol routes
-	r.With(gitAuthMW).Get("/{owner}/{repo}/info/refs", h.GitInfoRefs)
-	r.With(gitAuthMW).Post("/{owner}/{repo}/git-upload-pack", h.GitUploadPack)
-	r.With(gitAuthMW).Post("/{owner}/{repo}/git-receive-pack", h.GitReceivePack)
-
-	// Cookies are dropped so a session can never act here: these routes skip CSRF.
-	lfsMW := func(next http.HandlerFunc) http.Handler {
+	// Cookies are dropped so a session can never act here: git and LFS routes skip CSRF.
+	noCookieGitMW := func(next http.HandlerFunc) http.Handler {
 		authed := gitAuthMW(next)
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			r.Header.Del("Cookie")
 			authed.ServeHTTP(w, r)
 		})
 	}
-	r.Handle("POST /{owner}/{repo}/info/lfs/objects/batch", lfsMW(h.LFSBatch))
-	r.Handle("GET /{owner}/{repo}/lfs/objects/{oid}", lfsMW(h.LFSDownload))
-	r.Handle("PUT /{owner}/{repo}/lfs/objects/{oid}", lfsMW(h.LFSUpload))
+	// Patterns must match middleware.isGitEndpoint, the CSRF exemption.
+	r.Handle("GET /{owner}/{repo}/info/refs", noCookieGitMW(h.GitInfoRefs))
+	r.Handle("POST /{owner}/{repo}/git-upload-pack", noCookieGitMW(h.GitUploadPack))
+	r.Handle("POST /{owner}/{repo}/git-receive-pack", noCookieGitMW(h.GitReceivePack))
+
+	r.Handle("POST /{owner}/{repo}/info/lfs/objects/batch", noCookieGitMW(h.LFSBatch))
+	r.Handle("GET /{owner}/{repo}/lfs/objects/{oid}", noCookieGitMW(h.LFSDownload))
+	r.Handle("PUT /{owner}/{repo}/lfs/objects/{oid}", noCookieGitMW(h.LFSUpload))
 	// git-lfs reads 404 here as "this server has no locking" and pushes normally.
 	r.HandleFunc("/{owner}/{repo}/info/lfs/locks", h.LFSNotFound)
 	r.HandleFunc("/{owner}/{repo}/info/lfs/locks/*", h.LFSNotFound)

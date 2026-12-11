@@ -38,8 +38,12 @@ func main() {
 		os.Exit(1)
 	}
 
-	if cfg.Auth.JWTSecret == config.DevJWTSecret {
-		slog.Warn("SECURITY: using default dev JWT secret — set CZ_AUTH_JWT_SECRET or auth.jwt_secret in config.yaml for production")
+	if err := cfg.Auth.CheckJWTSecret(); err != nil {
+		slog.Error("refusing to start", "error", err)
+		os.Exit(1)
+	}
+	if cfg.Auth.AllowInsecureJWTSecret {
+		slog.Warn("SECURITY: auth.allow_insecure_jwt_secret is set, so a known or short JWT secret is accepted; never set it in production")
 	}
 
 	database, err := db.Connect(cfg.Database)

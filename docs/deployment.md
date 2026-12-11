@@ -21,10 +21,10 @@ Cloudzilla ships a multi-stage `Dockerfile` and `docker-compose.yml`.
 
 ### Image build stages
 
-| Stage     | Base                 | Purpose                                                                                                                     |
-| --------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `builder` | `golang:1.27-alpine` | Downloads Tailwind CLI (arch-aware musl build), compiles CSS, builds both Go binaries with `CGO_ENABLED=0 -ldflags="-s -w"` |
-| runtime   | `alpine:3.24`        | Copies binaries; installs `ca-certificates tzdata postgresql18-client`; exposes 8080/2222; `HEALTHCHECK` on `/healthz`      |
+| Stage     | Base                 | Purpose                                                                                                                                                     |
+| --------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `builder` | `golang:1.27-alpine` | Downloads Tailwind CLI (arch-aware musl build), compiles CSS, builds both Go binaries with `CGO_ENABLED=0 -ldflags="-s -w"`                                 |
+| runtime   | `alpine:3.24`        | Copies binaries; installs `ca-certificates tzdata postgresql18-client`; exposes 8080/2222; `HEALTHCHECK` on `/healthz`; runs as `cloudzilla` (UID/GID 1000) |
 
 ### Persistent volume (`/data`)
 
@@ -41,6 +41,27 @@ All mutable state lives under `/data` inside the container, mounted as a named D
 bucket instead, set `CZ_STORAGE_BACKEND=s3` and the `CZ_STORAGE_S3_*` variables; see [storage](./storage.md) for AWS and
 R2 examples and the backup notes. If the instance already has uploads on disk,
 [copy them first](./storage.md#moving-from-local-disk-to-s3) with `cz-admin migrate-storage`.
+
+### Running as a non-root user
+
+The server parses packs, archives and CI YAML from users, so the image runs it as `cloudzilla`, UID and GID 1000, not as
+root. `docker exec` and `docker compose run` use the same user, so `cz-admin` writes files the server can read. `/data`
+must be owned by 1000: a new named volume copies that ownership from the image, while a bind mount needs
+`chown -R 1000:1000 <dir>` on the host first.
+
+**Upgrading from a root image.** Images before this change ran as root, so an existing volume and everything in it are
+root's, and the new image can't use them. The server exits at startup with
+`failed to load/generate host key: ... permission denied`; with the host key moved elsewhere, `/readyz` reports
+`"storage":"fail"` and logs that UID 1000 must own `git.repos_root`. Hand the volume over once, with the server stopped:
+
+```bash
+docker compose stop cloudzilla
+docker compose run --rm --no-deps --user root --entrypoint chown cloudzilla -R 1000:1000 /data
+docker compose up -d
+```
+
+With `storage.backend: s3`, only `git.repos_root` and the SSH host key need it. To keep a different UID, run the
+container with `user: "<uid>:<gid>"` in compose and chown `/data` to that instead.
 
 ### PostgreSQL volume (`postgres_data`)
 
@@ -85,6 +106,22 @@ CZ_GIT_SSH_PORT=2222
 ```
 
 No `config.yaml` file is needed at runtime when env vars are set.
+
+### JWT secret
+
+`CZ_AUTH_JWT_SECRET` signs every session, and the LFS and registry tokens derive their keys from it, so anyone who knows
+it can sign in as any user. The server refuses to start when it is shorter than 32 bytes or is a value published in this
+repository (the dev default, the old compose file's `change-me-in-production`, the docs' examples). Generate one and
+keep it in `.env` beside `docker-compose.yml`, which Compose reads automatically:
+
+```bash
+echo "CZ_AUTH_JWT_SECRET=$(openssl rand -hex 32)" >> .env
+```
+
+An install that kept the old default stops at startup with
+`auth.jwt_secret is a value published in Cloudzilla's repository`. Set a new secret and start again; every user signs in
+once more, since their sessions were signed with the old one. `auth.allow_insecure_jwt_secret: true` turns the check off
+for local development (the repo's `config.yaml` sets it); never set it on a server others can reach.
 
 ### Docker make targets
 
@@ -286,6 +323,13 @@ missing `server.trusted_proxies` puts every anonymous visitor behind the proxy i
 The [IP allowlist](./access-control.md#ip-allowlist) matches the same client address, so an unlisted proxy makes every
 request look like the proxy's and a rule for your users' network refuses them all. SSH has no PROXY protocol support:
 behind a TCP proxy it sees the proxy's address, so allow the proxy's address or expose SSH directly.
+
+Every response carries `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'` (handlers that serve
+uploaded content replace it with a sandbox policy), `X-Content-Type-Options: nosniff` and
+`Referrer-Policy: strict-origin-when-cross-origin`. When `server.base_url` is `https`, responses also send
+`Strict-Transport-Security: max-age=31536000` and cookies get `Secure` (`auth.cookie_secure: auto`), so set `base_url`
+to the public https URL even when the proxy talks plain http to Cloudzilla. A proxy that adds its own copies of these
+headers should drop them or match these values.
 
 ### Several instances
 

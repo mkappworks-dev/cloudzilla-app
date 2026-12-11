@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 1: lock the doors)
 
@@ -19,5 +19,14 @@ Small: a refactor of session claims could turn the pending-2FA token into a full
 
 ## What to build
 
-- [ ] Pending and session tokens carry a `typ` claim, checked on both sides, with a test that each is refused where the other belongs
-- [ ] Git errors are logged and the client gets a generic message
+- [x] Pending and session tokens carry a `typ` claim, checked on both sides, with a test that each is refused where the other belongs
+- [x] Git errors are logged and the client gets a generic message
+
+## Comments
+
+Claude, 2026-12-11: sessions carry `typ: session` and pending tokens `typ: 2fa_pending`. A session without `typ`
+(minted before this change) is still accepted, so the deploy signs nobody out; pending tokens always carry one, so the
+middleware refuses them whatever other claims they gain. `VerifyTOTP` used to accept a session JWT as a pending token;
+`TOTPService.ParsePendingToken` now refuses it. Only upload-pack's error text was leaking: receive-pack's errors come
+from `gittransport`'s curated refusals, which `TestGitReceivePack_ObjectWriteFails_ResponseHidesServerPath` already
+guards.

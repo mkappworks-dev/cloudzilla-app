@@ -40,8 +40,10 @@ WORKDIR /app
 COPY --from=builder /app/dist/cloudzilla     /app/cloudzilla
 COPY --from=builder /app/dist/cz-admin /app/cz-admin
 
-# Data directory for git repos, uploaded files, SSH host key
-RUN mkdir -p /data/git-repos /data/storage
+# The server parses untrusted packs, archives and YAML, so it runs unprivileged. A fixed UID lets an upgrade chown an
+# existing root-owned volume to it (docs/deployment.md); a new named volume copies /data's ownership from the image.
+RUN addgroup -g 1000 -S cloudzilla && adduser -u 1000 -S -G cloudzilla -H -h /data cloudzilla && \
+    mkdir -p /data/git-repos /data/storage && chown -R cloudzilla:cloudzilla /data
 ENV CZ_STORAGE_LOCAL_ROOT=/data/storage
 
 EXPOSE 8080 2222
@@ -50,4 +52,5 @@ EXPOSE 8080 2222
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD wget -q -Y off -O /dev/null "http://127.0.0.1:${CZ_SERVER_PORT:-8080}/healthz" || exit 1
 
+USER cloudzilla:cloudzilla
 ENTRYPOINT ["/app/cloudzilla"]

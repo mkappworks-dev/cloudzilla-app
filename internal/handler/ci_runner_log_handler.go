@@ -78,7 +78,7 @@ func (h *Handler) RunnerUploadArtifact(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	extendDeadlines(w)
+	liftDeadlines(w)
 	a, err := h.Services.WorkflowLog.UploadArtifact(r.Context(), tok, r.URL.Query().Get("name"), r.Body)
 	var tooBig *http.MaxBytesError
 	switch {

@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -49,14 +48,6 @@ func registryUserID(r *http.Request) int64 {
 		return c.UserID
 	}
 	return 0
-}
-
-// liftDeadlines lets a transfer outlast the server's read and write timeouts, which suit a page, not a 5 GiB layer.
-// A writer that has no deadlines to lift, such as a test recorder, is fine.
-func liftDeadlines(w http.ResponseWriter) {
-	rc := http.NewResponseController(w)
-	_ = rc.SetReadDeadline(time.Time{})
-	_ = rc.SetWriteDeadline(time.Time{})
 }
 
 func writeRegistryFailure(w http.ResponseWriter, err error) {

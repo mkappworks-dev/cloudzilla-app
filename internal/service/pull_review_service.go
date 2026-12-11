@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -55,7 +56,9 @@ func (s *PullReviewService) WithNotifications(n *NotificationService, w *Webhook
 	return s
 }
 
-func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName string, pullNumber int, reviewerID int64, reviewerName, state, body string) (*model.PullReview, error) {
+// SubmitReview records the review against seenSHA, the head commit the reviewer was shown; empty means the pull
+// request's current head.
+func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName string, pullNumber int, reviewerID int64, reviewerName, state, body, seenSHA string) (*model.PullReview, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
 		return nil, fmt.Errorf("repo not found: %w", err)
@@ -86,6 +89,7 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 		AuthorName: reviewerName,
 		State:      model.PRReviewState(state),
 		Body:       body,
+		CommitSHA:  cmp.Or(seenSHA, pr.HeadSHA),
 	}
 	// A Comment's summary is optional only when there are pending comments to publish, which Submit checks under lock.
 	published, err := s.reviews.Submit(ctx, r)
@@ -227,31 +231,37 @@ func (s *PullReviewService) ListByPull(ctx context.Context, owner, repoName stri
 	return s.reviews.ListByPull(ctx, pr.ID)
 }
 
-// Returns (0, 0, nil) when no protection rule matches or required deps are unavailable.
-func (s *PullReviewService) Counts(ctx context.Context, pullID int64) (required int, approved int, err error) {
+// Counts reports the approvals the base branch's rule requires, the approvals that count toward it, and those that
+// don't because the rule ignores stale approvals and they predate the head commit. All are 0 when no rule requires
+// approvals or required deps are unavailable.
+func (s *PullReviewService) Counts(ctx context.Context, pullID int64) (required, approved, stale int, err error) {
 	if s.pulls == nil {
-		return 0, 0, nil
+		return 0, 0, 0, nil
 	}
 	pr, err := s.pulls.GetByID(ctx, pullID)
 	if err != nil || pr == nil {
-		return 0, 0, err
+		return 0, 0, 0, err
 	}
+	var rule *model.BranchProtection
 	if s.protections != nil {
-		rule, perr := s.protections.MatchForBranch(ctx, pr.RepoID, pr.BaseBranch)
-		if perr != nil {
-			return 0, 0, perr
-		}
-		if rule != nil {
-			required = rule.RequireReviewCount
+		if rule, err = s.protections.MatchForBranch(ctx, pr.RepoID, pr.BaseBranch); err != nil {
+			return 0, 0, 0, err
 		}
 	}
-	if required == 0 {
-		return 0, 0, nil
+	if rule == nil || rule.RequireReviewCount == 0 {
+		return 0, 0, 0, nil
 	}
+	required = rule.RequireReviewCount
 	// The count CheckMerge enforces, so the page never shows a merge it would refuse.
-	approved, err = s.reviews.CountApprovals(ctx, pullID)
-	if err != nil {
-		return required, 0, fmt.Errorf("count approvals for pull %d: %w", pullID, err)
+	if approved, err = s.reviews.CountApprovals(ctx, pullID, approvalCommit(rule, pr.HeadSHA)); err != nil {
+		return required, 0, 0, fmt.Errorf("count approvals for pull %d: %w", pullID, err)
 	}
-	return required, approved, nil
+	if rule.IgnoreStaleApprovals {
+		all, err := s.reviews.CountApprovals(ctx, pullID, "")
+		if err != nil {
+			return required, approved, 0, fmt.Errorf("count approvals for pull %d: %w", pullID, err)
+		}
+		stale = all - approved
+	}
+	return required, approved, stale, nil
 }

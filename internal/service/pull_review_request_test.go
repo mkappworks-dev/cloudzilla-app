@@ -143,7 +143,7 @@ func TestRequestReviewers_DoesNotClobberExistingReview(t *testing.T) {
 
 	// The approver submits a real review first.
 	_, err = reviewSvc.SubmitReview(ctx, ownerName, repoName, pr.Number,
-		approverID, approver.Username, "approved", "LGTM")
+		approverID, approver.Username, "approved", "LGTM", "")
 	if err != nil {
 		t.Fatalf("SubmitReview: %v", err)
 	}

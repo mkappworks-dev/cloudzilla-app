@@ -26,8 +26,8 @@ type ListFilter struct {
 	Mentions string
 	// Repo is "owner/name". Only the account list queries, which join repositories as "r", honour it.
 	Repo string
-	// ReviewRequired is the approvals each base branch needs, from its protection rule; absent means none.
-	ReviewRequired map[string]int
+	// ReviewRequired is what each base branch's protection rule demands of reviews; absent means nothing.
+	ReviewRequired map[string]ReviewRequirement
 	// NoMatch short-circuits to an empty result, for a qualifier that cannot match, such as @me when signed out.
 	NoMatch bool
 	// Limit 0 means no limit.

@@ -126,7 +126,7 @@ func (h *Handler) UploadGenericFile(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusRequestEntityTooLarge, "Files can be at most "+byteSize(max)+".")
 		return
 	}
-	extendDeadlines(w)
+	liftDeadlines(w)
 
 	f, err := h.Services.Package.UploadGenericFile(r.Context(), repo, gu.ID, name, version, filename, r.Body)
 	if err != nil {
@@ -215,7 +215,7 @@ func (h *Handler) DownloadGenericFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = body.Close() }()
-	extendDeadlines(w)
+	liftDeadlines(w)
 	hd.Set("Content-Type", "application/octet-stream")
 	hd.Set("Content-Disposition", `attachment; filename="`+f.Filename+`"`)
 	hd.Set("Content-Length", strconv.FormatInt(f.Size, 10))

@@ -54,7 +54,7 @@ func (h *Handler) SubmitReview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var state, body string
+	var state, body, seenSHA string
 	if isFormEncoded(r) || r.Header.Get("HX-Request") == "true" {
 		if err := r.ParseForm(); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid form")
@@ -62,10 +62,12 @@ func (h *Handler) SubmitReview(w http.ResponseWriter, r *http.Request) {
 		}
 		state = r.FormValue("state")
 		body = r.FormValue("body")
+		seenSHA = r.FormValue("head_sha")
 	} else {
 		var req struct {
-			State string `json:"state"`
-			Body  string `json:"body"`
+			State   string `json:"state"`
+			Body    string `json:"body"`
+			HeadSHA string `json:"head_sha"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid request body")
@@ -73,9 +75,10 @@ func (h *Handler) SubmitReview(w http.ResponseWriter, r *http.Request) {
 		}
 		state = req.State
 		body = req.Body
+		seenSHA = req.HeadSHA
 	}
 
-	review, err := h.Services.PullReview.SubmitReview(r.Context(), owner, repoName, number, claims.UserID, claims.Username, state, body)
+	review, err := h.Services.PullReview.SubmitReview(r.Context(), owner, repoName, number, claims.UserID, claims.Username, state, body, seenSHA)
 	if err != nil {
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return

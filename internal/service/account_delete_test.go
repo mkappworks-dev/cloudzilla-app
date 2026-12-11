@@ -433,7 +433,7 @@ func TestUserService_DeleteUser_ReviewsNoLongerGateThePull(t *testing.T) {
 	if ok, reason, err := reviews.CanMerge(ctx, pullID); err != nil || !ok {
 		t.Errorf("CanMerge = %v, %q, %v; nobody is left to withdraw the request for changes", ok, reason, err)
 	}
-	if required, approved, err := reviews.Counts(ctx, pullID); err != nil || required != 1 || approved != 0 {
+	if required, approved, _, err := reviews.Counts(ctx, pullID); err != nil || required != 1 || approved != 0 {
 		t.Errorf("Counts = %d required, %d approved, %v; want 1, 0 to match CheckMerge", required, approved, err)
 	}
 }

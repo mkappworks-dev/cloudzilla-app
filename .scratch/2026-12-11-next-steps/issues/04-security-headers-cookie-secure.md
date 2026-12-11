@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 1: lock the doors)
 
@@ -20,6 +20,13 @@ Settings, delete and transfer pages can be framed for clickjacking. An HTTPS ins
 
 ## What to build
 
-- [ ] One middleware sets `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff` and `Referrer-Policy`; HSTS when `base_url` is https
-- [ ] `cookie_secure` gains an `auto` default (true for an https `base_url`); startup rejects a `base_url` that is not an absolute http(s) URL
-- [ ] Router test asserts the headers on a page, an API route and a raw file
+- [x] One middleware sets `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff` and `Referrer-Policy`; HSTS when `base_url` is https
+- [x] `cookie_secure` gains an `auto` default (true for an https `base_url`); startup rejects a `base_url` that is not an absolute http(s) URL
+- [x] Router test asserts the headers on a page, an API route and a raw file
+
+## Comments
+
+Claude, 2026-12-11: HSTS has no `includeSubDomains`, since other hosts under the domain may still serve http. Handlers
+that serve uploaded content keep their own sandbox CSP, which replaces `frame-ancestors 'none'`; `X-Frame-Options: DENY`
+still forbids framing them. The per-handler frame headers on the OAuth consent and device pages were dropped as
+duplicates.

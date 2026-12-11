@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"os"
 	"strings"
@@ -112,6 +113,9 @@ func checkWritable(dir string) error {
 		return errors.New("git.repos_root is not set")
 	}
 	f, err := os.CreateTemp(dir, ".readyz-*")
+	if errors.Is(err, fs.ErrPermission) {
+		return fmt.Errorf("%w; the server runs as uid %d, which must own %s (see deployment.md, non-root container)", err, os.Geteuid(), dir)
+	}
 	if err != nil {
 		return err
 	}

@@ -254,7 +254,7 @@ func TestPullStore_ReviewFilterAndStates(t *testing.T) {
 	review(p1, f.aliceID, f.alice, "commented")
 
 	s := store.NewPullStore(f.db)
-	required := map[string]int{"release": 2}
+	required := map[string]store.ReviewRequirement{"release": {Count: 2}}
 	byReview := func(state string) []int {
 		t.Helper()
 		got, total, err := s.ListFiltered(ctx, f.repoID, store.ListFilter{Review: state, ReviewRequired: required, Sort: "oldest"})

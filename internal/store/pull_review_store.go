@@ -25,8 +25,8 @@ func (s *PullReviewStore) Upsert(ctx context.Context, r *model.PullReview) error
 
 func upsertReview(ctx context.Context, db queryRower, r *model.PullReview) error {
 	const q = `
-INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state, body, submitted_at)
-VALUES ($1, $2, $3, $4, $5, $6, NOW())
+INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state, body, submitted_at, commit_sha)
+VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7)
 ON CONFLICT (pull_id, author_id) WHERE author_id <> ghost_user_id() DO UPDATE
   SET state = CASE WHEN $5 = 'commented' AND pull_reviews.state IN ('approved', 'changes_requested')
                    THEN pull_reviews.state ELSE $5 END,
@@ -34,12 +34,14 @@ ON CONFLICT (pull_id, author_id) WHERE author_id <> ghost_user_id() DO UPDATE
                   THEN pull_reviews.body ELSE $6 END,
       submitted_at = CASE WHEN $5 = 'commented' AND pull_reviews.state IN ('approved', 'changes_requested')
                           THEN pull_reviews.submitted_at ELSE NOW() END,
+      commit_sha = CASE WHEN $5 = 'commented' AND pull_reviews.state IN ('approved', 'changes_requested')
+                        THEN pull_reviews.commit_sha ELSE $7 END,
       dismissed_by_name = '', dismissed_reason = '', dismissed_at = NULL,
       updated_at = NOW()
-RETURNING id, state, body, submitted_at, created_at, updated_at`
+RETURNING id, state, body, submitted_at, commit_sha, created_at, updated_at`
 	return db.QueryRowContext(ctx, q,
-		r.PullID, r.RepoID, r.AuthorID, r.AuthorName, r.State, r.Body,
-	).Scan(&r.ID, &r.State, &r.Body, &r.SubmittedAt, &r.CreatedAt, &r.UpdatedAt)
+		r.PullID, r.RepoID, r.AuthorID, r.AuthorName, r.State, r.Body, r.CommitSHA,
+	).Scan(&r.ID, &r.State, &r.Body, &r.SubmittedAt, &r.CommitSHA, &r.CreatedAt, &r.UpdatedAt)
 }
 
 // ErrEmptyReview is returned by Submit for a Comment with neither a summary nor pending comments.
@@ -156,7 +158,7 @@ func scanPullReview(row interface{ Scan(...any) error }) (model.PullReview, erro
 	if err := row.Scan(
 		&r.ID, &r.PullID, &r.RepoID, &r.AuthorID, &r.AuthorName,
 		&r.State, &r.Body, &submittedAt,
-		&r.DismissedBy, &r.DismissedReason, &dismissedAt, &r.CreatedAt, &r.UpdatedAt,
+		&r.DismissedBy, &r.DismissedReason, &dismissedAt, &r.CommitSHA, &r.CreatedAt, &r.UpdatedAt,
 	); err != nil {
 		return r, err
 	}
@@ -172,7 +174,7 @@ func scanPullReview(row interface{ Scan(...any) error }) (model.PullReview, erro
 func (s *PullReviewStore) ListByPull(ctx context.Context, pullID int64) ([]model.PullReview, error) {
 	const q = `
 SELECT id, pull_id, repo_id, author_id, author_name, state, body, submitted_at,
-       dismissed_by_name, dismissed_reason, dismissed_at, created_at, updated_at
+       dismissed_by_name, dismissed_reason, dismissed_at, commit_sha, created_at, updated_at
 FROM pull_reviews WHERE pull_id=$1 ORDER BY created_at ASC`
 	rows, err := s.db.QueryContext(ctx, q, pullID)
 	if err != nil {
@@ -202,7 +204,7 @@ func (s *PullReviewStore) ListByPullIDs(ctx context.Context, pullIDs []int64) (m
 	}
 	q := fmt.Sprintf(
 		`SELECT id, pull_id, repo_id, author_id, author_name, state, body, submitted_at,
-		        dismissed_by_name, dismissed_reason, dismissed_at, created_at, updated_at
+		        dismissed_by_name, dismissed_reason, dismissed_at, commit_sha, created_at, updated_at
 		 FROM pull_reviews WHERE pull_id IN (%s) ORDER BY created_at ASC`,
 		strings.Join(placeholders, ","),
 	)
@@ -222,13 +224,18 @@ func (s *PullReviewStore) ListByPullIDs(ctx context.Context, pullIDs []int64) (m
 	return result, rows.Err()
 }
 
+// NoCommit names no commit, so CountApprovals counts nothing for it.
+const NoCommit = "-"
+
+// CountApprovals counts approvals given on commitSHA, or on any commit when it is empty.
 // The ghost's reviews count toward neither gate: a deleted account's approval
 // is no longer backed by anyone, and nobody can withdraw its request for changes.
-func (s *PullReviewStore) CountApprovals(ctx context.Context, pullID int64) (int, error) {
+func (s *PullReviewStore) CountApprovals(ctx context.Context, pullID int64, commitSHA string) (int, error) {
 	var count int
 	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM pull_reviews WHERE pull_id=$1 AND state='approved' AND author_id <> ghost_user_id()`,
-		pullID,
+		`SELECT COUNT(*) FROM pull_reviews WHERE pull_id=$1 AND state='approved' AND author_id <> ghost_user_id()
+		   AND ($2 = '' OR commit_sha = $2)`,
+		pullID, commitSHA,
 	).Scan(&count)
 	return count, err
 }
@@ -308,7 +315,7 @@ func (s *PullReviewStore) RemoveReviewRequest(ctx context.Context, pullID, revie
 func (s *PullReviewStore) GetInPull(ctx context.Context, pullID, reviewID int64) (*model.PullReview, error) {
 	r, err := scanPullReview(s.db.QueryRowContext(ctx, `
 SELECT id, pull_id, repo_id, author_id, author_name, state, body, submitted_at,
-       dismissed_by_name, dismissed_reason, dismissed_at, created_at, updated_at
+       dismissed_by_name, dismissed_reason, dismissed_at, commit_sha, created_at, updated_at
 FROM pull_reviews WHERE id = $1 AND pull_id = $2`, reviewID, pullID))
 	if err != nil {
 		return nil, err

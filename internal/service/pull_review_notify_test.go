@@ -140,7 +140,7 @@ func TestPendingReview_PendingCommentsNotifyNoOneAndSubmitSendsOnePrReview(t *te
 		t.Error("a pending comment subscribed its author as a commenter")
 	}
 
-	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "changes_requested", "fix these"); err != nil {
+	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "changes_requested", "fix these", ""); err != nil {
 		t.Fatal(err)
 	}
 
@@ -229,7 +229,7 @@ func TestSubmitReview_WebhookReachesSubscribedHooksOnlyWithTheComments(t *testin
 		t.Fatal(err)
 	}
 
-	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "changes_requested", "see notes"); err != nil {
+	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "changes_requested", "see notes", ""); err != nil {
 		t.Fatal(err)
 	}
 
@@ -259,14 +259,14 @@ func TestSubmitReview_WebhookReportsCommentedOverAStandingApprove(t *testing.T) 
 	if _, err := e.webhooks.Create(e.ctx, e.repoID, url, "", "pull_request_review"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "approved", ""); err != nil {
+	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "approved", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.comments.CreatePending(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, 0, "a.go", "right", 3, "after approval"); err != nil {
 		t.Fatal(err)
 	}
 
-	stored, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "commented", "")
+	stored, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "commented", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

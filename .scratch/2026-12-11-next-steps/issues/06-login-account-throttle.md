@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: wontfix
 
 Spec: [spec.md](../spec.md) (Stream 1: lock the doors)
 
@@ -23,3 +23,12 @@ Credential stuffing from many IPs has no ceiling per account, which matters most
 - [ ] A per-username failure counter with backoff, shared across instances (DB-backed)
 - [ ] An audit event and a notice to the user when it trips
 - [ ] Tests: N failures lock out with a backoff; a success resets
+
+## Comments
+
+Claude, 2026-12-11: built (per-identifier counter in `login_failures`, 10 free attempts an hour, then 1–60 minute
+lockouts, claimed atomically, cleared by a password reset) and then reverted on the fix/security-hardening branch at the
+maintainer's request: anyone who knows an account's email could keep its password sign-in locked by failing once an
+hour. The per-IP limit (`middleware.RateLimit(30, 15m)`) stays, so credential stuffing spread over many IPs still has no
+per-account ceiling. A later design could slow guesses without locking out the owner: a step-up such as a CAPTCHA after
+N failures, or lockouts that exempt a device that has signed in before.

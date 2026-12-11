@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: bug
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 1: lock the doors)
 
@@ -20,6 +20,12 @@ An HTTP clone, fetch or push that takes more than 15 s is cut off, and a large z
 
 ## What to build
 
-- [ ] One shared deadline helper replaces the two duplicates, and the git and archive handlers call it
-- [ ] A test clones and pushes through an `httptest.Server` with a 1 s `WriteTimeout`
-- [ ] `docs/git-transport.md` mentions which routes are exempt from `server.write_timeout`
+- [x] One shared deadline helper replaces the two duplicates, and the git and archive handlers call it
+- [x] A test clones and pushes through an `httptest.Server` with a 1 s `WriteTimeout`
+- [x] `docs/git-transport.md` mentions which routes are exempt from `server.write_timeout`
+
+## Comments
+
+Claude, 2026-12-11: `liftDeadlines` (`internal/handler/deadlines.go`) runs after the access checks, so a refused
+request keeps the server's deadlines. `info/refs` lifts them too, since a repo with many refs can take a while to
+advertise.

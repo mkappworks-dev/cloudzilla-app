@@ -22,10 +22,11 @@ func NewBranchProtectionStore(db *sql.DB) *BranchProtectionStore {
 func (s *BranchProtectionStore) Create(ctx context.Context, bp *model.BranchProtection) error {
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO branch_protections
-		 (repo_id, pattern, require_review_count, require_status_checks, block_force_push, require_pull_request)
-		 VALUES ($1, $2, $3, $4, $5, $6)
+		 (repo_id, pattern, require_review_count, require_status_checks, block_force_push, require_pull_request, ignore_stale_approvals)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7)
 		 RETURNING id, created_at, updated_at`,
 		bp.RepoID, bp.Pattern, bp.RequireReviewCount, bp.RequireStatusChecks, bp.BlockForcePush, bp.RequirePullRequest,
+		bp.IgnoreStaleApprovals,
 	).Scan(&bp.ID, &bp.CreatedAt, &bp.UpdatedAt)
 	if err != nil {
 		return fmt.Errorf("branch protection create: %w", err)
@@ -35,7 +36,7 @@ func (s *BranchProtectionStore) Create(ctx context.Context, bp *model.BranchProt
 
 func (s *BranchProtectionStore) ListByRepo(ctx context.Context, repoID int64) ([]*model.BranchProtection, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, repo_id, pattern, require_review_count, require_status_checks, block_force_push, require_pull_request, created_at, updated_at
+		`SELECT id, repo_id, pattern, require_review_count, require_status_checks, block_force_push, require_pull_request, ignore_stale_approvals, created_at, updated_at
 		 FROM branch_protections WHERE repo_id = $1 ORDER BY created_at ASC`,
 		repoID,
 	)
@@ -48,7 +49,7 @@ func (s *BranchProtectionStore) ListByRepo(ctx context.Context, repoID int64) ([
 		bp := &model.BranchProtection{}
 		if err := rows.Scan(
 			&bp.ID, &bp.RepoID, &bp.Pattern, &bp.RequireReviewCount,
-			&bp.RequireStatusChecks, &bp.BlockForcePush, &bp.RequirePullRequest, &bp.CreatedAt, &bp.UpdatedAt,
+			&bp.RequireStatusChecks, &bp.BlockForcePush, &bp.RequirePullRequest, &bp.IgnoreStaleApprovals, &bp.CreatedAt, &bp.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -60,12 +61,12 @@ func (s *BranchProtectionStore) ListByRepo(ctx context.Context, repoID int64) ([
 func (s *BranchProtectionStore) GetByID(ctx context.Context, id int64) (*model.BranchProtection, error) {
 	bp := &model.BranchProtection{}
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, repo_id, pattern, require_review_count, require_status_checks, block_force_push, require_pull_request, created_at, updated_at
+		`SELECT id, repo_id, pattern, require_review_count, require_status_checks, block_force_push, require_pull_request, ignore_stale_approvals, created_at, updated_at
 		 FROM branch_protections WHERE id = $1`,
 		id,
 	).Scan(
 		&bp.ID, &bp.RepoID, &bp.Pattern, &bp.RequireReviewCount,
-		&bp.RequireStatusChecks, &bp.BlockForcePush, &bp.RequirePullRequest, &bp.CreatedAt, &bp.UpdatedAt,
+		&bp.RequireStatusChecks, &bp.BlockForcePush, &bp.RequirePullRequest, &bp.IgnoreStaleApprovals, &bp.CreatedAt, &bp.UpdatedAt,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("branch protection get: %w", err)
@@ -73,12 +74,15 @@ func (s *BranchProtectionStore) GetByID(ctx context.Context, id int64) (*model.B
 	return bp, nil
 }
 
-func (s *BranchProtectionStore) Update(ctx context.Context, id int64, requireReviewCount int, requireStatusChecks model.StringSlice, blockForcePush, requirePullRequest bool) error {
+// Update writes bp's settings to the rule with bp.ID; the pattern and repo stay.
+func (s *BranchProtectionStore) Update(ctx context.Context, bp *model.BranchProtection) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE branch_protections
-		 SET require_review_count=$2, require_status_checks=$3, block_force_push=$4, require_pull_request=$5, updated_at=NOW()
+		 SET require_review_count=$2, require_status_checks=$3, block_force_push=$4, require_pull_request=$5,
+		     ignore_stale_approvals=$6, updated_at=NOW()
 		 WHERE id=$1`,
-		id, requireReviewCount, requireStatusChecks, blockForcePush, requirePullRequest,
+		bp.ID, bp.RequireReviewCount, bp.RequireStatusChecks, bp.BlockForcePush, bp.RequirePullRequest,
+		bp.IgnoreStaleApprovals,
 	)
 	return err
 }

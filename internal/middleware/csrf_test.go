@@ -180,3 +180,21 @@ func TestCSRF(t *testing.T) {
 		}
 	})
 }
+
+func TestIsGitEndpoint(t *testing.T) {
+	for path, want := range map[string]bool{
+		"/alice/repo/info/refs":                  true,
+		"/alice/repo.git/info/refs":              true,
+		"/alice/repo/git-upload-pack":            true,
+		"/alice/repo.git/git-receive-pack":       true,
+		"/alice/repo/edit/main/info/refs":        false,
+		"/alice/repo/edit/main/git-receive-pack": false,
+		"/alice/git-receive-pack":                false,
+		"//repo/git-receive-pack":                false,
+		"/alice/repo/info/refs/x":                false,
+	} {
+		if got := isGitEndpoint(path); got != want {
+			t.Errorf("isGitEndpoint(%q) = %v, want %v", path, got, want)
+		}
+	}
+}

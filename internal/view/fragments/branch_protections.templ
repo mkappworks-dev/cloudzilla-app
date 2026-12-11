@@ -29,6 +29,10 @@ templ BranchProtections(data view.BranchProtectionsFragData) {
 						</div>
 						<p class="text-xs text-muted-foreground mt-1">
 							{ strconv.Itoa(rule.RequireReviewCount) } required { components.Pluralize(rule.RequireReviewCount, "review", "reviews") }
+							if rule.RequireReviewCount > 0 && rule.IgnoreStaleApprovals {
+								<span aria-hidden="true"> · </span>
+								Approvals of older commits ignored
+							}
 							if len(rule.RequireStatusChecks) > 0 {
 								<span aria-hidden="true"> · </span>
 								Status checks: { strings.Join(rule.RequireStatusChecks, ", ") }

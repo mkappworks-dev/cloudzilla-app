@@ -394,6 +394,7 @@ func reviewDialogData(base view.BasePage, owner, repo string, pull model.PullReq
 		Number:     pull.Number,
 		BaseBranch: pull.BaseBranch,
 		IsAuthor:   isPullAuthor(base, pull),
+		HeadSHA:    pull.HeadSHA,
 	}
 }
 
