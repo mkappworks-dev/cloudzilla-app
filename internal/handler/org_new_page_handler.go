@@ -11,14 +11,14 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// No AccountSubnav: orgs have no subnav tab, and the bare header keeps the form focused.
 func (h *Handler) PageNewOrganization(w http.ResponseWriter, r *http.Request) {
-	if _, ok := middleware.ClaimsFromContext(r.Context()); !ok {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
 		http.Redirect(w, r, "/login", http.StatusFound)
 		return
 	}
 	h.render(w, r, pages.NewOrganization(view.NewOrganizationData{
-		BasePage: basePage(r, h.Services),
+		BasePage: withAccountSubnav(basePage(r, h.Services), "organizations", h.accountCounts(r.Context(), claims.UserID)),
 	}))
 }
 

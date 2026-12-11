@@ -118,12 +118,16 @@ Some controls and forms have no behaviour. In particular:
   taken. The mock checks names against a short built-in list and renames nothing on the server.
 - **Mock-only state:** `account_settings.html?export=requested|ready|failed` shows each row of "Export your data";
   Request export moves the default row to requested. The real page shows the row the user's latest export is in.
+- **Mock-only state:** `org_profile.html?tab=teams` shows the Teams tab, which only members get; the real page falls
+  back to Overview for anyone else. Its other tabs have no mock of their own: Repositories and People link to
+  `org_profile.html`, Packages to `owner_packages.html`.
 - **Mock-only state:** `org_settings.html?teams=none` shows the Teams empty state, and `org_team.html?viewer=member` the
-  read-only page a member who is not an owner gets (no Repositories section: grants name private repositories).
+  read-only page a member who is not an owner gets (no Settings tab, no Repositories section: grants name private
+  repositories).
 - **Mock-only state:** `owner_packages.html?state=list|manage|delete|relink` shows the tab to anyone but the path owner,
   to the path owner (Delete and Re-link per row, and a package in a private repository they cannot read, named but not
-  linked), and the two dialogs. Delete and Re-link only toast. The org profile draws no tab of its own:
-  `org_profile.html` links to this page, which stands for an organization too. `account_settings.html` and
+  linked), and the two dialogs. Delete and Re-link only toast. The organization bar's Packages tab and
+  `org_profile.html` link to this page, which stands for an organization too. `account_settings.html` and
   `org_settings.html` show the package line with a quota; the real pages show usage alone when the quota is `0`.
 - **Team grants:** the Repositories section of `org_team.html` changes and removes rows in the page only. The
   Collaborators card in `settings.html` shows two read-only "via team" rows, which the real page lists only for an

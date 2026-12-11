@@ -150,6 +150,8 @@ templ Base(base view.BasePage, title string) {
 						}
 					}
 
+					<a href="/explore" class="hidden lg:inline-flex items-center h-7 px-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Explore</a>
+
 					<nav aria-label="Account" class="ml-auto flex items-center gap-1">
 						if !base.SetupPending {
 							@paletteOpener()
@@ -272,6 +274,10 @@ templ Base(base view.BasePage, title string) {
 				</div>
 				if base.RepoSubnav != nil {
 					@fragments.RepoSubnav(*base.RepoSubnav)
+				} else if base.OrgSubnav != nil {
+					@fragments.OrgSubnav(*base.OrgSubnav)
+				} else if base.ExploreSubnav != nil {
+					@fragments.ExploreSubnav(*base.ExploreSubnav)
 				} else if base.AccountSubnav != nil {
 					@fragments.AccountSubnav(*base.AccountSubnav)
 				}
@@ -671,6 +677,10 @@ templ createIcon(name string) {
 				<path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"></path>
 				<polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
 				<line x1="12" y1="22.08" x2="12" y2="12"></line>
+			case "insights":
+				<line x1="18" y1="20" x2="18" y2="10"></line>
+				<line x1="12" y1="20" x2="12" y2="4"></line>
+				<line x1="6" y1="20" x2="6" y2="14"></line>
 			case "security":
 				<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
 			case "settings":

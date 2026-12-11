@@ -31,10 +31,6 @@ templ OrgSettings(data view.OrgSettingsData) {
 					<h1 class="text-2xl font-semibold tracking-tight">Manage { data.Org.Name }</h1>
 					<p class="mt-1 text-[13px] text-muted-foreground">Members, teams, repository defaults, webhooks, and danger zone.</p>
 				</div>
-				@components.LinkButton("/"+data.Org.Name, components.ButtonOutline, components.ButtonSizeSM, nil) {
-					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
-					Back to organization
-				}
 			</section>
 
 			<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">

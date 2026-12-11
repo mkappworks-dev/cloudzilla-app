@@ -72,7 +72,7 @@ templ AccountPulls(data view.AccountPullsData) {
 						}
 					</ol>
 				</section>
-				@components.PaginationWithCount(data.PrevURL, data.NextURL, data.Page, data.TotalPages)
+				@components.Pager(data.Page, data.TotalPages, data.PrevURL, data.NextURL)
 			} else if data.Filter.HasFilters {
 				@accountListNoMatch("pull requests", data.StateFilter, data.ClearURL)
 			} else {

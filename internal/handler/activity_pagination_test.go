@@ -11,6 +11,11 @@ import (
 )
 
 // seedEvents gives the repo's owner n star events, newest first, shown as "<owner>/ev00", "<owner>/ev01" and so on.
+const (
+	disabledPrevious = `aria-disabled="true">← Previous</span>`
+	disabledNext     = `aria-disabled="true">Next →</span>`
+)
+
 func seedEvents(t *testing.T, repo seededRepo, n int) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -49,15 +54,15 @@ func TestPageActivity_PagesTenEventsAtATimeAndKeepsTheScope(t *testing.T) {
 	if got, want := shownEvents(first), eventRange(0, 10); !slices.Equal(got, want) {
 		t.Errorf("page 1 shows %v; want %v", got, want)
 	}
-	if !strings.Contains(first, next(2)) || strings.Contains(first, "&larr; Previous</a>") {
-		t.Error("page 1: want a Next link to page 2 and no Previous link")
+	if !strings.Contains(first, next(2)) || !strings.Contains(first, disabledPrevious) {
+		t.Error("page 1: want a Next link to page 2 and a disabled Previous")
 	}
 
 	second := page(2)
 	if got, want := shownEvents(second), eventRange(10, 20); !slices.Equal(got, want) {
 		t.Errorf("page 2 shows %v; want %v (each event on exactly one page)", got, want)
 	}
-	if !strings.Contains(second, next(3)) || !strings.Contains(second, prevLink) || !strings.Contains(second, "&larr; Previous</a>") {
+	if !strings.Contains(second, next(3)) || !strings.Contains(second, prevLink) || !strings.Contains(second, "← Previous</a>") {
 		t.Error("page 2: want Previous (page 1 omitted from the URL) and Next to page 3")
 	}
 
@@ -65,7 +70,7 @@ func TestPageActivity_PagesTenEventsAtATimeAndKeepsTheScope(t *testing.T) {
 	if got, want := shownEvents(third), eventRange(20, 25); !slices.Equal(got, want) {
 		t.Errorf("page 3 shows %v; want %v", got, want)
 	}
-	if strings.Contains(third, "Next &rarr;</a>") {
-		t.Error("page 3 holds the last event, so there is no Next link")
+	if strings.Contains(third, "Next →</a>") || !strings.Contains(third, disabledNext) {
+		t.Error("page 3 holds the last event, so Next is disabled")
 	}
 }

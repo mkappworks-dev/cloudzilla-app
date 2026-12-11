@@ -68,7 +68,7 @@ func TestPageActivity_FallsBackForAnUnknownScopeAndABadPage(t *testing.T) {
 		if !allActive.MatchString(body) {
 			t.Errorf("%s: want the All activity tab selected", target)
 		}
-		if strings.Contains(body, "&larr; Previous</a>") {
+		if strings.Contains(body, "← Previous</a>") {
 			t.Errorf("%s: want page 1, with no previous link", target)
 		}
 	}

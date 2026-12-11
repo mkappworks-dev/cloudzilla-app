@@ -2,6 +2,7 @@ package handler_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -257,14 +258,20 @@ func TestFileTreeChildrenFragment_ExpandAll(t *testing.T) {
 
 func TestFileTree_HiddenCookieHidesThePanel(t *testing.T) {
 	h, r, _ := seedCodeRepo(t)
-	for _, page := range []string{"/blob/main/README.md", "/tree/main/lib"} {
+	for _, pg := range []struct {
+		path          string
+		defaultHidden bool
+	}{{"/blob/main/README.md", false}, {"/tree/main/lib", true}} {
+		page := pg.path
+		panel := func(hidden bool) string { return fmt.Sprintf(`x-data="fileTreePanel(%t)"`, hidden) }
 		for _, tt := range []struct {
 			cookie string
 			want   string
 		}{
-			{"", `x-data="fileTreePanel(false)"`},
-			{"1", `x-data="fileTreePanel(true)"`},
-			{"0", `x-data="fileTreePanel(false)"`},
+			{"", panel(pg.defaultHidden)},
+			{"1", panel(true)},
+			{"0", panel(false)},
+			{"junk", panel(pg.defaultHidden)},
 		} {
 			req := httptest.NewRequest(http.MethodGet, r.path+page, nil)
 			if tt.cookie != "" {

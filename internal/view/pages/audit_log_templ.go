@@ -352,7 +352,7 @@ func AuditLog(data view.AuditLogData) templ.Component {
 			if data.Page*data.PerPage < data.TotalCount {
 				auditNextURL = auditPageURL(data.Filter, data.Page+1)
 			}
-			templ_7745c5c3_Err = components.PaginationWithCount(auditPrevURL, auditNextURL, data.Page, totalPages).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Pager(data.Page, totalPages, auditPrevURL, auditNextURL).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

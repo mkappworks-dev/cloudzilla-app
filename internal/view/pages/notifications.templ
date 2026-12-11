@@ -181,23 +181,6 @@ func notifAPIQuery(filter, reason string, page int) string {
 	return strings.TrimPrefix(notifURL(filter, reason, page), "/notifications")
 }
 
-// notifPageWindow lists the page numbers to show; 0 marks a gap.
-func notifPageWindow(page, total int) []int {
-	var out []int
-	last := 0
-	for p := 1; p <= total; p++ {
-		if p != 1 && p != total && (p < page-1 || p > page+1) {
-			continue
-		}
-		if last != 0 && p-last > 1 {
-			out = append(out, 0)
-		}
-		out = append(out, p)
-		last = p
-	}
-	return out
-}
-
 func notifRange(page, perPage, shown int) string {
 	if shown == 0 {
 		return "0"
@@ -262,34 +245,15 @@ templ notifReasonChips(filter, current string) {
 	</nav>
 }
 
-templ notifPageLink(filter, reason string, page int, label string) {
-	<a href={ templ.SafeURL(notifURL(filter, reason, page)) } class="h-8 min-w-8 px-2 grid place-items-center rounded-md text-[13px] hover:bg-accent">{ label }</a>
-}
-
 templ notifPager(filter, reason string, page, total int) {
-	if total > 1 {
-		<nav class="mt-5 flex items-center justify-center gap-1" aria-label="Pagination">
-			if page > 1 {
-				@notifPageLink(filter, reason, page-1, "‹ Previous")
-			} else {
-				<span class="h-8 px-2 grid place-items-center text-[13px] text-muted-foreground opacity-50" aria-disabled="true">‹ Previous</span>
-			}
-			for _, p := range notifPageWindow(page, total) {
-				if p == 0 {
-					<span class="h-8 min-w-8 grid place-items-center text-[13px] text-muted-foreground" aria-hidden="true">…</span>
-				} else if p == page {
-					<span class="h-8 min-w-8 px-2 grid place-items-center rounded-md text-[13px] bg-primary text-primary-foreground" aria-current="page">{ strconv.Itoa(p) }</span>
-				} else {
-					@notifPageLink(filter, reason, p, strconv.Itoa(p))
-				}
-			}
-			if page < total {
-				@notifPageLink(filter, reason, page+1, "Next ›")
-			} else {
-				<span class="h-8 px-2 grid place-items-center text-[13px] text-muted-foreground opacity-50" aria-disabled="true">Next ›</span>
-			}
-		</nav>
+	{{ prevURL, nextURL := "", "" }}
+	if page > 1 {
+		{{ prevURL = notifURL(filter, reason, page-1) }}
 	}
+	if page < total {
+		{{ nextURL = notifURL(filter, reason, page+1) }}
+	}
+	@components.Pager(page, total, prevURL, nextURL)
 }
 
 // notifMutable reports whether the row names a thread the Unsubscribe button can mute.

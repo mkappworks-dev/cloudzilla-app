@@ -65,9 +65,9 @@ func TestPalettePages_RepoTabsFollowTheSubnavGates(t *testing.T) {
 		info RepoSubnavInfo
 		want []string
 	}{
-		{"everything on", all, []string{"Code", "Pull requests", "Issues", "Milestones", "Actions", "Discussions", "Projects", "Wiki", "Releases", "Packages", "Security", "Settings"}},
-		{"reader, features off", RepoSubnavInfo{}, []string{"Code", "Pull requests", "Milestones", "Releases", "Packages"}},
-		{"writer", RepoSubnavInfo{AllowIssues: true, CanWrite: true}, []string{"Code", "Pull requests", "Issues", "Milestones", "Releases", "Packages", "Security"}},
+		{"everything on", all, []string{"Code", "Pull requests", "Issues", "Milestones", "Actions", "Discussions", "Projects", "Wiki", "Releases", "Packages", "Insights", "Security", "Settings"}},
+		{"reader, features off", RepoSubnavInfo{}, []string{"Code", "Pull requests", "Milestones", "Releases", "Packages", "Insights"}},
+		{"writer", RepoSubnavInfo{AllowIssues: true, CanWrite: true}, []string{"Code", "Pull requests", "Issues", "Milestones", "Releases", "Packages", "Insights", "Security"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var tabs []string

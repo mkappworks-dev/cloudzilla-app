@@ -7,13 +7,13 @@ import "strconv"
 // (the repository tabs pass an icon); a count of 0 or less is omitted; extra appends classes (the Settings tab's ml-auto).
 templ SubnavTab(href, label string, active bool, count int, extra string) {
 	if active {
-		<a href={ templ.SafeURL(href) } aria-current="page" class={ "shrink-0 whitespace-nowrap px-3 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5", extra }>
+		<a href={ templ.SafeURL(href) } aria-current="page" class={ "shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5", extra }>
 			{ children... }
 			{ label }
 			@subnavTabCount(label, count)
 		</a>
 	} else {
-		<a href={ templ.SafeURL(href) } class={ "shrink-0 whitespace-nowrap px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5", extra }>
+		<a href={ templ.SafeURL(href) } class={ "shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5", extra }>
 			{ children... }
 			{ label }
 			@subnavTabCount(label, count)

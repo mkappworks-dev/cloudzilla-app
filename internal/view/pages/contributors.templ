@@ -13,6 +13,7 @@ import (
 
 templ Contributors(data view.ContributorsData) {
 	@layout.Base(data.BasePage, "Contributors · "+data.Repo.OwnerName+"/"+data.Repo.Name) {
+		@components.InsightsFrame(data.Repo.OwnerName, data.Repo.Name, "contributors") {
 		<div class="space-y-6">
 
 			<section aria-labelledby="contrib-title">
@@ -73,6 +74,7 @@ templ Contributors(data view.ContributorsData) {
 				@components.EmptyState("No commits yet.")
 			}
 		</div>
+		}
 	}
 }
 

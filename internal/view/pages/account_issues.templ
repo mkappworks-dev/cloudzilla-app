@@ -40,7 +40,7 @@ templ AccountIssues(data view.AccountIssuesData) {
 						}
 					</ol>
 				</section>
-				@components.PaginationWithCount(data.PrevURL, data.NextURL, data.Page, data.TotalPages)
+				@components.Pager(data.Page, data.TotalPages, data.PrevURL, data.NextURL)
 			} else if data.Filter.HasFilters {
 				@accountListNoMatch("issues", data.StateFilter, data.ClearURL)
 			} else {

@@ -18,12 +18,18 @@ type ActivityRowData struct {
 	Commits     []CommitLine // push: up to 3 commit summaries
 	CommitTotal int          // push: total commits in the push
 	Quote       string       // comment: body snippet
+	Grouped     bool         // push: several pushes folded into one row
+	Compact     bool         // narrow rail: no card padding, hover or trailing icon
 }
 
 templ ActivityRow(a ActivityRowData) {
-	<li class="px-4 py-3 flex items-start gap-3 hover:bg-accent">
+	<li class={ "flex items-start", templ.KV("gap-2.5", a.Compact), templ.KV("px-4 py-3 gap-3 hover:bg-accent", !a.Compact) }>
 		<span class="flex shrink-0 mt-0.5 select-none">
-			@Avatar(a.Actor, AvatarSizeMD, "")
+			if a.Compact {
+				@Avatar(a.Actor, AvatarSizeSM, "")
+			} else {
+				@Avatar(a.Actor, AvatarSizeMD, "")
+			}
 		</span>
 		<div class="min-w-0 flex-1">
 			<p class="text-[13px]">
@@ -45,7 +51,7 @@ templ ActivityRow(a ActivityRowData) {
 					for _, c := range a.Commits {
 						<li class="truncate"><span class="font-mono text-[11px] text-muted-foreground mr-1">{ c.SHA }</span>{ c.Message }</li>
 					}
-					if a.CommitTotal > len(a.Commits) {
+					if !a.Grouped && a.CommitTotal > len(a.Commits) {
 						<li class="text-[11px] text-muted-foreground">{ "and " + Count(a.CommitTotal-len(a.Commits), "more commit", "more commits") }</li>
 					}
 				</ul>
@@ -56,7 +62,9 @@ templ ActivityRow(a ActivityRowData) {
 			}
 			<p class="mt-1 text-[11px] text-muted-foreground"><time>{ a.When }</time></p>
 		</div>
-		@activityIcon(a.Kind)
+		if !a.Compact {
+			@activityIcon(a.Kind)
+		}
 	</li>
 }
 

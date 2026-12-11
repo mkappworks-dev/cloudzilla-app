@@ -205,7 +205,7 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 
 	data := view.ActionsData{
 		BasePage: h.withRepoSubnav(ctx, basePage(r, h.Services), repo, "actions", canManage),
-		Owner:    owner, RepoName: repoName, Filter: filter, CanWrite: canWrite, CanManage: canManage, Legacy: legacy,
+		Owner:    owner, RepoName: repoName, Filter: filter, Page: page, CanWrite: canWrite, CanManage: canManage, Legacy: legacy,
 		Flash:        actionsErrorText(r),
 		StatusAPIURL: h.Cfg.Server.BaseURL + "/api/repos/" + owner + "/" + repoName + "/statuses/<sha>",
 	}
@@ -244,10 +244,10 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 		}
 		data.Commits = commits
 		if page > 1 {
-			data.NewerURL = pageURL(page - 1)
+			data.PrevURL = pageURL(page - 1)
 		}
 		if more {
-			data.OlderURL = pageURL(page + 1)
+			data.NextURL = pageURL(page + 1)
 		}
 		h.render(w, r, pages.Actions(data))
 		return
@@ -262,10 +262,10 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 		return
 	}
 	if page > 1 {
-		data.NewerURL = pageURL(page - 1)
+		data.PrevURL = pageURL(page - 1)
 	}
 	if more {
-		data.OlderURL = pageURL(page + 1)
+		data.NextURL = pageURL(page + 1)
 	}
 	if facets, err := h.Services.WorkflowRun.RunFacets(ctx, repo.ID); err == nil {
 		data.Facets = facets

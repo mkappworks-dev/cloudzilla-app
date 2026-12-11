@@ -28,6 +28,7 @@
     discussions: '<path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/>',
     projects: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
     wiki: '<path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>',
+    insights: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
     security: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
     releases: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
     packages: '<path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
@@ -84,6 +85,8 @@
   var adminMode = !anon && ((mount && mount.hasAttribute('data-admin-mode')) || /[?&]admin_mode=1(&|$)/.test(location.search));
   var repoTab = ds.repoTab || '';
   var accountTab = ds.accountTab || '';
+  var exploreTab = ds.exploreTab || '';
+  var orgTab = ds.orgTab || '';
   var me = 'mkappworks';
   var owner = ds.owner || me;
   var repo = ds.repo || 'cloudzilla';
@@ -148,7 +151,7 @@
   var apple = /Mac|iPhone|iPad/.test(navigator.platform);
   var search =
     '<button type="button" data-palette-open aria-label="Search or jump to" aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + ' /" ' +
-    'class="hidden md:flex items-center gap-2 w-56 lg:w-72 h-7 pl-2 pr-1 text-[13px] bg-muted border border-transparent hover:border-input rounded-md text-muted-foreground">' +
+    'class="hidden md:flex items-center gap-2 w-48 lg:w-72 h-7 pl-2 pr-1 text-[13px] bg-muted border border-transparent hover:border-input rounded-md text-muted-foreground">' +
     '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
     '<span class="flex-1 text-left truncate">Search or jump to…</span>' +
     '<span class="flex items-center gap-0.5" aria-hidden="true">' +
@@ -217,7 +220,7 @@
     '<a href="register.html" class="text-sm font-medium h-7 px-3 inline-flex items-center bg-primary text-primary-foreground rounded-md hover:bg-primary/90">Register</a>';
 
   function tab(key, text, href, active, extra) {
-    var base = 'shrink-0 whitespace-nowrap px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 ' + (extra || '');
+    var base = 'shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md inline-flex items-center gap-1.5 ' + (extra || '');
     return active
       ? '<a href="' + href + '" aria-current="page" class="' + base + ' bg-accent font-medium text-foreground">' + text + '</a>'
       : '<a href="' + href + '" class="' + base + ' text-muted-foreground hover:text-foreground hover:bg-accent">' + text + '</a>';
@@ -233,20 +236,35 @@
     ['issues', 'Issues', 'issues.html', 23], ['milestones', 'Milestones', 'milestones.html', 0],
     ['actions', 'Actions', 'actions.html', 0], ['discussions', 'Discussions', 'discussions.html', 5],
     ['projects', 'Projects', 'project.html', 0], ['wiki', 'Wiki', 'wiki.html', 0],
-    ['releases', 'Releases', 'releases.html', 3], ['packages', 'Packages', 'repo_packages.html', 4], ['security', 'Security', 'security_secrets.html', 2],
+    ['releases', 'Releases', 'releases.html', 3], ['packages', 'Packages', 'repo_packages.html', 4], ['insights', 'Insights', 'pulse.html', 0], ['security', 'Security', 'security_secrets.html', 2],
     ['settings', 'Settings', 'settings.html', 0, 'ml-auto'],
   ];
   var ACCOUNT_TABS = [
     ['overview', 'Overview', 'home.html'], ['repositories', 'Repositories', 'my_repositories.html', 14],
-    ['gists', 'Gists', 'profile.html?tab=gists', 3], ['explore-gists', 'Explore gists', 'gists.html'], ['pulls', 'Pull requests', 'my_pulls.html', 4],
-    ['issues', 'Issues', 'my_issues.html', 7], ['attention', 'Attention', 'attention.html', 5],
-    ['activity', 'Activity', 'activity.html'], ['settings', 'Settings', 'account_settings.html'],
+    ['stars', 'Stars', 'stars.html'], ['gists', 'Gists', 'gists.html?tab=private', 3],
+    ['pulls', 'Pull requests', 'my_pulls.html', 4], ['issues', 'Issues', 'my_issues.html', 7],
+    ['attention', 'Attention', 'attention.html', 5], ['activity', 'Activity', 'activity.html'],
+    ['organizations', 'Organizations', 'organizations.html'], ['settings', 'Settings', 'account_settings.html'],
   ];
+  var ORG_TABS = [
+    ['overview', 'Overview', 'org_profile.html'], ['repositories', 'Repositories', 'org_profile.html'],
+    ['packages', 'Packages', 'owner_packages.html'], ['people', 'People', 'org_profile.html#org-people-heading'],
+    ['teams', 'Teams', 'org_profile.html?tab=teams'], ['settings', 'Settings', 'org_settings.html', 0, 'ml-auto'],
+  ];
+  var EXPLORE_TABS = [['repositories', 'Repositories', 'explore.html'], ['gists', 'Gists', 'gists.html']];
 
   var subnav = '';
   if (repoTab) {
     subnav = '<nav aria-label="Repository sections" class="' + SUBNAV_CLS + '">' + REPO_TABS.map(function (t) {
       return tab(t[0], svg(t[0], 14) + ' ' + t[1] + count(t[3], t[1]), t[2], t[0] === repoTab, t[4]);
+    }).join('') + '</nav>';
+  } else if (orgTab) {
+    subnav = '<nav aria-label="Organization" class="' + SUBNAV_CLS + '">' + ORG_TABS.map(function (t) {
+      return tab(t[0], t[1], t[2], t[0] === orgTab, t[4]);
+    }).join('') + '</nav>';
+  } else if (exploreTab) {
+    subnav = '<nav aria-label="Explore" class="' + SUBNAV_CLS + '">' + EXPLORE_TABS.map(function (t) {
+      return tab(t[0], t[1], t[2], t[0] === exploreTab);
     }).join('') + '</nav>';
   } else if (accountTab) {
     subnav = '<nav aria-label="Primary" class="' + SUBNAV_CLS + '">' + ACCOUNT_TABS.map(function (t) {
@@ -259,6 +277,7 @@
     '<a href="home.html" class="flex items-center" aria-label="Cloudzilla, home">' +
     '<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>' +
     workspaceBlock + repoBlock +
+    '<a href="explore.html" class="hidden lg:inline-flex items-center h-7 px-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Explore</a>' +
     '<nav aria-label="Account" class="ml-auto flex items-center gap-1">' + search + createMenu + (anon ? '' : bell) + themeToggle +
     (anon ? anonLinks : userMenu) + '</nav></div>' + subnav + '</header>';
 

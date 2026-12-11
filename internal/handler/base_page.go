@@ -165,6 +165,16 @@ func withAccountSubnav(base BasePage, active string, counts map[string]int) Base
 	return base
 }
 
+func withOrgSubnav(base BasePage, org, active string, isMember, canManage bool) BasePage {
+	base.OrgSubnav = &view.OrgSubnavInfo{Active: active, OrgName: org, ShowTeams: isMember, CanManage: canManage}
+	return base
+}
+
+func withExploreSubnav(base BasePage, active string) BasePage {
+	base.ExploreSubnav = &view.ExploreSubnavInfo{Active: active}
+	return base
+}
+
 // Best-effort: any failed query degrades that badge to 0 rather than failing the page.
 func (h *Handler) accountCounts(ctx context.Context, userID int64) map[string]int {
 	counts := map[string]int{}

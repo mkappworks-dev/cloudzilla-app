@@ -92,7 +92,7 @@ templ Issues(data view.IssuesData) {
 						}
 					</ol>
 				</section>
-				@components.PaginationWithCount(data.PrevURL, data.NextURL, data.Page, data.TotalPages)
+				@components.Pager(data.Page, data.TotalPages, data.PrevURL, data.NextURL)
 			} else if data.Filter.HasFilters {
 				<div class="bg-background border border-border rounded-lg p-8 text-center">
 					<p class="text-muted-foreground">{ "No " + data.StateFilter + " issues match these filters." }</p>

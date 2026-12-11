@@ -119,7 +119,7 @@ templ AdminUsers(data view.AdminUsersData) {
 			if data.Page*data.PerPage < data.TotalCount {
 				{{ nextURL = adminUsersPageURL(data.Filter, data.Page+1) }}
 			}
-			@components.PaginationWithCount(prevURL, nextURL, data.Page, totalPages)
+			@components.Pager(data.Page, totalPages, prevURL, nextURL)
 		</div>
 	}
 }

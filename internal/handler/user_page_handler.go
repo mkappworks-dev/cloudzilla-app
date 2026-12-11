@@ -451,6 +451,7 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 	showAllRepos := tab == "repositories"
 	showAllPeople := tab == "people"
 	showPackages := tab == "packages"
+	showTeams := tab == "teams" && viewerRole != nil
 
 	var pinned, recent []components.PinnedRepoData
 	featuredLimit, recentLimit := 4, 4
@@ -478,15 +479,35 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 		}
 	}
 
+	var teams []model.Team
+	if showTeams {
+		if teams, err = h.Services.Team.List(r.Context(), org.ID, *viewerID); err != nil {
+			slog.Error("org profile: failed to load teams", "org", org.Name, "error", err)
+			h.ServerError(w, r)
+			return
+		}
+	}
+
 	var profileReadme template.HTML
 	for _, repo := range repos {
-		if !showAllRepos && !showAllPeople && !showPackages && repo.Name == org.Name && !repo.Private {
+		if !showAllRepos && !showAllPeople && !showPackages && !showTeams && repo.Name == org.Name && !repo.Private {
 			profileReadme = h.Services.Code.GetProfileReadme(r.Context(), org.Name, org.Name, repo.DefaultBranch)
 			break
 		}
 	}
 
-	base := basePage(r, h.Services)
+	active := "overview"
+	switch {
+	case showAllRepos:
+		active = "repositories"
+	case showAllPeople:
+		active = "people"
+	case showPackages:
+		active = "packages"
+	case showTeams:
+		active = "teams"
+	}
+	base := withOrgSubnav(basePage(r, h.Services), org.Name, active, viewerRole != nil, canManage)
 	base.OwnerContext = org.Name
 	r = withKnownAvatars(h.withAvatars(r, memberNames(members)...), map[string]string{org.Name: org.AvatarKey})
 	h.render(w, r, pages.Org(view.OrgData{
@@ -503,6 +524,8 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 		RepoQuery:     repoQuery,
 		ShowAllPeople: showAllPeople,
 		ShowPackages:  showPackages,
+		ShowTeams:     showTeams,
+		Teams:         teams,
 		Packages:      packagesTab,
 		TopLangs:      langBarItems(h.Services.Language.AggregateForOrg(r.Context(), repos, 5)),
 		ViewerRole:    viewerRole,
@@ -589,7 +612,7 @@ func (h *Handler) PageOrganizations(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	base := basePage(r, h.Services)
+	base := withAccountSubnav(basePage(r, h.Services), "organizations", h.accountCounts(r.Context(), claims.UserID))
 	keys := map[string]string{claims.Username: base.AvatarKey}
 	for _, m := range memberships {
 		keys[m.Org.Name] = m.Org.AvatarKey
@@ -658,7 +681,7 @@ func (h *Handler) PageOrgSettings(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("org settings: failed to load teams", "org", org.Name, "error", err)
 	}
 
-	base := basePage(r, h.Services)
+	base := withOrgSubnav(basePage(r, h.Services), org.Name, "settings", true, true)
 	base.OwnerContext = org.Name
 	h.render(w, h.withAvatars(r, memberNames(members)...), pages.OrgSettings(view.OrgSettingsData{
 		BasePage:     base,

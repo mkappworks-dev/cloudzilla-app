@@ -488,7 +488,7 @@ func AdminUsers(data view.AdminUsersData) templ.Component {
 			if data.Page*data.PerPage < data.TotalCount {
 				nextURL = adminUsersPageURL(data.Filter, data.Page+1)
 			}
-			templ_7745c5c3_Err = components.PaginationWithCount(prevURL, nextURL, data.Page, totalPages).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Pager(data.Page, totalPages, prevURL, nextURL).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

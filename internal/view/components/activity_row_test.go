@@ -157,3 +157,32 @@ func TestActivityRow_ActorAvatarUsesSharedInitialsAndUploadedImage(t *testing.T)
 		t.Errorf("want the uploaded avatar, got %s", s)
 	}
 }
+
+func TestActivityRow_GroupedPush(t *testing.T) {
+	var buf bytes.Buffer
+	err := ActivityRow(ActivityRowData{
+		Kind: "push", Actor: "mk", RepoName: "acme/foo", Branch: "main",
+		CommitTotal: 5, Grouped: true, Compact: true,
+		Commits: []CommitLine{{SHA: "abc1234", Message: "newest title"}},
+	}).Render(context.Background(), &buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := buf.String()
+	if !strings.Contains(s, "5 commits") || !strings.Contains(s, "newest title") {
+		t.Errorf("missing count or title in %s", s)
+	}
+	if strings.Contains(s, "more commit") {
+		t.Errorf("grouped row must not list remaining commits")
+	}
+}
+
+func TestActivityRow_SinglePushSingular(t *testing.T) {
+	var buf bytes.Buffer
+	if err := ActivityRow(ActivityRowData{Kind: "push", Actor: "mk", Branch: "main", CommitTotal: 1}).Render(context.Background(), &buf); err != nil {
+		t.Fatal(err)
+	}
+	if s := buf.String(); !strings.Contains(s, "1 commit<") {
+		t.Errorf("want singular, got %s", s)
+	}
+}

@@ -118,7 +118,7 @@ func (h *Handler) PageOrgTeam(w http.ResponseWriter, r *http.Request) {
 	}
 	members, names := h.teamMembersData(r, org, team, claims.UserID)
 
-	base := basePage(r, h.Services)
+	base := withOrgSubnav(basePage(r, h.Services), org.Name, "teams", true, members.CanManage)
 	base.OwnerContext = org.Name
 	h.render(w, h.withAvatars(r, names...), pages.OrgTeam(view.OrgTeamData{
 		BasePage:  base,

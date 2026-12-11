@@ -2,7 +2,8 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-human
+Status: done
+Spec: [2026-12-11-navigation-consistency](../../2026-12-11-navigation-consistency/spec.md)
 Blocked by: —
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
@@ -36,10 +37,10 @@ Found by the wave 3 re-score.
 
 ## Acceptance criteria
 
-- [ ] Every account page shows the same tab bar
-- [ ] Team pages carry the organization tabs; Insights pages share a nav
-- [ ] One pager design across lists
-- [ ] Mocks updated, light and dark
+- [x] Every account page shows the same tab bar
+- [x] Team pages carry the organization tabs; Insights pages share a nav
+- [x] One pager design across lists
+- [x] Mocks updated, light and dark
 
 ## Verification
 
@@ -48,3 +49,6 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-11 (wave 3 re-score): opened by ticket 22; ready-for-human: needs `/grill-with-docs` and `/to-spec` first.
+
+2026-12-11 (grill): specced in [2026-12-11-navigation-consistency](../../2026-12-11-navigation-consistency/spec.md),
+tickets 01–07; this ticket is done when they are.

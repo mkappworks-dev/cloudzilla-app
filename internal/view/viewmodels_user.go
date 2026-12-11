@@ -86,6 +86,8 @@ type OrgData struct {
 	RepoQuery     string // ?q= on the repositories tab
 	ShowAllPeople bool   // ?tab=people
 	ShowPackages  bool   // ?tab=packages
+	ShowTeams     bool   // ?tab=teams, members only
+	Teams         []model.Team
 	Packages      OwnerPackagesData
 	TopLangs      []components.LangBarItem
 	ViewerRole    *model.OrgRole // nil if the viewer is not a member

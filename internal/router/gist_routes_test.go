@@ -183,8 +183,8 @@ func TestGists_Pages(t *testing.T) {
 	}
 
 	list := serve(e.h, browserRequest(http.MethodGet, "/gists?tab=private&sort=name", me.session, nil))
-	if list.Code != http.StatusOK || !strings.Contains(list.Body.String(), "privfile_") || strings.Contains(list.Body.String(), "pubfile_") {
-		t.Errorf("private tab: got %d, want only the private gist", list.Code)
+	if list.Code != http.StatusOK || !strings.Contains(list.Body.String(), "privfile_") || !strings.Contains(list.Body.String(), "pubfile_") {
+		t.Errorf("own gists tab: got %d, want both my public and private gists", list.Code)
 	}
 	list = serve(e.h, browserRequest(http.MethodGet, "/gists?tab=private&sort=created&page=1", other.session, nil))
 	if list.Code != http.StatusOK || strings.Contains(list.Body.String(), "privfile_") {

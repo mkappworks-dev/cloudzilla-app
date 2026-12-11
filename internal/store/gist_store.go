@@ -155,29 +155,10 @@ func (s *GistStore) CountByOwner(ctx context.Context, ownerID int64) (int, error
 	return n, err
 }
 
-// CountPublic counts all public gists instance-wide, matching the "Public" tab on /gists.
-func (s *GistStore) CountPublic(ctx context.Context) (int, error) {
-	var n int
-	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM gists WHERE public = true`,
-	).Scan(&n)
-	return n, err
-}
-
 func (s *GistStore) CountPublicByOwner(ctx context.Context, ownerID int64) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,
 		`SELECT COUNT(*) FROM gists WHERE owner_id = $1 AND public = true`,
-		ownerID,
-	).Scan(&n)
-	return n, err
-}
-
-// CountPrivateByOwner counts a single owner's private gists, matching the "Private" tab on /gists.
-func (s *GistStore) CountPrivateByOwner(ctx context.Context, ownerID int64) (int, error) {
-	var n int
-	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM gists WHERE owner_id = $1 AND public = false`,
 		ownerID,
 	).Scan(&n)
 	return n, err
@@ -282,15 +263,15 @@ func (s *GistStore) LoadFilenames(ctx context.Context, gistIDs []string) (map[st
 	return result, rows.Err()
 }
 
-func (s *GistStore) ListPrivateByOwner(ctx context.Context, ownerID int64, sortBy string, page, pageSize int) ([]model.Gist, error) {
+func (s *GistStore) ListOwnedSorted(ctx context.Context, ownerID int64, sortBy string, page, pageSize int) ([]model.Gist, error) {
 	offset := (page - 1) * pageSize
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, owner_id, owner_name, description, public, forked_from_id, created_at, updated_at
-         FROM gists WHERE owner_id = $1 AND public = false ORDER BY `+gistOrderBy("", sortBy)+` LIMIT $2 OFFSET $3`,
+         FROM gists WHERE owner_id = $1 ORDER BY `+gistOrderBy("", sortBy)+` LIMIT $2 OFFSET $3`,
 		ownerID, pageSize, offset,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("gist list private by owner: %w", err)
+		return nil, fmt.Errorf("gist list owned: %w", err)
 	}
 	defer rows.Close()
 	return scanGists(rows)

@@ -1,0 +1,157 @@
+package pages
+
+import (
+	"strings"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+// RepoToolbarProps feeds the ref picker, Go to file, Add file and Clone row shared by repo home and tree pages.
+type RepoToolbarProps struct {
+	Owner, RepoName string
+	Ref             string
+	Branches        []service.BranchInfo
+	Tags            []service.TagInfo
+	RefHref         func(string) templ.SafeURL
+	CanAddFile      bool
+	AddRef          string
+	AddDir          string
+	CloneHTTP       string
+	CloneSSH        string
+	ZipRef          string
+}
+
+// RepoToolbar needs an enclosing Alpine scope that defines `q` and `files` (see FileFinderResults).
+templ RepoToolbar(p RepoToolbarProps) {
+	<div class="flex flex-wrap items-center gap-2">
+		@components.RefPicker(components.RefPickerProps{
+			Current:  p.Ref,
+			Branches: p.Branches,
+			Tags:     p.Tags,
+			Href:     p.RefHref,
+			RefsURL:  "/" + p.Owner + "/" + p.RepoName + "/refs",
+		})
+		{ children... }
+
+		<div class="ml-auto flex flex-wrap items-center gap-1.5">
+			<div class="relative">
+				<label for="file-finder" class="sr-only">Go to file</label>
+				<input
+					id="file-finder"
+					x-ref="finder"
+					x-model="q"
+					type="search"
+					placeholder="Go to file"
+					class="w-48 h-8 pl-3 pr-9 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+				/>
+				<kbd class="font-mono absolute right-2 top-1.5 text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground" aria-hidden="true">T</kbd>
+			</div>
+
+			if p.CanAddFile {
+				<div class="relative" x-data="{ open: false }" x-on:keydown.escape.window="open = false">
+					<button
+						type="button"
+						x-on:click="open = !open"
+						:aria-expanded="open ? 'true' : 'false'"
+						aria-haspopup="menu"
+						class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5"
+					>
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
+						Add file
+						<svg class="text-muted-foreground" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+					</button>
+					<div
+						x-show="open"
+						x-cloak
+						x-transition.opacity.duration.100ms
+						x-on:click.outside="open = false"
+						role="menu"
+						aria-label="Add file"
+						class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"
+					>
+						<a href={ templ.SafeURL(codeurl.Path(p.Owner, p.RepoName, "new", p.AddRef, p.AddDir)) } role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent">
+							<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="11" x2="12" y2="17"></line><line x1="9" y1="14" x2="15" y2="14"></line></svg>
+							Create new file
+						</a>
+						<a href={ templ.SafeURL(codeurl.Path(p.Owner, p.RepoName, "new", p.AddRef, p.AddDir) + "#upload") } role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent">
+							<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+							Upload files
+						</a>
+					</div>
+				</div>
+			}
+
+			<div
+				class="relative"
+				x-data={ "{ open: false, proto: 'https', copied: false, urls: " + components.JSLiteral(map[string]string{"https": p.CloneHTTP, "ssh": p.CloneSSH}) + " }" }
+				x-on:keydown.escape.window="open = false"
+			>
+				<button
+					type="button"
+					x-on:click="open = !open"
+					:aria-expanded="open ? 'true' : 'false'"
+					aria-haspopup="dialog"
+					class="h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium inline-flex items-center gap-1.5"
+				>
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+					Clone
+					<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+				</button>
+				<div
+					x-show="open"
+					x-cloak
+					x-transition.opacity.duration.100ms
+					x-on:click.outside="open = false"
+					role="dialog"
+					aria-label="Clone this repository"
+					class="absolute right-0 top-full mt-1.5 z-50 w-[340px] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-3"
+				>
+					<div class="flex items-center gap-0.5 mb-2.5 p-0.5 bg-muted border border-border rounded-md" role="tablist" aria-label="Clone protocol">
+						<button type="button" role="tab" x-on:click="proto = 'https'" :aria-selected="proto === 'https'" :class="proto === 'https' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="flex-1 px-2.5 py-1 rounded-sm text-[12px]">HTTPS</button>
+						<button type="button" role="tab" x-on:click="proto = 'ssh'" :aria-selected="proto === 'ssh'" :class="proto === 'ssh' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="flex-1 px-2.5 py-1 rounded-sm text-[12px]">SSH</button>
+					</div>
+					<label for="clone-url" class="sr-only">Clone URL</label>
+					<div class="flex items-center gap-1.5">
+						<input id="clone-url" type="text" readonly :value="proto === 'https' ? urls.https : urls.ssh" class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+						<button
+							type="button"
+							x-on:click="navigator.clipboard.writeText(proto === 'https' ? urls.https : urls.ssh); copied = true; setTimeout(() => copied = false, 1500)"
+							class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0"
+							:class="copied ? 'text-success' : ''"
+							aria-label="Copy clone URL"
+						>
+							<svg x-show="!copied" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
+							<svg x-show="copied" x-cloak width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+						</button>
+					</div>
+					<p class="text-[11px] text-muted-foreground mt-2">Clone with Git over HTTPS or SSH.</p>
+					<div role="separator" class="my-2 h-px bg-border"></div>
+					<a href={ templ.SafeURL(codeurl.Path(p.Owner, p.RepoName, "archive", p.ZipRef+".zip", "")) } class="flex items-center gap-2 px-2 py-1.5 rounded-xs text-[13px] hover:bg-accent">
+						<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+						Download ZIP
+					</a>
+				</div>
+			</div>
+		</div>
+	</div>
+}
+
+// FileFinderResults lists every file matching the toolbar's Go to file query; it must sit inside the same Alpine scope.
+templ FileFinderResults(owner, repoName, ref string, files []string) {
+	<section x-show="q" x-cloak class="rounded-md border border-border bg-card overflow-hidden" aria-label="File search results">
+		for _, f := range files {
+			<a
+				href={ templ.SafeURL(codeurl.Path(owner, repoName, "blob", ref, f)) }
+				data-path={ strings.ToLower(f) }
+				x-show="$el.dataset.path.includes(q.toLowerCase())"
+				class="flex items-center gap-2 px-4 py-1.5 text-[13px] border-b border-border last:border-b-0 hover:bg-muted/40"
+			>
+				<svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+				<span class="font-mono truncate">{ f }</span>
+			</a>
+		}
+		<p x-show="!files.some(f => f.includes(q.toLowerCase()))" class="px-4 py-8 text-center text-[12px] text-muted-foreground">No files match your search.</p>
+	</section>
+}

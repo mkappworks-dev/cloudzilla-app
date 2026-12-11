@@ -104,8 +104,9 @@ type SecretAlertsData struct {
 	Rows           []SecretAlertRow
 	OpenTabURL     string
 	ClosedTabURL   string
-	NewerURL       string
-	OlderURL       string
+	Page           int
+	PrevURL        string
+	NextURL        string
 }
 
 type SecretSnippetView struct {

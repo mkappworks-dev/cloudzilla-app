@@ -35,7 +35,7 @@ func (h *Handler) PageExplore(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := view.ExploreData{
-		BasePage: basePage(r, h.Services),
+		BasePage: withExploreSubnav(basePage(r, h.Services), "repositories"),
 		Tab:      tab,
 		Period:   period,
 		Query:    strings.TrimSpace(r.URL.Query().Get("q")),

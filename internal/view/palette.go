@@ -56,6 +56,7 @@ func repoPalettePages(r *RepoSubnavInfo) []PalettePage {
 	add(r.AllowWiki, "Wiki", "/wiki", "wiki", "")
 	add(true, "Releases", "/releases", "releases", "")
 	add(true, "Packages", "/packages", "packages", "")
+	add(true, "Insights", "/pulse", "insights", "")
 	add(r.CanWrite, "Security", "/security/secrets", "security", "")
 	add(r.CanManage, "Settings", "/settings", "settings", "")
 	return pages

@@ -31,7 +31,7 @@ func TestNotifications_SubjectTitleAndPager(t *testing.T) {
 		`hx-post="/api/notifications/done?filter=unread&amp;page=3"`,
 		`href="/notifications?filter=unread&amp;page=2"`,
 		`href="/notifications?filter=unread&amp;page=4"`,
-		`href="/notifications?filter=unread&amp;page=9"`,
+		"Page 3 of 9",
 		"51–51",
 	} {
 		if !strings.Contains(out, want) {

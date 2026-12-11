@@ -116,7 +116,7 @@ templ AuditLog(data view.AuditLogData) {
 			if data.Page*data.PerPage < data.TotalCount {
 				{{ auditNextURL = auditPageURL(data.Filter, data.Page+1) }}
 			}
-			@components.PaginationWithCount(auditPrevURL, auditNextURL, data.Page, totalPages)
+			@components.Pager(data.Page, totalPages, auditPrevURL, auditNextURL)
 		</div>
 	}
 }

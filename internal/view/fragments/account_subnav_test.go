@@ -53,16 +53,51 @@ func TestAccountSubnav_OmitsZeroCount(t *testing.T) {
 	}
 }
 
-func TestAccountSubnav_GistsTabLeadsToOwnProfileTab(t *testing.T) {
+func TestAccountSubnav_TabsAndKeys(t *testing.T) {
+	want := []struct{ key, label, href string }{
+		{"overview", "Overview", "/"},
+		{"repositories", "Repositories", "/repos"},
+		{"stars", "Stars", "/stars"},
+		{"gists", "Gists", "/gists?tab=private"},
+		{"pulls", "Pull requests", "/pulls"},
+		{"issues", "Issues", "/issues"},
+		{"attention", "Attention", "/attention"},
+		{"activity", "Activity", "/activity"},
+		{"organizations", "Organizations", "/organizations"},
+		{"settings", "Settings", "/settings"},
+	}
+	var prev int
+	for _, w := range want {
+		var buf bytes.Buffer
+		if err := AccountSubnav(AccountSubnavData{Active: w.key}).Render(context.Background(), &buf); err != nil {
+			t.Fatalf("render %s: %v", w.key, err)
+		}
+		out := buf.String()
+		if got := strings.Count(out, `aria-current="page"`); got != 1 {
+			t.Errorf("active %q: %d current tabs, want 1", w.key, got)
+		}
+		active := out[strings.Index(out, `aria-current="page"`):]
+		if !strings.Contains(active[:strings.Index(active, "</a>")], w.label) {
+			t.Errorf("active %q should mark the %q tab", w.key, w.label)
+		}
+		link := `href="` + w.href + `"`
+		at := strings.Index(out, link)
+		if at < 0 {
+			t.Errorf("tab %q: missing %s", w.key, link)
+		}
+		if at < prev {
+			t.Errorf("tab %q is out of order", w.key)
+		}
+		prev = at
+	}
+}
+
+func TestAccountSubnav_NoExploreGistsTab(t *testing.T) {
 	var buf bytes.Buffer
-	if err := AccountSubnav(AccountSubnavData{Active: "overview", Username: "ada"}).Render(context.Background(), &buf); err != nil {
+	if err := AccountSubnav(AccountSubnavData{Active: "overview"}).Render(context.Background(), &buf); err != nil {
 		t.Fatalf("render: %v", err)
 	}
-	out := buf.String()
-	if !strings.Contains(out, `href="/ada?tab=gists"`) {
-		t.Error("Gists tab should lead to the user's profile Gists tab")
-	}
-	if !strings.Contains(out, `href="/gists"`) || !strings.Contains(out, "Explore gists") {
-		t.Error("Explore gists should be its own entry leading to /gists")
+	if strings.Contains(buf.String(), "Explore gists") {
+		t.Error("the Explore gists tab belongs to the Explore bar")
 	}
 }

@@ -12,7 +12,12 @@
 <body class="min-h-screen flex flex-col antialiased font-sans">
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
-<div id="cz-header" data-account-tab="explore-gists"></div>
+<script>
+  // ?tab=private is the account-bar variant of this page; the header mount reads its data attributes on load.
+  document.write(/[?&]tab=private(&|$)/.test(location.search)
+    ? '<div id="cz-header" data-account-tab="gists"></div>'
+    : '<div id="cz-header" data-explore-tab="gists"></div>');
+</script>
 <script src="shell.js"></script>
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
@@ -22,14 +27,16 @@
     <div class="min-w-0">
       <h1 id="gists-title" class="text-2xl font-semibold tracking-tight">Explore gists</h1>
       <p class="mt-0.5 text-[13px] text-muted-foreground">Snippets, scratch notes, and standalone files — public and discoverable.</p>
+      <script>
+        if (/[?&]tab=private(&|$)/.test(location.search)) {
+          document.title = 'Your gists — Cloudzilla';
+          document.getElementById('gists-title').textContent = 'Your gists';
+          document.getElementById('gists-title').nextElementSibling.textContent = 'Every gist you own, public and private.';
+        }
+      </script>
     </div>
     <a href="gist_new.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg> New gist</a>
   </section>
-
-  <nav aria-label="Section navigation" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-    <a href="gists.html" aria-current="page" class="px-3 py-2.5 border-b -mb-px border-foreground text-foreground font-medium inline-flex items-center gap-1.5">Public <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="42 items">42</span></a>
-    <a href="gists.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Private <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="3 items">3</span></a>
-  </nav>
 
   <div class="flex items-center gap-2 flex-wrap">
     <div class="relative flex-1 min-w-[240px]">
@@ -223,6 +230,11 @@
     </ol>
   </section>
 
+  <nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination">
+    <span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>
+    <span class="font-mono text-muted-foreground">Page 1</span>
+    <a href="gists.html" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>
+  </nav>
 </div>
 </main>
 

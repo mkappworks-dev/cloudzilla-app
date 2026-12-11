@@ -156,10 +156,11 @@
       <ol id="status-rows" class="divide-y divide-border"></ol>
     </section>
 
-    <div data-when="runs waiting no-runner statuses yaml-error dispatch" class="flex items-center justify-between">
-      <div></div>
-      <div><a href="#" class="text-sm text-foreground hover:underline">Older &rarr;</a></div>
-    </div>
+    <nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination" data-when="runs waiting no-runner statuses yaml-error dispatch">
+      <span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>
+      <span class="font-mono text-muted-foreground">Page 1</span>
+      <a href="#" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>
+    </nav>
 
     <div data-when="no-match" class="bg-background border border-border rounded-lg p-8 text-center">
       <p class="text-muted-foreground">No runs match these filters.</p>

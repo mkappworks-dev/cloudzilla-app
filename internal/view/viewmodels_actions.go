@@ -76,8 +76,9 @@ type ActionsData struct {
 	Facets          model.RunFacets
 	Rows            []RunRow
 	Commits         []service.CommitChecks
-	NewerURL        string
-	OlderURL        string
+	Page            int
+	PrevURL         string
+	NextURL         string
 	StatusesURL     string
 	StatusAPIURL    string
 	// HasRuns is true once the repo has any Run, so an empty page with filters means "no match".

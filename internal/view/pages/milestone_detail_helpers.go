@@ -15,13 +15,6 @@ func milestoneStateCount(data view.MilestoneDetailData, state string) int {
 	return data.IssueOpenCount
 }
 
-func milestoneItemsLen(data view.MilestoneDetailData) int {
-	if data.Tab == "pulls" {
-		return len(data.Pulls)
-	}
-	return len(data.Issues)
-}
-
 func milestoneAuthor(name string) string {
 	if name == "" {
 		return "unknown"

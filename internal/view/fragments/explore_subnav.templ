@@ -1,0 +1,13 @@
+package fragments
+
+import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+templ ExploreSubnav(data view.ExploreSubnavInfo) {
+	<nav aria-label="Explore" class="max-w-[1400px] mx-auto px-6 py-1.5 flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+		@components.SubnavTab("/explore", "Repositories", data.Active == "repositories", 0, "")
+		@components.SubnavTab("/gists", "Gists", data.Active == "gists", 0, "")
+	</nav>
+}
