@@ -91,7 +91,7 @@ templ confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) 
 			if inDialog {
 				@PasswordInput(templ.Attributes{"id": idPrefix + "-password", "name": "password", "required": required, "autocomplete": "current-password"})
 			} else {
-				<input id={ idPrefix + "-password" } name="password" type="password" required?={ required } autocomplete="current-password" class="h-9 w-56 max-w-full bg-background border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+				<input id={ idPrefix + "-password" } name="password" type="password" required?={ required } autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
 			}
 		</div>
 	}
@@ -103,7 +103,7 @@ templ confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) 
 					<span class="text-destructive" aria-hidden="true">*</span>
 				}
 			</label>
-			<input id={ idPrefix + "-code" } name="code" type="text" inputmode="numeric" pattern="[0-9]*" data-pattern-message="Use the digits only." maxlength="6" required?={ required } autocomplete="one-time-code" placeholder="000000" class="h-9 w-32 font-mono text-center text-base bg-background border border-input rounded-md px-3 text-foreground focus:outline-hidden focus:border-ring"/>
+			<input id={ idPrefix + "-code" } name="code" type="text" inputmode="numeric" pattern="[0-9]*" data-pattern-message="Use the digits only." maxlength="6" required?={ required } autocomplete="one-time-code" placeholder="000000" class="h-9 w-32 font-mono text-center text-base bg-field border border-input rounded-md px-3 text-foreground focus:outline-hidden focus:border-ring"/>
 		</div>
 	}
 	if f.Provider != "" {
@@ -111,7 +111,7 @@ templ confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) 
 			<p role="status" class="basis-full text-[12px] text-success">{ "Confirmed by signing in again with " + providerName(f.Provider) + ". It works for one change, within 10 minutes." }</p>
 		} else {
 			<div class="min-w-0">
-				<button type="button" onclick={ startProviderSignIn(f.Provider) } class="h-9 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-foreground shrink-0">
+				<button type="button" onclick={ startProviderSignIn(f.Provider) } class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground shrink-0">
 					{ "Confirm with " + providerName(f.Provider) }
 				</button>
 				if f.ProviderFailed {
@@ -129,14 +129,14 @@ templ confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) 
 				}
 			</label>
 			<div class="flex items-center gap-2">
-				<input id={ idPrefix + "-email-code" } name="email_code" type="text" inputmode="numeric" pattern="[0-9]*" data-pattern-message="Use the digits only." maxlength="6" required?={ required && f.Provider == "" } autocomplete="one-time-code" placeholder="000000" aria-describedby={ idPrefix + "-email-code-status" } class="h-9 w-32 font-mono text-center text-base bg-background border border-input rounded-md px-3 text-foreground focus:outline-hidden focus:border-ring"/>
+				<input id={ idPrefix + "-email-code" } name="email_code" type="text" inputmode="numeric" pattern="[0-9]*" data-pattern-message="Use the digits only." maxlength="6" required?={ required && f.Provider == "" } autocomplete="one-time-code" placeholder="000000" aria-describedby={ idPrefix + "-email-code-status" } class="h-9 w-32 font-mono text-center text-base bg-field border border-input rounded-md px-3 text-foreground focus:outline-hidden focus:border-ring"/>
 				<button
 					type="button"
 					hx-post="/settings/confirm-code"
 					hx-on::config:request="ctx.request.body = new FormData()"
 					hx-target={ "#" + idPrefix + "-email-code-status" }
 					hx-swap="innerHTML"
-					class="h-9 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-foreground shrink-0"
+					class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground shrink-0"
 				>Email me a code</button>
 			</div>
 			<p id={ idPrefix + "-email-code-status" } class="mt-1 text-[11.5px] text-muted-foreground" aria-live="polite"></p>
@@ -163,7 +163,7 @@ templ ConfirmNameField(idPrefix, name string) {
 			data-pattern-message="Type the name exactly as shown."
 			autocomplete="off"
 			spellcheck="false"
-			class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
+			class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
 		/>
 	</div>
 }

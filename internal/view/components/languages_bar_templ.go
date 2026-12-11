@@ -131,49 +131,42 @@ func LanguagesBar(items []LangBarItem) templ.Component {
 	})
 }
 
+// LangColor is the one language colour map, GitHub Linguist's, for every language dot and bar.
 func LangColor(name string) string {
-	switch name {
-	case "Go":
-		return "#00ADD8"
-	case "JavaScript":
-		return "#F1E05A"
-	case "TypeScript":
-		return "#3178C6"
-	case "Python":
-		return "#3572A5"
-	case "Ruby":
-		return "#701516"
-	case "Rust":
-		return "#DEA584"
-	case "Java":
-		return "#B07219"
-	case "Kotlin":
-		return "#A97BFF"
-	case "Swift":
-		return "#FFAC45"
-	case "C":
-		return "#555555"
-	case "C++":
-		return "#F34B7D"
-	case "C#":
-		return "#178600"
-	case "PHP":
-		return "#4F5D95"
-	case "Shell":
-		return "#89E051"
-	case "HTML":
-		return "#E34C26"
-	case "CSS":
-		return "#563D7C"
-	case "Sass":
-		return "#A53B70"
-	case "Templ":
-		return "#66ADD0"
-	case "SQL":
-		return "#E38C00"
-	default:
-		return "#9CA3AF"
+	if c, ok := langColors[name]; ok {
+		return c
 	}
+	return "#9CA3AF"
+}
+
+var langColors = map[string]string{
+	"Go":         "#00ADD8",
+	"JavaScript": "#F1E05A",
+	"TypeScript": "#3178C6",
+	"Python":     "#3572A5",
+	"Ruby":       "#701516",
+	"Rust":       "#DEA584",
+	"Java":       "#B07219",
+	"Kotlin":     "#A97BFF",
+	"Swift":      "#F05138",
+	"C":          "#555555",
+	"C++":        "#F34B7D",
+	"C#":         "#178600",
+	"PHP":        "#4F5D95",
+	"Shell":      "#89E051",
+	"Bash":       "#89E051",
+	"HTML":       "#E34C26",
+	"CSS":        "#563D7C",
+	"Sass":       "#A53B70",
+	"Templ":      "#66ADD0",
+	"SQL":        "#E38C00",
+	"PLpgSQL":    "#E38C00",
+	"Scala":      "#C22D40",
+	"Elixir":     "#6E4A7E",
+	"Haskell":    "#5E5086",
+	"Dart":       "#00B4AB",
+	"Lua":        "#000080",
+	"Vue":        "#41B883",
 }
 
 var _ = templruntime.GeneratedTemplate

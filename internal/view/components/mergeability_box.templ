@@ -39,6 +39,8 @@ type MergeabilityBoxData struct {
 	HeadBranch string
 	// HeadLabel names the head in default merge messages: the branch, or owner/name:branch for a fork's.
 	HeadLabel string
+	// SquashMessage is the default squash commit message, subject line first.
+	SquashMessage string
 
 	// Draft swaps the merge actions for Ready for review.
 	Draft bool
@@ -146,7 +148,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 						@mergeRowIcon(false)
 						<span class="flex-1">Changes requested by <a href={ templ.SafeURL("/" + b.Reviewer) } class="font-medium hover:underline">{ b.Reviewer }</a></span>
 						if d.CanManage {
-							<button type="button" onclick="document.getElementById(this.dataset.dialog).showModal()" data-dialog={ dismissDialogID(b) } class="h-7 px-2.5 text-[12px] rounded-md border border-border hover:bg-accent">Dismiss review</button>
+							<button type="button" onclick="document.getElementById(this.dataset.dialog).showModal()" data-dialog={ dismissDialogID(b) } class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Dismiss review</button>
 						}
 					</li>
 				}
@@ -188,7 +190,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 							hx-vals={ `{"auto_merge":"disable"}` }
 							hx-swap="none"
 							hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Auto-merge disabled'}));location.reload();}"
-							class="h-9 px-3 text-[13px] rounded-md border border-border text-muted-foreground hover:bg-accent"
+							class="h-9 px-3 text-[13px] rounded-md border border-input text-muted-foreground hover:bg-accent"
 						>
 							Disable auto-merge
 						</button>
@@ -213,7 +215,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 						hx-post={ d.PatchURL + "/update-branch" }
 						hx-swap="none"
 						hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch updated'}));location.reload();}"
-						class="h-9 px-3 text-[13px] rounded-md border border-border hover:bg-accent"
+						class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-accent"
 					>
 						Update branch
 					</button>
@@ -245,7 +247,7 @@ templ conflictGuidance(d MergeabilityBoxData) {
 		</p>
 		<pre class="rounded-md border border-border bg-muted/40 px-3 py-2.5 text-[12px] font-mono leading-relaxed overflow-x-auto"><code>{ conflictCommands(d) }</code></pre>
 		<div>
-			<button type="button" onclick="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-accent">Check again</button>
+			<button type="button" onclick="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Check again</button>
 		</div>
 	</div>
 }
@@ -292,7 +294,7 @@ templ dismissReviewDialog(d MergeabilityBoxData, b BlockingReview) {
 					required
 					maxlength="500"
 					placeholder="Why is this review no longer needed?"
-					class="mt-1.5 w-full rounded-md border border-input bg-transparent px-3 py-2 text-[13px] resize-none focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring placeholder:text-muted-foreground"
+					class="mt-1.5 w-full rounded-md border border-input bg-field px-3 py-2 text-[13px] resize-none focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring placeholder:text-muted-foreground"
 				></textarea>
 			}
 		</form>
@@ -328,7 +330,7 @@ templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 					x-on:keydown.escape.window="open = false"
 					:aria-expanded="open ? 'true' : 'false'"
 					aria-haspopup="menu"
-					aria-label="Choose merge strategy"
+					aria-label="Choose merge strategy" title="Choose merge strategy"
 					class="h-9 px-2.5 grid place-items-center bg-success-fill text-success-fill-foreground hover:opacity-90 border-l border-success-fill-foreground/25"
 				>
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
@@ -397,11 +399,11 @@ templ mergeConfirmDialog(d MergeabilityBoxData) {
 			<div x-show="strategy !== 'ff'" class="grid gap-3">
 				<div class="grid gap-1.5">
 					<label for="merge-title" class="text-[12px] font-medium">Commit title</label>
-					<input id="merge-title" type="text" x-model="title" maxlength="200" class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-[13px] focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"/>
+					<input id="merge-title" type="text" x-model="title" maxlength="200" class="h-9 w-full rounded-md border border-input bg-field px-3 text-[13px] focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"/>
 				</div>
 				<div class="grid gap-1.5">
 					<label for="merge-message" class="text-[12px] font-medium">Commit message <span class="font-normal text-muted-foreground">(optional)</span></label>
-					<textarea id="merge-message" x-model="message" rows="4" class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-[13px] font-mono leading-relaxed resize-none focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"></textarea>
+					<textarea id="merge-message" x-model="message" rows="4" class="w-full rounded-md border border-input bg-field px-3 py-2 text-[13px] font-mono leading-relaxed resize-none focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"></textarea>
 				</div>
 			</div>
 			<p x-show="strategy === 'ff'" class="text-[13px] text-muted-foreground">
@@ -664,17 +666,19 @@ func mergeAfter(auto bool) string {
 
 // mergeScope is the Alpine state the merge button, strategy menu and confirm dialog share.
 func mergeScope(d MergeabilityBoxData, defKey, defLabel string) string {
+	squashTitle, squashBody, _ := strings.Cut(d.SquashMessage, "\n")
 	scope, _ := json.Marshal(map[string]any{
 		"strategy": defKey,
 		"label":    defLabel,
 		"base":     mergeBase(d),
 		"defaults": map[string]string{
 			"merge":  service.DefaultMergeMessage(d.HeadLabel, d.BaseBranch),
-			"squash": service.DefaultSquashMessage(d.HeadLabel, d.BaseBranch),
+			"squash": squashTitle,
 		},
+		"bodies": map[string]string{"squash": strings.TrimSpace(squashBody)},
 	})
 	// json.Marshal output is a JS object literal; its closing brace takes the methods.
 	return string(scope[:len(scope)-1]) + `, open: false, title: '', message: '', ` +
-		`begin() { this.title = this.defaults[this.strategy] || ''; this.message = ''; document.getElementById('merge-confirm-dialog').showModal(); }, ` +
+		`begin() { this.title = this.defaults[this.strategy] || ''; this.message = this.bodies[this.strategy] || ''; document.getElementById('merge-confirm-dialog').showModal(); }, ` +
 		`strategyNote() { return this.strategy === 'ff' ? 'Fast-forward the base branch.' : (this.label + ' into ' + this.base + '.'); } }`
 }

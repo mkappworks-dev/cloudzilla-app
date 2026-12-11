@@ -186,6 +186,8 @@ type PullNewData struct {
 	HeadRepo        string
 	HeadRepoChoices []string
 	HeadBranches    []service.BranchInfo
+	// Preview is nil until a head branch is chosen.
+	Preview *PullCompareData
 }
 
 // PullLabelSidebarData holds template data for the PR label sidebar HTMX fragment.
@@ -253,4 +255,14 @@ func PullHeadLabel(p *model.PullRequest) string {
 	default:
 		return p.HeadBranch
 	}
+}
+
+// PullCompareData is the comparison a new pull request would open with.
+type PullCompareData struct {
+	Owner     string
+	RepoName  string
+	Base      string
+	HeadLabel string
+	// Comparison is nil when it couldn't be computed.
+	Comparison *service.Comparison
 }

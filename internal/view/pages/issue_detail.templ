@@ -38,7 +38,7 @@ templ IssueDetail(data view.IssueDetailData) {
 					<p class="text-[13px] text-muted-foreground">
 						<a href={ templ.SafeURL("/" + data.Issue.AuthorName) } class="font-medium text-foreground hover:underline">{ data.Issue.AuthorName }</a>
 						{ " opened this issue " }
-						<time datetime={ data.Issue.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(data.Issue.CreatedAt) }</time>
+						<time datetime={ data.Issue.CreatedAt.UTC().Format(time.RFC3339) } title={ timefmt.DateTime(data.Issue.CreatedAt) }>{ timefmt.Date(data.Issue.CreatedAt) }</time>
 						<span id="issue-comment-count" data-count={ strconv.Itoa(len(data.Comments)) }>
 							{ " · " + components.Count(len(data.Comments), "comment", "comments") }
 						</span>
@@ -244,7 +244,7 @@ templ MaintainerFragment(owner, repoName string, number int, pinned, locked bool
 // issueLockedBadge renders the header "Locked" pill in a stable wrapper so the
 // lock toggle can refresh it via an out-of-band swap (oob=true).
 templ issueLockedBadge(locked, oob bool) {
-	<span id="issue-locked-badge" if oob { hx-swap-oob="true" }>
+	<span id="issue-locked-badge" class="empty:hidden" if oob { hx-swap-oob="true" }>
 		if locked {
 			@components.Badge(components.BadgeSecondary) {
 				Locked
@@ -283,12 +283,14 @@ templ issueCommentEntry(owner, repoName string, c view.RenderedComment) {
 			@components.Avatar(c.AuthorName, components.AvatarSizeSM, c.AuthorName)
 			<strong class="text-foreground">{ c.AuthorName }</strong>
 			<span class="text-muted-foreground">commented</span>
-			<time class="text-muted-foreground ml-auto text-xs" datetime={ c.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.DateTime(c.CreatedAt) }</time>
+			<time class="text-muted-foreground ml-auto text-xs" datetime={ c.CreatedAt.UTC().Format(time.RFC3339) } title={ timefmt.DateTime(c.CreatedAt) }>{ timefmt.Date(c.CreatedAt) }</time>
 		</header>
 		<div class="px-4 py-3 prose prose-sm dark:prose-invert max-w-none">
 			@templ.Raw(c.BodyHTML)
 		</div>
-		<div id={ "reactions-" + strconv.FormatInt(c.ID, 10) } hx-get={ "/api/repos/" + owner + "/" + repoName + "/comments/" + strconv.FormatInt(c.ID, 10) + "/reactions" } hx-trigger="load" hx-swap="outerHTML" class="px-4 pb-2"></div>
+		<div class="px-4 pb-3">
+			<div id={ "reactions-" + strconv.FormatInt(c.ID, 10) } hx-get={ "/api/repos/" + owner + "/" + repoName + "/comments/" + strconv.FormatInt(c.ID, 10) + "/reactions" } hx-trigger="load" hx-swap="outerHTML"></div>
+		</div>
 	</li>
 }
 
@@ -309,7 +311,7 @@ templ issueEventEntry(owner, repoName string, ev model.IssueEvent) {
 				{ " in " }
 				<a href={ templ.SafeURL(srcHref) } class="font-medium text-foreground hover:underline">{ srcText }</a>
 			}
-			<time class="ml-1" datetime={ ev.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(ev.CreatedAt) }</time>
+			<time class="ml-1" datetime={ ev.CreatedAt.UTC().Format(time.RFC3339) } title={ timefmt.DateTime(ev.CreatedAt) }>{ timefmt.Date(ev.CreatedAt) }</time>
 		</p>
 	</li>
 }

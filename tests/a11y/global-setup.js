@@ -16,7 +16,7 @@ export default async function globalSetup() {
 
   await page.goto('/login');
   await page.getByLabel('Email').fill(ADMIN.email);
-  await page.getByLabel('Password', { exact: true }).fill(ADMIN.password);
+  await page.getByRole('textbox', { name: 'Password', exact: true }).fill(ADMIN.password);
   await Promise.all([page.waitForURL(u => !u.pathname.startsWith('/login')), page.getByRole('button', { name: 'Sign in' }).click()]);
   await page.context().storageState({ path: '.cache/admin.json' });
 

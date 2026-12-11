@@ -159,7 +159,7 @@ func OAuthAppsList(data view.OAuthAppsFragData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" data-confirm-title=\"Delete this application?\" data-confirm-label=\"Delete\" data-confirm-danger=\"true\" data-toast=\"Application deleted\" class=\"h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive shrink-0\">Delete</button></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" data-confirm-title=\"Delete this application?\" data-confirm-label=\"Delete\" data-confirm-danger=\"true\" data-toast=\"Application deleted\" class=\"h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive shrink-0\">Delete</button></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -255,7 +255,7 @@ func OAuthAuthorizationsList(data view.OAuthAuthorizationsFragData) templ.Compon
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\" hx-target=\"#oauth-authorizations-list\" hx-swap=\"outerHTML\" hx-confirm=\"The application will lose access to your account immediately.\" data-confirm-title=\"Revoke access?\" data-confirm-label=\"Revoke\" data-confirm-danger=\"true\" data-toast=\"Access revoked\" class=\"h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive shrink-0\">Revoke</button></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\" hx-target=\"#oauth-authorizations-list\" hx-swap=\"outerHTML\" hx-confirm=\"The application will lose access to your account immediately.\" data-confirm-title=\"Revoke access?\" data-confirm-label=\"Revoke\" data-confirm-danger=\"true\" data-toast=\"Access revoked\" class=\"h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive shrink-0\">Revoke</button></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

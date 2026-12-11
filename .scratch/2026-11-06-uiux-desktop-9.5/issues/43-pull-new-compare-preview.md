@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
@@ -29,9 +29,9 @@ Found by the wave 3 re-score.
 
 ## Acceptance criteria
 
-- [ ] A new PR shows commits, diffstat, diff and mergeability before it is created
-- [ ] The squash title defaults to the PR title and number
-- [ ] Mocks updated, light and dark
+- [x] A new PR shows commits, diffstat, diff and mergeability before it is created
+- [x] The squash title defaults to the PR title and number
+- [x] Mocks updated, light and dark
 
 ## Verification
 
@@ -40,3 +40,8 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-11 (wave 3 re-score): opened by ticket 22; ready-for-agent.
+
+2026-12-11 (Claude): shipped. The new pull request form shows commits, diffstat, the diff (Files changed renderer,
+read-only) and Able to merge / Has conflicts under the pickers, refreshed over htmx when a branch changes; a fork head is
+compared without copying its objects. The page now opens on the first branch other than the base. Squash defaults to
+`<title> (#n)` with the commit subjects as the body, in the dialog, auto-merge and the API.

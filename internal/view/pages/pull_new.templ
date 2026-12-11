@@ -56,16 +56,18 @@ templ PullNew(data view.PullNewData) {
 						<fieldset class="rounded-md border border-border bg-card p-4">
 							<legend class="px-2 font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Compare</legend>
 							<div class="flex flex-wrap items-end gap-3">
-								@pullNewBranchSelect("base_branch", "Base branch", "(target)", data.Branches, data.Base)
+								@pullNewBranchSelect("base_branch", "Base branch", "(target)", data.Branches, data.Base, data)
 								<span class="text-muted-foreground pb-2" aria-hidden="true">←</span>
 								if len(data.HeadRepoChoices) > 0 {
 									@pullNewHeadRepoSelect(data)
 								}
-								@pullNewBranchSelect("head_branch", "Head branch", "(yours)", headBranches, effHead)
+								@pullNewBranchSelect("head_branch", "Head branch", "(yours)", headBranches, effHead, data)
 							</div>
-							<p class="mt-3 text-[12px] text-muted-foreground">
-								Comparing <span class="font-mono text-foreground">{ pullNewHeadLabel(data, effHead) }</span> → <span class="font-mono text-foreground">{ data.Base }</span>.
-							</p>
+							if data.Preview != nil {
+								@pullCompareSummary(data.Preview, false)
+							} else {
+								<div id="compare-summary"></div>
+							}
 						</fieldset>
 
 						<div class="space-y-1.5">
@@ -88,7 +90,7 @@ templ PullNew(data view.PullNewData) {
 							<p class="text-[11px] text-muted-foreground">Markdown is supported. <kbd class="font-mono text-[10px] px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues and pull requests.</p>
 						</div>
 
-						<div class="flex items-center gap-3 pt-2">
+						<div class="flex flex-wrap items-center gap-3 pt-2">
 							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 								Create pull request
 							}
@@ -119,17 +121,12 @@ templ PullNew(data view.PullNewData) {
 					</aside>
 
 				</form>
+				if data.Preview != nil {
+					@pullCompareChanges(data.Preview, false)
+				}
 			}
 		</div>
 	}
-}
-
-// pullNewHeadLabel is the head as a reader names it: owner/name:branch for a fork, the branch alone otherwise.
-func pullNewHeadLabel(data view.PullNewData, branch string) string {
-	if data.HeadRepo == "" {
-		return branch
-	}
-	return data.HeadRepo + ":" + branch
 }
 
 // pullNewHeadRepoSelect picks which repository of the fork network the head branch comes from. Changing it reloads
@@ -140,7 +137,7 @@ templ pullNewHeadRepoSelect(data view.PullNewData) {
 		<select
 			id="head_repo"
 			name="head_repo"
-			class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm font-mono shadow-xs"
+			class="h-9 w-full rounded-md border border-input bg-field px-3 text-sm font-mono shadow-xs"
 			onchange="const u=new URL(location.href);u.searchParams.set('head_repo',this.value);u.searchParams.delete('head');location.assign(u)"
 		>
 			<option value="" selected?={ data.HeadRepo == "" }>{ data.Owner + "/" + data.RepoName }</option>
@@ -153,14 +150,22 @@ templ pullNewHeadRepoSelect(data view.PullNewData) {
 
 // pullNewBranchSelect renders one labelled branch <select> in the Compare
 // fieldset, with the option matching current pre-selected.
-templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchInfo, current string) {
+templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchInfo, current string, data view.PullNewData) {
 	<div class="flex-1 min-w-[10rem] space-y-1.5">
 		<label for={ id } class="block text-[12px] font-medium text-muted-foreground">
-			{ labelText } <span class="text-muted-foreground/70">{ hint }</span>
+			{ labelText } <span class="text-muted-foreground">{ hint }</span>
 		</label>
 		<div class="relative">
 			<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
-			<select id={ id } name={ id } required class="h-9 w-full rounded-md border border-input bg-transparent pl-8 pr-3 text-sm font-mono shadow-xs">
+			<select
+				id={ id }
+				name={ id }
+				required
+				hx-get={ "/" + data.Owner + "/" + data.RepoName + "/pulls/new/compare" }
+				hx-include="#base_branch, #head_branch, #head_repo"
+				hx-target="#compare-summary"
+				hx-swap="outerHTML"
+				class="h-9 w-full rounded-md border border-input bg-field pl-8 pr-3 text-sm font-mono shadow-xs">
 				for _, b := range branches {
 					<option value={ b.Name } selected?={ b.Name == current }>{ b.Name }</option>
 				}

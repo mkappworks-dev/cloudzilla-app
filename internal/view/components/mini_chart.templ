@@ -3,13 +3,19 @@ package components
 import (
 	"fmt"
 	"math"
+	"strconv"
+	"strings"
 )
 
-templ MiniChart(values []int, width, height int) {
+// MiniChart draws values as bars; label is its text equivalent, as for Sparkline.
+templ MiniChart(values []int, width, height int, label string) {
 	if len(values) == 0 {
-		<span class="text-xs text-muted-foreground/70">no data</span>
+		<span class="text-xs text-muted-foreground">no data</span>
 	} else {
-		<svg width={ miniW(width) } height={ miniH(height) } viewBox={ miniViewBox(width, height) } aria-hidden="true">
+		<svg width={ miniW(width) } height={ miniH(height) } viewBox={ miniViewBox(width, height) } { chartAttrs(label)... }>
+			if label != "" {
+				<title>{ label }</title>
+			}
 			for _, bar := range miniBars(values, miniWInt(width), miniHInt(height)) {
 				<rect x={ fmt.Sprintf("%.1f", bar.X) } y={ fmt.Sprintf("%.1f", bar.Y) } width={ fmt.Sprintf("%.1f", bar.W) } height={ fmt.Sprintf("%.1f", bar.H) } fill="currentColor"/>
 			}
@@ -23,6 +29,22 @@ func miniW(w int) string  { return fmt.Sprintf("%d", miniWInt(w)) }
 func miniH(h int) string  { return fmt.Sprintf("%d", miniHInt(h)) }
 func miniViewBox(w, h int) string {
 	return fmt.Sprintf("0 0 %d %d", miniWInt(w), miniHInt(h))
+}
+
+func chartAttrs(label string) templ.Attributes {
+	if label == "" {
+		return templ.Attributes{"aria-hidden": "true"}
+	}
+	return templ.Attributes{"role": "img", "aria-label": label}
+}
+
+// ChartSummary is a chart's text equivalent: what it counts, then its values oldest first.
+func ChartSummary(metric string, values []int) string {
+	parts := make([]string, len(values))
+	for i, v := range values {
+		parts[i] = strconv.Itoa(v)
+	}
+	return metric + ", oldest first: " + strings.Join(parts, ", ")
 }
 
 type miniBar struct{ X, Y, W, H float64 }

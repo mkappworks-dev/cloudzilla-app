@@ -24,6 +24,7 @@
   }
 
   var avatar = mount.getAttribute('data-avatar') || '';
+  var hint = mount.getAttribute('data-hint') || 'Markdown supported · drop files to attach';
   var actions = mount.innerHTML; // page-specific action buttons
   var editor = window.CZMarkdownEditor.html({
     rows: mount.getAttribute('data-rows'),
@@ -42,7 +43,7 @@
       <!-- MarkdownEditor -->${editor}
       <!-- CommentEditorActions -->
       <div class="px-3 py-2 border-t border-border bg-muted/40 flex items-center gap-2">
-        <p class="text-[11px] text-muted-foreground font-mono flex-1">Markdown supported · drop files to attach</p>
+        <p class="text-[11px] text-muted-foreground font-mono flex-1">${hint}</p>
         ${actions}
       </div>
     </form>

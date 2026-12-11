@@ -71,10 +71,10 @@ templ pullCommitsBody(data view.PullCommitsData) {
 							</div>
 							<a href={ templ.SafeURL(repoBase + "/commit/" + c.FullHash) } class="text-[11.5px] font-mono text-muted-foreground hover:underline shrink-0">{ c.Hash }</a>
 							@components.SignatureBadge(c.Signature)
-							<button type="button" onclick={ copySha(c.FullHash) } class="h-7 w-7 rounded-md hover:bg-accent grid place-items-center text-muted-foreground" aria-label="Copy commit SHA">
+							<button type="button" onclick={ copySha(c.FullHash) } class="h-7 w-7 rounded-md hover:bg-accent grid place-items-center text-muted-foreground" aria-label="Copy commit SHA" title="Copy commit SHA">
 								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
 							</button>
-							<a href={ templ.SafeURL(codeurl.Path(data.OwnerName, data.Repo.Name, "tree", c.FullHash, "")) } class="h-7 w-7 rounded-md hover:bg-accent grid place-items-center text-muted-foreground" aria-label="Browse files at this commit">
+							<a href={ templ.SafeURL(codeurl.Path(data.OwnerName, data.Repo.Name, "tree", c.FullHash, "")) } class="h-7 w-7 rounded-md hover:bg-accent grid place-items-center text-muted-foreground" aria-label="Browse files at this commit" title="Browse files at this commit">
 								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
 							</a>
 						</li>

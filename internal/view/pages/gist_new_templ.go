@@ -58,7 +58,7 @@ func GistNew(data view.GistNewData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div><div id=\"file-rows\" class=\"space-y-4\"><section class=\"rounded-md border border-border bg-card overflow-hidden\"><header class=\"px-3 py-2 border-b border-border bg-accent flex items-center gap-2\"><label for=\"gist-filename-0\" class=\"sr-only\">Filename</label> <input id=\"gist-filename-0\" class=\"font-mono text-[13px] flex-1 bg-transparent focus:outline-hidden placeholder:text-muted-foreground\" type=\"text\" name=\"filename[]\" placeholder=\"filename.ext\" required></header>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div><div id=\"file-rows\" class=\"space-y-4\"><section class=\"rounded-md border border-border bg-card overflow-hidden\"><header class=\"px-3 py-2 border-b border-border bg-accent flex items-center gap-2\"><label for=\"gist-filename-0\" class=\"shrink-0 text-[12px] font-medium text-muted-foreground\">Filename</label> <input id=\"gist-filename-0\" class=\"font-mono text-[13px] flex-1 bg-transparent focus:outline-hidden placeholder:text-muted-foreground\" type=\"text\" name=\"filename[]\" placeholder=\"filename.ext\" required></header>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

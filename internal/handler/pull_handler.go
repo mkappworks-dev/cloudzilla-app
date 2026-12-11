@@ -525,7 +525,8 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 
 	// Counted before the merge: afterwards a fast-forward or merge commit leaves nothing between base and head.
 	mergedCommits := ""
-	if commits, err := h.Services.Code.PullCommitsUnverified(owner, repoName, pr.BaseBranch, pr.HeadRef()); err == nil {
+	commits, err := h.Services.Code.PullCommitsUnverified(owner, repoName, pr.BaseBranch, pr.HeadRef())
+	if err == nil {
 		mergedCommits = strconv.Itoa(len(commits))
 	}
 	if (strategy == "merge" || strategy == "squash") && pr.BaseBranch == repo.DefaultBranch {
@@ -536,15 +537,13 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		}
 	}
 
-	if message == "" && pr.CrossRepo {
+	switch {
+	case message != "":
+	case strategy == "squash":
+		message = service.DefaultSquashMessage(pr.Title, pr.Number, commits)
+	case strategy == "merge" && pr.CrossRepo:
 		// The service would name the head ref, which is internal; the fork's branch is what a reader knows.
-		head := pr.HeadRepo + ":" + pr.HeadBranch
-		switch strategy {
-		case "merge":
-			message = service.DefaultMergeMessage(head, pr.BaseBranch)
-		case "squash":
-			message = service.DefaultSquashMessage(head, pr.BaseBranch)
-		}
+		message = service.DefaultMergeMessage(pr.HeadRepo+":"+pr.HeadBranch, pr.BaseBranch)
 	}
 
 	lfsOIDs, err := h.mergedLFS(ctx, repo, pr, headHash)

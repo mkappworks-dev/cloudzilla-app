@@ -1,12 +1,15 @@
 package pages
 
 import (
+	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/highlight"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
@@ -51,10 +54,21 @@ templ GistDetail(data view.GistDetailData) {
 							}
 							<span>Only you can see this gist</span>
 						}
+						if data.ForkedFrom != nil {
+							<span aria-hidden="true">·</span>
+							<span>
+								Forked from <a href={ templ.SafeURL("/gists/" + data.ForkedFrom.ID) } class="font-medium hover:text-foreground hover:underline">{ data.ForkedFrom.OwnerName }'s gist</a>
+							</span>
+						}
 					</div>
 				</div>
-				if data.IsOwner {
-					<div class="flex items-center gap-2 shrink-0">
+				<div class="flex flex-wrap items-center gap-2">
+					@fragments.GistStarButton(view.GistStarData{GistID: data.Gist.ID, LoggedIn: data.CurrentUser != nil, Social: data.Social})
+					@gistForkControl(data)
+					@components.LinkButton("/gists/"+data.Gist.ID+"/archive.zip", components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"download": ""}) {
+						Download all
+					}
+					if data.IsOwner {
 						@components.LinkButton("/gists/"+data.Gist.ID+"/edit", components.ButtonOutline, components.ButtonSizeSM, nil) {
 							Edit
 						}
@@ -65,28 +79,97 @@ templ GistDetail(data view.GistDetailData) {
 						}) {
 							Delete
 						}
-					</div>
-				}
+					}
+				</div>
 			</section>
 
 			<article class="space-y-4">
 				{{ budget := highlight.NewBudget(gistHighlightBytes, gistHighlightTime) }}
 				for _, f := range data.Files {
-					<section class="rounded-md border border-border bg-card overflow-hidden">
+					<section class="rounded-md border border-border bg-card overflow-hidden" x-data="{ copied: false }">
 						<header class="px-4 py-2 border-b border-border bg-muted/50 flex items-center gap-3">
 							<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
 								<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
 								<polyline points="14 2 14 8 20 8"></polyline>
 							</svg>
 							<h2 class="font-mono text-[13px] font-medium">{ f.Filename }</h2>
-							<span class="ml-auto font-mono text-[11px] text-muted-foreground/70">{ gistFileStats(f.Content) }</span>
+							<span class="ml-auto max-sm:hidden font-mono text-[11px] text-muted-foreground">{ gistFileStats(f.Content) }</span>
+							@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+								"type":       "button",
+								"class":      "max-sm:ml-auto",
+								"aria-label": "Copy " + f.Filename,
+								"@click":     "navigator.clipboard.writeText($refs.source.textContent).then(() => { copied = true; setTimeout(() => copied = false, 2000) })",
+							}) {
+								<span x-text="copied ? 'Copied' : 'Copy'" aria-live="polite">Copy</span>
+							}
+							@components.LinkButton(gistRawURL(data.Gist.ID, f.Filename), components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"aria-label": "Raw " + f.Filename}) {
+								Raw
+							}
 						</header>
-						<pre class="hl px-4 py-3 font-mono text-[12.5px] leading-[1.6] overflow-x-auto"><code>@components.CodeText(f.Content, highlight.BlockWithin(budget, "", f.Filename, f.Content))</code></pre>
+						<pre class="hl px-4 py-3 font-mono text-[12.5px] leading-[1.6] overflow-x-auto" x-ref="source"><code>@components.CodeText(f.Content, highlight.BlockWithin(budget, "", f.Filename, f.Content))</code></pre>
 					</section>
 				}
 			</article>
+
+			@gistComments(data)
 		</div>
 	}
+}
+
+templ gistForkControl(data view.GistDetailData) {
+	<div class="flex border border-border rounded-md overflow-hidden">
+		if data.CurrentUser == nil {
+			<a href="/login" class="h-8 px-3 text-[13px] inline-flex items-center hover:bg-accent">Fork</a>
+		} else if data.IsOwner {
+			<span class="h-8 px-3 text-[13px] inline-flex items-center text-muted-foreground">Forks</span>
+		} else {
+			<button type="button" hx-post={ "/api/gists/" + data.Gist.ID + "/fork" } hx-swap="none" class="h-8 px-3 text-[13px] inline-flex items-center hover:bg-accent">Fork</button>
+		}
+		<span class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border">
+			{ strconv.FormatInt(data.Social.Forks, 10) }
+			<span class="sr-only">{ " " + components.Pluralize(int(data.Social.Forks), "fork", "forks") }</span>
+		</span>
+	</div>
+}
+
+templ gistComments(data view.GistDetailData) {
+	<section class="space-y-4" aria-labelledby="gist-comments-title">
+		<h2 id="gist-comments-title" class="text-base font-semibold">Comments</h2>
+		<ol id="gist-comments" class="space-y-4">
+			for _, c := range data.Comments {
+				@fragments.Comment(view.CommentFragData{Comment: c})
+			}
+		</ol>
+		if data.CurrentUser != nil {
+			@components.CommentEditor(templ.Attributes{
+				"hx-post":              "/api/gists/" + data.Gist.ID + "/comments",
+				"hx-target":            "#gist-comments",
+				"hx-swap":              "beforeend",
+				"hx-on::after:request": templ.JSUnsafeFuncCall("if(event.target===this&&ctx.response.status<400){var pv=document.getElementById('gist-comment-preview');if(pv)pv.replaceChildren();this.reset();}"),
+			}) {
+				@components.CommentEditorHeader(data.CurrentUser.Username)
+				@components.MarkdownEditor("gist-comment", "body", "", "Add a comment…", 5)
+				<div class="px-3 py-2 border-t border-border bg-muted/40 flex items-center gap-2">
+					<p class="text-[11px] text-muted-foreground font-mono flex-1">Markdown supported</p>
+					@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+						Comment
+					}
+				</div>
+			}
+		} else {
+			<p class="rounded-md border border-border bg-muted p-4 text-center text-sm text-muted-foreground">
+				<a href="/login" class="font-medium text-foreground underline">Sign in</a> to comment.
+			</p>
+		}
+	</section>
+}
+
+func gistRawURL(id, filename string) string {
+	segments := strings.Split(filename, "/")
+	for i, s := range segments {
+		segments[i] = url.PathEscape(s)
+	}
+	return "/gists/" + id + "/raw/" + strings.Join(segments, "/")
 }
 
 func gistDetailTitle(data view.GistDetailData) string {

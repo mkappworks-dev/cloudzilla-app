@@ -244,7 +244,7 @@ func HeatmapLegend() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<span class=\"flex items-center gap-1 text-[10px] text-muted-foreground/80\" aria-hidden=\"true\">Less ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<span class=\"flex items-center gap-1 text-[10px] text-muted-foreground\" aria-hidden=\"true\">Less ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

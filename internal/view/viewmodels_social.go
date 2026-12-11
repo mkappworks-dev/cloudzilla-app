@@ -85,6 +85,16 @@ type GistDetailData struct {
 	Gist    model.Gist
 	Files   []model.GistFile
 	IsOwner bool
+	Social  model.GistSocial
+	// ForkedFrom is nil unless the source gist is still readable by the viewer.
+	ForkedFrom *model.Gist
+	Comments   []RenderedComment
+}
+
+type GistStarData struct {
+	GistID   string
+	LoggedIn bool
+	Social   model.GistSocial
 }
 
 type GistNewData struct {

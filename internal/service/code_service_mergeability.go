@@ -31,6 +31,10 @@ func (s *CodeService) Mergeability(ctx context.Context, owner, repoName, base, h
 	if err != nil {
 		return Mergeability{}, err
 	}
+	return mergeabilityOf(repo, base, head, baseCommit, headCommit)
+}
+
+func mergeabilityOf(repo *gogit.Repository, base, head string, baseCommit, headCommit *object.Commit) (Mergeability, error) {
 	mb, err := findMergeBase(repo, baseCommit, headCommit)
 	if err != nil {
 		if errors.Is(err, ErrNoCommonAncestor) {

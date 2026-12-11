@@ -174,6 +174,10 @@ commits are (`UserService.CommitAuthor`, so the keep-email-private setting appli
   The direct choice is disabled with the rule's message on a branch whose rule requires a pull request, and the new
   branch choice is preselected; a forged `direct` is still refused with 422 as under Protected branches. The submit
   button reads "Propose changes" for the branch choice.
+- **Add a file** (`SubmitNewFile`) offers the same choice through the shared `commitTargetFields`
+  (`CodeService.CommitFileOnNewBranch`), with the page at the edit page's width and action row. Typed contents and an
+  upload both go to the new branch; the button reads "Propose new file". In an empty repository the choice is hidden,
+  since there is no branch to start one from and the first commit creates the branch.
 - **Line endings:** a browser submits textarea line breaks as CRLF. `textareaText` turns them back into LF, or keeps
   CRLF when the original file used CRLF on every line. New file's textarea goes through it too; uploads are committed
   byte for byte. Content over 1 MiB after that is refused with 413, and `MaxEditFileBodyBytes` leaves room for CRLF
@@ -189,6 +193,15 @@ commits are (`UserService.CommitAuthor`, so the keep-email-private setting appli
   with the text kept, and a delete or a rename that leaves the text as it was scans nothing; see
   [git-transport](./git-transport.md). Web commits consult no branch protection; `block_force_push` can't trigger on a
   fast-forward. PR merges and wiki edits don't run them.
+
+---
+
+## Markdown files
+
+A `.md` (or `.markdown`, `.mdown`, `.mkd`) blob that isn't binary or an LFS pointer opens on a rendered Preview, with a
+Preview/Code switch in the file header. `?plain=1` or a line anchor (`#L12`) opens the Code view. The source is the
+blob's lines, rendered with `markdown.RenderRepoFile`: a relative link or image resolves from the file's folder, a
+leading `/` from the repository root, and neither climbs above the root.
 
 ---
 
@@ -244,6 +257,12 @@ repo home, the default branch opens the home page and other refs open their tree
 `html:not(.dark)[data-code-light="…"]`. The layout writes the viewer's saved pair (Settings → Appearance,
 `users.code_theme_light/dark`) onto `<html>`, so the site's light/dark toggle switches code themes with no script. Code
 containers carry the `hl` class for the theme's background.
+
+Generation enforces WCAG AA: a token colour under 4.5:1 against its background, or against that background under a diff
+row's add or delete tint, is moved in lightness only, keeping its hue, until it passes (`highlight.readable`). Many
+catalog themes ship comments and keywords well under that (Solarized Light's keywords are 3:1). GitHub Dark, the default
+dark theme, draws on the site background in place of its blue-black. `TestStylesheet_TokensMeetAAOnTheirBackground`
+checks every emitted colour.
 
 - **Where:** `GetBlob` and `GetBlame` fill `CodeLine.HTML`/`BlameLine.HTML`; the gist page and `internal/markdown`
   (fenced blocks in a known language) call `highlight.BlockWithin` against a per-page or per-document `Budget`. Diffs

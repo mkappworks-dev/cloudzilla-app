@@ -125,7 +125,7 @@ func CodeSearch(data view.CodeSearchData) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\" placeholder=\"owner/repo\" class=\"flex h-8 w-40 rounded-md border border-input bg-transparent px-2 py-1 text-xs shadow-xs transition-colors placeholder:text-muted-foreground\"></div><div class=\"flex items-center gap-1\"><label for=\"lang\" class=\"text-muted-foreground shrink-0\">Language:</label> <input type=\"text\" id=\"lang\" name=\"lang\" value=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\" placeholder=\"owner/repo\" class=\"flex h-8 w-40 rounded-md border border-input bg-field px-2 py-1 text-xs shadow-xs transition-colors placeholder:text-muted-foreground\"></div><div class=\"flex items-center gap-1\"><label for=\"lang\" class=\"text-muted-foreground shrink-0\">Language:</label> <input type=\"text\" id=\"lang\" name=\"lang\" value=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -138,7 +138,7 @@ func CodeSearch(data view.CodeSearchData) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" placeholder=\"go, py, js...\" class=\"flex h-8 w-28 rounded-md border border-input bg-transparent px-2 py-1 text-xs shadow-xs transition-colors placeholder:text-muted-foreground\"></div></div></form>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" placeholder=\"go, py, js...\" class=\"flex h-8 w-28 rounded-md border border-input bg-field px-2 py-1 text-xs shadow-xs transition-colors placeholder:text-muted-foreground\"></div></div></form>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

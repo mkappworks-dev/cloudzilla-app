@@ -38,11 +38,11 @@
           <div class="flex flex-wrap items-end gap-3">
             <div class="flex-1 min-w-[10rem] space-y-1.5">
             <label for="base_branch" class="block text-[12px] font-medium text-muted-foreground">
-              Base branch <span class="text-muted-foreground/70">(target)</span>
+              Base branch <span class="text-muted-foreground">(target)</span>
             </label>
             <div class="relative">
               <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
-              <select id="base_branch" name="base_branch" required class="h-9 w-full rounded-md border border-input bg-transparent pl-8 pr-3 text-sm font-mono shadow-xs">
+              <select id="base_branch" name="base_branch" required class="h-9 w-full rounded-md border border-input bg-field pl-8 pr-3 text-sm font-mono shadow-xs">
               <option value="main" selected>main</option>
               <option value="daisy/oauth-scopes">daisy/oauth-scopes</option>
               <option value="feat/search-as-you-type">feat/search-as-you-type</option>
@@ -53,18 +53,18 @@
             <span class="text-muted-foreground pb-2" aria-hidden="true">←</span>
             <div class="flex-1 min-w-[10rem] space-y-1.5">
               <label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">Head repository</label>
-              <select id="head_repo" name="head_repo" class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm font-mono shadow-xs">
+              <select id="head_repo" name="head_repo" class="h-9 w-full rounded-md border border-input bg-field px-3 text-sm font-mono shadow-xs">
                 <option value="">mkappworks/cloudzilla</option>
                 <option value="daisy/cloudzilla" selected>daisy/cloudzilla</option>
               </select>
             </div>
             <div class="flex-1 min-w-[10rem] space-y-1.5">
             <label for="head_branch" class="block text-[12px] font-medium text-muted-foreground">
-              Head branch <span class="text-muted-foreground/70">(yours)</span>
+              Head branch <span class="text-muted-foreground">(yours)</span>
             </label>
             <div class="relative">
               <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
-              <select id="head_branch" name="head_branch" required class="h-9 w-full rounded-md border border-input bg-transparent pl-8 pr-3 text-sm font-mono shadow-xs">
+              <select id="head_branch" name="head_branch" required class="h-9 w-full rounded-md border border-input bg-field pl-8 pr-3 text-sm font-mono shadow-xs">
               <option value="main">main</option>
               <option value="daisy/oauth-scopes" selected>daisy/oauth-scopes</option>
               <option value="feat/search-as-you-type">feat/search-as-you-type</option>
@@ -76,11 +76,18 @@
           <p class="mt-3 text-[12px] text-muted-foreground">
             Comparing <span class="font-mono text-foreground">daisy/cloudzilla:daisy/oauth-scopes</span> → <span class="font-mono text-foreground">main</span>.
           </p>
+          <div class="mt-1.5 space-y-1.5 text-[12px] text-muted-foreground" role="status">
+            <p><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Able to merge</span></p>
+            <p>
+              <a href="#compare-changes" class="hover:underline"><strong class="text-foreground">2 commits</strong>, <strong class="text-foreground">2 changed files</strong></a>
+              <span class="font-mono text-success">+6</span> <span class="font-mono text-destructive">−1</span>
+            </p>
+          </div>
         </fieldset>
 
         <div class="space-y-1.5">
           <label for="title" class="block text-sm font-medium">Title</label>
-          <input id="title" name="title" type="text" required autofocus placeholder="Summary of changes" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+          <input id="title" name="title" type="text" required autofocus placeholder="Summary of changes" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
         </div>
 
         <div class="space-y-1.5">
@@ -92,7 +99,7 @@
       <button type="button" role="tab" data-md-tab="write" aria-selected="true" class="px-3 py-2 text-[13px] border-b-2 border-foreground text-foreground font-medium -mb-px">Write</button>
       <button type="button" role="tab" data-md-tab="preview" aria-selected="false" class="px-3 py-2 text-[13px] border-b-2 border-transparent text-muted-foreground hover:text-foreground -mb-px">Preview</button>
     </div>
-    <div class="ml-auto flex items-center gap-0.5 text-muted-foreground" aria-label="Formatting"><button type="button" data-md-action="bold" aria-label="Bold" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 4h8a4 4 0 014 4 4 4 0 01-4 4H6zM6 12h9a4 4 0 014 4 4 4 0 01-4 4H6z"></path></svg></button><button type="button" data-md-action="italic" aria-label="Italic" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg></button><button type="button" data-md-action="code" aria-label="Code" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg></button><button type="button" data-md-action="link" aria-label="Insert link" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"></path><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"></path></svg></button></div>
+    <div class="ml-auto flex items-center gap-0.5 text-muted-foreground" aria-label="Formatting"><button type="button" data-md-action="bold" aria-label="Bold" title="Bold" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 4h8a4 4 0 014 4 4 4 0 01-4 4H6zM6 12h9a4 4 0 014 4 4 4 0 01-4 4H6z"></path></svg></button><button type="button" data-md-action="italic" aria-label="Italic" title="Italic" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg></button><button type="button" data-md-action="code" aria-label="Code" title="Code" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg></button><button type="button" data-md-action="link" aria-label="Insert link" title="Insert link" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"></path><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"></path></svg></button></div>
   </div>
   <div data-md-pane="write">
     <label for="body" class="sr-only">What does this change, and why? Reference any related issues with #number.</label>
@@ -110,7 +117,7 @@
           <p class="text-[11px] text-muted-foreground">Markdown is supported. <kbd class="font-mono text-[10px] px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues and pull requests.</p>
         </div>
 
-        <div class="flex items-center gap-3 pt-2">
+        <div class="flex flex-wrap items-center gap-3 pt-2">
           <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create pull request</button>
           <button type="submit" name="draft" value="1" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Save as draft</button>
           <a href="pulls.html" class="text-sm text-muted-foreground hover:underline ml-auto">Cancel</a>
@@ -123,7 +130,7 @@
             <div class="flex items-center justify-between">
           <h3 class="text-[12px] font-medium text-muted-foreground">Reviewers</h3>
           <div class="relative" data-pick="reviewers">
-            <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Request reviewers" class="text-muted-foreground hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg></button>
+            <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Request reviewers" title="Request reviewers" class="text-muted-foreground hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg></button>
             <div role="menu" aria-label="Request reviewers" class="hidden absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">
               <div class="px-2 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Request reviewers</div>
               <button type="button" role="menuitemcheckbox" data-val="yumi" aria-checked="true" class="group flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
@@ -177,7 +184,7 @@
             <div class="flex items-center justify-between">
           <h3 class="text-[12px] font-medium text-muted-foreground">Labels</h3>
           <div class="relative" data-pick="labels">
-            <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Edit labels" class="text-muted-foreground hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
+            <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Edit labels" title="Edit labels" class="text-muted-foreground hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
             <div role="menu" aria-label="Apply labels" class="hidden absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">
               <div class="px-2 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Apply labels</div>
               <button type="button" role="menuitemcheckbox" data-val="feature" aria-checked="false" class="group flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
@@ -220,6 +227,39 @@
       </aside>
 
     </form>
+    <div id="compare-changes" class="space-y-4">
+      <section class="rounded-md border border-border bg-card" aria-labelledby="compare-commits-title">
+        <h2 id="compare-commits-title" class="px-4 py-2 border-b border-border bg-muted/40 text-[13px] font-medium">2 commits</h2>
+        <ol class="divide-y divide-border">
+          <li class="px-4 py-2 flex items-center gap-3 text-[13px]">
+            <span class="min-w-0 flex-1 truncate">Add scope model</span>
+            <span class="max-sm:hidden text-[12px] text-muted-foreground">daisy</span>
+            <time class="max-sm:hidden text-[12px] text-muted-foreground" datetime="2026-11-04T09:00:00Z">Nov 4, 2026</time>
+            <code class="font-mono text-[11px] text-muted-foreground">a1b2c3d</code>
+          </li>
+          <li class="px-4 py-2 flex items-center gap-3 text-[13px]">
+            <span class="min-w-0 flex-1 truncate">Enforce scopes on API routes</span>
+            <span class="max-sm:hidden text-[12px] text-muted-foreground">daisy</span>
+            <time class="max-sm:hidden text-[12px] text-muted-foreground" datetime="2026-11-04T09:00:00Z">Nov 4, 2026</time>
+            <code class="font-mono text-[11px] text-muted-foreground">e4f5a6b</code>
+          </li>
+        </ol>
+      </section>
+      <details class="rounded-md border border-border overflow-hidden" open>
+        <summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer">
+          <span class="font-mono font-medium truncate">internal/model/scope.go</span>
+          <span class="ml-auto font-mono text-[11px] shrink-0"><span class="text-success">+4</span> <span class="text-destructive ml-1">−0</span></span>
+        </summary>
+        <div class="border-t border-border overflow-x-auto"><table class="w-full border-collapse text-xs font-mono"><tbody><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">1</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>package model</td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">2</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span></td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">3</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>// Scope names one thing a token may do.</td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">4</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>type Scope string</td></tr></tbody></table></div>
+      </details>
+      <details class="rounded-md border border-border overflow-hidden" open>
+        <summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer">
+          <span class="font-mono font-medium truncate">internal/middleware/auth.go</span>
+          <span class="ml-auto font-mono text-[11px] shrink-0"><span class="text-success">+2</span> <span class="text-destructive ml-1">−1</span></span>
+        </summary>
+        <div class="border-t border-border overflow-x-auto"><table class="w-full border-collapse text-xs font-mono"><tbody><tr class=""><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">12</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"> func RequireAuth(next http.Handler) http.Handler {</td></tr><tr class="bg-destructive/6 dark:bg-destructive/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">13</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-destructive">-</span>	return next</td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">13</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>	check := scopeFor(next)</td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">14</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>	return check</td></tr></tbody></table></div>
+      </details>
+    </div>
   </div>
 </main>
 

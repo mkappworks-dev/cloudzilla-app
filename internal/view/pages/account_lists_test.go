@@ -55,15 +55,18 @@ func TestAccountIssues_MarksPrivate(t *testing.T) {
 	}
 }
 
-func TestReleases_ShowsExcerptNotBody(t *testing.T) {
+func TestReleases_RenderNotesAndCutOffLongOnes(t *testing.T) {
 	html := renderPage(t, pages.Releases(view.ReleasesData{
-		Releases: []view.ReleaseView{{
-			Release: model.Release{TagName: "v1", Body: "## Raw **markdown**"},
-			Excerpt: []string{"What's new", "Raw markdown"},
-		}},
+		Releases: []view.ReleaseView{
+			{Release: model.Release{TagName: "v1"}, BodyHTML: "<h2>What&#39;s new</h2>"},
+			{Release: model.Release{TagName: "v2"}, BodyHTML: "<p>long</p>", Long: true},
+		},
 	}))
-	if !strings.Contains(html, `truncate">What&#39;s new</p><p class="truncate">Raw markdown</p>`) || strings.Contains(html, "## Raw") {
-		t.Errorf("release card should show one line per excerpt block, not the body")
+	if !strings.Contains(html, "<h2>What&#39;s new</h2>") {
+		t.Error("release notes should render as Markdown on the list")
+	}
+	if n := strings.Count(html, "Read the full notes"); n != 1 {
+		t.Errorf("%d links to the full notes, want 1 for the long release", n)
 	}
 }
 

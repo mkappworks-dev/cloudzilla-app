@@ -18,7 +18,7 @@ func hasActivity(chart []int) bool {
 	return false
 }
 
-templ pulseStatCard(label, opened, openedLabel, closed, closedLabel string, chart []int, accentOpen, accentClosed string) {
+templ pulseStatCard(label, opened, openedLabel, closed, closedLabel string, chart []int, chartMetric, accentOpen, accentClosed string) {
 	<div class="rounded-md border border-border bg-card p-4 flex flex-col gap-3">
 		<p class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">{ label } <span class="normal-case tracking-normal">· last 30 days</span></p>
 		<div class="flex items-end justify-between gap-4">
@@ -33,9 +33,12 @@ templ pulseStatCard(label, opened, openedLabel, closed, closedLabel string, char
 				</div>
 			</div>
 			if hasActivity(chart) {
-				<div class="text-muted-foreground/50 shrink-0">
-					@components.MiniChart(chart, 80, 32)
-				</div>
+				<figure class="shrink-0 flex flex-col items-end gap-1">
+					<div class="text-muted-foreground/50">
+						@components.MiniChart(chart, 80, 32, components.ChartSummary(chartMetric+" per week, last 5 weeks", chart))
+					</div>
+					<figcaption class="text-[10px] text-muted-foreground">{ chartMetric } per week</figcaption>
+				</figure>
 			}
 		</div>
 	</div>
@@ -60,6 +63,7 @@ templ Pulse(data view.PulseData) {
 						strconv.Itoa(data.IssuesOpened), "opened",
 						strconv.Itoa(data.IssuesClosed), "closed",
 						data.IssuesLast30,
+						"Issues opened",
 						"text-success", "text-destructive",
 					)
 					@pulseStatCard(
@@ -67,6 +71,7 @@ templ Pulse(data view.PulseData) {
 						strconv.Itoa(data.PullsOpened), "opened",
 						strconv.Itoa(data.PullsMerged), "merged",
 						data.PullsLast30,
+						"Pull requests opened",
 						"", "text-[hsl(270_70%_70%)]",
 					)
 					@pulseStatCard(
@@ -74,6 +79,7 @@ templ Pulse(data view.PulseData) {
 						strconv.Itoa(data.RecentCommits), "commits",
 						"", "",
 						data.CommitsLast30,
+						"Commits",
 						"", "",
 					)
 				</div>

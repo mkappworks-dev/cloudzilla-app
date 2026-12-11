@@ -72,11 +72,11 @@ templ Base(base view.BasePage, title string) {
 
 							@components.DropdownMenu() {
 								@components.DropdownMenuTrigger(templ.Attributes{
-									"class":      "flex items-center gap-2 -ml-1 px-2 h-7 rounded-md hover:bg-accent text-sm font-medium",
+									"class":      "flex items-center gap-2 -ml-1 px-2 h-7 min-w-0 rounded-md hover:bg-accent text-sm font-medium",
 									"aria-label": "Switch account or organization, current: " + workspaceName,
 								}) {
 									@workspaceChip(workspaceName, workspaceAvatarKey(base, workspaceName))
-									<span class="font-medium">{ workspaceName }</span>
+									<span class="font-medium whitespace-nowrap truncate max-w-28 lg:max-w-64">{ workspaceName }</span>
 									<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"/></svg>
 								}
 								@components.DropdownMenuContent(components.DropdownAlignStart) {
@@ -161,6 +161,7 @@ templ Base(base view.BasePage, title string) {
 									@components.DropdownMenuTrigger(templ.Attributes{
 										"class":      "flex items-center gap-0.5 h-7 px-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent",
 										"aria-label": "Create new…",
+										"title":      "Create new…",
 									}) {
 										<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
 										<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
@@ -195,7 +196,7 @@ templ Base(base view.BasePage, title string) {
 							</a>
 						}
 
-						<button type="button" id="theme-toggle" class="text-muted-foreground hover:text-foreground h-7 w-7 grid place-items-center rounded-md border border-border hover:bg-accent" aria-pressed="false" aria-label="Switch to light theme">
+						<button type="button" id="theme-toggle" class="text-muted-foreground hover:text-foreground h-7 w-7 grid place-items-center rounded-md border border-input hover:bg-accent" aria-pressed="false" aria-label="Switch to light theme" title="Switch to light theme">
 							<svg class="dark-only" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
 							<svg class="light-only hidden" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
 						</button>
@@ -206,6 +207,7 @@ templ Base(base view.BasePage, title string) {
 									@components.DropdownMenuTrigger(templ.Attributes{
 										"class":      "grid rounded-full [&:hover>span]:border-foreground/30",
 										"aria-label": "User menu for " + base.CurrentUser.Username,
+										"title":      base.CurrentUser.Username,
 									}) {
 										@components.AvatarImage(base.CurrentUser.Username, components.AvatarURL(base.AvatarKey), components.AvatarSizeDefault, "")
 									}
@@ -349,6 +351,7 @@ templ Base(base view.BasePage, title string) {
 						if (toggle) {
 							toggle.setAttribute('aria-pressed', String(isLight));
 							toggle.setAttribute('aria-label', isLight ? 'Switch to dark theme' : 'Switch to light theme');
+							toggle.title = toggle.getAttribute('aria-label');
 						}
 					}
 					document.addEventListener('click', function(e) {

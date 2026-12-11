@@ -41,8 +41,9 @@ An alert is `open` or `closed`. A closed alert carries a resolution: `revoked`, 
 Number, resolver and time are stored with it; `auto_revoked` marks the instance's own revoke and `incomplete` a finding
 from a scan that ran out of budget. A **blocked** alert is derived, not stored: every location sits on a commit no ref
 reaches yet (`reached_ref = false`). It lists under Open with a "Blocked push" badge and is not counted in the tab
-badge. `SecretAlertService.SweepBlocked` deletes blocked-only alerts older than 7 days; once a ref reaches the value, it
-is an ordinary open alert.
+badge; the Security page says how many of its open alerts are blocked pushes so the two numbers reconcile.
+`SecretAlertService.SweepBlocked` deletes blocked-only alerts older than 7 days; once a ref reaches the value, it is an
+ordinary open alert.
 
 An alert's snippet is read from the stored commit at display time and masked server-side for everyone; there is no
 reveal. If the commit is gone (a force push and `cz-admin gc`) the page says "commit no longer available" and the alert

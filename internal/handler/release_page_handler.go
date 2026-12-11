@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
@@ -16,8 +17,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// The card clamps the visible lines; this only bounds how much text each card sends.
-const releaseExcerptRunes = 300
+// A release body past either limit is cut off on the list, which then links to the full notes.
+const (
+	releaseListLines = 12
+	releaseListBytes = 1200
+)
 
 func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
@@ -64,7 +68,11 @@ func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 
 	releaseViews := make([]view.ReleaseView, len(rawReleases))
 	for i, rel := range rawReleases {
-		rv := view.ReleaseView{Release: rel, Excerpt: markdown.ExcerptLines(rel.Body, releaseExcerptRunes)}
+		rv := view.ReleaseView{
+			Release:  rel,
+			BodyHTML: markdown.RenderCtx(r.Context(), rel.Body),
+			Long:     strings.Count(rel.Body, "\n") >= releaseListLines || len(rel.Body) > releaseListBytes,
+		}
 		if latest != nil && rel.ID == latest.ID {
 			rv.IsLatest = true
 		}

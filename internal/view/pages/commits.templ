@@ -2,6 +2,7 @@ package pages
 
 import (
 	"strconv"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -33,54 +34,40 @@ templ Commits(data view.CommitsData) {
 			</section>
 
 			if len(data.Log.Commits) > 0 {
-				<div class="space-y-4" aria-label="Commit history grouped by date">
-					{{ lastDay := "" }}
-					for _, c := range data.Log.Commits {
-						{{ day := c.AuthorTime.UTC().Format("2006-01-02") }}
-						if day != lastDay {
-							{{ lastDay = day }}
-							<div class="flex items-center gap-3">
-								<time
-									datetime={ c.AuthorTime.UTC().Format("2006-01-02") }
-									class="text-[12px] font-semibold text-muted-foreground whitespace-nowrap"
-								>Commits on { timefmt.Date(c.AuthorTime) }</time>
-								<div class="flex-1 border-t border-border" aria-hidden="true"></div>
-							</div>
-						}
-						<div class="rounded-md border border-border bg-card">
-							<div class="flex items-start gap-3 px-4 py-3">
-								@components.Initials(c.Author, components.AvatarSizeSM, c.Author)
-								<div class="min-w-0 flex-1">
-									<a
-										href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/commit/" + c.FullHash) }
-										class="text-[13px] font-medium hover:underline line-clamp-2 block"
-									>{ commitSubject(c.Message) }</a>
-									<p class="mt-0.5 text-[12px] text-muted-foreground">
-										{ c.Author }
-									</p>
-								</div>
-								<div class="flex items-center gap-2 shrink-0 mt-0.5">
-									<a
-										href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/commit/" + c.FullHash) }
-										class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline"
-										title={ c.FullHash }
-									>{ c.FullHash[:7] }</a>
-									@components.CommitCIBadge(data.CI[c.FullHash], 14)
-									@components.SignatureBadge(c.Signature)
-									<a
-										href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "tree", c.FullHash, "")) }
-										class="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground border border-border rounded-sm px-1.5 py-0.5 hover:bg-muted/50"
-										title="Browse repository at this point in history"
-									>
-										<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
-											<path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path>
-											<polyline points="9 22 9 12 15 12 15 22"></polyline>
-										</svg>
-										Browse files
-									</a>
-								</div>
-							</div>
-						</div>
+				<div class="rounded-md border border-border bg-card overflow-hidden" aria-label="Commit history grouped by date">
+					for i, day := range commitDays(data.Log.Commits) {
+						<section aria-labelledby={ "commits-" + day.Date.Format("2006-01-02") }>
+							<h2 id={ "commits-" + day.Date.Format("2006-01-02") } class={ "px-4 py-2 border-b border-border bg-muted/40 text-[11.5px] font-mono text-muted-foreground uppercase tracking-wider", templ.KV("border-t", i > 0) }>
+								Commits on <time datetime={ day.Date.Format("2006-01-02") }>{ timefmt.Date(day.Date) }</time>
+							</h2>
+							<ol class="divide-y divide-border">
+								for _, c := range day.Commits {
+									{{ commitURL := templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/commit/" + c.FullHash) }}
+									<li class="px-4 py-2 flex items-center gap-3 hover:bg-muted/40">
+										@components.Initials(c.Author, components.AvatarSizeSM, c.Author)
+										<div class="min-w-0 flex-1">
+											<a href={ commitURL } class="block text-[13px] font-medium hover:underline truncate">{ commitSubject(c.Message) }</a>
+											<p class="text-[12px] text-muted-foreground">
+												<span class="font-medium">{ c.Author }</span>
+												committed at
+												<time datetime={ c.AuthorTime.UTC().Format(time.RFC3339) } title={ timefmt.DateTime(c.AuthorTime) }>{ timefmt.Clock(c.AuthorTime) }</time>
+											</p>
+										</div>
+										@components.CommitCIBadge(data.CI[c.FullHash], 14)
+										@components.SignatureBadge(c.Signature)
+										<a href={ commitURL } class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title={ c.FullHash }>{ c.FullHash[:7] }</a>
+										<a
+											href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "tree", c.FullHash, "")) }
+											class="h-7 w-7 rounded-md hover:bg-accent grid place-items-center text-muted-foreground shrink-0"
+											aria-label="Browse files at this commit"
+											title="Browse files at this commit"
+										>
+											<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+										</a>
+									</li>
+								}
+							</ol>
+						</section>
 					}
 				</div>
 			} else {

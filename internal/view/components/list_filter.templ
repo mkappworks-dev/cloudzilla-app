@@ -45,7 +45,7 @@ type ListFilterData struct {
 
 templ ListFilterBar(d ListFilterData) {
 	<div class="space-y-2">
-		<div class="flex flex-wrap items-center gap-2">
+		<div class="relative flex flex-wrap items-center gap-2">
 			<form method="GET" action={ templ.SafeURL(d.Action) } role="search" class="relative min-w-56 flex-1">
 				<input type="hidden" name="f" value={ d.SearchBase }/>
 				<label for="list-filter-search" class="sr-only">Search or filter { d.Noun }s</label>
@@ -53,7 +53,7 @@ templ ListFilterBar(d ListFilterData) {
 					<circle cx="11" cy="11" r="7"></circle>
 					<path d="M21 21l-4.3-4.3"></path>
 				</svg>
-				<input id="list-filter-search" type="search" name="q" value={ d.Text } placeholder={ d.Placeholder } autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+				<input id="list-filter-search" type="search" name="q" value={ d.Text } placeholder={ d.Placeholder } autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 			</form>
 			for _, m := range d.Menus {
 				@listFilterMenu(d.Action, m)
@@ -84,26 +84,26 @@ templ ListFilterBar(d ListFilterData) {
 
 templ listFilterMenu(action string, m ListFilterMenu) {
 	<details
-		class="relative"
+		class="sm:relative"
 		x-data="{ dirty: false, q: '' }"
 		x-on:click.outside="$el.open = false"
 		x-on:keydown.escape="$el.open = false"
 		x-on:toggle="if (!$el.open && dirty) $refs.form.requestSubmit()"
 	>
-		<summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
+		<summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
 			{ m.Title }
 			if m.Selected > 0 {
 				<span class="rounded-full bg-muted px-1.5 font-mono text-[11px] text-muted-foreground">{ strconv.Itoa(m.Selected) }</span>
 			}
 			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 		</summary>
-		<form x-ref="form" method="GET" action={ templ.SafeURL(action) } class="absolute right-0 top-full z-50 mt-1.5 w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+		<form x-ref="form" method="GET" action={ templ.SafeURL(action) } class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
 			<input type="hidden" name="f" value={ m.Base }/>
-			<fieldset class="m-0 border-0 p-0">
+			<fieldset class="m-0 min-w-0 border-0 p-0">
 				<legend class="sr-only">Filter by { m.Title }</legend>
 				if len(m.Options) > 8 {
 					<div x-cloak class="border-b border-border p-1.5">
-						<input type="text" x-model="q" aria-label={ "Filter " + m.Title } autocomplete="off" placeholder={ "Filter " + m.Title } class="h-8 w-full rounded border border-input bg-card px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+						<input type="text" x-model="q" aria-label={ "Filter " + m.Title } autocomplete="off" placeholder={ "Filter " + m.Title } class="h-8 w-full rounded border border-input bg-field px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 					</div>
 				}
 				<ul class="max-h-64 overflow-y-auto p-1" x-on:change="dirty = true; if ($event.target.type === 'radio') $refs.form.requestSubmit()">
@@ -141,7 +141,7 @@ templ listFilterMenu(action string, m ListFilterMenu) {
 				</ul>
 			</fieldset>
 			<div class="flex justify-end border-t border-border p-1.5" x-bind:hidden="true">
-				<button type="submit" class="h-7 rounded-md border border-border bg-accent px-3 text-[12px] text-accent-foreground hover:bg-accent/80">Apply</button>
+				<button type="submit" class="h-7 rounded-md border border-input bg-accent px-3 text-[12px] text-accent-foreground hover:bg-accent/80">Apply</button>
 			</div>
 		</form>
 	</details>

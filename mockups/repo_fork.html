@@ -48,21 +48,21 @@
         <span class="text-muted-foreground/70 pb-2.5" aria-hidden="true">/</span>
         <div>
           <label for="fork-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository name *</label>
-          <input id="fork-name" name="name" type="text" required pattern="[A-Za-z0-9._\-]+" value="cloudzilla" class="w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden focus:border-ring font-mono" />
+          <input id="fork-name" name="name" type="text" required pattern="[A-Za-z0-9._\-]+" value="cloudzilla" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring font-mono" />
         </div>
       </div>
 
       <div>
         <label for="fork-description" class="block text-[12px] font-medium text-muted-foreground mb-1.5">
-          Description <span class="text-muted-foreground/70 font-normal">(optional)</span>
+          Description <span class="text-muted-foreground font-normal">(optional)</span>
         </label>
-        <textarea id="fork-description" name="description" rows="2" class="w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden focus:border-ring">Self-hosted git forge with pure-Go transport.</textarea>
+        <textarea id="fork-description" name="description" rows="2" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring">Self-hosted git forge with pure-Go transport.</textarea>
       </div>
 
       <div>
         <p class="text-[12px] font-medium text-muted-foreground mb-1">Visibility</p>
         <p class="text-[13px]">Public</p>
-        <p class="mt-1 text-[12px] text-muted-foreground/70">Forks keep the visibility of the repository they are forked from.</p>
+        <p class="mt-1 text-[12px] text-muted-foreground">Forks keep the visibility of the repository they are forked from.</p>
       </div>
 
       <div>
@@ -70,7 +70,7 @@
           <input type="checkbox" id="fork-default-branch-only" checked class="mt-0.5 accent-ring" />
           <span>Copy the <span class="font-mono">main</span> branch only</span>
         </label>
-        <p class="mt-1 ml-6 text-[12px] text-muted-foreground/70">Leave unchecked to copy every branch. Tags are copied either way.</p>
+        <p class="mt-1 ml-6 text-[12px] text-muted-foreground">Leave unchecked to copy every branch. Tags are copied either way.</p>
       </div>
 
       <div id="fork-form-error" role="alert" class="hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2"></div>
@@ -84,7 +84,7 @@
 
   <aside aria-label="About forks">
     <h2 class="text-[12px] font-medium text-muted-foreground mb-2">About forks</h2>
-    <p class="text-[13px] text-muted-foreground/70 leading-relaxed">A fork starts with the original's files and history and stays linked to it. It's yours to change: pushes to the fork never touch the original.</p>
+    <p class="text-[13px] text-muted-foreground leading-relaxed">A fork starts with the original's files and history and stays linked to it. It's yours to change: pushes to the fork never touch the original.</p>
   </aside>
 </div>
 </main>

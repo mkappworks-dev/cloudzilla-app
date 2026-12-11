@@ -27,8 +27,8 @@ templ RepoImport(data view.RepoImportData) {
 				<form id="import-form" x-data="{ mirror: false }" class="border border-border rounded-lg bg-card p-6 space-y-6">
 					<div>
 						<label for="import-url" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Source repository URL *</label>
-						<input id="import-url" name="clone_url" type="url" required autofocus placeholder="https://github.com/owner/repo.git" value={ data.DefaultURL } class="w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground/70 focus:outline-hidden focus:border-ring"/>
-						<p class="mt-1 text-[12px] text-muted-foreground/70">An HTTP or HTTPS clone URL. SSH URLs aren't supported.</p>
+						<input id="import-url" name="clone_url" type="url" required autofocus placeholder="https://github.com/owner/repo.git" value={ data.DefaultURL } class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"/>
+						<p class="mt-1 text-[12px] text-muted-foreground">An HTTP or HTTPS clone URL. SSH URLs aren't supported.</p>
 					</div>
 
 					if len(data.MirrorIntervals) > 0 {
@@ -45,7 +45,7 @@ templ RepoImport(data view.RepoImportData) {
 							</label>
 							<div x-show="mirror" x-cloak class="flex items-center gap-2.5 pl-7">
 								<label for="import-mirror-interval" class="text-[12px] font-medium text-muted-foreground">Sync every</label>
-								<select id="import-mirror-interval" name="mirror_interval" class="bg-background border border-input rounded-md px-2 py-1.5 text-[13px] text-foreground focus:outline-hidden focus:border-ring">
+								<select id="import-mirror-interval" name="mirror_interval" class="bg-field border border-input rounded-md px-2 py-1.5 text-[13px] text-foreground focus:outline-hidden focus:border-ring">
 									for _, opt := range data.MirrorIntervals {
 										<option value={ opt.Value } selected?={ opt.Selected }>{ opt.Label }</option>
 									}
@@ -62,14 +62,14 @@ templ RepoImport(data view.RepoImportData) {
 						<div id="import-credentials" x-show="open" x-cloak class="grid sm:grid-cols-2 gap-3">
 							<div>
 								<label for="import-username" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Username</label>
-								<input id="import-username" name="auth_username" type="text" autocomplete="off" spellcheck="false" class="w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+								<input id="import-username" name="auth_username" type="text" autocomplete="off" spellcheck="false" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
 							</div>
 							<div>
 								<label for="import-token" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Access token</label>
-								<input id="import-token" name="auth_token" type="password" autocomplete="new-password" class="w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+								<input id="import-token" name="auth_token" type="password" autocomplete="new-password" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
 							</div>
-							<p x-show="!mirror" class="sm:col-span-2 text-[12px] text-muted-foreground/70">Used once for this import and not stored. A token with read access to the repository is enough.</p>
-							<p x-show="mirror" x-cloak class="sm:col-span-2 text-[12px] text-muted-foreground/70">Stored encrypted so the mirror can keep syncing, and never shown again. A token with read access to the repository is enough.</p>
+							<p x-show="!mirror" class="sm:col-span-2 text-[12px] text-muted-foreground">Used once for this import and not stored. A token with read access to the repository is enough.</p>
+							<p x-show="mirror" x-cloak class="sm:col-span-2 text-[12px] text-muted-foreground">Stored encrypted so the mirror can keep syncing, and never shown again. A token with read access to the repository is enough.</p>
 						</div>
 					</div>
 
@@ -81,15 +81,15 @@ templ RepoImport(data view.RepoImportData) {
 						<span class="text-muted-foreground/70 pb-2.5" aria-hidden="true">/</span>
 						<div>
 							<label for="import-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository name *</label>
-							<input id="import-name" name="name" type="text" required pattern="[A-Za-z0-9._\-]+" placeholder="my-repo" value={ data.DefaultName } class="w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground/70 focus:outline-hidden focus:border-ring"/>
+							<input id="import-name" name="name" type="text" required pattern="[A-Za-z0-9._\-]+" placeholder="my-repo" value={ data.DefaultName } class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"/>
 						</div>
 					</div>
 
 					<div>
 						<label for="import-description" class="block text-[12px] font-medium text-muted-foreground mb-1.5">
-							Description <span class="text-muted-foreground/70 font-normal">(optional)</span>
+							Description <span class="text-muted-foreground font-normal">(optional)</span>
 						</label>
-						<textarea id="import-description" name="description" rows="2" placeholder="A short description of your project" class="w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden focus:border-ring"></textarea>
+						<textarea id="import-description" name="description" rows="2" placeholder="A short description of your project" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"></textarea>
 					</div>
 
 					@repoVisibilityFieldset(data.DefaultPrivate)
@@ -110,17 +110,17 @@ templ RepoImport(data view.RepoImportData) {
 			<aside class="space-y-6" aria-label="About importing">
 				<section aria-labelledby="ri-what">
 					<h2 id="ri-what" class="text-[12px] font-medium text-muted-foreground mb-2">What gets imported</h2>
-					<p class="text-[13px] text-muted-foreground/70 leading-relaxed">Every branch and tag, with full history. The new repository's default branch matches the source's.</p>
+					<p class="text-[13px] text-muted-foreground leading-relaxed">Every branch and tag, with full history. The new repository's default branch matches the source's.</p>
 				</section>
 				if len(data.MirrorIntervals) > 0 {
 					<section aria-labelledby="ri-sync" class="border-t border-border pt-5">
 						<h2 id="ri-sync" class="text-[12px] font-medium text-muted-foreground mb-2">Keeping it in sync</h2>
-						<p class="text-[13px] text-muted-foreground/70 leading-relaxed">A mirror follows force pushes and deleted branches too. Issues and wikis stay local. You can stop mirroring later from the repository's settings.</p>
+						<p class="text-[13px] text-muted-foreground leading-relaxed">A mirror follows force pushes and deleted branches too. Issues and wikis stay local. You can stop mirroring later from the repository's settings.</p>
 					</section>
 				}
 				<section aria-labelledby="ri-not" class="border-t border-border pt-5">
 					<h2 id="ri-not" class="text-[12px] font-medium text-muted-foreground mb-2">Not imported</h2>
-					<ul class="space-y-2 text-[13px] text-muted-foreground/70 leading-relaxed">
+					<ul class="space-y-2 text-[13px] text-muted-foreground leading-relaxed">
 						<li>Issues, pull requests, wikis, and releases.</li>
 						if len(data.MirrorIntervals) > 0 {
 							<li>Later changes to the source, unless you keep it in sync.</li>
@@ -240,7 +240,7 @@ templ RepoImportStatusPanel(job service.ImportJob) {
 				if job.Progress != "" {
 					<p class="mt-2 text-[12.5px] text-muted-foreground font-mono break-all">{ job.Progress }</p>
 				}
-				<p class="mt-4 text-[12.5px] text-muted-foreground/70">You can leave this page: the import keeps running. Large repositories can take several minutes.</p>
+				<p class="mt-4 text-[12.5px] text-muted-foreground">You can leave this page: the import keeps running. Large repositories can take several minutes.</p>
 			</div>
 	}
 }

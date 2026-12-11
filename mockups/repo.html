@@ -62,7 +62,7 @@
       <div class="flex flex-col gap-6 min-w-0" data-finder-scope>
         <div class="flex flex-wrap items-center gap-2">
     <div class="relative" data-dropdown>
-      <button type="button" data-dropdown-btn aria-expanded="false" aria-haspopup="menu" aria-label="Switch branch or tag, current: main" class="h-8 px-3 text-[13px] text-foreground border border-border rounded-md hover:bg-accent inline-flex items-center gap-1.5">
+      <button type="button" data-dropdown-btn aria-expanded="false" aria-haspopup="menu" aria-label="Switch branch or tag, current: main" class="h-8 px-3 text-[13px] text-foreground border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
         <span class="font-medium">main</span>
         <svg class="text-muted-foreground" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
@@ -70,7 +70,7 @@
       <div hidden data-dropdown-panel role="menu" aria-label="Switch branches and tags" class="absolute left-0 top-full mt-1.5 z-50 w-[300px] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
         <div class="px-1.5 pb-1.5">
           <label for="branch-filter" class="sr-only">Find a branch or tag</label>
-          <input id="branch-filter" type="search" data-ref-filter placeholder="Find a branch or tag…" class="w-full h-7 px-2.5 text-[12px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+          <input id="branch-filter" type="search" data-ref-filter placeholder="Find a branch or tag…" class="w-full h-7 px-2.5 text-[12px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
         </div>
         <p class="px-2.5 pt-1 pb-0.5 text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Branches</p>
         <a href="repo.html" role="menuitem" data-ref="main" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent bg-accent">
@@ -107,12 +107,12 @@
           <div class="ml-auto flex flex-wrap items-center gap-1.5">
             <div class="relative">
               <label for="file-finder" class="sr-only">Go to file</label>
-              <input id="file-finder" type="search" placeholder="Go to file" class="w-48 h-8 pl-3 pr-9 text-[13px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+              <input id="file-finder" type="search" placeholder="Go to file" class="w-48 h-8 pl-3 pr-9 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
               <kbd class="font-mono absolute right-2 top-1.5 text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground" aria-hidden="true">T</kbd>
             </div>
 
             <div class="relative" data-dropdown>
-              <button type="button" data-dropdown-btn aria-expanded="false" aria-haspopup="menu" class="h-8 px-3 text-[13px] border border-border rounded-md hover:bg-accent inline-flex items-center gap-1.5">
+              <button type="button" data-dropdown-btn aria-expanded="false" aria-haspopup="menu" class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
                 Add file
                 <svg class="text-muted-foreground" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
@@ -142,8 +142,8 @@
                 </div>
                 <label for="clone-url" class="sr-only">Clone URL</label>
                 <div class="flex items-center gap-1.5">
-                  <input id="clone-url" type="text" readonly value="http://localhost:8080/mkappworks/cloudzilla.git" class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-card border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-                  <button type="button" data-copy-url class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0" aria-label="Copy clone URL">
+                  <input id="clone-url" type="text" readonly value="http://localhost:8080/mkappworks/cloudzilla.git" class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+                  <button type="button" data-copy-url class="h-8 w-8 grid place-items-center border border-input rounded-md hover:bg-accent shrink-0" aria-label="Copy clone URL" title="Copy clone URL">
                     <svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
                     <svg data-icon-done hidden class="text-success" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
                   </button>
@@ -176,7 +176,7 @@
             <colgroup>
               <col style="width:28px"/>
               <col/>
-              <col style="width:50%"/>
+              <col class="max-sm:hidden" style="width:50%"/>
               <col style="width:120px"/>
             </colgroup>
             <thead class="sr-only">
@@ -193,7 +193,7 @@
               <th scope="row" class="px-4 py-2 font-normal">
                 <a href="tree.html" class="text-[13px] hover:underline">.github</a>
               </th>
-              <td class="px-4 py-2 text-[12px] text-muted-foreground truncate">ci: set up release-please pipeline and branch protection scaffolding (#30)</td>
+              <td class="max-sm:hidden px-4 py-2 text-[12px] text-muted-foreground truncate">ci: set up release-please pipeline and branch protection scaffolding (#30)</td>
               <td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono">
                 <time datetime="2026-05-13T09:00:00Z">May 6, 2026</time>
               </td>
@@ -203,7 +203,7 @@
               <th scope="row" class="px-4 py-2 font-normal">
                 <a href="tree.html" class="text-[13px] hover:underline">cmd</a>
               </th>
-              <td class="px-4 py-2 text-[12px] text-muted-foreground truncate">feat: add the cz remote client (#41)</td>
+              <td class="max-sm:hidden px-4 py-2 text-[12px] text-muted-foreground truncate">feat: add the cz remote client (#41)</td>
               <td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono">
                 <time datetime="2026-05-13T09:00:00Z">Apr 22, 2026</time>
               </td>
@@ -213,7 +213,7 @@
               <th scope="row" class="px-4 py-2 font-normal">
                 <a href="tree.html" class="text-[13px] hover:underline">docs</a>
               </th>
-              <td class="px-4 py-2 text-[12px] text-muted-foreground truncate">docs: refresh README with phase 15 features</td>
+              <td class="max-sm:hidden px-4 py-2 text-[12px] text-muted-foreground truncate">docs: refresh README with phase 15 features</td>
               <td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono">
                 <time datetime="2026-05-13T09:00:00Z">2 days ago</time>
               </td>
@@ -223,7 +223,7 @@
               <th scope="row" class="px-4 py-2 font-normal">
                 <a href="tree.html" class="text-[13px] hover:underline">internal</a>
               </th>
-              <td class="px-4 py-2 text-[12px] text-muted-foreground truncate">feat: add publish step to promote draft releases to published</td>
+              <td class="max-sm:hidden px-4 py-2 text-[12px] text-muted-foreground truncate">feat: add publish step to promote draft releases to published</td>
               <td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono">
                 <time datetime="2026-05-13T09:00:00Z">2 hours ago</time>
               </td>
@@ -233,7 +233,7 @@
               <th scope="row" class="px-4 py-2 font-normal">
                 <a href="tree.html" class="text-[13px] hover:underline">tailwind</a>
               </th>
-              <td class="px-4 py-2 text-[12px] text-muted-foreground truncate">tech: move to Tailwind v4 (#38)</td>
+              <td class="max-sm:hidden px-4 py-2 text-[12px] text-muted-foreground truncate">tech: move to Tailwind v4 (#38)</td>
               <td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono">
                 <time datetime="2026-05-13T09:00:00Z">Apr 13, 2026</time>
               </td>
@@ -243,7 +243,7 @@
               <th scope="row" class="px-4 py-2 font-normal">
                 <a href="blob.html" class="text-[13px] hover:underline">.gitignore</a>
               </th>
-              <td class="px-4 py-2 text-[12px] text-muted-foreground truncate">chore: ignore .worktrees/</td>
+              <td class="max-sm:hidden px-4 py-2 text-[12px] text-muted-foreground truncate">chore: ignore .worktrees/</td>
               <td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono">
                 <time datetime="2026-05-13T09:00:00Z">Mar 13, 2026</time>
               </td>
@@ -253,7 +253,7 @@
               <th scope="row" class="px-4 py-2 font-normal">
                 <a href="blob.html" class="text-[13px] hover:underline">CLAUDE.md</a>
               </th>
-              <td class="px-4 py-2 text-[12px] text-muted-foreground truncate">docs: document the dev build tag</td>
+              <td class="max-sm:hidden px-4 py-2 text-[12px] text-muted-foreground truncate">docs: document the dev build tag</td>
               <td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono">
                 <time datetime="2026-05-13T09:00:00Z">4 days ago</time>
               </td>
@@ -263,7 +263,7 @@
               <th scope="row" class="px-4 py-2 font-normal">
                 <a href="blob.html" class="text-[13px] hover:underline">Makefile</a>
               </th>
-              <td class="px-4 py-2 text-[12px] text-muted-foreground truncate">tech: add test-integration target</td>
+              <td class="max-sm:hidden px-4 py-2 text-[12px] text-muted-foreground truncate">tech: add test-integration target</td>
               <td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono">
                 <time datetime="2026-05-13T09:00:00Z">Apr 22, 2026</time>
               </td>
@@ -273,7 +273,7 @@
               <th scope="row" class="px-4 py-2 font-normal">
                 <a href="blob.html" class="text-[13px] hover:underline">README.md</a>
               </th>
-              <td class="px-4 py-2 text-[12px] text-muted-foreground truncate">docs: refresh README with phase 15 features</td>
+              <td class="max-sm:hidden px-4 py-2 text-[12px] text-muted-foreground truncate">docs: refresh README with phase 15 features</td>
               <td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono">
                 <time datetime="2026-05-13T09:00:00Z">2 days ago</time>
               </td>
@@ -283,7 +283,7 @@
               <th scope="row" class="px-4 py-2 font-normal">
                 <a href="blob.html" class="text-[13px] hover:underline">go.mod</a>
               </th>
-              <td class="px-4 py-2 text-[12px] text-muted-foreground truncate">fix: update dependencies in go.mod and go.sum for compatibility and security</td>
+              <td class="max-sm:hidden px-4 py-2 text-[12px] text-muted-foreground truncate">fix: update dependencies in go.mod and go.sum for compatibility and security</td>
               <td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono">
                 <time datetime="2026-05-13T09:00:00Z">4 days ago</time>
               </td>
@@ -293,7 +293,7 @@
               <th scope="row" class="px-4 py-2 font-normal">
                 <a href="blob.html" class="text-[13px] hover:underline">go.sum</a>
               </th>
-              <td class="px-4 py-2 text-[12px] text-muted-foreground truncate">fix: update dependencies in go.mod and go.sum for compatibility and security</td>
+              <td class="max-sm:hidden px-4 py-2 text-[12px] text-muted-foreground truncate">fix: update dependencies in go.mod and go.sum for compatibility and security</td>
               <td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono">
                 <time datetime="2026-05-13T09:00:00Z">4 days ago</time>
               </td>
@@ -395,7 +395,7 @@ make dev</code></pre>
         <section aria-labelledby="about-heading">
           <h2 id="about-heading" class="text-[13px] font-medium mb-3 flex items-center justify-between">
             <span>About</span>
-            <button type="button" data-open-dialog="repo-edit-modal" class="text-muted-foreground hover:text-foreground" aria-haspopup="dialog" aria-label="Edit repository details">
+            <button type="button" data-open-dialog="repo-edit-modal" class="text-muted-foreground hover:text-foreground" aria-haspopup="dialog" aria-label="Edit repository details" title="Edit repository details">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
             </button>
           </h2>
@@ -459,7 +459,7 @@ make dev</code></pre>
               <span class="text-[10px] px-1.5 py-0.5 rounded-sm border border-success/30 bg-success/10 text-success font-mono">Latest</span>
             </p>
             <p class="text-[12px] text-muted-foreground mt-0.5 font-mono">v0.2.0</p>
-            <p class="text-[11px] text-muted-foreground/80 mt-1">
+            <p class="text-[11px] text-muted-foreground mt-1">
               Released
               <time datetime="2026-05-12T10:00:00Z">yesterday</time>
             </p>
@@ -513,25 +513,25 @@ make dev</code></pre>
           </h2>
           <ul class="flex flex-wrap gap-1.5">
             <li>
-              <a href="profile.html" class="bg-muted border border-border h-8 w-8 rounded-full grid place-items-center text-[11px] font-medium hover:border-border-strong" aria-label="malith, 245 commits" title="malith — 245 commits">M</a>
+              <a href="profile.html" class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-[11px] font-medium hover:border-border-strong" aria-label="malith, 245 commits" title="malith — 245 commits">M</a>
             </li>
             <li>
-              <a href="profile.html" class="bg-muted border border-border h-8 w-8 rounded-full grid place-items-center text-[11px] font-medium hover:border-border-strong" aria-label="daisy, 87 commits" title="daisy — 87 commits">D</a>
+              <a href="profile.html" class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-[11px] font-medium hover:border-border-strong" aria-label="daisy, 87 commits" title="daisy — 87 commits">D</a>
             </li>
             <li>
-              <a href="profile.html" class="bg-muted border border-border h-8 w-8 rounded-full grid place-items-center text-[11px] font-medium hover:border-border-strong" aria-label="yumi, 41 commits" title="yumi — 41 commits">Y</a>
+              <a href="profile.html" class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-[11px] font-medium hover:border-border-strong" aria-label="yumi, 41 commits" title="yumi — 41 commits">Y</a>
             </li>
             <li>
-              <a href="profile.html" class="bg-muted border border-border h-8 w-8 rounded-full grid place-items-center text-[11px] font-medium hover:border-border-strong" aria-label="kiyo, 23 commits" title="kiyo — 23 commits">K</a>
+              <a href="profile.html" class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-[11px] font-medium hover:border-border-strong" aria-label="kiyo, 23 commits" title="kiyo — 23 commits">K</a>
             </li>
           </ul>
         </section>
 
         <section aria-labelledby="activity-heading">
           <h2 id="activity-heading" class="text-[13px] font-medium mb-1">Activity heatmap</h2>
-          <p class="text-[12px] text-muted-foreground/80 mb-3">Past 90 days of commit activity</p>
+          <p class="text-[12px] text-muted-foreground mb-3">Past 90 days of commit activity</p>
           <div class="rounded-md border border-border bg-card p-3.5">
-            <div class="flex justify-between text-[10px] text-muted-foreground/80 mb-1.5" aria-hidden="true">
+            <div class="flex justify-between text-[10px] text-muted-foreground mb-1.5" aria-hidden="true">
               <span>Feb</span>
               <span>Mar</span>
               <span>Apr</span>
@@ -630,7 +630,7 @@ make dev</code></pre>
               <div class="rounded-[2px] heatmap-cell-1" title="1 commit"></div>
               <div class="rounded-[2px] heatmap-cell-0" title="0 commits"></div>
             </div>
-            <div class="flex items-center justify-between mt-3 text-[10px] text-muted-foreground/80">
+            <div class="flex items-center justify-between mt-3 text-[10px] text-muted-foreground">
               <span><strong class="text-foreground font-medium">87</strong> commits</span>
               <span class="flex items-center gap-1">
                 Less
@@ -652,7 +652,7 @@ make dev</code></pre>
             <a href="commits.html" class="flex items-center gap-2.5 px-3.5 py-2.5 text-muted-foreground hover:text-foreground hover:bg-muted/40">
               <svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"></circle><line x1="2" y1="12" x2="8" y2="12"></line><line x1="16" y1="12" x2="22" y2="12"></line></svg>
               <span>Commits</span>
-              <span class="font-mono text-muted-foreground/70 ml-auto">245</span>
+              <span class="font-mono text-muted-foreground ml-auto">245</span>
             <svg class="text-muted-foreground/70 shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
             </a>
           </li>
@@ -667,7 +667,7 @@ make dev</code></pre>
             <a href="contributors.html" class="flex items-center gap-2.5 px-3.5 py-2.5 text-muted-foreground hover:text-foreground hover:bg-muted/40">
               <svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path></svg>
               <span>Contributors</span>
-              <span class="font-mono text-muted-foreground/70 ml-auto">4</span>
+              <span class="font-mono text-muted-foreground ml-auto">4</span>
             <svg class="text-muted-foreground/70 shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
             </a>
           </li>
@@ -693,20 +693,20 @@ make dev</code></pre>
         <div class="space-y-4">
           <div>
             <label for="edit-desc" class="block text-[12px] font-medium mb-1.5">Description</label>
-            <textarea id="edit-desc" name="description" rows="3" class="w-full px-3 py-2 text-[13px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring resize-none">Self-hosted Git forge in Go: issues, pull requests, code review and CI, with pure-Go git transport.</textarea>
+            <textarea id="edit-desc" name="description" rows="3" class="w-full px-3 py-2 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring resize-none">Self-hosted Git forge in Go: issues, pull requests, code review and CI, with pure-Go git transport.</textarea>
           </div>
           <div>
             <label for="edit-site" class="block text-[12px] font-medium mb-1.5">Website</label>
-            <input id="edit-site" name="website" type="text" value="https://cloudzilla.dev" placeholder="https://example.com" class="w-full h-9 px-3 text-[13px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+            <input id="edit-site" name="website" type="text" value="https://cloudzilla.dev" placeholder="https://example.com" class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
           </div>
           <div>
             <label for="edit-license" class="block text-[12px] font-medium mb-1.5">License</label>
-            <input id="edit-license" name="license" type="text" value="BSL 1.1" placeholder="MIT, Apache-2.0, BSL 1.1…" class="w-full h-9 px-3 text-[13px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+            <input id="edit-license" name="license" type="text" value="BSL 1.1" placeholder="MIT, Apache-2.0, BSL 1.1…" class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
           </div>
         </div>
       </div>
       <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
-        <button type="submit" value="cancel" class="h-8 px-3 text-[13px] border border-border rounded-md hover:bg-accent">Cancel</button>
+        <button type="submit" value="cancel" class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent">Cancel</button>
         <button type="submit" value="save" class="h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Save changes</button>
       </div>
     </form>

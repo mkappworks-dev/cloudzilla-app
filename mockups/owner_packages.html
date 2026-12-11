@@ -19,10 +19,10 @@
 
     <div class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground" aria-label="Mock state">
       <span class="font-mono text-[10px] uppercase tracking-wider">Mock state</span>
-      <button type="button" data-mock-state="list" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Anyone else</button>
-      <button type="button" data-mock-state="manage" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Path owner</button>
-      <button type="button" data-mock-state="delete" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Delete dialog</button>
-      <button type="button" data-mock-state="relink" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Re-link dialog</button>
+      <button type="button" data-mock-state="list" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Anyone else</button>
+      <button type="button" data-mock-state="manage" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Path owner</button>
+      <button type="button" data-mock-state="delete" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Delete dialog</button>
+      <button type="button" data-mock-state="relink" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Re-link dialog</button>
       <span>/{owner}?tab=packages: every package under the owner's path that the viewer can read; the path owner also sees packages in a repository they can't read, with Delete and Re-link. Same page for an organization.</span>
       <span class="ml-auto"><a href="repo_packages.html" class="underline hover:text-foreground">← repo packages</a></span>
     </div>
@@ -80,7 +80,7 @@
         <h2 id="owner-packages" class="text-2xl font-semibold tracking-tight">Packages</h2>
         <div class="flex flex-wrap items-center gap-1.5">
           <div class="relative">
-            <select name="type" aria-label="Filter by type" class="h-8 pl-3 pr-7 text-[13px] bg-card border border-border rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
+            <select name="type" aria-label="Filter by type" class="h-8 pl-3 pr-7 text-[13px] bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
               <option value="">All types</option>
               <option value="container">Container</option>
               <option value="generic">Generic</option>
@@ -88,7 +88,7 @@
             <svg class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
           </div>
           <div class="relative">
-            <select name="repo" aria-label="Filter by repository" class="h-8 pl-3 pr-7 text-[13px] bg-card border border-border rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
+            <select name="repo" aria-label="Filter by repository" class="h-8 pl-3 pr-7 text-[13px] bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
               <option value="">All repositories</option>
               <option>cloudzilla</option>
               <option>go-service-starter</option>
@@ -216,7 +216,7 @@
     </div>
     <div class="p-5 text-sm">
       <label for="owner-delete-confirm" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Type <span class="font-mono text-foreground" data-name>cloudzilla-server</span> to confirm <span class="text-destructive" aria-hidden="true">*</span></label>
-      <input id="owner-delete-confirm" type="text" autocomplete="off" spellcheck="false" class="w-full bg-background border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
+      <input id="owner-delete-confirm" type="text" autocomplete="off" spellcheck="false" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
     </div>
     <div class="flex items-center justify-end gap-2 p-5 border-t border-border">
       <button type="button" data-cancel class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
@@ -233,7 +233,7 @@
     </div>
     <div class="p-5 text-sm">
       <label for="owner-relink-repo" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository</label>
-      <select id="owner-relink-repo" class="w-full h-9 px-3 text-[13px] font-mono bg-background border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring">
+      <select id="owner-relink-repo" class="w-full h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring">
         <option>mkappworks/cloudzilla</option>
         <option>mkappworks/go-service-starter</option>
       </select>

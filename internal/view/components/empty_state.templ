@@ -15,6 +15,21 @@ templ EmptyStateWithHint(message, hint string) {
 	</div>
 }
 
+// EmptyStateAction is an empty state with a next step: a line of guidance and, when href is set, a link to take it.
+templ EmptyStateAction(message, hint, href, label string) {
+	<div class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2">
+		<p class="text-foreground font-medium">{ message }</p>
+		<p class="text-sm text-muted-foreground max-w-md">{ hint }</p>
+		if href != "" {
+			<div class="mt-2">
+				@LinkButton(href, ButtonOutline, ButtonSizeSM, nil) {
+					{ label }
+				}
+			</div>
+		}
+	</div>
+}
+
 // FilterNoMatchRow shows when the page's Alpine `q` matches no sibling's data-name. It goes first in the list so
 // divide-y and last:border-b-0 keep treating the real last row as last.
 templ FilterNoMatchRow(message string) {

@@ -59,6 +59,23 @@ type NewFileData struct {
 	// UploadName is the file a refused submit carried: a file input can't be
 	// refilled, so the page asks for it again.
 	UploadName string
+	CommitTarget
+	// RefExists is false in an empty repository, where the first commit creates Ref and there is no branch to start
+	// a new one from.
+	RefExists bool
+}
+
+// CommitTarget is the new and edit file pages' "Commit to" choice.
+type CommitTarget struct {
+	// Target is "direct" or "branch": where the commit goes. DirectRefusal is
+	// why the displayed branch takes no direct commit, "" when it does.
+	Target        string
+	DirectRefusal string
+	// NewBranch is the typed name, and SuggestedBranch the prefill the server
+	// may renumber when it is taken by submit time.
+	NewBranch       string
+	SuggestedBranch string
+	BranchError     string
 }
 
 // EditFileData holds template data for the edit-file page. Path is the file
@@ -85,20 +102,12 @@ type EditFileData struct {
 	// UpstreamSHA is the blob the user first opened, so a refusal after a
 	// conflict can show the same upstream diff again.
 	UpstreamSHA string
-	// Target is "direct" or "branch": where the commit goes. DirectRefusal is
-	// why the displayed branch takes no direct commit, "" when it does.
-	Target        string
-	DirectRefusal string
-	// NewBranch is the typed name, and SuggestedBranch the prefill the server
-	// may renumber when it is taken by submit time.
-	NewBranch       string
-	SuggestedBranch string
-	BranchError     string
+	CommitTarget
 }
 
 // NewBranchSelected reports whether the commit-target radio sits on the new
 // branch choice, which a protected branch forces.
-func (d EditFileData) NewBranchSelected() bool {
+func (d CommitTarget) NewBranchSelected() bool {
 	return d.Target == "branch" || d.DirectRefusal != ""
 }
 
@@ -147,10 +156,12 @@ type RepoForkData struct {
 
 type ReleaseView struct {
 	model.Release
-	IsLatest bool     // true for the single newest published, non-draft, non-prerelease release
-	DiffURL  string   // compare URL vs the previous release; "" if no compare route
-	Excerpt  []string // plain-text blocks of Body for the list card
-	Assets   []model.ReleaseAsset
+	IsLatest bool   // true for the single newest published, non-draft, non-prerelease release
+	DiffURL  string // compare URL vs the previous release; "" if no compare route
+	BodyHTML string
+	// Long notes are cut off on the list, with a link to the release.
+	Long   bool
+	Assets []model.ReleaseAsset
 }
 
 // ReleasesData holds template data for the releases list page.
@@ -393,6 +404,9 @@ type BlobData struct {
 	SidebarHidden bool
 	ExpandAllURL  string
 	LatestCommit  TreeLatestCommit
+	// MarkdownHTML is the rendered file when it is Markdown; Plain opens the code view first (?plain=1).
+	MarkdownHTML string
+	Plain        bool
 }
 
 // BlameData holds template data for the file blame page.

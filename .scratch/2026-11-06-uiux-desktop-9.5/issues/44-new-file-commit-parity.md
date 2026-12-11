@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
@@ -28,9 +28,9 @@ Found by the wave 3 re-score.
 
 ## Acceptance criteria
 
-- [ ] A new file can go to a new branch with a pull request
-- [ ] New and edit file share one layout
-- [ ] Mocks updated, light and dark
+- [x] A new file can go to a new branch with a pull request
+- [x] New and edit file share one layout
+- [x] Mocks updated, light and dark
 
 ## Verification
 
@@ -39,3 +39,8 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-11 (wave 3 re-score): opened by ticket 22; ready-for-agent.
+
+2026-12-11 (Claude): shipped. Add a file uses the edit page's "Commit to" fieldset (`commitTargetFields`) and redirects
+a new-branch commit to the pull request form; both pages are `max-w-5xl` with the message and target in one card and the
+same action row. The edit page has no upload, so "upload" shares the new file page's layout. The choice is hidden in an
+empty repository.

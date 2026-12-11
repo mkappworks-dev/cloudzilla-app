@@ -1,0 +1,133 @@
+package pages
+
+import (
+	"strconv"
+	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+const (
+	// compareOpenLines is the largest file diff shown open.
+	compareOpenLines = 300
+	// compareMaxLines caps the changed lines the preview renders at all, across files.
+	compareMaxLines = 3000
+)
+
+// PullCompareFragment swaps the summary under the pickers and, out of band, the changes under the form.
+templ PullCompareFragment(data *view.PullCompareData) {
+	@pullCompareSummary(data, false)
+	@pullCompareChanges(data, true)
+}
+
+templ pullCompareSummary(data *view.PullCompareData, oob bool) {
+	<div id="compare-summary" class="mt-3 space-y-1.5 text-[12px] text-muted-foreground" role="status" if oob { hx-swap-oob="true" }>
+		<p>
+			Comparing <span class="font-mono text-foreground">{ data.HeadLabel }</span> → <span class="font-mono text-foreground">{ data.Base }</span>.
+		</p>
+		if c := data.Comparison; c == nil {
+			<p class="text-destructive">The comparison couldn't be loaded. You can still create the pull request.</p>
+		} else if c.TotalCommits == 0 {
+			<p><span class="font-mono text-foreground">{ data.Base }</span> already has everything on this branch. Pick a different head branch.</p>
+		} else {
+			<p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+				if c.Mergeability.HasConflicts {
+					@components.Badge(components.BadgeDestructive) {
+						Has conflicts
+					}
+					<span>These branches can't be merged automatically. You can still open the pull request.</span>
+				} else {
+					@components.Badge(components.BadgeSuccess) {
+						Able to merge
+					}
+				}
+			</p>
+			<p>
+				<a href="#compare-changes" class="hover:underline">
+					<strong class="text-foreground">{ components.Count(c.TotalCommits, "commit", "commits") }</strong>,
+					<strong class="text-foreground">{ components.Count(len(c.Diff.Files), "changed file", "changed files") }</strong>
+				</a>
+				<span class="font-mono text-success">+{ strconv.Itoa(c.Diff.TotalAdded) }</span>
+				<span class="font-mono text-destructive">−{ strconv.Itoa(c.Diff.TotalDeleted) }</span>
+			</p>
+		}
+	</div>
+}
+
+templ pullCompareChanges(data *view.PullCompareData, oob bool) {
+	<div id="compare-changes" class="space-y-4" if oob { hx-swap-oob="true" }>
+		if c := data.Comparison; c != nil && c.TotalCommits > 0 {
+			<section class="rounded-md border border-border bg-card" aria-labelledby="compare-commits-title">
+				<h2 id="compare-commits-title" class="px-4 py-2 border-b border-border bg-muted/40 text-[13px] font-medium">
+					{ components.Count(c.TotalCommits, "commit", "commits") }
+				</h2>
+				<ol class="divide-y divide-border">
+					for _, commit := range c.Commits {
+						<li class="px-4 py-2 flex items-center gap-3 text-[13px]">
+							<span class="min-w-0 flex-1 truncate">{ commitSubject(commit.Message) }</span>
+							<span class="max-sm:hidden text-[12px] text-muted-foreground">{ commit.Author }</span>
+							<time class="max-sm:hidden text-[12px] text-muted-foreground" datetime={ commit.AuthorTime.UTC().Format(time.RFC3339) }>{ timefmt.Date(commit.AuthorTime) }</time>
+							<code class="font-mono text-[11px] text-muted-foreground">{ commit.Hash }</code>
+						</li>
+					}
+				</ol>
+				if c.TotalCommits > len(c.Commits) {
+					<p class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground">
+						Showing the latest { strconv.Itoa(len(c.Commits)) }.
+					</p>
+				}
+			</section>
+			for _, f := range compareFiles(c.Diff.Files) {
+				<details class="rounded-md border border-border overflow-hidden" open?={ f.Open }>
+					<summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer">
+						<span class="font-mono font-medium truncate">{ f.File.DisplayPath() }</span>
+						<span class="ml-auto font-mono text-[11px] shrink-0">
+							<span class="text-success">+{ strconv.Itoa(f.File.Added) }</span>
+							<span class="text-destructive ml-1">−{ strconv.Itoa(f.File.Deleted) }</span>
+						</span>
+					</summary>
+					<div class="border-t border-border">
+						if f.File.IsBinary {
+							<p class="px-4 py-3 text-sm text-muted-foreground">Binary file not shown.</p>
+						} else if f.TooLarge {
+							<p class="px-4 py-3 text-sm text-muted-foreground">Too large to preview. Open the pull request to see this diff.</p>
+						} else {
+							@prFileDiff(compareDiffData(data), f.File)
+						}
+					</div>
+				</details>
+			}
+		}
+	</div>
+}
+
+type compareFile struct {
+	File           service.FileDiff
+	Open, TooLarge bool
+}
+
+func compareFiles(files []service.FileDiff) []compareFile {
+	out := make([]compareFile, len(files))
+	total := 0
+	for i, f := range files {
+		lines := 0
+		for _, h := range f.Hunks {
+			lines += len(h.Lines)
+		}
+		out[i] = compareFile{File: f, TooLarge: total+lines > compareMaxLines}
+		if !out[i].TooLarge {
+			total += lines
+			out[i].Open = lines <= compareOpenLines
+		}
+	}
+	return out
+}
+
+// compareDiffData makes the Files changed renderer read-only: nothing can be commented on before the PR exists.
+func compareDiffData(data *view.PullCompareData) view.PullFilesData {
+	return view.PullFilesData{OwnerName: data.Owner, Pull: &model.PullRequest{}}
+}

@@ -96,7 +96,7 @@ templ Discussions(data view.DiscussionsData) {
 				}
 			</nav>
 			if len(data.Discussions) == 0 {
-				@components.EmptyState("No " + data.StateFilter + " discussions.")
+				@discussionsEmpty(data)
 			} else {
 				<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="disc-list">
 					<h2 id="disc-list" class="sr-only">Discussion threads</h2>
@@ -194,4 +194,15 @@ templ discussionRow(data view.DiscussionsData, d model.Discussion) {
 			</div>
 		</a>
 	</li>
+}
+
+templ discussionsEmpty(data view.DiscussionsData) {
+	switch {
+		case data.StateFilter != "open":
+			@components.EmptyStateAction("No "+data.StateFilter+" discussions.", "Discussions land here once they are "+data.StateFilter+".", discussionStateURL(data.Owner, data.RepoName, "open", data.ActiveCategoryID), "View open discussions")
+		case data.CanWrite:
+			@components.EmptyStateAction("No open discussions.", "Start one to ask a question, share an idea or gather feedback before it becomes an issue.", "/"+data.Owner+"/"+data.RepoName+"/discussions/new", "New discussion")
+		default:
+			@components.EmptyStateAction("No open discussions.", "Discussions are where this project's questions and ideas live. Check back later.", "", "")
+	}
 }

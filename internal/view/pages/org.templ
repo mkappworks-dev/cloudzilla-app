@@ -18,7 +18,7 @@ templ Org(data view.OrgData) {
 
 			<section class="flex flex-wrap items-start gap-6 pb-6 border-b border-border" aria-labelledby="org-name">
 				@components.Avatar(data.Org.Name, components.AvatarSizeLG, data.Org.Name)
-				<div class="min-w-0 flex-1">
+				<div class="min-w-0 flex-1 basis-56">
 					<p class="font-mono text-[11px] uppercase tracking-wider text-muted-foreground mb-1 inline-flex items-center gap-2">
 						<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"></path></svg>
 						Organization
@@ -134,7 +134,7 @@ templ Org(data view.OrgData) {
 									name="q"
 									value={ data.RepoQuery }
 									placeholder="Filter by name…"
-									class="w-full h-9 px-3 text-[13px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:border-border-strong"
+									class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:border-border-strong"
 								/>
 							</form>
 						}
@@ -196,7 +196,7 @@ templ Org(data view.OrgData) {
 					<section id="org-people-heading" aria-labelledby="people-heading">
 						<div class="flex items-baseline justify-between mb-2">
 							<h2 id="people-heading" class="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">
-								People <span class="text-muted-foreground/70">· { strconv.Itoa(data.MemberCount) }</span>
+								People <span class="text-muted-foreground">· { strconv.Itoa(data.MemberCount) }</span>
 							</h2>
 							if data.MemberCount > 12 && !data.ShowAllPeople {
 								<a href={ templ.SafeURL("/" + data.Org.Name + "?tab=people") } class="text-[11px] text-primary hover:underline">View all</a>

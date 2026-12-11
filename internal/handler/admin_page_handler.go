@@ -34,12 +34,13 @@ func (h *Handler) PageAdminSettings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.render(w, r, pages.AdminSettings(view.AdminSettingsData{
-		BasePage:    basePage(r, h.Services),
-		Settings:    settings,
-		Invitations: invitations,
-		Terms:       h.Services.SiteSetting.Terms(r.Context()),
-		Confirm:     h.confirmFactors(r, claims.UserID),
-		SigningKey:  signingKey,
+		BasePage:        basePage(r, h.Services),
+		Settings:        settings,
+		Invitations:     invitations,
+		Terms:           h.Services.SiteSetting.Terms(r.Context()),
+		RecoveryContact: h.Services.SiteSetting.RecoveryContact(r.Context()),
+		Confirm:         h.confirmFactors(r, claims.UserID),
+		SigningKey:      signingKey,
 	}))
 }
 

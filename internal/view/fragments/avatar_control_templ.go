@@ -106,7 +106,7 @@ func AvatarControl(d AvatarControlData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" hx-swap=\"none\" data-toast=\"Picture removed\"><button type=\"submit\" class=\"h-8 px-3 text-[13px] rounded-md border border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground\">Remove</button></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" hx-swap=\"none\" data-toast=\"Picture removed\"><button type=\"submit\" class=\"h-8 px-3 text-[13px] rounded-md border border-input bg-card text-muted-foreground hover:bg-accent hover:text-foreground\">Remove</button></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

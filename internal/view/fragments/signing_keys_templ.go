@@ -303,7 +303,7 @@ func signingKeyRemove(path, id, title string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\" data-confirm-label=\"Remove\" data-confirm-danger=\"true\" data-toast=\"Signing key removed\" class=\"h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive\">Remove</button>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\" data-confirm-label=\"Remove\" data-confirm-danger=\"true\" data-toast=\"Signing key removed\" class=\"h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive\">Remove</button>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -354,7 +354,7 @@ func signingKeyRevoke(path, id, title string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\" data-confirm-label=\"Revoke\" data-confirm-danger=\"true\" data-toast=\"Signing key revoked\" class=\"h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive\">Revoke</button>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\" data-confirm-label=\"Revoke\" data-confirm-danger=\"true\" data-toast=\"Signing key revoked\" class=\"h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive\">Revoke</button>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -392,7 +392,7 @@ func signingKeyRestore(kind, path, id string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\" class=\"h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted\">Restore</button>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\" class=\"h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted\">Restore</button>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -39,7 +39,7 @@ templ HeatmapLarge(counts map[time.Time]int, today time.Time, weeks int) {
 
 // HeatmapLegend is decorative: the visually hidden table carries the data.
 templ HeatmapLegend() {
-	<span class="flex items-center gap-1 text-[10px] text-muted-foreground/80" aria-hidden="true">
+	<span class="flex items-center gap-1 text-[10px] text-muted-foreground" aria-hidden="true">
 		Less
 		for _, level := range heatmapLevelClasses {
 			<span class={ "inline-block w-2.5 h-2.5 rounded-[2px] " + level }></span>

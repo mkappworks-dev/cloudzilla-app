@@ -23,8 +23,8 @@ func (s *GistStore) Create(ctx context.Context, g *model.Gist, files []model.Gis
 	defer tx.Rollback()
 
 	_, err = tx.ExecContext(ctx,
-		`INSERT INTO gists (id, owner_id, owner_name, description, public) VALUES ($1, $2, $3, $4, $5)`,
-		g.ID, g.OwnerID, g.OwnerName, g.Description, g.Public,
+		`INSERT INTO gists (id, owner_id, owner_name, description, public, forked_from_id) VALUES ($1, $2, $3, $4, $5, $6)`,
+		g.ID, g.OwnerID, g.OwnerName, g.Description, g.Public, g.ForkedFromID,
 	)
 	if err != nil {
 		return fmt.Errorf("gist insert: %w", err)

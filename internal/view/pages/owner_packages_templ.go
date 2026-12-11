@@ -49,7 +49,7 @@ func OwnerPackagesTab(data view.OwnerPackagesData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" class=\"flex flex-wrap items-center gap-1.5\"><input type=\"hidden\" name=\"tab\" value=\"packages\"><div class=\"relative\"><select name=\"type\" aria-label=\"Filter by type\" onchange=\"this.form.requestSubmit()\" class=\"h-8 pl-3 pr-7 text-[13px] bg-card border border-border rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none\"><option value=\"\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" class=\"flex flex-wrap items-center gap-1.5\"><input type=\"hidden\" name=\"tab\" value=\"packages\"><div class=\"relative\"><select name=\"type\" aria-label=\"Filter by type\" onchange=\"this.form.requestSubmit()\" class=\"h-8 pl-3 pr-7 text-[13px] bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none\"><option value=\"\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -105,7 +105,7 @@ func OwnerPackagesTab(data view.OwnerPackagesData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, ">Generic</option></select> <svg class=\"pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M7 10l5 5 5-5\"></path></svg></div><div class=\"relative\"><select name=\"repo\" aria-label=\"Filter by repository\" onchange=\"this.form.requestSubmit()\" class=\"h-8 pl-3 pr-7 text-[13px] bg-card border border-border rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none\"><option value=\"\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, ">Generic</option></select> <svg class=\"pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M7 10l5 5 5-5\"></path></svg></div><div class=\"relative\"><select name=\"repo\" aria-label=\"Filter by repository\" onchange=\"this.form.requestSubmit()\" class=\"h-8 pl-3 pr-7 text-[13px] bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none\"><option value=\"\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -871,7 +871,7 @@ func ownerPackageRelinkDialog(data view.OwnerPackagesData, p model.PackageSummar
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 74, "\" name=\"repo\" required class=\"w-full h-9 px-3 text-[13px] font-mono bg-background border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 74, "\" name=\"repo\" required class=\"w-full h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

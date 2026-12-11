@@ -19,13 +19,13 @@
 
     <div class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground" aria-label="Mock state">
       <span class="font-mono text-[10px] uppercase tracking-wider">Mock state</span>
-      <button type="button" data-mock-state="container" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Container</button>
-      <button type="button" data-mock-state="private" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Container, private repo</button>
-      <button type="button" data-mock-state="generic" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Generic</button>
-      <button type="button" data-mock-state="delete" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Delete tag dialog</button>
-      <button type="button" data-mock-state="mismatch" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">After a transfer</button>
-      <button type="button" data-mock-state="relink" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Re-link dialog</button>
-      <button type="button" data-mock-state="quota" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Quota reached</button>
+      <button type="button" data-mock-state="container" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Container</button>
+      <button type="button" data-mock-state="private" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Container, private repo</button>
+      <button type="button" data-mock-state="generic" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Generic</button>
+      <button type="button" data-mock-state="delete" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Delete tag dialog</button>
+      <button type="button" data-mock-state="mismatch" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">After a transfer</button>
+      <button type="button" data-mock-state="relink" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Re-link dialog</button>
+      <button type="button" data-mock-state="quota" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Quota reached</button>
       <span class="ml-auto"><a href="repo_packages.html" class="underline hover:text-foreground">← packages list</a></span>
     </div>
 
@@ -72,7 +72,7 @@
             <div class="flex items-center gap-1.5" data-when="container private delete mismatch relink quota">
               <label for="pull-cmd" class="sr-only">Pull command</label>
               <input id="pull-cmd" type="text" readonly value="docker pull localhost:8080/mkappworks/cloudzilla-server:v0.4.1" class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-card border border-border rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-              <button type="button" data-copy="pull-cmd" class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0" aria-label="Copy pull command">
+              <button type="button" data-copy="pull-cmd" class="h-8 w-8 grid place-items-center border border-input rounded-md hover:bg-accent shrink-0" aria-label="Copy pull command" title="Copy pull command">
                 <svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
                 <svg data-icon-done hidden class="text-success" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
               </button>
@@ -80,7 +80,7 @@
             <div class="flex items-center gap-1.5" data-when="generic">
               <label for="curl-cmd" class="sr-only">Download command</label>
               <input id="curl-cmd" type="text" readonly value="curl -LO http://localhost:8080/mkappworks/cloudzilla/packages/generic/cz-cli/0.4.1/cz-cli_linux_amd64.tar.gz" class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-card border border-border rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-              <button type="button" data-copy="curl-cmd" class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0" aria-label="Copy download command">
+              <button type="button" data-copy="curl-cmd" class="h-8 w-8 grid place-items-center border border-input rounded-md hover:bg-accent shrink-0" aria-label="Copy download command" title="Copy download command">
                 <svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
                 <svg data-icon-done hidden class="text-success" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
               </button>
@@ -120,7 +120,7 @@
                   <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">1,102</td>
                   <td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap">malith · <time datetime="2026-11-05T16:20:00Z">yesterday</time></td>
                   <td class="p-4 align-middle text-right">
-                    <button type="button" data-delete="v0.4.1" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete tag v0.4.1">
+                    <button type="button" data-delete="v0.4.1" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete tag v0.4.1" title="Delete tag v0.4.1">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
                     </button>
                   </td>
@@ -132,7 +132,7 @@
                   <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">143</td>
                   <td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap">daisy · <time datetime="2026-10-22T10:00:00Z">Oct 22</time></td>
                   <td class="p-4 align-middle text-right">
-                    <button type="button" data-delete="v0.4.0" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete tag v0.4.0">
+                    <button type="button" data-delete="v0.4.0" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete tag v0.4.0" title="Delete tag v0.4.0">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
                     </button>
                   </td>
@@ -144,7 +144,7 @@
                   <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">39</td>
                   <td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap">malith · <time datetime="2026-09-30T10:00:00Z">Sep 30</time></td>
                   <td class="p-4 align-middle text-right">
-                    <button type="button" data-delete="v0.3.2" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete tag v0.3.2">
+                    <button type="button" data-delete="v0.3.2" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete tag v0.3.2" title="Delete tag v0.3.2">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
                     </button>
                   </td>
@@ -156,7 +156,7 @@
                   <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">0</td>
                   <td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap">malith · <time datetime="2026-09-28T10:00:00Z">Sep 28</time></td>
                   <td class="p-4 align-middle text-right">
-                    <button type="button" data-delete="sha256:e5f019…3a07" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete untagged manifest sha256:e5f019">
+                    <button type="button" data-delete="sha256:e5f019…3a07" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete untagged manifest sha256:e5f019" title="Delete untagged manifest sha256:e5f019">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
                     </button>
                   </td>
@@ -177,7 +177,7 @@
                 <p class="font-mono text-[13px] truncate">cz-cli_linux_amd64.tar.gz</p>
                 <p class="font-mono text-[11px] text-muted-foreground truncate" title="sha256:2b7e0f3a…">sha256:2b7e0f3a91c4…d81e · 6.1 MB</p>
               </div>
-              <a href="#" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
+              <a href="#" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                 Download
               </a>
@@ -188,7 +188,7 @@
                 <p class="font-mono text-[13px] truncate">cz-cli_darwin_arm64.tar.gz</p>
                 <p class="font-mono text-[11px] text-muted-foreground truncate">sha256:8d40c1e7a3f2…0b5c · 5.8 MB</p>
               </div>
-              <a href="#" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
+              <a href="#" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                 Download
               </a>
@@ -199,7 +199,7 @@
                 <p class="font-mono text-[13px] truncate">checksums.txt</p>
                 <p class="font-mono text-[11px] text-muted-foreground truncate">sha256:51aa09c2e8b7…7f30 · 182 B</p>
               </div>
-              <a href="#" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
+              <a href="#" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                 Download
               </a>
@@ -228,7 +228,7 @@
                   <td class="p-4 align-middle text-right font-mono text-[12px]">3 · 11.9 MB</td>
                   <td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap"><time datetime="2026-11-05T16:24:00Z">yesterday</time></td>
                   <td class="p-4 align-middle text-right">
-                    <button type="button" data-delete="0.4.1" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete version 0.4.1">
+                    <button type="button" data-delete="0.4.1" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete version 0.4.1" title="Delete version 0.4.1">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
                     </button>
                   </td>
@@ -238,7 +238,7 @@
                   <td class="p-4 align-middle text-right font-mono text-[12px]">3 · 11.7 MB</td>
                   <td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap"><time datetime="2026-10-22T10:00:00Z">Oct 22</time></td>
                   <td class="p-4 align-middle text-right">
-                    <button type="button" data-delete="0.4.0" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete version 0.4.0">
+                    <button type="button" data-delete="0.4.0" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete version 0.4.0" title="Delete version 0.4.0">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
                     </button>
                   </td>
@@ -248,7 +248,7 @@
                   <td class="p-4 align-middle text-right font-mono text-[12px]">2 · 10.9 MB</td>
                   <td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap"><time datetime="2026-09-30T10:00:00Z">Sep 30</time></td>
                   <td class="p-4 align-middle text-right">
-                    <button type="button" data-delete="0.3.2" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete version 0.3.2">
+                    <button type="button" data-delete="0.3.2" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete version 0.3.2" title="Delete version 0.3.2">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
                     </button>
                   </td>
@@ -317,7 +317,7 @@
     </div>
     <div class="p-5 text-sm" data-delete-typed>
       <label for="delete-confirm" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Type <span class="font-mono text-foreground" data-delete-target>v0.4.0</span> to confirm</label>
-      <input id="delete-confirm" type="text" autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors font-mono placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"/>
+      <input id="delete-confirm" type="text" autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors font-mono placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"/>
     </div>
     <div class="flex items-center justify-end gap-2 p-5 border-t border-border">
       <button type="button" data-delete-cancel class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
@@ -334,7 +334,7 @@
     </div>
     <div class="p-5 text-sm">
       <label for="relink-repo" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository</label>
-      <select id="relink-repo" class="w-full h-9 px-3 text-[13px] font-mono bg-background border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring">
+      <select id="relink-repo" class="w-full h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring">
         <option>mkappworks/cloudzilla-docs</option>
         <option>mkappworks/infra</option>
       </select>

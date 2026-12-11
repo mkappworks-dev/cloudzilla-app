@@ -282,14 +282,14 @@ func OrgTeam(data view.OrgTeamData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "</div><div><label class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\" for=\"team-description\">Description</label> <textarea id=\"team-description\" name=\"description\" rows=\"3\" maxlength=\"500\" class=\"flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "</div><div><label class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\" for=\"team-description\">Description</label> <textarea id=\"team-description\" name=\"description\" rows=\"3\" maxlength=\"500\" class=\"flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var14 string
 				templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(data.Team.Description)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_team.templ`, Line: 87, Col: 215}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_team.templ`, Line: 87, Col: 209}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 				if templ_7745c5c3_Err != nil {

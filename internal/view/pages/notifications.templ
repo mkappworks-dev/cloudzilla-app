@@ -339,12 +339,12 @@ templ notifRow(g model.NotificationGroup, filter, reason string, page int) {
 				}
 			</a>
 			if g.Count > 1 {
-				<span class="shrink-0 h-5 px-2 grid place-items-center rounded-full border border-border bg-muted text-[12px] text-muted-foreground" title={ components.Count(g.Count, "notification", "notifications") + " on this thread" }>
+				<span class="max-sm:hidden shrink-0 h-5 px-2 grid place-items-center rounded-full border border-border bg-muted text-[12px] text-muted-foreground" title={ components.Count(g.Count, "notification", "notifications") + " on this thread" }>
 					<span aria-hidden="true">{ components.Count(g.Count, "update", "updates") }</span>
 					<span class="sr-only">{ components.Count(g.Count, "notification", "notifications") } on this thread</span>
 				</span>
 			}
-			<div class="group/right relative shrink-0 w-[150px] h-7 flex items-center justify-end gap-3">
+			<div class="group/right relative shrink-0 sm:w-[150px] h-7 flex items-center justify-end gap-3">
 				@components.Avatar(g.ActorName, components.AvatarSizeXS, "")
 				<time class="min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground group-hover:invisible group-has-[:focus-visible]/right:invisible" datetime={ g.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(g.CreatedAt) }</time>
 				<div class="absolute right-0 top-0 h-7 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
@@ -438,7 +438,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 						if data.UnreadCount > 0 && data.Reason == "" {
 							<button
 								type="button"
-								class="h-7 px-2.5 text-[12px] text-foreground border border-border rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
+								class="h-7 px-2.5 text-[12px] text-foreground border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 								hx-post={ "/api/notifications/read-all" + notifAPIQuery(data.Filter, data.Reason, data.Page) }
 								hx-target="#notifications-view"
 								hx-swap="outerHTML"
@@ -460,7 +460,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 						<span class="flex-1"></span>
 						<button
 							type="button"
-							class="h-7 px-2.5 text-[12px] border border-border rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
+							class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 							hx-post={ "/api/notifications/done" + notifAPIQuery(data.Filter, data.Reason, data.Page) }
 							hx-include="#notifications-form"
 							hx-target="#notifications-view"
@@ -471,7 +471,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 						</button>
 						<button
 							type="button"
-							class="h-7 px-2.5 text-[12px] border border-border rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
+							class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 							hx-post={ "/api/notifications/unread" + notifAPIQuery(data.Filter, data.Reason, data.Page) }
 							hx-include="#notifications-form"
 							hx-target="#notifications-view"
@@ -482,7 +482,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 						</button>
 						<button
 							type="button"
-							class="h-7 px-2.5 text-[12px] border border-border rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
+							class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 							title="Mute the selected threads"
 							hx-post={ "/api/notifications/unsubscribe" + notifAPIQuery(data.Filter, data.Reason, data.Page) }
 							hx-include="#notifications-form"
@@ -508,8 +508,12 @@ templ NotificationsInbox(data view.NotificationsData) {
 				</p>
 			} else {
 				<section class="border border-border rounded-md bg-card overflow-hidden">
-					<div class="px-4 py-16 text-center">
+					<div class="px-4 py-16 text-center flex flex-col items-center gap-2">
 						<p class="text-[13px] text-muted-foreground">{ notifEmpty(data.Filter, data.Reason) }</p>
+						if data.Filter == "read" {
+							<p class="text-[12.5px] text-muted-foreground max-w-sm">Threads you open or mark as done move here, so you can find them again.</p>
+							<a href={ templ.SafeURL(notifURL("inbox", data.Reason, 1)) } class="mt-1 text-[13px] font-medium text-foreground underline underline-offset-2">Back to the inbox</a>
+						}
 					</div>
 				</section>
 			}

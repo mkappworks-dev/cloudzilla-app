@@ -28,6 +28,10 @@ func (s *CodeService) HighlightDiffs(owner, repoName string, files []FileDiff) {
 		slog.Warn("highlight diffs: open repo failed", "owner", owner, "repo", repoName, "error", err)
 		return
 	}
+	highlightDiffsIn(repo, files)
+}
+
+func highlightDiffsIn(repo *gogit.Repository, files []FileDiff) {
 	budget := highlight.NewBudget(diffHighlightBytes, diffHighlightTime)
 	for i := range files {
 		f := &files[i]

@@ -3,6 +3,9 @@ package pages
 import (
 	"strconv"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
@@ -14,7 +17,12 @@ templ Contributors(data view.ContributorsData) {
 
 			<section aria-labelledby="contrib-title">
 				<h1 id="contrib-title" class="text-2xl font-semibold tracking-tight">Contributors</h1>
-				<p class="mt-1 text-[13px] text-muted-foreground max-w-2xl">Aggregated by author across all branches, sorted by total commits.</p>
+				<p class="mt-1 text-[13px] text-muted-foreground max-w-2xl">
+					Aggregated by author across all branches, sorted by total commits.
+					if len(data.Rows) > 0 && !data.Rows[0].FirstWeek.IsZero() {
+						Activity counts commits per week since <time datetime={ data.Rows[0].FirstWeek.Format("2006-01-02") }>{ timefmt.Date(data.Rows[0].FirstWeek) }</time>.
+					}
+				</p>
 			</section>
 
 			if len(data.Rows) > 0 {
@@ -33,7 +41,7 @@ templ Contributors(data view.ContributorsData) {
 									+ / –
 								}
 								@components.TableHead(templ.Attributes{"scope": "col", "class": "hidden md:table-cell"}) {
-									<span class="sr-only">Activity</span>
+									Commits per week
 								}
 							}
 						}
@@ -54,7 +62,7 @@ templ Contributors(data view.ContributorsData) {
 										<span class="text-destructive">−{ strconv.Itoa(row.Deletions) }</span>
 									}
 									@components.TableCell(templ.Attributes{"class": "hidden md:table-cell text-muted-foreground"}) {
-										@components.Sparkline(row.Timeline, 80, 24)
+										@components.Sparkline(row.Timeline, 80, 24, contributorActivityLabel(row))
 									}
 								}
 							}
@@ -66,4 +74,13 @@ templ Contributors(data view.ContributorsData) {
 			}
 		</div>
 	}
+}
+
+func contributorActivityLabel(row service.ContributorWithTimeline) string {
+	busiest := 0
+	for _, n := range row.Timeline {
+		busiest = max(busiest, n)
+	}
+	return row.Username + ": " + components.Count(row.Commits, "commit", "commits") + " over " +
+		components.Count(len(row.Timeline), "week", "weeks") + ", busiest week " + components.Count(busiest, "commit", "commits")
 }

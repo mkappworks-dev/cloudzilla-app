@@ -131,7 +131,7 @@ func SSHKeysList(data view.SSHKeysFragData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\" data-confirm-title=\"Remove this SSH key?\" data-confirm-label=\"Remove\" data-confirm-danger=\"true\" data-toast=\"SSH key removed\" class=\"h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted text-destructive shrink-0\">Remove</button></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\" data-confirm-title=\"Remove this SSH key?\" data-confirm-label=\"Remove\" data-confirm-danger=\"true\" data-toast=\"SSH key removed\" class=\"h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive shrink-0\">Remove</button></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

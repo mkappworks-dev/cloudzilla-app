@@ -16,9 +16,11 @@ import (
 type RepoLinks struct {
 	// Blob and Raw are URL prefixes with no trailing slash; a link resolves under Blob, an image under Raw.
 	Blob, Raw string
+	// Dir is the folder of the file being rendered, which a relative destination starts from; "" is the root.
+	Dir string
 }
 
-// RenderRepoFile is RenderCtx for a file at the repository root, resolving its relative links and images.
+// RenderRepoFile is RenderCtx for a file in the repository, resolving its relative links and images.
 func RenderRepoFile(ctx context.Context, src string, links RepoLinks) string {
 	return render(ctx, src, parser.WithASTTransformers(
 		util.Prioritized[parser.ASTTransformer](&repoLinker{links: links}, 998),
@@ -35,11 +37,11 @@ func (t *repoLinker) Transform(doc *ast.Document, reader text.Reader, _ parser.C
 		}
 		switch n := n.(type) {
 		case *ast.Link:
-			if dest, ok := resolveRepoPath(t.links.Blob, n.Destination.Value(source)); ok {
+			if dest, ok := resolveRepoPath(t.links.Blob, t.links.Dir, n.Destination.Value(source)); ok {
 				n.Destination = text.NewSingleLineValueFromString(dest, text.IdentityDecoder)
 			}
 		case *ast.Image:
-			if dest, ok := resolveRepoPath(t.links.Raw, n.Destination.Value(source)); ok {
+			if dest, ok := resolveRepoPath(t.links.Raw, t.links.Dir, n.Destination.Value(source)); ok {
 				n.Destination = text.NewSingleLineValueFromString(dest, text.IdentityDecoder)
 			}
 		}
@@ -47,10 +49,10 @@ func (t *repoLinker) Transform(doc *ast.Document, reader text.Reader, _ parser.C
 	})
 }
 
-// resolveRepoPath maps a destination relative to the repository root onto prefix. Anything with a scheme or host, a
+// resolveRepoPath maps a destination onto prefix: one starting with / from the repository root, any other from dir. Anything with a scheme or host, a
 // bare fragment, and an empty destination are left alone. A path that climbs above the root stops at the root, as
 // it does on the code tab.
-func resolveRepoPath(prefix, dest string) (string, bool) {
+func resolveRepoPath(prefix, dir, dest string) (string, bool) {
 	dest = strings.TrimSpace(dest)
 	if dest == "" || strings.HasPrefix(dest, "#") || strings.HasPrefix(dest, "//") {
 		return "", false
@@ -61,6 +63,9 @@ func resolveRepoPath(prefix, dest string) (string, bool) {
 	rel, suffix := dest, ""
 	if i := strings.IndexAny(dest, "?#"); i >= 0 {
 		rel, suffix = dest[:i], dest[i:]
+	}
+	if !strings.HasPrefix(rel, "/") {
+		rel = dir + "/" + rel
 	}
 	return prefix + path.Clean("/"+rel) + suffix, true
 }

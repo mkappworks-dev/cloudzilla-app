@@ -84,11 +84,11 @@ templ DatePicker(p DatePickerProps) {
 				@keydown.tab="close(false)"
 			>
 				<div class="mb-2 flex items-center justify-between gap-2">
-					<button type="button" aria-label="Previous month" @click="shiftMonth(-1)" class="flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-accent-foreground">
+					<button type="button" aria-label="Previous month" title="Previous month" @click="shiftMonth(-1)" class="flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-accent-foreground">
 						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"></path></svg>
 					</button>
 					<p class="text-[13px] font-semibold" x-text="heading" aria-live="polite"></p>
-					<button type="button" aria-label="Next month" @click="shiftMonth(1)" class="flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-accent-foreground">
+					<button type="button" aria-label="Next month" title="Next month" @click="shiftMonth(1)" class="flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-accent-foreground">
 						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
 					</button>
 				</div>
@@ -110,7 +110,7 @@ templ DatePicker(p DatePickerProps) {
 									x-bind:aria-label="cell.full"
 									x-bind:aria-selected="cell.selected.toString()"
 									x-bind:aria-current="cell.today ? 'date' : null"
-									x-bind:class="cell.selected ? 'bg-primary text-primary-foreground hover:bg-primary/90' : (cell.inMonth ? 'hover:bg-accent hover:text-accent-foreground' : 'text-muted-foreground/60 hover:bg-accent') + (cell.today ? ' font-semibold ring-1 ring-inset ring-ring' : '')"
+									x-bind:class="cell.selected ? 'bg-primary text-primary-foreground hover:bg-primary/90' : (cell.inMonth ? 'hover:bg-accent hover:text-accent-foreground' : 'text-muted-foreground hover:bg-accent') + (cell.today ? ' font-semibold ring-1 ring-inset ring-ring' : '')"
 									class="h-8 rounded text-[13px] tabular-nums focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:invisible"
 									@click="select(cell)"
 									x-text="cell.blank ? '' : cell.d"

@@ -156,7 +156,7 @@ templ Repo(data view.RepoData) {
 									x-model="q"
 									type="search"
 									placeholder="Go to file"
-									class="w-48 h-8 pl-3 pr-9 text-[13px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+									class="w-48 h-8 pl-3 pr-9 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
 								/>
 								<kbd class="font-mono absolute right-2 top-1.5 text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground" aria-hidden="true">T</kbd>
 							</div>
@@ -168,7 +168,7 @@ templ Repo(data view.RepoData) {
 										x-on:click="open = !open"
 										:aria-expanded="open ? 'true' : 'false'"
 										aria-haspopup="menu"
-										class="h-8 px-3 text-[13px] border border-border rounded-md hover:bg-accent inline-flex items-center gap-1.5"
+										class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5"
 									>
 										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
 										Add file
@@ -226,7 +226,7 @@ templ Repo(data view.RepoData) {
 									</div>
 									<label for="clone-url" class="sr-only">Clone URL</label>
 									<div class="flex items-center gap-1.5">
-										<input id="clone-url" type="text" readonly :value="proto === 'https' ? urls.https : urls.ssh" class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-card border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+										<input id="clone-url" type="text" readonly :value="proto === 'https' ? urls.https : urls.ssh" class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 										<button
 											type="button"
 											x-on:click="navigator.clipboard.writeText(proto === 'https' ? urls.https : urls.ssh); copied = true; setTimeout(() => copied = false, 1500)"
@@ -272,7 +272,7 @@ templ Repo(data view.RepoData) {
 								<colgroup>
 									<col style="width:28px"/>
 									<col/>
-									<col style="width:50%"/>
+									<col class="max-sm:hidden" style="width:50%"/>
 									<col style="width:120px"/>
 								</colgroup>
 								<thead class="sr-only">
@@ -300,7 +300,7 @@ templ Repo(data view.RepoData) {
 													<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "blob", data.Repo.DefaultBranch, entry.Path)) } class="text-[13px] hover:underline">{ entry.Name }</a>
 												}
 											</th>
-											<td class="px-4 py-2 text-[12px] text-muted-foreground truncate">{ entry.LastCommit.Message }</td>
+											<td class="max-sm:hidden px-4 py-2 text-[12px] text-muted-foreground truncate">{ entry.LastCommit.Message }</td>
 											<td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono">
 												if !entry.LastCommit.Timestamp.IsZero() {
 													<time datetime={ entry.LastCommit.Timestamp.Format(time.RFC3339) }>{ timefmt.Relative(entry.LastCommit.Timestamp) }</time>
@@ -365,7 +365,7 @@ templ Repo(data view.RepoData) {
 						<h2 id="about-heading" class="text-[13px] font-medium mb-3 flex items-center justify-between">
 							<span>About</span>
 							if data.CanManage {
-								<button type="button" onclick="document.getElementById('repo-edit-modal').showModal()" class="inline-grid h-6 w-6 place-items-center rounded-sm hover:bg-accent text-muted-foreground hover:text-foreground" aria-haspopup="dialog" aria-label="Edit repository details">
+								<button type="button" onclick="document.getElementById('repo-edit-modal').showModal()" class="inline-grid h-6 w-6 place-items-center rounded-sm hover:bg-accent text-muted-foreground hover:text-foreground" aria-haspopup="dialog" aria-label="Edit repository details" title="Edit repository details">
 									<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
 								</button>
 							}
@@ -373,7 +373,7 @@ templ Repo(data view.RepoData) {
 						if data.Repo.Description != "" {
 							<p class="text-[13px] text-muted-foreground mb-4 leading-relaxed">{ data.Repo.Description }</p>
 						} else {
-							<p class="text-[13px] text-muted-foreground/70 italic mb-4">No description provided.</p>
+							<p class="text-[13px] text-muted-foreground italic mb-4">No description provided.</p>
 						}
 
 						<dl class="space-y-2 text-[12px] mb-4">
@@ -448,7 +448,7 @@ templ Repo(data view.RepoData) {
 								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="block text-[12px] text-muted-foreground hover:text-foreground mt-2">+ { strconv.Itoa(len(data.Releases) - 1) } more releases</a>
 							}
 						} else {
-							<p class="rounded-md border border-border bg-card px-4 py-3 text-[12px] text-muted-foreground/70 italic">No releases published yet.</p>
+							<p class="rounded-md border border-border bg-card px-4 py-3 text-[12px] text-muted-foreground italic">No releases published yet.</p>
 						}
 					</section>
 
@@ -475,7 +475,7 @@ templ Repo(data view.RepoData) {
 									<li>
 										<a
 											href={ templ.SafeURL("/" + contributorSlug(c)) }
-											class="bg-muted border border-border h-8 w-8 rounded-full grid place-items-center text-[11px] font-medium hover:border-border-strong"
+											class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-[11px] font-medium hover:border-border-strong"
 											aria-label={ contributorAriaLabel(c) }
 											title={ contributorTooltip(c) }
 										>{ contributorInitial(c) }</a>
@@ -483,7 +483,7 @@ templ Repo(data view.RepoData) {
 								}
 							</ul>
 						} else {
-							<p class="rounded-md border border-border bg-card px-4 py-3 text-[12px] text-muted-foreground/70 italic">No contributors yet.</p>
+							<p class="rounded-md border border-border bg-card px-4 py-3 text-[12px] text-muted-foreground italic">No contributors yet.</p>
 						}
 					</section>
 
@@ -491,15 +491,15 @@ templ Repo(data view.RepoData) {
 					if len(data.Heatmap) > 0 {
 						<section aria-labelledby="activity-heading">
 							<h2 id="activity-heading" class="text-[13px] font-medium mb-1">Activity heatmap</h2>
-							<p class="text-[12px] text-muted-foreground/80 mb-3">Past 90 days of commit activity</p>
+							<p class="text-[12px] text-muted-foreground mb-3">Past 90 days of commit activity</p>
 							<div class="rounded-md border border-border bg-card p-3.5">
-								<div class="flex justify-between text-[10px] text-muted-foreground/80 mb-1.5" aria-hidden="true">
+								<div class="flex justify-between text-[10px] text-muted-foreground mb-1.5" aria-hidden="true">
 									for _, m := range heatmapMonthLabels() {
 										<span>{ m }</span>
 									}
 								</div>
 								@components.HeatmapLarge(data.Heatmap, time.Now(), 13)
-								<div class="flex items-center justify-between mt-3 text-[10px] text-muted-foreground/80">
+								<div class="flex items-center justify-between mt-3 text-[10px] text-muted-foreground">
 									<span><strong class="text-foreground font-medium">{ strconv.Itoa(heatmapTotal(data.Heatmap)) }</strong> commits</span>
 									@components.HeatmapLegend()
 								</div>
@@ -544,20 +544,20 @@ templ Repo(data view.RepoData) {
 						<div class="space-y-4">
 							<div>
 								<label for="edit-desc" class="block text-[12px] font-medium mb-1.5">Description</label>
-								<textarea id="edit-desc" name="description" rows="3" class="w-full px-3 py-2 text-[13px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring resize-none">{ data.Repo.Description }</textarea>
+								<textarea id="edit-desc" name="description" rows="3" class="w-full px-3 py-2 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring resize-none">{ data.Repo.Description }</textarea>
 							</div>
 							<div>
 								<label for="edit-site" class="block text-[12px] font-medium mb-1.5">Website</label>
-								<input id="edit-site" name="website" type="text" value={ data.Repo.Website } placeholder="https://example.com" class="w-full h-9 px-3 text-[13px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+								<input id="edit-site" name="website" type="text" value={ data.Repo.Website } placeholder="https://example.com" class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 							</div>
 							<div>
 								<label for="edit-license" class="block text-[12px] font-medium mb-1.5">License</label>
-								<input id="edit-license" name="license" type="text" value={ data.Repo.License } placeholder="MIT, Apache-2.0, BSL 1.1…" class="w-full h-9 px-3 text-[13px] bg-card border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+								<input id="edit-license" name="license" type="text" value={ data.Repo.License } placeholder="MIT, Apache-2.0, BSL 1.1…" class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 							</div>
 						</div>
 					}
 					@components.DialogFooter() {
-						<button type="button" onclick="this.closest('dialog').close()" class="h-8 px-3 text-[13px] border border-border rounded-md hover:bg-accent">Cancel</button>
+						<button type="button" onclick="this.closest('dialog').close()" class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent">Cancel</button>
 						<button type="submit" class="h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Save changes</button>
 					}
 				</form>
@@ -588,7 +588,7 @@ templ releaseCard(data view.RepoData, rel model.Release) {
 			}
 		</p>
 		<p class="text-[12px] text-muted-foreground mt-0.5 font-mono">{ rel.TagName }</p>
-		<p class="text-[11px] text-muted-foreground/80 mt-1">
+		<p class="text-[11px] text-muted-foreground mt-1">
 			Released
 			<time datetime={ releaseDisplayTime(rel).UTC().Format(time.RFC3339) }>{ timefmt.Relative(releaseDisplayTime(rel)) }</time>
 		</p>
@@ -602,7 +602,7 @@ templ insightRow(href, label, count string) {
 			{ children... }
 			<span>{ label }</span>
 			if count != "" && count != "0" {
-				<span class="font-mono text-muted-foreground/70 ml-auto">{ count }</span>
+				<span class="font-mono text-muted-foreground ml-auto">{ count }</span>
 				<svg class="text-muted-foreground/70 shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
 			} else {
 				<svg class="text-muted-foreground/70 shrink-0 ml-auto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
@@ -750,9 +750,9 @@ templ mirrorBanner(m view.MirrorBanner) {
 
 templ mirrorBannerActions(m view.MirrorBanner) {
 	if m.SettingsURL != "" && m.Failed {
-		<a href={ templ.SafeURL(m.SettingsURL) } class="h-7 px-2.5 inline-flex items-center rounded-md border border-border bg-background text-[12.5px] font-medium hover:bg-accent">Mirror settings</a>
+		<a href={ templ.SafeURL(m.SettingsURL) } class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Mirror settings</a>
 	}
 	if m.SyncURL != "" {
-		<button type="button" hx-post={ m.SyncURL } hx-swap="none" class="h-7 px-2.5 inline-flex items-center rounded-md border border-border bg-background text-[12.5px] font-medium hover:bg-accent">Sync now</button>
+		<button type="button" hx-post={ m.SyncURL } hx-swap="none" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Sync now</button>
 	}
 }

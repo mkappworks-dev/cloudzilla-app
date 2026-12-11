@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
@@ -37,11 +37,11 @@ Found by the wave 3 re-score.
 
 ## Acceptance criteria
 
-- [ ] The recovery page offers a reachable contact when configured
-- [ ] Overdue milestones say so
-- [ ] Listed empty states have a next step
-- [ ] Tab counts match or explain their pages
-- [ ] Mocks updated, light and dark
+- [x] The recovery page offers a reachable contact when configured
+- [x] Overdue milestones say so
+- [x] Listed empty states have a next step
+- [x] Tab counts match or explain their pages
+- [x] Mocks updated, light and dark
 
 ## Verification
 
@@ -50,3 +50,19 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-11 (wave 3 re-score): opened by ticket 22; ready-for-agent.
+
+2026-12-11 (Claude): shipped.
+
+- Recovery contact: an instance setting (`recovery_contact`, set under Admin settings) holding an email address or
+  http(s) URL. Without email, the recovery page shows it as a link in place of the administrator usernames.
+- Milestones past their due day (UTC) read Overdue, with "was due by", on the list and the detail header.
+- PR Checks, Discussions and read notifications have a line of guidance and a next step.
+- The account Repositories tab counts what its page lists (owned, collaborator and team repositories), not owned only.
+  The Security tab keeps leaving blocked pushes out, as `docs/secret-scanning.md` decides; the page now says how many of
+  its open alerts are blocked pushes, and the mock's tab count follows the same rule.
+- Issue headers, comments and events show the date, with the exact UTC time on hover.
+- Repository and organization renames and the admin user actions ask for the password in the identity dialog, as admin
+  mode does, so the rename rows align and no shared password field floats above the actions. The other forms on those
+  pages (transfer, delete, webhooks, deploy keys) keep their inline fields: each sits in its own row or dialog.
+- The PR Checks and Discussions mocks have no empty state to update; read notifications, recovery, milestones, admin
+  user, org settings, admin settings, security and issue mocks are updated.

@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
@@ -30,10 +30,10 @@ Found by the wave 3 re-score.
 
 ## Acceptance criteria
 
-- [ ] Markdown files render by default with a code view one click away
-- [ ] Release notes render as Markdown on the list
-- [ ] Commits are grouped by day with times
-- [ ] Mocks updated, light and dark
+- [x] Markdown files render by default with a code view one click away
+- [x] Release notes render as Markdown on the list
+- [x] Commits are grouped by day with times
+- [x] Mocks updated, light and dark
 
 ## Verification
 
@@ -42,3 +42,9 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-11 (wave 3 re-score): opened by ticket 22; ready-for-agent.
+
+2026-12-11 (Claude): shipped. Markdown blobs open on a rendered Preview (`?plain=1` or `#L` opens Code); relative links
+resolve from the file's folder. The releases list renders notes as Markdown, cutting off notes over 12 lines or 1,200
+bytes with a fade and a "Read the full notes" link, and `markdown.ExcerptLines` is gone. Commit history is one card with
+a header per day and one row per commit showing the time in UTC (exact date and time on hover). The blob mock gains
+`?state=markdown`.

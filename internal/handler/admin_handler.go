@@ -72,6 +72,33 @@ func (h *Handler) UpdateTerms(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/settings", http.StatusSeeOther)
 }
 
+// UpdateRecoveryContact saves the contact the password recovery page offers when the instance can't send email.
+func (h *Handler) UpdateRecoveryContact(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok || !claims.IsSuperadmin {
+		writeError(w, http.StatusForbidden, "forbidden")
+		return
+	}
+	if !h.confirmAction(w, r, claims.UserID, confirmationFrom(r), "") {
+		return
+	}
+	err := h.Services.SiteSetting.SetRecoveryContact(r.Context(), r.FormValue("contact"))
+	if errors.Is(err, service.ErrInvalidRecoveryContact) {
+		writeFieldError(w, http.StatusBadRequest, "contact", "Enter an email address or an http(s) URL.")
+		return
+	}
+	if err != nil {
+		slog.Error("admin update recovery contact", "error", err)
+		writeError(w, http.StatusInternalServerError, "Couldn't save the contact.")
+		return
+	}
+	if r.Header.Get("HX-Request") == "true" {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	http.Redirect(w, r, "/admin/settings", http.StatusSeeOther)
+}
+
 func (h *Handler) CreateInvitation(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {

@@ -56,6 +56,14 @@ func DateTime(t time.Time) string {
 	return t.UTC().Format(dateTimeLayout)
 }
 
+// Clock is the time of day under a heading that already names the date: "17:55 UTC".
+func Clock(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.UTC().Format("15:04 UTC")
+}
+
 // MonthYear is for coarse milestones such as "Joined Nov 2026".
 func MonthYear(t time.Time) string {
 	if t.IsZero() {

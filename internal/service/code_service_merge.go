@@ -74,6 +74,11 @@ func (s *CodeService) GetPullDiff(owner, repoName, base, head string) (*PRDiffRe
 		return nil, err
 	}
 
+	return diffCommits(repo, baseCommit, headCommit)
+}
+
+// diffCommits is GetPullDiff for commits already resolved.
+func diffCommits(repo *gogit.Repository, baseCommit, headCommit *object.Commit) (*PRDiffResult, error) {
 	patch, err := pullPatch(repo, baseCommit, headCommit)
 	if err != nil {
 		return nil, err
@@ -391,13 +396,28 @@ func mergeTreesNoConflict(repo *gogit.Repository, mergeBase, base, head *object.
 	return hash, err == nil, err
 }
 
-// DefaultMergeMessage and DefaultSquashMessage are the commit messages a merge gets unless its merger edits them.
+// DefaultMergeMessage is the commit message a merge commit gets unless its merger edits it.
 func DefaultMergeMessage(head, base string) string {
 	return "Merge branch '" + head + "' into '" + base + "'"
 }
 
-func DefaultSquashMessage(head, base string) string {
-	return "Squash merge branch '" + head + "' into '" + base + "'"
+// maxSquashSubjects keeps the default squash message inside the merge message limit.
+const maxSquashSubjects = 100
+
+// DefaultSquashMessage names the pull request and lists its commits, which the squash would otherwise erase.
+// commits are newest first, as PullCommits returns them.
+func DefaultSquashMessage(title string, number int, commits []CommitSummary) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s (#%d)", title, number)
+	oldest := commits[max(0, len(commits)-maxSquashSubjects):]
+	for i := len(oldest) - 1; i >= 0; i-- {
+		subject, _, _ := strings.Cut(strings.TrimSpace(oldest[i].Message), "\n")
+		if i == len(oldest)-1 {
+			b.WriteString("\n")
+		}
+		b.WriteString("\n* " + subject)
+	}
+	return b.String()
 }
 
 // ThreeWayMergePullRequest creates a merge commit combining head, at headHash, into base. An empty message gets the
@@ -552,7 +572,7 @@ func (s *CodeService) SquashMergePullRequest(owner, repoName, base, head string,
 	sig := author.signature(now)
 	commit := &object.Commit{
 		Author:       sig,
-		Message:      cmp.Or(strings.TrimSpace(message), DefaultSquashMessage(head, base)),
+		Message:      cmp.Or(strings.TrimSpace(message), "Squash merge branch '"+head+"' into '"+base+"'"),
 		TreeHash:     treeHash,
 		ParentHashes: []plumbing.Hash{baseCommit.Hash},
 	}

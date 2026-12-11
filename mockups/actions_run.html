@@ -19,16 +19,16 @@
 
     <div class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground" aria-label="Mock state">
       <span class="font-mono text-[10px] uppercase tracking-wider">Mock state</span>
-      <button type="button" data-mock-state="queued" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Queued</button>
-      <button type="button" data-mock-state="running" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Running (live)</button>
-      <button type="button" data-mock-state="failed" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Failed step</button>
-      <button type="button" data-mock-state="success" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Succeeded</button>
-      <button type="button" data-mock-state="cancelled" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Cancelled</button>
-      <button type="button" data-mock-state="yaml-error" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Workflow YAML error</button>
-      <button type="button" data-mock-state="waiting" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Fork PR: approval</button>
-      <button type="button" data-mock-state="no-runner" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No runner</button>
-      <button type="button" data-mock-state="runner-lost" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Runner lost</button>
-      <button type="button" data-mock-state="truncated" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Log truncated</button>
+      <button type="button" data-mock-state="queued" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Queued</button>
+      <button type="button" data-mock-state="running" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Running (live)</button>
+      <button type="button" data-mock-state="failed" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Failed step</button>
+      <button type="button" data-mock-state="success" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Succeeded</button>
+      <button type="button" data-mock-state="cancelled" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Cancelled</button>
+      <button type="button" data-mock-state="yaml-error" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Workflow YAML error</button>
+      <button type="button" data-mock-state="waiting" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Fork PR: approval</button>
+      <button type="button" data-mock-state="no-runner" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No runner</button>
+      <button type="button" data-mock-state="runner-lost" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Runner lost</button>
+      <button type="button" data-mock-state="truncated" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Log truncated</button>
       <span class="ml-auto"><a href="actions.html" class="underline hover:text-foreground">← runs list</a></span>
     </div>
 
@@ -58,7 +58,7 @@
               <span data-f="rerun-label">Re-run all jobs</span>
             </button>
             <div class="relative inline-block" data-dropdown>
-              <button type="button" class="inline-flex items-center justify-center rounded-r-md rounded-l-none font-medium transition-colors border border-l-0 border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-2" aria-haspopup="menu" aria-expanded="false" aria-label="More re-run options">
+              <button type="button" class="inline-flex items-center justify-center rounded-r-md rounded-l-none font-medium transition-colors border border-l-0 border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-2" aria-haspopup="menu" aria-expanded="false" aria-label="More re-run options" title="More re-run options">
                 <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
               </button>
               <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
@@ -334,7 +334,7 @@
     document.querySelector('[data-f=graph]').innerHTML = STAGES.map(function (stage, i) {
       var col = '<li class="flex flex-col gap-2 flex-1 min-w-0 sm:flex-none">' + stage.map(function (name) {
         var s = j[name], on = name === job;
-        return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="true"' : '') + ' class="flex items-center gap-1.5 h-8 w-full px-2 sm:gap-2 sm:w-44 sm:px-2.5 rounded-md border border-border text-[12px] sm:text-[12.5px] ' +
+        return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="true"' : '') + ' class="flex items-center gap-1.5 h-8 w-full px-2 sm:gap-2 sm:w-44 sm:px-2.5 rounded-md border border-input text-[12px] sm:text-[12.5px] ' +
           (on ? 'bg-accent font-medium text-foreground' : 'bg-background text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
           icon(s[0]) + '<span class="font-mono truncate">' + name + '</span>' +
           (s[1] ? '<span class="hidden sm:inline ml-auto font-mono text-[11px] text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
@@ -381,9 +381,9 @@
       '<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>' +
       '<input id="log-search" type="search" placeholder="Search log" class="w-44 h-8 pl-8 pr-3 text-[13px] bg-card border border-border rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/></div>' +
       '<span data-match-count role="status" class="text-[12px] text-muted-foreground font-mono empty:hidden"></span>' +
-      '<button type="button" data-ts-toggle aria-pressed="' + showTs + '" class="h-8 px-3 text-[13px] border border-border rounded-md hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground inline-flex items-center gap-1.5">' +
+      '<button type="button" data-ts-toggle aria-pressed="' + showTs + '" class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground inline-flex items-center gap-1.5">' +
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>Timestamps</button>' +
-      '<a href="#" data-download class="h-8 px-3 text-[13px] border border-border rounded-md hover:bg-accent inline-flex items-center gap-1.5">' +
+      '<a href="#" data-download class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">' +
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>Download log</a>' +
       '</div></header>';
     var body;
@@ -424,7 +424,7 @@
         '<span class="font-mono text-[12px] text-muted-foreground md:text-right">' + a[1] + '</span>' +
         '<span class="font-mono text-[12px] text-muted-foreground" title="SHA-256 ' + a[2] + '…">' + a[2] + '</span>' +
         '<span class="text-[12px] text-muted-foreground"><time>' + expiry + '</time></span>' +
-        '<a href="#" class="h-7 px-2.5 border border-border rounded-md hover:bg-accent text-muted-foreground inline-flex items-center justify-center gap-1.5 text-[12px] shrink-0">' +
+        '<a href="#" class="h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center justify-center gap-1.5 text-[12px] shrink-0">' +
         '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>Download</a></li>';
     }).join('');
   }

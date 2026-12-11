@@ -31,11 +31,11 @@
             <span class="text-muted-foreground font-normal" aria-label="Issue number 214">#214</span>
           </h1>
           <form id="title-form" hidden class="flex flex-1 items-center gap-2 min-w-0">
-            <input type="text" id="title-input" value="SSH host key rotation breaks existing client fingerprints" required aria-label="Issue title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-background text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+            <input type="text" id="title-input" value="SSH host key rotation breaks existing client fingerprints" required aria-label="Issue title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"/>
             <button type="submit" class="h-9 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 shrink-0">Save</button>
-            <button type="button" id="title-cancel" class="h-9 px-3 text-[13px] rounded-md border border-border hover:bg-muted shrink-0">Cancel</button>
+            <button type="button" id="title-cancel" class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted shrink-0">Cancel</button>
           </form>
-          <button type="button" id="title-edit" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted inline-flex items-center shrink-0">Edit</button>
+          <button type="button" id="title-edit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0">Edit</button>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-3">
@@ -60,7 +60,7 @@
             <strong class="text-foreground">yumi</strong>
             <span class="text-muted-foreground">opened</span>
             <time class="text-muted-foreground ml-auto text-xs">May 12, 2026</time>
-            <button type="button" id="desc-edit" class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-border hover:bg-muted text-[12px] text-muted-foreground">
+            <button type="button" id="desc-edit" class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-muted text-[12px] text-muted-foreground">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
               Edit
             </button>
@@ -82,16 +82,16 @@
             <button type="button" role="tab" data-md-tab="preview" aria-selected="false" class="px-3 py-2 text-[13px] border-b-2 border-transparent text-muted-foreground hover:text-foreground -mb-px">Preview</button>
           </div>
           <div class="ml-auto flex items-center gap-0.5 text-muted-foreground" aria-label="Formatting">
-          <button type="button" data-md-action="bold" aria-label="Bold" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
+          <button type="button" data-md-action="bold" aria-label="Bold" title="Bold" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 4h8a4 4 0 014 4 4 4 0 01-4 4H6zM6 12h9a4 4 0 014 4 4 4 0 01-4 4H6z"></path></svg>
           </button>
-          <button type="button" data-md-action="italic" aria-label="Italic" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
+          <button type="button" data-md-action="italic" aria-label="Italic" title="Italic" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg>
           </button>
-          <button type="button" data-md-action="code" aria-label="Code" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
+          <button type="button" data-md-action="code" aria-label="Code" title="Code" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
           </button>
-          <button type="button" data-md-action="link" aria-label="Insert link" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
+          <button type="button" data-md-action="link" aria-label="Insert link" title="Insert link" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"></path><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"></path></svg>
           </button>
           </div>
@@ -109,7 +109,7 @@ Two things would help:
       </div>
             </div>
             <div class="flex justify-end gap-2 mt-3">
-              <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-border hover:bg-muted">Cancel</button>
+              <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
               <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
             </div>
           </form>
@@ -121,7 +121,7 @@ Two things would help:
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">M</span>
               <strong class="text-foreground">malith</strong>
               <span class="text-muted-foreground">commented</span>
-              <time class="text-muted-foreground ml-auto text-xs">May 12, 2026 at 11:00 AM</time>
+              <time class="text-muted-foreground ml-auto text-xs" title="May 12, 2026 11:00 UTC">May 12, 2026</time>
             </header>
             <div class="px-4 py-3 prose prose-sm dark:prose-invert max-w-none">
               <p>Thanks Yumi. There's a draft of the rotation runbook in <a href="wiki.html">the wiki</a> already — I'll promote it to the main SSH section today.</p>
@@ -133,7 +133,7 @@ Two things would help:
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">D</span>
               <strong class="text-foreground">daisy</strong>
               <span class="text-muted-foreground">commented</span>
-              <time class="text-muted-foreground ml-auto text-xs">May 13, 2026 at 8:00 AM</time>
+              <time class="text-muted-foreground ml-auto text-xs" title="May 13, 2026 08:00 UTC">May 13, 2026</time>
             </header>
             <div class="px-4 py-3 prose prose-sm dark:prose-invert max-w-none">
               <p>+1 on splitting it. Filed <a href="issue_detail.html">#218</a> for the auto-publish endpoint.</p>
@@ -154,16 +154,16 @@ Two things would help:
             <button type="button" role="tab" data-md-tab="preview" aria-selected="false" class="px-3 py-2 text-[13px] border-b-2 border-transparent text-muted-foreground hover:text-foreground -mb-px">Preview</button>
           </div>
           <div class="ml-auto flex items-center gap-0.5 text-muted-foreground" aria-label="Formatting">
-          <button type="button" data-md-action="bold" aria-label="Bold" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
+          <button type="button" data-md-action="bold" aria-label="Bold" title="Bold" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 4h8a4 4 0 014 4 4 4 0 01-4 4H6zM6 12h9a4 4 0 014 4 4 4 0 01-4 4H6z"></path></svg>
           </button>
-          <button type="button" data-md-action="italic" aria-label="Italic" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
+          <button type="button" data-md-action="italic" aria-label="Italic" title="Italic" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg>
           </button>
-          <button type="button" data-md-action="code" aria-label="Code" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
+          <button type="button" data-md-action="code" aria-label="Code" title="Code" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
           </button>
-          <button type="button" data-md-action="link" aria-label="Insert link" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
+          <button type="button" data-md-action="link" aria-label="Insert link" title="Insert link" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"></path><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"></path></svg>
           </button>
           </div>
@@ -196,7 +196,7 @@ Two things would help:
             <div class="flex items-center justify-between">
               <h3 class="text-[12px] font-medium text-muted-foreground">Assignees</h3>
               <div class="relative">
-                <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Edit assignees" class="text-muted-foreground hover:text-foreground">
+                <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Edit assignees" title="Edit assignees" class="text-muted-foreground hover:text-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
           </button>
                 <div data-menu-panel hidden role="menu" aria-label="Assign people" class="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
@@ -247,7 +247,7 @@ Two things would help:
             <div class="flex items-center justify-between">
               <h3 class="text-[12px] font-medium text-muted-foreground">Labels</h3>
               <div class="relative">
-                <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Edit labels" class="text-muted-foreground hover:text-foreground">
+                <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Edit labels" title="Edit labels" class="text-muted-foreground hover:text-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
           </button>
                 <div data-menu-panel hidden role="menu" aria-label="Apply labels" class="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">
@@ -301,7 +301,7 @@ Two things would help:
             <div class="flex items-center justify-between">
               <h3 class="text-[12px] font-medium text-muted-foreground">Priority</h3>
               <div class="relative">
-                <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Set priority" class="text-muted-foreground hover:text-foreground">
+                <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Set priority" title="Set priority" class="text-muted-foreground hover:text-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
           </button>
                 <div data-menu-panel hidden role="menu" aria-label="Set priority" class="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
@@ -346,7 +346,7 @@ Two things would help:
             <div class="flex items-center justify-between">
               <h3 class="text-[12px] font-medium text-muted-foreground">Milestone</h3>
               <div class="relative">
-                <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Set milestone" class="text-muted-foreground hover:text-foreground">
+                <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Set milestone" title="Set milestone" class="text-muted-foreground hover:text-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
           </button>
                 <div data-menu-panel hidden role="menu" aria-label="Set milestone" class="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">
@@ -399,7 +399,7 @@ Two things would help:
             <div class="flex items-center justify-between">
               <h3 class="text-[12px] font-medium text-muted-foreground">Linked pull requests</h3>
               <div class="relative">
-                <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Link a pull request" class="text-muted-foreground hover:text-foreground">
+                <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Link a pull request" title="Link a pull request" class="text-muted-foreground hover:text-foreground">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>
                 </button>
                 <div data-menu-panel hidden role="menu" aria-label="Link a pull request" class="absolute right-0 top-full mt-1.5 z-50 w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">

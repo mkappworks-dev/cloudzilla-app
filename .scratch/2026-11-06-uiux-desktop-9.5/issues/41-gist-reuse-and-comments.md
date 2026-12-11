@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
@@ -30,9 +30,9 @@ Found by the wave 3 re-score.
 
 ## Acceptance criteria
 
-- [ ] A gist can be starred, forked, downloaded, and each file copied or opened raw
-- [ ] A gist has a comment thread
-- [ ] Mocks updated, light and dark
+- [x] A gist can be starred, forked, downloaded, and each file copied or opened raw
+- [x] A gist has a comment thread
+- [x] Mocks updated, light and dark
 
 ## Verification
 
@@ -41,3 +41,6 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-11 (wave 3 re-score): opened by ticket 22; ready-for-agent.
+
+2026-12-11 (Claude): shipped. Star, Fork, Download all and per-file Copy and Raw; a Markdown comment thread (migration
+147). Gist comments send no notifications and cannot be edited or deleted, matching issue comments.

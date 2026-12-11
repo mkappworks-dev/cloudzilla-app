@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/alecthomas/chroma/v2"
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
@@ -24,14 +25,30 @@ func Stylesheet() []byte {
 			scope = `html.dark[data-code-dark="` + th.ID + `"]`
 		}
 		bg := style.Get(chroma.Background)
+		ground := themeGround(th.ID, bg)
+		if bg.Colour.IsSet() {
+			bg.Colour = readable(bg.Colour, ground, th.Dark)
+		}
 		base := chromahtml.StyleEntryToCSS(bg)
 		if !bg.Colour.IsSet() {
 			// Prose sets its own pre color, which would be unreadable on a light theme's background.
 			base = "color: hsl(var(--foreground)); " + base
 		}
+		if th.ID == DefaultDark {
+			// GitHub Dark's blue-black clashes with the neutral greys around it; the light default is already neutral.
+			base = strings.Replace(base, "background-color: "+bg.Background.String(), "background-color: "+neutralBackground, 1)
+		}
 		fmt.Fprintf(&b, "%s .hl { %s }\n", scope, base)
 		for _, tt := range types {
-			css := chromahtml.StyleEntryToCSS(style.Get(tt).Sub(bg))
+			e := style.Get(tt).Sub(bg)
+			if e.Colour.IsSet() {
+				on := ground
+				if e.Background.IsSet() {
+					on = e.Background
+				}
+				e.Colour = readable(e.Colour, on, th.Dark)
+			}
+			css := chromahtml.StyleEntryToCSS(e)
 			if css == "" {
 				continue
 			}
@@ -39,6 +56,14 @@ func Stylesheet() []byte {
 		}
 	}
 	return b.Bytes()
+}
+
+// themeGround is the colour code is read on: the theme's background, or the site background that replaces it.
+func themeGround(id string, bg chroma.StyleEntry) chroma.Colour {
+	if id == DefaultDark {
+		return chroma.NewColour(0, 0, 0)
+	}
+	return bg.Background
 }
 
 // tokenTypes lists, in a fixed order, the token types tokenClass can emit.

@@ -126,7 +126,7 @@ templ Home(data view.HomeData) {
 											x-on:click="openMenu = (openMenu === 'filter' ? null : 'filter')"
 											:aria-expanded="openMenu === 'filter' ? 'true' : 'false'"
 											aria-haspopup="menu"
-											class="h-7 px-2.5 text-[12px] border border-border rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
+											class="h-7 px-2.5 text-[12px] border border-input rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
 										>
 											<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
 											Filter
@@ -162,7 +162,7 @@ templ Home(data view.HomeData) {
 											:aria-expanded="openMenu === 'sort' ? 'true' : 'false'"
 											aria-haspopup="menu"
 											aria-label={ "Sort by, current: " + repoSortLabel(data.RepoSort) }
-											class="h-7 px-2.5 text-[12px] border border-border rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
+											class="h-7 px-2.5 text-[12px] border border-input rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
 										>
 											<span aria-hidden="true">{ repoSortLabel(data.RepoSort) }</span>
 											<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"/></svg>
@@ -243,7 +243,7 @@ templ Home(data view.HomeData) {
 												<td class="px-4 py-3">
 													if repo.PrimaryLanguage != nil && *repo.PrimaryLanguage != "" {
 														<span class="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-															<span class={ "h-1.5 w-1.5 rounded-full", languageDotClass(*repo.PrimaryLanguage) } aria-hidden="true"></span>
+															<span class="h-1.5 w-1.5 rounded-full" style={ "background-color: " + components.LangColor(*repo.PrimaryLanguage) } aria-hidden="true"></span>
 															{ *repo.PrimaryLanguage }
 														</span>
 													}
@@ -519,43 +519,3 @@ func homeURL(sort, filter string, year int) string {
 	return "/?" + q.Encode()
 }
 
-func languageDotClass(lang string) string {
-	switch lang {
-	case "Go":
-		return "bg-cyan-400"
-	case "Rust":
-		return "bg-orange-400"
-	case "TypeScript", "JavaScript":
-		return "bg-yellow-400"
-	case "Python":
-		return "bg-blue-400"
-	case "Ruby":
-		return "bg-red-400"
-	case "Java", "Kotlin":
-		return "bg-orange-500"
-	case "C", "C++":
-		return "bg-blue-600"
-	case "C#":
-		return "bg-violet-500"
-	case "Lua":
-		return "bg-violet-400"
-	case "Swift":
-		return "bg-orange-300"
-	case "Shell", "Bash":
-		return "bg-green-400"
-	case "HTML", "CSS":
-		return "bg-pink-400"
-	case "PHP":
-		return "bg-indigo-400"
-	case "Scala":
-		return "bg-red-500"
-	case "Elixir":
-		return "bg-purple-400"
-	case "Haskell":
-		return "bg-violet-600"
-	case "Dart":
-		return "bg-sky-400"
-	default:
-		return "bg-muted-foreground/60"
-	}
-}

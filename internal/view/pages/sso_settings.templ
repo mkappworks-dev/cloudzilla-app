@@ -239,7 +239,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 						<div class="space-y-1.5">
 							<label for="saml_idp_cert" class="block text-sm font-medium text-foreground">IdP Certificate (base64, no headers)</label>
 							if data.SAMLConfig != nil {
-								<textarea id="saml_idp_cert" name="saml_idp_cert" data-sso-required={ ssoFieldLabels[model.SAMLKeyCert] } rows="4" class="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground">{ data.SAMLConfig.Config["idp_cert"] }</textarea>
+								<textarea id="saml_idp_cert" name="saml_idp_cert" data-sso-required={ ssoFieldLabels[model.SAMLKeyCert] } rows="4" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground">{ data.SAMLConfig.Config["idp_cert"] }</textarea>
 							} else {
 								@components.Textarea(templ.Attributes{
 									"id":                "saml_idp_cert",
@@ -360,7 +360,7 @@ templ ldapGroupOptions(data view.SSOSettingsData) {
 	<div class="border-t border-border pt-4 flex flex-col gap-4">
 		<div class="space-y-1.5">
 			<label for="ldap_group_map" class="block text-sm font-medium text-foreground">Group mapping</label>
-			<textarea id="ldap_group_map" name="ldap_group_map" rows="3" aria-describedby="ldap_group_map-help" placeholder="superadmin: cn=cloudzilla-admins,ou=groups,dc=example,dc=com" class="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground">{ ldapSetting(data.LDAPConfig, model.LDAPKeyGroupMap) }</textarea>
+			<textarea id="ldap_group_map" name="ldap_group_map" rows="3" aria-describedby="ldap_group_map-help" placeholder="superadmin: cn=cloudzilla-admins,ou=groups,dc=example,dc=com" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground">{ ldapSetting(data.LDAPConfig, model.LDAPKeyGroupMap) }</textarea>
 			<p id="ldap_group_map-help" class="text-xs text-muted-foreground">One per line: <code class="font-mono">superadmin</code> or <code class="font-mono">user</code>, a colon, then the group's DN. Groups are read from the account's own <code class="font-mono">memberOf</code>, so only direct membership counts.</p>
 			if ldapSetting(data.LDAPConfig, model.LDAPKeyGroupMap) != "" {
 				<p class="text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2">

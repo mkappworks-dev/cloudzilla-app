@@ -165,6 +165,11 @@ func (s *RepoService) CountForUser(ctx context.Context, userID int64) (int, erro
 	return s.repos.CountForUser(ctx, userID)
 }
 
+// CountListedForUser counts the repositories ListForUser lists under "all".
+func (s *RepoService) CountListedForUser(ctx context.Context, userID int64) (int, error) {
+	return s.repos.CountListedForUser(ctx, userID)
+}
+
 // scope is "owned", "collaborator", or "all" (default for any unknown value).
 func (s *RepoService) ListForUser(ctx context.Context, userID int64, scope string) ([]model.Repository, error) {
 	if scope != "owned" && scope != "collaborator" {

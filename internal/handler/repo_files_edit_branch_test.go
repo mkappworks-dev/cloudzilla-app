@@ -182,3 +182,29 @@ func TestEditFile_PageSuggestsAPatchBranchAndFormKeepsTheChoice(t *testing.T) {
 		t.Errorf("re-rendered form should keep the new-branch choice: %d", code)
 	}
 }
+
+func TestSubmitNewFile_CommitsToANewBranchAndOpensThePullRequestForm(t *testing.T) {
+	r := seedEditRepo(t)
+	tip := branchHash(t, r.git, "main")
+	form := url.Values{"path": {"docs/new.md"}, "content": {"new\n"}, "target": {"branch"}, "new_branch": {"add-doc"}}
+	rr := send(t, r.api, http.MethodPost, r.owner.token, r.path+"/new/main", form, false)
+	if want := r.path + "/pulls/new?base=main&head=add-doc"; rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != want {
+		t.Fatalf("want 303 to %s, got %d %q: %.300s", want, rr.Code, rr.Header().Get("Location"), rr.Body.String())
+	}
+	if got := branchHash(t, r.git, "main"); got != tip {
+		t.Errorf("main = %s, want it left at %s", got, tip)
+	}
+	if _, ok := r.file(t, "add-doc", "docs/new.md"); !ok {
+		t.Error("docs/new.md missing on add-doc")
+	}
+	commit, err := r.git.CommitObject(branchHash(t, r.git, "add-doc"))
+	if err != nil || len(commit.ParentHashes) != 1 || commit.ParentHashes[0] != tip {
+		t.Errorf("add-doc should sit one commit above the main tip %s: %v %v", tip, commit, err)
+	}
+
+	form.Set("path", "docs/other.md")
+	rr = send(t, r.api, http.MethodPost, r.owner.token, r.path+"/new/main", form, false)
+	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "already exists") || !strings.Contains(rr.Body.String(), "docs/other.md") {
+		t.Errorf("a taken branch name: want 422 keeping the form, got %d: %.300s", rr.Code, rr.Body.String())
+	}
+}

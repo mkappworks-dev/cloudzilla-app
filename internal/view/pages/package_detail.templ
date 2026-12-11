@@ -71,7 +71,7 @@ templ PackageDetail(data view.PackageDetailData) {
 							if data.Command != "" {
 								<div class="flex items-center gap-1.5">
 									<label for="pkg-command" class="sr-only">Install command</label>
-									<input id="pkg-command" type="text" readonly value={ data.Command } class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-card border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+									<input id="pkg-command" type="text" readonly value={ data.Command } class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 									<button
 										type="button"
 										x-on:click="navigator.clipboard.writeText(document.getElementById('pkg-command').value); copied = true; setTimeout(() => copied = false, 1500)"
@@ -290,7 +290,7 @@ templ packageFilesCard(data view.PackageDetailData) {
 							<p class="font-mono text-[13px] truncate">{ f.Filename }</p>
 							<p class="font-mono text-[11px] text-muted-foreground truncate" title={ "sha256:" + f.SHA256 }>{ "sha256:" + f.SHA256[:12] + "…" + f.SHA256[len(f.SHA256)-4:] } · { service.FormatBytes(f.Size) }</p>
 						</div>
-						<a href={ templ.SafeURL(packageFileHref(data, data.Versions[0].Version, f.Filename)) } class="h-7 px-2.5 border border-border rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
+						<a href={ templ.SafeURL(packageFileHref(data, data.Versions[0].Version, f.Filename)) } class="h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
 							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
 							Download
 						</a>
@@ -382,7 +382,7 @@ templ packageRelinkDialog(data view.PackageDetailData) {
 			}
 			@components.DialogBody() {
 				<label for="pkg-relink-repo" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository</label>
-				<select id="pkg-relink-repo" name="repo" required class="w-full h-9 px-3 text-[13px] font-mono bg-background border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring">
+				<select id="pkg-relink-repo" name="repo" required class="w-full h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring">
 					for _, name := range data.RelinkTargets {
 						<option value={ name }>{ data.Pkg.OwnerName }/{ name }</option>
 					}

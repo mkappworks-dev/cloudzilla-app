@@ -58,6 +58,7 @@ templ RunStatusIcon(status string) {
 templ RunStatusIconSized(status string, size int) {
 	{{ s := NormalizeRunStatus(status) }}
 	<svg width={ strconv.Itoa(size) } height={ strconv.Itoa(size) } viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class={ runStatusClass(s) } role="img" aria-label={ RunStatusLabel(s) }>
+		<title>{ RunStatusLabel(s) }</title>
 		switch s {
 		case "queued":
 			<circle cx="12" cy="12" r="10"></circle>

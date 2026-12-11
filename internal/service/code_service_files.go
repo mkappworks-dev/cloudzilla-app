@@ -131,6 +131,55 @@ func (s *CodeService) CommitFile(owner, repoName, branch, filePath string, conte
 	return upd, nil
 }
 
+// CommitFileOnNewBranch is CommitFile onto a new branch, newBranch, started at the tip of branch. A taken or invalid
+// name is ErrBranchExists or gitref.ErrInvalidName.
+func (s *CodeService) CommitFileOnNewBranch(owner, repoName, branch, newBranch, filePath string, content []byte, author GitAuthor, message string) (RefUpdate, error) {
+	if err := gitref.ValidateBranchName(newBranch); err != nil {
+		return RefUpdate{}, err
+	}
+	filePath, err := CleanFilePath(filePath)
+	if err != nil {
+		return RefUpdate{}, err
+	}
+	repo, err := s.openRepo(owner, repoName)
+	if err != nil {
+		return RefUpdate{}, fmt.Errorf("open repo: %w", err)
+	}
+	tip, err := branchTipCommit(repo, branch)
+	if err != nil {
+		return RefUpdate{}, err
+	}
+	tree, err := tip.Tree()
+	if err != nil {
+		return RefUpdate{}, fmt.Errorf("read tree: %w", err)
+	}
+	blobHash, err := writeBlob(repo, content)
+	if err != nil {
+		return RefUpdate{}, err
+	}
+	rootHash, err := insertEntry(repo, tree, "", strings.Split(filePath, "/"), object.TreeEntry{Mode: filemode.Regular, Hash: blobHash}, true)
+	if err != nil {
+		return RefUpdate{}, err
+	}
+	return s.commitNewBranch(repo, newBranch, tip, rootHash, author, message)
+}
+
+// commitNewBranch commits rootHash on parent and points the new branch newBranch at it.
+func (s *CodeService) commitNewBranch(repo *gogit.Repository, newBranch string, parent *object.Commit, rootHash plumbing.Hash, author GitAuthor, message string) (RefUpdate, error) {
+	commitHash, err := s.writeCommit(repo, parent, rootHash, author, message)
+	if err != nil {
+		return RefUpdate{}, err
+	}
+	if err := gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(newBranch), plumbing.ZeroHash, commitHash); err != nil {
+		// Move reports a branch that already exists as ErrMoved.
+		if errors.Is(err, gitref.ErrMoved) {
+			return RefUpdate{}, fmt.Errorf("%w: %s", ErrBranchExists, newBranch)
+		}
+		return RefUpdate{}, fmt.Errorf("create branch: %w", err)
+	}
+	return RefUpdate{Branch: newBranch, New: commitHash}, nil
+}
+
 // IsEditableText reports whether a textarea can round-trip s: it must be
 // UTF-8, and hold no CR outside a CRLF, which the HTML parser turns into a
 // line break.
@@ -309,19 +358,7 @@ func (s *CodeService) editFile(owner, repoName, branch, newBranch, oldPath, newP
 	if newBranch == "" {
 		return s.commitOnto(repo, plumbing.NewBranchReferenceName(branch), tip, rootHash, author, message)
 	}
-	newRef := plumbing.NewBranchReferenceName(newBranch)
-	commitHash, err := s.writeCommit(repo, tip, rootHash, author, message)
-	if err != nil {
-		return RefUpdate{}, err
-	}
-	if err := gitref.Move(repo.Storer, newRef, plumbing.ZeroHash, commitHash); err != nil {
-		// Move reports a branch that already exists as ErrMoved.
-		if errors.Is(err, gitref.ErrMoved) {
-			return RefUpdate{}, fmt.Errorf("%w: %s", ErrBranchExists, newBranch)
-		}
-		return RefUpdate{}, fmt.Errorf("create branch: %w", err)
-	}
-	return RefUpdate{Branch: newBranch, New: commitHash}, nil
+	return s.commitNewBranch(repo, newBranch, tip, rootHash, author, message)
 }
 
 // DeleteFile removes the file or symlink at filePath on branch, which must

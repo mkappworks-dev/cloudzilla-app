@@ -172,7 +172,7 @@ func (h *Handler) accountCounts(ctx context.Context, userID int64) map[string]in
 		slog.Warn("account counts: badge query failed; showing 0",
 			"badge", badge, "user_id", userID, "error", err)
 	}
-	if n, err := h.Services.Repo.CountForUser(ctx, userID); err == nil {
+	if n, err := h.Services.Repo.CountListedForUser(ctx, userID); err == nil {
 		counts["repositories"] = n
 	} else {
 		logFail("repositories", err)

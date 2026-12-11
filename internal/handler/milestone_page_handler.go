@@ -513,7 +513,7 @@ func (h *Handler) EditMilestoneDue(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
-	h.render(w, r, fragments.MilestoneDueSaved(owner, repoName, number, updated.DueDate))
+	h.render(w, r, fragments.MilestoneDueSaved(owner, repoName, number, *updated))
 }
 
 // milestoneSetFailureMessage maps SetIssue/SetPull sentinel errors to a

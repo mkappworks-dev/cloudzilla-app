@@ -20,18 +20,18 @@
 
     <div class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground" aria-label="Mock state">
       <span class="font-mono text-[10px] uppercase tracking-wider">Mock state</span>
-      <button type="button" data-mock-state="runs" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Runs</button>
-      <button type="button" data-mock-state="waiting" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Fork run waiting</button>
-      <button type="button" data-mock-state="no-runner" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No runner</button>
-      <button type="button" data-mock-state="statuses" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Commit statuses</button>
-      <button type="button" data-mock-state="yaml-error" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Workflow YAML error</button>
-      <button type="button" data-mock-state="no-match" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Filters match nothing</button>
-      <button type="button" data-mock-state="empty" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No workflows</button>
-      <button type="button" data-mock-state="dispatch" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Run workflow open</button>
+      <button type="button" data-mock-state="runs" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Runs</button>
+      <button type="button" data-mock-state="waiting" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Fork run waiting</button>
+      <button type="button" data-mock-state="no-runner" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No runner</button>
+      <button type="button" data-mock-state="statuses" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Commit statuses</button>
+      <button type="button" data-mock-state="yaml-error" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Workflow YAML error</button>
+      <button type="button" data-mock-state="no-match" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Filters match nothing</button>
+      <button type="button" data-mock-state="empty" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No workflows</button>
+      <button type="button" data-mock-state="dispatch" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Run workflow open</button>
       <span class="font-mono text-[10px] uppercase tracking-wider ml-2">Viewing as</span>
-      <button type="button" data-mock-role="reader" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Reader</button>
-      <button type="button" data-mock-role="writer" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Writer</button>
-      <button type="button" data-mock-role="admin" class="h-7 px-2.5 rounded-md border border-border hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Admin</button>
+      <button type="button" data-mock-role="reader" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Reader</button>
+      <button type="button" data-mock-role="writer" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Writer</button>
+      <button type="button" data-mock-role="admin" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Admin</button>
       <span class="ml-auto">Other pages: <a href="actions_run.html" class="underline hover:text-foreground">actions_run.html</a> · <a href="pr_checks.html" class="underline hover:text-foreground">pr_checks.html</a> · <a href="repo_settings_ci.html" class="underline hover:text-foreground">repo_settings_ci.html</a> · <a href="admin_runners.html" class="underline hover:text-foreground">admin_runners.html</a> · <a href="actions_status_icons.html" class="underline hover:text-foreground">actions_status_icons.html</a></span>
     </div>
 
@@ -52,7 +52,7 @@
             <div>
               <label for="dispatch-workflow" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Workflow</label>
               <div class="relative">
-                <select id="dispatch-workflow" name="workflow" class="appearance-none flex h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+                <select id="dispatch-workflow" name="workflow" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
                   <option value="release.yml">Release · release.yml</option>
                   <option value="nightly.yml">Nightly · nightly.yml</option>
                 </select>
@@ -63,7 +63,7 @@
             <div>
               <label for="dispatch-ref" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Branch or tag</label>
               <div class="relative">
-                <select id="dispatch-ref" name="ref" class="appearance-none flex h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-xs font-mono disabled:cursor-not-allowed disabled:opacity-50">
+                <select id="dispatch-ref" name="ref" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono disabled:cursor-not-allowed disabled:opacity-50">
                   <optgroup label="Branches">
                     <option selected>main</option>
                     <option>daisy/webhook-retry</option>
@@ -86,14 +86,14 @@
 
     <form onsubmit="return false" class="flex flex-wrap items-center gap-1.5" aria-label="Filter runs" data-when="runs waiting no-runner statuses yaml-error no-match dispatch">
       <div class="relative">
-        <select name="source" aria-label="Filter by source" class="h-8 pl-3 pr-7 text-[13px] bg-card border border-border rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
+        <select name="source" aria-label="Filter by source" class="h-8 pl-3 pr-7 text-[13px] bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
           <option value="workflows">Workflow runs</option>
           <option value="statuses">Commit statuses (external CI)</option>
         </select>
         <svg class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
       </div>
       <div class="relative">
-        <select name="workflow" aria-label="Filter by workflow" class="h-8 pl-3 pr-7 text-[13px] bg-card border border-border rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
+        <select name="workflow" aria-label="Filter by workflow" class="h-8 pl-3 pr-7 text-[13px] bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
           <option value="">All workflows</option>
           <option value="ci.yml">CI</option>
           <option value="docs.yml">Docs</option>
@@ -103,7 +103,7 @@
         <svg class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
       </div>
       <div class="relative">
-        <select name="branch" aria-label="Filter by branch" class="h-8 pl-3 pr-7 text-[13px] bg-card border border-border rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
+        <select name="branch" aria-label="Filter by branch" class="h-8 pl-3 pr-7 text-[13px] bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
           <option value="">All branches</option>
           <option value="main">main</option>
           <option value="daisy/webhook-retry">daisy/webhook-retry</option>
@@ -112,7 +112,7 @@
         <svg class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
       </div>
       <div class="relative">
-        <select name="status" aria-label="Filter by status" class="h-8 pl-3 pr-7 text-[13px] bg-card border border-border rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
+        <select name="status" aria-label="Filter by status" class="h-8 pl-3 pr-7 text-[13px] bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
           <option value="">Any status</option>
           <option value="waiting">Approval required</option>
           <option value="queued">Queued</option>
@@ -124,7 +124,7 @@
         <svg class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
       </div>
       <div class="relative">
-        <select name="event" aria-label="Filter by trigger" class="h-8 pl-3 pr-7 text-[13px] bg-card border border-border rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
+        <select name="event" aria-label="Filter by trigger" class="h-8 pl-3 pr-7 text-[13px] bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
           <option value="">Any trigger</option>
           <option value="push">Push</option>
           <option value="pull_request">Pull request</option>
@@ -132,7 +132,7 @@
         </select>
         <svg class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
       </div>
-      <button type="submit" class="h-8 px-3 text-[13px] bg-accent text-accent-foreground border border-border rounded-md hover:bg-accent/80">Apply</button>
+      <button type="submit" class="h-8 px-3 text-[13px] bg-accent text-accent-foreground border border-input rounded-md hover:bg-accent/80">Apply</button>
     </form>
 
     <div data-when="yaml-error" role="alert" class="relative w-full rounded-md border p-4 [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg+div]:pl-7 [&>svg~*]:pl-7 border-destructive/40 bg-destructive/10 text-destructive">

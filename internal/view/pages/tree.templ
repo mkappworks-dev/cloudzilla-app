@@ -104,7 +104,7 @@ templ Tree(data view.TreeData) {
 										}
 										@components.TableCell(templ.Attributes{"class": "px-4 py-2.5 text-[12px] text-muted-foreground"}) {
 											<div class="flex items-center justify-between gap-3">
-												<span class="truncate">{ entry.LastCommit.Message }</span>
+												<span class="max-sm:hidden truncate">{ entry.LastCommit.Message }</span>
 												if !entry.LastCommit.Timestamp.IsZero() {
 													<time datetime={ entry.LastCommit.Timestamp.Format(time.RFC3339) } class="shrink-0">{ timefmt.Relative(entry.LastCommit.Timestamp) }</time>
 												}

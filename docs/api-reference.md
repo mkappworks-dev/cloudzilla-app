@@ -875,12 +875,19 @@ pages return 404 and the directory stays with `<repo>.wiki`.
 
 ## Gists
 
-| Method | Path                  | Auth     | Description                  |
-| ------ | --------------------- | -------- | ---------------------------- |
-| POST   | `/api/gists`          | Required | Create a gist                |
-| PATCH  | `/api/gists/:id`      | Required | Update a gist                |
-| DELETE | `/api/gists/:id`      | Required | Delete a gist                |
-| GET    | `/api/gists/file-row` | Required | Add file row (HTMX fragment) |
+A private gist answers 404 to everyone but its owner.
+
+| Method | Path                      | Auth     | Description                                   |
+| ------ | ------------------------- | -------- | --------------------------------------------- |
+| POST   | `/api/gists`              | Required | Create a gist                                 |
+| PATCH  | `/api/gists/:id`          | Required | Update a gist                                 |
+| DELETE | `/api/gists/:id`          | Required | Delete a gist                                 |
+| GET    | `/api/gists/file-row`     | Required | Add file row (HTMX fragment)                  |
+| POST   | `/api/gists/:id/star`     | Required | Star a gist (`DELETE` unstars)                |
+| POST   | `/api/gists/:id/fork`     | Required | Copy a gist to your account; 400 for your own |
+| POST   | `/api/gists/:id/comments` | Required | Comment on a gist (form `body`, Markdown)     |
+| GET    | `/gists/:id/raw/*`        | Optional | One file as `text/plain`                      |
+| GET    | `/gists/:id/archive.zip`  | Optional | Every file as a zip                           |
 
 ## Search
 

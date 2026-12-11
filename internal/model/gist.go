@@ -28,3 +28,19 @@ type GistFile struct {
 	Filename string `db:"filename" json:"filename"`
 	Content  string `db:"content"  json:"content"`
 }
+
+// GistSocial is a gist's star and fork counts as one viewer sees them.
+type GistSocial struct {
+	Stars   int64
+	Forks   int64
+	Starred bool
+}
+
+type GistComment struct {
+	ID         int64     `db:"id"          json:"id"`
+	GistID     string    `db:"gist_id"     json:"gist_id"`
+	AuthorID   int64     `db:"author_id"   json:"author_id"`
+	AuthorName string    `db:"author_name" json:"author_name"`
+	Body       string    `db:"body"        json:"body"`
+	CreatedAt  time.Time `db:"created_at"  json:"created_at"`
+}

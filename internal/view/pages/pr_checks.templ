@@ -36,7 +36,12 @@ templ pullChecksBody(data view.PullChecksData) {
 	if data.LoadError {
 		@components.EmptyState("Status checks couldn't be loaded.")
 	} else if len(data.Runs) == 0 && len(data.Rows) == 0 {
-		@components.EmptyState("No status checks reported for this PR yet.")
+		@components.EmptyStateAction(
+			"No status checks reported for this pull request yet.",
+			"A workflow under .cloudzilla/workflows/ runs on every push, and external CI can post commit statuses to the API.",
+			"/"+data.OwnerName+"/"+data.Repo.Name+"/actions",
+			"Open Actions",
+		)
 	} else {
 		{{ states := data.States }}
 		{{ passed := checksPassedCount(states) }}

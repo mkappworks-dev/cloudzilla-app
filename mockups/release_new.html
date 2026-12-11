@@ -43,17 +43,17 @@
               <label for="r-tag" class="block text-sm font-medium">
                 Tag <span class="text-destructive" aria-hidden="true">*</span>
               </label>
-              <input id="r-tag" type="text" name="tag_name" required placeholder="v1.0.0" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground font-mono" />
+              <input id="r-tag" type="text" name="tag_name" required placeholder="v1.0.0" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground font-mono" />
             </div>
             <div class="space-y-1.5">
               <label for="r-name" class="block text-sm font-medium">Release title</label>
-              <input id="r-name" type="text" name="name" placeholder="Performance improvements" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" />
+              <input id="r-name" type="text" name="name" placeholder="Performance improvements" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" />
             </div>
           </div>
           <div class="space-y-1.5">
             <label for="r-target" class="block text-sm font-medium">Target branch</label>
             <div class="relative">
-              <select id="r-target" name="target" class="appearance-none flex h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-xs">
+              <select id="r-target" name="target" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs">
                 <option value="main" selected>main</option>
                 <option value="release/0.2">release/0.2</option>
                 <option value="tech/mockups-server">tech/mockups-server</option>
@@ -79,7 +79,7 @@
             <div id="asset-drop" class="rounded-md border border-dashed border-border bg-muted/30 px-4 py-5 text-center">
               <input type="file" multiple id="asset-files" class="sr-only" tabindex="-1" aria-hidden="true" />
               <p class="text-[13px] text-muted-foreground">Drop files here, or</p>
-              <button id="asset-choose" type="button" class="mt-2 h-8 px-3 border border-border rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none">
+              <button id="asset-choose" type="button" class="mt-2 h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
                 Choose files
               </button>
@@ -93,7 +93,7 @@
               <p class="font-mono text-[13px] truncate">cloudzilla-0.2.0-linux-amd64.tar.gz</p>
               <p class="mt-0.5 text-[11px] text-muted-foreground flex flex-wrap items-center gap-x-2"><span>48.2 MB</span><span data-when="partial" class="hidden text-success">Uploaded</span></p>
             </div>
-            <button type="button" aria-label="Remove cloudzilla-0.2.0-linux-amd64.tar.gz" class="size-7 shrink-0 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center justify-center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
+            <button type="button" aria-label="Remove cloudzilla-0.2.0-linux-amd64.tar.gz" title="Remove cloudzilla-0.2.0-linux-amd64.tar.gz" class="size-7 shrink-0 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center justify-center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
           </li>
           <li class="flex items-center gap-3 px-3 py-2">
             <svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
@@ -101,7 +101,7 @@
               <p class="font-mono text-[13px] truncate">cloudzilla-0.2.0-darwin-arm64.tar.gz</p>
               <p class="mt-0.5 text-[11px] text-muted-foreground flex flex-wrap items-center gap-x-2"><span>46.9 MB</span><span data-when="partial" class="hidden text-destructive">The upload failed. Check your connection and try again.</span></p>
             </div>
-            <button type="button" aria-label="Remove cloudzilla-0.2.0-darwin-arm64.tar.gz" class="size-7 shrink-0 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center justify-center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
+            <button type="button" aria-label="Remove cloudzilla-0.2.0-darwin-arm64.tar.gz" title="Remove cloudzilla-0.2.0-darwin-arm64.tar.gz" class="size-7 shrink-0 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center justify-center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
           </li>
           <li class="flex items-center gap-3 px-3 py-2">
             <svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
@@ -109,7 +109,7 @@
               <p class="font-mono text-[13px] truncate">SHA256SUMS</p>
               <p class="mt-0.5 text-[11px] text-muted-foreground flex flex-wrap items-center gap-x-2"><span>412 bytes</span><span data-when="partial" class="hidden text-success">Uploaded</span></p>
             </div>
-            <button type="button" aria-label="Remove SHA256SUMS" class="size-7 shrink-0 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center justify-center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
+            <button type="button" aria-label="Remove SHA256SUMS" title="Remove SHA256SUMS" class="size-7 shrink-0 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center justify-center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
           </li>
             </ul>
             <div id="asset-partial" role="alert" class="hidden rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-[13px]">
@@ -118,7 +118,7 @@
             </div>
           </div>
           <div class="flex flex-wrap justify-end gap-2 pt-1">
-            <a href="releases.html" class="h-9 px-3 border border-border rounded-md text-sm text-muted-foreground hover:bg-muted inline-flex items-center">Cancel</a>
+            <a href="releases.html" class="h-9 px-3 border border-input rounded-md text-sm text-muted-foreground hover:bg-muted inline-flex items-center">Cancel</a>
             <a href="releases.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Save draft</a>
             <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Publish release</button>
           </div>

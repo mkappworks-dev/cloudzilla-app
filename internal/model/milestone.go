@@ -17,3 +17,12 @@ type Milestone struct {
 	OpenCount   int        `db:"-"           json:"open_count"`
 	ClosedCount int        `db:"-"           json:"closed_count"`
 }
+
+// Overdue reports whether an open milestone's due day has passed by now, both taken in UTC.
+func (m Milestone) Overdue(now time.Time) bool {
+	if m.State != "open" || m.DueDate == nil {
+		return false
+	}
+	due := m.DueDate.UTC()
+	return now.UTC().After(time.Date(due.Year(), due.Month(), due.Day()+1, 0, 0, 0, 0, time.UTC))
+}

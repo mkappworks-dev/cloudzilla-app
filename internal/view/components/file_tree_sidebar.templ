@@ -24,7 +24,7 @@ templ FileTreeLayout(repoPath string, nodes []TreeNode, hidden bool, expandAllUR
 	<div
 		x-data={ "fileTreePanel(" + boolStr(hidden) + ")" }
 		class={ layoutClass(hidden) }
-		:class="{ 'grid-cols-[260px_1fr]': !treeHidden, 'grid-cols-1': treeHidden }"
+		:class="{ 'md:grid-cols-[260px_1fr]': !treeHidden }"
 	>
 		@fileTreeSidebar(repoPath, nodes, hidden, expandAllURL)
 		{ children... }
@@ -43,7 +43,7 @@ templ FileTreeShowButton(hidden bool) {
 		if !hidden {
 			style="display: none"
 		}
-		class="h-6 w-6 shrink-0 grid place-items-center rounded-sm hover:bg-muted text-muted-foreground"
+		class="max-md:hidden h-6 w-6 shrink-0 grid place-items-center rounded-sm hover:bg-muted text-muted-foreground"
 	>
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 			<rect width="18" height="18" x="3" y="3" rx="2"></rect>
@@ -61,7 +61,7 @@ templ fileTreeSidebar(repoPath string, nodes []TreeNode, hidden bool, expandAllU
 			style="display: none"
 		}
 		data-repo-path={ repoPath }
-		class="rounded-md border border-border bg-card sticky top-4 self-start max-h-[calc(100vh-5rem)] overflow-hidden flex flex-col"
+		class="max-md:hidden rounded-md border border-border bg-card sticky top-4 self-start max-h-[calc(100vh-5rem)] overflow-hidden flex flex-col"
 		aria-label="Repository file tree"
 	>
 		<header class="px-3 py-2 border-b border-border flex items-center gap-2 bg-muted/40 shrink-0">
@@ -112,7 +112,7 @@ templ fileTreeSidebar(repoPath string, nodes []TreeNode, hidden bool, expandAllU
 				x-on:keydown.escape="filter = ''"
 				type="search"
 				placeholder="Filter files…"
-				class="w-full h-7 px-2 text-[12px] bg-transparent border border-input rounded-xs placeholder:text-muted-foreground/60 focus:outline-hidden focus:border-foreground/30"
+				class="w-full h-7 px-2 text-[12px] bg-field border border-input rounded-xs placeholder:text-muted-foreground focus:outline-hidden focus:border-foreground/30"
 				aria-label="Filter files"
 			/>
 		</div>
@@ -156,7 +156,7 @@ templ treeItem(n TreeNode, depth int) {
 						hx-swap="innerHTML"
 					}
 					class="shrink-0 h-6 w-6 flex items-center justify-center text-muted-foreground/50"
-					aria-label={ "Toggle folder " + n.Name }
+					aria-label={ "Toggle folder " + n.Name } title={ "Toggle folder " + n.Name }
 				>
 					<svg class={ chevronClass(n.IsOpen) } :class="{ 'rotate-90': open || revealsChildren($el.closest('li')) }" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false">
 						<path d="M9 6l6 6-6 6"></path>
@@ -210,7 +210,7 @@ func layoutClass(hidden bool) string {
 	if hidden {
 		return "grid gap-4 grid-cols-1"
 	}
-	return "grid gap-4 grid-cols-[260px_1fr]"
+	return "grid gap-4 grid-cols-1 md:grid-cols-[260px_1fr]"
 }
 
 // chevronClass renders the open state up front: rotating it only once Alpine

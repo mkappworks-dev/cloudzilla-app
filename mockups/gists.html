@@ -34,14 +34,14 @@
   <div class="flex items-center gap-2 flex-wrap">
     <div class="relative flex-1 min-w-[240px]">
       <label for="gist-filter" class="sr-only">Filter gists</label>
-      <input id="gist-filter" type="search" placeholder="Filter gists…" autocomplete="off" class="w-full h-9 pl-8 pr-3 text-[13px] bg-card border border-input rounded-md text-foreground placeholder:text-muted-foreground" />
+      <input id="gist-filter" type="search" placeholder="Filter gists…" autocomplete="off" class="w-full h-9 pl-8 pr-3 text-[13px] bg-field border border-input rounded-md text-foreground placeholder:text-muted-foreground" />
       <svg class="absolute left-2.5 top-2.5 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
         <circle cx="11" cy="11" r="7"></circle>
         <path d="M21 21l-4.3-4.3"></path>
       </svg>
     </div>
     <div class="relative" data-dropdown>
-      <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Sort gists" class="h-9 px-2.5 text-[13px] bg-background border border-border rounded-md text-foreground inline-flex items-center gap-1.5">
+      <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Sort gists" class="h-9 px-2.5 text-[13px] bg-background border border-input rounded-md text-foreground inline-flex items-center gap-1.5">
         <span id="sort-label">Sort: recently updated</span>
         <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
       </button>
@@ -67,8 +67,8 @@
               <span class="shrink-0"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Public</span></span>
             </div>
           </div>
-          <div class="flex items-center justify-between gap-3 pl-[27px]">
-            <div class="flex items-center gap-1.5 text-[12px] text-muted-foreground/70 min-w-0 flex-wrap">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]">
+            <div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">
               <span class="font-mono">a3f9c1d27b8e</span>
               <span class="opacity-50" aria-hidden="true">·</span>
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">M</span>
@@ -94,8 +94,8 @@
               <span class="shrink-0"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Public</span></span>
             </div>
           </div>
-          <div class="flex items-center justify-between gap-3 pl-[27px]">
-            <div class="flex items-center gap-1.5 text-[12px] text-muted-foreground/70 min-w-0 flex-wrap">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]">
+            <div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">
               <span class="font-mono">7be0d4a915c2</span>
               <span class="opacity-50" aria-hidden="true">·</span>
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">D</span>
@@ -121,8 +121,8 @@
               <span class="shrink-0"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Public</span></span>
             </div>
           </div>
-          <div class="flex items-center justify-between gap-3 pl-[27px]">
-            <div class="flex items-center gap-1.5 text-[12px] text-muted-foreground/70 min-w-0 flex-wrap">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]">
+            <div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">
               <span class="font-mono">c58e12f0a7d3</span>
               <span class="opacity-50" aria-hidden="true">·</span>
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">R</span>
@@ -148,8 +148,8 @@
               <span class="shrink-0"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Private</span></span>
             </div>
           </div>
-          <div class="flex items-center justify-between gap-3 pl-[27px]">
-            <div class="flex items-center gap-1.5 text-[12px] text-muted-foreground/70 min-w-0 flex-wrap">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]">
+            <div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">
               <span class="font-mono">19d7e3b6c04f</span>
               <span class="opacity-50" aria-hidden="true">·</span>
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">M</span>
@@ -175,8 +175,8 @@
               <span class="shrink-0"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Public</span></span>
             </div>
           </div>
-          <div class="flex items-center justify-between gap-3 pl-[27px]">
-            <div class="flex items-center gap-1.5 text-[12px] text-muted-foreground/70 min-w-0 flex-wrap">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]">
+            <div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">
               <span class="font-mono">e2a46c8b1f95</span>
               <span class="opacity-50" aria-hidden="true">·</span>
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">P</span>
@@ -202,8 +202,8 @@
               <span class="shrink-0"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Public</span></span>
             </div>
           </div>
-          <div class="flex items-center justify-between gap-3 pl-[27px]">
-            <div class="flex items-center gap-1.5 text-[12px] text-muted-foreground/70 min-w-0 flex-wrap">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]">
+            <div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">
               <span class="font-mono">4c0b9f7d3e21</span>
               <span class="opacity-50" aria-hidden="true">·</span>
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">T</span>

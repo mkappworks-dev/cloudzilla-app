@@ -35,20 +35,20 @@
           <form onsubmit="location.href='milestone_detail.html';return false" class="space-y-5">
             <div class="space-y-1.5">
               <label for="title" class="block text-sm font-medium">Title</label>
-              <input id="title" name="title" type="text" required autofocus placeholder="e.g. Milestone 4: Scale" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"/>
+              <input id="title" name="title" type="text" required autofocus placeholder="e.g. Milestone 4: Scale" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"/>
             </div>
 
             <div class="space-y-1.5">
               <label for="due_date" class="block text-sm font-medium">Due date <span class="text-muted-foreground font-normal">(optional)</span></label>
               <div class="sm:max-w-xs">
-                <input id="due_date" name="due_date" type="date" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"/>
+                <input id="due_date" name="due_date" type="date" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"/>
               </div>
               <p class="text-[11px] text-muted-foreground">Leave blank for an open-ended milestone.</p>
             </div>
 
             <div class="space-y-1.5">
               <label for="description" class="block text-sm font-medium">Description <span class="text-muted-foreground font-normal">(optional)</span></label>
-              <textarea id="description" name="description" rows="8" class="flex min-h-[160px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground resize-vertical" placeholder="What does this milestone deliver? Markdown supported."></textarea>
+              <textarea id="description" name="description" rows="8" class="flex min-h-[160px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground resize-vertical" placeholder="What does this milestone deliver? Markdown supported."></textarea>
             </div>
 
             <div class="flex items-center gap-3 pt-2">

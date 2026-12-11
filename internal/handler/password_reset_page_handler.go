@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
@@ -17,6 +18,8 @@ func (h *Handler) PageForgotPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	if !data.Available {
 		data.Admins = h.Services.PasswordReset.AdminContacts(r.Context())
+		data.Contact = h.Services.SiteSetting.RecoveryContact(r.Context())
+		data.ContactHref = service.RecoveryContactHref(data.Contact)
 	}
 	h.render(w, r, pages.ForgotPassword(data))
 }

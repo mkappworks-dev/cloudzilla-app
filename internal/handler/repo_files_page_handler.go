@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
@@ -41,13 +42,23 @@ func (h *Handler) PageNewFile(w http.ResponseWriter, r *http.Request) {
 	}
 	canManage := h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
 	h.render(w, r, pages.NewFile(view.NewFileData{
-		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
-		Owner:    owner,
-		RepoName: repoName,
-		Ref:      ref,
-		Dir:      dir,
-		Path:     path,
+		BasePage:     h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
+		Owner:        owner,
+		RepoName:     repoName,
+		Ref:          ref,
+		Dir:          dir,
+		Path:         path,
+		CommitTarget: h.commitTarget(r, repo, ref, claims.Username),
+		RefExists:    h.refExists(repo, ref),
 	}))
+}
+
+func (h *Handler) refExists(repo *model.Repository, ref string) bool {
+	ok, err := h.Services.Code.BranchExists(repo.OwnerName, repo.Name, ref)
+	if err != nil {
+		slog.Warn("branch lookup failed", "owner", repo.OwnerName, "repo", repo.Name, "ref", ref, "error", err)
+	}
+	return ok
 }
 
 // PageEditFile renders the editor for a text file on a branch.
@@ -77,10 +88,6 @@ func (h *Handler) PageEditFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	canManage := h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
-	suggested, err := h.Services.Code.FreeBranchName(owner, repoName, patchBranchPrefix(claims.Username))
-	if err != nil {
-		slog.Warn("edit file: suggest branch failed", "owner", owner, "repo", repoName, "error", err)
-	}
 	h.render(w, r, pages.EditFile(view.EditFileData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
 		Owner:    owner,
@@ -91,9 +98,20 @@ func (h *Handler) PageEditFile(w http.ResponseWriter, r *http.Request) {
 		NewPath:  path,
 		Content:  string(file.Content),
 
+		CommitTarget: h.commitTarget(r, repo, ref, claims.Username),
+	}))
+}
+
+// commitTarget is a fresh "Commit to" choice: direct unless ref refuses it, with a free patch branch prefilled.
+func (h *Handler) commitTarget(r *http.Request, repo *model.Repository, ref, username string) view.CommitTarget {
+	suggested, err := h.Services.Code.FreeBranchName(repo.OwnerName, repo.Name, patchBranchPrefix(username))
+	if err != nil {
+		slog.Warn("suggest patch branch failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
+	}
+	return view.CommitTarget{
 		Target:          "direct",
 		DirectRefusal:   h.directRefusal(r.Context(), repo.ID, ref),
 		NewBranch:       suggested,
 		SuggestedBranch: suggested,
-	}))
+	}
 }

@@ -80,10 +80,50 @@ templ AdminSettings(data view.AdminSettingsData) {
 						class="space-y-3"
 					>
 						<label for="terms-content" class="block text-xs font-medium text-muted-foreground">Terms (Markdown)</label>
-						<textarea id="terms-content" name="terms" rows="16" maxlength="50000" class="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-sm shadow-xs">{ data.Terms }</textarea>
+						<textarea id="terms-content" name="terms" rows="16" maxlength="50000" class="flex w-full rounded-md border border-input bg-field px-3 py-2 font-mono text-sm shadow-xs">{ data.Terms }</textarea>
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 							Save terms
 						}
+					</form>
+				}
+			}
+			@components.Card(templ.Attributes{"id": "recovery-contact"}) {
+				@components.CardHeader() {
+					@components.CardTitle(2) {
+						Account recovery contact
+					}
+					@components.CardDescription() {
+						Without email, the password recovery page can only name administrators, whom a signed-out user can't message. An email address or URL here is shown there instead. Leave it empty to keep listing administrators.
+					}
+				}
+				@components.CardContent() {
+					<form
+						method="POST"
+						action="/api/admin/recovery-contact"
+						hx-post="/api/admin/recovery-contact"
+						hx-swap="none"
+						data-toast="Recovery contact saved"
+						data-confirm-identity="Save contact"
+						data-validate
+						class="flex flex-col gap-3"
+					>
+						<div data-field>
+							<label for="recovery-contact-input" class="block text-xs font-medium text-muted-foreground mb-1.5">Email address or URL</label>
+							@components.Input(templ.Attributes{
+								"id":          "recovery-contact-input",
+								"name":        "contact",
+								"type":        "text",
+								"value":       data.RecoveryContact,
+								"maxlength":   "254",
+								"placeholder": "it-help@example.com or https://help.example.com",
+								"class":       "max-w-md",
+							})
+						</div>
+						<div>
+							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+								Save contact
+							}
+						</div>
 					</form>
 				}
 			}

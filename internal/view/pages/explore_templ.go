@@ -148,7 +148,7 @@ func Explore(data view.ExploreData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(data.Languages) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<div class=\"space-y-1.5\"><label for=\"explore-language\" class=\"block text-xs font-medium text-muted-foreground\">Language</label> <select id=\"explore-language\" name=\"language\" class=\"h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs\"><option value=\"\">Any language</option> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<div class=\"space-y-1.5\"><label for=\"explore-language\" class=\"block text-xs font-medium text-muted-foreground\">Language</label> <select id=\"explore-language\" name=\"language\" class=\"h-9 rounded-md border border-input bg-field px-3 text-sm shadow-xs\"><option value=\"\">Any language</option> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

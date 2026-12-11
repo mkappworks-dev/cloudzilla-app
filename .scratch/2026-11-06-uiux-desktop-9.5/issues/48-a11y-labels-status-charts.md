@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
@@ -36,10 +36,10 @@ Found by the wave 3 re-score.
 
 ## Acceptance criteria
 
-- [ ] The listed fields have visible labels
-- [ ] Status icons and charts have text equivalents
-- [ ] Measured contrast passes AA for readable text
-- [ ] Mocks updated, light and dark
+- [x] The listed fields have visible labels
+- [x] Status icons and charts have text equivalents
+- [x] Measured contrast passes AA for readable text
+- [x] Mocks updated, light and dark
 
 ## Verification
 
@@ -48,3 +48,17 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-11 (wave 3 re-score): opened by ticket 22; ready-for-agent.
+
+2026-12-11 (Claude): shipped, with both unverified findings checked first.
+
+- Contrast (4) holds. Measured against WCAG 2.x: `text-muted-foreground` alone is 7.0:1 on the light background and
+  6.7:1 on cards, but `/70` drops to 3.4:1 and 3.3:1, `/80` to 4.3:1 and 4.2:1, `/60` to 2.8:1, all under the 4.5:1 AA
+  minimum for small text. Dark mode passes at `/70` (5.0:1 on cards) and fails at `/60` (4.0:1). Readable text at `/60`,
+  `/70` and `/80` now uses the full token (48 template lines, the same in the mocks); `/70` stays on icons, `aria-hidden`
+  separators and the 7rem error-page numerals, which need 3:1 and get 3.3:1 or more. Disabled pager labels keep `/40`.
+- Icon-only controls (5) half hold. None is under 24px (the smallest are `h-6 w-6`), so target size needed no change; 20
+  had no tooltip and now carry a `title` matching their label, the theme toggle's kept in step with its label. The diff
+  line "+" button stays `/40` until hover: it is one of many per file and has its label.
+- Visible labels on the team member, repository and role selects and the gist filename field; status icons carry an SVG
+  `<title>` or `title` as their tooltip; Pulse charts and contributor sparklines get a caption and a text equivalent
+  (`components.ChartSummary`); the dependency list shows its column headings.

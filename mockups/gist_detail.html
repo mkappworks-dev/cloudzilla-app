@@ -35,7 +35,17 @@
         <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Public</span>
       </div>
     </div>
-    <div class="flex items-center gap-2 shrink-0">
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex border border-border rounded-md overflow-hidden">
+        <button type="button" aria-pressed="false" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>Star</button>
+        <span class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border">12<span class="sr-only"> stars</span></span>
+      </div>
+      <!-- The owner can't fork their own gist, so the control is a label here. -->
+      <div class="flex border border-border rounded-md overflow-hidden">
+        <span class="h-8 px-3 text-[13px] inline-flex items-center text-muted-foreground">Forks</span>
+        <span class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border">2<span class="sr-only"> forks</span></span>
+      </div>
+      <a href="raw.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Download all</a>
       <a href="gist_edit.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</a>
       <button type="button" onclick="if (confirm('Delete this gist?')) window.location.href = 'gists.html'" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Delete</button>
     </div>
@@ -46,7 +56,9 @@
       <header class="px-4 py-2 border-b border-border bg-muted/50 flex items-center gap-3">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
         <h2 class="font-mono text-[13px] font-medium">retry.go</h2>
-        <span class="ml-auto font-mono text-[11px] text-muted-foreground/70">25 lines · 0.5 KB</span>
+        <span class="ml-auto max-sm:hidden font-mono text-[11px] text-muted-foreground">25 lines · 0.5 KB</span>
+        <button type="button" class="max-sm:ml-auto inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" onclick="navigator.clipboard.writeText(this.closest('section').querySelector('code').textContent).then(() => { this.textContent = 'Copied'; setTimeout(() => this.textContent = 'Copy', 2000) })">Copy</button>
+        <a href="raw.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Raw</a>
       </header>
       <pre class="hl px-4 py-3 font-mono text-[12.5px] leading-[1.6] overflow-x-auto"><code>package retry
 
@@ -78,7 +90,9 @@ func Do(ctx context.Context, attempts int, base time.Duration, fn func() error) 
       <header class="px-4 py-2 border-b border-border bg-muted/50 flex items-center gap-3">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
         <h2 class="font-mono text-[13px] font-medium">retry_test.go</h2>
-        <span class="ml-auto font-mono text-[11px] text-muted-foreground/70">20 lines · 0.3 KB</span>
+        <span class="ml-auto max-sm:hidden font-mono text-[11px] text-muted-foreground">20 lines · 0.3 KB</span>
+        <button type="button" class="max-sm:ml-auto inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" onclick="navigator.clipboard.writeText(this.closest('section').querySelector('code').textContent).then(() => { this.textContent = 'Copied'; setTimeout(() => this.textContent = 'Copy', 2000) })">Copy</button>
+        <a href="raw.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Raw</a>
       </header>
       <pre class="hl px-4 py-3 font-mono text-[12.5px] leading-[1.6] overflow-x-auto"><code>package retry_test
 
@@ -102,9 +116,40 @@ func TestDoGivesUp(t *testing.T) {
 </code></pre>
     </section>
   </article>
+
+  <section class="space-y-4" aria-labelledby="gist-comments-title">
+    <h2 id="gist-comments-title" class="text-base font-semibold">Comments</h2>
+    <ol class="space-y-4">
+    <li>
+      <article class="rounded-md border border-border bg-card overflow-hidden">
+        <header class="px-4 py-2.5 border-b border-border bg-muted/40 flex items-center gap-2">
+          <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">A</span>
+          <a href="profile.html" class="text-[13px] font-medium hover:underline">ada-silva</a>
+          <span class="text-[12px] text-muted-foreground">commented <time datetime="2026-11-04T09:00:00Z">Nov 4, 2026</time></span>
+        </header>
+        <div class="px-4 py-3 prose prose-sm dark:prose-invert max-w-none"><p>Does the jitter need seeding on Go 1.20+?</p></div>
+      </article>
+    </li>
+    <li>
+      <article class="rounded-md border border-border bg-card overflow-hidden">
+        <header class="px-4 py-2.5 border-b border-border bg-muted/40 flex items-center gap-2">
+          <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">M</span>
+          <a href="profile.html" class="text-[13px] font-medium hover:underline">mkappworks</a>
+          <span class="text-[12px] text-muted-foreground">commented <time datetime="2026-11-04T09:00:00Z">Nov 4, 2026</time></span>
+        </header>
+        <div class="px-4 py-3 prose prose-sm dark:prose-invert max-w-none"><p>No, the global source is seeded randomly there.</p></div>
+      </article>
+    </li>
+    </ol>
+    <div id="cz-comment-editor" data-avatar="M" data-placeholder="Add a comment…" data-rows="5" data-hint="Markdown supported">
+      <button type="button" class="inline-flex items-center justify-center rounded-md font-medium bg-primary text-primary-foreground h-9 px-4 text-[13px]">Comment</button>
+    </div>
+  </section>
 </div>
 </main>
 
 <div id="cz-footer"></div>
+<script src="markdown-editor.js"></script>
+<script src="comment-editor.js"></script>
 </body>
 </html>
