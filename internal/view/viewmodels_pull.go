@@ -106,6 +106,8 @@ type PullDetailData struct {
 	AutoMergeEnabled   bool
 	AutoMergeStrategy  string
 	Mergeability       components.MergeabilityBoxData
+	// PendingCount is how many comments the viewer holds in their pending review.
+	PendingCount int
 }
 
 type PullCommitsData struct {
@@ -170,7 +172,9 @@ type PullFilesData struct {
 	DetachedThreads []RenderedThread
 	// Unresolved counts the pull request's unresolved threads.
 	Unresolved int
-	LoadError  bool
+	// PendingCount is how many comments the viewer holds in their pending review.
+	PendingCount int
+	LoadError    bool
 	// Unavailable marks a merged PR whose diff was never recorded.
 	Unavailable bool
 }
@@ -290,6 +294,22 @@ type ThreadFragData struct {
 	PullOpen bool
 	// Expanded shows a resolved thread open, as after a reply or edit in it.
 	Expanded bool
+	// CanReview is true when the viewer may hold comments in a pending review.
+	CanReview bool
+	// PendingCount is how many comments the viewer holds in their pending review; above zero the reply's primary
+	// button reads "Add review comment".
+	PendingCount int
+}
+
+// WithPending sets the viewer's pending comment count.
+func (d ThreadFragData) WithPending(n int) ThreadFragData {
+	d.PendingCount = n
+	return d
+}
+
+// CanReviewPull is the Review changes button's rule: a signed-in writer, on an open pull request that is not a draft.
+func CanReviewPull(pr *model.PullRequest, viewerID int64, canWrite bool) bool {
+	return viewerID != 0 && canWrite && pr.State == model.PRStateOpen && !pr.IsDraft
 }
 
 // NewThreadFragData fills a thread's fragment for a viewer; viewerID is zero when signed out.
@@ -302,8 +322,9 @@ func NewThreadFragData(owner, repoName string, pr *model.PullRequest, t Rendered
 		Thread:       t,
 		ViewerID:     viewerID,
 		CanWrite:     canWrite,
-		CanResolve:   viewerID != 0 && (canWrite || t.StartedByID == viewerID || pr.AuthorID == viewerID),
+		CanResolve:   viewerID != 0 && t.HasPublished() && (canWrite || t.StartedByID == viewerID || pr.AuthorID == viewerID),
 		CanReply:     viewerID != 0,
+		CanReview:    CanReviewPull(pr, viewerID, canWrite),
 		PullOpen:     pr.State == model.PRStateOpen,
 	}
 }
@@ -317,6 +338,9 @@ type LineCommentFormFragData struct {
 	Line       int
 	// Side is the diff side the line number belongs to: "right" or "left" for a deleted line.
 	Side string
+	// CanReview offers "Start a review" beside "Add single comment"; PendingCount above zero makes it "Add review comment".
+	CanReview    bool
+	PendingCount int
 }
 
 // PullHeadLabel is the head as a reader names it: the branch for a same-repository PR, owner/name:branch for a fork's,

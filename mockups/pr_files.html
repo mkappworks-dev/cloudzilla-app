@@ -128,15 +128,16 @@ git checkout daisy/oauth-scopes</pre>
           <span class="font-mono text-[11px] text-muted-foreground">1</span>
         </button>
         <button type="button" data-needs-write onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 h-8 px-3 text-[13px]">
-          Review changes
+          <span data-review-label>Review changes</span>
+          <span data-review-count hidden class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-success-fill-foreground/20 font-mono text-[11px]">0</span>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
         </button>
       </div>
     </section>
     <dialog id="review-dialog" aria-labelledby="review-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs">
       <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
-        <h2 id="review-dialog-title" class="text-base font-semibold leading-tight">Review changes</h2>
-        <p class="text-[13px] text-muted-foreground leading-snug">Line comments you add on the Files tab are posted as you write them. This adds your summary and verdict to <strong class="text-foreground">#341</strong>.</p>
+        <h2 id="review-dialog-title" class="text-base font-semibold leading-tight" data-review-title>Review changes</h2>
+        <p class="text-[13px] text-muted-foreground leading-snug"><span data-desc="none">Start a review from a line comment on the Files tab to hold comments until you submit. This adds your summary and verdict to <strong class="text-foreground">#341</strong>.</span><span data-desc="some" hidden>Your <strong class="text-foreground"><span data-pending-n>0</span> pending <span data-pending-noun>comments</span></strong> <span data-pending-be>are</span> published with this verdict on <strong class="text-foreground">#341</strong>.</span></p>
       </div>
       <form id="review-form" onsubmit="document.getElementById('review-dialog').close(); czToast('Review submitted'); return false">
         <div class="p-5 text-sm">
@@ -145,7 +146,7 @@ git checkout daisy/oauth-scopes</pre>
             <textarea id="review-body" name="body" rows="4" required aria-describedby="review-body-hint" placeholder="Leave a summary — Markdown supported" class="w-full px-3 py-3 text-[13px] font-mono leading-relaxed bg-transparent resize-none focus:outline-hidden placeholder:text-muted-foreground"></textarea>
           </div>
           <p id="review-body-hint" class="mt-1.5 text-[12px] text-muted-foreground" data-review-hint>
-            <span data-hint="commented">A comment needs a summary.</span>
+            <span data-hint="commented"><span data-pn="none">A comment needs a summary.</span><span data-pn="some" hidden>A summary is optional while you have pending comments.</span></span>
             <span data-hint="changes_requested" hidden>Request changes needs a summary of what to fix.</span>
             <span data-hint="approved" hidden>A summary is optional when you approve.</span>
     </p>
@@ -174,7 +175,8 @@ git checkout daisy/oauth-scopes</pre>
           </div>
         </div>
       </form>
-      <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+      <div class="sticky bottom-0 z-10 bg-popover flex flex-wrap items-center justify-end gap-2 p-5 border-t border-border">
+        <button type="button" data-discard hidden class="min-h-9 text-[13px] text-destructive hover:underline sm:mr-auto">Discard pending review…</button>
         <form method="dialog" class="contents">
           <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
         </form>
@@ -323,13 +325,13 @@ git checkout daisy/oauth-scopes</pre>
 <tbody>
 <tr data-outdated-thread>
 <td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
-<div data-line class="max-w-[760px] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
+<div data-line class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
 <span class="inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
 <span class="font-mono text-[11.5px] text-muted-foreground truncate">docs/api-reference.md:119</span>
 <span class="text-muted-foreground">Thread by <span class="text-foreground">yumi</span> · 1 comment</span>
 <button type="button" onclick="var tr=this.closest('tr');tr.querySelector('[data-line]').hidden=true;tr.querySelector('[data-card]').hidden=false" aria-expanded="false" class="ml-auto text-muted-foreground hover:text-foreground">Show</button>
 </div>
-<div data-card hidden class="max-w-[760px] rounded-md border border-border bg-card">
+<div data-card hidden class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card">
 <div class="flex items-start gap-2 px-3 py-2.5">
 <span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">Y</span></span>
 <div class="flex-1 min-w-0">
@@ -367,12 +369,12 @@ git checkout daisy/oauth-scopes</pre>
 </tr>
 <tr data-thread data-resolved="false">
 <td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
-<div data-resolved-line hidden class="max-w-[760px] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
+<div data-resolved-line hidden class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
 <svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 <span class="text-muted-foreground"><span class="text-foreground" data-resolver></span> resolved a thread by <span class="text-foreground">yumi</span> · <span data-count>2</span> comments</span>
 <button type="button" data-show aria-expanded="false" class="ml-auto text-muted-foreground hover:text-foreground">Show</button>
 </div>
-<div data-card class="max-w-[760px] rounded-md border border-border bg-card">
+<div data-card class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card">
 <div class="flex items-start gap-2 px-3 py-2.5">
 <span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">Y</span></span>
 <div class="flex-1 min-w-0">
@@ -421,7 +423,7 @@ Suggested change
 </div>
 <form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30">
 <textarea name="body" rows="2" placeholder="Reply…" required aria-label="Reply" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea>
-<div class="flex gap-2"><button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>
+<div class="flex flex-wrap gap-2"><button type="submit" data-needs-write data-pending data-start-label class="px-3 py-1 min-h-8 bg-success-fill text-success-fill-foreground rounded-sm text-xs font-medium hover:bg-success-fill/90">Start a review</button><button type="submit" data-needs-write class="px-3 py-1 min-h-8 bg-background border border-border rounded-sm text-xs hover:bg-muted/40">Add single comment</button><button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>
 </form>
 <div data-footer class="flex items-center gap-2 px-3 py-2 border-t border-border bg-muted/30">
 <button type="button" data-reply class="flex-1 h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button>
@@ -661,12 +663,12 @@ Suggested change
 </tr>
 <tr data-thread data-resolved="true">
 <td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
-<div data-resolved-line class="max-w-[760px] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
+<div data-resolved-line class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
 <svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 <span class="text-muted-foreground"><span class="text-foreground" data-resolver>malith</span> resolved a thread by <span class="text-foreground">yumi</span> · <span data-count>2</span> comments</span>
 <button type="button" data-show aria-expanded="false" class="ml-auto text-muted-foreground hover:text-foreground">Show</button>
 </div>
-<div data-card hidden class="max-w-[760px] rounded-md border border-border bg-card">
+<div data-card hidden class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card">
 <div class="flex items-start gap-2 px-3 py-2.5">
 <span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">Y</span></span>
 <div class="flex-1 min-w-0">
@@ -685,7 +687,7 @@ Suggested change
 </div>
 <form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30">
 <textarea name="body" rows="2" placeholder="Reply…" required aria-label="Reply" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea>
-<div class="flex gap-2"><button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>
+<div class="flex flex-wrap gap-2">' + REVIEW_BUTTONS + '<button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>
 </form>
 <div data-footer class="flex items-center gap-2 px-3 py-2 border-t border-border bg-muted/30">
 <button type="button" data-reply class="flex-1 h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button>
@@ -1038,21 +1040,23 @@ Suggested change
       });
     });
 
+    var PILL = '<span data-pending-pill class="inline-flex items-center h-[18px] px-1.5 rounded-full border text-[10px] font-medium bg-warning/15 text-warning border-warning/30">Pending</span>';
+    var REVIEW_BUTTONS = '<button type="submit" data-needs-write data-pending class="px-3 py-1 min-h-8 bg-success-fill text-success-fill-foreground rounded-sm text-xs font-medium hover:bg-success-fill/90" data-start-label>Start a review</button><button type="submit" data-needs-write class="px-3 py-1 min-h-8 bg-background border border-border rounded-sm text-xs hover:bg-muted/40">Add single comment</button>';
     var FORM = '<td colspan="2" class="p-0"><form class="p-2 space-y-2">' +
       '<textarea name="body" rows="2" placeholder="Leave a comment..." required class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea>' +
-      '<div class="flex gap-2"><button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Comment</button>' +
+      '<div class="flex flex-wrap gap-2">' + REVIEW_BUTTONS + '<button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Comment</button>' +
       '<button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div></form></td>';
     var CHECK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>';
     var AVATAR = '<span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">M</span>';
     var MENU_AUTHOR = '<div class="relative inline-block" data-menu><button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Comment actions" class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button><div role="menu" hidden class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-edit class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Edit</button><button type="button" role="menuitem" data-copy class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Copy link</button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-delete class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-destructive/10 text-destructive text-left">Delete comment…</button></div></div>';
-    function commentRow(first) {
+    function commentRow(first, pending) {
       var row = document.createElement('div');
       row.className = 'flex items-start gap-2 px-3 py-2.5' + (first ? '' : ' border-t border-border');
-      row.innerHTML = '<span class="flex shrink-0 mt-0.5">' + AVATAR + '</span><div class="flex-1 min-w-0"><div class="flex items-center gap-2 text-xs"><a href="profile.html" class="font-semibold hover:underline">malith</a><span class="text-muted-foreground">just now</span></div><p class="text-[13px] mt-0.5" data-body></p></div>' + MENU_AUTHOR;
+      row.innerHTML = '<span class="flex shrink-0 mt-0.5">' + AVATAR + '</span><div class="flex-1 min-w-0"><div class="flex items-center gap-2 text-xs"><a href="profile.html" class="font-semibold hover:underline">malith</a><span class="text-muted-foreground">just now</span>' + (pending ? PILL : '') + '</div><p class="text-[13px] mt-0.5" data-body></p></div>' + MENU_AUTHOR;
       return row;
     }
-    var THREAD = '<td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans"><div data-resolved-line hidden class="max-w-[760px] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">' + CHECK.replace('<svg ', '<svg class="text-success shrink-0" ') + '<span class="text-muted-foreground"><span class="text-foreground" data-resolver>malith</span> resolved a thread by <span class="text-foreground">malith</span> · <span data-count>1</span> comments</span><button type="button" data-show aria-expanded="false" class="ml-auto text-muted-foreground hover:text-foreground">Show</button></div>' +
-      '<div data-card class="max-w-[760px] rounded-md border border-border bg-card"><form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30"><textarea name="body" rows="2" placeholder="Reply…" required aria-label="Reply" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea><div class="flex gap-2"><button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div></form>' +
+    var THREAD = '<td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans"><div data-resolved-line hidden class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">' + CHECK.replace('<svg ', '<svg class="text-success shrink-0" ') + '<span class="text-muted-foreground"><span class="text-foreground" data-resolver>malith</span> resolved a thread by <span class="text-foreground">malith</span> · <span data-count>1</span> comments</span><button type="button" data-show aria-expanded="false" class="ml-auto text-muted-foreground hover:text-foreground">Show</button></div>' +
+      '<div data-card class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card"><form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30"><textarea name="body" rows="2" placeholder="Reply…" required aria-label="Reply" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea><div class="flex flex-wrap gap-2">' + REVIEW_BUTTONS + '<button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div></form>' +
       '<div data-footer class="flex items-center gap-2 px-3 py-2 border-t border-border bg-muted/30"><button type="button" data-reply class="flex-1 h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button><button type="button" data-resolve class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">' + CHECK + '<span data-resolve-label>Resolve</span></button></div></div></td>';
     var BADGE = '<span data-unresolved class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-[10px]"></span>';
     function updateCounts() {
@@ -1102,13 +1106,15 @@ Suggested change
       var text = form.elements.body.value.trim();
       if (!text) return;
       var tr = form.closest('tr');
-      var row = commentRow(false);
+      var held = !!(e.submitter && e.submitter.hasAttribute('data-pending'));
+      var row = commentRow(false, held);
       row.querySelector('[data-body]').textContent = text;
       form.before(row);
       form.reset();
       form.hidden = true;
       tr.querySelector('[data-footer]').hidden = false;
       tr.querySelector('[data-count]').textContent = tr.querySelectorAll('[data-menu]').length;
+      if (held) window.setPending(window.pendingCount + 1);
     });
     document.querySelectorAll('[data-comment]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -1119,6 +1125,7 @@ Suggested change
         row.setAttribute('data-cform', '');
         row.innerHTML = FORM;
         tr.after(row);
+        if (window.renderMock) window.renderMock();
         var form = row.querySelector('form');
         row.querySelector('textarea').focus();
         row.querySelector('[data-cancel]').addEventListener('click', function () { row.remove(); });
@@ -1126,13 +1133,18 @@ Suggested change
           e.preventDefault();
           var text = form.elements.body.value.trim();
           if (!text) return;
+          var held = !!(e.submitter && e.submitter.hasAttribute('data-pending'));
           row.removeAttribute('data-cform');
           row.setAttribute('data-thread', '');
           row.dataset.resolved = 'false';
           row.innerHTML = THREAD;
-          var first = commentRow(true);
+          var first = commentRow(true, held);
           first.querySelector('[data-body]').textContent = text;
           row.querySelector('[data-card]').prepend(first);
+          if (held) {
+            row.dataset.pendingThread = '';
+            window.setPending(window.pendingCount + 1);
+          }
           updateCounts();
         });
       });
@@ -1168,6 +1180,7 @@ Suggested change
         el.hidden = el.getAttribute('data-when').split(' ').indexOf(state) < 0 || (readonly && el.hasAttribute('data-needs-write'));
       });
       document.querySelectorAll('[data-needs-write]:not([data-when])').forEach(function (el) { el.hidden = readonly; });
+      document.querySelectorAll('[data-readonly-only]').forEach(function (el) { el.hidden = !readonly; });
       document.getElementById('sugg-target').textContent = state === 'applied' ? UPDATED : ORIGINAL;
     }
     function set(state) {
@@ -1179,9 +1192,50 @@ Suggested change
     });
     document.getElementById('commit-suggestions').addEventListener('click', function () { set('applied'); });
     var body = document.getElementById('review-body');
-    document.querySelectorAll('#review-form input[name=state]').forEach(function (r) {
-      r.addEventListener('change', function () { body.required = r.value !== 'approved'; });
+    var dialog = document.getElementById('review-dialog');
+    function show(el, on) { el.hidden = !on; }
+    function syncRequired() {
+      var state = document.querySelector('#review-form input[name=state]:checked').value;
+      body.required = state === 'changes_requested' || (state === 'commented' && window.pendingCount === 0);
+      show(dialog.querySelector('[data-pn=none]'), window.pendingCount === 0);
+      show(dialog.querySelector('[data-pn=some]'), window.pendingCount > 0);
+    }
+    window.pendingCount = 0;
+    window.setPending = function (n) {
+      window.pendingCount = n;
+      document.querySelectorAll('[data-review-label]').forEach(function (el) { el.textContent = n > 0 ? 'Finish review' : 'Review changes'; });
+      document.querySelectorAll('[data-review-count]').forEach(function (el) { el.textContent = n; show(el, n > 0); });
+      document.querySelectorAll('[data-start-label]').forEach(function (el) { el.textContent = n > 0 ? 'Add review comment' : 'Start a review'; });
+      dialog.querySelector('[data-review-title]').textContent = n > 0 ? 'Finish your review' : 'Review changes';
+      show(dialog.querySelector('[data-desc=none]'), n === 0);
+      show(dialog.querySelector('[data-desc=some]'), n > 0);
+      dialog.querySelector('[data-pending-n]').textContent = n;
+      dialog.querySelector('[data-pending-be]').textContent = n === 1 ? 'is' : 'are';
+      dialog.querySelector('[data-pending-noun]').textContent = n === 1 ? 'comment' : 'comments';
+      show(dialog.querySelector('[data-discard]'), n > 0);
+      syncRequired();
+    };
+    document.querySelectorAll('#review-form input[name=state]').forEach(function (r) { r.addEventListener('change', syncRequired); });
+    document.getElementById('review-form').addEventListener('submit', function () {
+      document.querySelectorAll('[data-pending-pill]').forEach(function (p) { p.remove(); });
+      window.setPending(0);
     });
+    dialog.querySelector('[data-discard]').addEventListener('click', function () {
+      if (!window.confirm('Your ' + window.pendingCount + ' pending comments are deleted and nobody else has seen them.')) return;
+      document.querySelectorAll('[data-pending-pill]').forEach(function (p) {
+        var row = p.closest('.flex.items-start');
+        var tr = row.closest('tr');
+        row.remove();
+        if (tr && !tr.querySelector('[data-menu]')) tr.remove();
+      });
+      dialog.close();
+      window.setPending(0);
+      if (window.updateThreadCounts) window.updateThreadCounts();
+      if (window.czToast) czToast('Pending review discarded');
+    });
+    var initial = /(^|&)pending=(\d+)/.exec(location.hash.slice(1));
+    if (initial) window.setPending(parseInt(initial[2], 10));
+    window.renderMock = render;
     window.addEventListener('hashchange', render);
     render();
   })();

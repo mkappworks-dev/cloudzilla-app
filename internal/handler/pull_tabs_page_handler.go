@@ -220,16 +220,17 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	viewer := viewerIDOf(r)
 	var threads []model.PullReviewThread
 	if rangeKnown && !loadErrFiles {
-		threads, err = h.Services.PullLineComment.Reanchor(r.Context(), owner, repoName, pull, diff.Files)
+		threads, err = h.Services.PullLineComment.Reanchor(r.Context(), owner, repoName, pull, diff.Files, viewer)
 		if err != nil {
 			slog.Warn("pull files: reanchor threads failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
 		}
 	} else {
-		threads, _ = h.Services.PullLineComment.ListThreads(r.Context(), pull.ID)
+		threads, _ = h.Services.PullLineComment.ListThreads(r.Context(), pull.ID, viewer)
 	}
-	rawLineComments, _ := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, number)
+	rawLineComments, _ := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, number, viewer)
 	unresolvedByPath := map[string]int{}
 	unresolved := 0
 	for _, t := range threads {
@@ -295,6 +296,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		FileThreads:      placed.OnFile,
 		DetachedThreads:  placed.Detached,
 		Unresolved:       unresolved,
+		PendingCount:     h.pendingCount(r.Context(), pull.ID, viewer),
 		PullChromeCounts: chromeCounts,
 		LoadError:        loadErrFiles,
 		Unavailable:      !rangeKnown,

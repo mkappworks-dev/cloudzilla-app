@@ -39,15 +39,15 @@ A reviewer holds comments and publishes them with the verdict (L6 A).
 
 ## Acceptance criteria
 
-- [ ] Another user, an anonymous viewer and the JSON list never see a pending comment (service and handler tests)
-- [ ] Another user, a writer included, gets 404 for get, edit, delete, apply, reply and resolve on a pending comment or
+- [x] Another user, an anonymous viewer and the JSON list never see a pending comment (service and handler tests)
+- [x] Another user, a writer included, gets 404 for get, edit, delete, apply, reply and resolve on a pending comment or
       its thread (handler tests)
-- [ ] A reader without write access can't create a pending comment (handler test)
-- [ ] Submit publishes every pending comment with the review; a second submit starts clean (service test)
-- [ ] A Comment submitted over a standing Approve publishes the pending comments and leaves the Approve standing
+- [x] A reader without write access can't create a pending comment (handler test)
+- [x] Submit publishes every pending comment with the review; a second submit starts clean (service test)
+- [x] A Comment submitted over a standing Approve publishes the pending comments and leaves the Approve standing
       (service test)
-- [ ] Comment with no summary succeeds when pending comments exist; Request changes without one fails (service test)
-- [ ] Discard removes the comments and empty threads, leaving threads with published comments (service test)
-- [ ] A merged pull request accepts Comment and rejects Approve (service test)
-- [ ] Deleting the account removes its pending review and its comments; none end up owned by the ghost (service test)
+- [x] Comment with no summary succeeds when pending comments exist; Request changes without one fails (service test)
+- [x] Discard removes the comments and empty threads, leaving threads with published comments (service test)
+- [x] A merged pull request accepts Comment and rejects Approve (service test)
+- [x] Deleting the account removes its pending review and its comments; none end up owned by the ghost (service test)
 - [ ] Mock and real Files and Conversation tabs checked at 1440, light and dark

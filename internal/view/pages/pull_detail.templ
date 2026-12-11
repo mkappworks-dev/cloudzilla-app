@@ -117,10 +117,14 @@ templ pullDetailBody(data view.PullDetailData) {
 
 			if data.Pull.State == model.PRStateOpen {
 				<div class="mt-8 flex flex-col gap-3">
-					if canReviewPull(data.BasePage, data.CanWrite, data.Pull) {
+					if canReviewPull(data.BasePage, data.CanWrite, data.Pull) || data.PendingCount > 0 {
 						@reviewPrompt(data)
 					}
 					@components.MergeabilityBox(data.Mergeability)
+				</div>
+			} else if data.PendingCount > 0 {
+				<div class="mt-8">
+					@reviewPrompt(data)
 				</div>
 			}
 
@@ -304,8 +308,8 @@ templ pullDetailBody(data view.PullDetailData) {
 			}
 		</aside>
 	</div>
-	if canReviewPull(data.BasePage, data.CanWrite, data.Pull) {
-		@components.ReviewDialog(reviewDialogData(data.BasePage, data.Owner, data.RepoName, data.Pull))
+	if canReviewPull(data.BasePage, data.CanWrite, data.Pull) || data.PendingCount > 0 {
+		@components.ReviewDialog(reviewDialogData(data.BasePage, data.Owner, data.RepoName, data.Pull, data.PendingCount))
 	}
 	@components.Dialog("close-pull-dialog") {
 		@components.DialogHeader() {
@@ -338,12 +342,16 @@ templ reviewPrompt(data view.PullDetailData) {
 		<p class="text-[13px] text-muted-foreground">{ reviewPromptText(data) }</p>
 		@components.ReviewButton(components.ButtonOutline, components.ButtonSizeDefault) {
 			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-			Review changes
+			{ components.ReviewButtonLabel(data.PendingCount) }
+			@components.ReviewCount(data.PendingCount)
 		}
 	</div>
 }
 
 func reviewPromptText(data view.PullDetailData) string {
+	if data.PendingCount > 0 {
+		return "You have a pending review that only you can see. Finish it to publish your comments."
+	}
 	if !isPullAuthor(data.BasePage, data.Pull) {
 		for _, r := range data.Reviews {
 			if r.State == model.PRReviewRequested && r.AuthorID == data.CurrentUser.UserID {
@@ -374,9 +382,13 @@ func canReviewPull(base view.BasePage, canWrite bool, pull model.PullRequest) bo
 	return base.CurrentUser != nil && canWrite && pull.State == model.PRStateOpen && !pull.IsDraft
 }
 
-func reviewDialogData(base view.BasePage, owner, repo string, pull model.PullRequest) components.ReviewDialogData {
+func reviewDialogData(base view.BasePage, owner, repo string, pull model.PullRequest, pending int) components.ReviewDialogData {
+	reviewsURL := "/api/repos/" + owner + "/" + repo + "/pulls/" + strconv.Itoa(pull.Number) + "/reviews"
 	return components.ReviewDialogData{
-		ReviewsURL: "/api/repos/" + owner + "/" + repo + "/pulls/" + strconv.Itoa(pull.Number) + "/reviews",
+		ReviewsURL:   reviewsURL,
+		DiscardURL:   reviewsURL + "/pending",
+		PendingCount: pending,
+		PullOpen:     pull.State == model.PRStateOpen,
 		Number:     pull.Number,
 		BaseBranch: pull.BaseBranch,
 		IsAuthor:   isPullAuthor(base, pull),

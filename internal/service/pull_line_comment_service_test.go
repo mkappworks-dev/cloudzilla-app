@@ -69,7 +69,7 @@ func TestPullLineComment_AReplyJoinsItsThreadAndASecondCommentOnTheLineStartsAno
 	if replyThread != first {
 		t.Errorf("reply thread = %d, want %d", replyThread, first)
 	}
-	reply, err := f.svc.GetComment(context.Background(), replyID)
+	reply, err := f.svc.GetComment(context.Background(), replyID, f.ownerID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,22 +109,22 @@ func TestPullLineComment_DeletingTheFirstCommentKeepsTheRepliesAndTheLastOneRemo
 	firstID, thread := f.comment(t, 0, 3, "first")
 	replyID, _ := f.comment(t, thread, 0, "reply")
 
-	gone, err := f.svc.Delete(ctx, f.owner, f.repo, firstID)
+	gone, err := f.svc.Delete(ctx, f.owner, f.repo, firstID, f.ownerID)
 	if err != nil || gone {
 		t.Fatalf("delete first = thread deleted %v, %v; want the thread kept", gone, err)
 	}
-	if _, err := f.svc.GetComment(ctx, replyID); err != nil {
+	if _, err := f.svc.GetComment(ctx, replyID, f.ownerID); err != nil {
 		t.Errorf("the reply must survive its thread's first comment: %v", err)
 	}
-	if _, err := f.svc.GetThread(ctx, thread); err != nil {
+	if _, err := f.svc.GetThread(ctx, thread, f.ownerID); err != nil {
 		t.Errorf("the thread must survive: %v", err)
 	}
 
-	gone, err = f.svc.Delete(ctx, f.owner, f.repo, replyID)
+	gone, err = f.svc.Delete(ctx, f.owner, f.repo, replyID, f.ownerID)
 	if err != nil || !gone {
 		t.Fatalf("delete last = thread deleted %v, %v; want the thread gone", gone, err)
 	}
-	if _, err := f.svc.GetThread(ctx, thread); err == nil {
+	if _, err := f.svc.GetThread(ctx, thread, f.ownerID); err == nil {
 		t.Error("the thread must go with its last comment")
 	}
 }
@@ -138,7 +138,7 @@ func TestPullLineComment_ResolveRecordsWhoAndUnresolveClears(t *testing.T) {
 	if err := f.svc.Resolve(ctx, thread, f.ownerID, f.owner); err != nil {
 		t.Fatal(err)
 	}
-	got, err := f.svc.GetThread(ctx, thread)
+	got, err := f.svc.GetThread(ctx, thread, f.ownerID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +148,7 @@ func TestPullLineComment_ResolveRecordsWhoAndUnresolveClears(t *testing.T) {
 	if err := f.svc.Unresolve(ctx, thread); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := f.svc.GetThread(ctx, thread); got.Resolved() || got.ResolvedByName != "" || got.ResolvedByID != nil {
+	if got, _ := f.svc.GetThread(ctx, thread, f.ownerID); got.Resolved() || got.ResolvedByName != "" || got.ResolvedByID != nil {
 		t.Errorf("unresolved thread = %+v, want no resolver", got)
 	}
 }

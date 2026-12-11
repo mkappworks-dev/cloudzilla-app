@@ -26,6 +26,10 @@ func TestPullReviewThreadStore_AWriteFromAnOlderBlobDoesNotOverwriteANewerOne(t 
 		 VALUES ($1, $2, 'a.go', 'right', 4, 'blob-a', $3, 'u') RETURNING id`, pullID, repoID, userID).Scan(&threadID); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := db.Exec(`INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, thread_id, body) VALUES ($1, $2, $3, 'u', $4, 'x')`,
+		pullID, repoID, userID, threadID); err != nil {
+		t.Fatal(err)
+	}
 	s := store.NewPullReviewThreadStore(db)
 	ctx := context.Background()
 
@@ -39,7 +43,7 @@ func TestPullReviewThreadStore_AWriteFromAnOlderBlobDoesNotOverwriteANewerOne(t 
 		t.Errorf("older outdated mark = %v, %v; want it dropped", ok, err)
 	}
 
-	got, err := s.GetByID(ctx, threadID)
+	got, err := s.GetByID(ctx, threadID, userID)
 	if err != nil {
 		t.Fatal(err)
 	}

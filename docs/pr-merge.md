@@ -231,6 +231,34 @@ pill for the former); one on a file no longer in the diff renders above the firs
 resolved. Applying a suggestion, alone or in a batch, answers `409` when its thread is Outdated or its `anchor_blob` is
 not the head's current blob for the path; reloading the Files tab re-anchors it.
 
+### Pending review
+
+A reviewer can hold comments back and publish them with their verdict. `POST …/line_comments` with `pending=true` (form
+value or JSON) adds the comment to the caller's pending review (`pull_pending_reviews`, one row per user per pull
+request, `user_id` cascading), creating it. `PullLineCommentService.CreatePending` enforces the Review changes button's
+rule: write access (`403`), an open pull request (`422`) and not a draft (`422`). `pending_review_id` marks a held
+comment; `review_id` is set when it is published.
+
+Every read takes the viewer: `PullLineCommentStore.ListByPull` and `GetByID`, `PullReviewThreadStore.ListByPull` and
+`GetByID` return published comments plus the viewer's own pending ones, and a thread is visible only while it holds a
+visible comment. Anonymous viewers (user ID zero) see published comments only. The by-id endpoints (edit, delete, apply,
+batch apply, reply through `thread_id`, resolve, unresolve) go through `lineCommentOnURLPull` and `threadOnURLPull`, so
+another user's pending comment, or a thread of only such comments, answers `404` exactly as a missing one does. The one
+exception is `ThreadStore.ListAllByPull`, which `Reanchor` uses to keep every thread's anchor current and never returns
+to a response. A pending comment can be edited and deleted by its author only; applying its suggestion and resolving a
+thread of pending comments answer `422`.
+
+`POST …/reviews` publishes the caller's pending comments with the verdict in one transaction (`PullReviewStore.Submit`):
+the review is upserted, each comment takes its ID and loses `pending_review_id`, `created_at` becomes the publish time,
+and the pending row goes. A Comment over a standing Approve or Request changes leaves the verdict and the comments take
+the standing row's ID. A Comment's summary is optional when there are pending comments; Request changes still needs one.
+On a closed or merged pull request only Comment is accepted. `DELETE …/reviews/pending` discards the review, its
+comments, and threads left empty (`204`, also when there is nothing to discard). Deleting an account deletes its pending
+reviews and their comments before the ghost reassignment.
+
+While a pending review exists the Review changes button reads "Finish review" with the count on Files and Conversation,
+whatever the pull request's state.
+
 ## Suggestions
 
 A `suggestion` fence in a line comment renders as a diff of the line it replaces. Writers see Apply suggestion on a

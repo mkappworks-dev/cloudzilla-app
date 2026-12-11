@@ -22,7 +22,7 @@ templ LineThread(data view.ThreadFragData) {
 	>
 		<td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
 			if threadCollapsed(t) {
-				<div x-show="!open" class="max-w-[760px] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
+				<div x-show="!open" class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
 					if t.Resolved() {
 						<svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 					}
@@ -43,7 +43,7 @@ templ LineThread(data view.ThreadFragData) {
 					<button type="button" x-on:click="open = true" aria-expanded="false" class="ml-auto text-muted-foreground hover:text-foreground">Show</button>
 				</div>
 			}
-			<div x-show="open" class="max-w-[760px] rounded-md border border-border bg-card [tr:target_&]:ring-2 [tr:target_&]:ring-primary">
+			<div x-show="open" class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card [tr:target_&]:ring-2 [tr:target_&]:ring-primary">
 				for i, c := range t.Comments {
 					<div x-data="{ editing: false }" class={ "flex items-start gap-2 px-3 py-2.5", templ.KV("border-t border-border", i > 0) }>
 						<span class="flex shrink-0 mt-0.5">
@@ -56,6 +56,9 @@ templ LineThread(data view.ThreadFragData) {
 									<span class="inline-flex items-center h-[18px] px-1.5 rounded-full border border-border text-[10px] text-muted-foreground">Author</span>
 								}
 								<span class="text-muted-foreground">{ timefmt.Date(c.CreatedAt) }</span>
+								if c.IsPending() {
+									<span class="inline-flex items-center h-[18px] px-1.5 rounded-full border text-[10px] font-medium bg-warning/15 text-warning border-warning/30">Pending</span>
+								}
 							</div>
 							if c.AuthorID == data.ViewerID {
 								<form
@@ -95,9 +98,14 @@ templ LineThread(data view.ThreadFragData) {
 						class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30"
 					>
 						<input type="hidden" name="thread_id" value={ id }/>
+						<input type="hidden" name="pending" value="false"/>
 						<textarea name="body" rows="2" placeholder="Reply…" required aria-label="Reply" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea>
-						<div class="flex gap-2">
-							<button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button>
+						<div class="flex flex-wrap gap-2">
+							if data.CanReview {
+								@reviewSubmitButtons(data.PendingCount)
+							} else {
+								<button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button>
+							}
 							<button type="button" x-on:click="replying = false" class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button>
 						</div>
 					</form>
@@ -130,6 +138,18 @@ templ LineThread(data view.ThreadFragData) {
 			</div>
 		</td>
 	</tr>
+}
+
+// reviewSubmitButtons are the two ways to post a comment for someone who may review: into a pending review, or at once.
+templ reviewSubmitButtons(pendingCount int) {
+	<button type="submit" x-on:click="$el.form.elements.pending.value = 'true'" class="px-3 py-1 min-h-8 bg-success-fill text-success-fill-foreground rounded-sm text-xs font-medium hover:bg-success-fill/90">
+		if pendingCount > 0 {
+			Add review comment
+		} else {
+			Start a review
+		}
+	</button>
+	<button type="submit" x-on:click="$el.form.elements.pending.value = 'false'" class="px-3 py-1 min-h-8 bg-background border border-border rounded-sm text-xs hover:bg-muted/40">Add single comment</button>
 }
 
 templ commentMenu(data view.ThreadFragData, c view.RenderedLineComment) {
@@ -214,11 +234,16 @@ templ LineCommentForm(data view.LineCommentFormFragData) {
 		<input type="hidden" name="path" value={ data.Path }/>
 		<input type="hidden" name="line" value={ strconv.Itoa(data.Line) }/>
 		<input type="hidden" name="diff_side" value={ key.Side }/>
+		<input type="hidden" name="pending" value="false"/>
 		<textarea name="body" rows="2" placeholder="Leave a comment..." required class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea>
-		<div class="flex gap-2">
-			<button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">
-				Comment
-			</button>
+		<div class="flex flex-wrap gap-2">
+			if data.CanReview {
+				@reviewSubmitButtons(data.PendingCount)
+			} else {
+				<button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">
+					Comment
+				</button>
+			}
 			<button type="button" onclick="this.closest('form').remove()" class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">
 				Cancel
 			</button>
@@ -287,5 +312,5 @@ func shortSHA(sha string) string {
 
 // Only a right-side suggestion on an open PR can be committed to its head branch.
 func canApplySuggestion(data view.ThreadFragData, c view.RenderedLineComment) bool {
-	return data.CanWrite && data.PullOpen && c.DiffSide == "right" && data.Thread.OutdatedAt == nil
+	return data.CanWrite && data.PullOpen && !c.IsPending() && c.DiffSide == "right" && data.Thread.OutdatedAt == nil
 }

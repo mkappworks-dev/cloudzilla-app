@@ -274,8 +274,24 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
       </li>
         </ol>
 
+      <div data-when="pr=merged,closed pending=yes viewer=reviewer,author" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <p class="text-[13px] text-muted-foreground">You have a pending review that only you can see. Finish it to publish your comments.</p>
+        <button type="button" onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 h-9 px-4 text-sm">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+          Finish review
+          <span class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-success-fill-foreground/20 font-mono text-[11px]">3</span>
+        </button>
+      </div>
       <div data-when="pr=open,draft" class="mt-8 flex flex-col gap-3">
-        <div data-when="pr=open viewer=reviewer,author" class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <div data-when="pr=open,draft pending=yes viewer=reviewer,author" class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+          <p class="text-[13px] text-muted-foreground">You have a pending review that only you can see. Finish it to publish your comments.</p>
+          <button type="button" onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 h-9 px-4 text-sm">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+            Finish review
+            <span class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-success-fill-foreground/20 font-mono text-[11px]">3</span>
+          </button>
+        </div>
+        <div data-when="pr=open pending=no viewer=reviewer,author" class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
           <p data-when="viewer=reviewer" class="text-[13px] text-muted-foreground">Reviewed the changes? Approve, request changes or leave a summary.</p>
           <p data-when="viewer=author" class="text-[13px] text-muted-foreground">You can reply to review comments, but not approve your own pull request.</p>
           <button type="button" onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">
@@ -978,8 +994,8 @@ git push origin daisy/oauth-scopes</code></pre>
 
 <dialog id="review-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="review-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
-    <h2 id="review-dialog-title" class="text-base font-semibold leading-tight">Review changes</h2>
-    <p class="text-[13px] text-muted-foreground leading-snug">Line comments you add on the Files tab are posted as you write them. This adds your summary and verdict to <strong class="text-foreground">#341</strong>.</p>
+    <h2 id="review-dialog-title" class="text-base font-semibold leading-tight"><span data-when="pending=no">Review changes</span><span data-when="pending=yes">Finish your review</span></h2>
+    <p class="text-[13px] text-muted-foreground leading-snug"><span data-when="pending=no">Start a review from a line comment on the Files tab to hold comments until you submit. This adds your summary and verdict to <strong class="text-foreground">#341</strong>.</span><span data-when="pending=yes">Your <strong class="text-foreground">3 pending comments</strong> are published with this verdict on <strong class="text-foreground">#341</strong>.</span></p>
   </div>
   <form id="review-form">
     <div class="p-5 text-sm">
@@ -988,7 +1004,7 @@ git push origin daisy/oauth-scopes</code></pre>
         <textarea id="review-body" name="body" rows="4" aria-describedby="review-body-hint" placeholder="Leave a summary — Markdown supported" class="w-full px-3 py-3 text-[13px] font-mono leading-relaxed bg-transparent resize-none focus:outline-hidden placeholder:text-muted-foreground"></textarea>
       </div>
       <p id="review-body-hint" class="mt-1.5 text-[12px] text-muted-foreground" data-review-hint>
-        <span data-hint="commented">A comment needs a summary.</span>
+        <span data-hint="commented"><span data-when="pending=no">A comment needs a summary.</span><span data-when="pending=yes">A summary is optional while you have pending comments.</span></span>
         <span data-hint="changes_requested" hidden>Request changes needs a summary of what to fix.</span>
         <span data-hint="approved" hidden>A summary is optional when you approve.</span>
       </p>
@@ -1021,7 +1037,8 @@ git push origin daisy/oauth-scopes</code></pre>
       </div>
     </div>
   </form>
-  <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+  <div class="sticky bottom-0 z-10 bg-popover flex flex-wrap items-center justify-end gap-2 p-5 border-t border-border">
+    <button type="button" data-when="pending=yes" onclick="if (confirm('Your 3 pending comments are deleted and nobody else has seen them.')) { document.getElementById('review-dialog').close(); czToast('Pending review discarded'); }" class="min-h-9 text-[13px] text-destructive hover:underline sm:mr-auto">Discard pending review…</button>
     <form method="dialog" class="contents">
       <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
     </form>
@@ -1240,7 +1257,7 @@ git push origin daisy/oauth-scopes</code></pre>
     document.getElementById('review-dialog').close();
   });
 
-  var state = { ci: 'success', pr: 'open', merge: 'ready', viewer: 'reviewer', manage: 'no', head: 'same' };
+  var state = { ci: 'success', pr: 'open', merge: 'ready', viewer: 'reviewer', manage: 'no', head: 'same', pending: 'no' };
   var headLabels = { same: 'daisy/oauth-scopes', fork: 'daisy/cloudzilla:oauth-scopes', hidden: 'a fork' };
   function readHash() {
     location.hash.slice(1).split('&').forEach(function (pair) {
@@ -1256,7 +1273,7 @@ git push origin daisy/oauth-scopes</code></pre>
         return kv[1].split(',').indexOf(state[kv[0]]) !== -1;
       });
     });
-    var author = state.viewer === 'author';
+    var author = state.viewer === 'author' || state.pr === 'merged';
     document.querySelectorAll('#review-form input[value=approved], #review-form input[value=changes_requested]').forEach(function (r) {
       r.disabled = author;
       r.closest('label').classList.toggle('cursor-pointer', !author);

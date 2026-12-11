@@ -32,6 +32,16 @@ type RenderedThread struct {
 	Detached bool
 }
 
+// HasPublished is true when some comment of the thread is visible to everyone.
+func (t RenderedThread) HasPublished() bool {
+	for _, c := range t.Comments {
+		if !c.IsPending() {
+			return true
+		}
+	}
+	return false
+}
+
 type BasePage struct {
 	CurrentUser       *middleware.Claims
 	UnreadNotifCount  int

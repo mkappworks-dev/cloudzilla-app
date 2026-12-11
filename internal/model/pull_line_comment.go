@@ -22,6 +22,13 @@ type PullLineComment struct {
 	AppliedAt  *time.Time `db:"applied_at"  json:"applied_at,omitempty"`
 	AppliedSHA string     `db:"applied_sha" json:"applied_sha,omitempty"`
 	AppliedBy  string     `db:"applied_by"  json:"applied_by,omitempty"`
-	CreatedAt  time.Time  `db:"created_at"      json:"created_at"`
-	UpdatedAt  time.Time  `db:"updated_at"      json:"updated_at"`
+	// PendingReviewID is set while only the author can see the comment; ReviewID once a review has published it.
+	PendingReviewID *int64 `db:"pending_review_id" json:"pending_review_id,omitempty"`
+	ReviewID        *int64 `db:"review_id"         json:"review_id,omitempty"`
+	// StartPending asks Create to add the comment to the author's pending review.
+	StartPending bool      `db:"-" json:"-"`
+	CreatedAt    time.Time `db:"created_at"      json:"created_at"`
+	UpdatedAt    time.Time `db:"updated_at"      json:"updated_at"`
 }
+
+func (c PullLineComment) IsPending() bool { return c.PendingReviewID != nil }

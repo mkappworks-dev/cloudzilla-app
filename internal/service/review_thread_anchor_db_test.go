@@ -57,7 +57,7 @@ func (f anchorFixture) reload() model.PullReviewThread {
 	if err != nil {
 		f.t.Fatal(err)
 	}
-	threads, err := f.svc.Reanchor(context.Background(), f.owner, f.repo, f.pr, diff.Files)
+	threads, err := f.svc.Reanchor(context.Background(), f.owner, f.repo, f.pr, diff.Files, f.ownerID)
 	if err != nil || len(threads) != 1 {
 		f.t.Fatalf("Reanchor = %d threads, %v; want 1", len(threads), err)
 	}
@@ -170,7 +170,7 @@ func TestCheckApplicable_RefusesAnOutdatedOrStaleThread(t *testing.T) {
 	f.start("f.txt", "right", 2)
 	thread := f.reload()
 	check := func() error {
-		return f.svc.CheckApplicable(context.Background(), f.owner, f.repo, f.pr, thread.ID)
+		return f.svc.CheckApplicable(context.Background(), f.owner, f.repo, f.pr, thread.ID, f.ownerID)
 	}
 
 	if err := check(); err != nil {

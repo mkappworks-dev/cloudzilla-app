@@ -124,6 +124,10 @@ func (s *UserStore) DeleteWithOwnedRepos(ctx context.Context, userID int64, live
 	if _, err := tx.ExecContext(ctx, `DELETE FROM pull_reviews WHERE author_id=$1 AND state='requested'`, userID); err != nil {
 		return "", fmt.Errorf("user delete review requests: %w", err)
 	}
+	// Nobody else ever saw these comments, so the ghost must not inherit them.
+	if err := deletePendingReviews(ctx, tx, `user_id=$1`, userID); err != nil {
+		return "", fmt.Errorf("user delete pending reviews: %w", err)
+	}
 	var ghostID int64
 	var ghostName string
 	if err := tx.QueryRowContext(ctx, `SELECT id, username FROM users WHERE id = ghost_user_id()`).Scan(&ghostID, &ghostName); err != nil {

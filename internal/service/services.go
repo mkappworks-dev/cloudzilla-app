@@ -236,7 +236,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		CISecret:           ciSecretSvc,
 		Milestone:          NewMilestoneService(stores.Milestone, stores.Repo),
 		PullReview:         NewPullReviewService(stores.PullReview, stores.Pull, stores.Repo, stores.BranchProtection).WithThreadSubscriptions(threadSubSvc),
-		PullLineComment:    NewPullLineCommentService(stores.PullLineComment, stores.PullReviewThread, stores.Pull, stores.Repo, code),
+		PullLineComment:    NewPullLineCommentService(stores.PullLineComment, stores.PullReviewThread, stores.Pull, stores.Repo, code).WithWriteAccess(repoSvc),
 		PullEvent:          NewPullEventService(stores.PullEvent),
 		Search:             NewSearchService(stores.Search),
 		AccessToken:        accessTokenSvc,

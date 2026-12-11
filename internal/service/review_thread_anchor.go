@@ -64,8 +64,8 @@ var (
 
 // CheckApplicable reports ErrThreadOutdated or ErrThreadStale unless the thread's line numbers refer to the head's
 // current file, which is what a suggestion edits.
-func (s *PullLineCommentService) CheckApplicable(ctx context.Context, owner, repoName string, pr *model.PullRequest, threadID int64) error {
-	t, err := s.threads.GetByID(ctx, threadID)
+func (s *PullLineCommentService) CheckApplicable(ctx context.Context, owner, repoName string, pr *model.PullRequest, threadID, viewerID int64) error {
+	t, err := s.threads.GetByID(ctx, threadID, viewerID)
 	if err != nil {
 		return err
 	}
@@ -83,32 +83,37 @@ func (s *PullLineCommentService) CheckApplicable(ctx context.Context, owner, rep
 }
 
 // Reanchor brings the open pull request's threads up to date with files, the diff at its current head, and returns
-// them. A thread follows its line into the new blob or goes Outdated; one on a file no longer in the diff goes
+// those viewerID may see, even when a thread could not be moved. Every thread is brought up to date, whoever's comments
+// it holds. A thread follows its line into the new blob or goes Outdated; one on a file no longer in the diff goes
 // Outdated; one with no anchor yet takes the current blob where it is. Outdated threads stay so.
-func (s *PullLineCommentService) Reanchor(ctx context.Context, owner, repoName string, pr *model.PullRequest, files []FileDiff) ([]model.PullReviewThread, error) {
-	threads, err := s.threads.ListByPull(ctx, pr.ID)
-	if err != nil || pr.State != model.PRStateOpen {
-		return threads, err
+func (s *PullLineCommentService) Reanchor(ctx context.Context, owner, repoName string, pr *model.PullRequest, files []FileDiff, viewerID int64) ([]model.PullReviewThread, error) {
+	if pr.State != model.PRStateOpen {
+		return s.threads.ListByPull(ctx, pr.ID, viewerID)
+	}
+	threads, err := s.threads.ListAllByPull(ctx, pr.ID)
+	if err != nil {
+		return nil, err
+	}
+	visible := func(cause error) ([]model.PullReviewThread, error) {
+		list, err := s.threads.ListByPull(ctx, pr.ID, viewerID)
+		if cause != nil {
+			return list, cause
+		}
+		return list, err
 	}
 	byPath := map[string]FileDiff{}
 	for _, f := range files {
 		byPath[f.DisplayPath()] = f
 	}
-	changed := false
 	for _, t := range threads {
 		if t.OutdatedAt != nil {
 			continue
 		}
-		did, err := s.reanchorThread(ctx, owner, repoName, t, byPath)
-		if err != nil {
-			return threads, err
+		if _, err := s.reanchorThread(ctx, owner, repoName, t, byPath); err != nil {
+			return visible(err)
 		}
-		changed = changed || did
 	}
-	if !changed {
-		return threads, nil
-	}
-	return s.threads.ListByPull(ctx, pr.ID)
+	return visible(nil)
 }
 
 func (s *PullLineCommentService) reanchorThread(ctx context.Context, owner, repoName string, t model.PullReviewThread, byPath map[string]FileDiff) (bool, error) {

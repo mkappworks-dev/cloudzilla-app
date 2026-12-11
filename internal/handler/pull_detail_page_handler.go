@@ -267,5 +267,6 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 		AutoMergeEnabled:   pull.AutoMergeEnabled,
 		AutoMergeStrategy:  pull.AutoMergeStrategy,
 		Mergeability:       mergeabilityBox,
+		PendingCount:       h.pendingCount(r.Context(), pull.ID, viewerIDOf(r)),
 	}))
 }

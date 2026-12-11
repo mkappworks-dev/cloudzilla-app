@@ -16,6 +16,8 @@ var ErrReviewNotFound = errors.New("review not found")
 
 var ErrReviewBodyRequired = errors.New("a summary is required to comment or request changes")
 
+var ErrVerdictNotOpen = errors.New("a closed or merged pull request can only be commented on")
+
 var ErrOwnPullVerdict = errors.New("you can comment on your own pull request, but not approve it or request changes")
 
 var ErrDismissReasonRequired = errors.New("a reason is required to dismiss a review")
@@ -59,11 +61,14 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 		if reviewerID == pr.AuthorID {
 			return nil, ErrOwnPullVerdict
 		}
+		if pr.State != model.PRStateOpen {
+			return nil, ErrVerdictNotOpen
+		}
 	case model.PRReviewCommented:
 	default:
 		return nil, fmt.Errorf("review state must be approved, changes_requested or commented")
 	}
-	if state != string(model.PRReviewApproved) && strings.TrimSpace(body) == "" {
+	if state == string(model.PRReviewChangesRequested) && strings.TrimSpace(body) == "" {
 		return nil, ErrReviewBodyRequired
 	}
 	r := &model.PullReview{
@@ -74,11 +79,33 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 		State:      model.PRReviewState(state),
 		Body:       body,
 	}
-	if err := s.reviews.Upsert(ctx, r); err != nil {
-		return nil, fmt.Errorf("upsert review: %w", err)
+	// A Comment's summary is optional only when there are pending comments to publish, which Submit checks under lock.
+	if _, err := s.reviews.Submit(ctx, r); errors.Is(err, store.ErrEmptyReview) {
+		return nil, ErrReviewBodyRequired
+	} else if err != nil {
+		return nil, fmt.Errorf("submit review: %w", err)
 	}
 	autoSubscribe(ctx, s.threads, reviewerID, repo.ID, model.ThreadKindPull, pr.Number, model.ThreadReasonReview)
 	return r, nil
+}
+
+// PendingCount is how many comments the user holds in their pending review of the pull request.
+func (s *PullReviewService) PendingCount(ctx context.Context, pullID, userID int64) (int, error) {
+	return s.reviews.CountPending(ctx, pullID, userID)
+}
+
+// DiscardPending deletes the user's pending review with its comments and the threads left empty. Nothing pending is
+// not an error.
+func (s *PullReviewService) DiscardPending(ctx context.Context, owner, repoName string, pullNumber int, userID int64) error {
+	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
+	if err != nil {
+		return fmt.Errorf("repo not found: %w", err)
+	}
+	pr, err := s.pulls.GetByNumber(ctx, repo.ID, pullNumber)
+	if err != nil {
+		return fmt.Errorf("pull request not found: %w", err)
+	}
+	return s.reviews.DiscardPending(ctx, pr.ID, userID)
 }
 
 // Dismiss clears the request for changes that blocks pr's merge. The caller checks that byName may manage the repo.

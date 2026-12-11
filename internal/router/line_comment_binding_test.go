@@ -120,7 +120,7 @@ func TestLineComment_MustBelongToURLPull(t *testing.T) {
 		t.Errorf("own suggestion was not applied: %q", head)
 	}
 	for _, id := range []int64{onA2, attackerOnB} {
-		if _, err := svc.PullLineComment.GetComment(ctx, id); err != nil {
+		if _, err := svc.PullLineComment.GetComment(ctx, id, attackerID); err != nil {
 			t.Errorf("line comment %d was deleted: %v", id, err)
 		}
 	}

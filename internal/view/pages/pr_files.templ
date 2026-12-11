@@ -103,16 +103,17 @@ templ pullFilesBody(data view.PullFilesData) {
 						});
 					</script>
 				}
-				if canReviewPull(data.BasePage, data.CanWrite, *data.Pull) {
+				if canReviewPull(data.BasePage, data.CanWrite, *data.Pull) || data.PendingCount > 0 {
 					@components.ReviewButton(components.ButtonSuccess, components.ButtonSizeSM) {
-						Review changes
+						{ components.ReviewButtonLabel(data.PendingCount) }
+						@components.ReviewCount(data.PendingCount)
 						<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
 					}
 				}
 			</div>
 		</section>
-		if canReviewPull(data.BasePage, data.CanWrite, *data.Pull) {
-			@components.ReviewDialog(reviewDialogData(data.BasePage, data.OwnerName, data.Repo.Name, *data.Pull))
+		if canReviewPull(data.BasePage, data.CanWrite, *data.Pull) || data.PendingCount > 0 {
+			@components.ReviewDialog(reviewDialogData(data.BasePage, data.OwnerName, data.Repo.Name, *data.Pull, data.PendingCount))
 		}
 		<div id="diff-root" data-view="unified" class="grid lg:grid-cols-[260px_1fr] gap-4">
 			<aside class="border border-border rounded-md bg-card p-3 lg:sticky lg:top-4 self-start max-h-[80vh] overflow-auto" aria-label="Files in this pull request">
@@ -431,7 +432,7 @@ func prThreadFrag(data view.PullFilesData, t view.RenderedThread) view.ThreadFra
 	if data.CurrentUser != nil {
 		viewerID = data.CurrentUser.UserID
 	}
-	return view.NewThreadFragData(data.OwnerName, data.Repo.Name, data.Pull, t, viewerID, data.CanWrite)
+	return view.NewThreadFragData(data.OwnerName, data.Repo.Name, data.Pull, t, viewerID, data.CanWrite).WithPending(data.PendingCount)
 }
 
 // A wholly-new or wholly-deleted file has nothing to compare against, so it renders full-width.

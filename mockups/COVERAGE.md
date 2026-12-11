@@ -71,6 +71,12 @@ Mocks show the happy path. These real states are not drawn:
   or removed) renders collapsed above its file's first hunk with an "Outdated" pill and its line, in
   `docs/api-reference.md`; Show expands it, and it isn't counted in the demo's unresolved total. A thread whose line is
   in no hunk looks the same without the pill, and one on a file no longer in the diff sits above the first file.
+- **Pending review.** Both new-comment and reply forms offer "Start a review" and "Add single comment"
+  (`viewer=readonly` sees "Comment" and "Reply"); the first marks the comment "Pending", and the "Review changes" button
+  reads "Finish review" with a count, in `pr_files.html` and, through `#pending=yes`, `pr.html` (open, draft, merged or
+  closed). The dialog turns into "Finish your review" with a summary optional for Comment and "Discard pending review…"
+  behind a confirm; on a merged pull request only Comment is enabled. `pr_files.html#pending=3` opens that state with a
+  count and no comments drawn. Another user's view of a pending comment is "nothing", so it has no mock.
 - **Other states.** Closed pull requests; archived and mirror repo banners; binary file in `blob`; a Markdown file in
   `blob` (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create
   page but `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on
