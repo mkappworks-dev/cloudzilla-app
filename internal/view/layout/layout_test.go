@@ -261,3 +261,20 @@ func TestBase_AdminModeBannerShowsExpiryAndTimeLeft(t *testing.T) {
 		t.Errorf("banner lacks %q", want)
 	}
 }
+
+func TestBase_UserMenuCarriesExploreAndCreateForPhones(t *testing.T) {
+	html := renderBase(t, view.BasePage{
+		CurrentUser: &middleware.Claims{Username: "alice"},
+		RepoSubnav:  &view.RepoSubnavInfo{OwnerName: "alice", RepoName: "r", AllowIssues: true},
+	})
+	menu := html[strings.Index(html, `aria-label="User menu for alice"`):]
+	for _, want := range []string{
+		`href="/explore" role="menuitem" x-on:click="open = false" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden lg:hidden"`,
+		`<div class="sm:hidden">`,
+		`href="/alice/r/issues/new"`,
+	} {
+		if !strings.Contains(menu, want) {
+			t.Errorf("user menu lacks %q", want)
+		}
+	}
+}

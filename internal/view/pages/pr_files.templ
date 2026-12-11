@@ -60,7 +60,7 @@ templ pullFilesBody(data view.PullFilesData) {
 				}
 			</div>
 			<div class="flex flex-wrap items-center gap-1.5">
-				<div class="inline-flex items-center border border-border rounded-md overflow-hidden" role="group" aria-label="Diff layout">
+				<div class="max-md:hidden inline-flex items-center border border-border rounded-md overflow-hidden" role="group" aria-label="Diff layout">
 					<button type="button" id="diff-view-unified" data-view="unified" aria-pressed="true" class="h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent bg-muted">
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
 						Unified
@@ -73,6 +73,10 @@ templ pullFilesBody(data view.PullFilesData) {
 				<button type="button" id="diff-ws-toggle" aria-pressed="false" class="h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5">
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0112 20C5 20 1 12 1 12a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
 					Hide whitespace
+				</button>
+				<button type="button" id="diff-wrap-toggle" aria-pressed="false" class="h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5">
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><path d="M3 12h15a3 3 0 010 6h-4"></path><polyline points="16 16 14 18 16 20"></polyline><line x1="3" y1="18" x2="10" y2="18"></line></svg>
+					Wrap lines
 				</button>
 				<button type="button" id="diff-single-file" data-state="off" aria-pressed="false" class="h-8 px-3 rounded-md border border-input hover:bg-accent text-muted-foreground text-[12.5px] inline-flex items-center gap-1.5">
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
@@ -110,8 +114,12 @@ templ pullFilesBody(data view.PullFilesData) {
 		@FilesReviewDialog(data.BasePage, data.OwnerName, data.Repo.Name, *data.Pull, data.CanWrite, data.PendingCount)
 		<div id="diff-root" data-view="unified" class="grid lg:grid-cols-[260px_1fr] gap-4">
 			<aside class="border border-border rounded-md bg-card p-3 lg:sticky lg:top-4 self-start max-h-[80vh] overflow-auto" aria-label="Files in this pull request">
-				<div class="flex items-center justify-between gap-2 mb-2 px-1">
-					<p class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Changed files</p>
+				<div class="flex items-center justify-between gap-2 px-1">
+					<p class="max-lg:hidden font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Changed files</p>
+					<button type="button" id="diff-files-toggle" aria-expanded="false" aria-controls="diff-files-body" class="lg:hidden -ml-1 h-6 px-1 inline-flex items-center gap-1.5 rounded-sm font-mono text-[10px] text-muted-foreground uppercase tracking-wider hover:text-foreground">
+						<svg id="diff-files-caret" class="-rotate-90 transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+						Changed files
+					</button>
 					<div class="inline-flex items-center border border-border rounded-sm overflow-hidden" role="group" aria-label="File list layout">
 						<button type="button" id="diff-files-list-btn" aria-pressed="true" title="List view" aria-label="List view" class="h-6 w-6 inline-grid place-items-center hover:bg-accent bg-muted">
 							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
@@ -121,6 +129,7 @@ templ pullFilesBody(data view.PullFilesData) {
 						</button>
 					</div>
 				</div>
+				<div id="diff-files-body" class="max-lg:hidden mt-2">
 				if prTracksViews(data) {
 					<div class="px-1 mb-2">
 						<p id="diff-viewed-count" class="font-mono text-[10px] text-muted-foreground mb-1">{ strconv.Itoa(prViewedCount(data)) } / { strconv.Itoa(prMarkableCount(data)) } viewed</p>
@@ -147,6 +156,7 @@ templ pullFilesBody(data view.PullFilesData) {
 				<ul id="diff-files-tree" class="text-[12.5px] space-y-0.5 hidden">
 					@prFileTreeNodes(prBuildFileTree(data.Tree), 0, prTracksViews(data))
 				</ul>
+				</div>
 			</aside>
 			<div class="space-y-6 min-w-0">
 				if len(data.DetachedThreads) > 0 {
@@ -389,6 +399,37 @@ templ pullFilesBody(data view.PullFilesData) {
 					});
 				}
 
+				var wrapBtn = document.getElementById('diff-wrap-toggle');
+				function setWrap(on) {
+					root.classList.toggle('wrap-lines', on);
+					wrapBtn.setAttribute('aria-pressed', on);
+					wrapBtn.classList.toggle('bg-muted', on);
+					wrapBtn.classList.toggle('text-muted-foreground', !on);
+				}
+				if (wrapBtn) {
+					setWrap(load('wrap') === 'on');
+					wrapBtn.addEventListener('click', function () {
+						var on = !root.classList.contains('wrap-lines');
+						store('wrap', on ? 'on' : 'off');
+						setWrap(on);
+					});
+				}
+
+				// Below lg the file list sits above the diffs, so it starts folded and folds again after a jump.
+				var filesBody = document.getElementById('diff-files-body');
+				var filesToggle = document.getElementById('diff-files-toggle');
+				function setFilesOpen(open) {
+					filesBody.classList.toggle('max-lg:hidden', !open);
+					filesToggle.setAttribute('aria-expanded', open);
+					document.getElementById('diff-files-caret').classList.toggle('-rotate-90', !open);
+				}
+				if (filesToggle) {
+					filesToggle.addEventListener('click', function () { setFilesOpen(filesToggle.getAttribute('aria-expanded') !== 'true'); });
+					filesBody.addEventListener('click', function (e) {
+						if (e.target.closest('a[href^="#"]') && matchMedia('(width < 64rem)').matches) setFilesOpen(false);
+					});
+				}
+
 				var listUl = document.getElementById('diff-files-list');
 				var treeUl = document.getElementById('diff-files-tree');
 				var listBtn = document.getElementById('diff-files-list-btn');
@@ -448,17 +489,17 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 						}
 						<tr class={ "group diff-line", templ.KV("ws-only", wsLines[li]), templ.KV("bg-success/6 dark:bg-success/10", line.Type == "add"), templ.KV("bg-destructive/6 dark:bg-destructive/10", line.Type == "del") }>
 							<td
-								class="relative w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"
+								class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"
 								if commentable {
 									tabindex="-1"
 								}
 							>
 								if commentable {
-									<button type="button" hx-get={ prLineCommentFormURL(data, filePath, lineNum, gutterKey.Side) } hx-target={ "#" + view.LineCommentFormID(gutterKey) } hx-swap="innerHTML" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label={ prGutterLabel(line, lineNum) }>+</button>
+									<button type="button" hx-get={ prLineCommentFormURL(data, filePath, lineNum, gutterKey.Side) } hx-target={ "#" + view.LineCommentFormID(gutterKey) } hx-swap="innerHTML" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label={ prGutterLabel(line, lineNum) }>+</button>
 								}
 								{ strconv.Itoa(lineNum) }
 							</td>
-							<td class={ "pl-3 pr-4 py-0.5 whitespace-pre", templ.KV("text-success", line.Type == "add" && line.HTML == ""), templ.KV("text-destructive", line.Type == "del" && line.HTML == ""), templ.KV("text-foreground/85", line.Type != "add" && line.Type != "del" && line.HTML == "") }>@components.DiffCode(line.Type, line.Content, line.HTML)</td>
+							<td class={ "diff-code pl-3 pr-4 py-0.5 whitespace-pre", templ.KV("text-success", line.Type == "add" && line.HTML == ""), templ.KV("text-destructive", line.Type == "del" && line.HTML == ""), templ.KV("text-foreground/85", line.Type != "add" && line.Type != "del" && line.HTML == "") }>@components.DiffCode(line.Type, line.Content, line.HTML)</td>
 						</tr>
 						if line.Type != "del" {
 							@prLineThreads(data, right)
@@ -623,7 +664,7 @@ templ prFileWholeDiff(f service.FileDiff) {
 					for _, line := range hunk.Lines {
 						<tr class={ templ.KV("bg-success/6 dark:bg-success/10", line.Type == "add"), templ.KV("bg-destructive/6 dark:bg-destructive/10", line.Type == "del") }>
 							<td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">{ strconv.Itoa(prDiffLineNum(line)) }</td>
-							<td class={ "pl-3 pr-4 py-0.5 whitespace-pre", templ.KV("text-success", line.Type == "add" && line.HTML == ""), templ.KV("text-destructive", line.Type == "del" && line.HTML == ""), templ.KV("text-foreground/85", line.Type != "add" && line.Type != "del" && line.HTML == "") }>@components.DiffCode(line.Type, line.Content, line.HTML)</td>
+							<td class={ "diff-code pl-3 pr-4 py-0.5 whitespace-pre", templ.KV("text-success", line.Type == "add" && line.HTML == ""), templ.KV("text-destructive", line.Type == "del" && line.HTML == ""), templ.KV("text-foreground/85", line.Type != "add" && line.Type != "del" && line.HTML == "") }>@components.DiffCode(line.Type, line.Content, line.HTML)</td>
 						</tr>
 					}
 				}
@@ -642,7 +683,7 @@ templ prSplitCell(c prSplitCellData, right bool) {
 				{ strconv.Itoa(c.Num) }
 			}
 		</td>
-		<td class={ "pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden", templ.KV("border-l border-border", right), templ.KV("bg-success/6 dark:bg-success/10", c.Type == "add"), templ.KV("bg-destructive/6 dark:bg-destructive/10", c.Type == "del"), templ.KV("text-success", c.Type == "add" && c.HTML == ""), templ.KV("text-destructive", c.Type == "del" && c.HTML == ""), templ.KV("text-foreground/85", c.Type == "ctx" && c.HTML == "") }>@components.DiffCode(c.Type, c.Content, c.HTML)</td>
+		<td class={ "diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden", templ.KV("border-l border-border", right), templ.KV("bg-success/6 dark:bg-success/10", c.Type == "add"), templ.KV("bg-destructive/6 dark:bg-destructive/10", c.Type == "del"), templ.KV("text-success", c.Type == "add" && c.HTML == ""), templ.KV("text-destructive", c.Type == "del" && c.HTML == ""), templ.KV("text-foreground/85", c.Type == "ctx" && c.HTML == "") }>@components.DiffCode(c.Type, c.Content, c.HTML)</td>
 	}
 }
 

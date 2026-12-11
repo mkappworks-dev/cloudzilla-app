@@ -18,6 +18,13 @@ templ paletteOpener() {
 	</button>
 }
 
+// Below md the field is hidden, so phones get this icon instead.
+templ paletteIconOpener() {
+	<button type="button" data-palette-open aria-label="Search or jump to" aria-keyshortcuts="Control+K /" class="md:hidden h-7 w-7 grid place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">
+		<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+	</button>
+}
+
 var paletteIconNames = []string{"code", "file", "issues", "pull_requests", "user", "org", "clock", "home", "star", "bell", "settings",
 	"milestones", "actions", "discussions", "projects", "wiki", "releases", "packages", "insights", "security"}
 

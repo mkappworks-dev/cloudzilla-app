@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 4: phones, touch and editors)
 
@@ -20,6 +20,12 @@ Below 768px a user cannot search, jump or create anything from the header, and a
 
 ## What to build
 
-- [ ] An icon-only search button below `md` opens the palette
-- [ ] Create and Explore reachable below their breakpoints (for example in the avatar menu)
-- [ ] Checked at 390 and 820 in light and dark; `mockups/shell.js` updated
+- [x] An icon-only search button below `md` opens the palette
+- [x] Create and Explore reachable below their breakpoints (for example in the avatar menu)
+- [x] Checked at 390 and 820 in light and dark; `mockups/shell.js` updated
+
+## Comments
+
+2026-12-11 (Claude): confirmed at 390 (no search, create or Explore in the header). Below `md` an icon button opens the
+palette; the avatar menu carries Explore below `lg` and the `+` menu's items below `sm`. Checked at 360, 390, 820 and
+1440 in light and dark, no overflow.

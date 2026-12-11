@@ -155,6 +155,7 @@ templ Base(base view.BasePage, title string) {
 					<nav aria-label="Account" class="ml-auto flex items-center gap-1">
 						if !base.SetupPending {
 							@paletteOpener()
+							@paletteIconOpener()
 						}
 
 						if groups := base.CreateMenu(); len(groups) > 0 {
@@ -169,21 +170,7 @@ templ Base(base view.BasePage, title string) {
 										<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
 									}
 									@components.DropdownMenuContent(components.DropdownAlignEnd) {
-										for i, g := range groups {
-											if g.Label != "" {
-												@components.DropdownMenuLabel() {
-													{ g.Label }
-												}
-											} else if i > 0 {
-												@components.DropdownMenuSeparator()
-											}
-											for _, it := range g.Items {
-												@components.DropdownMenuLink(it.Href, templ.Attributes{"class": "whitespace-nowrap"}) {
-													@createIcon(it.Icon)
-													{ it.Label }
-												}
-											}
-										}
+										@createMenuItems(groups)
 									}
 								}
 							</div>
@@ -226,6 +213,22 @@ templ Base(base view.BasePage, title string) {
 										@components.DropdownMenuLink("/"+base.CurrentUser.Username+"?tab=stars", nil) {
 											<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
 											{ "Your stars" }
+										}
+										@components.DropdownMenuLink("/explore", templ.Attributes{"class": "lg:hidden"}) {
+											@createIcon("compass")
+											{ "Explore" }
+										}
+										// Phones hide the + menu, so its items move here.
+										if groups := base.CreateMenu(); len(groups) > 0 {
+											<div class="sm:hidden">
+												@components.DropdownMenuSeparator()
+												if groups[0].Label == "" {
+													@components.DropdownMenuLabel() {
+														{ "Create new" }
+													}
+												}
+												@createMenuItems(groups)
+											</div>
 										}
 										@components.DropdownMenuSeparator()
 										@components.DropdownMenuLink("/settings", nil) {
@@ -492,6 +495,7 @@ templ Base(base view.BasePage, title string) {
 			<script src={ assets.URL("/htmx.min.js") } defer></script>
 			<script src={ assets.URL("/static/htmx-busy.js") } defer></script>
 			<script src={ assets.URL("/static/field-validation.js") } defer></script>
+			<script src={ assets.URL("/static/local-time.js") } defer></script>
 			<!-- Before Alpine: it registers its component on alpine:init. -->
 			<script src={ assets.URL("/static/select-menu.js") } defer></script>
 			<script src={ assets.URL("/static/topnav-search.js") } defer></script>
@@ -628,6 +632,24 @@ func orgRoleLabel(role model.OrgRole) string {
 	return string(role)
 }
 
+templ createMenuItems(groups []view.CreateGroup) {
+	for i, g := range groups {
+		if g.Label != "" {
+			@components.DropdownMenuLabel() {
+				{ g.Label }
+			}
+		} else if i > 0 {
+			@components.DropdownMenuSeparator()
+		}
+		for _, it := range g.Items {
+			@components.DropdownMenuLink(it.Href, templ.Attributes{"class": "whitespace-nowrap"}) {
+				@createIcon(it.Icon)
+				{ it.Label }
+			}
+		}
+	}
+}
+
 templ createIcon(name string) {
 	<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 text-muted-foreground" aria-hidden="true" focusable="false">
 		switch name {
@@ -692,6 +714,9 @@ templ createIcon(name string) {
 			case "clock":
 				<circle cx="12" cy="12" r="10"></circle>
 				<path d="M12 6v6l4 2"></path>
+			case "compass":
+				<circle cx="12" cy="12" r="10"></circle>
+				<polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
 			default:
 				<polyline points="16 18 22 12 16 6"></polyline>
 				<polyline points="8 6 2 12 8 18"></polyline>
