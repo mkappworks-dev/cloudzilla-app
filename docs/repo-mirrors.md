@@ -114,6 +114,8 @@ interval.
   force-fetching into the now writable repo.
 - **Audit:** changes are audited as `repo.mirror.update` (the fields that changed and the URL, never the token) and
   `repo.mirror.delete`. Background syncs aren't audited.
+- **Instance list:** `/admin/mirrors` (superadmins) lists every mirror with its status, last and next sync and last
+  error, the longest failure streak first, each linked to that repository's Mirror section. It never shows credentials.
 
 ## Credentials
 

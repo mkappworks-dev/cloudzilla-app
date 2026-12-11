@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mirrors · Admin — Cloudzilla</title>
+<link rel="stylesheet" href="/assets/tailwind.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen flex flex-col antialiased font-sans">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div id="cz-header"></div>
+
+<main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
+<div class="space-y-6">
+<nav aria-label="Admin sections" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+  <a href="admin_settings.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Settings</a>
+  <a href="admin_users.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Users</a>
+  <a href="audit_log.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Audit log</a>
+  <a href="sso_settings.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Single sign-on</a>
+  <a href="admin_access_policies.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Access policies</a>
+  <a href="admin_mirrors.html" aria-current="page" class="px-3 py-2.5 border-b -mb-px border-foreground text-foreground font-medium inline-flex items-center gap-1.5">Mirrors</a>
+  <a href="admin_runners.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Runners</a>
+</nav>
+
+<div class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground" aria-label="Mock state">
+  <span class="font-mono text-[10px] uppercase tracking-wider">Mock state</span>
+  <a href="?state=mirrors" data-mock-state="mirrors" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Mirrors</a>
+  <a href="?state=off" data-mock-state="off" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Mirroring off</a>
+  <a href="?state=empty" data-mock-state="empty" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Empty</a>
+</div>
+
+<div class="flex justify-between items-center">
+  <h1 class="text-2xl font-semibold tracking-tight">Mirrors</h1>
+  <span class="text-sm text-muted-foreground"><span data-when="mirrors off">5 mirrors · 2 failing</span><span data-when="empty">0 mirrors</span></span>
+</div>
+
+<div data-when="off" role="alert" class="relative w-full rounded-md border p-4 [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg+div]:pl-7 [&>svg~*]:pl-7 border-warning/40 bg-warning/10 text-warning">
+  <div class="text-sm [&_p]:leading-relaxed opacity-90">Mirroring is off (<span class="font-mono">mirror.enabled</span>), so no mirror syncs. Existing mirrors stay read-only.</div>
+</div>
+
+<div class="rounded-md border border-border bg-card overflow-x-auto">
+  <table data-when="mirrors off" class="w-full text-sm">
+    <thead>
+      <tr class="text-left text-muted-foreground border-b border-border bg-muted">
+        <th scope="col" class="px-4 py-3 font-medium">Repository</th>
+        <th scope="col" class="px-4 py-3 font-medium">Status</th>
+        <th scope="col" class="px-4 py-3 font-medium">Last sync</th>
+        <th scope="col" class="px-4 py-3 font-medium">Next sync</th>
+        <th scope="col" class="px-4 py-3 font-medium">Last error</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-border">
+              <tr class="hover:bg-muted/40 align-top">
+                <td class="px-4 py-3 min-w-0">
+                  <a href="settings.html" class="font-medium text-foreground hover:underline">mkappworks/go-git-fork</a>
+                  <p class="mt-0.5 font-mono text-xs text-muted-foreground break-all">https://github.com/go-git/go-git.git</p>
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-destructive/15 text-destructive border-destructive/30">Failing</span><span class="ml-1.5 text-xs text-muted-foreground">4 times in a row</span></td>
+                <td class="px-4 py-3 text-muted-foreground whitespace-nowrap"><time title="Dec 12, 2026 06:10 UTC">2 hours ago</time></td>
+                <td class="px-4 py-3 text-muted-foreground whitespace-nowrap"><span data-when="mirrors">Dec 12, 2026 09:10 UTC</span><span data-when="off">—</span></td>
+                <td class="px-4 py-3 text-xs"><p class="font-mono text-destructive break-words line-clamp-3" title="authentication required: the upstream rejected the stored token (HTTP 401)">authentication required: the upstream rejected the stored token (HTTP 401)</p></td>
+              </tr>
+              <tr class="hover:bg-muted/40 align-top">
+                <td class="px-4 py-3 min-w-0">
+                  <a href="settings.html" class="font-medium text-foreground hover:underline">platform/helm-charts</a>
+                  <p class="mt-0.5 font-mono text-xs text-muted-foreground break-all">https://gitlab.example.com/ops/helm-charts.git</p>
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-destructive/15 text-destructive border-destructive/30">Failing</span><span class="ml-1.5 text-xs text-muted-foreground">1 time in a row</span></td>
+                <td class="px-4 py-3 text-muted-foreground whitespace-nowrap"><time title="Dec 12, 2026 07:55 UTC">15 minutes ago</time></td>
+                <td class="px-4 py-3 text-muted-foreground whitespace-nowrap"><span data-when="mirrors">Dec 12, 2026 08:55 UTC</span><span data-when="off">—</span></td>
+                <td class="px-4 py-3 text-xs"><p class="font-mono text-destructive break-words line-clamp-3" title="dial tcp 203.0.113.7:443: i/o timeout">dial tcp 203.0.113.7:443: i/o timeout</p></td>
+              </tr>
+              <tr class="hover:bg-muted/40 align-top">
+                <td class="px-4 py-3 min-w-0">
+                  <a href="settings.html" class="font-medium text-foreground hover:underline">mkappworks/tailwindcss</a>
+                  <p class="mt-0.5 font-mono text-xs text-muted-foreground break-all">https://github.com/tailwindlabs/tailwindcss.git</p>
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-secondary text-secondary-foreground border-transparent">Syncing</span></td>
+                <td class="px-4 py-3 text-muted-foreground whitespace-nowrap"><time title="Dec 12, 2026 04:10 UTC">4 hours ago</time></td>
+                <td class="px-4 py-3 text-muted-foreground whitespace-nowrap"><span data-when="mirrors">Dec 12, 2026 08:10 UTC</span><span data-when="off">—</span></td>
+                <td class="px-4 py-3 text-xs"><span class="text-muted-foreground">—</span></td>
+              </tr>
+              <tr class="hover:bg-muted/40 align-top">
+                <td class="px-4 py-3 min-w-0">
+                  <a href="settings.html" class="font-medium text-foreground hover:underline">mkappworks/templ</a>
+                  <p class="mt-0.5 font-mono text-xs text-muted-foreground break-all">https://github.com/a-h/templ.git</p>
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Healthy</span></td>
+                <td class="px-4 py-3 text-muted-foreground whitespace-nowrap"><time title="Dec 12, 2026 07:40 UTC">30 minutes ago</time></td>
+                <td class="px-4 py-3 text-muted-foreground whitespace-nowrap"><span data-when="mirrors">Dec 12, 2026 15:40 UTC</span><span data-when="off">—</span></td>
+                <td class="px-4 py-3 text-xs"><span class="text-muted-foreground">—</span></td>
+              </tr>
+              <tr class="hover:bg-muted/40 align-top">
+                <td class="px-4 py-3 min-w-0">
+                  <a href="settings.html" class="font-medium text-foreground hover:underline">yumi/dotfiles</a>
+                  <p class="mt-0.5 font-mono text-xs text-muted-foreground break-all">https://codeberg.org/yumi/dotfiles.git</p>
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium border-border text-foreground">Not synced yet</span></td>
+                <td class="px-4 py-3 text-muted-foreground whitespace-nowrap">—</td>
+                <td class="px-4 py-3 text-muted-foreground whitespace-nowrap"><span data-when="mirrors">Dec 12, 2026 09:00 UTC</span><span data-when="off">—</span></td>
+                <td class="px-4 py-3 text-xs"><span class="text-muted-foreground">—</span></td>
+              </tr>
+    </tbody>
+  </table>
+  <div data-when="empty" class="text-center py-12 text-muted-foreground">
+    <p>No pull mirrors yet.</p>
+    <p class="mt-1 text-[13px]">Import a repository with "Keep this repository in sync" ticked to make one.</p>
+  </div>
+</div>
+</div>
+</main>
+
+<script src="shell.js"></script>
+<script>
+(function () {
+  var state = new URLSearchParams(location.search).get('state') || 'mirrors';
+  document.querySelectorAll('[data-mock-state]').forEach(function (a) {
+    a.setAttribute('aria-pressed', String(a.dataset.mockState === state));
+  });
+  document.querySelectorAll('[data-when]').forEach(function (el) { el.hidden = el.dataset.when.split(' ').indexOf(state) < 0; });
+})();
+</script>
+</body>
+</html>

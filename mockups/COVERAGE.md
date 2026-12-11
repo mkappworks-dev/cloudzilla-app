@@ -136,6 +136,8 @@ Some controls and forms have no behaviour. In particular:
   webhook, Save changes, member Role selects, and Save profile): these do not persist changes; several forms suppress
   submission without feedback.
 - **File deletion** in `blob.html`: confirmation shows feedback but leaves the file displayed.
+- **Mock-only state:** `admin_mirrors.html?state=off` draws the list with `mirror.enabled` off (the warning, no next
+  sync); `?state=empty` draws an instance with no mirrors.
 - **Mock-only state:** `issue_new.html?chooser=1` shows the template chooser, each template's `about` under its name;
   `?template=bug_report` fills the form from that template's front matter (title, the `bug` label, an assignee) and
   body.

@@ -96,6 +96,11 @@ func (s *MirrorService) Get(ctx context.Context, repoID int64) (*model.RepoMirro
 	return s.mirrors.Get(ctx, repoID)
 }
 
+// ListAll returns every mirror on the instance, the longest failure streak first.
+func (s *MirrorService) ListAll(ctx context.Context) ([]model.RepoMirror, error) {
+	return s.mirrors.ListAll(ctx)
+}
+
 // SealToken encrypts an upstream token for storage.
 func (s *MirrorService) SealToken(token string) ([]byte, error) {
 	sealed, err := s.secrets.Seal(mirrorCredentialPurpose, []byte(token))

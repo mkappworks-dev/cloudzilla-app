@@ -375,3 +375,34 @@ func (f mirrorFixture) getOrFail(t *testing.T, id int64) *model.RepoMirror {
 	}
 	return m
 }
+
+func TestMirrorStore_ListAll_FailingFirst(t *testing.T) {
+	f := newMirrorFixture(t)
+	ctx := context.Background()
+	healthy := f.seed(t, time.Hour, time.Now().Add(time.Hour))
+	once := f.seed(t, time.Hour, time.Now().Add(time.Hour))
+	often := f.seed(t, time.Hour, time.Now().Add(time.Hour))
+	if _, err := f.store.RecordFailure(ctx, once, "dial tcp: timeout"); err != nil {
+		t.Fatal(err)
+	}
+	for range 3 {
+		if _, err := f.store.RecordFailure(ctx, often, "authentication required"); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got, err := f.store.ListAll(ctx)
+	if err != nil {
+		t.Fatalf("ListAll: %v", err)
+	}
+	var ids []int64
+	for _, m := range got {
+		ids = append(ids, m.RepoID)
+	}
+	if len(ids) != 3 || ids[0] != often || ids[1] != once || ids[2] != healthy {
+		t.Fatalf("order = %v, want [%d %d %d]", ids, often, once, healthy)
+	}
+	if got[0].ConsecutiveFailures != 3 || got[0].LastError != "authentication required" || got[0].OwnerName != f.owner {
+		t.Errorf("first = %+v", got[0])
+	}
+}
