@@ -31,8 +31,12 @@ func TestBase_HeaderSearchIsThePaletteButton(t *testing.T) {
 			t.Errorf("header still has %q", gone)
 		}
 	}
-	if n := strings.Count(html, `data-palette-open`); n != 1 {
-		t.Errorf("palette opener rendered %d times, want 1", n)
+	// The field for md and up, the icon below it.
+	if n := strings.Count(html, `data-palette-open`); n != 2 {
+		t.Errorf("palette opener rendered %d times, want 2", n)
+	}
+	if !strings.Contains(html, `data-palette-open aria-label="Search or jump to" aria-keyshortcuts="Control+K /" class="md:hidden`) {
+		t.Errorf("phones have no search icon")
 	}
 }
 

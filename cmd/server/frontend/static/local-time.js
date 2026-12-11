@@ -1,0 +1,76 @@
+// Turns the server's UTC <time datetime> text into the viewer's zone and keeps relative text current. The server
+// renders every form in UTC (internal/view/timefmt), so with JS off the page still reads correctly.
+(function () {
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var DATETIME = /^[A-Z][a-z]{2} \d{1,2}, \d{4} \d{2}:\d{2} UTC$/;
+  var PAST = /^(.*?)(just now|yesterday|\d+ (?:minute|hour|day)s? ago)$/;
+  var FUTURE = /^(.*?)(in a moment|in \d+ (?:minute|hour|day)s?)$/;
+  var MINUTE = 60e3, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
+
+  var zone = '';
+  try {
+    zone = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(new Date())
+      .filter(function (p) { return p.type === 'timeZoneName'; })[0].value;
+  } catch (e) {}
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function clock(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()) + (zone ? ' ' + zone : ''); }
+  function localDateTime(d) { return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear() + ' ' + clock(d); }
+  // Mirrors timefmt.Date: a calendar day is the UTC one, so a due date doesn't move with the viewer.
+  function utcDate(d) { return MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear(); }
+  function count(n, unit) { return n + ' ' + unit + (n === 1 ? '' : 's'); }
+
+  // Mirrors timefmt.Relative.
+  function past(d, now) {
+    var ms = now - d;
+    if (ms < MINUTE) return 'just now';
+    if (ms < HOUR) return count(Math.floor(ms / MINUTE), 'minute') + ' ago';
+    if (ms < DAY) return count(Math.floor(ms / HOUR), 'hour') + ' ago';
+    if (ms < 2 * DAY) return 'yesterday';
+    if (ms < 7 * DAY) return count(Math.floor(ms / DAY), 'day') + ' ago';
+    return utcDate(d);
+  }
+
+  // Mirrors view.In.
+  function future(d, now) {
+    var ms = d - now;
+    if (ms < MINUTE) return 'in a moment';
+    var m = Math.round(ms / MINUTE);
+    if (m < 60) return 'in ' + count(Math.max(m, 1), 'minute');
+    var h = Math.round(ms / HOUR);
+    if (h < 24) return 'in ' + count(h, 'hour');
+    return 'in ' + count(Math.round(ms / DAY), 'day');
+  }
+
+  function localize(el) {
+    var attr = el.getAttribute('datetime');
+    // A bare calendar day has no instant to convert.
+    if (attr.indexOf('T') < 0) return;
+    var d = new Date(attr);
+    if (isNaN(d)) return;
+    if (!el.dataset.localTime) {
+      var text = el.textContent.trim(), m;
+      if (DATETIME.test(text)) el.dataset.localTime = 'datetime';
+      else if ((m = text.match(PAST))) { el.dataset.localTime = 'past'; el.dataset.localPrefix = m[1]; }
+      else if ((m = text.match(FUTURE))) { el.dataset.localTime = 'future'; el.dataset.localPrefix = m[1]; }
+      // A clock under a day heading ("17:55 UTC") keeps its text: a local clock could fall on another day.
+      else el.dataset.localTime = 'fixed';
+      if (!el.title || DATETIME.test(el.title)) el.title = localDateTime(d);
+    }
+    var now = Date.now();
+    switch (el.dataset.localTime) {
+      case 'datetime': el.textContent = localDateTime(d); break;
+      case 'past': el.textContent = el.dataset.localPrefix + past(d, now); break;
+      case 'future': el.textContent = el.dataset.localPrefix + future(d, now); break;
+    }
+  }
+
+  function run() {
+    document.querySelectorAll('time[datetime]').forEach(localize);
+  }
+  document.addEventListener('DOMContentLoaded', function () { run(); });
+  document.addEventListener('htmx:after:swap', function () { run(); });
+  setInterval(function () {
+    document.querySelectorAll('time[data-local-time="past"], time[data-local-time="future"]').forEach(localize);
+  }, MINUTE);
+})();

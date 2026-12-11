@@ -42,6 +42,7 @@
     logout: '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     org: '<path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"/>',
+    compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
   };
 
   function svg(name, size, extra) {
@@ -158,6 +159,12 @@
     '<kbd class="h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none border border-border rounded">' + (apple ? '⌘' : 'Ctrl') + '</kbd>' +
     '<kbd class="h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none border border-border rounded">K</kbd></span></button>';
 
+  // Below md the field above is hidden, so phones get this icon instead; both open the same palette.
+  var searchIcon =
+    '<button type="button" data-palette-open aria-label="Search or jump to" aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + ' /" ' +
+    'class="md:hidden h-7 w-7 grid place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">' +
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>';
+
   var bell = '<a href="notifications.html" class="relative h-7 w-7 grid place-items-center text-muted-foreground ' +
     'hover:text-foreground rounded-md hover:bg-accent" aria-label="Notifications, 1492 unread">' +
     '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">' +
@@ -183,16 +190,18 @@
       ['gist_new.html', 'New gist', 'plus'], ['new_organization.html', 'New organization', 'org'],
     ]]);
   }
+  function createItems() {
+    return CREATE_GROUPS.map(function (g, i) {
+      return (g[0] ? label(g[0]) : (i ? DIVIDER : '')) + g[1].map(function (it) {
+        return link(it[0], svg(it[2], 13, ' class="text-muted-foreground"') + it[1]);
+      }).join('');
+    }).join('');
+  }
   var createMenu = anon ? '' : '<div class="hidden sm:block">' + menu(
     svg('plus', 15).replace('stroke-width="1.75"', 'stroke-width="2"') +
     '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>',
     'flex items-center gap-0.5 h-7 px-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent',
-    'Create new…', 'end',
-    CREATE_GROUPS.map(function (g, i) {
-      return (g[0] ? label(g[0]) : (i ? DIVIDER : '')) + g[1].map(function (it) {
-        return link(it[0], svg(it[2], 13, ' class="text-muted-foreground"') + it[1]);
-      }).join('');
-    }).join(''), 'Create new…') + '</div>';
+    'Create new…', 'end', createItems(), 'Create new…') + '</div>';
 
   var themeToggle = '<button type="button" id="theme-toggle" class="text-muted-foreground hover:text-foreground h-7 w-7 ' +
     'grid place-items-center rounded-md border border-input hover:bg-accent" aria-pressed="false" aria-label="Switch to light theme" title="Switch to light theme">' +
@@ -207,7 +216,10 @@
     '<div class="px-2.5 py-2"><p class="text-[12px] text-muted-foreground">Signed in as</p>' +
     '<p class="text-[13px] font-medium">' + me + '</p></div>' + DIVIDER +
     link('profile.html', svg('user', 13, ' class="text-muted-foreground"') + 'Your profile') +
-    link('profile.html?tab=stars', svg('star', 13, ' class="text-muted-foreground"') + 'Your stars') + DIVIDER +
+    link('profile.html?tab=stars', svg('star', 13, ' class="text-muted-foreground"') + 'Your stars') +
+    '<a href="explore.html" role="menuitem" class="lg:hidden ' + ITEM + '">' + svg('compass', 13, ' class="text-muted-foreground"') + 'Explore</a>' +
+    // Phones hide the + menu, so its items move here.
+    '<div class="sm:hidden">' + DIVIDER + (CREATE_GROUPS[0][0] ? '' : label('Create new')) + createItems() + '</div>' + DIVIDER +
     link('account_settings.html', svg('settings', 13, ' class="text-muted-foreground"') + 'Settings') +
     (adminMode ? '' : link('admin_mode.html', svg('lock', 13, ' class="text-muted-foreground"') + 'Enter admin mode')) +
     link('admin_settings.html', svg('shield', 13, ' class="text-muted-foreground"') + 'Admin') +
@@ -278,7 +290,7 @@
     '<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>' +
     workspaceBlock + repoBlock +
     '<a href="explore.html" class="hidden lg:inline-flex items-center h-7 px-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Explore</a>' +
-    '<nav aria-label="Account" class="ml-auto flex items-center gap-1">' + search + createMenu + (anon ? '' : bell) + themeToggle +
+    '<nav aria-label="Account" class="ml-auto flex items-center gap-1">' + search + searchIcon + createMenu + (anon ? '' : bell) + themeToggle +
     (anon ? anonLinks : userMenu) + '</nav></div>' + subnav + '</header>';
 
   var footer =
@@ -756,8 +768,9 @@
       input.focus();
     }
     window.czOpenPalette = openPalette;
-    var opener = document.querySelector('[data-palette-open]');
-    if (opener) opener.addEventListener('click', function () { openPalette(''); });
+    document.querySelectorAll('[data-palette-open]').forEach(function (opener) {
+      opener.addEventListener('click', function () { openPalette(''); });
+    });
     document.addEventListener('keydown', function (e) {
       if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || dlg.open) return;
       var t = e.target;
