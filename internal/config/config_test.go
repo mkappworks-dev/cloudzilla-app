@@ -578,3 +578,30 @@ func TestLoad_AutoMigrateDefaultsOffAndEnv(t *testing.T) {
 		t.Error("CZ_DATABASE_AUTO_MIGRATE=true must turn auto_migrate on")
 	}
 }
+
+func TestLoad_RetentionDefaultsAndEnv(t *testing.T) {
+	cfg, err := config.Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Retention.WebhookDeliveries != 30*24*time.Hour || cfg.Retention.ReadNotifications != 90*24*time.Hour {
+		t.Errorf("defaults: want 720h and 2160h, got %+v", cfg.Retention)
+	}
+
+	t.Setenv("CZ_RETENTION_WEBHOOK_DELIVERIES", "0")
+	t.Setenv("CZ_RETENTION_READ_NOTIFICATIONS", "48h")
+	cfg, err = config.Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Retention.WebhookDeliveries != 0 || cfg.Retention.ReadNotifications != 48*time.Hour {
+		t.Errorf("env: want 0 and 48h, got %+v", cfg.Retention)
+	}
+}
+
+func TestLoad_RetentionRejectsNegative(t *testing.T) {
+	t.Setenv("CZ_RETENTION_READ_NOTIFICATIONS", "-1h")
+	if _, err := config.Load(""); err == nil {
+		t.Error("want an error for a negative retention")
+	}
+}

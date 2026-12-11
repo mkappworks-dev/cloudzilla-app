@@ -147,6 +147,10 @@ unchanged."), but it is disabled on `repo_transfer` rows and on rows with no `su
 Unmuting is the thread sidebar's Subscribe button. The inbox says "read" everywhere (header, selection bar, shortcuts,
 tooltips); the row stays in the inbox and moves to the Read filter. The endpoint keeps its `done` name.
 
+Read notifications leave the Read filter for good once they are older than `retention.read_notifications` (90 days by
+default, counted from creation), when the daily retention sweep deletes them; unread ones are kept. See
+[configuration](./configuration.md#retention).
+
 Ticking every row on a page offers "Select all N threads", which sends `all=1` with the bulk request. The server then
 ignores `ids` and acts on every inbox row matching the request's `filter` and `reason`, found with
 `NotificationService.MatchingIDs` (one newest id per thread) and applied in chunks of 1000.

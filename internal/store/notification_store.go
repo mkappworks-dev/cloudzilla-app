@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
@@ -355,4 +356,17 @@ func renameNotificationText(ctx context.Context, x dbExec, repoID int64, oldOwne
 		return fmt.Errorf("rename notification text: %w", err)
 	}
 	return nil
+}
+
+// DeleteReadBefore deletes up to limit read notifications created before
+// cutoff and returns how many it deleted. There is no read_at, so age is the
+// notification's own.
+func (s *NotificationStore) DeleteReadBefore(ctx context.Context, cutoff time.Time, limit int) (int64, error) {
+	res, err := s.db.ExecContext(ctx,
+		`DELETE FROM notifications WHERE id IN (
+			SELECT id FROM notifications WHERE read AND created_at < $1 LIMIT $2)`, cutoff, limit)
+	if err != nil {
+		return 0, fmt.Errorf("delete old read notifications: %w", err)
+	}
+	return res.RowsAffected()
 }

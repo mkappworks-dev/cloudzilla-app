@@ -105,6 +105,9 @@ from the next event.
 `cmd/server/main.go` after 1 min, 5 min, 30 min and 2 h, five attempts in all. Manual redelivery
 (`POST .../hooks/{id}/redeliver?delivery_id=`) goes through the same path.
 
+**Retention:** deliveries older than `retention.webhook_deliveries` (30 days by default) are deleted by a daily sweep,
+except those still due a retry; see [configuration](./configuration.md#retention).
+
 **Private networks:** every attempt — first delivery, retry and redelivery — dials through `dialPublic`
 (`internal/service/netguard.go`, shared with repo import). It resolves the host itself, refuses if any address is
 loopback, private, link-local, multicast, unspecified, reserved (`0.0.0.0/8`, `192.0.0.0/24`, `198.18.0.0/15`,
