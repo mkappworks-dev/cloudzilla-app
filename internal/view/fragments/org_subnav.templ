@@ -1,0 +1,21 @@
+package fragments
+
+import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+templ OrgSubnav(data view.OrgSubnavInfo) {
+	<nav aria-label="Organization" class="max-w-[1400px] mx-auto px-6 py-1.5 flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+		@components.SubnavTab("/"+data.OrgName, "Overview", data.Active == "overview", 0, "")
+		@components.SubnavTab("/"+data.OrgName+"?tab=repositories", "Repositories", data.Active == "repositories", 0, "")
+		@components.SubnavTab("/"+data.OrgName+"?tab=packages", "Packages", data.Active == "packages", 0, "")
+		@components.SubnavTab("/"+data.OrgName+"?tab=people", "People", data.Active == "people", 0, "")
+		if data.ShowTeams {
+			@components.SubnavTab("/"+data.OrgName+"?tab=teams", "Teams", data.Active == "teams", 0, "")
+		}
+		if data.CanManage {
+			@components.SubnavTab("/orgs/"+data.OrgName+"/settings", "Settings", data.Active == "settings", 0, "ml-auto")
+		}
+	</nav>
+}

@@ -274,6 +274,8 @@ templ Base(base view.BasePage, title string) {
 				</div>
 				if base.RepoSubnav != nil {
 					@fragments.RepoSubnav(*base.RepoSubnav)
+				} else if base.OrgSubnav != nil {
+					@fragments.OrgSubnav(*base.OrgSubnav)
 				} else if base.ExploreSubnav != nil {
 					@fragments.ExploreSubnav(*base.ExploreSubnav)
 				} else if base.AccountSubnav != nil {

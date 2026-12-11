@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -122,5 +123,95 @@ func TestRepoHome_ShowsDescriptionAndVisibilityOnce(t *testing.T) {
 	}
 	if n := len(regexp.MustCompile(`>\s*Public\s*<`).FindAllString(body, -1)); n != 1 {
 		t.Errorf("Public badge appears %d times, want 1", n)
+	}
+}
+
+func TestOrgBar_TabsAndGating(t *testing.T) {
+	e := newTransferEnv(t)
+	ctx := context.Background()
+	owner, member, outsider := e.account(t), e.account(t), e.account(t)
+	org, err := e.svc.Org.Create(ctx, owner.id, "testorg_"+testutil.UniqueSuffix(t), "", "")
+	if err != nil {
+		t.Fatalf("create org: %v", err)
+	}
+	if err := e.svc.Org.AddMember(ctx, org.ID, owner.id, member.id, model.OrgRoleMember); err != nil {
+		t.Fatalf("add member: %v", err)
+	}
+	team, err := e.svc.Team.Create(ctx, org.ID, owner.id, "Platform", "Runs the platform")
+	if err != nil {
+		t.Fatalf("create team: %v", err)
+	}
+	teamLink := `href="/orgs/` + org.Name + `/teams/` + team.Slug + `"`
+
+	viewers := []struct {
+		name                   string
+		session                string
+		wantTeams, wantSetting bool
+	}{
+		{"anonymous", "", false, false},
+		{"outsider", outsider.session, false, false},
+		{"member", member.session, true, false},
+		{"owner", owner.session, true, true},
+	}
+	for _, v := range viewers {
+		rr := serve(e.h, browserRequest(http.MethodGet, "/"+org.Name, v.session, nil))
+		if rr.Code != http.StatusOK {
+			t.Fatalf("%s: GET org = %d", v.name, rr.Code)
+		}
+		body := rr.Body.String()
+		if !strings.Contains(body, `aria-label="Organization"`) || strings.Contains(body, `href="/stars"`) {
+			t.Errorf("%s: want the organization bar", v.name)
+		}
+		if got := strings.Contains(body, `href="/`+org.Name+`?tab=teams"`); got != v.wantTeams {
+			t.Errorf("%s: Teams tab = %t, want %t", v.name, got, v.wantTeams)
+		}
+		if got := strings.Contains(body, `href="/orgs/`+org.Name+`/settings" class="shrink-0`); got != v.wantSetting {
+			t.Errorf("%s: Settings tab = %t, want %t", v.name, got, v.wantSetting)
+		}
+		if got := currentTabLabels(body); len(got) != 1 || got[0] != "Overview" {
+			t.Errorf("%s: current tabs %v, want [Overview]", v.name, got)
+		}
+
+		rr = serve(e.h, browserRequest(http.MethodGet, "/"+org.Name+"?tab=teams", v.session, nil))
+		if rr.Code != http.StatusOK {
+			t.Fatalf("%s: GET teams = %d", v.name, rr.Code)
+		}
+		body = rr.Body.String()
+		wantTab, wantList := "Overview", false
+		if v.wantTeams {
+			wantTab, wantList = "Teams", true
+		}
+		if got := currentTabLabels(body); len(got) != 1 || got[0] != wantTab {
+			t.Errorf("%s: ?tab=teams current tabs %v, want [%s]", v.name, got, wantTab)
+		}
+		if got := strings.Contains(body, teamLink); got != wantList {
+			t.Errorf("%s: ?tab=teams lists the team = %t, want %t", v.name, got, wantList)
+		}
+		if got := strings.Contains(body, "Manage teams"); got != v.wantSetting {
+			t.Errorf("%s: Manage teams link = %t, want %t", v.name, got, v.wantSetting)
+		}
+	}
+
+	for _, c := range []struct{ path, tab string }{
+		{"/orgs/" + org.Name + "/teams/" + team.Slug, "Teams"},
+		{"/orgs/" + org.Name + "/settings", "Settings"},
+	} {
+		rr := serve(e.h, browserRequest(http.MethodGet, c.path, owner.session, nil))
+		if rr.Code != http.StatusOK {
+			t.Errorf("GET %s = %d", c.path, rr.Code)
+			continue
+		}
+		body := rr.Body.String()
+		if got := currentTabLabels(body); len(got) == 0 || got[0] != c.tab {
+			t.Errorf("GET %s: current tabs %v, want first %s", c.path, got, c.tab)
+		}
+		if !strings.Contains(body, `href="/`+org.Name+`?tab=teams"`) {
+			t.Errorf("GET %s: want a Teams link to ?tab=teams", c.path)
+		}
+	}
+
+	rr := serve(e.h, browserRequest(http.MethodGet, "/orgs/"+org.Name+"/teams/"+team.Slug, member.session, nil))
+	if rr.Code != http.StatusOK || strings.Contains(rr.Body.String(), `/settings" class="shrink-0`) {
+		t.Errorf("member team page: code %d, want 200 without a Settings tab", rr.Code)
 	}
 }

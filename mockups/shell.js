@@ -86,6 +86,7 @@
   var repoTab = ds.repoTab || '';
   var accountTab = ds.accountTab || '';
   var exploreTab = ds.exploreTab || '';
+  var orgTab = ds.orgTab || '';
   var me = 'mkappworks';
   var owner = ds.owner || me;
   var repo = ds.repo || 'cloudzilla';
@@ -245,12 +246,21 @@
     ['attention', 'Attention', 'attention.html', 5], ['activity', 'Activity', 'activity.html'],
     ['organizations', 'Organizations', 'organizations.html'], ['settings', 'Settings', 'account_settings.html'],
   ];
+  var ORG_TABS = [
+    ['overview', 'Overview', 'org_profile.html'], ['repositories', 'Repositories', 'org_profile.html'],
+    ['packages', 'Packages', 'owner_packages.html'], ['people', 'People', 'org_profile.html#org-people-heading'],
+    ['teams', 'Teams', 'org_profile.html?tab=teams'], ['settings', 'Settings', 'org_settings.html', 0, 'ml-auto'],
+  ];
   var EXPLORE_TABS = [['repositories', 'Repositories', 'explore.html'], ['gists', 'Gists', 'gists.html']];
 
   var subnav = '';
   if (repoTab) {
     subnav = '<nav aria-label="Repository sections" class="' + SUBNAV_CLS + '">' + REPO_TABS.map(function (t) {
       return tab(t[0], svg(t[0], 14) + ' ' + t[1] + count(t[3], t[1]), t[2], t[0] === repoTab, t[4]);
+    }).join('') + '</nav>';
+  } else if (orgTab) {
+    subnav = '<nav aria-label="Organization" class="' + SUBNAV_CLS + '">' + ORG_TABS.map(function (t) {
+      return tab(t[0], t[1], t[2], t[0] === orgTab, t[4]);
     }).join('') + '</nav>';
   } else if (exploreTab) {
     subnav = '<nav aria-label="Explore" class="' + SUBNAV_CLS + '">' + EXPLORE_TABS.map(function (t) {

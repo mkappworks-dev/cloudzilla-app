@@ -12,7 +12,11 @@
 <body class="min-h-screen flex flex-col antialiased font-sans">
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
-<div id="cz-header" data-owner="acme-corp"></div>
+<script>
+  // ?tab=teams is the Teams view; the header mount reads its data attributes on load.
+  var teamsView = /[?&]tab=teams(&|$)/.test(location.search);
+  document.write('<div id="cz-header" data-owner="acme-corp" data-org-tab="' + (teamsView ? 'teams' : 'overview') + '"></div>');
+</script>
 <script src="shell.js"></script>
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
@@ -47,13 +51,6 @@
           Founded <time datetime="2025-09-12T00:00:00Z">Sep 2025</time>
         </span>
       </div>
-      <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted-foreground">
-        <a href="#recent-heading" class="hover:text-foreground"><strong class="text-foreground">14</strong> repositories</a>
-        <span class="opacity-50" aria-hidden="true">·</span>
-        <a href="owner_packages.html" class="hover:text-foreground">Packages</a>
-        <span class="opacity-50" aria-hidden="true">·</span>
-        <a href="#org-people-heading" class="hover:text-foreground"><strong class="text-foreground">47</strong> members</a>
-      </div>
     </div>
     <div class="shrink-0 flex items-center gap-2">
       <a href="new_repo.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg> New repository</a>
@@ -64,7 +61,33 @@
   <div class="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-8">
 
     <div class="space-y-8 min-w-0">
-      <article class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="org-readme-heading">
+      <section id="teams-view" hidden aria-labelledby="all-teams-heading">
+        <div class="flex items-baseline justify-between mb-3">
+          <h2 id="all-teams-heading" class="text-sm font-semibold tracking-tight">Teams</h2>
+          <a href="org_settings.html#teams" class="text-[12px] text-primary hover:underline">Manage teams →</a>
+        </div>
+        <ul class="divide-y divide-border rounded-md border border-border bg-card overflow-hidden">
+          <li>
+            <a href="org_team.html" class="flex items-center gap-3 px-4 py-3 hover:bg-accent/50 transition-colors">
+              <div class="min-w-0 flex-1">
+                <span class="text-[13.5px] font-medium">Platform</span>
+                <p class="text-xs text-muted-foreground truncate mt-0.5">Owns the build platform and runners.</p>
+              </div>
+              <span class="font-mono text-[11.5px] text-muted-foreground shrink-0">8 members · 5 repositories</span>
+            </a>
+          </li>
+          <li>
+            <a href="org_team.html" class="flex items-center gap-3 px-4 py-3 hover:bg-accent/50 transition-colors">
+              <div class="min-w-0 flex-1">
+                <span class="text-[13.5px] font-medium">Docs</span>
+                <p class="text-xs text-muted-foreground truncate mt-0.5">Public documentation for every Acme product.</p>
+              </div>
+              <span class="font-mono text-[11.5px] text-muted-foreground shrink-0">1 member · 1 repository</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+      <article data-overview class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="org-readme-heading">
         <header class="px-5 py-3 border-b border-border bg-muted flex items-center gap-2">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
           <h2 id="org-readme-heading" class="text-[13px] font-medium">acme-corp/README.md</h2>
@@ -79,7 +102,7 @@
         </div>
       </article>
 
-      <section aria-labelledby="pinned-heading">
+      <section data-overview aria-labelledby="pinned-heading">
         <div class="flex items-baseline justify-between mb-3">
           <h2 id="pinned-heading" class="text-sm font-semibold tracking-tight">Pinned repositories</h2>
           <a href="#recent-heading" class="text-[12px] text-primary hover:underline">View all 14 →</a>
@@ -132,7 +155,7 @@
         </div>
       </section>
 
-      <section aria-labelledby="recent-heading">
+      <section data-overview aria-labelledby="recent-heading">
         <div class="flex items-baseline justify-between mb-3">
           <h2 id="recent-heading" class="text-sm font-semibold tracking-tight">Recently updated</h2>
           <a href="my_repositories.html" class="text-[12px] text-primary hover:underline">All repositories →</a>
@@ -238,6 +261,12 @@
 
   </div>
 </div>
+<script>
+  if (teamsView) {
+    document.querySelectorAll('[data-overview]').forEach(function (el) { el.hidden = true; });
+    document.getElementById('teams-view').hidden = false;
+  }
+</script>
 </main>
 
 <div id="cz-footer"></div>

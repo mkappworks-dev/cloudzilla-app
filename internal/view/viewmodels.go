@@ -33,6 +33,7 @@ type BasePage struct {
 	RepoSubnav        *RepoSubnavInfo
 	AccountSubnav     *AccountSubnavInfo
 	ExploreSubnav     *ExploreSubnavInfo
+	OrgSubnav         *OrgSubnavInfo
 	RepoSwitcher      []RepoRef
 	// OwnerContext is the user or org whose page is being viewed (e.g. `/{owner}`
 	// or `/{owner}/{repo}`). The topbar's workspace switcher labels its trigger
@@ -113,6 +114,13 @@ type AccountSubnavInfo struct {
 	Active   string // "overview" | "repositories" | "stars" | "gists" | "pulls" | "issues" | "attention" | "activity" | "organizations" | "settings"
 	Username string
 	Counts   map[string]int
+}
+
+type OrgSubnavInfo struct {
+	Active    string // "overview" | "repositories" | "packages" | "people" | "teams" | "settings"
+	OrgName   string
+	ShowTeams bool // members only: TeamService.List refuses everyone else
+	CanManage bool // shows Settings
 }
 
 type ExploreSubnavInfo struct {

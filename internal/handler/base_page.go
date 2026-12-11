@@ -165,6 +165,11 @@ func withAccountSubnav(base BasePage, active string, counts map[string]int) Base
 	return base
 }
 
+func withOrgSubnav(base BasePage, org, active string, isMember, canManage bool) BasePage {
+	base.OrgSubnav = &view.OrgSubnavInfo{Active: active, OrgName: org, ShowTeams: isMember, CanManage: canManage}
+	return base
+}
+
 func withExploreSubnav(base BasePage, active string) BasePage {
 	base.ExploreSubnav = &view.ExploreSubnavInfo{Active: active}
 	return base
