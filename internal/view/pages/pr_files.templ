@@ -447,9 +447,14 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 							{{ gutterKey = left }}
 						}
 						<tr class={ "group diff-line", templ.KV("ws-only", wsLines[li]), templ.KV("bg-success/6 dark:bg-success/10", line.Type == "add"), templ.KV("bg-destructive/6 dark:bg-destructive/10", line.Type == "del") }>
-							<td class="relative w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">
+							<td
+								class="relative w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"
 								if commentable {
-									<button type="button" hx-get={ prLineCommentFormURL(data, filePath, lineNum, gutterKey.Side) } hx-target={ "#" + view.LineCommentFormID(gutterKey) } hx-swap="innerHTML" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label={ prGutterLabel(line, lineNum) }>+</button>
+									tabindex="-1"
+								}
+							>
+								if commentable {
+									<button type="button" hx-get={ prLineCommentFormURL(data, filePath, lineNum, gutterKey.Side) } hx-target={ "#" + view.LineCommentFormID(gutterKey) } hx-swap="innerHTML" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label={ prGutterLabel(line, lineNum) }>+</button>
 								}
 								{ strconv.Itoa(lineNum) }
 							</td>

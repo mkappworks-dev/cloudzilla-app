@@ -1077,7 +1077,7 @@ git push origin daisy/oauth-scopes</code></pre>
     </div>
   </form>
   <div class="sticky bottom-0 z-10 bg-popover flex flex-wrap items-center justify-end gap-2 p-5 border-t border-border">
-    <button type="button" data-when="pending=yes" onclick="if (confirm('Your 3 pending comments are deleted and nobody else has seen them.')) { document.getElementById('review-dialog').close(); czToast('Pending review discarded'); }" class="min-h-9 text-[13px] text-destructive hover:underline sm:mr-auto">Discard pending review…</button>
+    <button type="button" data-when="pending=yes" onclick="if (confirm('Your 3 pending comments are deleted and nobody else has seen them.')) { document.getElementById('review-dialog').close(); czToast('Pending review discarded'); }" aria-label="Discard pending review" class="min-h-9 mr-auto whitespace-nowrap text-[13px] text-destructive hover:underline"><span class="sm:hidden">Discard…</span><span class="hidden sm:inline">Discard pending review…</span></button>
     <form method="dialog" class="contents">
       <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
     </form>

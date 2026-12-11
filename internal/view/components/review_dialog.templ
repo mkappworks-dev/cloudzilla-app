@@ -100,9 +100,11 @@ templ ReviewDialog(d ReviewDialogData) {
 					data-confirm-label="Discard review"
 					data-confirm-danger="true"
 					hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Pending review discarded'}));location.reload();}"
-					class="min-h-9 text-[13px] text-destructive hover:underline sm:mr-auto"
+					aria-label="Discard pending review"
+					class="min-h-9 mr-auto whitespace-nowrap text-[13px] text-destructive hover:underline"
 				>
-					Discard pending review…
+					<span class="sm:hidden">Discard…</span>
+					<span class="hidden sm:inline">Discard pending review…</span>
 				</button>
 			}
 			@DialogClose() {

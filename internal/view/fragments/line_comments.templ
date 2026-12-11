@@ -264,16 +264,18 @@ templ suggestionBlock(data view.ThreadFragData, c view.RenderedLineComment) {
 			}
 			<span class="ml-auto font-mono">line { strconv.Itoa(c.Line) }</span>
 		</div>
-		<table class="w-full border-collapse text-xs font-mono">
-			<tbody>
-				if c.HasOriginal {
-					<tr class="bg-destructive/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="pl-3 pr-4 py-0.5 whitespace-pre text-destructive">{ "-" + c.Original }</td></tr>
-				}
-				for _, l := range strings.Split(c.SuggestionBody, "\n") {
-					<tr class="bg-success/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="pl-3 pr-4 py-0.5 whitespace-pre text-success">{ "+" + l }</td></tr>
-				}
-			</tbody>
-		</table>
+		<div class="overflow-x-auto">
+			<table class="w-full border-collapse text-xs font-mono">
+				<tbody>
+					if c.HasOriginal {
+						<tr class="bg-destructive/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="pl-3 pr-4 py-0.5 whitespace-pre text-destructive">{ "-" + c.Original }</td></tr>
+					}
+					for _, l := range strings.Split(c.SuggestionBody, "\n") {
+						<tr class="bg-success/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="pl-3 pr-4 py-0.5 whitespace-pre text-success">{ "+" + l }</td></tr>
+					}
+				</tbody>
+			</table>
+		</div>
 		if c.AppliedAt != nil {
 			<div class="px-3 py-2 border-t border-border">
 				<p class="text-[12px] text-muted-foreground">

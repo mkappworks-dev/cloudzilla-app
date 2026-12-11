@@ -67,10 +67,10 @@ Mocks show the happy path. These real states are not drawn:
   a resolved one collapsed to a line with Show. Resolve, Unresolve, Show, Reply, deleting a comment and starting a
   thread with "+" all work and keep the file list's unresolved count and the summary's "N unresolved" in step. Each
   comment has a "⋯" menu (Edit for the author's own comments, Copy link, Delete comment… behind a confirm dialog), and
-  the "+" shows on hover or focus in every unified row, deleted ones included. An Outdated thread (its line was changed
-  or removed) renders collapsed above its file's first hunk with an "Outdated" pill and its line, in
-  `docs/api-reference.md`; Show expands it, and it isn't counted in the demo's unresolved total. A thread whose line is
-  in no hunk looks the same without the pill, and one on a file no longer in the diff sits above the first file.
+  the "+" shows on hover, focus or a tap on the line number in every unified row, deleted ones included. An Outdated
+  thread (its line was changed or removed) renders collapsed above its file's first hunk with an "Outdated" pill and its
+  line, in `docs/api-reference.md`; Show expands it, and it isn't counted in the demo's unresolved total. A thread whose
+  line is in no hunk looks the same without the pill, and one on a file no longer in the diff sits above the first file.
 - **Reviews on the Conversation tab.** In `pr.html` the review-bot "Changes requested" entry lists the threads it
   published: path and line, the first comment's opening words, the reply count and a Resolved or Outdated pill, each a
   link to the thread on the Files tab. The "Approved" entry holds no threads and shows no list.

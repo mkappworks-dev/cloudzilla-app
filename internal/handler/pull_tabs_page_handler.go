@@ -233,14 +233,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		threads, _ = h.Services.PullLineComment.ListThreads(r.Context(), pull.ID, viewer)
 	}
 	rawLineComments, _ := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, number, viewer)
-	unresolvedByPath := map[string]int{}
-	unresolved := 0
-	for _, t := range threads {
-		if !t.Resolved() {
-			unresolvedByPath[t.Path]++
-			unresolved++
-		}
-	}
+	unresolvedByPath, unresolved := view.CountUnresolved(threads, rawLineComments)
 
 	fileViews := map[string]service.FileViewState{}
 	if viewer != 0 {

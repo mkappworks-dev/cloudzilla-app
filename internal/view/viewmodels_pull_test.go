@@ -50,3 +50,25 @@ func TestReviewExcerptTruncatesByRune(t *testing.T) {
 		t.Errorf("excerpt = %q", got)
 	}
 }
+
+func TestCountUnresolved_SkipsResolvedAndPendingOnlyThreads(t *testing.T) {
+	now := time.Now()
+	pendingID := int64(9)
+	threads := []model.PullReviewThread{
+		{ID: 1, Path: "a.go"},
+		{ID: 2, Path: "a.go", ResolvedAt: &now},
+		{ID: 3, Path: "b.go"},
+		{ID: 4, Path: "b.go"},
+	}
+	comments := []model.PullLineComment{
+		{ThreadID: 1},
+		{ThreadID: 2},
+		{ThreadID: 3, PendingReviewID: &pendingID},
+		{ThreadID: 4, PendingReviewID: &pendingID},
+		{ThreadID: 4},
+	}
+	byPath, total := CountUnresolved(threads, comments)
+	if total != 2 || byPath["a.go"] != 1 || byPath["b.go"] != 1 {
+		t.Errorf("CountUnresolved = %v, %d; want a.go 1, b.go 1 (thread 4 has a published reply), total 2", byPath, total)
+	}
+}
