@@ -30,6 +30,11 @@ type DiscussionsData struct {
 	Labels           map[int64][]model.Label
 	ReplyCounts      map[int64]int
 	Participants     map[int64][]string
+	Page             int
+	TotalPages       int
+	PrevURL          string
+	NextURL          string
+	PageNotice       string
 }
 
 type DiscussionDetailData struct {

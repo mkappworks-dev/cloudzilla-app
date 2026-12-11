@@ -315,6 +315,34 @@ func TestDiscussions_ListPage(t *testing.T) {
 	wantStatus(t, e.page(t, e.pagePath("/discussions"), e.outsider.token, false), http.StatusNotFound)
 }
 
+func TestDiscussions_ListPagesKeepFilters(t *testing.T) {
+	e := newGitMetaEnv(t)
+	cats := e.categories(t)
+	for i := range 27 {
+		e.startDiscussion(t, fmt.Sprintf("topic-%02d", i), cats[0])
+	}
+	testutil.Exec(t, e.db, `UPDATE discussions SET created_at = NOW() - make_interval(mins => number) WHERE repo_id = $1`, e.repoID)
+	e.reply(t, 1, e.outsider.token, "first reply")
+
+	first := e.page(t, e.pagePath("/discussions")+fmt.Sprintf("?category=%d", cats[0]), "", false)
+	wantStatus(t, first, http.StatusOK)
+	body := first.Body.String()
+	if !strings.Contains(body, "topic-00") || !strings.Contains(body, "topic-24") || strings.Contains(body, "topic-25") {
+		t.Error("page 1 must list the 25 newest discussions")
+	}
+	if !strings.Contains(body, "Page 1 of 2") || !strings.Contains(body, fmt.Sprintf("category=%d&amp;page=2", cats[0])) {
+		t.Error("page 1 lacks a pager that keeps the category filter")
+	}
+	second := e.page(t, e.pagePath("/discussions")+fmt.Sprintf("?category=%d&page=2", cats[0]), "", false)
+	if body := second.Body.String(); !strings.Contains(body, "topic-26") || strings.Contains(body, "topic-24") {
+		t.Error("page 2 must list the rest")
+	}
+	past := e.page(t, e.pagePath("/discussions")+"?page=9", "", false)
+	if body := past.Body.String(); !strings.Contains(body, "this is page 2, the last one") || !strings.Contains(body, "topic-26") {
+		t.Error("a page past the end must show the last page and say so")
+	}
+}
+
 func TestDiscussions_DetailPage(t *testing.T) {
 	e := newGitMetaEnv(t)
 	cats := e.categories(t)

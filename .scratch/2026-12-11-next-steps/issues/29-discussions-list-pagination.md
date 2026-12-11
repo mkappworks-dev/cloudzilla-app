@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: bug
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 5: scale and forge depth)
 
@@ -19,5 +19,5 @@ Type: bug · Effort: M · Evidence: verified in code
 
 ## What to build
 
-- [ ] `listquery` pagination like issues and PRs
-- [ ] Counts with `GROUP BY`; labels and participants batch-loaded with `= ANY($1)`
+- [x] `listquery` pagination like issues and PRs
+- [x] Counts with `GROUP BY`; labels and participants batch-loaded with `= ANY($1)`

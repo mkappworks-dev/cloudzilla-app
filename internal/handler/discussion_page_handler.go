@@ -3,12 +3,14 @@ package handler
 import (
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
@@ -51,83 +53,77 @@ func (h *Handler) PageDiscussions(w http.ResponseWriter, r *http.Request) {
 		categories = []model.DiscussionCategory{}
 	}
 
-	// Unfiltered list for counts; category-filtered list for display rows.
-	unfiltered, err := h.Services.Discussion.List(r.Context(), owner, repoName, 0)
+	counts, err := h.Services.Discussion.Counts(r.Context(), repo.ID)
+	if err != nil {
+		slog.Warn("discussions: counts failed", "owner", owner, "repo", repoName, "error", err)
+	}
+
+	page := listPage(r)
+	asked := page
+	filter := store.DiscussionListFilter{CategoryID: activeCategoryID, State: stateFilter, Limit: listPageSize}
+	listAt := func(page int) ([]model.Discussion, int, error) {
+		filter.Offset = (page - 1) * listPageSize
+		return h.Services.Discussion.ListPage(r.Context(), repo.ID, filter)
+	}
+	discussions, total, err := listAt(page)
+	if err == nil && len(discussions) == 0 && total > 0 && page > 1 {
+		page = listTotalPages(total)
+		discussions, total, err = listAt(page)
+	}
 	if err != nil {
 		slog.Warn("discussions: list failed", "owner", owner, "repo", repoName, "error", err)
-	}
-	if unfiltered == nil {
-		unfiltered = []model.Discussion{}
-	}
-
-	var openCount, answeredCount, closedCount int
-	categoryCounts := make(map[int64]int)
-	for _, d := range unfiltered {
-		categoryCounts[d.CategoryID]++
-		switch {
-		case d.IsAnswered:
-			answeredCount++
-		case d.IsLocked:
-			closedCount++
-		default:
-			openCount++
-		}
-	}
-
-	categoryFiltered, err := h.Services.Discussion.List(r.Context(), owner, repoName, activeCategoryID)
-	if err != nil {
-		slog.Warn("discussions: category-filtered list failed", "owner", owner, "repo", repoName, "error", err)
-	}
-	if categoryFiltered == nil {
-		categoryFiltered = []model.Discussion{}
-	}
-
-	var discussions []model.Discussion
-	for _, d := range categoryFiltered {
-		switch stateFilter {
-		case "answered":
-			if d.IsAnswered {
-				discussions = append(discussions, d)
-			}
-		case "closed":
-			if d.IsLocked && !d.IsAnswered {
-				discussions = append(discussions, d)
-			}
-		default:
-			if !d.IsAnswered && !d.IsLocked {
-				discussions = append(discussions, d)
-			}
-		}
 	}
 	if discussions == nil {
 		discussions = []model.Discussion{}
 	}
 
-	labelsByDisc := make(map[int64][]model.Label, len(discussions))
-	replyCounts := make(map[int64]int, len(discussions))
+	ids := make([]int64, len(discussions))
+	for i, d := range discussions {
+		ids[i] = d.ID
+	}
+	labelsByDisc, err := h.Services.Label.BatchForDiscussionIDs(r.Context(), ids)
+	if err != nil {
+		slog.Warn("discussions list: label fetch failed", "owner", owner, "repo", repoName, "error", err)
+	}
+	replyCounts, repliers, err := h.Services.Discussion.ReplyStats(r.Context(), ids)
+	if err != nil {
+		slog.Warn("discussions list: reply stats failed", "owner", owner, "repo", repoName, "error", err)
+	}
 	participantsByDisc := make(map[int64][]string, len(discussions))
 	for _, d := range discussions {
-		ls, lerr := h.Services.Label.GetForDiscussion(r.Context(), d.ID)
-		if lerr != nil {
-			slog.Warn("discussions list: label fetch failed", "owner", owner, "repo", repoName, "discussion", d.ID, "error", lerr)
-		} else if len(ls) > 0 {
-			labelsByDisc[d.ID] = ls
-		}
-		replies, rerr := h.Services.Discussion.ListReplies(r.Context(), d.ID)
-		if rerr != nil {
-			slog.Warn("discussions list: reply fetch failed", "owner", owner, "repo", repoName, "discussion", d.ID, "error", rerr)
-		}
-		replyCounts[d.ID] = len(replies)
-		seen := map[string]bool{d.AuthorName: true}
 		parts := []string{d.AuthorName}
-		for _, rp := range replies {
-			if rp.AuthorName == "" || seen[rp.AuthorName] {
-				continue
+		for _, name := range repliers[d.ID] {
+			if name != d.AuthorName {
+				parts = append(parts, name)
 			}
-			seen[rp.AuthorName] = true
-			parts = append(parts, rp.AuthorName)
 		}
 		participantsByDisc[d.ID] = parts
+	}
+
+	pageURL := func(p int) string {
+		v := url.Values{}
+		if activeCategoryID != 0 {
+			v.Set("category", strconv.FormatInt(activeCategoryID, 10))
+		}
+		if stateFilter != "open" {
+			v.Set("state", stateFilter)
+		}
+		if p > 1 {
+			v.Set("page", strconv.Itoa(p))
+		}
+		base := "/" + owner + "/" + repoName + "/discussions"
+		if len(v) == 0 {
+			return base
+		}
+		return base + "?" + v.Encode()
+	}
+	totalPages := listTotalPages(total)
+	var prevURL, nextURL string
+	if page > 1 {
+		prevURL = pageURL(page - 1)
+	}
+	if page < totalPages {
+		nextURL = pageURL(page + 1)
 	}
 
 	canWrite := userID != nil && h.Services.Repo.CanWrite(r.Context(), repo, *userID)
@@ -145,16 +141,21 @@ func (h *Handler) PageDiscussions(w http.ResponseWriter, r *http.Request) {
 		Categories:       categories,
 		Discussions:      discussions,
 		ActiveCategoryID: activeCategoryID,
-		CategoryCounts:   categoryCounts,
-		TotalCount:       len(unfiltered),
+		CategoryCounts:   counts.ByCategory,
+		TotalCount:       counts.Total(),
 		StateFilter:      stateFilter,
-		OpenCount:        openCount,
-		AnsweredCount:    answeredCount,
-		ClosedCount:      closedCount,
+		OpenCount:        counts.Open,
+		AnsweredCount:    counts.Answered,
+		ClosedCount:      counts.Closed,
 		CanWrite:         canWrite,
 		Labels:           labelsByDisc,
 		ReplyCounts:      replyCounts,
 		Participants:     participantsByDisc,
+		Page:             page,
+		TotalPages:       totalPages,
+		PrevURL:          prevURL,
+		NextURL:          nextURL,
+		PageNotice:       pageNotice(asked, page),
 	}))
 }
 

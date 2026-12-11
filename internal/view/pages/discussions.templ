@@ -95,6 +95,9 @@ templ Discussions(data view.DiscussionsData) {
 					<span class="ml-0.5 font-mono text-[11px] text-muted-foreground" aria-label={ strconv.Itoa(data.ClosedCount) + " closed" }>{ strconv.Itoa(data.ClosedCount) }</span>
 				}
 			</nav>
+			if data.PageNotice != "" {
+				<p role="status" class="mb-3 text-[12px] text-warning">{ data.PageNotice }</p>
+			}
 			if len(data.Discussions) == 0 {
 				@discussionsEmpty(data)
 			} else {
@@ -106,6 +109,7 @@ templ Discussions(data view.DiscussionsData) {
 						}
 					</ol>
 				</section>
+				@components.Pager(data.Page, data.TotalPages, data.PrevURL, data.NextURL)
 			}
 		</div>
 	}

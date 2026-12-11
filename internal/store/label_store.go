@@ -153,6 +153,33 @@ func (s *LabelStore) ListByDiscussion(ctx context.Context, discussionID int64) (
 	return scanLabels(rows)
 }
 
+// ListByDiscussionIDs batch-fetches labels for multiple discussions, keyed by discussion ID.
+func (s *LabelStore) ListByDiscussionIDs(ctx context.Context, discussionIDs []int64) (map[int64][]model.Label, error) {
+	result := make(map[int64][]model.Label)
+	if len(discussionIDs) == 0 {
+		return result, nil
+	}
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT dl.discussion_id, l.id, l.repo_id, l.name, l.color, l.description, l.created_at
+		 FROM labels l JOIN discussion_labels dl ON l.id = dl.label_id
+		 WHERE dl.discussion_id = ANY($1) ORDER BY l.name`,
+		discussionIDs,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("label list by discussion ids: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var l model.Label
+		if err := rows.Scan(&id, &l.ID, &l.RepoID, &l.Name, &l.Color, &l.Description, &l.CreatedAt); err != nil {
+			return nil, err
+		}
+		result[id] = append(result[id], l)
+	}
+	return result, rows.Err()
+}
+
 // ListByIssueIDs batch-fetches labels for multiple issues. Returns a map of issueID → labels.
 func (s *LabelStore) ListByIssueIDs(ctx context.Context, issueIDs []int64) (map[int64][]model.Label, error) {
 	if len(issueIDs) == 0 {

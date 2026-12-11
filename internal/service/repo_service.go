@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/adminmode"
 	"regexp"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
@@ -231,15 +232,46 @@ func (s *RepoService) ListByOwner(ctx context.Context, ownerUsername string) ([]
 // administers as an org owner, or has been granted a collaborator role on.
 // Pass nil for viewerID for anonymous viewers.
 func (s *RepoService) ListByOwnerVisibleTo(ctx context.Context, ownerUsername string, viewerID *int64) ([]model.Repository, error) {
-	repos, err := s.repos.GetByOwnerNameList(ctx, ownerUsername)
+	repos, err := s.repos.ListByOwnerReadableBy(ctx, ownerUsername, storeViewer(viewerID))
+	if err != nil || !adminModeFor(ctx, viewerID) {
+		return repos, err
+	}
+	all, err := s.repos.GetByOwnerNameList(ctx, ownerUsername)
 	if err != nil {
 		return nil, err
 	}
-	visible := make([]model.Repository, 0, len(repos))
-	for i := range repos {
-		if s.CanRead(ctx, &repos[i], viewerID) {
-			visible = append(visible, repos[i])
-		}
+	if len(all) > len(repos) && adminmode.Override(ctx, *viewerID) {
+		return all, nil
 	}
-	return visible, nil
+	return repos, nil
+}
+
+// ListSwitcherNames returns up to limit names from ListByOwnerVisibleTo, newest first, and the full count.
+func (s *RepoService) ListSwitcherNames(ctx context.Context, ownerUsername string, viewerID *int64, limit int) ([]string, int, error) {
+	names, total, err := s.repos.ListNamesByOwnerReadableBy(ctx, ownerUsername, storeViewer(viewerID), false, limit)
+	if err != nil || !adminModeFor(ctx, viewerID) {
+		return names, total, err
+	}
+	allNames, allTotal, err := s.repos.ListNamesByOwnerReadableBy(ctx, ownerUsername, *viewerID, true, limit)
+	if err != nil {
+		return nil, 0, err
+	}
+	if allTotal > total && adminmode.Override(ctx, *viewerID) {
+		return allNames, allTotal, nil
+	}
+	return names, total, nil
+}
+
+// adminModeFor reports whether viewerID carries admin mode, without recording a use: the callers ask
+// adminmode.Override only once the unfiltered list shows something the ordinary check hid.
+func adminModeFor(ctx context.Context, viewerID *int64) bool {
+	st := adminmode.FromContext(ctx)
+	return viewerID != nil && st != nil && st.UserID() == *viewerID
+}
+
+func storeViewer(viewerID *int64) int64 {
+	if viewerID == nil {
+		return 0
+	}
+	return *viewerID
 }
