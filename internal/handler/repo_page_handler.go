@@ -25,6 +25,19 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
+func (h *Handler) cloneURLs(r *http.Request, owner, repoName string) (httpURL, sshURL string) {
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+	host := r.Host
+	if hostWithoutPort, _, err := net.SplitHostPort(host); err == nil {
+		host = hostWithoutPort
+	}
+	return fmt.Sprintf("%s://%s/%s/%s.git", scheme, r.Host, owner, repoName),
+		fmt.Sprintf("ssh://git@%s:%d/%s/%s.git", host, h.Cfg.Git.SSHPort, owner, repoName)
+}
+
 // PageRepo renders the repository home page with the default branch tree.
 func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
@@ -45,17 +58,7 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	scheme := "http"
-	if r.TLS != nil {
-		scheme = "https"
-	}
-	host := r.Host
-	if hostWithoutPort, _, err := net.SplitHostPort(host); err == nil {
-		host = hostWithoutPort
-	}
-
-	cloneHTTP := fmt.Sprintf("%s://%s/%s/%s.git", scheme, r.Host, owner, repoName)
-	cloneSSH := fmt.Sprintf("ssh://git@%s:%d/%s/%s.git", host, h.Cfg.Git.SSHPort, owner, repoName)
+	cloneHTTP, cloneSSH := h.cloneURLs(r, owner, repoName)
 
 	canWrite := false
 	var currentUserID int64
@@ -538,6 +541,25 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 	canManage := userID != nil && h.Services.Repo.CanManage(r.Context(), repo, *userID)
 	branches, tags := h.pickerRefs(owner, repoName, repo.DefaultBranch)
 
+	// A tag or SHA can't take a commit, so Add file falls back to the default branch there.
+	addRef := repo.DefaultBranch
+	for _, b := range branches {
+		if b.Name == result.Ref {
+			addRef = result.Ref
+			break
+		}
+	}
+	canAddFile := userID != nil && !repo.ContentReadOnly() && h.Services.Repo.CanWrite(r.Context(), repo, *userID)
+	cloneHTTP, cloneSSH := h.cloneURLs(r, owner, repoName)
+	var allFiles []string
+	if files, afErr := h.Services.Code.ListAllFiles(owner, repoName, result.Ref); afErr != nil {
+		if !errors.Is(afErr, service.ErrEmptyRepo) {
+			slog.Warn("tree: list all files failed", "owner", owner, "repo", repoName, "ref", result.Ref, "error", afErr)
+		}
+	} else {
+		allFiles = files
+	}
+
 	h.render(w, r, pages.Tree(view.TreeData{
 		BasePage:      h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
 		Repo:          *repo,
@@ -552,9 +574,14 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 		Tags:          tags,
 		CanManage:     canManage,
 		Sidebar:       h.buildSidebarTree(owner, repoName, ref, result.Path, openTreeFolders(r)),
-		SidebarHidden: treeHidden(r),
+		SidebarHidden: treeHidden(r, true),
 		ExpandAllURL:  expandAllURL(owner, repoName, ref, result.Path),
 		LatestCommit:  latestCommit,
+		CanAddFile:    canAddFile,
+		AddRef:        addRef,
+		CloneHTTP:     cloneHTTP,
+		CloneSSH:      cloneSSH,
+		AllFiles:      allFiles,
 	}))
 }
 
@@ -649,7 +676,7 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 		CanDelete:     canDelete,
 		CanManage:     canManage,
 		Sidebar:       h.buildSidebarTree(owner, repoName, ref, result.Path, openTreeFolders(r)),
-		SidebarHidden: treeHidden(r),
+		SidebarHidden: treeHidden(r, false),
 		ExpandAllURL:  expandAllURL(owner, repoName, ref, result.Path),
 		LatestCommit:  latestCommit,
 		MarkdownHTML:  markdownHTML,

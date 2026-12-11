@@ -362,6 +362,11 @@ type TreeData struct {
 	SidebarHidden bool
 	ExpandAllURL  string
 	LatestCommit  TreeLatestCommit
+	CanAddFile    bool
+	AddRef        string
+	CloneHTTP     string
+	CloneSSH      string
+	AllFiles      []string
 }
 
 // TreeLatestCommit summarises the most recent commit touching anything in

@@ -18,8 +18,8 @@ document.addEventListener('alpine:init', () => {
     }
   }
 
-  // cz_tree_hidden is site-wide (path=/), unlike the per-repo open folders:
-  // hiding the tree is a layout preference, not a view of one repo.
+  // cz_tree_hidden is site-wide (path=/) and three-state: absent means the page's
+  // default (tree pages start hidden, file pages shown), so showing writes 0, not a delete.
   Alpine.data('fileTreePanel', (hidden) => ({
     treeHidden: hidden,
 
@@ -30,7 +30,7 @@ document.addEventListener('alpine:init', () => {
 
     showTree() {
       this.treeHidden = false;
-      document.cookie = 'cz_tree_hidden=; path=/; max-age=0; SameSite=Lax';
+      document.cookie = 'cz_tree_hidden=0; path=/; SameSite=Lax';
     },
   }));
 

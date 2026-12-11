@@ -21,9 +21,20 @@ const (
 	treeHiddenCookie   = "cz_tree_hidden"
 )
 
-func treeHidden(r *http.Request) bool {
+// treeHidden reads the three-state cookie: "1" hides, "0" shows, anything else
+// leaves the page's own default.
+func treeHidden(r *http.Request, defaultHidden bool) bool {
 	c, err := r.Cookie(treeHiddenCookie)
-	return err == nil && c.Value == "1"
+	if err != nil {
+		return defaultHidden
+	}
+	switch c.Value {
+	case "1":
+		return true
+	case "0":
+		return false
+	}
+	return defaultHidden
 }
 
 // openTreeFolders returns the folders the viewer left open in the file tree.
