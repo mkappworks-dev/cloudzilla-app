@@ -53,6 +53,13 @@ func main() {
 	}
 	defer database.Close()
 
+	if cfg.Database.AutoMigrate {
+		if err := db.Migrate(database); err != nil {
+			slog.Error("failed to migrate the database", "error", err)
+			os.Exit(1)
+		}
+	}
+
 	backend, err := storage.New(context.Background(), cfg.Storage)
 	if err != nil {
 		slog.Error("failed to configure storage", "error", err)

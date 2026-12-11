@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 2: self-hoster operations)
 
@@ -20,6 +20,12 @@ Two concurrent migrate runs (replicas, an operator plus CI) race. A crash betwee
 
 ## What to build
 
-- [ ] `pg_advisory_lock` around the run
-- [ ] Each file and its record in one transaction
-- [ ] Opt-in `CZ_AUTO_MIGRATE` migrates at startup while holding the lock; documented in `docs/deployment.md`
+- [x] `pg_advisory_lock` around the run
+- [x] Each file and its record in one transaction
+- [x] Opt-in `CZ_AUTO_MIGRATE` migrates at startup while holding the lock; documented in `docs/deployment.md`
+
+## Comments
+
+**Claude, 2026-12-11:** The key is `database.auto_migrate`, so its env override is `CZ_DATABASE_AUTO_MIGRATE` rather than
+`CZ_AUTO_MIGRATE`: every other key lives under a section and maps to `CZ_<SECTION>_<KEY>`. The lock is keyed on
+`current_schema()`, matching the scope of `schema_migrations`, so parallel test schemas don't serialize.
