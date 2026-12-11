@@ -96,7 +96,7 @@ following `fork_of_id` from each reaches the same root. `pull_requests.head_repo
   `resolveRef` accepts a `refs/pull/` name as a whole.
 - **Merging writes only the base.** The fork's refs are never touched. `merged_base_sha` and `merged_head_sha` are
   recorded as usual and the commits live in the base, so the tabs of a merged fork pull request survive the fork's
-  deletion. A default merge or squash message names the head as `owner/name:branch`, not the internal ref.
+  deletion. A default merge message names the head as `owner/name:branch`, not the internal ref.
 - **Nothing writes to the fork.** **Update branch** and applying suggestions would commit to the head branch, so both
   answer `422` for a fork pull request, and the merge box shows a note instead of the button.
 - **Pushes to the fork** copy the new commit into each base and move the ref and `head_sha`
@@ -181,10 +181,11 @@ pull request, metadata `review_id`, `reviewer`, `reason`). Only a standing reque
 approvals can't. When the reviewer submits again, the new verdict replaces the dismissal.
 
 **Confirm step:** the Merge button opens a dialog showing the strategy and, for `merge` and `squash`, an editable commit
-title and message. They default to `Merge branch 'head' into 'base'` and `Squash merge branch 'head' into 'base'`
-(`service.DefaultMergeMessage`, `DefaultSquashMessage`), and a fast-forward shows no fields because it creates no
-commit. The dialog patches `merge_title` and `merge_message`; closing keywords in them close issues like those in commit
-messages. Enabling auto-merge patches at once and keeps the default message.
+title and message. A merge commit defaults to `Merge branch 'head' into 'base'` (`service.DefaultMergeMessage`); a
+squash defaults to `<PR title> (#n)` with the PR's commit subjects, oldest first, as the body (`DefaultSquashMessage`,
+capped at 100 subjects). A fast-forward shows no fields because it creates no commit. The dialog patches `merge_title`
+and `merge_message`; closing keywords in them close issues like those in commit messages. Enabling auto-merge patches at
+once and keeps the default message.
 
 **Merged header:** the merged event's `detail` holds the commits that merged, counted before the merge, since a
 fast-forward or merge commit leaves no range between base and head afterwards. The header names the event's actor, not
@@ -323,3 +324,11 @@ Convert to ready first, then merge.
   preserve `draft_at` on convert-to-ready
 - Service: `PullService.SetDraft(ctx, owner, repo, number, isDraft)` — guards against closed/merged PRs
 - Handler: `UpdatePull` checks `is_draft` field before `state`; draft merge block runs before `CanMerge`
+
+## Comparing before a pull request exists
+
+`/pulls/new` shows what the pull request would hold: its commits (the latest 50), diffstat, diff and whether it merges
+cleanly, from `CodeService.Compare`. Changing a branch picker fetches `/pulls/new/compare`, which swaps the summary and,
+out of band, the changes. A fork's head is read in place through a storer that falls back to the fork's objects, so a
+preview never copies objects into the base the way creating the pull request does. File diffs over 300 lines start
+collapsed, and the preview stops rendering hunks after 3,000 lines in total.

@@ -76,6 +76,13 @@
           <p class="mt-3 text-[12px] text-muted-foreground">
             Comparing <span class="font-mono text-foreground">daisy/cloudzilla:daisy/oauth-scopes</span> → <span class="font-mono text-foreground">main</span>.
           </p>
+          <div class="mt-1.5 space-y-1.5 text-[12px] text-muted-foreground" role="status">
+            <p><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Able to merge</span></p>
+            <p>
+              <a href="#compare-changes" class="hover:underline"><strong class="text-foreground">2 commits</strong>, <strong class="text-foreground">2 changed files</strong></a>
+              <span class="font-mono text-success">+6</span> <span class="font-mono text-destructive">−1</span>
+            </p>
+          </div>
         </fieldset>
 
         <div class="space-y-1.5">
@@ -220,6 +227,39 @@
       </aside>
 
     </form>
+    <div id="compare-changes" class="space-y-4">
+      <section class="rounded-md border border-border bg-card" aria-labelledby="compare-commits-title">
+        <h2 id="compare-commits-title" class="px-4 py-2 border-b border-border bg-muted/40 text-[13px] font-medium">2 commits</h2>
+        <ol class="divide-y divide-border">
+          <li class="px-4 py-2 flex items-center gap-3 text-[13px]">
+            <span class="min-w-0 flex-1 truncate">Add scope model</span>
+            <span class="text-[12px] text-muted-foreground">daisy</span>
+            <time class="text-[12px] text-muted-foreground" datetime="2026-11-04T09:00:00Z">Nov 4, 2026</time>
+            <code class="font-mono text-[11px] text-muted-foreground">a1b2c3d</code>
+          </li>
+          <li class="px-4 py-2 flex items-center gap-3 text-[13px]">
+            <span class="min-w-0 flex-1 truncate">Enforce scopes on API routes</span>
+            <span class="text-[12px] text-muted-foreground">daisy</span>
+            <time class="text-[12px] text-muted-foreground" datetime="2026-11-04T09:00:00Z">Nov 4, 2026</time>
+            <code class="font-mono text-[11px] text-muted-foreground">e4f5a6b</code>
+          </li>
+        </ol>
+      </section>
+      <details class="rounded-md border border-border overflow-hidden" open>
+        <summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer">
+          <span class="font-mono font-medium truncate">internal/model/scope.go</span>
+          <span class="ml-auto font-mono text-[11px] shrink-0"><span class="text-success">+4</span> <span class="text-destructive ml-1">−0</span></span>
+        </summary>
+        <div class="border-t border-border overflow-x-auto"><table class="w-full border-collapse text-xs font-mono"><tbody><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">1</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>package model</td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">2</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span></td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">3</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>// Scope names one thing a token may do.</td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">4</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>type Scope string</td></tr></tbody></table></div>
+      </details>
+      <details class="rounded-md border border-border overflow-hidden" open>
+        <summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer">
+          <span class="font-mono font-medium truncate">internal/middleware/auth.go</span>
+          <span class="ml-auto font-mono text-[11px] shrink-0"><span class="text-success">+2</span> <span class="text-destructive ml-1">−1</span></span>
+        </summary>
+        <div class="border-t border-border overflow-x-auto"><table class="w-full border-collapse text-xs font-mono"><tbody><tr class=""><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">12</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"> func RequireAuth(next http.Handler) http.Handler {</td></tr><tr class="bg-destructive/6 dark:bg-destructive/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">13</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-destructive">-</span>	return next</td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">13</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>	check := scopeFor(next)</td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">14</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>	return check</td></tr></tbody></table></div>
+      </details>
+    </div>
   </div>
 </main>
 

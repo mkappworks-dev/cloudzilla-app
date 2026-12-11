@@ -1057,11 +1057,12 @@ git push origin daisy/oauth-scopes</code></pre>
     <div id="merge-fields" class="grid gap-3">
       <div class="grid gap-1.5">
         <label for="merge-title" class="text-[12px] font-medium">Commit title</label>
-        <input id="merge-title" type="text" maxlength="200" value="Squash merge branch 'daisy/oauth-scopes' into 'main'" class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-[13px] focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring" />
+        <input id="merge-title" type="text" maxlength="200" value="Add OAuth scope checks (#42)" class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-[13px] focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring" />
       </div>
       <div class="grid gap-1.5">
         <label for="merge-message" class="text-[12px] font-medium">Commit message <span class="font-normal text-muted-foreground">(optional)</span></label>
-        <textarea id="merge-message" rows="4" class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-[13px] font-mono leading-relaxed resize-none focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"></textarea>
+        <textarea id="merge-message" rows="4" class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-[13px] font-mono leading-relaxed resize-none focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring">* Add scope model
+* Enforce scopes on API routes</textarea>
       </div>
     </div>
     <p id="merge-ff-note" hidden class="text-[13px] text-muted-foreground">
@@ -1186,7 +1187,7 @@ git push origin daisy/oauth-scopes</code></pre>
   editor.addEventListener('submit', function (e) { e.preventDefault(); toggleDesc(false); });
 
   var strategy = { key: 'squash', label: 'Squash and merge', icon: null };
-  var titles = { squash: "Squash merge branch 'daisy/oauth-scopes' into 'main'", merge: "Merge branch 'daisy/oauth-scopes' into 'main'" };
+  var titles = { squash: "Add OAuth scope checks (#42)", merge: "Merge branch 'daisy/oauth-scopes' into 'main'" };
   var merges = document.querySelectorAll('[data-merge]');
   function setMenu(box, open) {
     box.querySelector('[role=menu]').classList.toggle('hidden', !open);
@@ -1224,7 +1225,7 @@ git push origin daisy/oauth-scopes</code></pre>
       document.getElementById('merge-fields').hidden = ff;
       document.getElementById('merge-ff-note').hidden = !ff;
       document.getElementById('merge-title').value = titles[strategy.key] || '';
-      document.getElementById('merge-message').value = '';
+      document.getElementById('merge-message').value = strategy.key === 'squash' ? '* Add scope model\n* Enforce scopes on API routes' : '';
       document.getElementById('merge-confirm-dialog').showModal();
     });
   });

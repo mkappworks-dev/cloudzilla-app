@@ -39,6 +39,8 @@ type MergeabilityBoxData struct {
 	HeadBranch string
 	// HeadLabel names the head in default merge messages: the branch, or owner/name:branch for a fork's.
 	HeadLabel string
+	// SquashMessage is the default squash commit message, subject line first.
+	SquashMessage string
 
 	// Draft swaps the merge actions for Ready for review.
 	Draft bool
@@ -664,17 +666,19 @@ func mergeAfter(auto bool) string {
 
 // mergeScope is the Alpine state the merge button, strategy menu and confirm dialog share.
 func mergeScope(d MergeabilityBoxData, defKey, defLabel string) string {
+	squashTitle, squashBody, _ := strings.Cut(d.SquashMessage, "\n")
 	scope, _ := json.Marshal(map[string]any{
 		"strategy": defKey,
 		"label":    defLabel,
 		"base":     mergeBase(d),
 		"defaults": map[string]string{
 			"merge":  service.DefaultMergeMessage(d.HeadLabel, d.BaseBranch),
-			"squash": service.DefaultSquashMessage(d.HeadLabel, d.BaseBranch),
+			"squash": squashTitle,
 		},
+		"bodies": map[string]string{"squash": strings.TrimSpace(squashBody)},
 	})
 	// json.Marshal output is a JS object literal; its closing brace takes the methods.
 	return string(scope[:len(scope)-1]) + `, open: false, title: '', message: '', ` +
-		`begin() { this.title = this.defaults[this.strategy] || ''; this.message = ''; document.getElementById('merge-confirm-dialog').showModal(); }, ` +
+		`begin() { this.title = this.defaults[this.strategy] || ''; this.message = this.bodies[this.strategy] || ''; document.getElementById('merge-confirm-dialog').showModal(); }, ` +
 		`strategyNote() { return this.strategy === 'ff' ? 'Fast-forward the base branch.' : (this.label + ' into ' + this.base + '.'); } }`
 }

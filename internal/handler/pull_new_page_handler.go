@@ -53,6 +53,9 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 
 	hc := h.pickHead(r.Context(), repo, claims.UserID, r.URL.Query().Get("head_repo"), r.URL.Query().Has("head_repo"), canWrite)
 
+	if head == "" {
+		head = defaultHead(branches, hc, base)
+	}
 	var suggested []model.User
 	// Reviewers are suggested from the files a head changes in the base repository, which a fork's branch isn't in.
 	if head != "" && hc.repo == "" {
@@ -81,11 +84,75 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 		HeadRepo:        hc.repo,
 		HeadRepoChoices: hc.choices,
 		HeadBranches:    hc.branches,
+		Preview:         h.comparePreview(owner, repoName, hc.repo, base, head),
 		Reviewer: components.ReviewerPickerData{
 			Suggested: toReviewerOptions(suggested, nil),
 			All:       collaboratorsToReviewerOptions(collaborators, nil),
 		},
 	}))
+}
+
+// defaultHead is the first branch that isn't the base, so the page doesn't open comparing a branch with itself.
+func defaultHead(branches []service.BranchInfo, hc headChoice, base string) string {
+	if hc.repo != "" {
+		branches = hc.branches
+	}
+	if len(branches) == 0 {
+		return ""
+	}
+	for _, b := range branches {
+		if hc.repo != "" || b.Name != base {
+			return b.Name
+		}
+	}
+	return branches[0].Name
+}
+
+// comparePreview takes headRepo only from pickHead, which has checked the viewer may use it.
+func (h *Handler) comparePreview(owner, repoName, headRepo, base, head string) *view.PullCompareData {
+	if base == "" || head == "" {
+		return nil
+	}
+	data := &view.PullCompareData{Owner: owner, RepoName: repoName, Base: base, HeadLabel: head}
+	var headOwner, headName string
+	if headRepo != "" {
+		data.HeadLabel = headRepo + ":" + head
+		headOwner, headName, _ = strings.Cut(headRepo, "/")
+	}
+	cmp, err := h.Services.Code.Compare(owner, repoName, headOwner, headName, base, head)
+	if err != nil {
+		slog.Warn("new PR: compare failed", "owner", owner, "repo", repoName, "base", base, "head", head, "error", err)
+		return data
+	}
+	data.Comparison = cmp
+	return data
+}
+
+// PageNewPullCompare renders the comparison fragment for the branches picked on the new pull request form.
+func (h *Handler) PageNewPullCompare(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	owner := chi.URLParam(r, "owner")
+	repoName := chi.URLParam(r, "repo")
+	repo, ok := h.readableRepo(w, r, owner, repoName, claims.UserID)
+	if !ok {
+		return
+	}
+	q := r.URL.Query()
+	hc := h.pickHead(r.Context(), repo, claims.UserID, q.Get("head_repo"), true, true)
+	if hc.unknown {
+		writeError(w, http.StatusNotFound, "head repository not available")
+		return
+	}
+	data := h.comparePreview(owner, repoName, hc.repo, q.Get("base_branch"), q.Get("head_branch"))
+	if data == nil {
+		writeError(w, http.StatusBadRequest, "base_branch and head_branch are required")
+		return
+	}
+	h.render(w, r, pages.PullCompareFragment(data))
 }
 
 // PageNewPullSubmit handles new PR form submission and redirects to the created PR.
@@ -161,6 +228,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 			HeadRepo:        hc.repo,
 			HeadRepoChoices: hc.choices,
 			HeadBranches:    hc.branches,
+			Preview:         h.comparePreview(owner, repoName, hc.repo, baseBranch, headBranch),
 			Reviewer: components.ReviewerPickerData{
 				Suggested: toReviewerOptions(errSuggested, selectedReviewers),
 				All:       collaboratorsToReviewerOptions(errCollaborators, selectedReviewers),

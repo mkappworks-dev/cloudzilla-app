@@ -105,7 +105,7 @@ templ GistDetail(data view.GistDetailData) {
 								Raw
 							}
 						</header>
-						<pre class="hl px-4 py-3 font-mono text-[12.5px] leading-[1.6] overflow-x-auto"><code x-ref="source">@components.CodeText(f.Content, highlight.BlockWithin(budget, "", f.Filename, f.Content))</code></pre>
+						<pre class="hl px-4 py-3 font-mono text-[12.5px] leading-[1.6] overflow-x-auto" x-ref="source"><code>@components.CodeText(f.Content, highlight.BlockWithin(budget, "", f.Filename, f.Content))</code></pre>
 					</section>
 				}
 			</article>

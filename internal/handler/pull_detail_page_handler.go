@@ -11,6 +11,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
@@ -134,6 +135,14 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 		if armer, err := h.Services.User.GetByID(r.Context(), *pull.AutoMergeBy); err == nil {
 			mergeabilityBox.AutoMergeByName = armer.Username
 		}
+	}
+	if canWrite2 && pull.State == model.PRStateOpen {
+		commits, err := h.Services.Code.PullCommitsUnverified(owner, repoName, pull.BaseBranch, pull.HeadRef())
+		if err != nil {
+			slog.Warn("pull detail: commit list failed; the squash message won't list them",
+				"owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
+		}
+		mergeabilityBox.SquashMessage = service.DefaultSquashMessage(pull.Title, pull.Number, commits)
 	}
 	mg, mgErr := h.Services.Code.Mergeability(r.Context(), owner, repoName, pull.BaseBranch, pull.HeadRef())
 	if mgErr != nil {
