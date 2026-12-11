@@ -152,10 +152,7 @@ git checkout daisy/oauth-scopes</pre>
       </div>
       <form id="review-form" onsubmit="document.getElementById('review-dialog').close(); czToast('Review submitted'); return false">
         <div class="p-5 text-sm">
-          <label for="review-body" class="sr-only">Review summary</label>
-          <div class="rounded-md border border-border overflow-hidden">
-            <textarea id="review-body" name="body" rows="4" required aria-describedby="review-body-hint" placeholder="Leave a summary — Markdown supported" class="w-full px-3 py-3 text-[13px] font-mono leading-relaxed bg-transparent resize-none focus:outline-hidden placeholder:text-muted-foreground"></textarea>
-          </div>
+          <div data-markdown-editor data-compact data-rows="4" data-id="review-body" data-placeholder="Leave a summary — Markdown supported" data-attrs='required aria-describedby="review-body-hint"'></div>
           <p id="review-body-hint" class="mt-1.5 text-[12px] text-muted-foreground" data-review-hint>
             <span data-hint="commented"><span data-pn="none">A comment needs a summary.</span><span data-pn="some" hidden>A summary is optional while you have pending comments.</span></span>
             <span data-hint="changes_requested" hidden>Request changes needs a summary of what to fix.</span>
@@ -447,7 +444,7 @@ Suggested change
 <div class="relative inline-block" data-menu><button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Comment actions" class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button><div role="menu" hidden class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-copy class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Copy link</button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-delete data-needs-write class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-destructive/10 text-destructive text-left">Delete comment…</button></div></div>
 </div>
 <form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30">
-<textarea name="body" rows="2" placeholder="Reply…" required aria-label="Reply" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea>
+<div data-markdown-editor data-compact data-rows="3" data-placeholder="Reply…" data-attrs="required"></div>
 <div class="flex flex-wrap gap-2"><button type="submit" data-needs-write data-pending data-start-label class="px-3 py-1 min-h-8 bg-success-fill text-success-fill-foreground rounded-sm text-xs font-medium hover:bg-success-fill/90">Start a review</button><button type="submit" data-needs-write class="px-3 py-1 min-h-8 bg-background border border-border rounded-sm text-xs hover:bg-muted/40">Add single comment</button><button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>
 </form>
 <div data-footer class="flex items-center gap-2 px-3 py-2 border-t border-border bg-muted/30">
@@ -715,7 +712,7 @@ Suggested change
 <div class="relative inline-block" data-menu><button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Comment actions" class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button><div role="menu" hidden class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-copy class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Copy link</button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-delete data-needs-write class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-destructive/10 text-destructive text-left">Delete comment…</button></div></div>
 </div>
 <form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30">
-<textarea name="body" rows="2" placeholder="Reply…" required aria-label="Reply" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea>
+<div data-markdown-editor data-compact data-rows="3" data-placeholder="Reply…" data-attrs="required"></div>
 <div class="flex flex-wrap gap-2">' + REVIEW_BUTTONS + '<button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>
 </form>
 <div data-footer class="flex items-center gap-2 px-3 py-2 border-t border-border bg-muted/30">
@@ -937,6 +934,7 @@ Suggested change
 
 <div id="cz-footer"></div>
 <script src="shell.js"></script>
+<script src="markdown-editor.js"></script>
 <script>
   (function () {
     var btn = document.getElementById('edit-pr-btn');
@@ -1154,7 +1152,7 @@ Suggested change
     var PILL = '<span data-pending-pill class="inline-flex items-center h-[18px] px-1.5 rounded-full border text-[10px] font-medium bg-warning/15 text-warning border-warning/30">Pending</span>';
     var REVIEW_BUTTONS = '<button type="submit" data-needs-write data-pending class="px-3 py-1 min-h-8 bg-success-fill text-success-fill-foreground rounded-sm text-xs font-medium hover:bg-success-fill/90" data-start-label>Start a review</button><button type="submit" data-needs-write class="px-3 py-1 min-h-8 bg-background border border-border rounded-sm text-xs hover:bg-muted/40">Add single comment</button>';
     var FORM = '<td colspan="2" class="p-0"><form class="p-2 space-y-2">' +
-      '<textarea name="body" rows="2" placeholder="Leave a comment..." required class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea>' +
+      CZMarkdownEditor.html({ compact: true, rows: 3, placeholder: 'Leave a comment…', attrs: 'required' }) +
       '<div class="flex flex-wrap gap-2">' + REVIEW_BUTTONS + '<button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Comment</button>' +
       '<button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div></form></td>';
     var CHECK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>';
@@ -1167,7 +1165,7 @@ Suggested change
       return row;
     }
     var THREAD = '<td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans"><div data-resolved-line hidden class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">' + CHECK.replace('<svg ', '<svg class="text-success shrink-0" ') + '<span class="text-muted-foreground"><span class="text-foreground" data-resolver>malith</span> resolved a thread by <span class="text-foreground">malith</span> · <span data-count>1</span> comments</span><button type="button" data-show aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button></div>' +
-      '<div data-card class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card"><form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30"><textarea name="body" rows="2" placeholder="Reply…" required aria-label="Reply" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea><div class="flex flex-wrap gap-2">' + REVIEW_BUTTONS + '<button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div></form>' +
+      '<div data-card class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card"><form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30">' + CZMarkdownEditor.html({ compact: true, rows: 3, placeholder: 'Reply…', attrs: 'required' }) + '<div class="flex flex-wrap gap-2">' + REVIEW_BUTTONS + '<button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div></form>' +
       '<div data-footer class="flex items-center gap-2 px-3 py-2 border-t border-border bg-muted/30"><button type="button" data-reply class="flex-1 h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button><button type="button" data-resolve class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">' + CHECK + '<span data-resolve-label>Resolve</span></button></div></div></td>';
     var BADGE = '<span data-unresolved class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-[10px]"></span>';
     function updateCounts() {
@@ -1383,7 +1381,7 @@ Suggested change
       var f = document.createElement('form');
       f.setAttribute('data-edit-form', '');
       f.className = 'flex flex-col gap-2 mt-1';
-      f.innerHTML = '<textarea name="body" rows="3" required aria-label="Edit comment" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none bg-transparent"></textarea><div class="flex gap-2"><button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Save</button><button type="button" data-edit-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>';
+      f.innerHTML = CZMarkdownEditor.html({ compact: true, rows: 3, placeholder: 'Edit comment', attrs: 'required' }) + '<div class="flex gap-2"><button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Save</button><button type="button" data-edit-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>';
       f.elements.body.value = body.textContent.trim();
       body.hidden = true;
       body.after(f);

@@ -210,3 +210,44 @@ func TestPaletteFiles_ListsTheDefaultBranch(t *testing.T) {
 		}
 	}
 }
+
+func TestPaletteResults_JSONFeedsTheEditor(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	f := seedCodeSearchFixture(t, db)
+	user := seedSignedInUser(t, db)
+	seedRepoIssue(t, db, f.public.id, f.public.owner.id, 3)
+
+	var got struct {
+		People []struct {
+			Name string `json:"name"`
+		} `json:"people"`
+		Issues []struct {
+			Number int    `json:"number"`
+			Ref    string `json:"ref"`
+		} `json:"issues"`
+	}
+	code, cache, body := paletteGet(f, url.Values{"format": {"json"}, "mode": {"people"}, "q": {user.name[:len(user.name)-1]}}, "")
+	if code != http.StatusOK || cache != "private, no-store" {
+		t.Fatalf("people: %d %q", code, cache)
+	}
+	if err := json.Unmarshal([]byte(body), &got); err != nil {
+		t.Fatalf("decode %q: %v", body, err)
+	}
+	found := false
+	for _, p := range got.People {
+		found = found || p.Name == user.name
+	}
+	if !found || strings.Contains(body, "@") {
+		t.Errorf("people = %s, want %s and no email", body, user.name)
+	}
+
+	got.People, got.Issues = nil, nil
+	_, _, body = paletteGet(f, url.Values{"format": {"json"}, "mode": {"issues"}, "q": {""}, "owner": {f.public.owner.name}, "repo": {f.public.name}}, "")
+	if err := json.Unmarshal([]byte(body), &got); err != nil {
+		t.Fatalf("decode %q: %v", body, err)
+	}
+	want := f.public.owner.name + "/" + f.public.name + "#3"
+	if len(got.Issues) != 1 || got.Issues[0].Number != 3 || got.Issues[0].Ref != want {
+		t.Errorf("issues = %s, want %s", body, want)
+	}
+}

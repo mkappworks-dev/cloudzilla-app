@@ -396,13 +396,23 @@ templ Base(base view.BasePage, title string) {
 						ed.querySelector('[data-md-pane="write"]').classList.toggle('hidden', mode !== 'write');
 						ed.querySelector('[data-md-pane="preview"]').classList.toggle('hidden', mode !== 'preview');
 					}
+					var linePrefix = { quote: '> ', list: '- ', task: '- [ ] ' };
+					function prefixLines(ta, prefix) {
+						var s = ta.value.lastIndexOf('\n', ta.selectionStart - 1) + 1, e = ta.selectionEnd;
+						var block = ta.value.slice(s, e).split('\n').map(function(l) { return prefix + l; }).join('\n');
+						ta.setRangeText(block, s, e, 'end');
+						ta.focus();
+						ta.dispatchEvent(new Event('input', { bubbles: true }));
+					}
 					function wrap(ta, action) {
+						if (linePrefix[action]) return prefixLines(ta, linePrefix[action]);
 						var s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e);
 						var pairs = { bold: ['**', '**'], italic: ['_', '_'], code: ['`', '`'] };
 						var out = action === 'link' ? '[' + (sel || 'text') + '](url)'
 							: (pairs[action] || ['', ''])[0] + (sel || 'text') + (pairs[action] || ['', ''])[1];
 						ta.setRangeText(out, s, e, 'end');
 						ta.focus();
+						ta.dispatchEvent(new Event('input', { bubbles: true }));
 					}
 					document.addEventListener('keydown', function(e) {
 						var tab = e.target.closest && e.target.closest('[data-md-tab]');
@@ -497,6 +507,8 @@ templ Base(base view.BasePage, title string) {
 			<script src={ assets.URL("/static/field-validation.js") } defer></script>
 			<script src={ assets.URL("/static/saved-replies.js") } defer></script>
 			<script src={ assets.URL("/static/local-time.js") } defer></script>
+			<script src={ assets.URL("/static/markdown-drafts.js") } defer></script>
+			<script src={ assets.URL("/static/markdown-suggest.js") } defer></script>
 			<!-- Before Alpine: it registers its component on alpine:init. -->
 			<script src={ assets.URL("/static/select-menu.js") } defer></script>
 			<script src={ assets.URL("/static/topnav-search.js") } defer></script>

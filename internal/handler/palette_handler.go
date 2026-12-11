@@ -4,10 +4,12 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
@@ -33,6 +35,10 @@ func (h *Handler) PaletteResults(w http.ResponseWriter, r *http.Request) {
 	}
 
 	res, _ := h.Services.Search.Palette(r.Context(), q.Get("q"), mode, scope, viewerOf(r))
+	if q.Get("format") == "json" {
+		writeJSON(w, http.StatusOK, editorSuggestions(res))
+		return
+	}
 
 	keys := make(map[string]string, len(res.People))
 	for _, p := range res.People {
@@ -108,4 +114,36 @@ func (h *Handler) PaletteFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// editorSuggest feeds the Markdown editor's @ and # autocomplete. Organizations are left out because a mention
+// notifies users only.
+type editorSuggest struct {
+	People []editorPerson `json:"people"`
+	Issues []editorIssue  `json:"issues"`
+}
+
+type editorPerson struct {
+	Name      string `json:"name"`
+	AvatarURL string `json:"avatar_url,omitempty"`
+}
+
+type editorIssue struct {
+	Number int    `json:"number"`
+	Title  string `json:"title"`
+	Pull   bool   `json:"pull"`
+	Ref    string `json:"ref"`
+}
+
+func editorSuggestions(res *service.PaletteResults) editorSuggest {
+	out := editorSuggest{People: []editorPerson{}, Issues: []editorIssue{}}
+	for _, p := range res.People {
+		if !p.Org {
+			out.People = append(out.People, editorPerson{Name: p.Name, AvatarURL: components.AvatarURL(p.AvatarKey)})
+		}
+	}
+	for _, i := range res.Issues {
+		out.Issues = append(out.Issues, editorIssue{Number: i.Number, Title: i.Title, Pull: i.Pull, Ref: i.Owner + "/" + i.Repo + "#" + strconv.Itoa(i.Number)})
+	}
+	return out
 }
