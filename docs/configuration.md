@@ -110,6 +110,8 @@ always override config file values.
 | `release.max_assets`                   | `20`                                         | `CZ_RELEASE_MAX_ASSETS`                   | Most assets one release may hold                                                                                                                   |
 | `security.secret_key`                  | `""`                                         | `CZ_SECURITY_SECRET_KEY`                  | Key that encrypts stored credentials, such as mirror tokens, and the instance commit-signing key. At least 32 bytes; see [Secret key](#secret-key) |
 | `metrics.listen_addr`                  | `""`                                         | `CZ_METRICS_LISTEN_ADDR`                  | Address of a second listener that serves only `GET /metrics`, e.g. `127.0.0.1:9090`. Empty turns it off. See [Metrics](./deployment.md#metrics)    |
+| `retention.webhook_deliveries`         | `720h` (30 days)                             | `CZ_RETENTION_WEBHOOK_DELIVERIES`         | How long webhook deliveries, payload included, are kept (`0` keeps them forever); see [Retention](#retention)                                      |
+| `retention.read_notifications`         | `2160h` (90 days)                            | `CZ_RETENTION_READ_NOTIFICATIONS`         | How long read notifications are kept, counted from when they were created (`0` keeps them forever)                                                 |
 
 ### Secret key
 
@@ -201,6 +203,28 @@ quota:
     storage_bytes: 10737418240 # 10 GiB
   org:
     repos: 200
+```
+
+### Retention
+
+A daily sweep, first run ten minutes after the server starts, deletes rows that otherwise grow forever and make every
+backup larger:
+
+- **Webhook deliveries** older than `retention.webhook_deliveries`, payload and response included, unless the delivery
+  is still due a retry. The delivery log on a hook's settings page shows the newest 50 anyway.
+- **Read notifications** created more than `retention.read_notifications` ago. Unread ones are never swept, whatever
+  their age.
+
+`0` keeps that table's rows forever, and a negative value stops the server at startup. Deletes run in batches of 5,000
+so they don't hold long locks.
+
+These are kept on purpose and have no retention setting: `audit_log`, the record of who did what, and `events`, the
+activity feeds. CI logs and artifacts have their own `ci.log_retention` and `ci.artifact_retention`.
+
+```yaml
+retention:
+  webhook_deliveries: 168h # 7 days
+  read_notifications: 0 # keep
 ```
 
 ---

@@ -260,3 +260,17 @@ func (s *WebhookStore) GetDeliveryByID(ctx context.Context, id int64) (*model.We
 	}
 	return d, nil
 }
+
+// DeleteDeliveriesBefore deletes up to limit deliveries made before cutoff,
+// keeping any still due a retry, and returns how many it deleted.
+func (s *WebhookStore) DeleteDeliveriesBefore(ctx context.Context, cutoff time.Time, limit int) (int64, error) {
+	res, err := s.db.ExecContext(ctx,
+		`DELETE FROM webhook_deliveries WHERE id IN (
+			SELECT id FROM webhook_deliveries
+			 WHERE delivered_at < $1 AND NOT (next_retry_at IS NOT NULL AND attempt_count < 5)
+			 LIMIT $2)`, cutoff, limit)
+	if err != nil {
+		return 0, fmt.Errorf("delete old webhook deliveries: %w", err)
+	}
+	return res.RowsAffected()
+}

@@ -36,6 +36,20 @@ type Config struct {
 	LFS            LFSConfig            `mapstructure:"lfs"`
 	Packages       PackagesConfig       `mapstructure:"packages"`
 	Metrics        MetricsConfig        `mapstructure:"metrics"`
+	Retention      RetentionConfig      `mapstructure:"retention"`
+}
+
+// RetentionConfig is how long the daily sweep keeps rows that only grow. Zero keeps them forever.
+type RetentionConfig struct {
+	WebhookDeliveries time.Duration `mapstructure:"webhook_deliveries"`
+	ReadNotifications time.Duration `mapstructure:"read_notifications"`
+}
+
+func (c RetentionConfig) validate() error {
+	if c.WebhookDeliveries < 0 || c.ReadNotifications < 0 {
+		return fmt.Errorf("retention: durations can't be negative (0 keeps rows forever)")
+	}
+	return nil
 }
 
 // ServerConfig holds HTTP server settings.
@@ -486,6 +500,8 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("release.max_asset_bytes", int64(512<<20))
 	v.SetDefault("release.max_assets", 20)
 	v.SetDefault("metrics.listen_addr", "")
+	v.SetDefault("retention.webhook_deliveries", 30*24*time.Hour)
+	v.SetDefault("retention.read_notifications", 90*24*time.Hour)
 	v.SetDefault("quota.user.repos", 0)
 	v.SetDefault("quota.user.storage_bytes", int64(0))
 	v.SetDefault("quota.org.repos", 0)
@@ -560,6 +576,9 @@ func Load(cfgFile string) (*Config, error) {
 		return nil, err
 	}
 	if err := cfg.SecretScanning.validate(); err != nil {
+		return nil, err
+	}
+	if err := cfg.Retention.validate(); err != nil {
 		return nil, err
 	}
 	return &cfg, nil
