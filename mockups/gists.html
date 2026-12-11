@@ -27,6 +27,13 @@
     <div class="min-w-0">
       <h1 id="gists-title" class="text-2xl font-semibold tracking-tight">Explore gists</h1>
       <p class="mt-0.5 text-[13px] text-muted-foreground">Snippets, scratch notes, and standalone files — public and discoverable.</p>
+      <script>
+        if (/[?&]tab=private(&|$)/.test(location.search)) {
+          document.title = 'Your gists — Cloudzilla';
+          document.getElementById('gists-title').textContent = 'Your gists';
+          document.getElementById('gists-title').nextElementSibling.textContent = 'Every gist you own, public and private.';
+        }
+      </script>
     </div>
     <a href="gist_new.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg> New gist</a>
   </section>

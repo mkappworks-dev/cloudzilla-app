@@ -40,13 +40,13 @@ func (h *Handler) PageGists(w http.ResponseWriter, r *http.Request) {
 
 	var rows []model.GistListRow
 	if tab == "private" && signedIn {
-		privateGists, err := h.Services.Gist.ListPrivateByOwner(ctx, claims.UserID, sortBy, page, gistsPerPage)
+		owned, err := h.Services.Gist.ListOwnedSorted(ctx, claims.UserID, sortBy, page, gistsPerPage)
 		if err != nil {
-			slog.Error("gists: failed to load private gists", "user_id", claims.UserID, "page", page, "error", err)
+			slog.Error("gists: failed to load own gists", "user_id", claims.UserID, "page", page, "error", err)
 			h.ServerError(w, r)
 			return
 		}
-		for _, g := range privateGists {
+		for _, g := range owned {
 			rows = append(rows, model.GistListRow{Gist: g})
 		}
 	} else {
@@ -78,7 +78,7 @@ func (h *Handler) PageGists(w http.ResponseWriter, r *http.Request) {
 	for _, row := range rows {
 		files := filenamesByGist[row.ID]
 		label, chipClass := gistLanguage(files)
-		// Private tab path skips ListWithCounts, so derive FileCount here.
+		// ListOwnedSorted skips the counts join, so derive FileCount here.
 		if tab == "private" {
 			row.FileCount = int64(len(files))
 		}

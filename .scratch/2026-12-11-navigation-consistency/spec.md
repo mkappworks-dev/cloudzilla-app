@@ -49,7 +49,8 @@ The bar holds the signed-in user's own things, in this order (active keys in bra
 - The header gets an "Explore" link to `/explore`, shown signed in and signed out.
 - A new Explore bar, `Repositories · Gists`, on `/explore` and `/gists?tab=public`, and on another user's gist (Gists
   selected), for signed-in and anonymous viewers alike.
-- `/gists?tab=private` shows the account bar with Gists selected. The page's own Public/Private `TabBar`
+- `/gists?tab=private` shows the account bar with Gists selected and lists every gist the viewer owns, public and
+  private, under "Your gists". The page's own Public/Private `TabBar`
   (`gists.templ`) goes, since the two bars now cover it; its counts go with it. No URL changes.
 
 ### Organization bar

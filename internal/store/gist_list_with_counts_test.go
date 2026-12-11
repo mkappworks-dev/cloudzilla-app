@@ -83,7 +83,7 @@ func TestGistStore_ListWithCounts(t *testing.T) {
 	}
 }
 
-func TestGistStore_ListPrivateByOwner(t *testing.T) {
+func TestGistStore_ListOwnedSorted(t *testing.T) {
 	db := openTestDB(t)
 	defer db.Close()
 	ctx := context.Background()
@@ -109,9 +109,9 @@ func TestGistStore_ListPrivateByOwner(t *testing.T) {
 		t.Fatalf("create public gist: %v", err)
 	}
 
-	rows, err := gs.ListPrivateByOwner(ctx, aliceID, "", 1, 20)
+	rows, err := gs.ListOwnedSorted(ctx, aliceID, "", 1, 20)
 	if err != nil {
-		t.Fatalf("ListPrivateByOwner: %v", err)
+		t.Fatalf("ListOwnedSorted: %v", err)
 	}
 
 	var foundPriv, foundPub bool
@@ -123,10 +123,7 @@ func TestGistStore_ListPrivateByOwner(t *testing.T) {
 			foundPub = true
 		}
 	}
-	if !foundPriv {
-		t.Errorf("private gist not found in ListPrivateByOwner results")
-	}
-	if foundPub {
-		t.Errorf("public gist should not appear in ListPrivateByOwner results")
+	if !foundPriv || !foundPub {
+		t.Errorf("ListOwnedSorted: private found %v, public found %v; want both", foundPriv, foundPub)
 	}
 }

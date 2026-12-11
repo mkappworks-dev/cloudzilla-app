@@ -175,9 +175,9 @@ func TestGistService_ListsCountsAndPaging(t *testing.T) {
 		}
 	}
 
-	privs, err := e.svc.ListPrivateByOwner(ctx, e.ownerID, "", 0, 0)
-	if err != nil || len(privs) != 1 || privs[0].ID != priv.ID {
-		t.Fatalf("ListPrivateByOwner = %+v, %v", privs, err)
+	owned, err := e.svc.ListOwnedSorted(ctx, e.ownerID, "", 0, 0)
+	if err != nil || len(owned) != 3 {
+		t.Fatalf("ListOwnedSorted = %+v, %v; want all 3", owned, err)
 	}
 
 	rows, err := e.svc.ListWithCounts(ctx, e.owner, "", 0, 0)

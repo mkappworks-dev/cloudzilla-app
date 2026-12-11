@@ -263,15 +263,15 @@ func (s *GistStore) LoadFilenames(ctx context.Context, gistIDs []string) (map[st
 	return result, rows.Err()
 }
 
-func (s *GistStore) ListPrivateByOwner(ctx context.Context, ownerID int64, sortBy string, page, pageSize int) ([]model.Gist, error) {
+func (s *GistStore) ListOwnedSorted(ctx context.Context, ownerID int64, sortBy string, page, pageSize int) ([]model.Gist, error) {
 	offset := (page - 1) * pageSize
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, owner_id, owner_name, description, public, forked_from_id, created_at, updated_at
-         FROM gists WHERE owner_id = $1 AND public = false ORDER BY `+gistOrderBy("", sortBy)+` LIMIT $2 OFFSET $3`,
+         FROM gists WHERE owner_id = $1 ORDER BY `+gistOrderBy("", sortBy)+` LIMIT $2 OFFSET $3`,
 		ownerID, pageSize, offset,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("gist list private by owner: %w", err)
+		return nil, fmt.Errorf("gist list owned: %w", err)
 	}
 	defer rows.Close()
 	return scanGists(rows)

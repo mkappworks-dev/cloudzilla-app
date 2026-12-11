@@ -177,7 +177,7 @@ func TestGistStore_ListPublicByOwner_ExcludesPrivate(t *testing.T) {
 	}
 }
 
-func TestGistStore_ListPrivateByOwner_Sorting(t *testing.T) {
+func TestGistStore_ListOwnedSorted_Sorting(t *testing.T) {
 	f := newGistFixture(t)
 	ctx := context.Background()
 	f.add(t, "b", "Banana", false, 3*time.Hour)
@@ -190,13 +190,13 @@ func TestGistStore_ListPrivateByOwner_Sorting(t *testing.T) {
 		sortBy string
 		want   []string
 	}{
-		{"created", f.ids("c", "a", "b")},
-		{"name", f.ids("a", "b", "c")},
-		{"", f.ids("b", "c", "a")},
-		{"bogus; DROP TABLE gists", f.ids("b", "c", "a")},
+		{"created", f.ids("pub", "c", "a", "b")},
+		{"name", f.ids("a", "b", "c", "pub")},
+		{"", f.ids("pub", "b", "c", "a")},
+		{"bogus; DROP TABLE gists", f.ids("pub", "b", "c", "a")},
 	}
 	for _, tc := range tests {
-		got, err := f.gs.ListPrivateByOwner(ctx, f.ownerID, tc.sortBy, 1, 10)
+		got, err := f.gs.ListOwnedSorted(ctx, f.ownerID, tc.sortBy, 1, 10)
 		if err != nil {
 			t.Fatalf("sort %q: %v", tc.sortBy, err)
 		}

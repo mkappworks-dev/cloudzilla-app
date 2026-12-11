@@ -11,14 +11,14 @@ import (
 )
 
 templ Gists(data view.GistsData) {
-	@layout.Base(data.BasePage, "Explore gists") {
+	@layout.Base(data.BasePage, gistsTitle(data.Tab)) {
 		<div class="space-y-5" x-data="{ q: '', openMenu: null }">
 
 			<section class="flex flex-wrap items-start justify-between gap-4" aria-labelledby="gists-title">
 				<div class="min-w-0">
-					<h1 id="gists-title" class="text-2xl font-semibold tracking-tight">Explore gists</h1>
+					<h1 id="gists-title" class="text-2xl font-semibold tracking-tight">{ gistsTitle(data.Tab) }</h1>
 					if data.Tab == "private" {
-						<p class="mt-0.5 text-[13px] text-muted-foreground">Your private gists — visible only to you.</p>
+						<p class="mt-0.5 text-[13px] text-muted-foreground">Every gist you own, public and private.</p>
 					} else {
 						<p class="mt-0.5 text-[13px] text-muted-foreground">Snippets, scratch notes, and standalone files — public and discoverable.</p>
 					}
@@ -49,7 +49,7 @@ templ Gists(data view.GistsData) {
 				<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="gist-list">
 					<h2 id="gist-list" class="sr-only">
 						if data.Tab == "private" {
-							Private gists
+							Your gists
 						} else {
 							Public gists
 						}
@@ -189,4 +189,12 @@ func gistsSortMenu(data view.GistsData) []repoMenuItem {
 		})
 	}
 	return items
+}
+
+// The private tab lists everything the viewer owns; its URL predates public gists joining it.
+func gistsTitle(tab string) string {
+	if tab == "private" {
+		return "Your gists"
+	}
+	return "Explore gists"
 }
