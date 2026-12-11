@@ -8,7 +8,7 @@ import (
 
 templ NewFile(data view.NewFileData) {
 	@layout.Base(data.BasePage, "New file · "+data.Owner+"/"+data.RepoName) {
-		<div class="space-y-6 max-w-3xl">
+		<div class="space-y-6 max-w-5xl">
 			<section aria-labelledby="newfile-title">
 				<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
@@ -40,6 +40,7 @@ templ NewFile(data view.NewFileData) {
 				method="POST"
 				action={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "new", data.Ref, "")) }
 				enctype="multipart/form-data"
+				x-data={ commitTargetState(data.CommitTarget) }
 				class="space-y-5"
 			>
 				<input type="hidden" name="dir" value={ data.Dir }/>
@@ -80,21 +81,28 @@ templ NewFile(data view.NewFileData) {
 					<p class="text-[11px] text-muted-foreground mt-1">An uploaded file replaces the typed contents. End the path with / to keep the uploaded file's name.</p>
 				</div>
 
-				<div class="rounded-md border border-border bg-card p-5">
-					<label for="nf-message" class="block text-[12px] font-medium mb-1.5">Commit message</label>
-					<input
-						id="nf-message"
-						name="message"
-						type="text"
-						value={ data.Message }
-						placeholder="Add new file"
-						class="w-full h-9 px-3 text-[13px] bg-background border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
-					/>
+				<div class="rounded-md border border-border bg-card p-5 flex flex-col gap-5">
+					<div>
+						<label for="nf-message" class="block text-[12px] font-medium mb-1.5">Commit message</label>
+						<input
+							id="nf-message"
+							name="message"
+							type="text"
+							value={ data.Message }
+							placeholder="Add new file"
+							class="w-full h-9 px-3 text-[13px] bg-background border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+						/>
+					</div>
+					if data.RefExists {
+						@commitTargetFields("nf", data.Ref, data.CommitTarget)
+					} else {
+						<input type="hidden" name="target" value="direct"/>
+					}
 				</div>
 
 				<div class="flex items-center justify-end gap-2">
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="h-9 px-3 inline-flex items-center text-[13px] border border-border rounded-md hover:bg-accent">Cancel</a>
-					<button type="submit" class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Commit file</button>
+					<button type="submit" class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium" x-text="target === 'branch' ? 'Propose new file' : 'Commit new file'">Commit new file</button>
 				</div>
 			</form>
 			<script>

@@ -174,6 +174,10 @@ commits are (`UserService.CommitAuthor`, so the keep-email-private setting appli
   The direct choice is disabled with the rule's message on a branch whose rule requires a pull request, and the new
   branch choice is preselected; a forged `direct` is still refused with 422 as under Protected branches. The submit
   button reads "Propose changes" for the branch choice.
+- **Add a file** (`SubmitNewFile`) offers the same choice through the shared `commitTargetFields`
+  (`CodeService.CommitFileOnNewBranch`), with the page at the edit page's width and action row. Typed contents and an
+  upload both go to the new branch; the button reads "Propose new file". In an empty repository the choice is hidden,
+  since there is no branch to start one from and the first commit creates the branch.
 - **Line endings:** a browser submits textarea line breaks as CRLF. `textareaText` turns them back into LF, or keeps
   CRLF when the original file used CRLF on every line. New file's textarea goes through it too; uploads are committed
   byte for byte. Content over 1 MiB after that is refused with 413, and `MaxEditFileBodyBytes` leaves room for CRLF

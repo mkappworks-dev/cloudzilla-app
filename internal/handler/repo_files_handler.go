@@ -250,7 +250,11 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 		Path:     r.FormValue("path"),
 		Content:  textareaText(r.FormValue("content"), false),
 		Message:  r.FormValue("message"),
+
+		CommitTarget: h.submittedTarget(r, repo, ref),
+		RefExists:    h.refExists(repo, ref),
 	}
+	toBranch := data.Target == "branch" && data.RefExists
 	if r.MultipartForm != nil && len(r.MultipartForm.File["file"]) > 0 {
 		data.UploadName = r.MultipartForm.File["file"][0].Filename
 	}
@@ -266,9 +270,11 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 		refuse(status, msg)
 		return
 	}
-	if status, msg := h.webCommitRefusal(r.Context(), repo.ID, ref); status != 0 {
-		refuse(status, msg)
-		return
+	if !toBranch {
+		if status, msg := h.webCommitRefusal(r.Context(), repo.ID, ref); status != 0 {
+			refuse(status, msg)
+			return
+		}
 	}
 
 	path := strings.TrimSpace(data.Path)
@@ -321,9 +327,21 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	upd, err := h.Services.Code.CommitFile(owner, repoName, ref, path, content, author, message)
+	var upd service.RefUpdate
+	if toBranch {
+		if data.NewBranch, data.BranchError = h.newBranchName(r.Context(), repo, claims.Username, data.CommitTarget); data.BranchError != "" {
+			refuse(http.StatusUnprocessableEntity, "")
+			return
+		}
+		upd, err = h.Services.Code.CommitFileOnNewBranch(owner, repoName, ref, data.NewBranch, path, content, author, message)
+	} else {
+		upd, err = h.Services.Code.CommitFile(owner, repoName, ref, path, content, author, message)
+	}
 	if err != nil {
 		switch {
+		case errors.Is(err, service.ErrBranchExists):
+			data.BranchError = "A branch named " + data.NewBranch + " was just created. Pick another name."
+			refuse(http.StatusConflict, "")
 		case errors.Is(err, service.ErrRefMoved):
 			refuse(http.StatusConflict, branchMovedMsg)
 		case errors.Is(err, service.ErrPathCollision):
@@ -337,6 +355,11 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.Services.Push.AfterWebCommit(repo, webCommitActor(claims), upd)
+	if toBranch {
+		q := url.Values{"head": {upd.Branch}, "base": {ref}}
+		http.Redirect(w, r, "/"+owner+"/"+repoName+"/pulls/new?"+q.Encode(), http.StatusSeeOther)
+		return
+	}
 	http.Redirect(w, r, codeurl.Path(owner, repoName, "blob", ref, path), http.StatusSeeOther)
 }
 
@@ -491,15 +514,9 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 		Content:  textareaText(r.FormValue("content"), false),
 		Message:  r.FormValue("message"),
 
-		Target:          r.FormValue("target"),
-		NewBranch:       strings.TrimSpace(r.FormValue("new_branch")),
-		SuggestedBranch: r.FormValue("suggested_branch"),
+		CommitTarget: h.submittedTarget(r, repo, ref),
 	}
-	data.DirectRefusal = h.directRefusal(r.Context(), repo.ID, ref)
 	toBranch := data.Target == "branch"
-	if data.NewBranch == "" {
-		data.NewBranch = data.SuggestedBranch
-	}
 	refuse := func(status int, msg string) {
 		data.Error = msg
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -593,7 +610,7 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 
 	var upd service.RefUpdate
 	if toBranch {
-		if data.NewBranch, data.BranchError = h.newBranchName(r.Context(), repo, claims.Username, data); data.BranchError != "" {
+		if data.NewBranch, data.BranchError = h.newBranchName(r.Context(), repo, claims.Username, data.CommitTarget); data.BranchError != "" {
 			refuse(http.StatusUnprocessableEntity, "")
 			return
 		}
@@ -649,6 +666,20 @@ func (h *Handler) secretRefusal(ctx context.Context, repo *model.Repository, bra
 	return http.StatusInternalServerError, err.Error()
 }
 
+// submittedTarget reads the "Commit to" fields a new or edit file form posted.
+func (h *Handler) submittedTarget(r *http.Request, repo *model.Repository, ref string) view.CommitTarget {
+	t := view.CommitTarget{
+		Target:          r.FormValue("target"),
+		NewBranch:       strings.TrimSpace(r.FormValue("new_branch")),
+		SuggestedBranch: r.FormValue("suggested_branch"),
+		DirectRefusal:   h.directRefusal(r.Context(), repo.ID, ref),
+	}
+	if t.NewBranch == "" {
+		t.NewBranch = t.SuggestedBranch
+	}
+	return t
+}
+
 // patchBranchPrefix is the stem of the branch name an edit proposes: alice-patch-.
 func patchBranchPrefix(username string) string { return username + "-patch-" }
 
@@ -669,7 +700,7 @@ func (h *Handler) directRefusal(ctx context.Context, repoID int64, ref string) s
 // newBranchName settles the branch an edit goes to. The prefilled name that
 // has since been taken is renumbered; a typed one that is taken, invalid or
 // protected comes back as the inline error.
-func (h *Handler) newBranchName(ctx context.Context, repo *model.Repository, username string, data view.EditFileData) (name, problem string) {
+func (h *Handler) newBranchName(ctx context.Context, repo *model.Repository, username string, data view.CommitTarget) (name, problem string) {
 	name = data.NewBranch
 	if name == "" {
 		return name, "Enter a name for the new branch."
@@ -677,14 +708,14 @@ func (h *Handler) newBranchName(ctx context.Context, repo *model.Repository, use
 	if err := gitref.ValidateBranchName(name); err != nil {
 		return name, err.Error()
 	}
-	exists, err := h.Services.Code.BranchExists(data.Owner, data.RepoName, name)
+	exists, err := h.Services.Code.BranchExists(repo.OwnerName, repo.Name, name)
 	if err != nil {
-		slog.Error("edit file: branch lookup failed", "owner", data.Owner, "repo", data.RepoName, "branch", name, "error", err)
+		slog.Error("web commit: branch lookup failed", "owner", repo.OwnerName, "repo", repo.Name, "branch", name, "error", err)
 		return name, "Couldn't check whether that branch exists."
 	}
 	if exists && name == data.SuggestedBranch {
-		if name, err = h.Services.Code.FreeBranchName(data.Owner, data.RepoName, patchBranchPrefix(username)); err != nil {
-			slog.Error("edit file: branch name failed", "owner", data.Owner, "repo", data.RepoName, "error", err)
+		if name, err = h.Services.Code.FreeBranchName(repo.OwnerName, repo.Name, patchBranchPrefix(username)); err != nil {
+			slog.Error("web commit: branch name failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 			return data.NewBranch, "Couldn't pick a free branch name."
 		}
 		exists = false

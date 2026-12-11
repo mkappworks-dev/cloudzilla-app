@@ -15,7 +15,7 @@
 <div id="cz-header" data-repo-tab="code"></div>
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
-  <div class="space-y-6 max-w-3xl">
+  <div class="space-y-6 max-w-5xl">
     <section aria-labelledby="newfile-title">
       <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
         <a href="repo.html" class="hover:underline">cloudzilla</a>
@@ -53,14 +53,31 @@
         <p class="text-[11px] text-muted-foreground mt-1">An uploaded file replaces the typed contents. End the path with / to keep the uploaded file's name.</p>
       </div>
 
-      <div class="rounded-md border border-border bg-card p-5">
-        <label for="nf-message" class="block text-[12px] font-medium mb-1.5">Commit message</label>
-        <input id="nf-message" name="message" type="text" placeholder="Add new file" class="w-full h-9 px-3 text-[13px] bg-background border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
+      <div class="rounded-md border border-border bg-card p-5 flex flex-col gap-5">
+        <div>
+          <label for="nf-message" class="block text-[12px] font-medium mb-1.5">Commit message</label>
+          <input id="nf-message" name="message" type="text" placeholder="Add new file" class="w-full h-9 px-3 text-[13px] bg-background border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
+        </div>
+        <fieldset class="flex flex-col gap-3">
+          <legend class="block text-[12px] font-medium mb-1.5">Commit to</legend>
+          <label class="flex items-start gap-2.5 text-[13px]">
+            <input type="radio" name="target" value="direct" checked class="mt-0.5" />
+            <span>Commit directly to the <span class="font-mono">main</span> branch</span>
+          </label>
+          <label class="flex items-start gap-2.5 text-[13px]">
+            <input type="radio" name="target" value="branch" class="mt-0.5" />
+            <span>Create a <strong class="font-medium">new branch</strong> for this commit and open a pull request</span>
+          </label>
+          <div id="nf-branch-field" data-field class="hidden ml-6">
+            <label for="nf-branch" class="block text-[12px] font-medium mb-1.5">New branch name</label>
+            <input id="nf-branch" name="new_branch" type="text" value="alice-patch-1" spellcheck="false" autocomplete="off" class="w-full max-w-sm h-9 px-3 text-[13px] font-mono bg-background border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring" />
+          </div>
+        </fieldset>
       </div>
 
       <div class="flex items-center justify-end gap-2">
         <a href="repo.html" class="h-9 px-3 inline-flex items-center text-[13px] border border-border rounded-md hover:bg-accent">Cancel</a>
-        <button type="submit" class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Commit file</button>
+        <button type="submit" class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium" id="nf-submit">Commit new file</button>
       </div>
     </form>
   </div>
@@ -90,6 +107,10 @@ document.getElementById('newfile-form').addEventListener('submit', async functio
   if (path === '') return showError('a file path is required', upload);
   if (path.endsWith('/')) return showError('the path ends in /: add a file name or upload a file', upload);
   if (/^\/?\.git(\/|$)/.test(path)) return showError('invalid file path: ".git" is reserved for Git\'s own data', upload);
+  if (document.querySelector('input[name="target"]:checked').value === 'branch') {
+    location.href = 'pull_new.html';
+    return;
+  }
   window.czToast('File committed to main.');
   setTimeout(function () { location.href = 'blob.html'; }, 700);
 });
@@ -99,6 +120,13 @@ if (location.hash === '#error') {
   document.getElementById('nf-message').value = 'Add a checkout hook';
   showError('invalid file path: ".git" is reserved for Git\'s own data', '');
 }
+document.querySelectorAll('input[name="target"]').forEach(function (r) {
+  r.addEventListener('change', function () {
+    var branch = document.querySelector('input[name="target"]:checked').value === 'branch';
+    document.getElementById('nf-branch-field').classList.toggle('hidden', !branch);
+    document.getElementById('nf-submit').textContent = branch ? 'Propose new file' : 'Commit new file';
+  });
+});
 if (location.hash === '#upload') document.getElementById('upload').scrollIntoView();
 </script>
 </body>
