@@ -1,0 +1,120 @@
+package pages
+
+import (
+	"strconv"
+	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+templ AdminMirrors(data view.AdminMirrorsData) {
+	@layout.Base(data.BasePage, "Mirrors") {
+		<div class="space-y-6">
+			@adminTabs(data.BasePage, "/admin/mirrors")
+			<div class="flex justify-between items-center">
+				<h1 class="text-2xl font-semibold tracking-tight">Mirrors</h1>
+				<span class="text-sm text-muted-foreground">{ adminMirrorsSummary(data.Mirrors) }</span>
+			</div>
+			if !data.SyncEnabled {
+				@components.Alert(components.AlertWarning) {
+					@components.AlertDescription() {
+						Mirroring is off (<span class="font-mono">mirror.enabled</span>), so no mirror syncs. Existing mirrors stay read-only.
+					}
+				}
+			}
+			<div class="rounded-md border border-border bg-card overflow-x-auto">
+				if len(data.Mirrors) > 0 {
+					<table class="w-full text-sm">
+						<thead>
+							<tr class="text-left text-muted-foreground border-b border-border bg-muted">
+								<th scope="col" class="px-4 py-3 font-medium">Repository</th>
+								<th scope="col" class="px-4 py-3 font-medium">Status</th>
+								<th scope="col" class="px-4 py-3 font-medium">Last sync</th>
+								<th scope="col" class="px-4 py-3 font-medium">Next sync</th>
+								<th scope="col" class="px-4 py-3 font-medium">Last error</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-border">
+							for _, m := range data.Mirrors {
+								<tr class="hover:bg-muted/40 align-top">
+									<td class="px-4 py-3 min-w-0">
+										<a href={ templ.SafeURL("/" + m.Owner + "/" + m.Repo + "/settings#mirror") } class="font-medium text-foreground hover:underline">{ m.Owner }/{ m.Repo }</a>
+										<p class="mt-0.5 font-mono text-xs text-muted-foreground break-all">{ m.RemoteURL }</p>
+									</td>
+									<td class="px-4 py-3 whitespace-nowrap">
+										@adminMirrorStatus(m)
+									</td>
+									<td class="px-4 py-3 text-muted-foreground whitespace-nowrap">
+										if m.LastSyncAt != nil {
+											<time datetime={ m.LastSyncAt.UTC().Format(time.RFC3339) } title={ timefmt.DateTime(*m.LastSyncAt) }>{ timefmt.Relative(*m.LastSyncAt) }</time>
+										} else {
+											—
+										}
+									</td>
+									<td class="px-4 py-3 text-muted-foreground whitespace-nowrap">
+										if data.SyncEnabled {
+											<time datetime={ m.NextSyncAt.UTC().Format(time.RFC3339) }>{ timefmt.DateTime(m.NextSyncAt) }</time>
+										} else {
+											—
+										}
+									</td>
+									<td class="px-4 py-3 text-xs">
+										if m.LastError != "" {
+											<p class="font-mono text-destructive break-words line-clamp-3" title={ m.LastError }>{ m.LastError }</p>
+										} else {
+											<span class="text-muted-foreground">—</span>
+										}
+									</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				} else {
+					<div class="text-center py-12 text-muted-foreground">
+						<p>No pull mirrors yet.</p>
+						<p class="mt-1 text-[13px]">Import a repository with "Keep this repository in sync" ticked to make one.</p>
+					</div>
+				}
+			</div>
+		</div>
+	}
+}
+
+templ adminMirrorStatus(m view.AdminMirrorRow) {
+	switch {
+		case m.ConsecutiveFailures > 0:
+			@components.Badge(components.BadgeDestructive) {
+				Failing
+			}
+			<span class="ml-1.5 text-xs text-muted-foreground">{ components.Count(m.ConsecutiveFailures, "time", "times") } in a row</span>
+		case m.Syncing:
+			@components.Badge(components.BadgeSecondary) {
+				Syncing
+			}
+		case m.LastSyncAt == nil:
+			@components.Badge(components.BadgeOutline) {
+				Not synced yet
+			}
+		default:
+			@components.Badge(components.BadgeSuccess) {
+				Healthy
+			}
+	}
+}
+
+func adminMirrorsSummary(rows []view.AdminMirrorRow) string {
+	failing := 0
+	for _, m := range rows {
+		if m.ConsecutiveFailures > 0 {
+			failing++
+		}
+	}
+	s := components.Count(len(rows), "mirror", "mirrors")
+	if failing > 0 {
+		s += " · " + strconv.Itoa(failing) + " failing"
+	}
+	return s
+}

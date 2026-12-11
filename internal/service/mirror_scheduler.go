@@ -129,7 +129,22 @@ func (s *MirrorService) syncAndRecord(m model.RepoMirror) {
 	} else {
 		slog.Error("mirror sync failed", "repo_id", m.RepoID, "error", err)
 	}
-	if err := s.mirrors.RecordFailure(record, m.RepoID, msg); err != nil {
+	failures, err := s.mirrors.RecordFailure(record, m.RepoID, msg)
+	if err != nil {
 		slog.Error("mirror: record failure failed", "repo_id", m.RepoID, "error", err)
+		return
 	}
+	// Only the move from healthy to failing is news; the backoff retries would otherwise mail admins for days.
+	if failures == 1 && s.notifs != nil {
+		s.notifyFailing(record, m.RepoID, msg)
+	}
+}
+
+func (s *MirrorService) notifyFailing(ctx context.Context, repoID int64, msg string) {
+	repo, err := s.repoStore.GetByID(ctx, repoID)
+	if err != nil {
+		slog.Error("mirror: load repo to notify failure failed", "repo_id", repoID, "error", err)
+		return
+	}
+	s.notifs.NotifyMirrorFailed(ctx, *repo, msg)
 }

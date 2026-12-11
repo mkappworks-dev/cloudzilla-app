@@ -114,6 +114,9 @@ type IssueNewData struct {
 	Labels        []model.Label
 	Milestones    []model.Milestone
 	RepoPulls     []LinkedPull
+	// PresetAssignees (usernames) and PresetLabels (label IDs) start selected: the chosen template's front matter.
+	PresetAssignees []string
+	PresetLabels    []string
 }
 
 // Fragment data structs

@@ -130,7 +130,7 @@ func TestSavedReplies_HTMXReturnsFragments(t *testing.T) {
 	}
 
 	picker := serve(e.h, htmxRequest(browserRequest(http.MethodGet, "/api/user/replies", me.session, nil)))
-	if picker.Code != http.StatusOK || !strings.Contains(picker.Body.String(), title) || strings.HasPrefix(strings.TrimSpace(picker.Body.String()), "[") {
+	if picker.Code != http.StatusOK || !strings.Contains(picker.Body.String(), title) || !strings.Contains(picker.Body.String(), `data-saved-reply-body="form body"`) || strings.HasPrefix(strings.TrimSpace(picker.Body.String()), "[") {
 		t.Errorf("picker: got %d, want an HTML fragment listing the reply", picker.Code)
 	}
 

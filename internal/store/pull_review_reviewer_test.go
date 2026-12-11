@@ -40,7 +40,7 @@ func TestPullReviewStore_ListPullIDsAwaitingReviewer(t *testing.T) {
 
 	s := store.NewPullReviewStore(db)
 
-	if err := s.RequestReview(ctx, pullID, repoID, bobID, "bob_"+suffix); err != nil {
+	if _, err := s.RequestReview(ctx, pullID, repoID, bobID, "bob_"+suffix); err != nil {
 		t.Fatalf("RequestReview: %v", err)
 	}
 

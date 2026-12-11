@@ -24,6 +24,9 @@ templ adminTabs(base view.BasePage, currentPath string) {
 		@components.TabLink("/admin/access-policies", currentPath == "/admin/access-policies") {
 			Access policies
 		}
+		@components.TabLink("/admin/mirrors", currentPath == "/admin/mirrors") {
+			Mirrors
+		}
 		if base.CIEnabled {
 			@components.TabLink("/admin/runners", currentPath == "/admin/runners") {
 				Runners

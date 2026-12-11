@@ -74,6 +74,26 @@ func (s *MirrorStore) Get(ctx context.Context, repoID int64) (*model.RepoMirror,
 	return m, nil
 }
 
+// ListAll returns every mirror, the longest failure streak first.
+func (s *MirrorStore) ListAll(ctx context.Context) ([]model.RepoMirror, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT `+mirrorCols+` FROM repo_mirrors m JOIN repositories r ON r.id = m.repo_id
+		 ORDER BY m.consecutive_failures DESC, LOWER(r.owner_name), LOWER(r.name)`)
+	if err != nil {
+		return nil, fmt.Errorf("mirror list: %w", err)
+	}
+	defer rows.Close()
+	var out []model.RepoMirror
+	for rows.Next() {
+		m, err := scanMirror(rows)
+		if err != nil {
+			return nil, fmt.Errorf("mirror list scan: %w", err)
+		}
+		out = append(out, *m)
+	}
+	return out, rows.Err()
+}
+
 // MirrorSchedule says how an Update moves the next sync.
 type MirrorSchedule int
 
@@ -189,18 +209,21 @@ func (s *MirrorStore) RecordSuccess(ctx context.Context, repoID int64) error {
 }
 
 // RecordFailure backs off: the first failure waits one interval, and each
-// further one doubles it, capped at 24h but never below the interval.
-func (s *MirrorStore) RecordFailure(ctx context.Context, repoID int64, msg string) error {
-	_, err := s.db.ExecContext(ctx,
+// further one doubles it, capped at 24h but never below the interval. It
+// returns the failure count, so 1 means the mirror was healthy until now.
+func (s *MirrorStore) RecordFailure(ctx context.Context, repoID int64, msg string) (int, error) {
+	var failures int
+	err := s.db.QueryRowContext(ctx,
 		`UPDATE repo_mirrors SET last_sync_at = NOW(), last_error = $2, consecutive_failures = consecutive_failures + 1,
 		        next_sync_at = CASE WHEN `+requestedSinceClaim+` THEN NOW() ELSE NOW() + make_interval(secs => GREATEST(interval_seconds,
 		            LEAST(interval_seconds * power(2, LEAST(consecutive_failures, 20)), 86400))) END,
 		        lease_until = NULL, updated_at = NOW()
-		 WHERE repo_id = $1`, repoID, msg)
+		 WHERE repo_id = $1
+		 RETURNING consecutive_failures`, repoID, msg).Scan(&failures)
 	if err != nil {
-		return fmt.Errorf("mirror record failure: %w", err)
+		return 0, fmt.Errorf("mirror record failure: %w", err)
 	}
-	return nil
+	return failures, nil
 }
 
 // SetLastError records msg without touching the schedule, the failure count or the lease.

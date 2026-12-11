@@ -57,6 +57,12 @@ func CSRF(secure bool) func(http.Handler) http.Handler {
 				token = cookie.Value
 			}
 
+			// Mail providers POST one-click unsubscribes with no cookie; the signed token in the path is the credential.
+			if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/notifications/unsubscribe/") {
+				next.ServeHTTP(w, r)
+				return
+			}
+
 			// Safe methods don't need validation
 			if r.Method == "GET" || r.Method == "HEAD" || r.Method == "OPTIONS" {
 				next.ServeHTTP(w, r)

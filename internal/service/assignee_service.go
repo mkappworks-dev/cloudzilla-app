@@ -16,6 +16,7 @@ type AssigneeService struct {
 	pulls     *store.PullStore
 	users     *store.UserStore
 	threads   threadAutoSubscriber
+	notifs    *NotificationService
 }
 
 // NewAssigneeService creates an AssigneeService backed by the given stores.
@@ -29,7 +30,20 @@ func (s *AssigneeService) WithThreadSubscriptions(t threadAutoSubscriber) *Assig
 	return s
 }
 
-func (s *AssigneeService) AddToIssue(ctx context.Context, owner, repoName string, issueNumber int, username string) error {
+// WithNotifications tells a newly added assignee, unless they assigned themselves.
+func (s *AssigneeService) WithNotifications(n *NotificationService) *AssigneeService {
+	s.notifs = n
+	return s
+}
+
+func (s *AssigneeService) notifyAssigned(ctx context.Context, repo *model.Repository, kind string, number int, title string, assigneeID, actorID int64, actorName string) {
+	if s.notifs != nil {
+		s.notifs.NotifyAssigned(context.WithoutCancel(ctx), *repo, kind, number, title, actorID, actorName, assigneeID)
+	}
+}
+
+// AddToIssue assigns username to the issue. actorID and actorName name who did it, for the assignee's notification.
+func (s *AssigneeService) AddToIssue(ctx context.Context, owner, repoName string, issueNumber int, username string, actorID int64, actorName string) error {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
 		return fmt.Errorf("repo not found: %w", err)
@@ -42,10 +56,14 @@ func (s *AssigneeService) AddToIssue(ctx context.Context, owner, repoName string
 	if err != nil {
 		return fmt.Errorf("user not found: %w", err)
 	}
-	if err := s.assignees.AddToIssue(ctx, issue.ID, user.ID); err != nil {
+	added, err := s.assignees.AddToIssue(ctx, issue.ID, user.ID)
+	if err != nil {
 		return err
 	}
 	autoSubscribe(ctx, s.threads, user.ID, repo.ID, model.ThreadKindIssue, issue.Number, model.ThreadReasonAssign)
+	if added {
+		s.notifyAssigned(ctx, repo, model.ThreadKindIssue, issue.Number, issue.Title, user.ID, actorID, actorName)
+	}
 	return nil
 }
 
@@ -69,7 +87,9 @@ func (s *AssigneeService) GetForIssue(ctx context.Context, issueID int64) ([]mod
 	return s.assignees.ListByIssue(ctx, issueID)
 }
 
-func (s *AssigneeService) AddToPull(ctx context.Context, owner, repoName string, pullNumber int, username string) error {
+// AddToPull assigns username to the pull request. actorID and actorName name who did it, for the assignee's
+// notification.
+func (s *AssigneeService) AddToPull(ctx context.Context, owner, repoName string, pullNumber int, username string, actorID int64, actorName string) error {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
 		return fmt.Errorf("repo not found: %w", err)
@@ -82,10 +102,14 @@ func (s *AssigneeService) AddToPull(ctx context.Context, owner, repoName string,
 	if err != nil {
 		return fmt.Errorf("user not found: %w", err)
 	}
-	if err := s.assignees.AddToPull(ctx, pull.ID, user.ID); err != nil {
+	added, err := s.assignees.AddToPull(ctx, pull.ID, user.ID)
+	if err != nil {
 		return err
 	}
 	autoSubscribe(ctx, s.threads, user.ID, repo.ID, model.ThreadKindPull, pull.Number, model.ThreadReasonAssign)
+	if added {
+		s.notifyAssigned(ctx, repo, model.ThreadKindPull, pull.Number, pull.Title, user.ID, actorID, actorName)
+	}
 	return nil
 }
 

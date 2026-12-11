@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: bug
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 3: tell the right people)
 
@@ -19,6 +19,16 @@ Users can create saved replies in Settings but never insert one: the whole secti
 
 ## What to build
 
-- [ ] A toolbar button in `MarkdownEditor` loads the picker and inserts at the caret
-- [ ] Empty state links to `/settings#saved-replies`
-- [ ] Mock updated in `mockups/`
+- [x] A toolbar button in `MarkdownEditor` loads the picker and inserts at the caret
+- [x] Empty state links to `/settings#saved-replies`
+- [x] Mock updated in `mockups/`
+
+## Comments
+
+- 2026-12-11: The first evidence line was half right: `ListSavedRepliesFragment` did render the picker for an HTMX
+  request, but nothing ever sent one. The button lives in every `MarkdownEditor` (comments, issue and PR bodies, wiki,
+  releases, gists). `static/saved-replies.js` fetches the picker on each open, so a reply saved in another tab appears
+  without a reload, and inserts with `setRangeText` plus an `input` event so autosave and preview see the change. Menu
+  keys: arrows move, Enter inserts, Escape closes and refocuses the button. The handler now returns 500 when the list
+  fails instead of showing the empty state. Mocks: the button is in `markdown-editor.js` and the eight pages with
+  inline toolbars, and `mockups/saved-replies.js` opens a static picker.

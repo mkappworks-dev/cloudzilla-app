@@ -14,12 +14,13 @@ const (
 )
 
 const (
-	ThreadReasonAuthor  = "author"
-	ThreadReasonComment = "comment"
-	ThreadReasonReview  = "review"
-	ThreadReasonMention = "mention"
-	ThreadReasonAssign  = "assign"
-	ThreadReasonManual  = "manual"
+	ThreadReasonAuthor        = "author"
+	ThreadReasonComment       = "comment"
+	ThreadReasonReview        = "review"
+	ThreadReasonReviewRequest = "review_request"
+	ThreadReasonMention       = "mention"
+	ThreadReasonAssign        = "assign"
+	ThreadReasonManual        = "manual"
 
 	// ThreadReasonWatching marks a status derived from a repo watch; it is never stored.
 	ThreadReasonWatching = "watching"

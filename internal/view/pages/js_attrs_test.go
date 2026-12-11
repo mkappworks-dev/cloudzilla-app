@@ -142,3 +142,18 @@ func TestOrg_NewRepoLinkEscapesOrgName(t *testing.T) {
 		t.Error("new-repo link must query-escape the org name")
 	}
 }
+
+func TestIssueNew_TemplatePresetsStayQuoted(t *testing.T) {
+	for _, name := range testutil.HostileNames {
+		out := render(t, pages.IssueNew(view.IssueNewData{
+			Owner:           "alice",
+			RepoName:        "r",
+			ShowForm:        true,
+			CanWrite:        true,
+			Collaborators:   []string{name},
+			PresetAssignees: []string{name},
+			PresetLabels:    []string{"7"},
+		}))
+		testutil.AssertNameStaysQuoted(t, out, name)
+	}
+}

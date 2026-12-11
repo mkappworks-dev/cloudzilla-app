@@ -58,6 +58,7 @@ type MirrorService struct {
 	cfg       config.MirrorConfig
 	wake      chan struct{}
 	scans     secretScanQueue
+	notifs    *NotificationService
 
 	// Shutdown cancels stopCtx, under which syncs run, and waits on inflight.
 	stopCtx  context.Context
@@ -84,9 +85,20 @@ func (s *MirrorService) WithSecretScans(q secretScanQueue) *MirrorService {
 	return s
 }
 
+// WithNotifications tells the repo's admins when a healthy mirror starts failing.
+func (s *MirrorService) WithNotifications(n *NotificationService) *MirrorService {
+	s.notifs = n
+	return s
+}
+
 // Get wraps sql.ErrNoRows when the repo isn't a mirror.
 func (s *MirrorService) Get(ctx context.Context, repoID int64) (*model.RepoMirror, error) {
 	return s.mirrors.Get(ctx, repoID)
+}
+
+// ListAll returns every mirror on the instance, the longest failure streak first.
+func (s *MirrorService) ListAll(ctx context.Context) ([]model.RepoMirror, error) {
+	return s.mirrors.ListAll(ctx)
 }
 
 // SealToken encrypts an upstream token for storage.

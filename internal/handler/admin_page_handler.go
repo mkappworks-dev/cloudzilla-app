@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -56,4 +57,30 @@ func (h *Handler) signingKeyData(ctx context.Context) (view.AdminSigningKeyFragD
 		data.HasKey, data.Fingerprint, data.PublicKey, data.CreatedAt = true, st.Key.Fingerprint, st.Key.PublicKey, st.Key.CreatedAt
 	}
 	return data, nil
+}
+
+// PageAdminMirrors lists every pull mirror, failing ones first, so an admin can find a broken one without visiting
+// each repository's settings.
+func (h *Handler) PageAdminMirrors(w http.ResponseWriter, r *http.Request) {
+	mirrors, err := h.Services.Mirror.ListAll(r.Context())
+	if err != nil {
+		slog.Error("admin mirrors: list failed", "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	now := time.Now()
+	rows := make([]view.AdminMirrorRow, 0, len(mirrors))
+	for _, m := range mirrors {
+		rows = append(rows, view.AdminMirrorRow{
+			Owner: m.OwnerName, Repo: m.RepoName, RemoteURL: m.RemoteURL, Interval: m.Interval,
+			LastSyncAt: m.LastSyncAt, LastSuccessAt: m.LastSuccessAt, NextSyncAt: m.NextSyncAt,
+			LastError: m.LastError, ConsecutiveFailures: m.ConsecutiveFailures,
+			Syncing: m.LeaseUntil != nil && m.LeaseUntil.After(now),
+		})
+	}
+	h.render(w, r, pages.AdminMirrors(view.AdminMirrorsData{
+		BasePage:    basePage(r, h.Services),
+		Mirrors:     rows,
+		SyncEnabled: h.Services.Mirror.Enabled(),
+	}))
 }

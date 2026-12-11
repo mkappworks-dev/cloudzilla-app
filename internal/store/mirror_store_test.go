@@ -161,7 +161,7 @@ func TestMirrorStore_RecordSuccessAndFailure(t *testing.T) {
 
 	// The first failure keeps the interval; each further one doubles it, up to 24h.
 	for i, wantGap := range []time.Duration{interval, 2 * interval, 4 * interval, 8 * interval, 16 * interval, 24 * time.Hour, 24 * time.Hour} {
-		if err := f.store.RecordFailure(ctx, repoID, "upstream said no"); err != nil {
+		if _, err := f.store.RecordFailure(ctx, repoID, "upstream said no"); err != nil {
 			t.Fatalf("RecordFailure: %v", err)
 		}
 		m, _ := f.store.Get(ctx, repoID)
@@ -191,10 +191,10 @@ func TestMirrorStore_Backoff_NeverShorterThanInterval(t *testing.T) {
 	const week = 7 * 24 * time.Hour
 	repoID := f.seed(t, week, time.Now())
 
-	if err := f.store.RecordFailure(ctx, repoID, "x"); err != nil {
+	if _, err := f.store.RecordFailure(ctx, repoID, "x"); err != nil {
 		t.Fatalf("RecordFailure: %v", err)
 	}
-	if err := f.store.RecordFailure(ctx, repoID, "x"); err != nil {
+	if _, err := f.store.RecordFailure(ctx, repoID, "x"); err != nil {
 		t.Fatalf("RecordFailure: %v", err)
 	}
 	m, _ := f.store.Get(ctx, repoID)
@@ -261,7 +261,10 @@ func TestMirrorStore_RequestDuringSync_OutlivesItsResult(t *testing.T) {
 		record func(f mirrorFixture, id int64) error
 	}{
 		{"success", func(f mirrorFixture, id int64) error { return f.store.RecordSuccess(context.Background(), id) }},
-		{"failure", func(f mirrorFixture, id int64) error { return f.store.RecordFailure(context.Background(), id, "x") }},
+		{"failure", func(f mirrorFixture, id int64) error {
+			_, err := f.store.RecordFailure(context.Background(), id, "x")
+			return err
+		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newMirrorFixture(t)
@@ -371,4 +374,35 @@ func (f mirrorFixture) getOrFail(t *testing.T, id int64) *model.RepoMirror {
 		t.Fatalf("Get: %v", err)
 	}
 	return m
+}
+
+func TestMirrorStore_ListAll_FailingFirst(t *testing.T) {
+	f := newMirrorFixture(t)
+	ctx := context.Background()
+	healthy := f.seed(t, time.Hour, time.Now().Add(time.Hour))
+	once := f.seed(t, time.Hour, time.Now().Add(time.Hour))
+	often := f.seed(t, time.Hour, time.Now().Add(time.Hour))
+	if _, err := f.store.RecordFailure(ctx, once, "dial tcp: timeout"); err != nil {
+		t.Fatal(err)
+	}
+	for range 3 {
+		if _, err := f.store.RecordFailure(ctx, often, "authentication required"); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got, err := f.store.ListAll(ctx)
+	if err != nil {
+		t.Fatalf("ListAll: %v", err)
+	}
+	var ids []int64
+	for _, m := range got {
+		ids = append(ids, m.RepoID)
+	}
+	if len(ids) != 3 || ids[0] != often || ids[1] != once || ids[2] != healthy {
+		t.Fatalf("order = %v, want [%d %d %d]", ids, often, once, healthy)
+	}
+	if got[0].ConsecutiveFailures != 3 || got[0].LastError != "authentication required" || got[0].OwnerName != f.owner {
+		t.Errorf("first = %+v", got[0])
+	}
 }

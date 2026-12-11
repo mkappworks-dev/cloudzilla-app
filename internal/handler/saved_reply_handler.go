@@ -134,14 +134,18 @@ func (h *Handler) DeleteSavedReply(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ListSavedRepliesFragment handles GET /api/user/replies — returns picker fragment for HTMX
+// ListSavedRepliesFragment handles GET /api/user/replies: the editor's picker for HTMX, JSON otherwise.
 func (h *Handler) ListSavedRepliesFragment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	replies, _ := h.Services.SavedReply.List(r.Context(), claims.UserID)
+	replies, err := h.Services.SavedReply.List(r.Context(), claims.UserID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not list saved replies")
+		return
+	}
 	if r.Header.Get("HX-Request") == "true" {
 		h.render(w, r, fragments.SavedRepliesPicker(view.SavedRepliesPickerFragData{Replies: replies}))
 		return

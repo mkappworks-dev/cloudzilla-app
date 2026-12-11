@@ -180,6 +180,8 @@ func threadReasonText(reason string) string {
 		return "You were assigned."
 	case model.ThreadReasonReview:
 		return "You reviewed this pull request."
+	case model.ThreadReasonReviewRequest:
+		return "Your review was requested."
 	case model.ThreadReasonManual:
 		return "You subscribed to this thread."
 	case model.ThreadReasonWatching:

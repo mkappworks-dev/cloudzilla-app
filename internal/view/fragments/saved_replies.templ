@@ -64,27 +64,27 @@ templ SavedRepliesList(data view.SavedRepliesFragData) {
 	</div>
 }
 
+// SavedRepliesPicker is the menu a MarkdownEditor's saved-reply button opens; saved-replies.js inserts the chosen body.
 templ SavedRepliesPicker(data view.SavedRepliesPickerFragData) {
-	<div id="saved-replies-picker-container" class="relative">
-		<div id="saved-replies-picker" class="absolute z-50 right-0 mt-1 w-72 bg-background border border-border rounded-lg shadow-lg max-h-64 overflow-y-auto">
-			if len(data.Replies) > 0 {
-				<ul class="py-1">
-					for _, reply := range data.Replies {
-						<li>
-							<button
-								type="button"
-								class="w-full text-left px-4 py-2 hover:bg-muted/40 text-sm"
-								data-saved-reply-body={ reply.Body }
-							>
-								<span class="font-medium text-foreground">{ reply.Title }</span>
-								<span class="block text-xs text-muted-foreground truncate mt-0.5">{ reply.Body }</span>
-							</button>
-						</li>
-					}
-				</ul>
-			} else {
-				<p class="px-4 py-3 text-sm text-muted-foreground">No saved replies. <a href="/settings#saved-replies" class="text-foreground hover:underline">Create one</a>.</p>
-			}
-		</div>
+	<div class="absolute z-50 right-0 mt-1 w-72 bg-popover text-popover-foreground border border-border rounded-md shadow-lg max-h-64 overflow-y-auto" data-saved-replies-picker>
+		if len(data.Replies) > 0 {
+			<ul class="py-1" aria-label="Saved replies">
+				for _, reply := range data.Replies {
+					<li>
+						<button
+							type="button"
+							class="w-full text-left px-3 py-2 hover:bg-accent focus:bg-accent focus:outline-hidden"
+							data-saved-reply-body={ reply.Body }
+						>
+							<span class="block text-[13px] font-medium text-foreground truncate">{ reply.Title }</span>
+							<span class="block text-xs text-muted-foreground truncate mt-0.5">{ reply.Body }</span>
+						</button>
+					</li>
+				}
+			</ul>
+			<a href="/settings#saved-replies" class="block border-t border-border px-3 py-2 text-xs text-muted-foreground hover:text-foreground hover:bg-accent">Manage saved replies</a>
+		} else {
+			<p class="px-3 py-3 text-[13px] text-muted-foreground">No saved replies yet. <a href="/settings#saved-replies" class="text-foreground underline underline-offset-2">Create one in settings</a>.</p>
+		}
 	</div>
 }

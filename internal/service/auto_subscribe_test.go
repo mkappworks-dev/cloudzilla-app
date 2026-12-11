@@ -155,10 +155,10 @@ func actions() []action {
 			return e.pullN, err
 		}},
 		{"assign to issue", third, model.ThreadKindIssue, model.ThreadReasonAssign, func(ctx context.Context, e *autoSubEnv) (int, error) {
-			return e.issueN, e.assignees.AddToIssue(ctx, e.ownerName, e.repoName, e.issueN, e.thirdName)
+			return e.issueN, e.assignees.AddToIssue(ctx, e.ownerName, e.repoName, e.issueN, e.thirdName, e.author, e.ownerName)
 		}},
 		{"assign to pull", third, model.ThreadKindPull, model.ThreadReasonAssign, func(ctx context.Context, e *autoSubEnv) (int, error) {
-			return e.pullN, e.assignees.AddToPull(ctx, e.ownerName, e.repoName, e.pullN, e.thirdName)
+			return e.pullN, e.assignees.AddToPull(ctx, e.ownerName, e.repoName, e.pullN, e.thirdName, e.author, e.ownerName)
 		}},
 	}
 }
@@ -190,7 +190,7 @@ func TestAutoSubscribe_EachActionSubscribesTheRightUser(t *testing.T) {
 
 func TestAutoSubscribe_AssigneeIsSubscribedNotOtherUsers(t *testing.T) {
 	e := newAutoSubEnv(t, nil)
-	if err := e.assignees.AddToIssue(context.Background(), e.ownerName, e.repoName, e.issueN, e.thirdName); err != nil {
+	if err := e.assignees.AddToIssue(context.Background(), e.ownerName, e.repoName, e.issueN, e.thirdName, e.author, e.ownerName); err != nil {
 		t.Fatalf("AddToIssue: %v", err)
 	}
 	if st := e.status(t, e.other, model.ThreadKindIssue, e.issueN); st.State != "" {

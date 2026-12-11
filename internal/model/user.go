@@ -34,6 +34,7 @@ type User struct {
 	EmailDigest        string         `db:"email_digest"        json:"-"`
 	NotifyPRReview     bool           `db:"notify_pr_review"    json:"-"`
 	NotifyMention      bool           `db:"notify_mention"      json:"-"`
+	NotifyRunFailures  bool           `db:"notify_run_failures" json:"-"`
 	KeepEmailPrivate   bool           `db:"keep_email_private"  json:"-"`
 	EmailVerifiedAt    *time.Time     `db:"email_verified_at"   json:"-"`
 	SessionVersion     int            `db:"session_version"     json:"-"`
@@ -72,4 +73,5 @@ type NotificationPrefs struct {
 	EmailDigest        string
 	NotifyPRReview     bool
 	NotifyMention      bool
+	NotifyRunFailures  bool
 }

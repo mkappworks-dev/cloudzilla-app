@@ -153,8 +153,8 @@ func TestEmailService_SendNotification_SendsOnlyWhatImmediatePrefsAllow(t *testi
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var sentTo []string
-			s := &EmailService{send: func(to, _, _ string) error {
-				sentTo = append(sentTo, to)
+			s := &EmailService{deliver: func(m Email) error {
+				sentTo = append(sentTo, m.To)
 				return nil
 			}}
 			u := emailPrefsUser(tt.edit)

@@ -685,6 +685,7 @@ templ settingsNotificationsSection(data view.SettingsData) {
 			</div>
 			@settingsToggle("notify_pr_review", "Reviews on my pull requests", "Email me when someone reviews a pull request I opened.", data.User.NotifyPRReview)
 			@settingsToggle("notify_mention", "Mentions in comments", "Email me when someone @-mentions me in an issue or pull request comment.", data.User.NotifyMention)
+			@settingsToggle("notify_run_failures", "Failed runs in watched repositories", "Notify me when any CI run fails in a repository I watch. You always hear about runs you started.", data.User.NotifyRunFailures)
 		</form>
 	</section>
 }

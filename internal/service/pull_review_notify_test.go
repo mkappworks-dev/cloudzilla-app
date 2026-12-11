@@ -25,6 +25,7 @@ type notifyEnv struct {
 	comments    *service.PullLineCommentService
 	reviews     *service.PullReviewService
 	threads     *service.ThreadSubscriptionService
+	notifs      *service.NotificationService
 	webhooks    *service.WebhookService
 	repoID      int64
 	owner, repo string
@@ -59,6 +60,7 @@ func newNotifyEnv(t *testing.T) notifyEnv {
 	userSvc := service.NewUserService(userStore, config.AuthConfig{JWTSecret: "test-secret-32bytes-minimum-len!"})
 	notifs := service.NewNotificationService(store.NewNotificationStore(db), watches, repoSvc, service.NewEmailService(config.SMTPConfig{}), userSvc).
 		WithThreadSubscriptions(e.threads)
+	e.notifs = notifs
 	e.webhooks = service.NewWebhookService(store.NewWebhookStore(db), config.WebhookConfig{AllowLocalNetworks: true})
 
 	code := service.NewCodeService(config.GitConfig{ReposRoot: t.TempDir()})
