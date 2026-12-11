@@ -21,10 +21,10 @@ Cloudzilla ships a multi-stage `Dockerfile` and `docker-compose.yml`.
 
 ### Image build stages
 
-| Stage     | Base                 | Purpose                                                                                                                     |
-| --------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `builder` | `golang:1.27-alpine` | Downloads Tailwind CLI (arch-aware musl build), compiles CSS, builds both Go binaries with `CGO_ENABLED=0 -ldflags="-s -w"` |
-| runtime   | `alpine:3.24`        | Copies binaries; installs `ca-certificates tzdata postgresql18-client`; exposes 8080/2222; `HEALTHCHECK` on `/healthz`      |
+| Stage     | Base                 | Purpose                                                                                                                                                     |
+| --------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `builder` | `golang:1.27-alpine` | Downloads Tailwind CLI (arch-aware musl build), compiles CSS, builds both Go binaries with `CGO_ENABLED=0 -ldflags="-s -w"`                                 |
+| runtime   | `alpine:3.24`        | Copies binaries; installs `ca-certificates tzdata postgresql18-client`; exposes 8080/2222; `HEALTHCHECK` on `/healthz`; runs as `cloudzilla` (UID/GID 1000) |
 
 ### Persistent volume (`/data`)
 
@@ -41,6 +41,27 @@ All mutable state lives under `/data` inside the container, mounted as a named D
 bucket instead, set `CZ_STORAGE_BACKEND=s3` and the `CZ_STORAGE_S3_*` variables; see [storage](./storage.md) for AWS and
 R2 examples and the backup notes. If the instance already has uploads on disk,
 [copy them first](./storage.md#moving-from-local-disk-to-s3) with `cz-admin migrate-storage`.
+
+### Running as a non-root user
+
+The server parses packs, archives and CI YAML from users, so the image runs it as `cloudzilla`, UID and GID 1000, not as
+root. `docker exec` and `docker compose run` use the same user, so `cz-admin` writes files the server can read. `/data`
+must be owned by 1000: a new named volume copies that ownership from the image, while a bind mount needs
+`chown -R 1000:1000 <dir>` on the host first.
+
+**Upgrading from a root image.** Images before this change ran as root, so an existing volume and everything in it are
+root's, and the new image can't use them. The server exits at startup with
+`failed to load/generate host key: ... permission denied`; with the host key moved elsewhere, `/readyz` reports
+`"storage":"fail"` and logs that UID 1000 must own `git.repos_root`. Hand the volume over once, with the server stopped:
+
+```bash
+docker compose stop cloudzilla
+docker compose run --rm --no-deps --user root --entrypoint chown cloudzilla -R 1000:1000 /data
+docker compose up -d
+```
+
+With `storage.backend: s3`, only `git.repos_root` and the SSH host key need it. To keep a different UID, run the
+container with `user: "<uid>:<gid>"` in compose and chown `/data` to that instead.
 
 ### PostgreSQL volume (`postgres_data`)
 
