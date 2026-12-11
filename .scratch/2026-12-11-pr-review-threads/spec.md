@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Parent: [ticket 42](../2026-11-06-uiux-desktop-9.5/issues/42-pr-review-threads.md). Design input:
 [mockups/pr_review_options.html](../../mockups/pr_review_options.html). Docs to read first: [pr-merge](../../docs/pr-merge.md),
