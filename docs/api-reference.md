@@ -933,8 +933,8 @@ included, since the response carries payload URLs) and, like the repository rout
 | POST   | `/api/orgs/:org/hooks/:id/redeliver`  | Owner | Redeliver a webhook event                                                                |
 
 A member or a repository `admin` gets 403. Webhooks fire on `push`, `issues`, `pull_request` and (when selected)
-`workflow_run` and `release` events. Requests are signed with `X-Hub-Signature-256` when a secret is configured
-(GitHub-compatible HMAC-SHA256).
+`workflow_run`, `release` and `pull_request_review` events. Requests are signed with `X-Hub-Signature-256` when a secret
+is configured (GitHub-compatible HMAC-SHA256).
 
 ## Repository Collaborators
 

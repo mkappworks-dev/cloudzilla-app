@@ -34,6 +34,8 @@ type PullReviewService struct {
 	repos       *store.RepoStore
 	protections *store.BranchProtectionStore
 	threads     threadAutoSubscriber
+	notifs      *NotificationService
+	webhooks    *WebhookService
 }
 
 // `protections` may be nil in test fixtures; Counts will then return (0, 0, nil).
@@ -44,6 +46,12 @@ func NewPullReviewService(reviews *store.PullReviewStore, pulls *store.PullStore
 // WithThreadSubscriptions makes participation subscribe the user to the thread.
 func (s *PullReviewService) WithThreadSubscriptions(t threadAutoSubscriber) *PullReviewService {
 	s.threads = t
+	return s
+}
+
+// WithNotifications sends the author's pr_review notification and the pull_request_review webhook on submit.
+func (s *PullReviewService) WithNotifications(n *NotificationService, w *WebhookService) *PullReviewService {
+	s.notifs, s.webhooks = n, w
 	return s
 }
 
@@ -80,12 +88,19 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 		Body:       body,
 	}
 	// A Comment's summary is optional only when there are pending comments to publish, which Submit checks under lock.
-	if _, err := s.reviews.Submit(ctx, r); errors.Is(err, store.ErrEmptyReview) {
+	published, err := s.reviews.Submit(ctx, r)
+	if errors.Is(err, store.ErrEmptyReview) {
 		return nil, ErrReviewBodyRequired
 	} else if err != nil {
 		return nil, fmt.Errorf("submit review: %w", err)
 	}
 	autoSubscribe(ctx, s.threads, reviewerID, repo.ID, model.ThreadKindPull, pr.Number, model.ThreadReasonReview)
+	if s.notifs != nil {
+		s.notifs.NotifyPRReview(context.WithoutCancel(ctx), *repo, *pr, reviewerID, reviewerName)
+	}
+	if s.webhooks != nil {
+		s.webhooks.Dispatch(repo.ID, "pull_request_review", s.webhooks.ReviewPayload(*repo, *pr, *r, state, published))
+	}
 	return r, nil
 }
 

@@ -18,6 +18,8 @@ type PullLineCommentService struct {
 	repos    *store.RepoStore
 	code     *CodeService
 	access   repoWriteChecker
+	subs     threadAutoSubscriber
+	notifs   *NotificationService
 }
 
 type repoWriteChecker interface {
@@ -27,6 +29,18 @@ type repoWriteChecker interface {
 // WithWriteAccess is what lets a user start a pending review: it takes the write access the Review changes button asks.
 func (s *PullLineCommentService) WithWriteAccess(a repoWriteChecker) *PullLineCommentService {
 	s.access = a
+	return s
+}
+
+// WithThreadSubscriptions makes a published comment subscribe its author to the pull request.
+func (s *PullLineCommentService) WithThreadSubscriptions(t threadAutoSubscriber) *PullLineCommentService {
+	s.subs = t
+	return s
+}
+
+// WithNotifications notifies the pull request's subscribers of a published comment.
+func (s *PullLineCommentService) WithNotifications(n *NotificationService) *PullLineCommentService {
+	s.notifs = n
 	return s
 }
 
@@ -119,6 +133,12 @@ func (s *PullLineCommentService) create(ctx context.Context, owner, repoName str
 	}
 	if err := s.comments.Create(ctx, c); err != nil {
 		return nil, fmt.Errorf("create line comment: %w", err)
+	}
+	if !pending {
+		autoSubscribe(ctx, s.subs, authorID, repo.ID, model.ThreadKindPull, pr.Number, model.ThreadReasonComment)
+		if s.notifs != nil {
+			s.notifs.NotifyPRComment(context.WithoutCancel(ctx), *repo, *pr, authorID, authorName)
+		}
 	}
 	return c, nil
 }

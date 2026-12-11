@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -91,7 +90,6 @@ func (h *Handler) SubmitReview(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if repo != nil && pr != nil {
-		go h.Services.Notification.NotifyPRReview(context.WithoutCancel(r.Context()), *repo, *pr, claims.UserID, claims.Username)
 		go h.tryAutoMerge(owner, repoName, pr.ID)
 	}
 

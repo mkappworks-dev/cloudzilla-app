@@ -8,12 +8,12 @@ watch, with optional email delivery (see [Email](#email)).
 | Type               | Triggered when                                                                                        |
 | ------------------ | ----------------------------------------------------------------------------------------------------- |
 | `issue_comment`    | Someone comments on an issue you opened                                                               |
-| `pr_comment`       | Someone comments on a PR you opened                                                                   |
+| `pr_comment`       | Someone comments on a PR you opened, or replies on one of its review threads                          |
 | `issue_closed`     | Someone closes an issue you opened, by hand or with a closing keyword in a merged PR or pushed commit |
 | `issue_reopened`   | Someone reopens an issue you opened                                                                   |
 | `pr_merged`        | Someone merges a PR you opened                                                                        |
 | `pr_closed`        | Someone closes a PR you opened                                                                        |
-| `pr_review`        | Someone reviews a PR you opened                                                                       |
+| `pr_review`        | Someone submits a review on a PR you opened; one per submit, whatever its comments                    |
 | `mention`          | Someone @-mentions you in a comment                                                                   |
 | `discussion_reply` | Someone replies to a discussion you started                                                           |
 | `repo_transfer`    | Someone wants to transfer a repository to you; links to `/repos/transfers`                            |
@@ -63,6 +63,7 @@ you have no row: the first reason is kept and a mute is never undone.
 | ------------------------------------------------ | ---------------------------------------------------------------------------------- | --------- | --------------------------- |
 | Open an issue, PR or discussion                  | `IssueService.Create`, `PullService.Create`, `DiscussionService.Create`            | `author`  | the author                  |
 | Comment on an issue or PR, reply to a discussion | `CommentService.CreateForIssue` / `CreateForPull`, `DiscussionService.CreateReply` | `comment` | the commenter               |
+| Publish a line comment or reply                  | `PullLineCommentService.Create`                                                    | `comment` | the commenter               |
 | Submit a PR review                               | `PullReviewService.SubmitReview`                                                   | `review`  | the reviewer                |
 | Assign someone                                   | `AssigneeService.AddToIssue` / `AddToPull`                                         | `assign`  | the assignee, not the actor |
 
@@ -167,11 +168,14 @@ text.
 - `MarkRead(ctx, id, userID)` → `error`
 - `MarkAllRead(ctx, userID)` → `error`
 - `NotifyIssueComment(ctx, repo, issue, actorID, actorName)` — call from `CreateIssueComment` handler
-- `NotifyPRComment(ctx, repo, pr, actorID, actorName)` — call from `CreatePullComment` handler
+- `NotifyPRComment(ctx, repo, pr, actorID, actorName)` — call from `CreatePullComment` handler and from
+  `PullLineCommentService.Create`: a published single line comment or thread reply reaches the same recipients as a
+  conversation comment. A pending comment notifies no one; its review's `pr_review` covers it
 - `NotifyIssueStateChange(ctx, repo, issue, actorID, actorName)` — call from `UpdateIssue` handler; `IssueCloser` calls
   it for each issue a closing keyword closes, with the merger or pusher as actor
 - `NotifyPRStateChange(ctx, repo, pr, actorID, actorName)` — call from `UpdatePull` handler
-- `NotifyPRReview(ctx, repo, pr, actorID, actorName)` — call from `SubmitReview` handler
+- `NotifyPRReview(ctx, repo, pr, actorID, actorName)` — sent by `PullReviewService.SubmitReview` (wired with
+  `WithNotifications`), once per submit however many pending comments it publishes
 - `NotifyDiscussionReply(ctx, repo, discussion, actorID, actorName)` — call from `CreateReply` handler; author and
   subscribers only
 - `WithThreadSubscriptions(svc)` — builder; without it no thread rows are consulted

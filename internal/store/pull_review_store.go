@@ -47,12 +47,12 @@ var ErrEmptyReview = errors.New("review has no summary and no pending comments")
 
 // Submit upserts the review and publishes the author's pending comments with it, in one transaction: each takes the
 // stored review's ID, loses its pending mark and is stamped with the publish time, and the pending review goes. A
-// Comment over a standing verdict leaves the verdict, so the comments take that row's ID. It reports how many
-// comments it published. The pending review is locked first, so a comment being added waits and lands in the next one.
-func (s *PullReviewStore) Submit(ctx context.Context, r *model.PullReview) (published int, err error) {
+// Comment over a standing verdict leaves the verdict, so the comments take that row's ID. It returns the
+// comments it published, in order. The pending review is locked first, so a comment being added waits and lands in the next one.
+func (s *PullReviewStore) Submit(ctx context.Context, r *model.PullReview) (published []model.PullLineComment, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return 0, fmt.Errorf("pull review submit: %w", err)
+		return nil, fmt.Errorf("pull review submit: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 	var pendingID int64
@@ -60,31 +60,44 @@ func (s *PullReviewStore) Submit(ctx context.Context, r *model.PullReview) (publ
 		`SELECT id FROM pull_pending_reviews WHERE pull_id=$1 AND user_id=$2 FOR UPDATE`, r.PullID, r.AuthorID).Scan(&pendingID)
 	hasPending := err == nil
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return 0, fmt.Errorf("pull review submit: lock pending: %w", err)
+		return nil, fmt.Errorf("pull review submit: lock pending: %w", err)
 	}
 	if hasPending {
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM pull_line_comments WHERE pending_review_id=$1`, pendingID).Scan(&published); err != nil {
-			return 0, fmt.Errorf("pull review submit: count pending: %w", err)
+		rows, err := tx.QueryContext(ctx,
+			`SELECT `+lineCommentColumns+lineCommentFrom+` WHERE c.pending_review_id=$1 ORDER BY c.created_at, c.id`, pendingID)
+		if err != nil {
+			return nil, fmt.Errorf("pull review submit: list pending: %w", err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var c model.PullLineComment
+			if err := scanLineComment(rows, &c); err != nil {
+				return nil, err
+			}
+			published = append(published, c)
+		}
+		if err := rows.Err(); err != nil {
+			return nil, fmt.Errorf("pull review submit: list pending: %w", err)
 		}
 	}
-	if r.State == model.PRReviewCommented && strings.TrimSpace(r.Body) == "" && published == 0 {
-		return 0, ErrEmptyReview
+	if r.State == model.PRReviewCommented && strings.TrimSpace(r.Body) == "" && len(published) == 0 {
+		return nil, ErrEmptyReview
 	}
 	if err := upsertReview(ctx, tx, r); err != nil {
-		return 0, fmt.Errorf("pull review submit: upsert: %w", err)
+		return nil, fmt.Errorf("pull review submit: upsert: %w", err)
 	}
 	if hasPending {
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE pull_line_comments SET review_id=$2, pending_review_id=NULL, created_at=NOW(), updated_at=NOW() WHERE pending_review_id=$1`,
 			pendingID, r.ID); err != nil {
-			return 0, fmt.Errorf("pull review submit: publish comments: %w", err)
+			return nil, fmt.Errorf("pull review submit: publish comments: %w", err)
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM pull_pending_reviews WHERE id=$1`, pendingID); err != nil {
-			return 0, fmt.Errorf("pull review submit: delete pending: %w", err)
+			return nil, fmt.Errorf("pull review submit: delete pending: %w", err)
 		}
 	}
 	if err := tx.Commit(); err != nil {
-		return 0, fmt.Errorf("pull review submit: commit: %w", err)
+		return nil, fmt.Errorf("pull review submit: commit: %w", err)
 	}
 	return published, nil
 }

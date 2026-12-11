@@ -20,9 +20,9 @@ Spec: [../spec.md](../spec.md) (Notifications and webhook)
 
 ## Acceptance criteria
 
-- [ ] A reply notifies the pull request's subscribers, not its own author (service test)
-- [ ] A reply auto-subscribes its author to the pull request (service test)
-- [ ] Adding a pending comment notifies no one; submitting sends one `pr_review` (service test)
-- [ ] A subscribed hook receives `pull_request_review` with the comments; an unsubscribed one doesn't (service test)
-- [ ] A Comment submitted over a standing Approve reports `commented` (service test)
-- [ ] The hook settings form shows and saves the new event (handler test; real page at 1440, light and dark)
+- [x] A reply notifies the pull request's subscribers, not its own author (service test)
+- [x] A reply auto-subscribes its author to the pull request (service test)
+- [x] Adding a pending comment notifies no one; submitting sends one `pr_review` (service test)
+- [x] A subscribed hook receives `pull_request_review` with the comments; an unsubscribed one doesn't (service test)
+- [x] A Comment submitted over a standing Approve reports `commented` (service test)
+- [ ] The hook settings form shows and saves the new event (handler test; real page at 1440, light and dark; handler and fragment tests pass, the settings mocks are checked at 1440/768/390 in light and dark, the real page is not)
