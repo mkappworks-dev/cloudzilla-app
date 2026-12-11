@@ -66,6 +66,12 @@
           <button type="button" data-md-action="link" aria-label="Insert link" title="Insert link" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"></path><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"></path></svg>
           </button>
+          <div class="relative" data-saved-replies>
+            <button type="button" data-saved-replies-toggle aria-label="Insert a saved reply" title="Insert a saved reply" aria-haspopup="true" aria-expanded="false" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 00-4-4H4"></path></svg>
+            </button>
+            <div data-saved-replies-menu hidden></div>
+          </div>
           </div>
         </div>
         <div data-md-pane="write">
@@ -452,5 +458,6 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
 })();
 </script>
+<script src="saved-replies.js"></script>
 </body>
 </html>
