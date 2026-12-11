@@ -86,28 +86,17 @@ func (h *Handler) PageGists(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := view.GistsData{
-		BasePage:            basePage(r, h.Services),
-		Gists:               items,
-		Page:                page,
-		HasNext:             hasNext,
-		Tab:                 tab,
-		Sort:                sortBy,
-		PrivateTabAvailable: signedIn,
+		BasePage: basePage(r, h.Services),
+		Gists:    items,
+		Page:     page,
+		HasNext:  hasNext,
+		Tab:      tab,
+		Sort:     sortBy,
 	}
-	if n, err := h.Services.Gist.CountPublic(ctx); err == nil {
-		data.PublicCount = n
+	if tab == "private" {
+		data.BasePage = withAccountSubnav(data.BasePage, "gists", h.accountCounts(ctx, claims.UserID))
 	} else {
-		slog.Warn("gists: public count failed; hiding badge", "error", err)
-		data.PublicCount = -1
-	}
-	if signedIn {
-		if n, err := h.Services.Gist.CountPrivateByUser(ctx, claims.UserID); err == nil {
-			data.PrivateCount = n
-		} else {
-			slog.Warn("gists: private count failed; hiding badge", "user_id", claims.UserID, "error", err)
-			data.PrivateCount = -1
-		}
-		data.BasePage = withAccountSubnav(data.BasePage, "explore-gists", h.accountCounts(ctx, claims.UserID))
+		data.BasePage = withExploreSubnav(data.BasePage, "gists")
 	}
 	owners := make([]string, len(data.Gists))
 	for i, g := range data.Gists {
@@ -166,12 +155,10 @@ func (h *Handler) PageGistDetail(w http.ResponseWriter, r *http.Request) {
 		data.Comments = append(data.Comments, renderGistComment(r, c))
 		names = append(names, c.AuthorName)
 	}
-	if signedIn {
-		active := "explore-gists"
-		if data.IsOwner {
-			active = "gists"
-		}
-		data.BasePage = withAccountSubnav(data.BasePage, active, h.accountCounts(ctx, claims.UserID))
+	if data.IsOwner {
+		data.BasePage = withAccountSubnav(data.BasePage, "gists", h.accountCounts(ctx, claims.UserID))
+	} else {
+		data.BasePage = withExploreSubnav(data.BasePage, "gists")
 	}
 	h.render(w, h.withAvatars(r, names...), pages.GistDetail(data))
 }

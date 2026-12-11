@@ -84,6 +84,7 @@
   var adminMode = !anon && ((mount && mount.hasAttribute('data-admin-mode')) || /[?&]admin_mode=1(&|$)/.test(location.search));
   var repoTab = ds.repoTab || '';
   var accountTab = ds.accountTab || '';
+  var exploreTab = ds.exploreTab || '';
   var me = 'mkappworks';
   var owner = ds.owner || me;
   var repo = ds.repo || 'cloudzilla';
@@ -238,15 +239,21 @@
   ];
   var ACCOUNT_TABS = [
     ['overview', 'Overview', 'home.html'], ['repositories', 'Repositories', 'my_repositories.html', 14],
-    ['gists', 'Gists', 'profile.html?tab=gists', 3], ['explore-gists', 'Explore gists', 'gists.html'], ['pulls', 'Pull requests', 'my_pulls.html', 4],
-    ['issues', 'Issues', 'my_issues.html', 7], ['attention', 'Attention', 'attention.html', 5],
-    ['activity', 'Activity', 'activity.html'], ['settings', 'Settings', 'account_settings.html'],
+    ['stars', 'Stars', 'stars.html'], ['gists', 'Gists', 'gists.html?tab=private', 3],
+    ['pulls', 'Pull requests', 'my_pulls.html', 4], ['issues', 'Issues', 'my_issues.html', 7],
+    ['attention', 'Attention', 'attention.html', 5], ['activity', 'Activity', 'activity.html'],
+    ['organizations', 'Organizations', 'organizations.html'], ['settings', 'Settings', 'account_settings.html'],
   ];
+  var EXPLORE_TABS = [['repositories', 'Repositories', 'explore.html'], ['gists', 'Gists', 'gists.html']];
 
   var subnav = '';
   if (repoTab) {
     subnav = '<nav aria-label="Repository sections" class="' + SUBNAV_CLS + '">' + REPO_TABS.map(function (t) {
       return tab(t[0], svg(t[0], 14) + ' ' + t[1] + count(t[3], t[1]), t[2], t[0] === repoTab, t[4]);
+    }).join('') + '</nav>';
+  } else if (exploreTab) {
+    subnav = '<nav aria-label="Explore" class="' + SUBNAV_CLS + '">' + EXPLORE_TABS.map(function (t) {
+      return tab(t[0], t[1], t[2], t[0] === exploreTab);
     }).join('') + '</nav>';
   } else if (accountTab) {
     subnav = '<nav aria-label="Primary" class="' + SUBNAV_CLS + '">' + ACCOUNT_TABS.map(function (t) {
@@ -259,6 +266,7 @@
     '<a href="home.html" class="flex items-center" aria-label="Cloudzilla, home">' +
     '<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>' +
     workspaceBlock + repoBlock +
+    '<a href="explore.html" class="hidden sm:inline-flex items-center h-7 px-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Explore</a>' +
     '<nav aria-label="Account" class="ml-auto flex items-center gap-1">' + search + createMenu + (anon ? '' : bell) + themeToggle +
     (anon ? anonLinks : userMenu) + '</nav></div>' + subnav + '</header>';
 

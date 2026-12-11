@@ -589,7 +589,7 @@ func (h *Handler) PageOrganizations(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	base := basePage(r, h.Services)
+	base := withAccountSubnav(basePage(r, h.Services), "organizations", h.accountCounts(r.Context(), claims.UserID))
 	keys := map[string]string{claims.Username: base.AvatarKey}
 	for _, m := range memberships {
 		keys[m.Org.Name] = m.Org.AvatarKey

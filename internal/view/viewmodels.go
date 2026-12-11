@@ -32,6 +32,7 @@ type BasePage struct {
 	UserOrgs          []OrgEntry
 	RepoSubnav        *RepoSubnavInfo
 	AccountSubnav     *AccountSubnavInfo
+	ExploreSubnav     *ExploreSubnavInfo
 	RepoSwitcher      []RepoRef
 	// OwnerContext is the user or org whose page is being viewed (e.g. `/{owner}`
 	// or `/{owner}/{repo}`). The topbar's workspace switcher labels its trigger
@@ -109,10 +110,13 @@ type RepoRef struct {
 
 // A missing or zero Counts entry hides that tab's badge.
 type AccountSubnavInfo struct {
-	Active string // "overview" | "repositories" | "gists" | "explore-gists" | "pulls" | "issues"
-	// Username is the signed-in user; the Gists tab leads to their profile's Gists tab.
+	Active   string // "overview" | "repositories" | "stars" | "gists" | "pulls" | "issues" | "attention" | "activity" | "organizations" | "settings"
 	Username string
 	Counts   map[string]int
+}
+
+type ExploreSubnavInfo struct {
+	Active string // "repositories" | "gists"
 }
 
 type HomeData struct {

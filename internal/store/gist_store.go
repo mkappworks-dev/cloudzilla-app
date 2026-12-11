@@ -155,29 +155,10 @@ func (s *GistStore) CountByOwner(ctx context.Context, ownerID int64) (int, error
 	return n, err
 }
 
-// CountPublic counts all public gists instance-wide, matching the "Public" tab on /gists.
-func (s *GistStore) CountPublic(ctx context.Context) (int, error) {
-	var n int
-	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM gists WHERE public = true`,
-	).Scan(&n)
-	return n, err
-}
-
 func (s *GistStore) CountPublicByOwner(ctx context.Context, ownerID int64) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,
 		`SELECT COUNT(*) FROM gists WHERE owner_id = $1 AND public = true`,
-		ownerID,
-	).Scan(&n)
-	return n, err
-}
-
-// CountPrivateByOwner counts a single owner's private gists, matching the "Private" tab on /gists.
-func (s *GistStore) CountPrivateByOwner(ctx context.Context, ownerID int64) (int, error) {
-	var n int
-	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM gists WHERE owner_id = $1 AND public = false`,
 		ownerID,
 	).Scan(&n)
 	return n, err

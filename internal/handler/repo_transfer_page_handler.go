@@ -37,7 +37,7 @@ func (h *Handler) PageRepoTransfers(w http.ResponseWriter, r *http.Request) {
 		offers = append(offers, view.IncomingRepoTransfer{RepoTransfer: t, Collaborators: others})
 	}
 	h.render(w, r, pages.RepoTransfers(view.RepoTransfersData{
-		BasePage:  basePage(r, h.Services),
+		BasePage:  withAccountSubnav(basePage(r, h.Services), "repositories", h.accountCounts(r.Context(), claims.UserID)),
 		Transfers: offers,
 	}))
 }

@@ -33,13 +33,6 @@ templ Gists(data view.GistsData) {
 				}
 			</section>
 
-			if data.PrivateTabAvailable {
-				@components.TabBar([]components.Tab{
-					{Label: "Public", URL: "/gists?tab=public", IsActive: data.Tab == "public", Count: data.PublicCount},
-					{Label: "Private", URL: "/gists?tab=private", IsActive: data.Tab == "private", Count: data.PrivateCount},
-				})
-			}
-
 			<div class="flex items-center gap-2 flex-wrap">
 				<div class="relative flex-1 min-w-[240px]">
 					<label for="gist-filter" class="sr-only">Filter gists</label>

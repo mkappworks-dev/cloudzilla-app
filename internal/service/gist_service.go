@@ -149,14 +149,6 @@ func (s *GistService) CountByUser(ctx context.Context, userID int64) (int, error
 	return s.gists.CountByOwner(ctx, userID)
 }
 
-func (s *GistService) CountPublic(ctx context.Context) (int, error) {
-	return s.gists.CountPublic(ctx)
-}
-
-func (s *GistService) CountPrivateByUser(ctx context.Context, userID int64) (int, error) {
-	return s.gists.CountPrivateByOwner(ctx, userID)
-}
-
 func (s *GistService) CountPublicByOwner(ctx context.Context, ownerID int64) (int, error) {
 	return s.gists.CountPublicByOwner(ctx, ownerID)
 }

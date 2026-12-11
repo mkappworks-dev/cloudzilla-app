@@ -150,12 +150,6 @@ func TestGistService_ListsCountsAndPaging(t *testing.T) {
 	if n, _ := e.svc.CountPublicByOwner(ctx, e.ownerID); n != 2 {
 		t.Errorf("CountPublicByOwner = %d, want 2", n)
 	}
-	if n, _ := e.svc.CountPrivateByUser(ctx, e.ownerID); n != 1 {
-		t.Errorf("CountPrivateByUser = %d, want 1", n)
-	}
-	if n, err := e.svc.CountPublic(ctx); err != nil || n < 2 {
-		t.Errorf("CountPublic = %d, %v; want at least 2", n, err)
-	}
 
 	// Out-of-range paging falls back to page 1 / 20 rows instead of a negative OFFSET.
 	all, err := e.svc.ListByOwner(ctx, e.ownerID, 0, 0)

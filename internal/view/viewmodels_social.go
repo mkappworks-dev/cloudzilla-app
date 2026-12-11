@@ -70,14 +70,11 @@ type GistListItem struct {
 
 type GistsData struct {
 	BasePage
-	Gists               []GistListItem
-	Page                int
-	HasNext             bool
-	Tab                 string // "public" or "private"
-	Sort                string // "updated" | "created" | "name"
-	PrivateTabAvailable bool
-	PublicCount         int // all public gists instance-wide
-	PrivateCount        int // viewer's own private gists
+	Gists   []GistListItem
+	Page    int
+	HasNext bool
+	Tab     string // "public" or "private"
+	Sort    string // "updated" | "created" | "name"
 }
 
 type GistDetailData struct {

@@ -45,11 +45,11 @@ func AccountSubnav(data AccountSubnavData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = accountSubnavTab(data, "gists", "Gists", gistsTabHref(data.Username)).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = accountSubnavTab(data, "stars", "Stars", "/stars").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = accountSubnavTab(data, "explore-gists", "Explore gists", "/gists").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = accountSubnavTab(data, "gists", "Gists", "/gists?tab=private").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -69,6 +69,10 @@ func AccountSubnav(data AccountSubnavData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
+		templ_7745c5c3_Err = accountSubnavTab(data, "organizations", "Organizations", "/organizations").Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
 		templ_7745c5c3_Err = accountSubnavTab(data, "settings", "Settings", "/settings").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -79,13 +83,6 @@ func AccountSubnav(data AccountSubnavData) templ.Component {
 		}
 		return nil
 	})
-}
-
-func gistsTabHref(username string) string {
-	if username == "" {
-		return "/gists"
-	}
-	return "/" + username + "?tab=gists"
 }
 
 func accountSubnavTab(data AccountSubnavData, key, label, href string) templ.Component {
