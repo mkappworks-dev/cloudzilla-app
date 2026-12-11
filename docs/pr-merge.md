@@ -196,6 +196,9 @@ range; with neither, the header reads "merged into main" with no count.
 comment. A `commented` review never replaces the reviewer's standing Approve or Request changes, so their comment is
 posted to the timeline instead.
 
+**Review requests:** asking someone to review stores a `pull_reviews` row in state `requested`. Withdrawing the request
+deletes only that row, and the reviewer's submitted review replaces it.
+
 ## Suggestions
 
 A `suggestion` fence in a line comment renders as a diff of the line it replaces. Writers see Apply suggestion on a

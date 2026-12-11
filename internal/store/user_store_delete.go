@@ -119,7 +119,7 @@ func (s *UserStore) DeleteWithOwnedRepos(ctx context.Context, userID int64, live
 		return "", fmt.Errorf("user delete repos: %w", err)
 	}
 	// Review requests are addressed to the user, and the ghost can never answer one.
-	if _, err := tx.ExecContext(ctx, `DELETE FROM pull_reviews WHERE author_id=$1 AND state='pending'`, userID); err != nil {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM pull_reviews WHERE author_id=$1 AND state='requested'`, userID); err != nil {
 		return "", fmt.Errorf("user delete review requests: %w", err)
 	}
 	var ghostID int64

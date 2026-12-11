@@ -359,14 +359,14 @@ func TestUserService_DeleteUser_HandsContentInOthersReposToTheGhost(t *testing.T
 
 // A review request is addressed to the user, not written by them, and the
 // ghost can never answer it.
-func TestUserService_DeleteUser_DropsItsPendingReviewRequests(t *testing.T) {
+func TestUserService_DeleteUser_DropsItsReviewRequests(t *testing.T) {
 	env := newRepoDirsEnv(t)
 	userID, user := env.seedUser(t)
 	otherID, other := env.seedUser(t)
 	repoID := env.createWithWiki(t, other, "theirs")
 	pullID := env.seedPull(t, repoID, otherID)
 	requestID := env.insertID(t,
-		`INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state) VALUES ($1, $2, $3, $4, 'pending') RETURNING id`,
+		`INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state) VALUES ($1, $2, $3, $4, 'requested') RETURNING id`,
 		pullID, repoID, userID, user)
 
 	if err := env.users().DeleteUser(context.Background(), userID); err != nil {

@@ -414,12 +414,12 @@ func pullDetailBody(data view.PullDetailData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			for _, c := range data.Collaborators {
-				pending := reviewerPending(data.Reviews, c)
+				requested := reviewerRequested(data.Reviews, c)
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<button type=\"button\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if pending {
+				if requested {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, " hx-delete=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -474,9 +474,9 @@ func pullDetailBody(data view.PullDetailData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var16 string
-				templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatBool(pending)).Resolve(ctx)
+				templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.FormatBool(requested)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_detail.templ`, Line: 199, Col: 52}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_detail.templ`, Line: 199, Col: 54}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
 				if templ_7745c5c3_Err != nil {
@@ -507,7 +507,7 @@ func pullDetailBody(data view.PullDetailData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if pending {
+				if requested {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" class=\"shrink-0 text-success\" aria-hidden=\"true\" focusable=\"false\"><polyline points=\"20 6 9 17 4 12\"></polyline></svg>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -1034,7 +1034,7 @@ func reviewPrompt(data view.PullDetailData) templ.Component {
 func reviewPromptText(data view.PullDetailData) string {
 	if !isPullAuthor(data.BasePage, data.Pull) {
 		for _, r := range data.Reviews {
-			if r.State == model.PRReviewPending && r.AuthorID == data.CurrentUser.UserID {
+			if r.State == model.PRReviewRequested && r.AuthorID == data.CurrentUser.UserID {
 				return "Your review was requested on this pull request."
 			}
 		}
@@ -1043,7 +1043,7 @@ func reviewPromptText(data view.PullDetailData) string {
 	const note = "You can reply to review comments, but not approve your own pull request."
 	var waiting []string
 	for _, r := range data.Reviews {
-		if r.State == model.PRReviewPending {
+		if r.State == model.PRReviewRequested {
 			waiting = append(waiting, "@"+r.AuthorName)
 		}
 	}
@@ -1096,9 +1096,9 @@ func sidebarPlusIcon() templ.Component {
 	})
 }
 
-func reviewerPending(reviews []model.PullReview, username string) bool {
+func reviewerRequested(reviews []model.PullReview, username string) bool {
 	for _, rv := range reviews {
-		if rv.AuthorName == username && rv.State == model.PRReviewPending {
+		if rv.AuthorName == username && rv.State == model.PRReviewRequested {
 			return true
 		}
 	}
@@ -1375,7 +1375,7 @@ func reviewStateBadge(state string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-		case "pending":
+		case "requested":
 			templ_7745c5c3_Var55 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -1781,7 +1781,7 @@ func prTimelineEvents(comments []view.RenderedComment, reviews []model.PullRevie
 		events = append(events, prTimelineEvent{When: comments[i].CreatedAt, Comment: &comments[i]})
 	}
 	for i := range reviews {
-		if reviews[i].State == model.PRReviewPending {
+		if reviews[i].State == model.PRReviewRequested {
 			continue
 		}
 		events = append(events, prTimelineEvent{When: reviewTime(reviews[i]), Review: &reviews[i]})
@@ -1829,7 +1829,7 @@ func reviewersList(reviews []model.PullReview) []model.PullReview {
 func submittedReviews(reviews []model.PullReview) []model.PullReview {
 	out := make([]model.PullReview, 0, len(reviews))
 	for _, r := range reviews {
-		if r.State != model.PRReviewPending {
+		if r.State != model.PRReviewRequested {
 			out = append(out, r)
 		}
 	}

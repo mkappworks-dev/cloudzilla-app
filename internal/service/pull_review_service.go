@@ -170,7 +170,7 @@ func (s *PullReviewService) WithdrawReviewer(ctx context.Context, owner, repoNam
 	if err != nil {
 		return fmt.Errorf("pull request not found: %w", err)
 	}
-	return s.reviews.RemovePendingReview(ctx, pr.ID, reviewer.ID)
+	return s.reviews.RemoveReviewRequest(ctx, pr.ID, reviewer.ID)
 }
 
 func (s *PullReviewService) ListByPull(ctx context.Context, owner, repoName string, pullNumber int) ([]model.PullReview, error) {

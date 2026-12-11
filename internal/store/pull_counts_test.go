@@ -46,7 +46,7 @@ func TestPullStore_CountsForUser(t *testing.T) {
 	}
 	requestReview := func(pullID int64) {
 		if _, err := db.ExecContext(ctx,
-			`INSERT INTO pull_reviews (pull_id, repo_id, author_id, state) VALUES ($1, $2, $3, 'pending')`,
+			`INSERT INTO pull_reviews (pull_id, repo_id, author_id, state) VALUES ($1, $2, $3, 'requested')`,
 			pullID, repoID, aliceID,
 		); err != nil {
 			t.Fatalf("request review on pull %d: %v", pullID, err)

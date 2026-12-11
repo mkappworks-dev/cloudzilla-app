@@ -183,10 +183,10 @@ templ pullDetailBody(data view.PullDetailData) {
 							>
 								<div class="px-2 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Request review from</div>
 								for _, c := range data.Collaborators {
-									{{ pending := reviewerPending(data.Reviews, c) }}
+									{{ requested := reviewerRequested(data.Reviews, c) }}
 									<button
 										type="button"
-										if pending {
+										if requested {
 											hx-delete={ apiBase + "/reviewers?username=" + url.QueryEscape(c) }
 											hx-on::after:request="if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Review request withdrawn'}));location.reload();}"
 										} else {
@@ -196,12 +196,12 @@ templ pullDetailBody(data view.PullDetailData) {
 										}
 										hx-swap="none"
 										role="menuitemcheckbox"
-										aria-checked={ strconv.FormatBool(pending) }
+										aria-checked={ strconv.FormatBool(requested) }
 										class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground"
 									>
 										@components.Avatar(c, components.AvatarSizeSM, c)
 										<span class="flex-1 truncate">{ c }</span>
-										if pending {
+										if requested {
 											<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
 										}
 									</button>
@@ -346,7 +346,7 @@ templ reviewPrompt(data view.PullDetailData) {
 func reviewPromptText(data view.PullDetailData) string {
 	if !isPullAuthor(data.BasePage, data.Pull) {
 		for _, r := range data.Reviews {
-			if r.State == model.PRReviewPending && r.AuthorID == data.CurrentUser.UserID {
+			if r.State == model.PRReviewRequested && r.AuthorID == data.CurrentUser.UserID {
 				return "Your review was requested on this pull request."
 			}
 		}
@@ -355,7 +355,7 @@ func reviewPromptText(data view.PullDetailData) string {
 	const note = "You can reply to review comments, but not approve your own pull request."
 	var waiting []string
 	for _, r := range data.Reviews {
-		if r.State == model.PRReviewPending {
+		if r.State == model.PRReviewRequested {
 			waiting = append(waiting, "@"+r.AuthorName)
 		}
 	}
@@ -387,9 +387,9 @@ templ sidebarPlusIcon() {
 	<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>
 }
 
-func reviewerPending(reviews []model.PullReview, username string) bool {
+func reviewerRequested(reviews []model.PullReview, username string) bool {
 	for _, rv := range reviews {
-		if rv.AuthorName == username && rv.State == model.PRReviewPending {
+		if rv.AuthorName == username && rv.State == model.PRReviewRequested {
 			return true
 		}
 	}
@@ -437,7 +437,7 @@ templ reviewStateBadge(state string) {
 		@components.Badge(components.BadgeDestructive) {
 			Changes requested
 		}
-	case "pending":
+	case "requested":
 		@components.Badge(components.BadgeSecondary) {
 			Awaiting review
 		}
@@ -552,7 +552,7 @@ func prTimelineEvents(comments []view.RenderedComment, reviews []model.PullRevie
 		events = append(events, prTimelineEvent{When: comments[i].CreatedAt, Comment: &comments[i]})
 	}
 	for i := range reviews {
-		if reviews[i].State == model.PRReviewPending {
+		if reviews[i].State == model.PRReviewRequested {
 			continue
 		}
 		events = append(events, prTimelineEvent{When: reviewTime(reviews[i]), Review: &reviews[i]})
@@ -600,7 +600,7 @@ func reviewersList(reviews []model.PullReview) []model.PullReview {
 func submittedReviews(reviews []model.PullReview) []model.PullReview {
 	out := make([]model.PullReview, 0, len(reviews))
 	for _, r := range reviews {
-		if r.State != model.PRReviewPending {
+		if r.State != model.PRReviewRequested {
 			out = append(out, r)
 		}
 	}

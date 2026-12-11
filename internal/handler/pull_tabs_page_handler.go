@@ -385,7 +385,7 @@ func checkCounts(statuses []model.CommitStatus) (total, passed int) {
 func submittedReviewCount(reviews []model.PullReview) int {
 	n := 0
 	for _, rv := range reviews {
-		if rv.State != model.PRReviewPending {
+		if rv.State != model.PRReviewRequested {
 			n++
 		}
 	}

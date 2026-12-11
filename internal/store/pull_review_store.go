@@ -129,10 +129,9 @@ func (s *PullReviewStore) HasChangesRequested(ctx context.Context, pullID int64)
 	return exists, err
 }
 
-// RequestReview stores the reviewer in the author_id column with state 'pending'; once they submit, the state changes away from 'pending'.
 func (s *PullReviewStore) ListPullIDsAwaitingReviewer(ctx context.Context, reviewerID int64) ([]int64, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT DISTINCT pull_id FROM pull_reviews WHERE author_id = $1 AND state = 'pending'`,
+		`SELECT DISTINCT pull_id FROM pull_reviews WHERE author_id = $1 AND state = 'requested'`,
 		reviewerID,
 	)
 	if err != nil {
@@ -150,16 +149,16 @@ func (s *PullReviewStore) ListPullIDsAwaitingReviewer(ctx context.Context, revie
 	return ids, rows.Err()
 }
 
-// ListPendingReviewsForReviewer maps pull_id → created_at; MIN guards against future duplicate rows.
-func (s *PullReviewStore) ListPendingReviewsForReviewer(ctx context.Context, reviewerID int64) (map[int64]time.Time, error) {
+// ListReviewRequestsForReviewer maps pull_id → created_at; MIN guards against future duplicate rows.
+func (s *PullReviewStore) ListReviewRequestsForReviewer(ctx context.Context, reviewerID int64) (map[int64]time.Time, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT pull_id, MIN(created_at) FROM pull_reviews
-		 WHERE author_id = $1 AND state = 'pending'
+		 WHERE author_id = $1 AND state = 'requested'
 		 GROUP BY pull_id`,
 		reviewerID,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("pull reviews pending for reviewer: %w", err)
+		return nil, fmt.Errorf("pull reviews requested of reviewer: %w", err)
 	}
 	defer rows.Close()
 	m := make(map[int64]time.Time)
@@ -174,19 +173,20 @@ func (s *PullReviewStore) ListPendingReviewsForReviewer(ctx context.Context, rev
 	return m, rows.Err()
 }
 
+// RequestReview stores the reviewer in the author_id column with state 'requested'; submitting replaces it.
 func (s *PullReviewStore) RequestReview(ctx context.Context, pullID, repoID, reviewerID int64, reviewerName string) error {
 	const q = `
 INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state, body)
-VALUES ($1, $2, $3, $4, 'pending', '')
+VALUES ($1, $2, $3, $4, 'requested', '')
 ON CONFLICT (pull_id, author_id) WHERE author_id <> ghost_user_id() DO NOTHING`
 	_, err := s.db.ExecContext(ctx, q, pullID, repoID, reviewerID, reviewerName)
 	return err
 }
 
-// A review that has already been submitted (state != 'pending') is left intact.
-func (s *PullReviewStore) RemovePendingReview(ctx context.Context, pullID, reviewerID int64) error {
+// A review that has already been submitted (state != 'requested') is left intact.
+func (s *PullReviewStore) RemoveReviewRequest(ctx context.Context, pullID, reviewerID int64) error {
 	_, err := s.db.ExecContext(ctx,
-		`DELETE FROM pull_reviews WHERE pull_id = $1 AND author_id = $2 AND state = 'pending'`,
+		`DELETE FROM pull_reviews WHERE pull_id = $1 AND author_id = $2 AND state = 'requested'`,
 		pullID, reviewerID)
 	return err
 }

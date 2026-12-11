@@ -9,7 +9,7 @@ const (
 	PRReviewApproved         PRReviewState = "approved"
 	PRReviewChangesRequested PRReviewState = "changes_requested"
 	PRReviewCommented        PRReviewState = "commented"
-	PRReviewPending          PRReviewState = "pending"
+	PRReviewRequested        PRReviewState = "requested"
 	PRReviewDismissed        PRReviewState = "dismissed"
 )
 

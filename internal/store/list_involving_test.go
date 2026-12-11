@@ -113,7 +113,7 @@ func TestPullStore_ListInvolving(t *testing.T) {
 	reviewing := pull(4, f.bobID, "open", false)
 	assigned := pull(5, f.bobID, "open", false)
 	pull(6, f.bobID, "open", false)
-	f.exec(t, ctx, `INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state, body) VALUES ($1, $2, $3, $4, 'pending', '')`,
+	f.exec(t, ctx, `INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state, body) VALUES ($1, $2, $3, $4, 'requested', '')`,
 		reviewing, f.repoID, f.aliceID, f.alice)
 	f.exec(t, ctx, `INSERT INTO pull_assignees (pull_id, user_id) VALUES ($1, $2)`, assigned, f.aliceID)
 

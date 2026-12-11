@@ -46,7 +46,7 @@ func reasonClause(reason string) string {
 		return ` AND n.type = 'mention'`
 	case NotifReasonReviewRequested:
 		return ` AND n.subject_kind = 'pull' AND EXISTS (SELECT 1 FROM pull_requests p
-		   JOIN pull_reviews rv ON rv.pull_id = p.id AND rv.author_id = n.user_id AND rv.state = 'pending'
+		   JOIN pull_reviews rv ON rv.pull_id = p.id AND rv.author_id = n.user_id AND rv.state = 'requested'
 		   WHERE p.repo_id = n.repo_id AND p.number = n.subject_id)`
 	case NotifReasonAssigned:
 		return ` AND (n.subject_kind = 'issue' AND EXISTS (SELECT 1 FROM issues i

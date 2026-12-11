@@ -85,7 +85,7 @@ func (f ListFilter) where(t listTable, b *listBuilder) []string {
 	}
 	if f.Reviewer != "" && t == pullListTable {
 		w = append(w, `EXISTS (SELECT 1 FROM pull_reviews rr JOIN users ru ON ru.id = rr.author_id
-			WHERE rr.pull_id = pr.id AND rr.state = 'pending' AND LOWER(ru.username) = LOWER(`+b.arg(f.Reviewer)+`))`)
+			WHERE rr.pull_id = pr.id AND rr.state = 'requested' AND LOWER(ru.username) = LOWER(`+b.arg(f.Reviewer)+`))`)
 	}
 	if f.Mentions != "" {
 		w = append(w, `EXISTS (SELECT 1 FROM mentions mn JOIN comments mc ON mc.id = mn.comment_id JOIN users mu ON mu.id = mn.user_id

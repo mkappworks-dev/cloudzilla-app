@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md)
@@ -22,11 +22,11 @@ changes on screen. This commit also carries `spec.md`, the tickets, the glossary
 
 ## Acceptance criteria
 
-- [ ] Requesting a reviewer stores `requested`; withdrawing deletes only a `requested` row; submitting replaces it
+- [x] Requesting a reviewer stores `requested`; withdrawing deletes only a `requested` row; submitting replaces it
       (service tests)
-- [ ] "Awaiting my review" and the attention list still find requested reviews (existing tests pass, renamed)
-- [ ] The migration rewrites existing rows (migration test)
-- [ ] No `PRReviewPending` remains, and no SQL compares a `pull_reviews` state to `'pending'` (`grep` scoped to
+- [x] "Awaiting my review" and the attention list still find requested reviews (existing tests pass, renamed)
+- [x] The migration rewrites existing rows (migration test)
+- [x] No `PRReviewPending` remains, and no SQL compares a `pull_reviews` state to `'pending'` (`grep` scoped to
       `pull_reviews`, `prv.` and `rv.`; commit-status, secret-scan and device-grant `pending` stay)
-- [ ] Deleting an account still drops its review requests (existing account-deletion test)
-- [ ] Docs updated
+- [x] Deleting an account still drops its review requests (existing account-deletion test)
+- [x] Docs updated

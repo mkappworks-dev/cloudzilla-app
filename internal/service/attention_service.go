@@ -139,7 +139,7 @@ func (s *AttentionService) ForUser(ctx context.Context, userID int64) ([]Attenti
 		appendPull(p, AttentionPRAssigned, fmt.Sprintf("/%s/pulls/%d", p.RepoFullName, p.Number), ws)
 	}
 
-	reviewTimes, err := s.pullReview.ListPendingReviewsForReviewer(ctx, userID)
+	reviewTimes, err := s.pullReview.ListReviewRequestsForReviewer(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
