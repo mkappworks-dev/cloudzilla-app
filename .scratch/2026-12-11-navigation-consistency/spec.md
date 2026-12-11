@@ -65,7 +65,7 @@ The org profile, team pages and org settings share one bar, rendered with `compo
   falls back to Overview.
 - Settings shows to whoever can manage the organization today (the `CanManage` that gates the settings page), placed
   `ml-auto` like the repository Settings tab.
-- `?tab=teams` is a new view: the teams, each linking to its team page, with team counts of members and repositories.
+- `?tab=teams` is a new view: the teams, each linking to its team page, with each team's member count.
   Creating, editing and deleting teams stays in org settings `#teams`; owners get a "Manage teams" link there.
 - Team pages select Teams; the breadcrumb's "Teams" crumb links to `?tab=teams`. Org settings selects Settings.
 - The profile header's links to Repositories, Packages and People (`org.templ`) go; the tabs replace them.

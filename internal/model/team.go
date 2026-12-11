@@ -9,7 +9,6 @@ type Team struct {
 	Slug        string    `db:"slug"        json:"slug"`
 	Description string    `db:"description" json:"description"`
 	MemberCount int       `db:"-"           json:"member_count"`
-	RepoCount   int       `db:"-"           json:"repo_count"`
 	CreatedAt   time.Time `db:"created_at"  json:"created_at"`
 }
 

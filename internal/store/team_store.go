@@ -21,11 +21,10 @@ type TeamStore struct{ db *sql.DB }
 func NewTeamStore(db *sql.DB) *TeamStore { return &TeamStore{db: db} }
 
 const teamCols = `t.id, t.org_id, t.name, t.slug, t.description, t.created_at,
-	(SELECT COUNT(*) FROM team_members tm WHERE tm.team_id = t.id),
-	(SELECT COUNT(*) FROM team_repos tr WHERE tr.team_id = t.id)`
+	(SELECT COUNT(*) FROM team_members tm WHERE tm.team_id = t.id)`
 
 func scanTeam(sc interface{ Scan(...any) error }, t *model.Team) error {
-	return sc.Scan(&t.ID, &t.OrgID, &t.Name, &t.Slug, &t.Description, &t.CreatedAt, &t.MemberCount, &t.RepoCount)
+	return sc.Scan(&t.ID, &t.OrgID, &t.Name, &t.Slug, &t.Description, &t.CreatedAt, &t.MemberCount)
 }
 
 func isUniqueViolation(err error) bool {

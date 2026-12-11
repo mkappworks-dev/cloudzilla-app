@@ -286,7 +286,7 @@ templ orgTeamsList(data view.OrgData) {
 								}
 							</div>
 							<span class="font-mono text-[11.5px] text-muted-foreground shrink-0">
-								{ strconv.Itoa(t.MemberCount) } { components.Pluralize(t.MemberCount, "member", "members") } · { strconv.Itoa(t.RepoCount) } { components.Pluralize(t.RepoCount, "repository", "repositories") }
+								{ strconv.Itoa(t.MemberCount) } { components.Pluralize(t.MemberCount, "member", "members") }
 							</span>
 						</a>
 					</li>

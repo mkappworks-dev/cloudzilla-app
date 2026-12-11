@@ -14,7 +14,7 @@ Spec: [spec.md](../spec.md) (Organization bar)
 - [x] Tabs per the spec; Teams only for members, Settings only with `CanManage` (`ml-auto`)
 - [x] `user_page_handler.go` org branch: a `showTeams` case next to `showAllPeople` and `showPackages`, loading
       `TeamService.List`; non-members and anonymous viewers fall back to Overview
-- [x] Teams view: each team with member and repository counts and a link to its page; "Manage teams" →
+- [x] Teams view: each team with its member count and a link to its page; "Manage teams" →
       `/orgs/{org}/settings#teams` for managers
 - [x] `PageOrgTeam` selects Teams and its "Teams" crumb → `?tab=teams`; `PageOrgSettings` selects Settings
 - [x] `org.templ` header links to Repositories, Packages and People go
