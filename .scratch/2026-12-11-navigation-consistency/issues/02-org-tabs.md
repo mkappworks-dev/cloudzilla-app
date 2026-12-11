@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [spec.md](../spec.md) (Organization bar)
 
@@ -20,6 +20,6 @@ Spec: [spec.md](../spec.md) (Organization bar)
 - [x] `org.templ` header links to Repositories, Packages and People go
 - [x] Tests: Teams and Settings gating for anonymous, non-member, member and owner; `?tab=teams` falls back for a
       non-member
-- [ ] Mocks: `shell.js` org tab list; org_profile (plus a teams-tab state), org_team, org_settings; COVERAGE.md and
+- [x] Mocks: `shell.js` org tab list; org_profile (plus a teams-tab state), org_team, org_settings; COVERAGE.md and
       index.html list the teams state. Checked at 1440×900 in light and dark, mock and real page, screenshots of both in
       the PR

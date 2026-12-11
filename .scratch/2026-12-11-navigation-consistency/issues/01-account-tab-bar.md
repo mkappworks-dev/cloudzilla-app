@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [spec.md](../spec.md) (Header bars, Account bar, Explore)
 
@@ -24,6 +24,6 @@ others' gists, and an Explore header link.
 - [x] `fragments/account_subnav_test.go` covers the tab list and keys; a router test that `/organizations`,
       `/organizations/new`, `/repos/transfers`, `/stars` and `/gists?tab=private` render the account bar with the
       right tab, and `/explore` and `/gists` the Explore bar
-- [ ] Mocks: `shell.js` ACCOUNT_TABS, Explore bar and header link; stars, organizations, new_organization,
+- [x] Mocks: `shell.js` ACCOUNT_TABS, Explore bar and header link; stars, organizations, new_organization,
       repo_transfers, explore, gists, gist_detail. Checked at 1440×900 in light and dark, mock and real page,
       screenshots of both in the PR

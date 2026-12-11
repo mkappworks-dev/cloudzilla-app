@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [spec.md](../spec.md) (Tree page)
 
@@ -18,4 +18,4 @@ Spec: [spec.md](../spec.md) (Tree page)
       updated
 - [x] Tests: toolbar on a tree page, Add file only with write access, the cookie matrix on both pages;
       `file_tree_sidebar_test.go` still passes
-- [ ] Mocks: tree, blob. Checked at 1440×900 in light and dark, mock and real page, screenshots of both in the PR
+- [x] Mocks: tree, blob. Checked at 1440×900 in light and dark, mock and real page, screenshots of both in the PR

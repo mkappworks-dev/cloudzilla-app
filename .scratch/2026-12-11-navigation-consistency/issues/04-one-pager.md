@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [spec.md](../spec.md) (One pager)
 
@@ -23,6 +23,6 @@ Spec: [spec.md](../spec.md) (One pager)
 - [x] Component tests: known total, unknown total, first, last and single page
 - [x] `activity_pagination_test.go` and `activity_page_handler_test.go` updated: first and last pages now carry a
       disabled control, not an absent one
-- [ ] Mocks: activity, gists, commits, actions, security_secrets, admin_users, audit_log, explore, pulls, issues,
+- [x] Mocks: activity, gists, commits, actions, security_secrets, admin_users, audit_log, explore, pulls, issues,
       my_issues, my_pulls, code_search, my_repositories, profile, milestone_detail, notifications, topic. Checked at
       1440×900 in light and dark, mock and real page, screenshots of both in the PR

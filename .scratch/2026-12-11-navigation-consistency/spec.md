@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Source: [ticket 46](../2026-11-06-uiux-desktop-9.5/issues/46-navigation-consistency.md) of the desktop 9.5 effort,
 agreed in a `/grill-with-docs` session on 2026-12-11. Beyond ticket 46's scope, this spec adds a full organization bar

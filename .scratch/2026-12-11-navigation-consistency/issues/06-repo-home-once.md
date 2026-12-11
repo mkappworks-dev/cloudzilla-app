@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [spec.md](../spec.md) (Repo home)
 
@@ -12,4 +12,4 @@ Spec: [spec.md](../spec.md) (Repo home)
 
 - [x] About drops the description paragraph; the edit dialog still edits it
 - [x] A test that the repo home renders the description text once and "Public" once
-- [ ] Mock: repo. Checked at 1440×900 in light and dark, mock and real page, screenshots of both in the PR
+- [x] Mock: repo. Checked at 1440×900 in light and dark, mock and real page, screenshots of both in the PR
