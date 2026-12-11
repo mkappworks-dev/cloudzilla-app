@@ -19,6 +19,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
 func (h *Handler) ListLineComments(w http.ResponseWriter, r *http.Request) {
@@ -121,8 +122,7 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		refreshForPendingCount(w, comment)
-		h.renderThread(w, r, repo, owner, repoName, number, comment.ThreadID, claims.UserID, threadRenderOpts{expanded: true, newSlot: threadID == 0})
+		h.renderThread(w, r, repo, owner, repoName, number, comment.ThreadID, claims.UserID, threadRenderOpts{expanded: true, newSlot: threadID == 0, pendingChanged: comment.IsPending()})
 		return
 	}
 	writeJSON(w, http.StatusCreated, comment)
@@ -220,13 +220,16 @@ func (h *Handler) DeleteLineComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		refreshForPendingCount(w, existing)
 		if threadDeleted {
-			// An empty body swapped over the row removes it.
+			// A body holding nothing but partials leaves the row's own swap empty, which removes it.
+			if existing.IsPending() {
+				h.render(w, r, h.reviewControlsOOB(r, repo, owner, repoName, number, claims.UserID))
+				return
+			}
 			w.WriteHeader(http.StatusOK)
 			return
 		}
-		h.renderThread(w, r, repo, owner, repoName, number, existing.ThreadID, claims.UserID, threadRenderOpts{expanded: true})
+		h.renderThread(w, r, repo, owner, repoName, number, existing.ThreadID, claims.UserID, threadRenderOpts{expanded: true, pendingChanged: existing.IsPending()})
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -525,6 +528,8 @@ type threadRenderOpts struct {
 	expanded bool
 	// newSlot appends a fresh new-thread slot row after the thread, for the form that started it.
 	newSlot bool
+	// pendingChanged re-renders the review button and dialog, since both show the pending count.
+	pendingChanged bool
 }
 
 // renderThread answers a thread write with the thread, re-rendered.
@@ -554,6 +559,9 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 	out := templ.Component(fragments.LineThread(frag))
 	if opts.newSlot {
 		out = templ.Join(out, fragments.LineCommentSlot(view.ThreadKeyOf(*thread)))
+	}
+	if opts.pendingChanged {
+		out = templ.Join(out, h.reviewControlsOOB(r, repo, owner, repoName, number, userID))
 	}
 	h.render(w, h.withAvatars(r, lineCommentAuthors(inThread)...), out)
 }
@@ -681,15 +689,19 @@ func (h *Handler) lineCommentOnURLPull(ctx context.Context, owner, repoName stri
 	return pr, c, true
 }
 
-// pendingCount is how many comments the user holds in their pending review, zero when there is none or on a read error.
-// refreshForPendingCount reloads the page when a pending comment came or went, because the Finish review button and
-// dialog are rendered from the pending count.
-func refreshForPendingCount(w http.ResponseWriter, c *model.PullLineComment) {
-	if c.IsPending() {
-		w.Header().Set("HX-Refresh", "true")
+// reviewControlsOOB re-renders the Files tab's review button and dialog for the user's current pending count.
+func (h *Handler) reviewControlsOOB(r *http.Request, repo *model.Repository, owner, repoName string, number int, userID int64) templ.Component {
+	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	if err != nil {
+		return templ.NopComponent
 	}
+	base := basePage(r, h.Services)
+	canWrite := h.Services.Repo.CanWrite(r.Context(), repo, userID)
+	pending := h.pendingCount(r.Context(), pr.ID, userID)
+	return pages.FilesReviewControls(base, owner, repoName, *pr, canWrite, pending)
 }
 
+// pendingCount is how many comments the user holds in their pending review, zero when there is none or on a read error.
 func (h *Handler) pendingCount(ctx context.Context, pullID, userID int64) int {
 	if userID == 0 {
 		return 0

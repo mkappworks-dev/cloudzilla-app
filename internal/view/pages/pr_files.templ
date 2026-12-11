@@ -104,18 +104,10 @@ templ pullFilesBody(data view.PullFilesData) {
 						});
 					</script>
 				}
-				if canReviewPull(data.BasePage, data.CanWrite, *data.Pull) || data.PendingCount > 0 {
-					@components.ReviewButton(components.ButtonSuccess, components.ButtonSizeSM) {
-						{ components.ReviewButtonLabel(data.PendingCount) }
-						@components.ReviewCount(data.PendingCount)
-						<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
-					}
-				}
+				@FilesReviewButton(data.BasePage, *data.Pull, data.CanWrite, data.PendingCount)
 			</div>
 		</section>
-		if canReviewPull(data.BasePage, data.CanWrite, *data.Pull) || data.PendingCount > 0 {
-			@components.ReviewDialog(reviewDialogData(data.BasePage, data.OwnerName, data.Repo.Name, *data.Pull, data.PendingCount))
-		}
+		@FilesReviewDialog(data.BasePage, data.OwnerName, data.Repo.Name, *data.Pull, data.CanWrite, data.PendingCount)
 		<div id="diff-root" data-view="unified" class="grid lg:grid-cols-[260px_1fr] gap-4">
 			<aside class="border border-border rounded-md bg-card p-3 lg:sticky lg:top-4 self-start max-h-[80vh] overflow-auto" aria-label="Files in this pull request">
 				<div class="flex items-center justify-between gap-2 mb-2 px-1">
@@ -842,4 +834,37 @@ templ prFileTreeNodes(nodes []*prFileTreeNode, depth int, tracked bool) {
 			</li>
 		}
 	}
+}
+
+// FilesReviewControls re-renders the review button and dialog after a pending comment comes or goes, since both read
+// the pending count. The response also holds table rows, and hx-partial's template keeps the dialog's form from being
+// parsed in table context, which would close it empty.
+templ FilesReviewControls(base view.BasePage, owner, repo string, pull model.PullRequest, canWrite bool, pending int) {
+	<hx-partial hx-target="#files-review-button" hx-swap="outerHTML">
+		@FilesReviewButton(base, pull, canWrite, pending)
+	</hx-partial>
+	<hx-partial hx-target="#files-review-dialog" hx-swap="outerHTML">
+		@FilesReviewDialog(base, owner, repo, pull, canWrite, pending)
+	</hx-partial>
+}
+
+// display:contents keeps the swap wrappers out of the toolbar's and page's layout.
+templ FilesReviewButton(base view.BasePage, pull model.PullRequest, canWrite bool, pending int) {
+	<span id="files-review-button" class="contents">
+		if canReviewPull(base, canWrite, pull) || pending > 0 {
+			@components.ReviewButton(components.ButtonSuccess, components.ButtonSizeSM) {
+				{ components.ReviewButtonLabel(pending) }
+				@components.ReviewCount(pending)
+				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
+			}
+		}
+	</span>
+}
+
+templ FilesReviewDialog(base view.BasePage, owner, repo string, pull model.PullRequest, canWrite bool, pending int) {
+	<div id="files-review-dialog" class="contents">
+		if canReviewPull(base, canWrite, pull) || pending > 0 {
+			@components.ReviewDialog(reviewDialogData(base, owner, repo, pull, pending))
+		}
+	</div>
 }

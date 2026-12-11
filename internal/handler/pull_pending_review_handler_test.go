@@ -164,19 +164,23 @@ func hxLineComment(api http.Handler, method, path, token, body string) *httptest
 	return rr
 }
 
-func TestPendingComment_HTMXRefreshesThePageButAPublishedOneDoesNot(t *testing.T) {
+func TestPendingComment_HTMXRerendersTheReviewControlsButAPublishedOneDoesNot(t *testing.T) {
 	f := newPendingFixture(t)
 	path := f.base + "/line_comments"
+	const partialButton = `<hx-partial hx-target="#files-review-button" hx-swap="outerHTML">`
 	pending := hxLineComment(f.api, http.MethodPost, path, f.author.token, "path=a.txt&diff_side=right&line=1&body=held&pending=true")
-	if pending.Code != http.StatusOK || pending.Header().Get("HX-Refresh") != "true" {
-		t.Errorf("pending create = %d, HX-Refresh %q; want a refresh", pending.Code, pending.Header().Get("HX-Refresh"))
+	if body := pending.Body.String(); pending.Code != http.StatusOK || !strings.Contains(body, partialButton) || !strings.Contains(body, "Finish your review") {
+		t.Errorf("pending create = %d; want the review button and dialog re-rendered:\n%s", pending.Code, body)
+	}
+	if pending.Header().Get("HX-Refresh") != "" {
+		t.Error("pending create asks for a page reload")
 	}
 	published := hxLineComment(f.api, http.MethodPost, path, f.author.token, "path=a.txt&diff_side=right&line=1&body=now")
-	if published.Code != http.StatusOK || published.Header().Get("HX-Refresh") != "" {
-		t.Errorf("published create = %d, HX-Refresh %q; want none", published.Code, published.Header().Get("HX-Refresh"))
+	if published.Code != http.StatusOK || strings.Contains(published.Body.String(), "files-review-button") {
+		t.Errorf("published create = %d; want no review controls in the body", published.Code)
 	}
 	del := hxLineComment(f.api, http.MethodDelete, path+"/"+strconv.FormatInt(f.commentID, 10), f.author.token, ``)
-	if del.Header().Get("HX-Refresh") != "true" {
-		t.Errorf("pending delete HX-Refresh = %q; want a refresh", del.Header().Get("HX-Refresh"))
+	if !strings.Contains(del.Body.String(), partialButton) {
+		t.Errorf("pending delete = %d; want the review controls re-rendered:\n%s", del.Code, del.Body.String())
 	}
 }
