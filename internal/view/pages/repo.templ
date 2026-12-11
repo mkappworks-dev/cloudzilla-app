@@ -272,7 +272,7 @@ templ Repo(data view.RepoData) {
 								<colgroup>
 									<col style="width:28px"/>
 									<col/>
-									<col style="width:50%"/>
+									<col class="max-sm:hidden" style="width:50%"/>
 									<col style="width:120px"/>
 								</colgroup>
 								<thead class="sr-only">
@@ -300,7 +300,7 @@ templ Repo(data view.RepoData) {
 													<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "blob", data.Repo.DefaultBranch, entry.Path)) } class="text-[13px] hover:underline">{ entry.Name }</a>
 												}
 											</th>
-											<td class="px-4 py-2 text-[12px] text-muted-foreground truncate">{ entry.LastCommit.Message }</td>
+											<td class="max-sm:hidden px-4 py-2 text-[12px] text-muted-foreground truncate">{ entry.LastCommit.Message }</td>
 											<td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono">
 												if !entry.LastCommit.Timestamp.IsZero() {
 													<time datetime={ entry.LastCommit.Timestamp.Format(time.RFC3339) }>{ timefmt.Relative(entry.LastCommit.Timestamp) }</time>

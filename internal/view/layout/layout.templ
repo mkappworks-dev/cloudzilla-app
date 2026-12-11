@@ -72,11 +72,11 @@ templ Base(base view.BasePage, title string) {
 
 							@components.DropdownMenu() {
 								@components.DropdownMenuTrigger(templ.Attributes{
-									"class":      "flex items-center gap-2 -ml-1 px-2 h-7 rounded-md hover:bg-accent text-sm font-medium",
+									"class":      "flex items-center gap-2 -ml-1 px-2 h-7 min-w-0 rounded-md hover:bg-accent text-sm font-medium",
 									"aria-label": "Switch account or organization, current: " + workspaceName,
 								}) {
 									@workspaceChip(workspaceName, workspaceAvatarKey(base, workspaceName))
-									<span class="font-medium">{ workspaceName }</span>
+									<span class="font-medium whitespace-nowrap truncate max-w-28 lg:max-w-64">{ workspaceName }</span>
 									<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"/></svg>
 								}
 								@components.DropdownMenuContent(components.DropdownAlignStart) {

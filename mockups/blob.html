@@ -72,8 +72,8 @@
       </div>
     </section>
 
-    <div data-tree-layout class="grid gap-4 grid-cols-[260px_1fr]">
-      <aside data-file-tree class="rounded-md border border-border bg-card sticky top-4 self-start max-h-[calc(100vh-5rem)] overflow-hidden flex flex-col" aria-label="Repository file tree">
+    <div data-tree-layout class="grid gap-4 grid-cols-1 md:grid-cols-[260px_1fr]">
+      <aside data-file-tree class="max-md:hidden rounded-md border border-border bg-card sticky top-4 self-start max-h-[calc(100vh-5rem)] overflow-hidden flex flex-col" aria-label="Repository file tree">
         <header class="px-3 py-2 border-b border-border flex items-center gap-2 bg-muted/40 shrink-0">
           <span class="text-[12px] font-medium">Files</span>
           <button type="button" data-tree-expand title="Expand all folders" aria-label="Expand all folders" class="ml-auto h-6 w-6 grid place-items-center rounded-sm hover:bg-muted text-muted-foreground">
@@ -414,7 +414,7 @@
       <div class="min-w-0">
         <section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="blob-heading">
           <header class="px-4 py-2 border-b border-border bg-muted/50 flex items-center gap-3">
-            <button type="button" data-tree-show title="Show files" aria-label="Show files" hidden class="h-6 w-6 shrink-0 grid place-items-center rounded-sm hover:bg-muted text-muted-foreground">
+            <button type="button" data-tree-show title="Show files" aria-label="Show files" hidden class="max-md:hidden h-6 w-6 shrink-0 grid place-items-center rounded-sm hover:bg-muted text-muted-foreground">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path><path d="m14 9 3 3-3 3"></path></svg>
             </button>
             <svg class="text-muted-foreground shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
@@ -739,7 +739,7 @@
   tree.querySelector('[data-tree-collapse]').addEventListener('click', function () { dirs.forEach(function (li) { setOpen(li, false); }); });
   function setHidden(hidden) {
     tree.hidden = hidden;
-    layout.classList.toggle('grid-cols-[260px_1fr]', !hidden);
+    layout.classList.toggle('md:grid-cols-[260px_1fr]', !hidden);
     layout.classList.toggle('grid-cols-1', hidden);
     layout.querySelectorAll('[data-tree-show]').forEach(function (b) { b.hidden = !hidden; });
   }

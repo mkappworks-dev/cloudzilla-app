@@ -62,7 +62,7 @@ templ GistDetail(data view.GistDetailData) {
 						}
 					</div>
 				</div>
-				<div class="flex flex-wrap items-center gap-2 shrink-0">
+				<div class="flex flex-wrap items-center gap-2">
 					@fragments.GistStarButton(view.GistStarData{GistID: data.Gist.ID, LoggedIn: data.CurrentUser != nil, Social: data.Social})
 					@gistForkControl(data)
 					@components.LinkButton("/gists/"+data.Gist.ID+"/archive.zip", components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"download": ""}) {
@@ -93,9 +93,10 @@ templ GistDetail(data view.GistDetailData) {
 								<polyline points="14 2 14 8 20 8"></polyline>
 							</svg>
 							<h2 class="font-mono text-[13px] font-medium">{ f.Filename }</h2>
-							<span class="ml-auto font-mono text-[11px] text-muted-foreground">{ gistFileStats(f.Content) }</span>
+							<span class="ml-auto max-sm:hidden font-mono text-[11px] text-muted-foreground">{ gistFileStats(f.Content) }</span>
 							@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 								"type":       "button",
+								"class":      "max-sm:ml-auto",
 								"aria-label": "Copy " + f.Filename,
 								"@click":     "navigator.clipboard.writeText($refs.source.textContent).then(() => { copied = true; setTimeout(() => copied = false, 2000) })",
 							}) {

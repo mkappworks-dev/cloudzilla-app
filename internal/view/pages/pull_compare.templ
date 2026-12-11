@@ -69,8 +69,8 @@ templ pullCompareChanges(data *view.PullCompareData, oob bool) {
 					for _, commit := range c.Commits {
 						<li class="px-4 py-2 flex items-center gap-3 text-[13px]">
 							<span class="min-w-0 flex-1 truncate">{ commitSubject(commit.Message) }</span>
-							<span class="text-[12px] text-muted-foreground">{ commit.Author }</span>
-							<time class="text-[12px] text-muted-foreground" datetime={ commit.AuthorTime.UTC().Format(time.RFC3339) }>{ timefmt.Date(commit.AuthorTime) }</time>
+							<span class="max-sm:hidden text-[12px] text-muted-foreground">{ commit.Author }</span>
+							<time class="max-sm:hidden text-[12px] text-muted-foreground" datetime={ commit.AuthorTime.UTC().Format(time.RFC3339) }>{ timefmt.Date(commit.AuthorTime) }</time>
 							<code class="font-mono text-[11px] text-muted-foreground">{ commit.Hash }</code>
 						</li>
 					}

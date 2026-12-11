@@ -35,7 +35,7 @@
         <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Public</span>
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2 shrink-0">
+    <div class="flex flex-wrap items-center gap-2">
       <div class="flex border border-border rounded-md overflow-hidden">
         <button type="button" aria-pressed="false" class="h-8 px-3 text-[13px] inline-flex items-center gap-1.5 hover:bg-accent"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>Star</button>
         <span class="h-8 inline-flex items-center px-3 text-[13px] font-mono border-l border-border">12<span class="sr-only"> stars</span></span>
@@ -56,8 +56,8 @@
       <header class="px-4 py-2 border-b border-border bg-muted/50 flex items-center gap-3">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
         <h2 class="font-mono text-[13px] font-medium">retry.go</h2>
-        <span class="ml-auto font-mono text-[11px] text-muted-foreground">25 lines · 0.5 KB</span>
-        <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" onclick="navigator.clipboard.writeText(this.closest('section').querySelector('code').textContent).then(() => { this.textContent = 'Copied'; setTimeout(() => this.textContent = 'Copy', 2000) })">Copy</button>
+        <span class="ml-auto max-sm:hidden font-mono text-[11px] text-muted-foreground">25 lines · 0.5 KB</span>
+        <button type="button" class="max-sm:ml-auto inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" onclick="navigator.clipboard.writeText(this.closest('section').querySelector('code').textContent).then(() => { this.textContent = 'Copied'; setTimeout(() => this.textContent = 'Copy', 2000) })">Copy</button>
         <a href="raw.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Raw</a>
       </header>
       <pre class="hl px-4 py-3 font-mono text-[12.5px] leading-[1.6] overflow-x-auto"><code>package retry
@@ -90,8 +90,8 @@ func Do(ctx context.Context, attempts int, base time.Duration, fn func() error) 
       <header class="px-4 py-2 border-b border-border bg-muted/50 flex items-center gap-3">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
         <h2 class="font-mono text-[13px] font-medium">retry_test.go</h2>
-        <span class="ml-auto font-mono text-[11px] text-muted-foreground">20 lines · 0.3 KB</span>
-        <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" onclick="navigator.clipboard.writeText(this.closest('section').querySelector('code').textContent).then(() => { this.textContent = 'Copied'; setTimeout(() => this.textContent = 'Copy', 2000) })">Copy</button>
+        <span class="ml-auto max-sm:hidden font-mono text-[11px] text-muted-foreground">20 lines · 0.3 KB</span>
+        <button type="button" class="max-sm:ml-auto inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" onclick="navigator.clipboard.writeText(this.closest('section').querySelector('code').textContent).then(() => { this.textContent = 'Copied'; setTimeout(() => this.textContent = 'Copy', 2000) })">Copy</button>
         <a href="raw.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Raw</a>
       </header>
       <pre class="hl px-4 py-3 font-mono text-[12.5px] leading-[1.6] overflow-x-auto"><code>package retry_test

@@ -90,7 +90,7 @@ templ PullNew(data view.PullNewData) {
 							<p class="text-[11px] text-muted-foreground">Markdown is supported. <kbd class="font-mono text-[10px] px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues and pull requests.</p>
 						</div>
 
-						<div class="flex items-center gap-3 pt-2">
+						<div class="flex flex-wrap items-center gap-3 pt-2">
 							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 								Create pull request
 							}

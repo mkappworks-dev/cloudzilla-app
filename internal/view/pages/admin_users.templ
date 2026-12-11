@@ -76,13 +76,13 @@ templ AdminUsers(data view.AdminUsersData) {
 						<tbody class="divide-y divide-border">
 							for _, u := range data.Users {
 								<tr class="hover:bg-muted/40">
-									<td class="px-4 py-3">
+									<td class="px-4 py-3 whitespace-nowrap">
 										<a href={ templ.SafeURL("/admin/users/" + u.User.Username) } class="font-medium text-foreground hover:underline">{ u.User.Username }</a>
 										if u.User.Name != "" {
 											<div class="text-xs text-muted-foreground">{ u.User.Name }</div>
 										}
 									</td>
-									<td class="px-4 py-3 text-foreground">{ u.User.Email }</td>
+									<td class="px-4 py-3 text-foreground whitespace-nowrap">{ u.User.Email }</td>
 									<td class="px-4 py-3">
 										@adminRoleBadge(u.User.IsSuperadmin)
 									</td>

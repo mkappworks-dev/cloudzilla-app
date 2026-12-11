@@ -35,7 +35,7 @@ func TestFileTreeLayout_RendersTheTreeShownOrHidden(t *testing.T) {
 		want, absent []string
 	}{
 		{"shown", false,
-			[]string{`x-data="fileTreePanel(false)"`, `class="grid gap-4 grid-cols-[260px_1fr]"`, `aria-label="Show files" style="display: none"`},
+			[]string{`x-data="fileTreePanel(false)"`, `class="grid gap-4 grid-cols-1 md:grid-cols-[260px_1fr]"`, `aria-label="Show files" style="display: none"`},
 			nil},
 		{"hidden", true,
 			[]string{`x-data="fileTreePanel(true)"`, `class="grid gap-4 grid-cols-1"`},
@@ -45,7 +45,7 @@ func TestFileTreeLayout_RendersTheTreeShownOrHidden(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			out := renderLayout(t, tt.hidden)
 			for _, want := range append(tt.want,
-				`:class="{ 'grid-cols-[260px_1fr]': !treeHidden, 'grid-cols-1': treeHidden }"`,
+				`:class="{ 'md:grid-cols-[260px_1fr]': !treeHidden }"`,
 				`x-show="!treeHidden"`,
 				`x-show="treeHidden"`,
 				`x-on:click="hideTree()"`,

@@ -339,12 +339,12 @@ templ notifRow(g model.NotificationGroup, filter, reason string, page int) {
 				}
 			</a>
 			if g.Count > 1 {
-				<span class="shrink-0 h-5 px-2 grid place-items-center rounded-full border border-border bg-muted text-[12px] text-muted-foreground" title={ components.Count(g.Count, "notification", "notifications") + " on this thread" }>
+				<span class="max-sm:hidden shrink-0 h-5 px-2 grid place-items-center rounded-full border border-border bg-muted text-[12px] text-muted-foreground" title={ components.Count(g.Count, "notification", "notifications") + " on this thread" }>
 					<span aria-hidden="true">{ components.Count(g.Count, "update", "updates") }</span>
 					<span class="sr-only">{ components.Count(g.Count, "notification", "notifications") } on this thread</span>
 				</span>
 			}
-			<div class="group/right relative shrink-0 w-[150px] h-7 flex items-center justify-end gap-3">
+			<div class="group/right relative shrink-0 sm:w-[150px] h-7 flex items-center justify-end gap-3">
 				@components.Avatar(g.ActorName, components.AvatarSizeXS, "")
 				<time class="min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground group-hover:invisible group-has-[:focus-visible]/right:invisible" datetime={ g.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(g.CreatedAt) }</time>
 				<div class="absolute right-0 top-0 h-7 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">

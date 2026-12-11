@@ -113,8 +113,8 @@
   var workspaceBlock = '';
   if (!anon) {
     workspaceBlock = '<div class="' + (repoTab ? 'hidden sm:contents' : 'contents') + '">' + SEP + menu(
-      chip(owner.charAt(0).toUpperCase()) + '<span class="font-medium">' + owner + '</span>' + CHEVRON,
-      'flex items-center gap-2 -ml-1 px-2 h-7 rounded-md hover:bg-accent text-sm font-medium',
+      chip(owner.charAt(0).toUpperCase()) + '<span class="font-medium whitespace-nowrap truncate max-w-28 lg:max-w-64">' + owner + '</span>' + CHEVRON,
+      'flex items-center gap-2 -ml-1 px-2 h-7 min-w-0 rounded-md hover:bg-accent text-sm font-medium',
       'Switch account or organization, current: ' + owner, 'start',
       label('Account / orgs') +
       switcher('organizations', 'Find an organization…', [[me, 'Personal', 'profile.html']].concat(
@@ -148,7 +148,7 @@
   var apple = /Mac|iPhone|iPad/.test(navigator.platform);
   var search =
     '<button type="button" data-palette-open aria-label="Search or jump to" aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + ' /" ' +
-    'class="hidden md:flex items-center gap-2 w-72 h-7 pl-2 pr-1 text-[13px] bg-muted border border-transparent hover:border-input rounded-md text-muted-foreground">' +
+    'class="hidden md:flex items-center gap-2 w-56 lg:w-72 h-7 pl-2 pr-1 text-[13px] bg-muted border border-transparent hover:border-input rounded-md text-muted-foreground">' +
     '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
     '<span class="flex-1 text-left truncate">Search or jump to…</span>' +
     '<span class="flex items-center gap-0.5" aria-hidden="true">' +

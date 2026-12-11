@@ -45,7 +45,7 @@ type ListFilterData struct {
 
 templ ListFilterBar(d ListFilterData) {
 	<div class="space-y-2">
-		<div class="flex flex-wrap items-center gap-2">
+		<div class="relative flex flex-wrap items-center gap-2">
 			<form method="GET" action={ templ.SafeURL(d.Action) } role="search" class="relative min-w-56 flex-1">
 				<input type="hidden" name="f" value={ d.SearchBase }/>
 				<label for="list-filter-search" class="sr-only">Search or filter { d.Noun }s</label>
@@ -84,7 +84,7 @@ templ ListFilterBar(d ListFilterData) {
 
 templ listFilterMenu(action string, m ListFilterMenu) {
 	<details
-		class="relative"
+		class="sm:relative"
 		x-data="{ dirty: false, q: '' }"
 		x-on:click.outside="$el.open = false"
 		x-on:keydown.escape="$el.open = false"
@@ -97,9 +97,9 @@ templ listFilterMenu(action string, m ListFilterMenu) {
 			}
 			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 		</summary>
-		<form x-ref="form" method="GET" action={ templ.SafeURL(action) } class="absolute right-0 top-full z-50 mt-1.5 w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+		<form x-ref="form" method="GET" action={ templ.SafeURL(action) } class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
 			<input type="hidden" name="f" value={ m.Base }/>
-			<fieldset class="m-0 border-0 p-0">
+			<fieldset class="m-0 min-w-0 border-0 p-0">
 				<legend class="sr-only">Filter by { m.Title }</legend>
 				if len(m.Options) > 8 {
 					<div x-cloak class="border-b border-border p-1.5">

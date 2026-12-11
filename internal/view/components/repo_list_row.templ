@@ -45,7 +45,7 @@ templ RepoListRow(d RepoListRowData) {
 			if d.Description != "" {
 				<p class="pl-[27px] mb-1.5 text-[12.5px] text-muted-foreground truncate">{ d.Description }</p>
 			}
-			<div class="flex items-center justify-between gap-3 pl-[27px]">
+			<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]">
 				<div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">
 					if d.Role != "" {
 						<span class={ d.RoleClass }>{ d.Role }</span>
