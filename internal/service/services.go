@@ -53,6 +53,7 @@ type Services struct {
 	TOTP               *TOTPService
 	OAuthLink          *OAuthLinkService
 	Reauth             *ReauthService
+	LoginThrottle      *LoginThrottleService
 	AuditLog           *AuditService
 	AdminMode          *AdminModeService
 	IPAllowlist        *IPAllowlistService
@@ -249,6 +250,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		TOTP:               totpSvc,
 		OAuthLink:          NewOAuthLinkService(stores.User, stores.OAuthState, totpSvc, emailSvc),
 		Reauth:             reauthSvc,
+		LoginThrottle:      NewLoginThrottleService(stores.LoginFailure, stores.User, emailSvc),
 		AuditLog:           auditSvc,
 		AdminMode:          NewAdminModeService(stores.AdminMode, auditSvc, cfg.Auth.AdminModeTTL),
 		IPAllowlist:        NewIPAllowlistService(stores.IPAllowlist, ipGate),

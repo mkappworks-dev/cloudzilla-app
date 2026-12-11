@@ -73,6 +73,7 @@ type Stores struct {
 	ContributorStats   *ContributorStatsStore
 	EmailVerification  *EmailVerificationStore
 	UserEmail          *UserEmailStore
+	LoginFailure       *LoginFailureStore
 	PasswordReset      *PasswordResetStore
 	Health             *HealthStore
 	Mirror             *MirrorStore
@@ -87,6 +88,7 @@ type Stores struct {
 func New(database *sql.DB) *Stores {
 	return &Stores{
 		User:               NewUserStore(database),
+		LoginFailure:       NewLoginFailureStore(database),
 		Repo:               NewRepoStore(database),
 		RepoTransfer:       NewRepoTransferStore(database),
 		RepoAlias:          NewRepoAliasStore(database),

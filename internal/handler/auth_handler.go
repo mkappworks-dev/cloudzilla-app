@@ -23,7 +23,13 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, token, err := h.Services.User.Authenticate(r.Context(), req.Email, req.Password)
+	user, token, err := h.throttledLogin(r, service.PasswordLoginKey(req.Email), func() (*model.User, string, error) {
+		return h.Services.User.Authenticate(r.Context(), req.Email, req.Password)
+	})
+	if throttled, ok := loginThrottled(w, err); ok {
+		writeError(w, http.StatusTooManyRequests, throttled.Error())
+		return
+	}
 	if errors.Is(err, service.ErrAccountSuspended) {
 		writeError(w, http.StatusForbidden, "account_suspended")
 		return

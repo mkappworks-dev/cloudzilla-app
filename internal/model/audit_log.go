@@ -47,6 +47,7 @@ const (
 // Common action constants.
 const (
 	AuditActionLogin                = "login"
+	AuditActionLoginThrottled       = "user.login.throttled"
 	AuditActionOAuthConnect         = "user.oauth.connect"
 	AuditActionOAuthDisconnect      = "user.oauth.disconnect"
 	AuditActionRepoCreate           = "repo.create"
