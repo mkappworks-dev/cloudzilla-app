@@ -340,7 +340,7 @@
               <span class="font-mono text-sm font-medium text-foreground">main</span>
               <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[12px] font-medium bg-destructive/15 text-destructive border-destructive/30">Pull request required</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[12px] font-medium bg-destructive/15 text-destructive border-destructive/30">Force push blocked</span>
             </div>
-            <p class="text-xs text-muted-foreground mt-1">1 required review <span aria-hidden="true"> · </span>Status checks: ci/build, ci/test</p>
+            <p class="text-xs text-muted-foreground mt-1">1 required review <span aria-hidden="true"> · </span>Approvals of older commits ignored <span aria-hidden="true"> · </span>Status checks: ci/build, ci/test</p>
           </div>
           <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this protection rule?" data-confirm="The main branch will no longer require pull requests or reviews, or block force pushes." data-confirm-label="Remove" data-confirm-danger data-toast="Branch protection removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
         </div>
@@ -611,6 +611,14 @@
         <label for="bp-status-checks" class="block text-xs font-medium">Required status checks (comma-separated)</label>
         <input id="bp-status-checks" type="text" name="require_status_checks" placeholder="e.g., ci/build,ci/test" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
       </div>
+      <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="hidden" name="ignore_stale_approvals" value="false" />
+        <input type="checkbox" name="ignore_stale_approvals" value="true" checked class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Ignore approvals of older commits
+          <span class="block text-xs text-muted-foreground">An approval counts only for the commit it was given on, so a push needs a fresh approval.</span>
+        </span>
+      </label>
       <label class="flex items-center gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" name="block_force_push" value="true" checked class="rounded-sm border-input accent-foreground" />
         Block force pushes

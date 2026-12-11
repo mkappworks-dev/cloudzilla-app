@@ -14,6 +14,8 @@ type ReviewDialogData struct {
 	PullOpen bool
 	// DiscardURL deletes the pending review.
 	DiscardURL string
+	// HeadSHA is the head commit the page showed; the verdict is recorded against it, not whatever is pushed later.
+	HeadSHA string
 }
 
 // ReviewButtonLabel is what the Review changes button says.
@@ -55,6 +57,9 @@ templ ReviewDialog(d ReviewDialogData) {
 			hx-swap="none"
 			hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Review submitted'}));location.reload();}"
 		>
+			if d.HeadSHA != "" {
+				<input type="hidden" name="head_sha" value={ d.HeadSHA }/>
+			}
 			@DialogBody() {
 				<label for="review-body" class="sr-only">Review summary</label>
 				<div class="rounded-md border border-border overflow-hidden">

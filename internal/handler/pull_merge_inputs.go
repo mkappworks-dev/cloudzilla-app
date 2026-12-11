@@ -68,10 +68,10 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 	} else {
 		box.RequiredChecks, box.PassingChecks, box.FailingChecks = required, passing, failing
 	}
-	if required, approved, err := h.Services.PullReview.Counts(ctx, pull.ID); err != nil {
+	if required, approved, stale, err := h.Services.PullReview.Counts(ctx, pull.ID); err != nil {
 		warn("review counts failed; hiding reviews signal", err)
 	} else {
-		box.RequiredReviews, box.ApprovedReviews = required, approved
+		box.RequiredReviews, box.ApprovedReviews, box.StaleApprovals = required, approved, stale
 	}
 	return box
 }

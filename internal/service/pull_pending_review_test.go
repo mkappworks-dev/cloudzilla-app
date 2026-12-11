@@ -128,7 +128,7 @@ func TestSubmitReview_PublishesEveryPendingCommentAndASecondSubmitStartsClean(t 
 	e := newPendingEnv(t)
 	first := e.pending(t, 0, 3, "one")
 	e.pending(t, 0, 4, "two")
-	rv, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "approved", "")
+	rv, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "approved", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ func TestSubmitReview_PublishesEveryPendingCommentAndASecondSubmitStartsClean(t 
 	if n, _ := e.reviews.PendingCount(e.ctx, e.pullID, e.reviewerID); n != 0 {
 		t.Errorf("pending count after submit = %d", n)
 	}
-	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "commented", ""); !errors.Is(err, service.ErrReviewBodyRequired) {
+	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "commented", "", ""); !errors.Is(err, service.ErrReviewBodyRequired) {
 		t.Errorf("second Comment with nothing pending and no summary = %v, want ErrReviewBodyRequired", err)
 	}
 	var rows int
@@ -154,12 +154,12 @@ func TestSubmitReview_PublishesEveryPendingCommentAndASecondSubmitStartsClean(t 
 
 func TestSubmitReview_CommentOverStandingApproveKeepsItAndPublishes(t *testing.T) {
 	e := newPendingEnv(t)
-	approved, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "approved", "")
+	approved, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "approved", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	c := e.pending(t, 0, 3, "after approval")
-	rv, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "commented", "")
+	rv, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "commented", "", "")
 	if err != nil {
 		t.Fatalf("Comment with pending comments and no summary: %v", err)
 	}
@@ -174,17 +174,17 @@ func TestSubmitReview_CommentOverStandingApproveKeepsItAndPublishes(t *testing.T
 
 func TestSubmitReview_SummaryRulesWithPendingComments(t *testing.T) {
 	e := newPendingEnv(t)
-	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "commented", ""); !errors.Is(err, service.ErrReviewBodyRequired) {
+	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "commented", "", ""); !errors.Is(err, service.ErrReviewBodyRequired) {
 		t.Errorf("Comment, nothing pending, no summary = %v, want ErrReviewBodyRequired", err)
 	}
 	e.pending(t, 0, 3, "held")
-	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "changes_requested", " "); !errors.Is(err, service.ErrReviewBodyRequired) {
+	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "changes_requested", " ", ""); !errors.Is(err, service.ErrReviewBodyRequired) {
 		t.Errorf("Request changes without summary = %v, want ErrReviewBodyRequired", err)
 	}
 	if n, _ := e.reviews.PendingCount(e.ctx, e.pullID, e.reviewerID); n != 1 {
 		t.Errorf("a refused submit must keep the pending comments, count = %d", n)
 	}
-	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "commented", ""); err != nil {
+	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "commented", "", ""); err != nil {
 		t.Errorf("Comment with pending comments and no summary: %v", err)
 	}
 }
@@ -215,10 +215,10 @@ func TestSubmitReview_MergedPullAcceptsCommentRejectsVerdict(t *testing.T) {
 	e := newPendingEnv(t)
 	e.pending(t, 0, 3, "held")
 	testutil.Exec(t, e.db, `UPDATE pull_requests SET state = 'merged' WHERE id = $1`, e.pullID)
-	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "approved", ""); !errors.Is(err, service.ErrVerdictNotOpen) {
+	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "approved", "", ""); !errors.Is(err, service.ErrVerdictNotOpen) {
 		t.Errorf("approve on merged = %v, want ErrVerdictNotOpen", err)
 	}
-	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "commented", ""); err != nil {
+	if _, err := e.reviews.SubmitReview(e.ctx, e.owner, e.repo, 1, e.reviewerID, e.reviewer, "commented", "", ""); err != nil {
 		t.Errorf("comment on merged: %v", err)
 	}
 	if n := e.visible(t, e.otherID); n != 1 {

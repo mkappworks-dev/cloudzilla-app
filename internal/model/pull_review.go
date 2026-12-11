@@ -23,6 +23,8 @@ type PullReview struct {
 	State       PRReviewState `db:"state"        json:"state"`
 	Body        string        `db:"body"         json:"body"`
 	SubmittedAt *time.Time    `db:"submitted_at" json:"submitted_at,omitempty"`
+	// CommitSHA is the head commit the verdict was given on; empty for reviews from before it was recorded.
+	CommitSHA string `db:"commit_sha" json:"commit_sha,omitempty"`
 	// Set only when State is dismissed.
 	DismissedBy     string     `db:"dismissed_by_name" json:"dismissed_by,omitempty"`
 	DismissedReason string     `db:"dismissed_reason"  json:"dismissed_reason,omitempty"`

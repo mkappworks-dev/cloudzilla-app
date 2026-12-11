@@ -52,7 +52,7 @@ func newDismissFixture(t *testing.T, db *sql.DB) dismissFixture {
 
 func (f dismissFixture) submit(t *testing.T, state, body string) *model.PullReview {
 	t.Helper()
-	r, err := f.svc.SubmitReview(context.Background(), f.owner, f.repo, f.pull.Number, f.reviewerID, f.reviewer, state, body)
+	r, err := f.svc.SubmitReview(context.Background(), f.owner, f.repo, f.pull.Number, f.reviewerID, f.reviewer, state, body, "")
 	if err != nil {
 		t.Fatalf("submit %s: %v", state, err)
 	}

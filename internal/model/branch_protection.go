@@ -52,6 +52,8 @@ type BranchProtection struct {
 	RequireStatusChecks StringSlice `db:"require_status_checks" json:"require_status_checks"`
 	BlockForcePush      bool        `db:"block_force_push"      json:"block_force_push"`
 	RequirePullRequest  bool        `db:"require_pull_request"  json:"require_pull_request"`
-	CreatedAt           time.Time   `db:"created_at"            json:"created_at"`
-	UpdatedAt           time.Time   `db:"updated_at"            json:"updated_at"`
+	// IgnoreStaleApprovals counts only approvals given on the pull request's current head commit.
+	IgnoreStaleApprovals bool      `db:"ignore_stale_approvals" json:"ignore_stale_approvals"`
+	CreatedAt            time.Time `db:"created_at"            json:"created_at"`
+	UpdatedAt            time.Time `db:"updated_at"            json:"updated_at"`
 }

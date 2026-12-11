@@ -83,9 +83,9 @@ func (s *PullService) WithBranchProtections(p *store.BranchProtectionStore) *Pul
 	return s
 }
 
-// reviewRequirements maps each of branches to the approvals its protection rule demands; branches without a rule or
-// with none required are absent.
-func (s *PullService) reviewRequirements(ctx context.Context, repoID int64, branches []string) (map[string]int, error) {
+// reviewRequirements maps each of branches to what its protection rule demands of reviews; branches without a rule or
+// with no approvals required are absent.
+func (s *PullService) reviewRequirements(ctx context.Context, repoID int64, branches []string) (map[string]store.ReviewRequirement, error) {
 	if s.protections == nil {
 		return nil, nil
 	}
@@ -93,10 +93,10 @@ func (s *PullService) reviewRequirements(ctx context.Context, repoID int64, bran
 	if err != nil || len(rules) == 0 {
 		return nil, err
 	}
-	required := map[string]int{}
+	required := map[string]store.ReviewRequirement{}
 	for _, br := range branches {
 		if rule := store.MatchProtection(rules, br); rule != nil && rule.RequireReviewCount > 0 {
-			required[br] = rule.RequireReviewCount
+			required[br] = store.ReviewRequirement{Count: rule.RequireReviewCount, FreshOnly: rule.IgnoreStaleApprovals}
 		}
 	}
 	return required, nil
@@ -197,7 +197,7 @@ func (s *PullService) ListWithCIStatus(ctx context.Context, owner, repoName stri
 	return rows, total, err
 }
 
-func (s *PullService) listRows(ctx context.Context, owner, repoName string, pulls []model.PullRequest, required map[string]int) ([]PullListRow, error) {
+func (s *PullService) listRows(ctx context.Context, owner, repoName string, pulls []model.PullRequest, required map[string]store.ReviewRequirement) ([]PullListRow, error) {
 	var err error
 	pullIDs := make([]int64, len(pulls))
 	for i, p := range pulls {

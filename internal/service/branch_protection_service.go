@@ -62,16 +62,28 @@ func (s *BranchProtectionService) List(ctx context.Context, repoID int64) ([]*mo
 	return s.protections.ListByRepo(ctx, repoID)
 }
 
-func (s *BranchProtectionService) Update(ctx context.Context, id, repoID int64, requireReviewCount int, requireStatusChecks model.StringSlice, blockForcePush, requirePullRequest bool) error {
-	// Verify the rule belongs to this repo before updating.
-	bp, err := s.protections.GetByID(ctx, id)
+// Update writes bp's settings to the rule with bp.ID, which must belong to repoID.
+func (s *BranchProtectionService) Update(ctx context.Context, repoID int64, bp *model.BranchProtection) error {
+	existing, err := s.protections.GetByID(ctx, bp.ID)
 	if err != nil {
 		return err
 	}
-	if bp.RepoID != repoID {
+	if existing.RepoID != repoID {
 		return errors.New("branch protection rule not found")
 	}
-	return s.protections.Update(ctx, id, requireReviewCount, requireStatusChecks, blockForcePush, requirePullRequest)
+	return s.protections.Update(ctx, bp)
+}
+
+// Get returns the rule with id when it belongs to repoID.
+func (s *BranchProtectionService) Get(ctx context.Context, id, repoID int64) (*model.BranchProtection, error) {
+	bp, err := s.protections.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if bp.RepoID != repoID {
+		return nil, errors.New("branch protection rule not found")
+	}
+	return bp, nil
 }
 
 func (s *BranchProtectionService) Delete(ctx context.Context, id, repoID int64) error {
@@ -170,7 +182,7 @@ func (s *BranchProtectionService) CheckMerge(ctx context.Context, repoID int64, 
 	}
 
 	if rule.RequireReviewCount > 0 {
-		approvals, err := s.pullReviews.CountApprovals(ctx, pr.ID)
+		approvals, err := s.pullReviews.CountApprovals(ctx, pr.ID, approvalCommit(rule, headSHA))
 		if err != nil {
 			return err
 		}
@@ -197,4 +209,16 @@ func (s *BranchProtectionService) CheckMerge(ctx context.Context, repoID int64, 
 	}
 
 	return nil
+}
+
+// approvalCommit is the commit an approval must name to count under rule: any ("") unless the rule ignores stale
+// approvals. An unknown head then counts none, so a merge never passes on approvals it can't date.
+func approvalCommit(rule *model.BranchProtection, headSHA string) string {
+	if !rule.IgnoreStaleApprovals {
+		return ""
+	}
+	if headSHA == "" {
+		return store.NoCommit
+	}
+	return headSHA
 }

@@ -130,7 +130,7 @@ func TestPullReviewStore_GhostReviewsDoNotGateMerging(t *testing.T) {
 	if blocked, err := reviews.HasChangesRequested(ctx, pullID); err != nil || blocked {
 		t.Errorf("HasChangesRequested = %v, %v; the ghost can never withdraw a request for changes", blocked, err)
 	}
-	if n, err := reviews.CountApprovals(ctx, pullID); err != nil || n != 0 {
+	if n, err := reviews.CountApprovals(ctx, pullID, ""); err != nil || n != 0 {
 		t.Errorf("CountApprovals = %d, %v; want 0, a deleted account's approval does not count", n, err)
 	}
 }

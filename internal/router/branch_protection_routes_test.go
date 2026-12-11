@@ -136,3 +136,34 @@ func TestBranchProtectionRoutes_HTMXRendersRuleList(t *testing.T) {
 	rr = e.form(t, http.MethodDelete, e.api("/branches/protections/"+id), tok, nil, true)
 	wantStatus(t, rr, http.StatusOK)
 }
+
+func TestBranchProtectionRoutes_IgnoreStaleApprovalsDefaults(t *testing.T) {
+	e := newR2Env(t)
+	tok := e.admin.token
+	create := func(pattern string, flag []string) model.BranchProtection {
+		t.Helper()
+		form := url.Values{"pattern": {pattern}}
+		if flag != nil {
+			form["ignore_stale_approvals"] = flag
+		}
+		rr := e.form(t, http.MethodPost, e.api("/branches/protections/"), tok, form, false)
+		wantStatus(t, rr, http.StatusCreated)
+		return r2DecodeJSON[model.BranchProtection](t, rr)
+	}
+	if bp := create("a", nil); !bp.IgnoreStaleApprovals {
+		t.Error("a rule created without the field should ignore stale approvals")
+	}
+	if bp := create("b", []string{"false", "true"}); !bp.IgnoreStaleApprovals {
+		t.Error("the form's ticked checkbox (hidden false, then true) should turn it on")
+	}
+	off := create("c", []string{"false"})
+	if off.IgnoreStaleApprovals {
+		t.Error("the form's unticked checkbox (hidden false only) should turn it off")
+	}
+
+	id := strconv.FormatInt(off.ID, 10)
+	wantStatus(t, e.form(t, http.MethodPatch, e.api("/branches/protections/"+id), tok, url.Values{"require_review_count": {"1"}}, false), http.StatusNoContent)
+	if bp, err := e.svc.BranchProtection.Get(t.Context(), off.ID, e.repo.ID); err != nil || bp.IgnoreStaleApprovals {
+		t.Errorf("an update without the field should keep it off; got %+v, %v", bp, err)
+	}
+}

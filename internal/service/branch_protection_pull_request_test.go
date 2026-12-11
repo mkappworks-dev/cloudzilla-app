@@ -33,14 +33,14 @@ func TestRequirePullRequest_FlagRoundTrips(t *testing.T) {
 		t.Error("created rule lost RequirePullRequest")
 	}
 
-	if err := svc.Update(ctx, bp.ID, repoID, 0, nil, false, false); err != nil {
+	if err := svc.Update(ctx, repoID, &model.BranchProtection{ID: bp.ID}); err != nil {
 		t.Fatalf("Update: %v", err)
 	}
 	rules, _ = svc.List(ctx, repoID)
 	if rules[0].RequirePullRequest {
 		t.Error("Update(false) left RequirePullRequest set")
 	}
-	if err := svc.Update(ctx, bp.ID, repoID, 0, nil, false, true); err != nil {
+	if err := svc.Update(ctx, repoID, &model.BranchProtection{ID: bp.ID, RequirePullRequest: true}); err != nil {
 		t.Fatalf("Update: %v", err)
 	}
 	rules, _ = svc.List(ctx, repoID)

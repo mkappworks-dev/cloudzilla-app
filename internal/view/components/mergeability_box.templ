@@ -31,6 +31,8 @@ type MergeabilityBoxData struct {
 	PassingChecks    int
 	RequiredReviews  int
 	ApprovedReviews  int
+	// StaleApprovals were given before the latest push, under a rule that counts only the head commit's.
+	StaleApprovals   int
 	CanFastForward   bool
 	CanThreeWayMerge bool
 	CanSquash        bool
@@ -134,7 +136,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 				if d.RequiredReviews > 0 {
 					<li class="px-5 py-3 flex items-center gap-3">
 						@mergeRowIcon(d.ApprovedReviews >= d.RequiredReviews)
-						<span class="flex-1">{ reviewsDescription(d.ApprovedReviews, d.RequiredReviews) }</span>
+						<span class="flex-1">{ reviewsDescription(d.ApprovedReviews, d.RequiredReviews, d.StaleApprovals) }</span>
 					</li>
 				}
 				if d.ChangesRequested && len(d.Blockers) == 0 {
@@ -601,7 +603,7 @@ func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	case mergeChecksFailing:
 		return fmt.Sprintf("%s failed. Fix them and push before this can merge.", Count(d.FailingChecks, "required check", "required checks"))
 	case mergeNeedsReview:
-		return reviewsDescription(d.ApprovedReviews, d.RequiredReviews) + "."
+		return reviewsDescription(d.ApprovedReviews, d.RequiredReviews, d.StaleApprovals) + "."
 	case mergeChecksPending:
 		return checksDescription(d.PassingChecks, d.RequiredChecks) + "."
 	case mergeChecking:
@@ -622,11 +624,15 @@ func checksDescription(passing, required int) string {
 	return fmt.Sprintf("%d of %s passed", passing, Count(required, "required check", "required checks"))
 }
 
-func reviewsDescription(approved, required int) string {
+func reviewsDescription(approved, required, stale int) string {
 	if approved >= required {
 		return fmt.Sprintf("All %s approved", Count(required, "required review", "required reviews"))
 	}
-	return fmt.Sprintf("%d of %s approved", approved, Count(required, "required review", "required reviews"))
+	s := fmt.Sprintf("%d of %s approved", approved, Count(required, "required review", "required reviews"))
+	if stale > 0 {
+		s += fmt.Sprintf("; %s the latest push and no longer %s", Count(stale, "approval predates", "approvals predate"), Pluralize(stale, "counts", "count"))
+	}
+	return s
 }
 
 

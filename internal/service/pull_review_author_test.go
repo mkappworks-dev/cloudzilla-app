@@ -34,14 +34,14 @@ func TestSubmitReview_AuthorMayOnlyComment(t *testing.T) {
 	ctx := context.Background()
 
 	for _, state := range []string{"approved", "changes_requested"} {
-		if _, err := svc.SubmitReview(ctx, owner, repo, pr.Number, authorID, owner, state, ""); !errors.Is(err, service.ErrOwnPullVerdict) {
+		if _, err := svc.SubmitReview(ctx, owner, repo, pr.Number, authorID, owner, state, "", ""); !errors.Is(err, service.ErrOwnPullVerdict) {
 			t.Errorf("author %s: want ErrOwnPullVerdict, got %v", state, err)
 		}
 	}
-	if _, err := svc.SubmitReview(ctx, owner, repo, pr.Number, authorID, owner, "bogus", ""); err == nil {
+	if _, err := svc.SubmitReview(ctx, owner, repo, pr.Number, authorID, owner, "bogus", "", ""); err == nil {
 		t.Error("unknown state accepted")
 	}
-	if _, err := svc.SubmitReview(ctx, owner, repo, pr.Number, authorID, owner, "commented", "a note"); err != nil {
+	if _, err := svc.SubmitReview(ctx, owner, repo, pr.Number, authorID, owner, "commented", "a note", ""); err != nil {
 		t.Fatalf("author commented: %v", err)
 	}
 	reviews, err := svc.ListByPull(ctx, owner, repo, pr.Number)
@@ -73,10 +73,10 @@ func TestSubmitReview_CommentKeepsStandingVerdict(t *testing.T) {
 	ctx := context.Background()
 	name := "testuser_" + suffix + "_rv"
 
-	if _, err := svc.SubmitReview(ctx, owner, repo, pr.Number, reviewerID, name, "changes_requested", "fix the tests"); err != nil {
+	if _, err := svc.SubmitReview(ctx, owner, repo, pr.Number, reviewerID, name, "changes_requested", "fix the tests", ""); err != nil {
 		t.Fatalf("request changes: %v", err)
 	}
-	got, err := svc.SubmitReview(ctx, owner, repo, pr.Number, reviewerID, name, "commented", "one more thought")
+	got, err := svc.SubmitReview(ctx, owner, repo, pr.Number, reviewerID, name, "commented", "one more thought", "")
 	if err != nil {
 		t.Fatalf("comment: %v", err)
 	}
@@ -86,10 +86,10 @@ func TestSubmitReview_CommentKeepsStandingVerdict(t *testing.T) {
 	if ok, _, _ := svc.CanMerge(ctx, pr.ID); ok {
 		t.Error("changes-requested block was lifted by a comment")
 	}
-	if _, err := svc.SubmitReview(ctx, owner, repo, pr.Number, reviewerID, name, "commented", "  "); !errors.Is(err, service.ErrReviewBodyRequired) {
+	if _, err := svc.SubmitReview(ctx, owner, repo, pr.Number, reviewerID, name, "commented", "  ", ""); !errors.Is(err, service.ErrReviewBodyRequired) {
 		t.Errorf("blank comment: want ErrReviewBodyRequired, got %v", err)
 	}
-	if got, err := svc.SubmitReview(ctx, owner, repo, pr.Number, reviewerID, name, "approved", ""); err != nil || got.State != model.PRReviewApproved {
+	if got, err := svc.SubmitReview(ctx, owner, repo, pr.Number, reviewerID, name, "approved", "", ""); err != nil || got.State != model.PRReviewApproved {
 		t.Errorf("approve with no summary: %+v, %v", got, err)
 	}
 }

@@ -84,26 +84,38 @@ func (s *PullStore) CountByState(ctx context.Context, repoID int64) (PullStateCo
 // reviewStateExpr is the SQL for a pull request's review state, as the merge check reads it: any changes requested wins,
 // then enough approvals (at least one), then "required" when its base branch demands approvals it lacks. The ghost user's
 // reviews do not count.
-func reviewStateExpr(b *listBuilder, required map[string]int) string {
+// ReviewRequirement is what a base branch's protection rule demands: Count approvals, given on the current head commit
+// when FreshOnly.
+type ReviewRequirement struct {
+	Count     int
+	FreshOnly bool
+}
+
+func reviewStateExpr(b *listBuilder, required map[string]ReviewRequirement) string {
 	branches := make([]string, 0, len(required))
 	counts := make([]int32, 0, len(required))
-	for br, n := range required {
+	fresh := []string{}
+	for br, req := range required {
 		branches = append(branches, br)
-		counts = append(counts, int32(n))
+		counts = append(counts, int32(req.Count))
+		if req.FreshOnly {
+			fresh = append(fresh, br)
+		}
 	}
 	req := `COALESCE((SELECT t.n FROM unnest(` + b.arg(branches) + `::text[], ` + b.arg(counts) + `::int[]) AS t(branch, n)
 		WHERE t.branch = pr.base_branch), 0)`
 	return `(CASE
 		WHEN EXISTS (SELECT 1 FROM pull_reviews rv WHERE rv.pull_id = pr.id AND rv.state = 'changes_requested' AND rv.author_id <> ghost_user_id())
 			THEN 'changes_requested'
-		WHEN (SELECT COUNT(*) FROM pull_reviews rv WHERE rv.pull_id = pr.id AND rv.state = 'approved' AND rv.author_id <> ghost_user_id())
+		WHEN (SELECT COUNT(*) FROM pull_reviews rv WHERE rv.pull_id = pr.id AND rv.state = 'approved' AND rv.author_id <> ghost_user_id()
+				AND (NOT pr.base_branch = ANY(` + b.arg(fresh) + `::text[]) OR rv.commit_sha = COALESCE(pr.head_sha, '')))
 			>= GREATEST(` + req + `, 1) THEN 'approved'
 		WHEN ` + req + ` > 0 THEN 'required'
 		ELSE 'none' END)`
 }
 
 // ReviewStates returns each pull request's review state, keyed by ID.
-func (s *PullStore) ReviewStates(ctx context.Context, pullIDs []int64, required map[string]int) (map[int64]string, error) {
+func (s *PullStore) ReviewStates(ctx context.Context, pullIDs []int64, required map[string]ReviewRequirement) (map[int64]string, error) {
 	out := make(map[int64]string, len(pullIDs))
 	if len(pullIDs) == 0 {
 		return out, nil

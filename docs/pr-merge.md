@@ -200,6 +200,16 @@ the reviewer's words and adds "Dismissed by …: reason", and the action is audi
 pull request, metadata `review_id`, `reviewer`, `reason`). Only a standing request for changes can be dismissed;
 approvals can't. When the reviewer submits again, the new verdict replaces the dismissal.
 
+**Stale approvals:** a review records the head commit it was given on (`pull_reviews.commit_sha`, migration 152): the
+`head_sha` the review dialog was rendered with, or the pull request's cached head when the request names none. A branch
+protection rule with `ignore_stale_approvals` counts only approvals whose commit is the head the merge would take, so an
+author can't collect approvals, push more code and merge; each reviewer approves the new head again. `CheckMerge`
+compares against the head it resolves from git, and a head it can't resolve counts no approvals. The merge box and the
+pull request list count the same way, and the box's review row adds "1 approval predates the latest push and no longer
+counts". New rules turn it on (the create form ticks it, and the API defaults it to `true`); rules from before migration
+152 keep counting every approval until an admin turns it on. A review from before the migration has no commit, so it
+never counts under the flag. A `commented` review over a standing verdict keeps the verdict's commit.
+
 **Confirm step:** the Merge button opens a dialog showing the strategy and, for `merge` and `squash`, an editable commit
 title and message. A merge commit defaults to `Merge branch 'head' into 'base'` (`service.DefaultMergeMessage`); a
 squash defaults to `<PR title> (#n)` with the PR's commit subjects, oldest first, as the body (`DefaultSquashMessage`,

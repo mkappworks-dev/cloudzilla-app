@@ -84,6 +84,8 @@ func (h *Handler) CreateBranchProtection(w http.ResponseWriter, r *http.Request)
 		RequireStatusChecks: statusChecks,
 		BlockForcePush:      blockForcePush,
 		RequirePullRequest:  r.FormValue("require_pull_request") == "true",
+		// On unless the request turns it off, so a rule made without the field still protects reviews.
+		IgnoreStaleApprovals: formFlag(r, "ignore_stale_approvals", true),
 	}
 	if err := h.Services.BranchProtection.Create(r.Context(), bp); err != nil {
 		if errors.Is(err, service.ErrInvalidPattern) {
@@ -149,7 +151,17 @@ func (h *Handler) UpdateBranchProtection(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
-	if err := h.Services.BranchProtection.Update(r.Context(), id, repo.ID, requireReviewCount, statusChecks, blockForcePush, r.FormValue("require_pull_request") == "true"); err != nil {
+	existing, err := h.Services.BranchProtection.Get(r.Context(), id, repo.ID)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, "failed to update branch protection")
+		return
+	}
+	existing.RequireReviewCount = requireReviewCount
+	existing.RequireStatusChecks = statusChecks
+	existing.BlockForcePush = blockForcePush
+	existing.RequirePullRequest = r.FormValue("require_pull_request") == "true"
+	existing.IgnoreStaleApprovals = formFlag(r, "ignore_stale_approvals", existing.IgnoreStaleApprovals)
+	if err := h.Services.BranchProtection.Update(r.Context(), repo.ID, existing); err != nil {
 		writeError(w, http.StatusUnprocessableEntity, "failed to update branch protection")
 		return
 	}
@@ -206,4 +218,14 @@ func (h *Handler) DeleteBranchProtection(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// formFlag reads a checkbox that follows a hidden "false" input of the same name, so the last value wins; a request
+// without the field gets def.
+func formFlag(r *http.Request, name string, def bool) bool {
+	vs := r.Form[name]
+	if len(vs) == 0 {
+		return def
+	}
+	return vs[len(vs)-1] == "true"
 }

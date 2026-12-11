@@ -228,7 +228,7 @@ func (s *seeder) seedPull(r *seedRepo, f featureResult) error {
 	reviewers := s.sample(r.contributors, 1+s.rng.IntN(3), author)
 	for _, rv := range reviewers {
 		state := s.reviewState(f, outcome == model.PRStateClosed)
-		if _, err := s.svcs.PullReview.SubmitReview(s.ctx, r.OwnerName, r.Name, pr.Number, rv.ID, rv.Username, state, pick(s.rng, reviewBodies[state])); err != nil {
+		if _, err := s.svcs.PullReview.SubmitReview(s.ctx, r.OwnerName, r.Name, pr.Number, rv.ID, rv.Username, state, pick(s.rng, reviewBodies[state]), ""); err != nil {
 			return err
 		}
 		s.svcs.Notification.NotifyPRReview(s.ctx, *r.Repository, *pr, rv.ID, rv.Username)
