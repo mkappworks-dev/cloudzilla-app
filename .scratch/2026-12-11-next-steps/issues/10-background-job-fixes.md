@@ -26,7 +26,7 @@ Soft-deleted repos and their quota are never reclaimed on daily-redeploy install
 
 ## Comments
 
-**Claude, 2026-12-11:** The digest records a per-user `last_digest_at` claim (migration 152) rather than an advisory
+**Claude, 2026-12-11:** The digest records a per-user `last_digest_at` claim (migration 153) rather than an advisory
 lock, so a second instance that fires late still skips users already sent. The claim precedes the send: a failed send
 loses that slot's digest instead of risking a duplicate. Failures log at `ERROR` and count in
 `cloudzilla_email_digests_total{result="error"}`. Shutdown waits up to 15 s for `concurrency.Go` work.

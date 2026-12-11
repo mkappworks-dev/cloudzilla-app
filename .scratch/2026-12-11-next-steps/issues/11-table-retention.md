@@ -26,4 +26,4 @@ Busy repos grow these tables forever, and backups and restores grow with them.
 
 **Claude, 2026-12-11:** Keys are `retention.webhook_deliveries` (30 days) and `retention.read_notifications` (90 days);
 `0` keeps rows forever. Notifications have no `read_at`, so age counts from creation. `audit_log` and `events` are
-documented as kept on purpose. Migration 153 indexes both sweeps.
+documented as kept on purpose. Migration 154 indexes both sweeps.
