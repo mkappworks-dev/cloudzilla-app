@@ -277,7 +277,7 @@
     '<a href="home.html" class="flex items-center" aria-label="Cloudzilla, home">' +
     '<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>' +
     workspaceBlock + repoBlock +
-    '<a href="explore.html" class="hidden sm:inline-flex items-center h-7 px-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Explore</a>' +
+    '<a href="explore.html" class="hidden lg:inline-flex items-center h-7 px-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Explore</a>' +
     '<nav aria-label="Account" class="ml-auto flex items-center gap-1">' + search + createMenu + (anon ? '' : bell) + themeToggle +
     (anon ? anonLinks : userMenu) + '</nav></div>' + subnav + '</header>';
 

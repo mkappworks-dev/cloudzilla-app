@@ -726,7 +726,7 @@ func Base(base view.BasePage, title string) templ.Component {
 				}
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<a href=\"/explore\" class=\"hidden sm:inline-flex items-center h-7 px-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent\">Explore</a><nav aria-label=\"Account\" class=\"ml-auto flex items-center gap-1\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<a href=\"/explore\" class=\"hidden lg:inline-flex items-center h-7 px-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent\">Explore</a><nav aria-label=\"Account\" class=\"ml-auto flex items-center gap-1\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
