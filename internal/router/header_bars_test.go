@@ -99,3 +99,28 @@ func TestRepoBar_InsightsPagesSelectInsights(t *testing.T) {
 		}
 	}
 }
+
+func TestRepoHome_ShowsDescriptionAndVisibilityOnce(t *testing.T) {
+	e := newTransferEnv(t)
+	me := e.account(t)
+	const desc = "A description written only once"
+	repo, err := e.svc.Repo.Create(context.Background(), me.id, me.name, "once_"+testutil.UniqueSuffix(t), desc, false, service.RepoInitOptions{AddREADME: true})
+	if err != nil {
+		t.Fatalf("create repo: %v", err)
+	}
+	rr := serve(e.h, browserRequest(http.MethodGet, "/"+me.name+"/"+repo.Name, me.session, nil))
+	if rr.Code != http.StatusOK {
+		t.Fatalf("GET repo home = %d", rr.Code)
+	}
+	body := rr.Body.String()
+	about, _, _ := strings.Cut(body[strings.Index(body, `aria-label="About this repository"`):], "</section>")
+	if strings.Contains(about, desc) {
+		t.Error("About repeats the description")
+	}
+	if !strings.Contains(body, `<p class="text-[13px] text-muted-foreground">`+desc+"</p>") {
+		t.Error("description missing under the title")
+	}
+	if n := len(regexp.MustCompile(`>\s*Public\s*<`).FindAllString(body, -1)); n != 1 {
+		t.Errorf("Public badge appears %d times, want 1", n)
+	}
+}

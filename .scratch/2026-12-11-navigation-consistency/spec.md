@@ -104,7 +104,8 @@ One component, `components.Pager`, replaces every pager: `← Previous · Page N
 ### Repo home
 
 - The description shows once, under the title; About drops it and keeps website, license, topics and the rest.
-- The Public / Private badge shows once, beside the name.
+- The Public / Private badge shows once: the header's, beside the repository switcher, which every repository page
+  has. The repo home title drops its copy.
 
 ### Push grouping
 
