@@ -2,7 +2,7 @@
 
 Created: 2026-11-12
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec for ticket 15 of [`../2026-11-06-uiux-desktop-9.5/`](../2026-11-06-uiux-desktop-9.5/issues/15-repo-rename.md). Organization
 name change is ticket 34's; this spec only leaves the alias table reusable for it.
