@@ -1,0 +1,101 @@
+package layout
+
+import "github.com/mkappworks-dev/cloudzilla-app/internal/view"
+
+type shortcut struct {
+	keys   []string
+	action string
+}
+
+// A group with a when selector is listed only on pages that have a matching element; shortcuts.js checks it on open.
+type shortcutGroup struct {
+	title, when string
+	rows        []shortcut
+}
+
+var shortcutGroups = []shortcutGroup{
+	{"Site-wide", "", []shortcut{
+		{[]string{"Ctrl", "K", "or", "/"}, "Search or jump to"},
+		{[]string{"g", "i"}, "Go to issues"},
+		{[]string{"g", "p"}, "Go to pull requests"},
+		{[]string{"g", "n"}, "Go to notifications"},
+		{[]string{"Ctrl", "Shift", "L"}, "Switch light and dark"},
+		{[]string{"?"}, "Show keyboard shortcuts"},
+	}},
+	{"Issue and pull request lists", "[data-shortcut-list]", []shortcut{
+		{[]string{"j"}, "Next item"},
+		{[]string{"k"}, "Previous item"},
+		{[]string{"Enter"}, "Open the item"},
+	}},
+	{"Code", "#file-finder, [data-shortcut-find]", []shortcut{
+		{[]string{"t"}, "Find a file"},
+	}},
+	{"Notifications", "#notifications-view", []shortcut{
+		{[]string{"j"}, "Next notification"},
+		{[]string{"k"}, "Previous notification"},
+		{[]string{"Enter"}, "Open the thread"},
+		{[]string{"x"}, "Select or deselect"},
+		{[]string{"e"}, "Mark as read"},
+		{[]string{"u"}, "Mark as unread"},
+	}},
+}
+
+// shortcutsDialog lists the keyboard shortcuts; shortcuts.js opens it on "?" and on any [data-shortcuts-open].
+templ shortcutsDialog(base view.BasePage) {
+	<dialog
+		id="shortcuts-dialog"
+		aria-labelledby="shortcuts-dialog-title"
+		class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[640px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[12vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs open:animate-in"
+	>
+		<div class="sticky top-0 z-10 bg-popover flex items-center justify-between gap-4 px-5 py-4 border-b border-border">
+			<h2 id="shortcuts-dialog-title" class="text-base font-semibold leading-tight">Keyboard shortcuts</h2>
+			<form method="dialog" class="contents">
+				<button type="submit" aria-label="Close" class="h-7 w-7 grid place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+				</button>
+			</form>
+		</div>
+		<div class="px-5 py-4 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+			for _, g := range shortcutGroups {
+				<section
+					if g.when != "" {
+						data-shortcut-when={ g.when }
+					}
+					aria-label={ g.title }
+				>
+					<h3 class="mb-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{ g.title }</h3>
+					<dl class="flex flex-col gap-1.5">
+						for _, s := range g.rows {
+							<div class="flex items-center justify-between gap-4">
+								<dt class="text-[13px]">{ s.action }</dt>
+								<dd class="flex shrink-0 items-center gap-1">
+									for i, k := range s.keys {
+										if k == "or" {
+											<span class="px-0.5 text-[11px] text-muted-foreground">or</span>
+										} else {
+											if i > 0 && len(s.keys[i-1]) == 1 && len(k) == 1 {
+												<span class="text-[11px] text-muted-foreground">then</span>
+											}
+											<kbd
+												if k == "Ctrl" {
+													data-shortcut-mod
+												}
+												class="font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm"
+											>{ k }</kbd>
+										}
+									}
+								</dd>
+							</div>
+						}
+					</dl>
+				</section>
+			}
+		</div>
+		<p class="px-5 py-3 border-t border-border text-[12px] text-muted-foreground">
+			Single-key shortcuts don't fire while you type in a field.
+			if base.CurrentUser != nil {
+				<a href="/settings#keyboard" class="underline underline-offset-2 hover:text-foreground">Turn them off</a> in your settings.
+			}
+		</p>
+	</dialog>
+}

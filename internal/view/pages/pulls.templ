@@ -51,7 +51,7 @@ templ Pulls(data view.PullsData) {
 			if len(data.Rows) > 0 {
 				<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="pull-list">
 					<h2 id="pull-list" class="sr-only">Pull requests</h2>
-					<ul>
+					<ul data-shortcut-list>
 						for _, row := range data.Rows {
 							@components.PRListRow(row)
 						}

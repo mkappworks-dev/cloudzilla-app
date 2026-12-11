@@ -75,15 +75,27 @@ func (s *UserStore) UpdateCodeThemes(ctx context.Context, userID int64, light, d
 	return nil
 }
 
-// GetLayoutPrefs reads what every page's layout needs about its viewer.
-func (s *UserStore) GetLayoutPrefs(ctx context.Context, userID int64) (light, dark, avatarKey string, err error) {
-	err = s.db.QueryRowContext(ctx,
-		`SELECT code_theme_light, code_theme_dark, avatar_key FROM users WHERE id=$1`, userID,
-	).Scan(&light, &dark, &avatarKey)
+func (s *UserStore) UpdateKeyboardShortcuts(ctx context.Context, userID int64, on bool) error {
+	_, err := s.db.ExecContext(ctx,
+		`UPDATE users SET keyboard_shortcuts=$1, updated_at=NOW() WHERE id=$2`,
+		on, userID,
+	)
 	if err != nil {
-		return "", "", "", fmt.Errorf("user get layout prefs: %w", err)
+		return fmt.Errorf("user update keyboard shortcuts: %w", err)
 	}
-	return light, dark, avatarKey, nil
+	return nil
+}
+
+// GetLayoutPrefs reads what every page's layout needs about its viewer.
+func (s *UserStore) GetLayoutPrefs(ctx context.Context, userID int64) (model.LayoutPrefs, error) {
+	var p model.LayoutPrefs
+	err := s.db.QueryRowContext(ctx,
+		`SELECT code_theme_light, code_theme_dark, avatar_key, keyboard_shortcuts FROM users WHERE id=$1`, userID,
+	).Scan(&p.CodeLight, &p.CodeDark, &p.AvatarKey, &p.KeyboardShortcuts)
+	if err != nil {
+		return model.LayoutPrefs{}, fmt.Errorf("user get layout prefs: %w", err)
+	}
+	return p, nil
 }
 
 func (s *UserStore) UpdateKeepEmailPrivate(ctx context.Context, userID int64, keep bool) error {

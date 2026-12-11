@@ -75,7 +75,7 @@ templ Issues(data view.IssuesData) {
 			if len(data.Issues) > 0 {
 				<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="issue-list">
 					<h2 id="issue-list" class="sr-only">{ data.StateFilter } issues</h2>
-					<ol class="divide-y divide-border">
+					<ol data-shortcut-list class="divide-y divide-border">
 						for _, issue := range data.Issues {
 							@components.IssueListRow(components.IssueListRowData{
 								Href:     "/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(issue.Number),

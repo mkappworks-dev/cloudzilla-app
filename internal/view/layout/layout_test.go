@@ -278,3 +278,22 @@ func TestBase_UserMenuCarriesExploreAndCreateForPhones(t *testing.T) {
 		}
 	}
 }
+
+func TestBase_ShortcutsDialogAndSetting(t *testing.T) {
+	alice := &middleware.Claims{Username: "alice"}
+	on := renderBase(t, view.BasePage{CurrentUser: alice})
+	for _, want := range []string{`id="shortcuts-dialog"`, `data-shortcut-when="[data-shortcut-list]"`, `href="/settings#keyboard"`, "/static/shortcuts.js"} {
+		if !strings.Contains(on, want) {
+			t.Errorf("signed-in page lacks %q", want)
+		}
+	}
+	if strings.Contains(on, `data-shortcuts="off"`) {
+		t.Error("shortcuts off without the setting")
+	}
+	if off := renderBase(t, view.BasePage{CurrentUser: alice, ShortcutsOff: true}); !strings.Contains(off, `data-shortcuts="off"`) {
+		t.Error("setting off doesn't reach <html>")
+	}
+	if anon := renderBase(t, view.BasePage{}); strings.Contains(anon, `href="/settings#keyboard"`) || !strings.Contains(anon, `id="shortcuts-dialog"`) {
+		t.Error("signed-out page should list shortcuts without the settings link")
+	}
+}

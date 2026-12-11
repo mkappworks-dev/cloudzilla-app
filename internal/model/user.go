@@ -41,6 +41,14 @@ type User struct {
 	CodeThemeLight     string         `db:"code_theme_light"    json:"-"`
 	CodeThemeDark      string         `db:"code_theme_dark"     json:"-"`
 	SuspendedAt        *time.Time     `db:"suspended_at"        json:"-"`
+	KeyboardShortcuts  bool           `db:"keyboard_shortcuts"  json:"-"`
+}
+
+// LayoutPrefs is what every page's layout needs about its viewer, read in one query.
+type LayoutPrefs struct {
+	CodeLight, CodeDark string
+	AvatarKey           string
+	KeyboardShortcuts   bool
 }
 
 func (u *User) EmailVerified() bool {

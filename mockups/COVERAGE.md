@@ -103,7 +103,7 @@ Mocks show the happy path. These real states are not drawn:
   a mock button draws the real busy state.
 - **Filters and navigation.** `?category=` on discussions, organization people and repository tabs, and the profile
   README call to action. The command palette is mocked in `shell.js` (⌘K, `/` or the header button), with sample data
-  for its server modes.
+  for its server modes, and so is the `?` shortcuts dialog with its `g i`/`g p`/`g n` and `j`/`k` keys.
 - **Discovery.** `forgot_password.html?nosmtp=1` draws the reset page of an instance that can't send email, with the
   administrators it names. Explore with no match ("No public repositories match your filters."), and the default branch
   of a repository with no commits, which stays a text box because the first push creates the branch, have no mock.

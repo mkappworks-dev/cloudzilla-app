@@ -25,6 +25,7 @@ templ Settings(data view.SettingsData) {
 				<nav class="lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 					@settingsNavLink("#profile", "Profile", true)
 					@settingsNavLink("#appearance", "Appearance", false)
+					@settingsNavLink("#keyboard", "Keyboard shortcuts", false)
 					@settingsNavLink("#security", "Security", false)
 					@settingsNavLink("#ssh-keys", "SSH keys", false)
 					@settingsNavLink("#signing-keys", "Signing keys", false)
@@ -41,6 +42,7 @@ templ Settings(data view.SettingsData) {
 			<div class="col-span-12 lg:col-span-1 space-y-8">
 				@settingsProfileSection(data)
 				@settingsAppearanceSection(data)
+				@settingsKeyboardSection(data)
 				@settingsSecuritySection(data)
 				@settingsSSHKeysSection(data)
 				@settingsSigningKeysSection(data)
@@ -136,6 +138,24 @@ templ settingsAppearanceSection(data view.SettingsData) {
 			@settingsCodeThemeSelect("code_theme_dark", "Dark mode code theme", "codeDark", highlight.DarkThemes(), highlight.NormalizeDark(data.User.CodeThemeDark))
 		</form>
 		<pre class="hl mt-4 rounded-md border border-border px-4 py-3 font-mono text-[12.5px] leading-[1.6] overflow-x-auto"><code>@templ.Raw(string(codeThemePreviewHTML()))</code></pre>
+	</section>
+}
+
+templ settingsKeyboardSection(data view.SettingsData) {
+	<section id="keyboard" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
+		<h2 class="text-base font-semibold tracking-tight mb-1">Keyboard shortcuts</h2>
+		<p class="text-[12.5px] text-muted-foreground mb-6">
+			Press <kbd class="font-mono text-[11px] px-1 py-px bg-muted border border-border rounded-sm">?</kbd> on any page to list them. Changes save automatically.
+		</p>
+		<form
+			hx-post="/settings/keyboard"
+			hx-trigger="change"
+			hx-swap="none"
+			data-toast="Keyboard shortcuts saved"
+			onchange="document.documentElement.dataset.shortcuts = this.elements.keyboard_shortcuts.checked ? 'on' : 'off'"
+		>
+			@settingsToggle("keyboard_shortcuts", "Single-key shortcuts", "Keys such as g i, j, k, t, / and ? act on the page. Turn them off if you use speech input or press keys by accident; Ctrl and ⌘ shortcuts stay on.", data.User.KeyboardShortcuts)
+		</form>
 	</section>
 }
 

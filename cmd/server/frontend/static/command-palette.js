@@ -494,7 +494,7 @@
       else openPalette('');
       return;
     }
-    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || dlg.open) return;
+    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || dlg.open || (window.CzShortcuts && CzShortcuts.off())) return;
     var t = e.target;
     if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
     e.preventDefault();

@@ -124,7 +124,6 @@ templ Repo(data view.RepoData) {
 				<div
 					class="flex flex-col gap-6 min-w-0"
 					x-data={ "{ q: '', files: " + fileListJSON(data.AllFiles) + " }" }
-					x-on:keydown.t.window="if(!/^(INPUT|TEXTAREA|SELECT)$/.test($event.target.tagName) && !$event.target.isContentEditable){ $event.preventDefault(); $refs.finder.focus() }"
 				>
 					<!-- Branch + actions row -->
 					@RepoToolbar(RepoToolbarProps{

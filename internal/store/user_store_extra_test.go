@@ -815,17 +815,20 @@ func TestUserStore_Preferences(t *testing.T) {
 	s := store.NewUserStore(db)
 	userID := testutil.SeedUser(t, db, testutil.UniqueSuffix(t))
 
-	light, dark, key, err := s.GetLayoutPrefs(ctx, userID)
-	if err != nil || light != "github" || dark != "github-dark" || key != "" {
-		t.Errorf("default GetLayoutPrefs = %q, %q, %q, %v", light, dark, key, err)
+	p, err := s.GetLayoutPrefs(ctx, userID)
+	if err != nil || p != (model.LayoutPrefs{CodeLight: "github", CodeDark: "github-dark", KeyboardShortcuts: true}) {
+		t.Errorf("default GetLayoutPrefs = %+v, %v", p, err)
 	}
 	if err := s.UpdateCodeThemes(ctx, userID, "solarized-light", "dracula"); err != nil {
 		t.Fatal(err)
 	}
-	if light, dark, _, _ = s.GetLayoutPrefs(ctx, userID); light != "solarized-light" || dark != "dracula" {
-		t.Errorf("themes = %q, %q", light, dark)
+	if err := s.UpdateKeyboardShortcuts(ctx, userID, false); err != nil {
+		t.Fatal(err)
 	}
-	if _, _, _, err := s.GetLayoutPrefs(ctx, -1); !errors.Is(err, sql.ErrNoRows) {
+	if p, _ = s.GetLayoutPrefs(ctx, userID); p.CodeLight != "solarized-light" || p.CodeDark != "dracula" || p.KeyboardShortcuts {
+		t.Errorf("prefs = %+v", p)
+	}
+	if _, err := s.GetLayoutPrefs(ctx, -1); !errors.Is(err, sql.ErrNoRows) {
 		t.Errorf("unknown user = %v; want sql.ErrNoRows", err)
 	}
 
@@ -1243,7 +1246,8 @@ func TestUserStore_ClosedDBErrors(t *testing.T) {
 	_, checks["DeleteWithOwnedRepos"] = s.DeleteWithOwnedRepos(ctx, 1, nil)
 	checks["UpdateNotificationPrefs"] = s.UpdateNotificationPrefs(ctx, 1, model.NotificationPrefs{})
 	checks["UpdateCodeThemes"] = s.UpdateCodeThemes(ctx, 1, "a", "b")
-	_, _, _, checks["GetLayoutPrefs"] = s.GetLayoutPrefs(ctx, 1)
+	_, checks["GetLayoutPrefs"] = s.GetLayoutPrefs(ctx, 1)
+	checks["UpdateKeyboardShortcuts"] = s.UpdateKeyboardShortcuts(ctx, 1, false)
 	checks["UpdateKeepEmailPrivate"] = s.UpdateKeepEmailPrivate(ctx, 1, true)
 	_, checks["ListUsersForDigest"] = s.ListUsersForDigest(ctx, "daily")
 	_, checks["GetManyByUsernames"] = s.GetManyByUsernames(ctx, []string{"x"})

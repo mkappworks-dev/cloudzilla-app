@@ -325,18 +325,17 @@ func (s *UserService) CodeThemes(ctx context.Context, userID int64) (light, dark
 	return p.CodeLight, p.CodeDark, err
 }
 
-// LayoutPrefs is what every page's layout needs about its viewer, read in one query.
-type LayoutPrefs struct {
-	CodeLight, CodeDark string
-	AvatarKey           string
+func (s *UserService) LayoutPrefs(ctx context.Context, userID int64) (model.LayoutPrefs, error) {
+	p, err := s.store.GetLayoutPrefs(ctx, userID)
+	if err != nil {
+		return model.LayoutPrefs{}, err
+	}
+	p.CodeLight, p.CodeDark = highlight.NormalizeLight(p.CodeLight), highlight.NormalizeDark(p.CodeDark)
+	return p, nil
 }
 
-func (s *UserService) LayoutPrefs(ctx context.Context, userID int64) (LayoutPrefs, error) {
-	light, dark, avatarKey, err := s.store.GetLayoutPrefs(ctx, userID)
-	if err != nil {
-		return LayoutPrefs{}, err
-	}
-	return LayoutPrefs{CodeLight: highlight.NormalizeLight(light), CodeDark: highlight.NormalizeDark(dark), AvatarKey: avatarKey}, nil
+func (s *UserService) UpdateKeyboardShortcuts(ctx context.Context, userID int64, on bool) error {
+	return s.store.UpdateKeyboardShortcuts(ctx, userID, on)
 }
 
 // Username is deliberately not editable: repo owner names, on-disk repo paths, and JWT claims key off it.
