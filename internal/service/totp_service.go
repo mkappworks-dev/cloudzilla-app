@@ -9,6 +9,7 @@ import (
 	"encoding/base32"
 	"encoding/base64"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"math"
 	"net/url"
@@ -226,6 +227,7 @@ func (s *TOTPService) StoreGetUser(ctx context.Context, userID int64) (*model.Us
 // once the code checks out.
 func (s *TOTPService) GeneratePendingToken(userID int64, jwtSecret string, link *OAuthLink) (string, error) {
 	claims := jwt.MapClaims{
+		"typ": model.TokenTypePending2FA,
 		"sub": userID,
 		"exp": time.Now().Add(5 * time.Minute).Unix(),
 	}
@@ -240,9 +242,26 @@ func (s *TOTPService) GeneratePendingToken(userID int64, jwtSecret string, link 
 	return signed, nil
 }
 
-// PendingOAuthLink returns the link GeneratePendingToken put in a verified
-// pending token's claims, or nil.
-func (s *TOTPService) PendingOAuthLink(claims map[string]any, userID int64) *OAuthLink {
+// ErrInvalidPendingToken is a pending two-factor token that is forged, expired or of another type, such as a session.
+var ErrInvalidPendingToken = errors.New("invalid pending two-factor token")
+
+// ParsePendingToken verifies a token from GeneratePendingToken and returns its user and OAuth link, if any.
+func (s *TOTPService) ParsePendingToken(tokenStr, jwtSecret string) (int64, *OAuthLink, error) {
+	claims := jwt.MapClaims{}
+	_, err := jwt.ParseWithClaims(tokenStr, claims, func(*jwt.Token) (any, error) { return []byte(jwtSecret), nil },
+		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}), jwt.WithExpirationRequired())
+	if err != nil || claims["typ"] != model.TokenTypePending2FA {
+		return 0, nil, ErrInvalidPendingToken
+	}
+	sub, ok := claims["sub"].(float64)
+	if !ok {
+		return 0, nil, ErrInvalidPendingToken
+	}
+	userID := int64(sub)
+	return userID, pendingOAuthLink(claims, userID), nil
+}
+
+func pendingOAuthLink(claims map[string]any, userID int64) *OAuthLink {
 	provider, _ := claims["link_provider"].(string)
 	id, _ := claims["link_id"].(string)
 	email, _ := claims["link_email"].(string)

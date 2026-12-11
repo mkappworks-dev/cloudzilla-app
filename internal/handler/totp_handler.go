@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -107,26 +106,14 @@ func (h *Handler) VerifyTOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := jwt.Parse(pendingCookie.Value, func(t *jwt.Token) (any, error) {
-		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, jwt.ErrSignatureInvalid
-		}
-		return []byte(h.Cfg.Auth.JWTSecret), nil
-	})
-	if err != nil || !token.Valid {
+	userID, link, err := h.Services.TOTP.ParsePendingToken(pendingCookie.Value, h.Cfg.Auth.JWTSecret)
+	if err != nil {
 		http.SetCookie(w, &http.Cookie{
 			Name: totpPendingCookieName, Value: "", MaxAge: -1, Path: "/", HttpOnly: true, Secure: h.Cfg.Auth.CookieSecure,
 		})
 		http.Redirect(w, r, loginURL, http.StatusSeeOther)
 		return
 	}
-
-	mapClaims, ok := token.Claims.(jwt.MapClaims)
-	if !ok {
-		http.Redirect(w, r, loginURL, http.StatusSeeOther)
-		return
-	}
-	userID := int64(mapClaims["sub"].(float64))
 
 	u, err := h.Services.TOTP.StoreGetUser(r.Context(), userID)
 	if err != nil {
@@ -171,7 +158,7 @@ func (h *Handler) VerifyTOTP(w http.ResponseWriter, r *http.Request) {
 	}
 	// The OAuth identity was the first factor only because it matched this
 	// account's address; if the link no longer holds, neither does the sign-in.
-	if link := h.Services.TOTP.PendingOAuthLink(mapClaims, userID); link != nil {
+	if link != nil {
 		if err := h.completeOAuthLink(r, *link); err != nil {
 			if !errors.Is(err, service.ErrOAuthAccountExists) {
 				slog.Error("complete oauth link after totp", "user_id", userID, "error", err)

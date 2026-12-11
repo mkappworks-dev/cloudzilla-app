@@ -82,7 +82,7 @@ func CSRF(secure bool) func(http.Handler) http.Handler {
 				return
 			}
 
-			// Skip CSRF for git smart protocol endpoints (they use their own auth)
+			// The git routes drop the Cookie header, so only credentials a browser can't attach cross-site reach them.
 			if isGitEndpoint(r.URL.Path) {
 				next.ServeHTTP(w, r)
 				return
@@ -145,10 +145,18 @@ func generateCSRFToken() string {
 	return hex.EncodeToString(b)
 }
 
+// isGitEndpoint matches the git smart-HTTP routes exactly: /{owner}/{repo}/info/refs, /git-upload-pack and
+// /git-receive-pack. A suffix match would also exempt web routes such as /{owner}/{repo}/edit/{ref}/info/refs.
 func isGitEndpoint(path string) bool {
-	return len(path) > 0 &&
-		// Git smart protocol endpoints use their own auth via Basic Auth or PAT
-		(strings.HasSuffix(path, "/info/refs") ||
-			strings.HasSuffix(path, "/git-upload-pack") ||
-			strings.HasSuffix(path, "/git-receive-pack"))
+	seg := strings.Split(strings.TrimPrefix(path, "/"), "/")
+	if len(seg) < 3 || seg[0] == "" || seg[1] == "" {
+		return false
+	}
+	switch len(seg) {
+	case 3:
+		return seg[2] == "git-upload-pack" || seg[2] == "git-receive-pack"
+	case 4:
+		return seg[2] == "info" && seg[3] == "refs"
+	}
+	return false
 }
