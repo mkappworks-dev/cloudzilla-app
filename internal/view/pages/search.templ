@@ -3,6 +3,7 @@ package pages
 import (
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -55,6 +56,9 @@ templ Search(data view.SearchData) {
 						if data.Type != "" {
 							<input type="hidden" name="type" value={ data.Type }/>
 						}
+						if data.Sort != "" {
+							<input type="hidden" name="sort" value={ data.Sort }/>
+						}
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 							Search
 						}
@@ -63,9 +67,22 @@ templ Search(data view.SearchData) {
 			}
 			if data.Query != "" {
 				@components.TabBar(searchTabs(data))
+				if data.Failed {
+					@components.Alert(components.AlertDestructive) {
+						@components.AlertTitle() {
+							Some results couldn't be loaded
+						}
+						@components.AlertDescription() {
+							Search ran into an error, so this list may be incomplete. Try again in a moment.
+						}
+					}
+				}
+				if data.Results != nil && !data.Results.Empty() {
+					@searchToolbar(data)
+				}
 				if data.Results != nil {
 					if searchShows(data, "repos") && len(data.Results.Repos) > 0 {
-						@searchGroup(data, "Repositories") {
+						@searchGroup(data, "Repositories", "repos", data.Results.Totals.Repos, len(data.Results.Repos)) {
 							for _, repo := range data.Results.Repos {
 								@components.RepoListRow(components.RepoListRowData{
 									Owner:       repo.OwnerName,
@@ -80,14 +97,14 @@ templ Search(data view.SearchData) {
 						}
 					}
 					if searchShows(data, "orgs") && len(data.Results.Orgs) > 0 {
-						@searchGroup(data, "Organizations") {
+						@searchGroup(data, "Organizations", "orgs", data.Results.Totals.Orgs, len(data.Results.Orgs)) {
 							for _, o := range data.Results.Orgs {
 								@components.PersonListRow(components.PersonListRowData{Name: o.Name, Subtitle: orgSubtitle(o), Query: data.Query})
 							}
 						}
 					}
 					if searchShows(data, "issues") && len(data.Results.Issues) > 0 {
-						@searchGroup(data, "Issues") {
+						@searchGroup(data, "Issues", "issues", data.Results.Totals.Issues, len(data.Results.Issues)) {
 							for _, issue := range data.Results.Issues {
 								@components.IssueListRow(components.IssueListRowData{
 									Href:    "/" + issue.RepoOwner + "/" + issue.RepoName + "/issues/" + strconv.Itoa(issue.Number),
@@ -104,7 +121,7 @@ templ Search(data view.SearchData) {
 						}
 					}
 					if searchShows(data, "pulls") && len(data.Results.Pulls) > 0 {
-						@searchGroup(data, "Pull requests") {
+						@searchGroup(data, "Pull requests", "pulls", data.Results.Totals.Pulls, len(data.Results.Pulls)) {
 							for _, pr := range data.Results.Pulls {
 								@components.PRListRow(components.PRListRowData{
 									OwnerName: pr.RepoOwner,
@@ -121,14 +138,17 @@ templ Search(data view.SearchData) {
 						}
 					}
 					if searchShows(data, "users") && len(data.Results.Users) > 0 {
-						@searchGroup(data, "Users") {
+						@searchGroup(data, "Users", "users", data.Results.Totals.Users, len(data.Results.Users)) {
 							for _, u := range data.Results.Users {
 								@components.PersonListRow(components.PersonListRowData{Name: u.Username, Subtitle: u.Bio, Query: data.Query})
 							}
 						}
 					}
-					if data.Results.Empty() {
+					if data.Results.Empty() && !data.Failed {
 						@components.EmptyStateWithHint("No results found for " + data.Query + ".", "Try different keywords or broaden your search.")
+					}
+					if !searchIsAll(data) {
+						@components.Pager(data.Results.Page, data.Results.TotalPages(), searchPageURL(data, data.Results.Page-1), searchPageURL(data, data.Results.Page+1))
 					}
 				} else {
 					@components.EmptyState("Enter a search query above to get started.")
@@ -140,7 +160,7 @@ templ Search(data view.SearchData) {
 	}
 }
 
-templ searchGroup(data view.SearchData, title string) {
+templ searchGroup(data view.SearchData, title, kind string, total, shown int) {
 	<section class="rounded-md border border-border bg-card overflow-hidden">
 		if searchIsAll(data) {
 			<h2 class="px-6 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide bg-muted">{ title }</h2>
@@ -148,7 +168,79 @@ templ searchGroup(data view.SearchData, title string) {
 		<ul class="divide-y divide-border">
 			{ children... }
 		</ul>
+		if searchIsAll(data) && total > shown {
+			<a href={ templ.SafeURL(searchURL(data, kind, data.Sort, 1)) } class="block px-6 py-3 border-t border-border text-sm text-muted-foreground hover:text-foreground hover:bg-muted">View all { strconv.Itoa(total) } { strings.ToLower(title) } →</a>
+		}
 	</section>
+}
+
+templ searchToolbar(data view.SearchData) {
+	<div class="flex items-center justify-between gap-4">
+		<p class="text-sm text-muted-foreground">{ components.Count(searchTotal(data), "result", "results") }</p>
+		<form method="get" action="/search" class="flex items-center gap-2">
+			<input type="hidden" name="q" value={ data.Query }/>
+			if data.Type != "" {
+				<input type="hidden" name="type" value={ data.Type }/>
+			}
+			<label for="search-sort" class="text-sm text-muted-foreground">Sort</label>
+			<div class="relative">
+				<select id="search-sort" name="sort" onchange="this.form.requestSubmit()" class="h-8 pl-3 pr-7 text-[13px] bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
+					for _, o := range searchSorts {
+						<option value={ o[0] } { selectedIf(data.Sort == o[0])... }>{ o[1] }</option>
+					}
+				</select>
+				@chevronDown()
+			</div>
+			<noscript>
+				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
+					Apply
+				}
+			</noscript>
+		</form>
+	</div>
+}
+
+var searchSorts = [][2]string{
+	{service.SearchSortBest, "Best match"},
+	{service.SearchSortNewest, "Newest"},
+	{service.SearchSortUpdated, "Recently updated"},
+}
+
+// searchTotal is the selected tab's match count, or every type's on All.
+func searchTotal(data view.SearchData) int {
+	t := data.Results.Totals
+	switch data.Type {
+	case "repos":
+		return t.Repos
+	case "issues":
+		return t.Issues
+	case "pulls":
+		return t.Pulls
+	case "users":
+		return t.Users
+	case "orgs":
+		return t.Orgs
+	}
+	return t.Repos + t.Issues + t.Pulls + t.Users + t.Orgs
+}
+
+func searchURL(data view.SearchData, kind, sort string, page int) string {
+	v := url.Values{"q": {data.Query}, "type": {kind}}
+	if sort != "" {
+		v.Set("sort", sort)
+	}
+	if page > 1 {
+		v.Set("page", strconv.Itoa(page))
+	}
+	return "/search?" + v.Encode()
+}
+
+// searchPageURL is "" for a page outside 1..TotalPages, which the pager shows disabled.
+func searchPageURL(data view.SearchData, page int) string {
+	if page < 1 || page > data.Results.TotalPages() {
+		return ""
+	}
+	return searchURL(data, data.Type, data.Sort, page)
 }
 
 func searchIsAll(data view.SearchData) bool { return data.Type == "all" || data.Type == "" }
@@ -168,14 +260,14 @@ func searchTabs(data view.SearchData) []components.Tab {
 	if r == nil {
 		r = &service.SearchResults{}
 	}
-	href := func(t string) string { return "/search?q=" + url.QueryEscape(data.Query) + "&type=" + t }
+	href := func(t string) string { return searchURL(data, t, data.Sort, 1) }
 	return []components.Tab{
 		{Label: "All", URL: href("all"), IsActive: searchIsAll(data), Count: -1},
-		{Label: "Repositories", URL: href("repos"), IsActive: data.Type == "repos", Count: count(len(r.Repos))},
-		{Label: "Organizations", URL: href("orgs"), IsActive: data.Type == "orgs", Count: count(len(r.Orgs))},
-		{Label: "Issues", URL: href("issues"), IsActive: data.Type == "issues", Count: count(len(r.Issues))},
-		{Label: "Pull requests", URL: href("pulls"), IsActive: data.Type == "pulls", Count: count(len(r.Pulls))},
-		{Label: "Users", URL: href("users"), IsActive: data.Type == "users", Count: count(len(r.Users))},
+		{Label: "Repositories", URL: href("repos"), IsActive: data.Type == "repos", Count: count(r.Totals.Repos)},
+		{Label: "Organizations", URL: href("orgs"), IsActive: data.Type == "orgs", Count: count(r.Totals.Orgs)},
+		{Label: "Issues", URL: href("issues"), IsActive: data.Type == "issues", Count: count(r.Totals.Issues)},
+		{Label: "Pull requests", URL: href("pulls"), IsActive: data.Type == "pulls", Count: count(r.Totals.Pulls)},
+		{Label: "Users", URL: href("users"), IsActive: data.Type == "users", Count: count(r.Totals.Users)},
 		{Label: "Code", URL: "/search/code?q=" + url.QueryEscape(data.Query), IsActive: data.Type == "code", Count: -1},
 	}
 }

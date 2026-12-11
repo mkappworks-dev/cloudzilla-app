@@ -429,7 +429,7 @@ func TestTeamGrants_SQLFormsMatchServiceChecks(t *testing.T) {
 		}
 		sort.Strings(wantIssues)
 
-		got, err := search.SearchRepos(ctx, "teamgrant"+e.suffix, uid, 50)
+		got, err := search.SearchRepos(ctx, "teamgrant"+e.suffix, uid, store.SearchOpts{Limit: 50})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -445,7 +445,7 @@ func TestTeamGrants_SQLFormsMatchServiceChecks(t *testing.T) {
 			t.Errorf("%s: code search found %d repos, want %d", v.name, len(hits), len(wantRepos))
 		}
 
-		found, err := search.SearchIssues(ctx, "teamgrant"+e.suffix, uid, 50)
+		found, err := search.SearchIssues(ctx, "teamgrant"+e.suffix, uid, store.SearchOpts{Limit: 50})
 		if err != nil {
 			t.Fatal(err)
 		}

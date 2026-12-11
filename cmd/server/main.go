@@ -3,13 +3,11 @@ package main
 import (
 	"context"
 	"fmt"
-	"html"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
-	"strings"
 	"syscall"
 	"time"
 
@@ -17,7 +15,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/db"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/metrics"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/router"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ssh"
@@ -53,6 +50,13 @@ func main() {
 	}
 	defer database.Close()
 
+	if cfg.Database.AutoMigrate {
+		if err := db.Migrate(database); err != nil {
+			slog.Error("failed to migrate the database", "error", err)
+			os.Exit(1)
+		}
+	}
+
 	backend, err := storage.New(context.Background(), cfg.Storage)
 	if err != nil {
 		slog.Error("failed to configure storage", "error", err)
@@ -84,9 +88,11 @@ func main() {
 		os.Exit(1)
 	}
 
+	workerCtx, workerCancel := context.WithCancel(context.Background())
+
 	// Re-run safety relies on BackfillRecentCommits' HasRowsForRepoSince guard against the additive AddCount.
 	concurrency.Go("commit_stats.backfill", func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+		ctx, cancel := context.WithTimeout(workerCtx, 30*time.Minute)
 		defer cancel()
 		repos, err := stores.Repo.ListAll(ctx)
 		if err != nil {
@@ -106,7 +112,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	go runEmailDigest(context.Background(), services)
+	concurrency.Go("email.digest", func() { services.Digest.Run(workerCtx) })
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
@@ -121,22 +127,13 @@ func main() {
 		}
 	}()
 
-	// Webhook retry worker — runs every 60 seconds
-	workerCtx, workerCancel := context.WithCancel(context.Background())
-	go func() {
-		ticker := time.NewTicker(60 * time.Second)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-ticker.C:
-				if err := services.Webhook.RetryPending(context.Background()); err != nil {
-					slog.Warn("webhook retry pending failed", "error", err)
-				}
-			case <-workerCtx.Done():
-				return
+	concurrency.Go("webhook.retry", func() {
+		concurrency.Every(workerCtx, time.Minute, time.Minute, func(ctx context.Context) {
+			if err := services.Webhook.RetryPending(ctx); err != nil {
+				slog.Warn("webhook retry pending failed", "error", err)
 			}
-		}
-	}()
+		})
+	})
 
 	if cfg.Mirror.Enabled {
 		concurrency.Go("mirror.run", func() { services.Mirror.Run(workerCtx) })
@@ -162,24 +159,18 @@ func main() {
 	concurrency.Go("registry.pull_counts", func() { services.Registry.RunPullCounts(workerCtx) })
 	concurrency.Go("account_export.run", func() { services.Export.Run(workerCtx) })
 	concurrency.Go("ldap.sync", func() { services.SSO.RunLDAPSync(workerCtx) })
+	concurrency.Go("retention.sweep", func() { services.Retention.Run(workerCtx) })
 
-	// Daily purge of soft-deleted repos older than 30 days
-	go func() {
-		ticker := time.NewTicker(24 * time.Hour)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-ticker.C:
-				if err := services.Repo.PurgeExpired(context.Background()); err != nil {
-					slog.Error("repo purge failed", "error", err)
-				} else {
-					slog.Info("repo purge completed")
-				}
-			case <-workerCtx.Done():
-				return
+	// Soon after start as well as daily: an install redeployed every day would never reach a 24-hour tick.
+	concurrency.Go("repo.purge", func() {
+		concurrency.Every(workerCtx, 5*time.Minute, 24*time.Hour, func(ctx context.Context) {
+			if err := services.Repo.PurgeExpired(ctx); err != nil {
+				slog.Error("repo purge failed", "error", err)
+			} else {
+				slog.Info("repo purge completed")
 			}
-		}
-	}()
+		})
+	})
 
 	addr := fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port)
 	srv := &http.Server{
@@ -246,53 +237,12 @@ func main() {
 	defer mirrorCancel()
 	services.Mirror.Shutdown(mirrorCtx)
 
+	// Workers still running when the database closes would fail mid-write.
+	workersCtx, workersCancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer workersCancel()
+	if err := concurrency.Wait(workersCtx); err != nil {
+		slog.Warn("background workers did not stop in time", "error", err)
+	}
+
 	slog.Info("server stopped")
-}
-
-func runEmailDigest(ctx context.Context, svc *service.Services) {
-	for {
-		now := time.Now().UTC()
-		next := time.Date(now.Year(), now.Month(), now.Day()+1, 8, 0, 0, 0, time.UTC)
-		if now.Hour() < 8 {
-			next = time.Date(now.Year(), now.Month(), now.Day(), 8, 0, 0, 0, time.UTC)
-		}
-		timer := time.NewTimer(next.Sub(now))
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-			return
-		case <-timer.C:
-		}
-		today := time.Now().UTC().Weekday()
-		modes := []string{model.EmailDigestDaily}
-		if today == time.Monday {
-			modes = append(modes, model.EmailDigestWeekly)
-		}
-		for _, mode := range modes {
-			users, err := svc.User.ListUsersForDigest(ctx, mode)
-			if err != nil {
-				continue
-			}
-			for _, u := range users {
-				notifs, err := svc.Notification.ListUnreadForDigest(ctx, &u, mode)
-				if err != nil || len(notifs) == 0 {
-					continue
-				}
-				body := buildDigestBody(u, notifs)
-				subject := fmt.Sprintf("Your %s Cloudzilla digest", mode)
-				_ = svc.Email.Send(u.Email, subject, body)
-			}
-		}
-	}
-}
-
-func buildDigestBody(u model.User, notifs []model.Notification) string {
-	var sb strings.Builder
-	fmt.Fprintf(&sb, "<h2>Hello %s,</h2><p>Here are your unread notifications:</p><ul>", html.EscapeString(u.Username))
-	for _, n := range notifs {
-		fmt.Fprintf(&sb, "<li><a href=\"%s\">%s/%s #%d</a> — %s by %s</li>",
-			n.SubjectURL, html.EscapeString(n.OwnerName), html.EscapeString(n.RepoName), n.SubjectID, string(n.Type), html.EscapeString(n.ActorName))
-	}
-	sb.WriteString("</ul>")
-	return sb.String()
 }

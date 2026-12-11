@@ -49,6 +49,20 @@ type Config struct {
 	LFS            LFSConfig            `mapstructure:"lfs"`
 	Packages       PackagesConfig       `mapstructure:"packages"`
 	Metrics        MetricsConfig        `mapstructure:"metrics"`
+	Retention      RetentionConfig      `mapstructure:"retention"`
+}
+
+// RetentionConfig is how long the daily sweep keeps rows that only grow. Zero keeps them forever.
+type RetentionConfig struct {
+	WebhookDeliveries time.Duration `mapstructure:"webhook_deliveries"`
+	ReadNotifications time.Duration `mapstructure:"read_notifications"`
+}
+
+func (c RetentionConfig) validate() error {
+	if c.WebhookDeliveries < 0 || c.ReadNotifications < 0 {
+		return fmt.Errorf("retention: durations can't be negative (0 keeps rows forever)")
+	}
+	return nil
 }
 
 // ServerConfig holds HTTP server settings.
@@ -68,6 +82,9 @@ type DatabaseConfig struct {
 	DSN          string `mapstructure:"dsn"`
 	MaxOpenConns int    `mapstructure:"max_open_conns"`
 	MaxIdleConns int    `mapstructure:"max_idle_conns"`
+	// AutoMigrate applies pending migrations at server start. Off by default so an
+	// upgrade changes the schema only when an operator chooses to.
+	AutoMigrate bool `mapstructure:"auto_migrate"`
 }
 
 // AuthConfig holds JWT and cookie authentication settings.
@@ -445,6 +462,7 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("database.dsn", "postgres://cloudzilla:cloudzilla@localhost:5432/cloudzilla?sslmode=disable")
 	v.SetDefault("database.max_open_conns", 10)
 	v.SetDefault("database.max_idle_conns", 5)
+	v.SetDefault("database.auto_migrate", false)
 	v.SetDefault("auth.jwt_secret", DevJWTSecret)
 	v.SetDefault("auth.jwt_expiry", "24h")
 	v.SetDefault("auth.cookie_name", "cz_token")
@@ -516,6 +534,8 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("release.max_asset_bytes", int64(512<<20))
 	v.SetDefault("release.max_assets", 20)
 	v.SetDefault("metrics.listen_addr", "")
+	v.SetDefault("retention.webhook_deliveries", 30*24*time.Hour)
+	v.SetDefault("retention.read_notifications", 90*24*time.Hour)
 	v.SetDefault("quota.user.repos", 0)
 	v.SetDefault("quota.user.storage_bytes", int64(0))
 	v.SetDefault("quota.org.repos", 0)
@@ -597,6 +617,9 @@ func Load(cfgFile string) (*Config, error) {
 		return nil, err
 	}
 	if err := cfg.SecretScanning.validate(); err != nil {
+		return nil, err
+	}
+	if err := cfg.Retention.validate(); err != nil {
 		return nil, err
 	}
 	return &cfg, nil

@@ -32,7 +32,7 @@ func TestSearchOrgs(t *testing.T) {
 	insert("unrelated_"+suffix, "Nothing")
 
 	search := store.NewSearchStore(db)
-	got, err := search.SearchOrgs(ctx, prefix[:len(prefix)-1], 20)
+	got, err := search.SearchOrgs(ctx, prefix[:len(prefix)-1], store.SearchOpts{Limit: 20})
 	if err != nil {
 		t.Fatalf("SearchOrgs: %v", err)
 	}
@@ -40,13 +40,13 @@ func TestSearchOrgs(t *testing.T) {
 		t.Errorf("by name prefix: got %+v, want only org %d", got, byName)
 	}
 
-	got, err = search.SearchOrgs(ctx, "zebra "+prefix, 20)
+	got, err = search.SearchOrgs(ctx, "zebra "+prefix, store.SearchOpts{Limit: 20})
 	if err != nil || len(got) != 1 || got[0].ID != byDisplay {
 		t.Errorf("by display name: got %+v, err %v, want only org %d", got, err, byDisplay)
 	}
 
 	for _, q := range []string{"%", "_", prefix[:3] + "%"} {
-		if got, err := search.SearchOrgs(ctx, q, 20); err != nil || len(got) != 0 {
+		if got, err := search.SearchOrgs(ctx, q, store.SearchOpts{Limit: 20}); err != nil || len(got) != 0 {
 			t.Errorf("q=%q: got %d orgs, err %v; want none", q, len(got), err)
 		}
 	}
@@ -84,7 +84,7 @@ func TestSearchIssuesAndPulls_CarryTheirRepo(t *testing.T) {
 		repoB, ownerID, word+" in beta")
 
 	search := store.NewSearchStore(db)
-	issues, err := search.SearchIssues(ctx, word, &ownerID, 20)
+	issues, err := search.SearchIssues(ctx, word, &ownerID, store.SearchOpts{Limit: 20})
 	if err != nil || len(issues) != 1 {
 		t.Fatalf("SearchIssues: %d rows, err %v", len(issues), err)
 	}
@@ -92,7 +92,7 @@ func TestSearchIssuesAndPulls_CarryTheirRepo(t *testing.T) {
 		t.Errorf("issue repo = %s/%s, visibility %q", got.RepoOwner, got.RepoName, got.Visibility)
 	}
 
-	pulls, err := search.SearchPulls(ctx, word, &ownerID, 20)
+	pulls, err := search.SearchPulls(ctx, word, &ownerID, store.SearchOpts{Limit: 20})
 	if err != nil || len(pulls) != 1 {
 		t.Fatalf("SearchPulls: %d rows, err %v", len(pulls), err)
 	}

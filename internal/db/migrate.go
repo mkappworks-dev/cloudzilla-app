@@ -18,37 +18,36 @@ func Migrate(db *sql.DB) error {
 	return runMigrations(db, migrationsFS)
 }
 
-func runMigrations(db *sql.DB, migFS embed.FS) error {
-	// Create migrations table
-	_, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
+func runMigrations(db *sql.DB, migFS fs.FS) (err error) {
+	ctx := context.Background()
+	// Advisory locks belong to a session, so the lock, the migrations and the unlock share one connection.
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return fmt.Errorf("migrations connection: %w", err)
+	}
+	defer func() { _ = conn.Close() }()
+
+	// Keyed on the schema, like schema_migrations itself, so test schemas migrate in parallel.
+	const lockKey = `hashtextextended('cloudzilla.migrate:' || current_schema(), 0)`
+	if _, err := conn.ExecContext(ctx, `SELECT pg_advisory_lock(`+lockKey+`)`); err != nil {
+		return fmt.Errorf("take migrations lock: %w", err)
+	}
+	defer func() {
+		if _, uerr := conn.ExecContext(ctx, `SELECT pg_advisory_unlock(`+lockKey+`)`); uerr != nil && err == nil {
+			err = fmt.Errorf("release migrations lock: %w", uerr)
+		}
+	}()
+
+	if _, err := conn.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
 		version TEXT PRIMARY KEY,
 		applied_at TIMESTAMPTZ DEFAULT NOW()
-	)`)
-	if err != nil {
+	)`); err != nil {
 		return fmt.Errorf("create migrations table: %w", err)
 	}
 
-	// Get already-applied migrations
-	rows, err := db.Query("SELECT version FROM schema_migrations ORDER BY version")
+	appliedSet, err := appliedVersions(ctx, conn)
 	if err != nil {
-		return fmt.Errorf("query applied migrations: %w", err)
-	}
-	defer rows.Close()
-
-	var applied []string
-	for rows.Next() {
-		var version string
-		if err := rows.Scan(&version); err != nil {
-			return fmt.Errorf("scan migration version: %w", err)
-		}
-		applied = append(applied, version)
-	}
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("iterate migrations: %w", err)
-	}
-	appliedSet := make(map[string]bool, len(applied))
-	for _, v := range applied {
-		appliedSet[v] = true
+		return err
 	}
 
 	files, err := migrationFiles(migFS)
@@ -61,23 +60,56 @@ func runMigrations(db *sql.DB, migFS embed.FS) error {
 		if appliedSet[version] {
 			continue
 		}
-
-		content, err := migFS.ReadFile("migrations/" + f)
+		content, err := fs.ReadFile(migFS, "migrations/"+f)
 		if err != nil {
 			return fmt.Errorf("read migration %s: %w", f, err)
 		}
-
-		if _, err := db.Exec(string(content)); err != nil {
-			return fmt.Errorf("apply migration %s: %w", f, err)
+		if err := applyMigration(ctx, conn, version, string(content)); err != nil {
+			return fmt.Errorf("migration %s: %w", f, err)
 		}
-
-		if _, err := db.Exec("INSERT INTO schema_migrations (version) VALUES ($1)", version); err != nil {
-			return fmt.Errorf("record migration %s: %w", f, err)
-		}
-
 		slog.Info("applied migration", "file", f)
 	}
+	return nil
+}
 
+func appliedVersions(ctx context.Context, conn *sql.Conn) (map[string]bool, error) {
+	rows, err := conn.QueryContext(ctx, "SELECT version FROM schema_migrations")
+	if err != nil {
+		return nil, fmt.Errorf("query applied migrations: %w", err)
+	}
+	defer rows.Close()
+	applied := map[string]bool{}
+	for rows.Next() {
+		var version string
+		if err := rows.Scan(&version); err != nil {
+			return nil, fmt.Errorf("scan migration version: %w", err)
+		}
+		applied[version] = true
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate migrations: %w", err)
+	}
+	return applied, nil
+}
+
+// applyMigration runs a migration and records it in one transaction, so a crash
+// can't leave the schema ahead of schema_migrations. No migration may use
+// statements Postgres refuses inside a transaction, such as CREATE INDEX CONCURRENTLY.
+func applyMigration(ctx context.Context, conn *sql.Conn, version, content string) error {
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, content); err != nil {
+		return fmt.Errorf("apply: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, "INSERT INTO schema_migrations (version) VALUES ($1)", version); err != nil {
+		return fmt.Errorf("record: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit: %w", err)
+	}
 	return nil
 }
 

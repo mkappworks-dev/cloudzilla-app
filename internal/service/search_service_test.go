@@ -2,9 +2,12 @@ package service_test
 
 import (
 	"context"
+	"database/sql"
+	"fmt"
 	"strings"
 	"testing"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -48,7 +51,7 @@ func TestSearch_TypeSelectsEntityKinds(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run("type="+c.typ, func(t *testing.T) {
-			got, err := svc.Search(ctx, word, c.typ, nil)
+			got, err := svc.Search(ctx, service.SearchParams{Query: word, Type: c.typ})
 			if err != nil {
 				t.Fatalf("Search: %v", err)
 			}
@@ -64,7 +67,7 @@ func TestSearch_TypeSelectsEntityKinds(t *testing.T) {
 	}
 
 	t.Run("users type matches username prefix", func(t *testing.T) {
-		got, err := svc.Search(ctx, "TestUser_"+word, "users", nil)
+		got, err := svc.Search(ctx, service.SearchParams{Query: "TestUser_" + word, Type: "users"})
 		if err != nil {
 			t.Fatalf("Search: %v", err)
 		}
@@ -77,7 +80,7 @@ func TestSearch_TypeSelectsEntityKinds(t *testing.T) {
 	})
 
 	t.Run("unknown type searches nothing", func(t *testing.T) {
-		got, err := svc.Search(ctx, word, "bogus", nil)
+		got, err := svc.Search(ctx, service.SearchParams{Query: word, Type: "bogus"})
 		if err != nil {
 			t.Fatalf("Search: %v", err)
 		}
@@ -102,14 +105,14 @@ func TestSearch_PrivateRepoHiddenFromAnonymous(t *testing.T) {
 	t.Cleanup(func() { testutil.Exec(t, db, `DELETE FROM repositories WHERE id = $1`, repoID) })
 
 	svc := service.NewSearchService(store.NewSearchStore(db))
-	anon, err := svc.Search(ctx, word, "repos", nil)
+	anon, err := svc.Search(ctx, service.SearchParams{Query: word, Type: "repos"})
 	if err != nil {
 		t.Fatalf("Search: %v", err)
 	}
 	if len(anon.Repos) != 0 {
 		t.Errorf("anonymous viewer saw %d private repos", len(anon.Repos))
 	}
-	owner, err := svc.Search(ctx, word, "repos", &ownerID)
+	owner, err := svc.Search(ctx, service.SearchParams{Query: word, Type: "repos", Viewer: &ownerID})
 	if err != nil {
 		t.Fatalf("Search: %v", err)
 	}
@@ -118,17 +121,107 @@ func TestSearch_PrivateRepoHiddenFromAnonymous(t *testing.T) {
 	}
 }
 
-func TestSearch_StoreFailureOmitsResultsWithoutError(t *testing.T) {
+func TestSearch_StoreFailure_ReturnsTheError(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	svc := service.NewSearchService(store.NewSearchStore(db))
 	if err := db.Close(); err != nil {
 		t.Fatalf("close: %v", err)
 	}
-	got, err := svc.Search(context.Background(), "anything", "all", nil)
+
+	got, err := svc.Search(context.Background(), service.SearchParams{Query: "anything", Type: "all"})
+
+	if err == nil {
+		t.Fatal("a failed store query must reach the caller")
+	}
+	if got == nil || !got.Empty() {
+		t.Errorf("results = %+v, want empty but non-nil", got)
+	}
+}
+
+func seedSearchRepos(t *testing.T, word string, n int) (*sql.DB, []int64) {
+	t.Helper()
+	db := testutil.OpenTestDB(t)
+	ownerID := testutil.SeedUser(t, db, word)
+	var ids []int64
+	for i := range n {
+		var id int64
+		// Older first, so the newest repo is the last one seeded.
+		if err := db.QueryRow(
+			`INSERT INTO repositories (owner_id, owner_name, name, private, created_at)
+			 VALUES ($1, $2, $3, false, NOW() - make_interval(hours => $4)) RETURNING id`,
+			ownerID, "testuser_"+word, fmt.Sprintf("%s-%02d", word, i), n-i).Scan(&id); err != nil {
+			t.Fatalf("insert repo: %v", err)
+		}
+		ids = append(ids, id)
+	}
+	t.Cleanup(func() { testutil.Exec(t, db, `DELETE FROM repositories WHERE id = ANY($1)`, ids) })
+	return db, ids
+}
+
+func TestSearch_TypePages_ReachResultsPastTheFirstPage(t *testing.T) {
+	word := "srchpage" + strings.ReplaceAll(testutil.UniqueSuffix(t), "_", "x")
+	db, ids := seedSearchRepos(t, word, 25)
+	svc := service.NewSearchService(store.NewSearchStore(db))
+	ctx := context.Background()
+
+	first, err := svc.Search(ctx, service.SearchParams{Query: word, Type: "repos", Page: 1})
 	if err != nil {
-		t.Fatalf("Search must swallow store errors, got %v", err)
+		t.Fatalf("page 1: %v", err)
 	}
-	if len(got.Repos)+len(got.Issues)+len(got.Pulls)+len(got.Users) != 0 {
-		t.Errorf("results = %+v, want empty", got)
+	second, err := svc.Search(ctx, service.SearchParams{Query: word, Type: "repos", Page: 2})
+	if err != nil {
+		t.Fatalf("page 2: %v", err)
 	}
+
+	if len(first.Repos) != 20 || len(second.Repos) != 5 {
+		t.Errorf("pages hold %d and %d repos, want 20 and 5", len(first.Repos), len(second.Repos))
+	}
+	if first.Totals.Repos != 25 || first.TotalPages() != 2 {
+		t.Errorf("total = %d over %d pages, want 25 over 2", first.Totals.Repos, first.TotalPages())
+	}
+	seen := map[int64]bool{}
+	for _, r := range append(first.Repos, second.Repos...) {
+		seen[r.ID] = true
+	}
+	if len(seen) != len(ids) {
+		t.Errorf("two pages reached %d distinct repos, want %d", len(seen), len(ids))
+	}
+}
+
+func TestSearch_SortNewest_PutsTheNewestFirst(t *testing.T) {
+	word := "srchsort" + strings.ReplaceAll(testutil.UniqueSuffix(t), "_", "x")
+	db, ids := seedSearchRepos(t, word, 3)
+	svc := service.NewSearchService(store.NewSearchStore(db))
+
+	got, err := svc.Search(context.Background(), service.SearchParams{Query: word, Type: "repos", Sort: "newest"})
+
+	if err != nil {
+		t.Fatalf("Search: %v", err)
+	}
+	if len(got.Repos) != 3 || got.Repos[0].ID != ids[2] || got.Repos[2].ID != ids[0] {
+		t.Errorf("order = %v, want newest first (%v reversed)", repoIDs(got.Repos), ids)
+	}
+}
+
+func TestSearch_All_CountsEveryTypeBeyondTheRowsShown(t *testing.T) {
+	word := "srchall" + strings.ReplaceAll(testutil.UniqueSuffix(t), "_", "x")
+	db, _ := seedSearchRepos(t, word, 22)
+	svc := service.NewSearchService(store.NewSearchStore(db))
+
+	got, err := svc.Search(context.Background(), service.SearchParams{Query: word, Type: "all"})
+
+	if err != nil {
+		t.Fatalf("Search: %v", err)
+	}
+	if len(got.Repos) != 20 || got.Totals.Repos != 22 {
+		t.Errorf("all shows %d of %d repos, want 20 of 22", len(got.Repos), got.Totals.Repos)
+	}
+}
+
+func repoIDs(repos []model.Repository) []int64 {
+	var ids []int64
+	for _, r := range repos {
+		ids = append(ids, r.ID)
+	}
+	return ids
 }

@@ -141,6 +141,8 @@ make docker-run
 docker exec -it cloudzilla-cloudzilla-1 /app/cz-admin migrate
 ```
 
+Or set `CZ_DATABASE_AUTO_MIGRATE=true` and the server migrates at start; see [Upgrading](#upgrading).
+
 Then open `http://localhost:8080` — the first request redirects to `/setup` where you create the superadmin account via
 the web wizard.
 
@@ -161,8 +163,9 @@ no request log line, set no cookie, skip the `/setup` redirect and count against
 check is `ok`, `fail` or `skipped`, and all of them share a 3-second deadline:
 
 - `database`: the server can ping Postgres.
-- `migrations`: every migration embedded in the binary is recorded in `schema_migrations`. The server never migrates, so
-  this fails after an upgrade until `cz-admin migrate` runs. It's `skipped` while the database check fails.
+- `migrations`: every migration embedded in the binary is recorded in `schema_migrations`. Unless
+  `database.auto_migrate` is on, the server never migrates, so this fails after an upgrade until `cz-admin migrate`
+  runs. It's `skipped` while the database check fails.
 - `storage`: a temporary `.readyz-*` file can be created, written and removed in `git.repos_root`. This catches a
   missing volume, a read-only mount and wrong ownership, but not a full disk.
 
@@ -222,6 +225,7 @@ scrape_configs:
 | `cloudzilla_import_jobs`                   | gauge     | `state` (`queued`, `running`)                                                                    | Imports in memory, read at scrape time                                                                                                                       |
 | `cloudzilla_imports_total`                 | counter   | `result` (`succeeded`, `failed`)                                                                 | Finished imports                                                                                                                                             |
 | `cloudzilla_webhook_deliveries_total`      | counter   | `attempt` (`first`, `retry`), `result` (`success`, `failure`)                                    | Delivery attempts; a non-2xx response is a failure                                                                                                           |
+| `cloudzilla_email_digests_total`           | counter   | `result` (`sent`, `error`)                                                                       | Notification digests; an error is a failed send or a failed lookup before one                                                                                |
 | `cloudzilla_webhook_retries_due`           | gauge     |                                                                                                  | Deliveries due for retry at the last 60-second retry tick                                                                                                    |
 | `go_sql_*`                                 | various   | `db_name="cloudzilla"`                                                                           | Connection pool: open, in-use and idle connections, wait count and wait time                                                                                 |
 | `go_*`, `process_*`                        | various   |                                                                                                  | Go runtime and process stats (`process_*` on Linux only)                                                                                                     |
@@ -335,7 +339,23 @@ headers should drop them or match these values.
 
 Rate-limit counts live in each process. Behind a round-robin load balancer, N instances allow up to N times each budget.
 
+Background jobs run on every instance. Those that must happen once take care of it: the notification digest claims each
+user's slot in the database, and migrations take an advisory lock. The repo purge and the retention sweep are safe to
+run twice.
+
+On `SIGTERM` the server stops its background jobs, drains HTTP and SSH, then waits up to 15 seconds for jobs that are
+mid-run before it closes the database.
+
 ### Upgrading
+
+Each release may add migrations. Run `cz-admin migrate` with the new binary before or after starting it, or set
+`database.auto_migrate` (`CZ_DATABASE_AUTO_MIGRATE=true`) and every server start applies pending migrations before it
+serves. A failed migration stops the server with the error in its log.
+
+Both paths take a Postgres advisory lock for the run, so several instances starting at once, or an operator's
+`cz-admin migrate` racing a starting server, apply each migration once: the others wait, then find nothing pending. Each
+migration and its `schema_migrations` row commit in one transaction, so a crash mid-run leaves neither behind and the
+next run retries it. A starting instance doesn't listen until its run ends, so a long migration holds it back.
 
 `healthz` and `readyz` are reserved owner names, because `/healthz` and `/readyz` are the health-check endpoints. An
 existing user or organization with either name keeps its repositories at `/{owner}/{repo}`, but its profile page at

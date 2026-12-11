@@ -101,9 +101,12 @@ Sent only when SMTP is configured. Users set these on `/settings#notifications` 
 
 `wantsEmail(user, type, digestMode)` in `internal/service/email_service.go` decides per notification, and says no for a
 [suspended account](./access-control.md#suspended-accounts): `EmailService.SendNotification` calls it with `immediate`,
-and `NotificationService.ListUnreadForDigest` calls it with the digest mode. The digest job (`runEmailDigest` in
-`cmd/server/main.go`) first narrows users with `UserService.ListUsersForDigest`, whose SQL repeats the master-switch and
-digest-mode check.
+and `NotificationService.ListUnreadForDigest` calls it with the digest mode. The digest job (`DigestService` in
+`internal/service/digest_service.go`) first narrows users with `UserStore.ListUsersForDigest`, whose SQL repeats the
+master-switch and digest-mode check. Every instance runs it at 08:00 UTC; before sending, it claims the slot in
+`users.last_digest_at`, so each user gets one digest however many instances run. The claim comes before the send, so a
+failed send skips that user's digest for the slot. Failures are logged at `ERROR` and counted in
+`cloudzilla_email_digests_total{result="error"}`.
 
 Immediate email goes to the notification's direct recipient (the subject's author, or the mentioned user) and to users
 with a `subscribed` row on the thread. Watchers without a row get in-app copies of issue/PR notifications; those are
@@ -143,6 +146,10 @@ so the row returns with one unread. Every row has the button (tooltip "Unsubscri
 unchanged."), but it is disabled on `repo_transfer` rows and on rows with no `subject_kind`, which name no thread.
 Unmuting is the thread sidebar's Subscribe button. The inbox says "read" everywhere (header, selection bar, shortcuts,
 tooltips); the row stays in the inbox and moves to the Read filter. The endpoint keeps its `done` name.
+
+Read notifications leave the Read filter for good once they are older than `retention.read_notifications` (90 days by
+default, counted from creation), when the daily retention sweep deletes them; unread ones are kept. See
+[configuration](./configuration.md#retention).
 
 Ticking every row on a page offers "Select all N threads", which sends `all=1` with the bulk request. The server then
 ignores `ids` and acts on every inbox row matching the request's `filter` and `reason`, found with

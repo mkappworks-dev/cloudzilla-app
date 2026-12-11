@@ -2,9 +2,9 @@
 
 ## What CI runs
 
-- **Test** runs `go test ./...` with no database, so every test that needs Postgres skips itself. It finishes in about a
-  minute, which puts a compile error or a unit failure in front of you long before Integration ends, and it is the only
-  job that runs `internal/backup` and `internal/seed` at all — don't drop it as a duplicate of Integration.
+- **Test** runs `go test -race ./...` with no database, so every test that needs Postgres skips itself. It finishes in
+  about a minute, which puts a compile error or a unit failure in front of you long before Integration ends, and it is
+  the only job that runs `internal/backup` and `internal/seed` at all — don't drop it as a duplicate of Integration.
 - **Integration** starts a `postgres:18-alpine` service, migrates it with `cz-admin migrate` and runs `go test` with
   `TEST_DATABASE_DSN` set, on every package except `internal/backup` and `internal/seed`.
 
@@ -18,10 +18,10 @@ have no CI coverage at all: run them locally when you touch backup, restore or t
 The `cz-admin` `backup`, `restore` and `seed` command tests do run in Integration: they use stand-in `pg_dump` and
 `pg_restore` scripts, a scratch database and a three-user seed, and add about 8 s.
 
-Neither job passes a build tag, so **nothing under `//go:build dev` is ever compiled in CI** — the dev loop's
-disk-served assets, `/_dev/` routes and layout hook included. A change that breaks only the dev build passes both jobs.
-Run `go build -tags dev ./...` and `go test -tags dev ./internal/assets/` locally when you touch any of it; see
-[dev-loop](./dev-loop.md).
+The `dev` build tag (the dev loop's disk-served assets, `/_dev/` routes and layout hook) is covered three ways: Lint
+runs golangci-lint a second time with `--build-tags dev`, Build runs `go build -tags dev ./...`, and Test runs
+`go test -tags dev ./internal/assets/`. Plain `go vet ./...` is not the check: it flags unkeyed struct literals in
+generated templ code, which golangci-lint skips as generated. See [dev-loop](./dev-loop.md).
 
 ## Secret scanning tests
 
