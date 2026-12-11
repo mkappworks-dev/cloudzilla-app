@@ -43,9 +43,9 @@ Jobs, then an "Other statuses" card for external CI.
 
 Mocks show the happy path. These real states are not drawn:
 
-- **Empty states.** Issue and PR lists with no match ("No open issues match these filters."); repo with no commits
-  ("This repository is empty."), empty directory, no releases, no milestones, no projects, no wiki page ("This wiki has
-  no Home page yet."), empty discussion and PR lists, no checks (the curl example).
+- **Empty states.** Issue and PR lists with no match ("No open issues match these filters."); a repo with no commits as
+  a reader sees it ("This repository is empty."), empty directory, no releases, no milestones, no projects, no wiki page
+  ("This wiki has no Home page yet."), empty discussion and PR lists, no checks (the curl example).
 - **Security tab states.** `security_secrets.html` and `security_secret_alert.html` switch states with `?state=` but not
   the type filter's narrowing, a filtered empty list ("No open alerts of type …"), a second page of alerts, or the alert
   page of a Cloudzilla token (no Allow buttons).
@@ -136,6 +136,9 @@ Some controls and forms have no behaviour. In particular:
   webhook, Save changes, member Role selects, and Save profile): these do not persist changes; several forms suppress
   submission without feedback.
 - **File deletion** in `blob.html`: confirmation shows feedback but leaves the file displayed.
+- **Mock-only state:** `repo.html?state=empty` draws a repository with no commits as a writer sees it: clone URL with an
+  HTTPS/SSH switch, push commands and "Create your first file". `home.html?state=new` draws the Get started steps of an
+  account with no repositories.
 - **Mock-only state:** `admin_mirrors.html?state=off` draws the list with `mirror.enabled` off (the warning, no next
   sync); `?state=empty` draws an instance with no mirrors.
 - **Mock-only state:** `issue_new.html?chooser=1` shows the template chooser, each template's `about` under its name;
