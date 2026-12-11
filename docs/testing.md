@@ -12,11 +12,8 @@ Integration leaves out only the database tests of `internal/backup` and `interna
 still run in the Test job. With the database on, `backup` alone took 207 s of a ~5 min job on a 2-vCPU runner (it
 migrates a database per test, and the seed runs bcrypt), and its round trips also want `pg_dump` and `pg_restore` of
 major 18 or newer, which the runner would have to install. The real round trips (the four in
-`internal/backup/roundtrip_test.go` and `TestBackupThenRestore_WithTheRealPostgresTools` in `cmd/cz-admin`) run instead
-in **Backup round trip** (`.github/workflows/backup-roundtrip.yml`), nightly and on demand from the Actions tab. It
-installs the PostgreSQL 18 client from the PGDG apt repository and fails if a round trip skips itself, so a missing tool
-shows up as a red run rather than a quiet pass. Run it by hand on a PR that touches backup, restore or the schema they
-dump.
+`internal/backup/roundtrip_test.go` and `TestBackupThenRestore_WithTheRealPostgresTools` in `cmd/cz-admin`) therefore
+have no CI coverage at all: run them locally when you touch backup, restore or the schema they dump.
 
 The `cz-admin` `backup`, `restore` and `seed` command tests do run in Integration: they use stand-in `pg_dump` and
 `pg_restore` scripts, a scratch database and a three-user seed, and add about 8 s.
