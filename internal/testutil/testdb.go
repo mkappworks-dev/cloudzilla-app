@@ -40,20 +40,28 @@ func OpenTestDB(t *testing.T) *sql.DB {
 // (such as an empty users table). The schema is dropped when the test ends.
 func OpenFreshTestDB(t *testing.T) *sql.DB {
 	t.Helper()
+	fresh := OpenEmptyTestDB(t)
+	if err := db.Migrate(fresh); err != nil {
+		t.Fatalf("migrate fresh test db: %v", err)
+	}
+	return fresh
+}
+
+// OpenEmptyTestDB opens the test database with a new, empty schema first on its
+// search_path, not even migrated. The schema is dropped when the test ends.
+func OpenEmptyTestDB(t *testing.T) *sql.DB {
+	t.Helper()
 	admin := OpenTestDB(t)
 	schema := "test_" + UniqueSuffix(t)
 	Exec(t, admin, `CREATE SCHEMA `+schema)
 	t.Cleanup(func() { Exec(t, admin, `DROP SCHEMA `+schema+` CASCADE`) })
 
-	fresh, err := sql.Open("pgx", withSearchPath(os.Getenv("TEST_DATABASE_DSN"), schema))
+	empty, err := sql.Open("pgx", withSearchPath(os.Getenv("TEST_DATABASE_DSN"), schema))
 	if err != nil {
-		t.Fatalf("open fresh test db: %v", err)
+		t.Fatalf("open empty test db: %v", err)
 	}
-	t.Cleanup(func() { fresh.Close() })
-	if err := db.Migrate(fresh); err != nil {
-		t.Fatalf("migrate fresh test db: %v", err)
-	}
-	return fresh
+	t.Cleanup(func() { empty.Close() })
+	return empty
 }
 
 func withSearchPath(dsn, schema string) string {

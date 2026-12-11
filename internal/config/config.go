@@ -55,6 +55,9 @@ type DatabaseConfig struct {
 	DSN          string `mapstructure:"dsn"`
 	MaxOpenConns int    `mapstructure:"max_open_conns"`
 	MaxIdleConns int    `mapstructure:"max_idle_conns"`
+	// AutoMigrate applies pending migrations at server start. Off by default so an
+	// upgrade changes the schema only when an operator chooses to.
+	AutoMigrate bool `mapstructure:"auto_migrate"`
 }
 
 // AuthConfig holds JWT and cookie authentication settings.
@@ -412,6 +415,7 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("database.dsn", "postgres://cloudzilla:cloudzilla@localhost:5432/cloudzilla?sslmode=disable")
 	v.SetDefault("database.max_open_conns", 10)
 	v.SetDefault("database.max_idle_conns", 5)
+	v.SetDefault("database.auto_migrate", false)
 	v.SetDefault("auth.jwt_secret", DevJWTSecret)
 	v.SetDefault("auth.jwt_expiry", "24h")
 	v.SetDefault("auth.cookie_name", "cz_token")

@@ -18,6 +18,7 @@ always override config file values.
 | `database.dsn`                         | `postgres://cloudzilla:cloudzilla@...`       | `CZ_DATABASE_DSN`                         | PostgreSQL connection string                                                                                                                       |
 | `database.max_open_conns`              | `10`                                         | `CZ_DATABASE_MAX_OPEN_CONNS`              | Max open DB connections                                                                                                                            |
 | `database.max_idle_conns`              | `5`                                          | `CZ_DATABASE_MAX_IDLE_CONNS`              | Max idle DB connections                                                                                                                            |
+| `database.auto_migrate`                | `false`                                      | `CZ_DATABASE_AUTO_MIGRATE`                | Apply pending migrations at server start, under the same lock as `cz-admin migrate`; see [deployment](./deployment.md#upgrading)                   |
 | `auth.jwt_secret`                      | `dev-only-do-not-use-in-production-...`      | `CZ_AUTH_JWT_SECRET`                      | JWT signing secret -- **change in production**                                                                                                     |
 | `auth.jwt_expiry`                      | `24h`                                        | `CZ_AUTH_JWT_EXPIRY`                      | JWT token lifetime                                                                                                                                 |
 | `auth.cookie_name`                     | `cz_token`                                   | `CZ_AUTH_COOKIE_NAME`                     | httpOnly cookie name                                                                                                                               |
@@ -407,7 +408,8 @@ cz-admin migrate --config /etc/cloudzilla/config.yaml
 ```
 
 Migrations are embedded in the binary and run in order. Safe to run repeatedly -- already-applied migrations are
-skipped.
+skipped. A run holds a Postgres advisory lock, so concurrent runs (another `cz-admin migrate`, or servers with
+`database.auto_migrate`) wait for it, and each migration commits together with its `schema_migrations` row.
 
 ### `cz-admin seed`
 

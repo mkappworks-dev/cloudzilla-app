@@ -463,3 +463,22 @@ func TestLoad_PackageQuotaAndRegistryRateLimit(t *testing.T) {
 		})
 	}
 }
+
+func TestLoad_AutoMigrateDefaultsOffAndEnv(t *testing.T) {
+	cfg, err := config.Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Database.AutoMigrate {
+		t.Error("auto_migrate must default to off")
+	}
+
+	t.Setenv("CZ_DATABASE_AUTO_MIGRATE", "true")
+	cfg, err = config.Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if !cfg.Database.AutoMigrate {
+		t.Error("CZ_DATABASE_AUTO_MIGRATE=true must turn auto_migrate on")
+	}
+}

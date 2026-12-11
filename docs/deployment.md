@@ -104,6 +104,8 @@ make docker-run
 docker exec -it cloudzilla-cloudzilla-1 /app/cz-admin migrate
 ```
 
+Or set `CZ_DATABASE_AUTO_MIGRATE=true` and the server migrates at start; see [Upgrading](#upgrading).
+
 Then open `http://localhost:8080` — the first request redirects to `/setup` where you create the superadmin account via
 the web wizard.
 
@@ -124,8 +126,9 @@ no request log line, set no cookie, skip the `/setup` redirect and count against
 check is `ok`, `fail` or `skipped`, and all of them share a 3-second deadline:
 
 - `database`: the server can ping Postgres.
-- `migrations`: every migration embedded in the binary is recorded in `schema_migrations`. The server never migrates, so
-  this fails after an upgrade until `cz-admin migrate` runs. It's `skipped` while the database check fails.
+- `migrations`: every migration embedded in the binary is recorded in `schema_migrations`. Unless
+  `database.auto_migrate` is on, the server never migrates, so this fails after an upgrade until `cz-admin migrate`
+  runs. It's `skipped` while the database check fails.
 - `storage`: a temporary `.readyz-*` file can be created, written and removed in `git.repos_root`. This catches a
   missing volume, a read-only mount and wrong ownership, but not a full disk.
 
@@ -292,6 +295,15 @@ behind a TCP proxy it sees the proxy's address, so allow the proxy's address or 
 Rate-limit counts live in each process. Behind a round-robin load balancer, N instances allow up to N times each budget.
 
 ### Upgrading
+
+Each release may add migrations. Run `cz-admin migrate` with the new binary before or after starting it, or set
+`database.auto_migrate` (`CZ_DATABASE_AUTO_MIGRATE=true`) and every server start applies pending migrations before it
+serves. A failed migration stops the server with the error in its log.
+
+Both paths take a Postgres advisory lock for the run, so several instances starting at once, or an operator's
+`cz-admin migrate` racing a starting server, apply each migration once: the others wait, then find nothing pending. Each
+migration and its `schema_migrations` row commit in one transaction, so a crash mid-run leaves neither behind and the
+next run retries it. A starting instance doesn't listen until its run ends, so a long migration holds it back.
 
 `healthz` and `readyz` are reserved owner names, because `/healthz` and `/readyz` are the health-check endpoints. An
 existing user or organization with either name keeps its repositories at `/{owner}/{repo}`, but its profile page at
