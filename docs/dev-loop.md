@@ -11,7 +11,7 @@ embedded, no `/_dev/` route exists, and no watcher runs.
 | process             | watches                                | does                                       |
 | ------------------- | -------------------------------------- | ------------------------------------------ |
 | `air` (`.air.toml`) | `cmd`, `internal` — `.go` and `.templ` | runs `make dev-build`, restarts the server |
-| `bin/tailwindcss`   | `tailwind/input.css`                   | rewrites `static/main.css`                 |
+| `bin/tailwindcss`   | `tailwind/input.css`, `.templ`         | rewrites `static/main.css`                 |
 
 The browser refresh comes from the server itself, not from a watcher — see below.
 
@@ -66,11 +66,9 @@ for, which cost 2.45s of every restart until an open tab's stream was closed; th
 
 ## Known gaps
 
-- **A brand-new Tailwind class emits no CSS.** The Tailwind watcher reacts to its own entry file but never rescans the
-  `@source` glob, so a utility the project has never used renders unstyled until `make build-css`. Pre-existing; tracked
-  in `.scratch/2026-10-11-tailwind-source-watch/`. Fixing it will expose a second refresh on `.templ` edits, because an
-  asset push would then fire against the still-running old server mid-rebuild; that needs coalescing with the restart
-  path.
+- **A `.templ` edit that adds a new class refreshes twice.** Tailwind rewrites `main.css` at once, so the asset push
+  reloads the page against the still-running old server, and the restart reloads it again. Fixing it means coalescing
+  the asset push with the restart path.
 - **CI never compiles this.** `go test ./...` and `make lint` run without tags, so no `*_dev.go` file is built and
   `TestNew_FollowsTheBuildTag` only ever asserts the release case. Run `go build -tags dev ./...` and
   `go test -tags dev ./internal/assets/` by hand when changing any of it.
