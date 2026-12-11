@@ -675,9 +675,9 @@ func Base(base view.BasePage, title string) templ.Component {
 								return templ_7745c5c3_Err
 							}
 							var templ_7745c5c3_Var36 string
-							templ_7745c5c3_Var36, templ_7745c5c3_Err = templ.JoinStringErrs(switcherAllLabel(len(base.RepoSwitcher), "repositories", "All repositories"))
+							templ_7745c5c3_Var36, templ_7745c5c3_Err = templ.JoinStringErrs(switcherAllLabel(repoSwitcherTotal(base), "repositories", "All repositories"))
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/layout/layout.templ`, Line: 139, Col: 117}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/layout/layout.templ`, Line: 139, Col: 118}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var36))
 							if templ_7745c5c3_Err != nil {
@@ -689,7 +689,7 @@ func Base(base view.BasePage, title string) templ.Component {
 							}
 							return nil
 						})
-						templ_7745c5c3_Err = components.DropdownMenuLink("/"+base.RepoSubnav.OwnerName+"?tab=repositories", switcherAllAttrs(len(base.RepoSwitcher), "repositories", "All repositories", "/"+base.RepoSubnav.OwnerName+"?tab=repositories")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var35), templ_7745c5c3_Buffer)
+						templ_7745c5c3_Err = components.DropdownMenuLink("/"+base.RepoSubnav.OwnerName+"?tab=repositories", switcherAllAttrs(repoSwitcherTotal(base), "repositories", "All repositories", "/"+base.RepoSubnav.OwnerName+"?tab=repositories")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var35), templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -1706,13 +1706,9 @@ func Base(base view.BasePage, title string) templ.Component {
 // stays a quick-jump list; the trailing link leads to the full listing.
 const switcherLimit = 8
 
-// switcherRenderCap bounds the HTML an owner with thousands of repositories adds
-// to every page; past it only the "View all" link reaches the rest.
-const switcherRenderCap = 500
-
 func capRender[T any](items []T) []T {
-	if len(items) > switcherRenderCap {
-		return items[:switcherRenderCap]
+	if len(items) > view.SwitcherRenderCap {
+		return items[:view.SwitcherRenderCap]
 	}
 	return items
 }
@@ -1725,6 +1721,10 @@ func switcherItemAttrs(name string, index int) templ.Attributes {
 		class += " hidden"
 	}
 	return templ.Attributes{"class": class, "data-switcher-item": true, "data-name": name}
+}
+
+func repoSwitcherTotal(base view.BasePage) int {
+	return max(base.RepoSwitcherTotal, len(base.RepoSwitcher))
 }
 
 func switcherAllLabel(total int, noun, short string) string {

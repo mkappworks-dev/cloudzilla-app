@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: bug
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 5: scale and forge depth)
 
@@ -20,6 +20,6 @@ A member of an org with 500 private repos pays about 1,000 queries per page view
 
 ## What to build
 
-- [ ] Visibility filtered in SQL in one query
-- [ ] Switcher list capped or loaded lazily
-- [ ] Test asserting the query count stays constant as repos grow
+- [x] Visibility filtered in SQL in one query
+- [x] Switcher list capped or loaded lazily
+- [x] Test asserting the query count stays constant as repos grow

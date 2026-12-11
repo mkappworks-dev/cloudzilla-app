@@ -58,10 +58,17 @@ func listPage(r *http.Request) int {
 // withPageNotice says so when a page past the end was asked for and the last page is shown instead, rather than
 // silently showing different rows than the address names.
 func withPageNotice(d components.ListFilterData, asked, shown int) components.ListFilterData {
-	if asked > shown {
-		d.Notices = append(d.Notices, "There’s no page "+strconv.Itoa(asked)+", so this is page "+strconv.Itoa(shown)+", the last one.")
+	if n := pageNotice(asked, shown); n != "" {
+		d.Notices = append(d.Notices, n)
 	}
 	return d
+}
+
+func pageNotice(asked, shown int) string {
+	if asked > shown {
+		return "There’s no page " + strconv.Itoa(asked) + ", so this is page " + strconv.Itoa(shown) + ", the last one."
+	}
+	return ""
 }
 
 func listTotalPages(total int) int {

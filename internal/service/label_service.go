@@ -149,6 +149,10 @@ func (s *LabelService) GetForDiscussion(ctx context.Context, discussionID int64)
 	return s.labels.ListByDiscussion(ctx, discussionID)
 }
 
+func (s *LabelService) BatchForDiscussionIDs(ctx context.Context, discussionIDs []int64) (map[int64][]model.Label, error) {
+	return s.labels.ListByDiscussionIDs(ctx, discussionIDs)
+}
+
 func (s *LabelService) BatchForIssues(ctx context.Context, issues []model.Issue) (map[int64][]model.Label, error) {
 	ids := make([]int64, len(issues))
 	for i, iss := range issues {

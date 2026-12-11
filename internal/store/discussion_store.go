@@ -90,27 +90,126 @@ func (s *DiscussionStore) Create(ctx context.Context, d *model.Discussion) error
 	return err
 }
 
-func (s *DiscussionStore) List(ctx context.Context, repoID int64, categoryID int64) ([]model.Discussion, error) {
-	var rows *sql.Rows
-	var err error
-	if categoryID == 0 {
-		rows, err = s.db.QueryContext(ctx,
-			`SELECT id, repo_id, category_id, number, title, body, author_id, author_name, is_locked, is_answered, answer_id, created_at, updated_at
-			 FROM discussions WHERE repo_id = $1 ORDER BY created_at DESC`,
-			repoID,
-		)
-	} else {
-		rows, err = s.db.QueryContext(ctx,
-			`SELECT id, repo_id, category_id, number, title, body, author_id, author_name, is_locked, is_answered, answer_id, created_at, updated_at
-			 FROM discussions WHERE repo_id = $1 AND category_id = $2 ORDER BY created_at DESC`,
-			repoID, categoryID,
-		)
-	}
+// DiscussionListFilter selects one page of a repo's discussions. CategoryID 0 means every category; State is "open",
+// "answered" or "closed", where closed means locked without an answer.
+type DiscussionListFilter struct {
+	CategoryID int64
+	State      string
+	Limit      int
+	Offset     int
+}
+
+// ListPage returns one page of the repo's discussions, newest first, and how many match in all. Body is left empty:
+// the list never shows it.
+func (s *DiscussionStore) ListPage(ctx context.Context, repoID int64, f DiscussionListFilter) ([]model.Discussion, int, error) {
+	where := `repo_id = $1 AND ($2 = 0 OR category_id = $2) AND ` + discussionStatePredicate(f.State)
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT id, repo_id, category_id, number, title, '', author_id, author_name, is_locked, is_answered, answer_id, created_at, updated_at,
+		        COUNT(*) OVER ()
+		 FROM discussions WHERE `+where+` ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4`,
+		repoID, f.CategoryID, f.Limit, f.Offset,
+	)
 	if err != nil {
-		return nil, fmt.Errorf("discussion list: %w", err)
+		return nil, 0, fmt.Errorf("discussion list: %w", err)
 	}
 	defer rows.Close()
-	return scanDiscussions(rows)
+	var list []model.Discussion
+	total := 0
+	for rows.Next() {
+		var d model.Discussion
+		if err := rows.Scan(&d.ID, &d.RepoID, &d.CategoryID, &d.Number, &d.Title, &d.Body, &d.AuthorID, &d.AuthorName, &d.IsLocked, &d.IsAnswered, &d.AnswerID, &d.CreatedAt, &d.UpdatedAt, &total); err != nil {
+			return nil, 0, err
+		}
+		list = append(list, d)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	if len(list) == 0 && f.Offset > 0 {
+		err = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM discussions WHERE `+where, repoID, f.CategoryID).Scan(&total)
+	}
+	return list, total, err
+}
+
+func discussionStatePredicate(state string) string {
+	switch state {
+	case "answered":
+		return `is_answered`
+	case "closed":
+		return `is_locked AND NOT is_answered`
+	default:
+		return `NOT is_answered AND NOT is_locked`
+	}
+}
+
+// DiscussionCounts tallies a repo's discussions by state across every category, and by category across every state.
+type DiscussionCounts struct {
+	Open, Answered, Closed int
+	ByCategory             map[int64]int
+}
+
+func (c DiscussionCounts) Total() int { return c.Open + c.Answered + c.Closed }
+
+func (s *DiscussionStore) Counts(ctx context.Context, repoID int64) (DiscussionCounts, error) {
+	c := DiscussionCounts{ByCategory: map[int64]int{}}
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT category_id, is_answered, is_locked, COUNT(*) FROM discussions WHERE repo_id = $1
+		 GROUP BY category_id, is_answered, is_locked`,
+		repoID,
+	)
+	if err != nil {
+		return c, fmt.Errorf("discussion counts: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cat int64
+		var answered, locked bool
+		var n int
+		if err := rows.Scan(&cat, &answered, &locked, &n); err != nil {
+			return c, err
+		}
+		c.ByCategory[cat] += n
+		switch {
+		case answered:
+			c.Answered += n
+		case locked:
+			c.Closed += n
+		default:
+			c.Open += n
+		}
+	}
+	return c, rows.Err()
+}
+
+// ReplyStats returns, per discussion, its reply count and its repliers in order of first reply.
+func (s *DiscussionStore) ReplyStats(ctx context.Context, discussionIDs []int64) (map[int64]int, map[int64][]string, error) {
+	counts := map[int64]int{}
+	repliers := map[int64][]string{}
+	if len(discussionIDs) == 0 {
+		return counts, repliers, nil
+	}
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT discussion_id, author_name, COUNT(*) FROM discussion_replies WHERE discussion_id = ANY($1)
+		 GROUP BY discussion_id, author_name ORDER BY discussion_id, MIN(created_at), MIN(id)`,
+		discussionIDs,
+	)
+	if err != nil {
+		return nil, nil, fmt.Errorf("discussion reply stats: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var name string
+		var n int
+		if err := rows.Scan(&id, &name, &n); err != nil {
+			return nil, nil, err
+		}
+		counts[id] += n
+		if name != "" {
+			repliers[id] = append(repliers[id], name)
+		}
+	}
+	return counts, repliers, rows.Err()
 }
 
 func (s *DiscussionStore) CountByRepo(ctx context.Context, repoID int64) (int, error) {
@@ -207,18 +306,6 @@ func (s *DiscussionStore) SetCategory(ctx context.Context, id, categoryID int64)
 		return sql.ErrNoRows
 	}
 	return nil
-}
-
-func scanDiscussions(rows *sql.Rows) ([]model.Discussion, error) {
-	var list []model.Discussion
-	for rows.Next() {
-		var d model.Discussion
-		if err := rows.Scan(&d.ID, &d.RepoID, &d.CategoryID, &d.Number, &d.Title, &d.Body, &d.AuthorID, &d.AuthorName, &d.IsLocked, &d.IsAnswered, &d.AnswerID, &d.CreatedAt, &d.UpdatedAt); err != nil {
-			return nil, err
-		}
-		list = append(list, d)
-	}
-	return list, rows.Err()
 }
 
 // ---- Replies ----

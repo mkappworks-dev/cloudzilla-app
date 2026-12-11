@@ -135,8 +135,8 @@ templ Base(base view.BasePage, title string) {
 									}
 									@switcherEmpty("repositories")
 									@components.DropdownMenuSeparator()
-									@components.DropdownMenuLink("/"+base.RepoSubnav.OwnerName+"?tab=repositories", switcherAllAttrs(len(base.RepoSwitcher), "repositories", "All repositories", "/"+base.RepoSubnav.OwnerName+"?tab=repositories")) {
-										<span data-switcher-all-text>{ switcherAllLabel(len(base.RepoSwitcher), "repositories", "All repositories") }</span>
+									@components.DropdownMenuLink("/"+base.RepoSubnav.OwnerName+"?tab=repositories", switcherAllAttrs(repoSwitcherTotal(base), "repositories", "All repositories", "/"+base.RepoSubnav.OwnerName+"?tab=repositories")) {
+										<span data-switcher-all-text>{ switcherAllLabel(repoSwitcherTotal(base), "repositories", "All repositories") }</span>
 									}
 								}
 							}
@@ -546,13 +546,9 @@ templ Base(base view.BasePage, title string) {
 // stays a quick-jump list; the trailing link leads to the full listing.
 const switcherLimit = 8
 
-// switcherRenderCap bounds the HTML an owner with thousands of repositories adds
-// to every page; past it only the "View all" link reaches the rest.
-const switcherRenderCap = 500
-
 func capRender[T any](items []T) []T {
-	if len(items) > switcherRenderCap {
-		return items[:switcherRenderCap]
+	if len(items) > view.SwitcherRenderCap {
+		return items[:view.SwitcherRenderCap]
 	}
 	return items
 }
@@ -565,6 +561,10 @@ func switcherItemAttrs(name string, index int) templ.Attributes {
 		class += " hidden"
 	}
 	return templ.Attributes{"class": class, "data-switcher-item": true, "data-name": name}
+}
+
+func repoSwitcherTotal(base view.BasePage) int {
+	return max(base.RepoSwitcherTotal, len(base.RepoSwitcher))
 }
 
 func switcherAllLabel(total int, noun, short string) string {

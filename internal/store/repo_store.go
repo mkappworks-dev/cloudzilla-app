@@ -182,6 +182,53 @@ func (s *RepoStore) GetByOwnerNameList(ctx context.Context, ownerName string) ([
 	return scanRepoRows(rows)
 }
 
+// ListByOwnerReadableBy is GetByOwnerNameList narrowed to what RepoService.CanRead admits viewer (0 for anonymous)
+// outside admin mode, in one query however many repos the owner has.
+func (s *RepoStore) ListByOwnerReadableBy(ctx context.Context, ownerName string, viewer int64) ([]model.Repository, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT r.id, r.owner_id, r.owner_name, r.org_id, r.name, r.description, r.private, r.default_branch, r.created_at, r.updated_at,
+		        r.is_fork, r.fork_of_id, r.fork_count, r.is_archived, r.archived_at, r.is_template, r.primary_language,
+		        EXISTS (SELECT 1 FROM repo_mirrors rm WHERE rm.repo_id = r.id)
+		 FROM repositories r WHERE r.owner_name = $1 AND r.deleted_at IS NULL AND `+readableBy("r", "$2")+`
+		 ORDER BY r.created_at DESC`,
+		ownerName, viewer,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("repo list by owner readable: %w", err)
+	}
+	defer rows.Close()
+	return scanRepoRows(rows)
+}
+
+// ListNamesByOwnerReadableBy returns up to limit names of the owner's repos viewer can read, newest first, and how many
+// there are in all. unfiltered skips the read check, for a superadmin in admin mode.
+func (s *RepoStore) ListNamesByOwnerReadableBy(ctx context.Context, ownerName string, viewer int64, unfiltered bool, limit int) ([]string, int, error) {
+	filter, args := " AND "+readableBy("r", "$3"), []any{ownerName, limit, viewer}
+	if unfiltered {
+		filter, args = "", args[:2]
+	}
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT r.name, COUNT(*) OVER () FROM repositories r
+		 WHERE r.owner_name = $1 AND r.deleted_at IS NULL`+filter+`
+		 ORDER BY r.created_at DESC LIMIT $2`,
+		args...,
+	)
+	if err != nil {
+		return nil, 0, fmt.Errorf("repo names by owner readable: %w", err)
+	}
+	defer rows.Close()
+	var names []string
+	total := 0
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n, &total); err != nil {
+			return nil, 0, err
+		}
+		names = append(names, n)
+	}
+	return names, total, rows.Err()
+}
+
 func (s *RepoStore) ListPublic(ctx context.Context) ([]model.Repository, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, owner_id, owner_name, org_id, name, description, private, default_branch, created_at, updated_at,

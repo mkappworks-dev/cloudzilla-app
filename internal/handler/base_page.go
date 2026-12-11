@@ -105,12 +105,13 @@ func (h *Handler) withRepoSubnav(ctx context.Context, base BasePage, repo *model
 			slog.Warn("repo subnav counts: security query failed; hiding count", "repo_id", repo.ID, "error", err)
 		}
 	}
-	if siblings, err := h.Services.Repo.ListByOwnerVisibleTo(ctx, repo.OwnerName, viewerID); err == nil {
-		refs := make([]view.RepoRef, 0, len(siblings))
-		for _, s := range siblings {
-			refs = append(refs, view.RepoRef{Name: s.Name, Path: "/" + s.OwnerName + "/" + s.Name})
+	if names, total, err := h.Services.Repo.ListSwitcherNames(ctx, repo.OwnerName, viewerID, view.SwitcherRenderCap); err == nil {
+		refs := make([]view.RepoRef, 0, len(names))
+		for _, name := range names {
+			refs = append(refs, view.RepoRef{Name: name, Path: "/" + repo.OwnerName + "/" + name})
 		}
 		base.RepoSwitcher = refs
+		base.RepoSwitcherTotal = total
 	} else {
 		slog.Error("withRepoSubnav: repo switcher list failed", "owner", repo.OwnerName, "error", err)
 	}

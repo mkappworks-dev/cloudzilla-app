@@ -160,8 +160,8 @@ func TestDiscussionStore_ListAndCount(t *testing.T) {
 	f := newDiscussionFixture(t, db)
 	other := newDiscussionFixture(t, db)
 
-	if ds, err := f.s.List(ctx, f.repoID, 0); err != nil || len(ds) != 0 {
-		t.Fatalf("empty List = %v, %v", ds, err)
+	if ds, total, err := f.s.ListPage(ctx, f.repoID, store.DiscussionListFilter{Limit: 25}); err != nil || len(ds) != 0 || total != 0 {
+		t.Fatalf("empty ListPage = %v, %d, %v", ds, total, err)
 	}
 	if n, err := f.s.CountByRepo(ctx, f.repoID); err != nil || n != 0 {
 		t.Fatalf("empty CountByRepo = %d, %v", n, err)
@@ -186,9 +186,12 @@ func TestDiscussionStore_ListAndCount(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ds, err := f.s.List(ctx, f.repoID, tt.categoryID)
+			ds, total, err := f.s.ListPage(ctx, f.repoID, store.DiscussionListFilter{CategoryID: tt.categoryID, State: "open", Limit: 25})
 			if err != nil {
 				t.Fatal(err)
+			}
+			if total != len(tt.want) {
+				t.Errorf("total = %d; want %d", total, len(tt.want))
 			}
 			var ids []int64
 			for _, d := range ds {
@@ -206,6 +209,74 @@ func TestDiscussionStore_ListAndCount(t *testing.T) {
 	}
 	if n, err := f.s.CountByRepo(ctx, f.repoID); err != nil || n != 3 {
 		t.Errorf("CountByRepo = %d, %v; want 3", n, err)
+	}
+}
+
+func TestDiscussionStore_ListPageStatesPagesAndCounts(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	ctx := context.Background()
+	f := newDiscussionFixture(t, db)
+	var open []int64
+	for i := range 5 {
+		d := f.discussion(t, f.general, "open")
+		testutil.Exec(t, db, `UPDATE discussions SET created_at = NOW() - make_interval(hours => $2) WHERE id = $1`, d.ID, i)
+		open = append(open, d.ID)
+	}
+	answered := f.discussion(t, f.qa, "answered")
+	testutil.Exec(t, db, `UPDATE discussions SET is_answered = true, is_locked = true WHERE id = $1`, answered.ID)
+	closed := f.discussion(t, f.qa, "closed")
+	testutil.Exec(t, db, `UPDATE discussions SET is_locked = true WHERE id = $1`, closed.ID)
+
+	page2, total, err := f.s.ListPage(ctx, f.repoID, store.DiscussionListFilter{State: "open", Limit: 2, Offset: 2})
+	if err != nil || total != 5 || len(page2) != 2 || page2[0].ID != open[2] || page2[1].ID != open[3] {
+		t.Errorf("open page 2 = %+v, total %d, %v; want ids %v of 5", page2, total, err, open[2:4])
+	}
+	if len(page2) > 0 && page2[0].Body != "" {
+		t.Errorf("ListPage loaded the body %q", page2[0].Body)
+	}
+	if _, total, err := f.s.ListPage(ctx, f.repoID, store.DiscussionListFilter{State: "open", Limit: 2, Offset: 10}); err != nil || total != 5 {
+		t.Errorf("past the end total = %d, %v; want 5", total, err)
+	}
+	for state, want := range map[string]int64{"answered": answered.ID, "closed": closed.ID} {
+		ds, total, err := f.s.ListPage(ctx, f.repoID, store.DiscussionListFilter{State: state, Limit: 25})
+		if err != nil || total != 1 || len(ds) != 1 || ds[0].ID != want {
+			t.Errorf("%s = %+v, total %d, %v; want only %d", state, ds, total, err, want)
+		}
+	}
+
+	c, err := f.s.Counts(ctx, f.repoID)
+	if err != nil || c.Open != 5 || c.Answered != 1 || c.Closed != 1 || c.Total() != 7 ||
+		c.ByCategory[f.general] != 5 || c.ByCategory[f.qa] != 2 {
+		t.Errorf("Counts = %+v, %v", c, err)
+	}
+}
+
+func TestDiscussionStore_ReplyStats(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	ctx := context.Background()
+	f := newDiscussionFixture(t, db)
+	a := f.discussion(t, f.general, "a")
+	b := f.discussion(t, f.general, "b")
+	quiet := f.discussion(t, f.general, "quiet")
+	other := testutil.SeedUser(t, db, testutil.UniqueSuffix(t))
+	for _, r := range []struct {
+		id     int64
+		author string
+	}{{a.ID, "zed"}, {a.ID, "amy"}, {a.ID, "zed"}, {a.ID, ""}, {b.ID, "amy"}} {
+		reply := &model.DiscussionReply{DiscussionID: r.id, AuthorID: other, AuthorName: r.author, Body: "x"}
+		if err := f.s.CreateReply(ctx, reply); err != nil {
+			t.Fatal(err)
+		}
+	}
+	counts, repliers, err := f.s.ReplyStats(ctx, []int64{a.ID, b.ID, quiet.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if counts[a.ID] != 4 || counts[b.ID] != 1 || counts[quiet.ID] != 0 {
+		t.Errorf("counts = %v", counts)
+	}
+	if got := repliers[a.ID]; len(got) != 2 || got[0] != "zed" || got[1] != "amy" {
+		t.Errorf("repliers of a = %v; want [zed amy] in first-reply order", got)
 	}
 }
 
@@ -400,8 +471,9 @@ func TestDiscussionStore_ClosedDBErrors(t *testing.T) {
 	_, checks["GetCategory"] = s.GetCategory(ctx, 1)
 	_, checks["NextNumber"] = s.NextNumber(ctx, 1)
 	checks["Create"] = s.Create(ctx, &model.Discussion{})
-	_, checks["List all"] = s.List(ctx, 1, 0)
-	_, checks["List category"] = s.List(ctx, 1, 1)
+	_, _, checks["ListPage"] = s.ListPage(ctx, 1, store.DiscussionListFilter{Limit: 1})
+	_, checks["Counts"] = s.Counts(ctx, 1)
+	_, _, checks["ReplyStats"] = s.ReplyStats(ctx, []int64{1})
 	_, checks["CountByRepo"] = s.CountByRepo(ctx, 1)
 	_, checks["GetByNumber"] = s.GetByNumber(ctx, 1, 1)
 	checks["SetAnswer nil"] = s.SetAnswer(ctx, 1, nil)

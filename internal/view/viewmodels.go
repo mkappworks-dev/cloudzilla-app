@@ -73,6 +73,8 @@ type BasePage struct {
 	ExploreSubnav     *ExploreSubnavInfo
 	OrgSubnav         *OrgSubnavInfo
 	RepoSwitcher      []RepoRef
+	// RepoSwitcherTotal counts every repo the switcher could list; RepoSwitcher holds at most SwitcherRenderCap.
+	RepoSwitcherTotal int
 	// OwnerContext is the user or org whose page is being viewed (e.g. `/{owner}`
 	// or `/{owner}/{repo}`). The topbar's workspace switcher labels its trigger
 	// with this name when set, falling back to the logged-in user otherwise.
@@ -141,6 +143,10 @@ type RepoSubnavInfo struct {
 	AllowProjects    bool
 	AllowWiki        bool
 }
+
+// SwitcherRenderCap bounds the HTML an owner with thousands of repositories adds
+// to every page; past it only the "View all" link reaches the rest.
+const SwitcherRenderCap = 500
 
 type RepoRef struct {
 	Name string
