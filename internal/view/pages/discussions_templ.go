@@ -417,7 +417,7 @@ func Discussions(data view.DiscussionsData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(data.Discussions) == 0 {
-				templ_7745c5c3_Err = components.EmptyState("No "+data.StateFilter+" discussions.").Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = discussionsEmpty(data).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -779,6 +779,44 @@ func discussionRow(data view.DiscussionsData, d model.Discussion) templ.Componen
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "</span></div></div></a></li>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+func discussionsEmpty(data view.DiscussionsData) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		switch {
+		case data.StateFilter != "open":
+			templ_7745c5c3_Err = components.EmptyStateAction("No "+data.StateFilter+" discussions.", "Discussions land here once they are "+data.StateFilter+".", discussionStateURL(data.Owner, data.RepoName, "open", data.ActiveCategoryID), "View open discussions").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		case data.CanWrite:
+			templ_7745c5c3_Err = components.EmptyStateAction("No open discussions.", "Start one to ask a question, share an idea or gather feedback before it becomes an issue.", "/"+data.Owner+"/"+data.RepoName+"/discussions/new", "New discussion").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		default:
+			templ_7745c5c3_Err = components.EmptyStateAction("No open discussions.", "Discussions are where this project's questions and ideas live. Check back later.", "", "").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		}
 		return nil
 	})

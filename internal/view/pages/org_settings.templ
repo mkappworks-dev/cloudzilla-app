@@ -15,6 +15,9 @@ import (
 templ OrgSettings(data view.OrgSettingsData) {
 	@layout.Base(data.BasePage, data.Org.Name+" — Settings") {
 		<div class="space-y-8">
+			if data.Confirm.Any() {
+				@components.ConfirmIdentityDialog(data.Confirm)
+			}
 
 			<section class="flex flex-wrap items-start justify-between gap-4">
 				<div class="min-w-0">
@@ -72,6 +75,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 							hx-post={ "/api/orgs/" + data.Org.Name + "/rename" }
 							hx-swap="none"
 							data-toast="Organization renamed"
+							data-confirm-identity="Rename"
 							x-data={ templ.JSONString(map[string]string{"current": data.Org.Name, "name": data.Org.Name}) }
 							class="mb-5 space-y-1.5"
 						>
@@ -82,7 +86,6 @@ templ OrgSettings(data view.OrgSettingsData) {
 									<span class="text-[13px] text-muted-foreground font-mono">/</span>
 									<input id="org-slug" type="text" name="name" x-model="name" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 								</div>
-								@components.ConfirmFields("rename-org", data.Confirm, true)
 								@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
 									"type":                "submit",
 									"x-bind:disabled":     "name === current",

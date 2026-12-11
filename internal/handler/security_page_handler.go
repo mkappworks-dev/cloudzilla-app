@@ -98,6 +98,13 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 	} else {
 		data.OpenCount, data.ClosedCount = otherTotal, total
 	}
+	if typeID == "" {
+		if tabCount, err := h.Services.SecretAlert.OpenCount(ctx, repo.ID); err == nil {
+			data.BlockedCount = max(data.OpenCount-tabCount, 0)
+		} else {
+			slog.Warn("security: tab count failed; not explaining the difference", "repo_id", repo.ID, "error", err)
+		}
+	}
 	for _, t := range view.SecretTypes {
 		data.TypeOptions = append(data.TypeOptions, view.SecretTypeOption{Value: t.ID, Label: t.Label, Selected: t.ID == typeID})
 	}

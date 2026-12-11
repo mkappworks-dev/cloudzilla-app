@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"errors"
+	"net/mail"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -124,28 +126,66 @@ func (s *SiteSettingService) GetAll(ctx context.Context) ([]model.SiteSetting, e
 	}
 	out := all[:0]
 	for _, st := range all {
-		if st.Key != termsKey {
+		if st.Key != termsKey && st.Key != recoveryContactKey {
 			out = append(out, st)
 		}
 	}
 	return out, nil
 }
 
-// Terms returns the administrator's terms, or the default text while none is saved.
-func (s *SiteSettingService) Terms(ctx context.Context) string {
+func (s *SiteSettingService) getString(ctx context.Context, key string) string {
 	s.mu.RLock()
-	v, ok := s.cache[termsKey]
+	v, ok := s.cache[key]
 	s.mu.RUnlock()
 	if !ok {
 		s.loadCache(ctx)
 		s.mu.RLock()
-		v, ok = s.cache[termsKey]
+		v = s.cache[key]
 		s.mu.RUnlock()
 	}
-	if !ok || strings.TrimSpace(v) == "" {
-		return defaultTerms
-	}
 	return v
+}
+
+// Terms returns the administrator's terms, or the default text while none is saved.
+func (s *SiteSettingService) Terms(ctx context.Context) string {
+	if v := s.getString(ctx, termsKey); strings.TrimSpace(v) != "" {
+		return v
+	}
+	return defaultTerms
+}
+
+// recoveryContactKey holds an email address or URL, not a toggle, so GetAll hides it too.
+const recoveryContactKey = "recovery_contact"
+
+var ErrInvalidRecoveryContact = errors.New("enter an email address or an http(s) URL")
+
+// RecoveryContact is where a signed-out user can ask for help with their account, "" when none is set.
+func (s *SiteSettingService) RecoveryContact(ctx context.Context) string {
+	return s.getString(ctx, recoveryContactKey)
+}
+
+// SetRecoveryContact saves an email address or http(s) URL; an empty value clears it.
+func (s *SiteSettingService) SetRecoveryContact(ctx context.Context, contact string) error {
+	contact = strings.TrimSpace(contact)
+	if contact != "" && RecoveryContactHref(contact) == "" {
+		return ErrInvalidRecoveryContact
+	}
+	return s.Set(ctx, recoveryContactKey, contact)
+}
+
+// RecoveryContactHref is the link for a recovery contact, "" when it is neither an email address nor an http(s) URL.
+func RecoveryContactHref(contact string) string {
+	if len(contact) > 254 || strings.ContainsAny(contact, " \t\r\n<>\"") {
+		return ""
+	}
+	if u, err := url.Parse(contact); err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != "" {
+		return u.String()
+	}
+	// A bare address only: "?" would let the stored text add headers such as cc to the mailto link.
+	if addr, err := mail.ParseAddress(contact); err == nil && addr.Address == contact && !strings.ContainsAny(contact, "?&#/") {
+		return "mailto:" + contact
+	}
+	return ""
 }
 
 // SetTerms saves the terms; an empty value restores the default text.

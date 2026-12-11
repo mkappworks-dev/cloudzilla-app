@@ -345,7 +345,7 @@ func milestoneDetailHeader(data view.MilestoneDetailData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = fragments.MilestoneHeaderDue(data.Milestone.DueDate, false).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = fragments.MilestoneHeaderDue(data.Milestone, false).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

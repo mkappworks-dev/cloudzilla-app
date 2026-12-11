@@ -233,7 +233,7 @@
     ['issues', 'Issues', 'issues.html', 23], ['milestones', 'Milestones', 'milestones.html', 0],
     ['actions', 'Actions', 'actions.html', 0], ['discussions', 'Discussions', 'discussions.html', 5],
     ['projects', 'Projects', 'project.html', 0], ['wiki', 'Wiki', 'wiki.html', 0],
-    ['releases', 'Releases', 'releases.html', 3], ['packages', 'Packages', 'repo_packages.html', 4], ['security', 'Security', 'security_secrets.html', 3],
+    ['releases', 'Releases', 'releases.html', 3], ['packages', 'Packages', 'repo_packages.html', 4], ['security', 'Security', 'security_secrets.html', 2],
     ['settings', 'Settings', 'settings.html', 0, 'ml-auto'],
   ];
   var ACCOUNT_TABS = [

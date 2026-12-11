@@ -77,6 +77,9 @@ templ milestoneCard(owner, repoName string, m model.Milestone) {
 				<p class="text-xs text-muted-foreground mt-0.5">
 					if closed && m.ClosedAt != nil {
 						Closed <time datetime={ m.ClosedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(*m.ClosedAt) }</time>
+					} else if m.Overdue(time.Now()) {
+						<span class="font-medium text-destructive">Overdue</span>
+						· was due by <time datetime={ m.DueDate.UTC().Format(time.RFC3339) }>{ timefmt.Date(*m.DueDate) }</time>
 					} else if m.DueDate != nil {
 						Due by <time datetime={ m.DueDate.UTC().Format(time.RFC3339) }>{ timefmt.Date(*m.DueDate) }</time>
 					} else {

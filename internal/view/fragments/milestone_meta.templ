@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
@@ -62,19 +63,23 @@ templ MilestoneTitleSaved(owner, repoName string, number int, title string) {
 
 // MilestoneDueSaved answers a due-date edit, swapping the header's due line
 // out of band.
-templ MilestoneDueSaved(owner, repoName string, number int, due *time.Time) {
-	@MilestoneDueSection(owner, repoName, number, due, true, false)
-	@MilestoneHeaderDue(due, true)
+templ MilestoneDueSaved(owner, repoName string, number int, m model.Milestone) {
+	@MilestoneDueSection(owner, repoName, number, m.DueDate, true, false)
+	@MilestoneHeaderDue(m, true)
 }
 
 templ MilestoneBreadcrumbTitle(title string, oob bool) {
 	<span id="milestone-breadcrumb-title" aria-current="page" if oob { hx-swap-oob="true" }>{ title }</span>
 }
 
-templ MilestoneHeaderDue(due *time.Time, oob bool) {
-	<p id="milestone-header-due" class="text-[13px] text-muted-foreground" if oob { hx-swap-oob="true" }>
-		if due != nil {
-			Due by <strong class="text-foreground"><time datetime={ due.UTC().Format(time.RFC3339) }>{ timefmt.Date(*due) }</time></strong>
+templ MilestoneHeaderDue(m model.Milestone, oob bool) {
+	{{ due := m.DueDate }}
+	<p id="milestone-header-due" class="text-[13px] text-muted-foreground flex flex-wrap items-center gap-2" if oob { hx-swap-oob="true" }>
+		if m.Overdue(time.Now()) {
+			<span class="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[12px] font-medium bg-destructive/15 text-destructive border border-destructive/30">Overdue</span>
+			<span>Was due by <strong class="text-foreground"><time datetime={ due.UTC().Format(time.RFC3339) }>{ timefmt.Date(*due) }</time></strong></span>
+		} else if due != nil {
+			<span>Due by <strong class="text-foreground"><time datetime={ due.UTC().Format(time.RFC3339) }>{ timefmt.Date(*due) }</time></strong></span>
 		} else {
 			No due date
 		}

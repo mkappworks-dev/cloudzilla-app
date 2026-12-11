@@ -86,8 +86,10 @@ type AdminSettingsData struct {
 	Settings    []model.SiteSetting
 	Invitations []model.Invitation
 	Terms       string
-	Confirm     components.ConfirmFactors
-	SigningKey  AdminSigningKeyFragData
+	// RecoveryContact is the email address or URL the password recovery page offers.
+	RecoveryContact string
+	Confirm         components.ConfirmFactors
+	SigningKey      AdminSigningKeyFragData
 }
 
 // AdminSigningKeyFragData holds template data for the admin "Commit signing" section.

@@ -36,8 +36,9 @@
         <span id="ms-state-badge" class="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[12px] font-medium bg-success/15 text-success border border-success/30">
           Open
         </span>
-        <p id="milestone-header-due" class="text-[13px] text-muted-foreground">
-          Due by <strong class="text-foreground"><time>Jun 30, 2026</time></strong>
+        <p id="milestone-header-due" class="text-[13px] text-muted-foreground flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[12px] font-medium bg-destructive/15 text-destructive border border-destructive/30">Overdue</span>
+          <span>Was due by <strong class="text-foreground"><time>Jun 30, 2026</time></strong></span>
         </p>
       </div>
     </div>
@@ -536,7 +537,7 @@ Exit criteria:
     var v = $('due-input').value;
     var text = v ? new Date(v + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
     $('due-view').innerHTML = text ? '<time>' + text + '</time>' : '<span class="text-muted-foreground">No due date</span>';
-    $('milestone-header-due').innerHTML = text ? 'Due by <strong class="text-foreground"><time>' + text + '</time></strong>' : 'No due date';
+    $('milestone-header-due').innerHTML = text ? '<span>Due by <strong class="text-foreground"><time>' + text + '</time></strong></span>' : 'No due date';
     swap(uv, $('due-form'), false);
   });
 

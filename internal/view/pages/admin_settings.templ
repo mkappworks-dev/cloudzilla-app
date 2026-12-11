@@ -87,6 +87,46 @@ templ AdminSettings(data view.AdminSettingsData) {
 					</form>
 				}
 			}
+			@components.Card(templ.Attributes{"id": "recovery-contact"}) {
+				@components.CardHeader() {
+					@components.CardTitle(2) {
+						Account recovery contact
+					}
+					@components.CardDescription() {
+						Without email, the password recovery page can only name administrators, whom a signed-out user can't message. An email address or URL here is shown there instead. Leave it empty to keep listing administrators.
+					}
+				}
+				@components.CardContent() {
+					<form
+						method="POST"
+						action="/api/admin/recovery-contact"
+						hx-post="/api/admin/recovery-contact"
+						hx-swap="none"
+						data-toast="Recovery contact saved"
+						data-confirm-identity="Save contact"
+						data-validate
+						class="flex flex-col gap-3"
+					>
+						<div data-field>
+							<label for="recovery-contact-input" class="block text-xs font-medium text-muted-foreground mb-1.5">Email address or URL</label>
+							@components.Input(templ.Attributes{
+								"id":          "recovery-contact-input",
+								"name":        "contact",
+								"type":        "text",
+								"value":       data.RecoveryContact,
+								"maxlength":   "254",
+								"placeholder": "it-help@example.com or https://help.example.com",
+								"class":       "max-w-md",
+							})
+						</div>
+						<div>
+							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+								Save contact
+							}
+						</div>
+					</form>
+				}
+			}
 			@components.Card(templ.Attributes{"id": "commit-signing"}) {
 				@components.CardHeader() {
 					@components.CardTitle(2) {

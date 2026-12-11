@@ -152,6 +152,9 @@ templ AdminUser(data view.AdminUserData) {
 	{{ u := data.Detail.User }}
 	@layout.Base(data.BasePage, u.Username+" · Users") {
 		<div class="space-y-6">
+			if data.Confirm.Any() {
+				@components.ConfirmIdentityDialog(data.Confirm)
+			}
 			@adminTabs(data.BasePage, "/admin/users")
 			<div class="flex flex-wrap items-center gap-3">
 				<a href="/admin/users" class="text-sm text-muted-foreground hover:underline">Users</a>
@@ -239,14 +242,11 @@ templ adminUserActions(data view.AdminUserData) {
 		@components.CardHeader() {
 			<h2 class="text-base font-semibold tracking-tight">Actions</h2>
 			@components.CardDescription() {
-				Each action needs your own confirmation.
+				Each action asks you to confirm it's you.
 			}
 		}
 		@components.CardContent() {
 			<div class="flex flex-col gap-5">
-				<div id="admin-user-confirm" class="flex flex-wrap items-end gap-3">
-					@components.ConfirmFields("admin-user", data.Confirm, false)
-				</div>
 				if u.Suspended() {
 					@adminActionRow("Unsuspend", "Lets the account sign in again. Its tokens, SSH keys and app grants work again; its old sessions stay signed out.") {
 						@adminActionForm(u.Username, "unsuspend", "Account unsuspended") {
@@ -292,7 +292,7 @@ templ adminUserActions(data view.AdminUserData) {
 				if data.Detail.HasPassword && !u.Suspended() {
 					<div id="admin-user-reset-link">
 						@adminActionRow("Password reset link", "Creates a single-use link that sets a new password, for you to pass on. It lasts 24 hours and replaces any earlier link. The account is emailed a notice, not the link.") {
-							<form hx-post={ adminUserAction(u.Username, "password-reset-link") } hx-include="#admin-user-confirm" hx-target="#admin-user-reset-link" hx-swap="outerHTML" class="flex flex-wrap items-end justify-end gap-3">
+							<form hx-post={ adminUserAction(u.Username, "password-reset-link") } data-confirm-identity="Issue link" hx-target="#admin-user-reset-link" hx-swap="outerHTML" class="flex flex-wrap items-end justify-end gap-3">
 								@adminActionButton(components.ButtonOutline, "Issue link", "Issue a password reset link for @"+u.Username+"?", "You'll see the link once. Anyone who has it can set @"+u.Username+"'s password, until it is used or replaced.", false)
 							</form>
 						}
@@ -320,7 +320,7 @@ templ adminUserOrgOwners(data view.AdminUserData) {
 		@components.CardContent() {
 			<div class="flex flex-col gap-4">
 				for i, org := range data.Detail.SoleOwnedOrgs {
-					<form hx-post={ adminOrgOwners(org) } hx-include="#admin-user-confirm" hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Owner added")}... } class="flex flex-wrap items-end justify-between gap-3">
+					<form hx-post={ adminOrgOwners(org) } data-confirm-identity="Add owner" hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Owner added")}... } class="flex flex-wrap items-end justify-between gap-3">
 						<input type="hidden" name="from" value={ u.Username }/>
 						<div class="min-w-0">
 							<label for={ "org-owner-" + strconv.Itoa(i) } class="block text-[12px] font-medium text-muted-foreground mb-1.5">New owner of <span class="font-mono">{ org }</span></label>
@@ -354,7 +354,7 @@ templ adminActionRow(title, description string) {
 
 // The forms share the confirmation fields above them through hx-include.
 templ adminActionForm(username, action, toast string) {
-	<form hx-post={ adminUserAction(username, action) } hx-include="#admin-user-confirm" hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast(toast)}... } class="flex flex-wrap items-end justify-end gap-3">
+	<form hx-post={ adminUserAction(username, action) } data-confirm-identity="Confirm" hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast(toast)}... } class="flex flex-wrap items-end justify-end gap-3">
 		{ children... }
 	</form>
 }

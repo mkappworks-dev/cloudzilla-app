@@ -1021,22 +1021,33 @@ func (s *RepoStore) ListUnmeasured(ctx context.Context) ([]model.Repository, err
 // scope is "owned", "collaborator", or "all" (default for any unknown value).
 func (s *RepoStore) ListForUser(ctx context.Context, userID int64, scope string) ([]model.Repository, error) {
 	const cols = `r.id, r.owner_id, r.owner_name, r.org_id, r.name, r.description, r.private, r.default_branch, r.created_at, r.updated_at, r.is_fork, r.fork_of_id, r.fork_count, r.is_archived, r.archived_at, r.is_template, r.primary_language, EXISTS (SELECT 1 FROM repo_mirrors rm WHERE rm.repo_id = r.id)`
-	var where string
-	switch scope {
-	case "owned":
-		where = `r.owner_id = $1`
-	case "collaborator":
-		where = `r.owner_id IS DISTINCT FROM $1 AND (EXISTS (SELECT 1 FROM permissions p WHERE p.repo_id = r.id AND p.user_id = $1) OR ` + teamGrants("r", "$1", "") + `)`
-	default: // "all"
-		where = `(r.owner_id = $1 OR EXISTS (SELECT 1 FROM permissions p WHERE p.repo_id = r.id AND p.user_id = $1) OR ` + teamGrants("r", "$1", "") + `)`
-	}
-	q := `SELECT ` + cols + ` FROM repositories r WHERE r.deleted_at IS NULL AND (` + where + `) ORDER BY r.updated_at DESC`
+	q := `SELECT ` + cols + ` FROM repositories r WHERE r.deleted_at IS NULL AND (` + userRepoScope(scope) + `) ORDER BY r.updated_at DESC`
 	rows, err := s.db.QueryContext(ctx, q, userID)
 	if err != nil {
 		return nil, fmt.Errorf("repo list for user: %w", err)
 	}
 	defer rows.Close()
 	return scanRepoRows(rows)
+}
+
+// CountListedForUser counts what ListForUser(userID, "all") returns, for the account Repositories tab.
+func (s *RepoStore) CountListedForUser(ctx context.Context, userID int64) (int, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM repositories r WHERE r.deleted_at IS NULL AND (`+userRepoScope("all")+`)`, userID,
+	).Scan(&n)
+	return n, err
+}
+
+// userRepoScope is the condition on repositories r, with the user as $1, for a ListForUser scope.
+func userRepoScope(scope string) string {
+	switch scope {
+	case "owned":
+		return `r.owner_id = $1`
+	case "collaborator":
+		return `r.owner_id IS DISTINCT FROM $1 AND (EXISTS (SELECT 1 FROM permissions p WHERE p.repo_id = r.id AND p.user_id = $1) OR ` + teamGrants("r", "$1", "") + `)`
+	}
+	return `(r.owner_id = $1 OR EXISTS (SELECT 1 FROM permissions p WHERE p.repo_id = r.id AND p.user_id = $1) OR ` + teamGrants("r", "$1", "") + `)`
 }
 
 func scanRepoRows(rows *sql.Rows) ([]model.Repository, error) {

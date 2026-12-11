@@ -147,6 +147,9 @@ templ settingsToggle(name, label, desc string, on bool) {
 templ RepoSettings(data view.RepoSettingsData) {
 	@layout.Base(data.BasePage, data.Owner+"/"+data.RepoName+" — Settings") {
 		<div class="space-y-6">
+			if data.Confirm.Any() {
+				@components.ConfirmIdentityDialog(data.Confirm)
+			}
 			<section aria-labelledby="settings-title">
 				<h1 id="settings-title" class="text-2xl font-semibold tracking-tight">Repository settings</h1>
 			</section>
@@ -173,6 +176,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 											hx-post={ "/" + data.Owner + "/" + data.RepoName + "/settings/rename" }
 											hx-swap="none"
 											data-toast="Repository renamed"
+											data-confirm-identity="Rename"
 											x-data={ templ.JSONString(map[string]string{"owner": data.Owner, "current": data.RepoName, "name": data.RepoName}) }
 											class="space-y-1.5"
 										>
@@ -180,7 +184,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 											<div id="repo-rename-form-error" class="empty:hidden"></div>
 											<div class="flex flex-wrap items-end gap-3">
 												<input id="repo-name" type="text" name="name" x-model="name" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-												@components.ConfirmFields("rename-repo", data.Confirm, true)
 												@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
 													"type":                "submit",
 													"x-bind:disabled":     "name === current",

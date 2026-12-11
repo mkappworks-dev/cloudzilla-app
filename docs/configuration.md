@@ -588,7 +588,9 @@ User and repository management is handled through the web UI:
 
 - `/setup` -- first-run superadmin creation
 - `/admin/runners` -- CI runners and the read-only `ci.*` limits ([ci](./ci.md#runners))
-- `/admin/settings` -- site settings, invitation management and the Markdown terms of service
+- `/admin/settings` -- site settings, invitation management, the Markdown terms of service and the account recovery
+  contact: an email address or http(s) URL, stored in `site_settings` under `recovery_contact`, that the password
+  recovery page offers in place of administrator usernames when the instance can't send email
 - `/terms` -- the terms of service, public; the text lives in `site_settings` under `terms_content` and falls back to a
   default for a self-hosted instance until a superadmin saves their own (50,000 characters at most; saving an empty text
   restores the default)

@@ -90,7 +90,10 @@ type SecretAlertsData struct {
 	State           string
 	Type            string
 	OpenCount       int
-	ClosedCount     int
+	// BlockedCount is how many of the open alerts are blocked pushes, which the repository's Security tab leaves out.
+	// It is 0 under a type filter.
+	BlockedCount int
+	ClosedCount  int
 	// HistoryScanning is true until the one-time scan of existing commits has finished; HistoryIncomplete, once it
 	// stopped at its time or size budget and may have missed older commits.
 	HistoryScanning   bool

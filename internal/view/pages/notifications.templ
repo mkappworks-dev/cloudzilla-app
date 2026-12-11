@@ -508,8 +508,12 @@ templ NotificationsInbox(data view.NotificationsData) {
 				</p>
 			} else {
 				<section class="border border-border rounded-md bg-card overflow-hidden">
-					<div class="px-4 py-16 text-center">
+					<div class="px-4 py-16 text-center flex flex-col items-center gap-2">
 						<p class="text-[13px] text-muted-foreground">{ notifEmpty(data.Filter, data.Reason) }</p>
+						if data.Filter == "read" {
+							<p class="text-[12.5px] text-muted-foreground max-w-sm">Threads you open or mark as done move here, so you can find them again.</p>
+							<a href={ templ.SafeURL(notifURL("inbox", data.Reason, 1)) } class="mt-1 text-[13px] font-medium text-foreground underline underline-offset-2">Back to the inbox</a>
+						}
 					</div>
 				</section>
 			}

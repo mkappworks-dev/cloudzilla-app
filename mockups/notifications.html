@@ -64,7 +64,8 @@
         <div id="groups"></div>
       </form>
       <section id="empty" hidden class="border border-border rounded-md bg-card overflow-hidden">
-        <div class="px-4 py-16 text-center"><p class="text-[13px] text-muted-foreground" id="empty-msg">You're all caught up.</p></div>
+        <div class="px-4 py-16 text-center flex flex-col items-center gap-2"><p class="text-[13px] text-muted-foreground" id="empty-msg">You're all caught up.</p>
+          <div id="empty-read" hidden class="flex flex-col items-center gap-2"><p class="text-[12.5px] text-muted-foreground max-w-sm">Threads you open or mark as done move here, so you can find them again.</p><a href="#" data-filter="inbox" class="mt-1 text-[13px] font-medium text-foreground underline underline-offset-2">Back to the inbox</a></div></div>
       </section>
 
       <nav class="mt-5 flex items-center justify-center gap-1" aria-label="Pagination" id="pager">
@@ -148,6 +149,7 @@
     document.getElementById('notifications-form').hidden = !rows.length;
     document.getElementById('empty').hidden = rows.length > 0;
     document.getElementById('empty-msg').textContent = filter === 'read' ? 'No read notifications.' : "You're all caught up.";
+    document.getElementById('empty-read').hidden = filter !== 'read';
     document.getElementById('pager').hidden = !rows.length;
     document.getElementById('unread-count').textContent = count('unread');
     document.getElementById('range').innerHTML = rows.length ? '<span class="font-mono">1–' + rows.length + '</span> of <span class="font-mono">' + (rows.length + OTHER_PAGES) + '</span> threads' : '';

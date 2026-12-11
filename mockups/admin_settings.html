@@ -109,6 +109,22 @@ You are responsible for activity under your account and for keeping your credent
   </div>
 </div>
 
+<div id="recovery-contact" class="rounded-lg border border-border bg-card text-card-foreground">
+  <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
+    <h2 class="text-[13px] font-semibold leading-none tracking-tight">Account recovery contact</h2>
+    <p class="text-[12px] text-muted-foreground">Without email, the password recovery page can only name administrators, whom a signed-out user can't message. An email address or URL here is shown there instead. Leave it empty to keep listing administrators.</p>
+  </div>
+  <div class="p-5">
+    <form class="flex flex-col gap-3" onsubmit="return false">
+      <div>
+        <label for="recovery-contact-input" class="block text-xs font-medium text-muted-foreground mb-1.5">Email address or URL</label>
+        <input id="recovery-contact-input" name="contact" type="text" maxlength="254" value="it-help@example.com" placeholder="it-help@example.com or https://help.example.com" class="flex h-9 w-full max-w-md rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs placeholder:text-muted-foreground" />
+      </div>
+      <div><button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Save contact</button></div>
+    </form>
+  </div>
+</div>
+
 <div id="commit-signing" class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-[13px] font-semibold leading-none tracking-tight">Commit signing</h2>

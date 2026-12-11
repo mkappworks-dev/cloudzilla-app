@@ -84,9 +84,12 @@ type ForgotPasswordData struct {
 	Available bool
 	// Admins names who can issue a link when Available is false.
 	Admins []string
-	Sent   bool
-	Email  string
-	Error  string
+	// Contact and ContactHref are the instance's recovery contact, which a signed-out user can reach.
+	Contact     string
+	ContactHref string
+	Sent        bool
+	Email       string
+	Error       string
 }
 
 // ResetPasswordData holds template data for choosing a new password from a reset link.
