@@ -151,7 +151,7 @@
   var apple = /Mac|iPhone|iPad/.test(navigator.platform);
   var search =
     '<button type="button" data-palette-open aria-label="Search or jump to" aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + ' /" ' +
-    'class="hidden md:flex items-center gap-2 w-56 lg:w-72 h-7 pl-2 pr-1 text-[13px] bg-muted border border-transparent hover:border-input rounded-md text-muted-foreground">' +
+    'class="hidden md:flex items-center gap-2 w-48 lg:w-72 h-7 pl-2 pr-1 text-[13px] bg-muted border border-transparent hover:border-input rounded-md text-muted-foreground">' +
     '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
     '<span class="flex-1 text-left truncate">Search or jump to…</span>' +
     '<span class="flex items-center gap-0.5" aria-hidden="true">' +
