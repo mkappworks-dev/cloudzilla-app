@@ -249,7 +249,14 @@ func ReviewDialog(d ReviewDialogData) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<label for=\"review-body\" class=\"sr-only\">Review summary</label><div class=\"rounded-md border border-border overflow-hidden\"><textarea id=\"review-body\" name=\"body\" rows=\"4\" :required=\"state === 'changes_requested' || (state === 'commented' && pending === 0)\" aria-describedby=\"review-body-hint\" placeholder=\"Leave a summary — Markdown supported\" class=\"w-full px-3 py-3 text-[13px] font-mono leading-relaxed bg-transparent resize-none focus:outline-hidden placeholder:text-muted-foreground\"></textarea></div><p id=\"review-body-hint\" class=\"mt-1.5 text-[12px] text-muted-foreground\"><span x-show=\"state === 'changes_requested'\" x-cloak>Request changes needs a summary of what to fix.</span> <span x-show=\"state === 'commented' && pending === 0\" x-cloak>A comment needs a summary.</span> <span x-show=\"state === 'commented' && pending > 0\" x-cloak>A summary is optional while you have pending comments.</span> <span x-show=\"state === 'approved'\" x-cloak>A summary is optional when you approve.</span></p><div role=\"radiogroup\" aria-label=\"Review type\" class=\"grid gap-3 mt-4\">")
+				templ_7745c5c3_Err = MarkdownEditorCompact("review-body", "body", "", "Leave a summary — Markdown supported", 4, templ.Attributes{
+					":required":        "state === 'changes_requested' || (state === 'commented' && pending === 0)",
+					"aria-describedby": "review-body-hint",
+				}).Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<p id=\"review-body-hint\" class=\"mt-1.5 text-[12px] text-muted-foreground\"><span x-show=\"state === 'changes_requested'\" x-cloak>Request changes needs a summary of what to fix.</span> <span x-show=\"state === 'commented' && pending === 0\" x-cloak>A comment needs a summary.</span> <span x-show=\"state === 'commented' && pending > 0\" x-cloak>A summary is optional while you have pending comments.</span> <span x-show=\"state === 'approved'\" x-cloak>A summary is optional when you approve.</span></p><div role=\"radiogroup\" aria-label=\"Review type\" class=\"grid gap-3 mt-4\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -310,7 +317,7 @@ func ReviewDialog(d ReviewDialogData) templ.Component {
 					var templ_7745c5c3_Var15 string
 					templ_7745c5c3_Var15, templ_7745c5c3_Err = templruntime.NewAttributeExpression(d.DiscardURL).Resolve(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 96, Col: 29}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 88, Col: 29}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var15)
 					if templ_7745c5c3_Err != nil {
@@ -323,7 +330,7 @@ func ReviewDialog(d ReviewDialogData) templ.Component {
 					var templ_7745c5c3_Var16 string
 					templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression("Your " + strconv.Itoa(d.PendingCount) + " pending " + pendingNoun(d.PendingCount) + " are deleted and nobody else has seen them.").Resolve(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 98, Col: 148}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 90, Col: 148}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
 					if templ_7745c5c3_Err != nil {
@@ -472,7 +479,7 @@ func reviewRadio(value, title, desc string, disabled bool) templ.Component {
 		var templ_7745c5c3_Var22 string
 		templ_7745c5c3_Var22, templ_7745c5c3_Err = templruntime.NewAttributeExpression(value).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 139, Col: 16}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 131, Col: 16}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var22)
 		if templ_7745c5c3_Err != nil {
@@ -501,7 +508,7 @@ func reviewRadio(value, title, desc string, disabled bool) templ.Component {
 		var templ_7745c5c3_Var23 string
 		templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 146, Col: 42}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 138, Col: 42}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
 		if templ_7745c5c3_Err != nil {
@@ -514,7 +521,7 @@ func reviewRadio(value, title, desc string, disabled bool) templ.Component {
 		var templ_7745c5c3_Var24 string
 		templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(desc)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 147, Col: 57}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 139, Col: 57}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
 		if templ_7745c5c3_Err != nil {
@@ -554,7 +561,7 @@ func ReviewCount(n int) templ.Component {
 			var templ_7745c5c3_Var26 string
 			templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(n))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 155, Col: 156}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 147, Col: 156}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
 			if templ_7745c5c3_Err != nil {

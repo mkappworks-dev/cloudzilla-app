@@ -186,8 +186,9 @@ func TestPRFileDiff_LineCommentTargetsSelectOneElement(t *testing.T) {
 		renderHTML(t, prFileDiff(filesThreads("lib/app.go", 30), insertedLineFile("lib/app.go")))
 
 	targets := hxTargets(out)
-	// Per file: four "+" buttons, and per thread an edit form, a delete item, a reply form and a resolve button.
-	if want := 3 * (4 + 3*4); len(targets) != want {
+	// Per file: four "+" buttons, and per thread an edit form, a delete item, a reply form, a resolve button and the
+	// Preview tabs of the edit and reply editors.
+	if want := 3 * (4 + 3*6); len(targets) != want {
 		t.Fatalf("got %d hx-targets, want %d: %q", len(targets), want, targets)
 	}
 	ids := idCounts(out)
@@ -296,9 +297,10 @@ func TestLineCommentFragments_TargetThePageRow(t *testing.T) {
 	form := renderHTML(t, fragments.LineCommentForm(view.LineCommentFormFragData{
 		Owner: "acme", RepoName: "widgets", PullNumber: 7, Path: path, Line: line, Side: "right",
 	}))
+	// The form's own target, then its editor's Preview tab.
 	formTargets := hxTargets(form)
-	if len(formTargets) != 1 {
-		t.Fatalf("form has %d hx-targets, want 1", len(formTargets))
+	if len(formTargets) != 2 || !strings.HasSuffix(formTargets[1], "-preview") {
+		t.Fatalf("form hx-targets = %q, want the row and the preview pane", formTargets)
 	}
 	rowID := targetedID(t, formTargets[0])
 	if pageIDs[rowID] != 1 {
@@ -320,6 +322,9 @@ func TestLineCommentFragments_TargetThePageRow(t *testing.T) {
 		t.Errorf("thread root id = %v, want %q so later posts, resolves and deletes find the row", m, threadRowID)
 	}
 	for _, sel := range hxTargets(th) {
+		if strings.HasSuffix(sel, "-preview") {
+			continue
+		}
 		if id := targetedID(t, sel); id != threadRowID {
 			t.Errorf("thread target %q, want #%s", sel, threadRowID)
 		}

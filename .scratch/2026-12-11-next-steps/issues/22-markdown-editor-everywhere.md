@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 4: phones, touch and editors)
 
@@ -19,6 +19,13 @@ No screenshots or preview in review comments, where they help most.
 
 ## What to build
 
-- [ ] A compact `MarkdownEditor` variant used in those places
-- [ ] Toolbar gains quote, list and task list
-- [ ] Mocks updated
+- [x] A compact `MarkdownEditor` variant used in those places
+- [x] Toolbar gains quote, list and task list
+- [x] Mocks updated
+
+## Comments
+
+2026-12-11 (Claude): `components.MarkdownEditorCompact` (own border, smaller tabs, textarea attributes) replaces the plain
+textareas in line comments (new, reply, edit) and the review summary; the new-milestone description uses the full
+editor. The dismiss-review reason stays a plain textarea: it is a 500-character reason, not rendered Markdown. Paste
+upload and Preview work in all of them. The toolbar gains quote, bulleted list and task list.

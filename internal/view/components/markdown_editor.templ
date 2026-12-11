@@ -1,58 +1,107 @@
 package components
 
-import "strconv"
 
-// Tab switching and the toolbar are wired by the global script in the base layout.
+
+type mdEditorOpts struct {
+	id, name, content, placeholder string
+	rows                           int
+	compact                        bool
+	textarea                       templ.Attributes
+}
+
+// Tab switching and the toolbar are wired by the global script in the base layout; drafts by
+// static/markdown-drafts.js and the @ and # suggestions by static/markdown-suggest.js.
 templ MarkdownEditor(id, name, content, placeholder string, rows int) {
-	{{ paneHeight := "height:" + strconv.Itoa(rows*22+24) + "px" }}
-	<div class="md-editor" data-md-editor>
-		<div class="flex items-center gap-2 border-b border-border px-3">
+	@markdownEditor(mdEditorOpts{id: id, name: name, content: content, placeholder: placeholder, rows: rows})
+}
+
+// MarkdownEditorCompact is for line comments and dialogs: it carries its own border, and textarea takes attributes
+// such as required.
+templ MarkdownEditorCompact(id, name, content, placeholder string, rows int, textarea templ.Attributes) {
+	@markdownEditor(mdEditorOpts{id: id, name: name, content: content, placeholder: placeholder, rows: rows, compact: true, textarea: textarea})
+}
+
+templ markdownEditor(o mdEditorOpts) {
+	{{ paneHeight := mdPaneHeight(o) }}
+	<div class={ "md-editor relative", templ.KV("rounded-sm border border-input bg-background font-sans", o.compact) } data-md-editor>
+		<div class={ "flex items-center gap-2 border-b border-border", templ.KV("px-3", !o.compact), templ.KV("px-1.5", o.compact) }>
 			<div role="tablist" aria-label="Editor mode" class="flex">
-				<button type="button" role="tab" id={ id + "-tab-write" } aria-controls={ id + "-pane-write" } tabindex="0" data-md-tab="write" aria-selected="true" class="px-3 py-2 text-[13px] border-b-2 border-foreground text-foreground font-medium -mb-px">Write</button>
+				<button type="button" role="tab" id={ o.id + "-tab-write" } aria-controls={ o.id + "-pane-write" } tabindex="0" data-md-tab="write" aria-selected="true" class={ mdTabClass(o.compact), "border-foreground text-foreground font-medium" }>Write</button>
 				<button
 					type="button"
 					role="tab"
-					id={ id + "-tab-preview" }
-					aria-controls={ id + "-preview" }
+					id={ o.id + "-tab-preview" }
+					aria-controls={ o.id + "-preview" }
 					tabindex="-1"
 					data-md-tab="preview"
 					aria-selected="false"
 					hx-post="/api/markdown/preview"
-					hx-vals={ "js:{body: document.getElementById('" + id + "').value}" }
-					hx-target={ "#" + id + "-preview" }
+					hx-vals={ "js:{body: document.getElementById('" + o.id + "').value}" }
+					hx-target={ "#" + o.id + "-preview" }
 					hx-swap="innerHTML"
-					class="px-3 py-2 text-[13px] border-b-2 border-transparent text-muted-foreground hover:text-foreground -mb-px"
+					class={ mdTabClass(o.compact), "border-transparent text-muted-foreground hover:text-foreground" }
 				>Preview</button>
 			</div>
-			<div class="ml-auto flex items-center gap-0.5 text-muted-foreground" aria-label="Formatting">
-				@mdToolbarButton("bold", "Bold") {
+			<div class="ml-auto flex items-center gap-0.5 text-muted-foreground overflow-x-auto [scrollbar-width:none]" aria-label="Formatting">
+				@mdToolbarButton("bold", "Bold", o.compact) {
 					<path d="M6 4h8a4 4 0 014 4 4 4 0 01-4 4H6zM6 12h9a4 4 0 014 4 4 4 0 01-4 4H6z"></path>
 				}
-				@mdToolbarButton("italic", "Italic") {
+				@mdToolbarButton("italic", "Italic", o.compact) {
 					<line x1="19" y1="4" x2="10" y2="4"></line>
 					<line x1="14" y1="20" x2="5" y2="20"></line>
 					<line x1="15" y1="4" x2="9" y2="20"></line>
 				}
-				@mdToolbarButton("code", "Code") {
+				@mdToolbarButton("code", "Code", o.compact) {
 					<polyline points="16 18 22 12 16 6"></polyline>
 					<polyline points="8 6 2 12 8 18"></polyline>
 				}
-				@mdToolbarButton("link", "Insert link") {
+				@mdToolbarButton("link", "Insert link", o.compact) {
 					<path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"></path>
 					<path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"></path>
 				}
+				@mdToolbarButton("quote", "Quote", o.compact) {
+					<path d="M3 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2H4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .01-1 1.03V20c0 1 0 1 1 1z"></path>
+					<path d="M15 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2h-4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"></path>
+				}
+				@mdToolbarButton("list", "Bulleted list", o.compact) {
+					<line x1="9" y1="6" x2="20" y2="6"></line>
+					<line x1="9" y1="12" x2="20" y2="12"></line>
+					<line x1="9" y1="18" x2="20" y2="18"></line>
+					<circle cx="4.5" cy="6" r="1"></circle>
+					<circle cx="4.5" cy="12" r="1"></circle>
+					<circle cx="4.5" cy="18" r="1"></circle>
+				}
+				@mdToolbarButton("task", "Task list", o.compact) {
+					<rect x="3" y="5" width="6" height="6" rx="1"></rect>
+					<path d="M3 17l2 2 4-4"></path>
+					<line x1="13" y1="8" x2="21" y2="8"></line>
+					<line x1="13" y1="17" x2="21" y2="17"></line>
+				}
 			</div>
 		</div>
-		<div id={ id + "-pane-write" } role="tabpanel" aria-labelledby={ id + "-tab-write" } data-md-pane="write">
-			<label for={ id } class="sr-only">{ placeholder }</label>
-			<textarea id={ id } name={ name } rows={ strconv.Itoa(rows) } placeholder={ placeholder } style={ paneHeight } class="w-full px-3 py-3 text-[13px] font-mono leading-relaxed bg-transparent resize-none focus:outline-hidden placeholder:text-muted-foreground">{ content }</textarea>
+		<div id={ o.id + "-pane-write" } role="tabpanel" aria-labelledby={ o.id + "-tab-write" } data-md-pane="write">
+			<label for={ o.id } class="sr-only">{ o.placeholder }</label>
+			<textarea { mdTextareaAttrs(o, paneHeight)... }>{ o.content }</textarea>
 		</div>
-		<div id={ id + "-preview" } role="tabpanel" aria-labelledby={ id + "-tab-preview" } tabindex="0" data-md-pane="preview" style={ paneHeight } class="hidden px-4 py-3 prose prose-sm dark:prose-invert max-w-none overflow-y-auto"></div>
+		<div id={ o.id + "-preview" } role="tabpanel" aria-labelledby={ o.id + "-tab-preview" } tabindex="0" data-md-pane="preview" style={ paneHeight } class={ "hidden overflow-y-auto prose dark:prose-invert max-w-none", templ.KV("px-4 py-3 prose-sm", !o.compact), templ.KV("px-2.5 py-2 prose-xs", o.compact) }></div>
+		<p data-md-draft-note hidden class="px-3 pb-2 text-xs text-muted-foreground">
+			Restored your unsent draft.
+			<button type="button" data-md-draft-discard class="underline underline-offset-2 hover:text-foreground">Discard it</button>
+		</p>
+		<ul
+			data-md-suggest
+			id={ o.id + "-suggest" }
+			role="listbox"
+			aria-label="Suggestions"
+			hidden
+			data-option-class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs cursor-pointer text-[13px] aria-selected:bg-accent aria-selected:text-accent-foreground"
+			class="absolute z-50 w-72 max-w-[calc(100%-1rem)] max-h-60 overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1"
+		></ul>
 	</div>
 }
 
-templ mdToolbarButton(action, label string) {
-	<button type="button" data-md-action={ action } aria-label={ label } title={ label } class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
+templ mdToolbarButton(action, label string, compact bool) {
+	<button type="button" data-md-action={ action } aria-label={ label } title={ label } class={ "shrink-0 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground", templ.KV("h-7 w-7", !compact), templ.KV("h-6 w-6", compact) }>
 		<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
 			{ children... }
 		</svg>

@@ -3,6 +3,7 @@ package components
 import (
 	"bytes"
 	"context"
+	"html"
 	"strings"
 	"testing"
 )
@@ -39,8 +40,7 @@ func TestReviewDialog_ReviewerGetsAllThreeVerdicts(t *testing.T) {
 	if !strings.Contains(out, `hx-post="/api/repos/o/r/pulls/3/reviews"`) || !strings.Contains(out, "location.reload()") {
 		t.Error("form must post to the reviews endpoint and reload the page")
 	}
-	if !strings.Contains(out, `:required="state === 'changes_requested' || (state === 'commented' &amp;&amp; pending === 0)"`) &&
-		!strings.Contains(out, `:required="state === 'changes_requested' || (state === 'commented' && pending === 0)"`) {
+	if !strings.Contains(html.UnescapeString(out), `:required="state === 'changes_requested' || (state === 'commented' && pending === 0)"`) {
 		t.Errorf("a summary is required for Request changes, and for Comment only with nothing pending: %s", out)
 	}
 	if strings.Contains(out, "Discard pending review") {
