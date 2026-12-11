@@ -225,6 +225,7 @@ scrape_configs:
 | `cloudzilla_import_jobs`                   | gauge     | `state` (`queued`, `running`)                                                                    | Imports in memory, read at scrape time                                                                                                                       |
 | `cloudzilla_imports_total`                 | counter   | `result` (`succeeded`, `failed`)                                                                 | Finished imports                                                                                                                                             |
 | `cloudzilla_webhook_deliveries_total`      | counter   | `attempt` (`first`, `retry`), `result` (`success`, `failure`)                                    | Delivery attempts; a non-2xx response is a failure                                                                                                           |
+| `cloudzilla_email_digests_total`           | counter   | `result` (`sent`, `error`)                                                                       | Notification digests; an error is a failed send or a failed lookup before one                                                                                |
 | `cloudzilla_webhook_retries_due`           | gauge     |                                                                                                  | Deliveries due for retry at the last 60-second retry tick                                                                                                    |
 | `go_sql_*`                                 | various   | `db_name="cloudzilla"`                                                                           | Connection pool: open, in-use and idle connections, wait count and wait time                                                                                 |
 | `go_*`, `process_*`                        | various   |                                                                                                  | Go runtime and process stats (`process_*` on Linux only)                                                                                                     |
@@ -337,6 +338,13 @@ headers should drop them or match these values.
 ### Several instances
 
 Rate-limit counts live in each process. Behind a round-robin load balancer, N instances allow up to N times each budget.
+
+Background jobs run on every instance. Those that must happen once take care of it: the notification digest claims each
+user's slot in the database, and migrations take an advisory lock. The repo purge and the retention sweep are safe to
+run twice.
+
+On `SIGTERM` the server stops its background jobs, drains HTTP and SSH, then waits up to 15 seconds for jobs that are
+mid-run before it closes the database.
 
 ### Upgrading
 

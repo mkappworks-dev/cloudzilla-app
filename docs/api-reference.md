@@ -441,12 +441,13 @@ exists, even soft-deleted, `<name>` cannot be created in or transferred into its
 namespace that holds `<name>`, and an existing `<name>` has no wiki.
 
 Deleting a repository moves its directories to `<name>.git.deleted.<unix_ts>` and `<name>.wiki.git.deleted.<unix_ts>`,
-with the same second stored in `deleted_at`. Restore and the 30-day purge act only on the copy whose suffix matches the
-row, never on another soft-deleted repository of the same name (a soft-deleted org repo does not hold its name, so
-several can exist). Restore returns 422 `a repository with that name already exists` while another repository, or a
-directory left on disk, holds the name. It returns 500 `restore failed`, and leaves the row deleted, when the row's copy
-is missing from disk. Deletes made before wikis moved with their repository left `<name>.wiki.git` in place; the purge
-removes such a wiki once no repository row, live or soft-deleted, names it, so the name can be reused.
+with the same second stored in `deleted_at`. Restore and the 30-day purge (run five minutes after the server starts,
+then daily) act only on the copy whose suffix matches the row, never on another soft-deleted repository of the same name
+(a soft-deleted org repo does not hold its name, so several can exist). Restore returns 422
+`a repository with that name already exists` while another repository, or a directory left on disk, holds the name. It
+returns 500 `restore failed`, and leaves the row deleted, when the row's copy is missing from disk. Deletes made before
+wikis moved with their repository left `<name>.wiki.git` in place; the purge removes such a wiki once no repository row,
+live or soft-deleted, names it, so the name can be reused.
 
 `POST /api/repos/` returns `422` with the naming rule when `name` isn't a valid repository name. It returns `422` with a
 different message when the caller's username predates the owner-name rule and isn't a valid path segment
