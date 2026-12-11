@@ -328,6 +328,10 @@ func (h *Handler) ApplySuggestion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !h.suggestionApplicable(w, r, owner, repoName, pr, comment.ThreadID) {
+		return
+	}
+
 	author, err := h.Services.User.CommitAuthor(r.Context(), claims.UserID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
@@ -357,6 +361,22 @@ func (h *Handler) ApplySuggestion(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// suggestionApplicable answers 409 for a suggestion whose thread is Outdated or anchored to an older version of the
+// file, since its line number may no longer name the line it was written for.
+func (h *Handler) suggestionApplicable(w http.ResponseWriter, r *http.Request, owner, repoName string, pr *model.PullRequest, threadID int64) bool {
+	err := h.Services.PullLineComment.CheckApplicable(r.Context(), owner, repoName, pr, threadID)
+	switch {
+	case err == nil:
+		return true
+	case errors.Is(err, service.ErrThreadOutdated), errors.Is(err, service.ErrThreadStale):
+		writeError(w, http.StatusConflict, "this suggestion's line has changed; reload the Files tab")
+	default:
+		slog.Error("apply suggestion: check thread anchor failed", "owner", owner, "repo", repoName, "thread_id", threadID, "error", err)
+		writeError(w, http.StatusInternalServerError, "failed to check suggestion")
+	}
+	return false
 }
 
 // maxSuggestionBatch bounds one commit's size; more suggestions than this are not a review comment's worth.
@@ -424,6 +444,9 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 		}
 		if c.AppliedAt != nil {
 			writeError(w, http.StatusConflict, fmt.Sprintf("suggestion %d was already applied", id))
+			return
+		}
+		if !h.suggestionApplicable(w, r, owner, repoName, pr, c.ThreadID) {
 			return
 		}
 		comments = append(comments, c)

@@ -49,14 +49,20 @@ func checkFastForward(repo *gogit.Repository, baseCommit, headCommit *object.Com
 // on base after head branched off don't show as reverted by the PR. Unrelated
 // histories have no merge base and diff the tips.
 func pullPatch(repo *gogit.Repository, base, head *object.Commit) (*object.Patch, error) {
-	mb, err := findMergeBase(repo, base, head)
-	if errors.Is(err, ErrNoCommonAncestor) {
-		return base.Patch(head)
-	}
+	from, err := pullBaseCommit(repo, base, head)
 	if err != nil {
 		return nil, err
 	}
-	return mb.Patch(head)
+	return from.Patch(head)
+}
+
+// pullBaseCommit is the commit a pull request's diff and left-side line numbers start from.
+func pullBaseCommit(repo *gogit.Repository, base, head *object.Commit) (*object.Commit, error) {
+	mb, err := findMergeBase(repo, base, head)
+	if errors.Is(err, ErrNoCommonAncestor) {
+		return base, nil
+	}
+	return mb, err
 }
 
 // GetPullDiff returns the diff between base and head branches.
@@ -113,10 +119,10 @@ func diffCommits(repo *gogit.Repository, baseCommit, headCommit *object.Commit) 
 			IsDelete: isDelete,
 		}
 		if from != nil {
-			fd.oldBlob = from.Hash()
+			fd.OldBlob = from.Hash()
 		}
 		if to != nil {
-			fd.newBlob = to.Hash()
+			fd.NewBlob = to.Hash()
 		}
 		if !fp.IsBinary() {
 			fd.Hunks = buildHunks(fp.Chunks())

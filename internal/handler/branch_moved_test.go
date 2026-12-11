@@ -103,7 +103,9 @@ func TestApplySuggestion_PushLandsMidCommit_Conflict(t *testing.T) {
 	reposRoot := t.TempDir()
 	api := newAPIRouterAt(t, db, reposRoot)
 	r := seedRaceRepo(t, db, reposRoot)
-	suggestionID := testutil.InsertLineComment(t, db, seedOpenPull(t, db, r.seededRepo), r.id, r.owner.id, r.owner.name, "f.txt", "right", 1, "try this", "uno")
+	pullID := seedOpenPull(t, db, r.seededRepo)
+	suggestionID := testutil.InsertLineComment(t, db, pullID, r.id, r.owner.id, r.owner.name, "f.txt", "right", 1, "try this", "uno")
+	anchorThreadsToHead(t, db, r, pullID)
 
 	var rr *httptest.ResponseRecorder
 	path := "/api/repos" + r.path + "/pulls/1/line_comments/" + strconv.FormatInt(suggestionID, 10) + "/apply"

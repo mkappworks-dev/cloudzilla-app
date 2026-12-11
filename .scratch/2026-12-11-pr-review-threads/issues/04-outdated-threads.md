@@ -28,12 +28,12 @@ A thread follows its line across pushes, or becomes Outdated when the line is go
 
 ## Acceptance criteria
 
-- [ ] Re-anchoring table test: insert above, delete above, edit the line, delete the line, file emptied, identical
+- [x] Re-anchoring table test: insert above, delete above, edit the line, delete the line, file emptied, identical
       text
-- [ ] After a push inserting lines above a thread, it shows on the moved line (service test with a test repo)
-- [ ] After a push editing the line, the thread is Outdated and stays so after a later push restores it
-- [ ] A left-side thread moves when base moves and the merge base changes (service test)
-- [ ] A write from an older blob doesn't overwrite a newer one (store test calling the update out of order)
-- [ ] A thread outside every hunk is still rendered (templ test)
-- [ ] Apply on an outdated or stale-anchored suggestion gets 409 and commits nothing (handler test)
-- [ ] Mock and real Files tab checked at 1440, light and dark
+- [x] After a push inserting lines above a thread, it shows on the moved line (service test with a test repo)
+- [x] After a push editing the line, the thread is Outdated and stays so after a later push restores it
+- [x] A left-side thread moves when base moves and the merge base changes (service test)
+- [x] A write from an older blob doesn't overwrite a newer one (store test calling the update out of order)
+- [x] A thread outside every hunk is still rendered (templ test)
+- [x] Apply on an outdated or stale-anchored suggestion gets 409 and commits nothing (handler test)
+- [ ] Mock and real Files tab checked at 1440, light and dark (mock checked; real page not)

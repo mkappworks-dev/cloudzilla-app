@@ -39,9 +39,9 @@ func (s *PullLineCommentStore) Create(ctx context.Context, c *model.PullLineComm
 	defer func() { _ = tx.Rollback() }()
 	if c.ThreadID == 0 {
 		err := tx.QueryRowContext(ctx,
-			`INSERT INTO pull_review_threads (pull_id, repo_id, path, diff_side, line, started_by_id, started_by_name)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-			c.PullID, c.RepoID, c.Path, c.DiffSide, c.Line, c.AuthorID, c.AuthorName,
+			`INSERT INTO pull_review_threads (pull_id, repo_id, path, diff_side, line, anchor_blob, started_by_id, started_by_name)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+			c.PullID, c.RepoID, c.Path, c.DiffSide, c.Line, c.AnchorBlob, c.AuthorID, c.AuthorName,
 		).Scan(&c.ThreadID)
 		if err != nil {
 			return fmt.Errorf("pull review thread create: %w", err)

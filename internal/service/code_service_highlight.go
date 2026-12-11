@@ -38,8 +38,8 @@ func highlightDiffsIn(repo *gogit.Repository, files []FileDiff) {
 		if f.IsBinary || len(f.Hunks) == 0 {
 			continue
 		}
-		oldSide := highlightBlob(repo, budget, f.OldPath, f.oldBlob)
-		newSide := highlightBlob(repo, budget, f.NewPath, f.newBlob)
+		oldSide := highlightBlob(repo, budget, f.OldPath, f.OldBlob)
+		newSide := highlightBlob(repo, budget, f.NewPath, f.NewBlob)
 		for h := range f.Hunks {
 			for l := range f.Hunks[h].Lines {
 				line := &f.Hunks[h].Lines[l]

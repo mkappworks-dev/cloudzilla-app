@@ -67,7 +67,10 @@ Mocks show the happy path. These real states are not drawn:
   a resolved one collapsed to a line with Show. Resolve, Unresolve, Show, Reply, deleting a comment and starting a
   thread with "+" all work and keep the file list's unresolved count and the summary's "N unresolved" in step. Each
   comment has a "⋯" menu (Edit for the author's own comments, Copy link, Delete comment… behind a confirm dialog), and
-  the "+" shows on hover or focus in every unified row, deleted ones included.
+  the "+" shows on hover or focus in every unified row, deleted ones included. An Outdated thread (its line was changed
+  or removed) renders collapsed above its file's first hunk with an "Outdated" pill and its line, in
+  `docs/api-reference.md`; Show expands it, and it isn't counted in the demo's unresolved total. A thread whose line is
+  in no hunk looks the same without the pill, and one on a file no longer in the diff sits above the first file.
 - **Other states.** Closed pull requests; archived and mirror repo banners; binary file in `blob`; a Markdown file in
   `blob` (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create
   page but `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on

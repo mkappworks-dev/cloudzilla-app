@@ -16,11 +16,12 @@ type PullLineCommentService struct {
 	threads  *store.PullReviewThreadStore
 	pulls    *store.PullStore
 	repos    *store.RepoStore
+	code     *CodeService
 }
 
 // NewPullLineCommentService creates a PullLineCommentService backed by the given stores.
-func NewPullLineCommentService(comments *store.PullLineCommentStore, threads *store.PullReviewThreadStore, pulls *store.PullStore, repos *store.RepoStore) *PullLineCommentService {
-	return &PullLineCommentService{comments: comments, threads: threads, pulls: pulls, repos: repos}
+func NewPullLineCommentService(comments *store.PullLineCommentStore, threads *store.PullReviewThreadStore, pulls *store.PullStore, repos *store.RepoStore, code *CodeService) *PullLineCommentService {
+	return &PullLineCommentService{comments: comments, threads: threads, pulls: pulls, repos: repos, code: code}
 }
 
 // ErrPullNotOpen is returned for a comment on a pull request that is closed or merged.
@@ -64,6 +65,10 @@ func (s *PullLineCommentService) Create(ctx context.Context, owner, repoName str
 			return nil, fmt.Errorf("diff_side must be left or right")
 		}
 		c.Path, c.DiffSide, c.Line = path, diffSide, line
+		// A missing anchor is filled in when the Files tab next loads, without moving the thread.
+		if blob, err := s.code.PullAnchorBlob(owner, repoName, pr, path, diffSide); err == nil {
+			c.AnchorBlob = blob
+		}
 	}
 	if err := s.comments.Create(ctx, c); err != nil {
 		return nil, fmt.Errorf("create line comment: %w", err)

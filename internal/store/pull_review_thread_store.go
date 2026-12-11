@@ -70,3 +70,28 @@ func (s *PullReviewThreadStore) Unresolve(ctx context.Context, id int64) error {
 	}
 	return nil
 }
+
+// Reanchor moves the thread to line of toBlob, only while its anchor is still fromBlob, so a slower writer that read an
+// older blob cannot undo a newer one. It reports whether the thread was updated.
+func (s *PullReviewThreadStore) Reanchor(ctx context.Context, id int64, fromBlob, toBlob string, line int) (bool, error) {
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE pull_review_threads SET line=$4, anchor_blob=$3 WHERE id=$1 AND anchor_blob=$2 AND outdated_at IS NULL`,
+		id, fromBlob, toBlob, line)
+	if err != nil {
+		return false, fmt.Errorf("pull review thread reanchor: %w", err)
+	}
+	n, _ := res.RowsAffected()
+	return n > 0, nil
+}
+
+// MarkOutdated flags the thread outdated, only while its anchor is still fromBlob. It reports whether it did.
+func (s *PullReviewThreadStore) MarkOutdated(ctx context.Context, id int64, fromBlob string) (bool, error) {
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE pull_review_threads SET outdated_at=NOW() WHERE id=$1 AND anchor_blob=$2 AND outdated_at IS NULL`,
+		id, fromBlob)
+	if err != nil {
+		return false, fmt.Errorf("pull review thread mark outdated: %w", err)
+	}
+	n, _ := res.RowsAffected()
+	return n > 0, nil
+}

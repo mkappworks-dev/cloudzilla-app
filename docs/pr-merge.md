@@ -216,7 +216,20 @@ starter, the pull request's author and writers may do either, in any pull reques
 thread renders as one line naming the resolver, with Show to expand it.
 
 The file list shows each file's unresolved thread count and the diff summary says "N unresolved". Neither blocks
-merging. `anchor_blob` and `outdated_at` exist on the thread but nothing writes them yet.
+merging.
+
+A thread follows its line across pushes. `anchor_blob` is the blob its line number refers to: the head's file for a
+right-side thread, the merge base's for a left-side one (`FileDiff.OldBlob`/`NewBlob` carry the same hashes). When the
+Files tab loads an open pull request, for any viewer, `PullLineCommentService.Reanchor` compares each thread's
+`anchor_blob` with the diff's current blob for its path. A changed blob re-anchors the line through a line diff
+(`ReanchorLine`) and writes `line` and `anchor_blob`, or sets `outdated_at` when the line was changed or removed; a
+thread on a path no longer in the diff is outdated, and a migrated thread with an empty anchor takes the current blob
+without moving. Each write is conditional on the `anchor_blob` it read, so a slower request cannot undo a newer one.
+Outdated stays set even if a later push restores the line, and merged and closed pull requests are left alone. An
+Outdated thread, and one whose line is in no hunk, renders collapsed above its file's first hunk (with an "Outdated"
+pill for the former); one on a file no longer in the diff renders above the first file. All can still be replied to and
+resolved. Applying a suggestion, alone or in a batch, answers `409` when its thread is Outdated or its `anchor_blob` is
+not the head's current blob for the path; reloading the Files tab re-anchors it.
 
 ## Suggestions
 

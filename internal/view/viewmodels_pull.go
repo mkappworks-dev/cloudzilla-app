@@ -163,6 +163,11 @@ type PullFilesData struct {
 	CanWrite       bool
 	// LineThreads places each thread by its position; threads at one position are in creation order.
 	LineThreads map[LineCommentKey][]RenderedThread
+	// FileThreads are a file's Outdated threads and those whose line is in none of its hunks, by path, rendered above
+	// its first hunk.
+	FileThreads map[string][]RenderedThread
+	// DetachedThreads are on files no longer in the diff, rendered above the first file.
+	DetachedThreads []RenderedThread
 	// Unresolved counts the pull request's unresolved threads.
 	Unresolved int
 	LoadError  bool
@@ -223,6 +228,49 @@ type LineCommentKey struct {
 
 func ThreadKeyOf(t model.PullReviewThread) LineCommentKey {
 	return LineCommentKey{Side: t.DiffSide, Path: t.Path, Line: t.Line}
+}
+
+// PlacedThreads is where each thread of a pull request renders on the Files tab.
+type PlacedThreads struct {
+	OnLine   map[LineCommentKey][]RenderedThread
+	OnFile   map[string][]RenderedThread
+	Detached []RenderedThread
+}
+
+// PlaceThreads puts a thread on its line when that line is in a hunk of the file's diff and it isn't Outdated, else
+// above its file's first hunk, else above the first file. Threads keep their order within each place.
+func PlaceThreads(files []service.FileDiff, threads []RenderedThread) PlacedThreads {
+	shown := map[LineCommentKey]bool{}
+	inDiff := map[string]bool{}
+	for _, f := range files {
+		path := f.DisplayPath()
+		inDiff[path] = true
+		for _, h := range f.Hunks {
+			for _, l := range h.Lines {
+				if l.Type != "del" {
+					shown[LineCommentKey{Side: "right", Path: path, Line: l.NewNum}] = true
+				}
+				if l.Type != "add" {
+					shown[LineCommentKey{Side: "left", Path: path, Line: l.OldNum}] = true
+				}
+			}
+		}
+	}
+	out := PlacedThreads{OnLine: map[LineCommentKey][]RenderedThread{}, OnFile: map[string][]RenderedThread{}}
+	for _, t := range threads {
+		key := ThreadKeyOf(t.PullReviewThread)
+		switch {
+		case !inDiff[t.Path]:
+			t.Detached = true
+			out.Detached = append(out.Detached, t)
+		case t.OutdatedAt != nil || !shown[key]:
+			t.Detached = true
+			out.OnFile[t.Path] = append(out.OnFile[t.Path], t)
+		default:
+			out.OnLine[key] = append(out.OnLine[key], t)
+		}
+	}
+	return out
 }
 
 // ThreadFragData holds template data for one review thread's HTMX fragment.

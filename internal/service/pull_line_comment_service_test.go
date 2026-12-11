@@ -8,6 +8,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -15,6 +16,8 @@ import (
 
 type threadFixture struct {
 	svc         *service.PullLineCommentService
+	code        *service.CodeService
+	root        string
 	owner, repo string
 	ownerID     int64
 	pullID      int64
@@ -32,9 +35,13 @@ func newThreadFixture(t *testing.T, db *sql.DB) threadFixture {
 		 VALUES ($1, 1, $2, 'p', 'open', 'feature', 'main') RETURNING id`, repoID, ownerID).Scan(&pullID); err != nil {
 		t.Fatal(err)
 	}
+	root := t.TempDir()
+	code := service.NewCodeService(config.GitConfig{ReposRoot: root})
 	return threadFixture{
 		svc: service.NewPullLineCommentService(store.NewPullLineCommentStore(db), store.NewPullReviewThreadStore(db),
-			store.NewPullStore(db), store.NewRepoStore(db)),
+			store.NewPullStore(db), store.NewRepoStore(db), code),
+		code:  code,
+		root:  root,
 		owner: owner, repo: repo, ownerID: ownerID, pullID: pullID,
 	}
 }

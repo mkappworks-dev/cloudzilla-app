@@ -220,8 +220,16 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	var threads []model.PullReviewThread
+	if rangeKnown && !loadErrFiles {
+		threads, err = h.Services.PullLineComment.Reanchor(r.Context(), owner, repoName, pull, diff.Files)
+		if err != nil {
+			slog.Warn("pull files: reanchor threads failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
+		}
+	} else {
+		threads, _ = h.Services.PullLineComment.ListThreads(r.Context(), pull.ID)
+	}
 	rawLineComments, _ := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, number)
-	threads, _ := h.Services.PullLineComment.ListThreads(r.Context(), pull.ID)
 	unresolvedByPath := map[string]int{}
 	unresolved := 0
 	for _, t := range threads {
@@ -248,11 +256,11 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	for _, v := range h.lineCommentViews(r.Context(), owner, repoName, pull.HeadRef(), rawLineComments) {
 		commentsByThread[v.ThreadID] = append(commentsByThread[v.ThreadID], v)
 	}
-	lineThreads := map[view.LineCommentKey][]view.RenderedThread{}
+	rendered := make([]view.RenderedThread, 0, len(threads))
 	for _, t := range threads {
-		key := view.ThreadKeyOf(t)
-		lineThreads[key] = append(lineThreads[key], view.RenderedThread{PullReviewThread: t, Comments: commentsByThread[t.ID]})
+		rendered = append(rendered, view.RenderedThread{PullReviewThread: t, Comments: commentsByThread[t.ID]})
 	}
+	placed := view.PlaceThreads(diff.Files, rendered)
 
 	var authorUsername string
 	if author, err := h.Services.User.GetByID(r.Context(), pull.AuthorID); err == nil {
@@ -283,7 +291,9 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		Tree:             tree,
 		Diff:             diff,
 		CanWrite:         canWrite,
-		LineThreads:      lineThreads,
+		LineThreads:      placed.OnLine,
+		FileThreads:      placed.OnFile,
+		DetachedThreads:  placed.Detached,
 		Unresolved:       unresolved,
 		PullChromeCounts: chromeCounts,
 		LoadError:        loadErrFiles,

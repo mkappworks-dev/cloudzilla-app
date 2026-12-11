@@ -16,15 +16,30 @@ templ LineThread(data view.ThreadFragData) {
 	{{ reveal := "if (location.hash === " + anchor + ") { open = true; $nextTick(() => $el.scrollIntoView({ block: 'center' })) }" }}
 	<tr
 		id={ view.ThreadDOMID(t.ID) }
-		x-data={ "{ open: " + strconv.FormatBool(!t.Resolved() || data.Expanded) + ", replying: false }" }
+		x-data={ "{ open: " + strconv.FormatBool(!threadCollapsed(t) || data.Expanded) + ", replying: false }" }
 		x-init={ reveal }
 		x-on:hashchange.window={ reveal }
 	>
 		<td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
-			if t.Resolved() {
+			if threadCollapsed(t) {
 				<div x-show="!open" class="max-w-[760px] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
-					<svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
-					<span class="text-muted-foreground"><span class="text-foreground">{ t.ResolvedByName }</span> resolved a thread by <span class="text-foreground">{ t.StartedByName }</span> · { strconv.Itoa(len(t.Comments)) } { commentNoun(len(t.Comments)) }</span>
+					if t.Resolved() {
+						<svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+					}
+					if t.OutdatedAt != nil {
+						<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
+					}
+					if t.Detached {
+						<span class="font-mono text-[11.5px] text-muted-foreground truncate">{ t.Path }:{ strconv.Itoa(t.Line) }</span>
+					}
+					<span class="text-muted-foreground">
+						if t.Resolved() {
+							<span class="text-foreground">{ t.ResolvedByName }</span> resolved a thread by <span class="text-foreground">{ t.StartedByName }</span>
+						} else {
+							Thread by <span class="text-foreground">{ t.StartedByName }</span>
+						}
+						· { strconv.Itoa(len(t.Comments)) } { commentNoun(len(t.Comments)) }
+					</span>
 					<button type="button" x-on:click="open = true" aria-expanded="false" class="ml-auto text-muted-foreground hover:text-foreground">Show</button>
 				</div>
 			}
@@ -169,6 +184,11 @@ func threadURL(data view.ThreadFragData) string {
 	return "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.PullNumber)
 }
 
+// threadCollapsed is true for a thread that starts as one line: resolved, outdated, or away from its line.
+func threadCollapsed(t view.RenderedThread) bool {
+	return t.Resolved() || t.OutdatedAt != nil || t.Detached
+}
+
 func resolveAction(t view.RenderedThread) string {
 	if t.Resolved() {
 		return "unresolve"
@@ -267,5 +287,5 @@ func shortSHA(sha string) string {
 
 // Only a right-side suggestion on an open PR can be committed to its head branch.
 func canApplySuggestion(data view.ThreadFragData, c view.RenderedLineComment) bool {
-	return data.CanWrite && data.PullOpen && c.DiffSide == "right"
+	return data.CanWrite && data.PullOpen && c.DiffSide == "right" && data.Thread.OutdatedAt == nil
 }

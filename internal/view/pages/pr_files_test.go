@@ -488,3 +488,43 @@ func TestPullFiles_ShowsUnresolvedCountsInTheFileListAndSummary(t *testing.T) {
 		t.Errorf("no unresolved threads, but the page mentions them: %s", out)
 	}
 }
+
+func TestPullFiles_ThreadsAwayFromTheirLineRenderCollapsedAboveTheirFile(t *testing.T) {
+	outdated := thread(2, "right", "src/app.go", 2, "line was rewritten")
+	now := time.Now()
+	outdated.OutdatedAt = &now
+	placed := view.PlaceThreads([]service.FileDiff{insertedLineFile("src/app.go")}, []view.RenderedThread{
+		thread(1, "right", "src/app.go", 40, "outside every hunk"),
+		outdated,
+		thread(3, "right", "gone.go", 1, "file left the diff"),
+		thread(4, "right", "src/app.go", 2, "on its line"),
+	})
+	data := filesData(placed.OnLine)
+	data.FileThreads, data.DetachedThreads = placed.OnFile, placed.Detached
+	data.Diff = &service.PRDiffResult{Files: []service.FileDiff{insertedLineFile("src/app.go")}}
+
+	out := renderHTML(t, pullFilesBody(data))
+
+	at := func(s string) int {
+		i := strings.Index(out, s)
+		if i < 0 {
+			t.Fatalf("%q is not rendered", s)
+		}
+		return i
+	}
+	firstFile, firstHunk := at(`id="diff-0"`), at("@@ -1,3 +1,3 @@")
+	if at("file left the diff") > firstFile {
+		t.Error("a thread on a file no longer in the diff belongs above the first file")
+	}
+	for _, body := range []string{"outside every hunk", "line was rewritten"} {
+		if i := at(body); i < firstFile || i > firstHunk {
+			t.Errorf("%q rendered at %d, want it between its file header (%d) and first hunk (%d)", body, i, firstFile, firstHunk)
+		}
+	}
+	if at("on its line") < firstHunk {
+		t.Error("a current thread renders under its line, not above the hunks")
+	}
+	if got := strings.Count(out, ">Outdated</span>"); got != 1 {
+		t.Errorf("Outdated pills = %d, want 1: the thread outside every hunk has none", got)
+	}
+}

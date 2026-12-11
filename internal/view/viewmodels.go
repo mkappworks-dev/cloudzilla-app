@@ -28,6 +28,8 @@ type RenderedLineComment struct {
 type RenderedThread struct {
 	model.PullReviewThread
 	Comments []RenderedLineComment
+	// Detached marks a thread rendered away from its line, so it carries its position.
+	Detached bool
 }
 
 type BasePage struct {

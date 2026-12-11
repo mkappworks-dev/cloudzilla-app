@@ -4,15 +4,17 @@ import "time"
 
 // PullLineComment is one comment of a review thread. Path, DiffSide and Line are the thread's, read through a join.
 type PullLineComment struct {
-	ID             int64  `db:"id"              json:"id"`
-	PullID         int64  `db:"pull_id"         json:"pull_id"`
-	RepoID         int64  `db:"repo_id"         json:"repo_id"`
-	AuthorID       int64  `db:"author_id"       json:"author_id"`
-	AuthorName     string `db:"author_name"     json:"author_name"`
-	ThreadID       int64  `db:"thread_id"       json:"thread_id"`
-	Path           string `db:"path"            json:"path"`
-	DiffSide       string `db:"diff_side"       json:"diff_side"`
-	Line           int    `db:"line"            json:"line"`
+	ID         int64  `db:"id"              json:"id"`
+	PullID     int64  `db:"pull_id"         json:"pull_id"`
+	RepoID     int64  `db:"repo_id"         json:"repo_id"`
+	AuthorID   int64  `db:"author_id"       json:"author_id"`
+	AuthorName string `db:"author_name"     json:"author_name"`
+	ThreadID   int64  `db:"thread_id"       json:"thread_id"`
+	Path       string `db:"path"            json:"path"`
+	DiffSide   string `db:"diff_side"       json:"diff_side"`
+	Line       int    `db:"line"            json:"line"`
+	// AnchorBlob is the blob the new thread's line number refers to; it is used only when the comment starts a thread.
+	AnchorBlob     string `db:"-"              json:"-"`
 	Body           string `db:"body"            json:"body"`
 	IsSuggestion   bool   `db:"is_suggestion"   json:"is_suggestion"`
 	SuggestionBody string `db:"suggestion_body" json:"suggestion_body"`

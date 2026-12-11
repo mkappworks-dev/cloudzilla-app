@@ -149,6 +149,9 @@ templ pullFilesBody(data view.PullFilesData) {
 				</ul>
 			</aside>
 			<div class="space-y-6 min-w-0">
+				if len(data.DetachedThreads) > 0 {
+					@prFileThreads(data, data.DetachedThreads)
+				}
 				for i, f := range data.Diff.Files {
 					<section id={ "diff-" + strconv.Itoa(i) } class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6">
 						<header class="diff-file-header px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer select-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" role="button" tabindex="0" aria-expanded="true">
@@ -169,6 +172,9 @@ templ pullFilesBody(data view.PullFilesData) {
 							}
 						</header>
 						<div class="diff-file-body">
+							if len(data.FileThreads[f.DisplayPath()]) > 0 {
+								@prFileThreads(data, data.FileThreads[f.DisplayPath()])
+							}
 							if f.IsBinary {
 								<p class="px-4 py-3 text-sm text-muted-foreground">Binary file not shown.</p>
 							} else {
@@ -389,6 +395,16 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 			</tbody>
 		</table>
 	</div>
+}
+
+templ prFileThreads(data view.PullFilesData, threads []view.RenderedThread) {
+	<table class="w-full border-collapse text-xs">
+		<tbody>
+			for _, t := range threads {
+				@fragments.LineThread(prThreadFrag(data, t))
+			}
+		</tbody>
+	</table>
 }
 
 templ prLineThreads(data view.PullFilesData, k view.LineCommentKey) {
