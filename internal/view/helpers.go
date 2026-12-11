@@ -36,7 +36,12 @@ func WithNext(path, next string) string {
 	return path + "?next=" + url.QueryEscape(next)
 }
 
-// LineCommentID is the DOM id of the inline comment row for k. htmx
+// ThreadDOMID is the DOM id of a thread's row, which is also the anchor `#thread-<id>` links to.
+func ThreadDOMID(id int64) string {
+	return "thread-" + strconv.FormatInt(id, 10)
+}
+
+// LineCommentID is the DOM id of the new-thread slot row for k. htmx
 // targets it with a "#id" selector, so the path is hashed: a raw '.' or '/'
 // breaks the selector.
 func LineCommentID(k LineCommentKey) string {

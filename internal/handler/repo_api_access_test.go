@@ -324,15 +324,7 @@ func TestRepoAPI_ApplySuggestionFromAnotherRepo_NotFound(t *testing.T) {
 	own := seedOwnedRepo(t, db, false)
 	seedOpenPull(t, db, own)
 
-	var suggestionID int64
-	err := db.QueryRow(
-		`INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, path, diff_side, line, body, is_suggestion, suggestion_body)
-		 VALUES ($1, $2, $3, $4, 'secret.txt', 'right', 1, 'try this', true, 'private contents') RETURNING id`,
-		seedOpenPull(t, db, private), private.id, private.owner.id, private.owner.name,
-	).Scan(&suggestionID)
-	if err != nil {
-		t.Fatalf("seed suggestion: %v", err)
-	}
+	suggestionID := testutil.InsertLineComment(t, db, seedOpenPull(t, db, private), private.id, private.owner.id, private.owner.name, "secret.txt", "right", 1, "try this", "private contents")
 
 	path := "/api/repos" + own.path + "/pulls/1/line_comments/" + strconv.FormatInt(suggestionID, 10) + "/apply"
 	rr := requestAPI(api, http.MethodPost, path, own.owner.token)

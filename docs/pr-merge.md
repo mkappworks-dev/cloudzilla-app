@@ -199,6 +199,25 @@ posted to the timeline instead.
 **Review requests:** asking someone to review stores a `pull_reviews` row in state `requested`. Withdrawing the request
 deletes only that row, and the reviewer's submitted review replaces it.
 
+## Review threads
+
+A line comment belongs to a review thread (`pull_review_threads`), and the thread owns the position: `path`, `diff_side`
+and `line`. A new comment starts a thread; a reply names it with `thread_id`. A second comment started on the same line
+makes a second thread, so the Files tab groups comments by thread id and lists several threads on one line in creation
+order. Each thread's row carries the anchor `#thread-<id>`; opening the page at that anchor scrolls to the thread,
+highlights it and expands it if resolved.
+
+Comments and replies can be created only on an open pull request (`422` otherwise). Deleting a comment leaves its
+replies, and deleting a thread's last comment deletes the thread in the same transaction.
+
+A thread is resolved with `POST …/pulls/{n}/review_threads/{id}/resolve` and reopened with `…/unresolve`. The thread's
+starter, the pull request's author and writers may do either, in any pull request state; anyone else gets `403`.
+`resolved_by_id` and `started_by_id` follow the account-deletion ghost reassignment with their name columns. A resolved
+thread renders as one line naming the resolver, with Show to expand it.
+
+The file list shows each file's unresolved thread count and the diff summary says "N unresolved". Neither blocks
+merging. `anchor_blob` and `outdated_at` exist on the thread but nothing writes them yet.
+
 ## Suggestions
 
 A `suggestion` fence in a line comment renders as a diff of the line it replaces. Writers see Apply suggestion on a

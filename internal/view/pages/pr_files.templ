@@ -53,6 +53,10 @@ templ pullFilesBody(data view.PullFilesData) {
 				<span aria-hidden="true" class="opacity-50">·</span>
 				<span class="font-mono text-success">+{ strconv.Itoa(data.Diff.TotalAdded) }</span>
 				<span class="font-mono text-destructive">−{ strconv.Itoa(data.Diff.TotalDeleted) }</span>
+				if data.Unresolved > 0 {
+					<span aria-hidden="true" class="opacity-50">·</span>
+					<span><strong class="text-foreground">{ strconv.Itoa(data.Unresolved) }</strong> unresolved</span>
+				}
 			</div>
 			<div class="flex flex-wrap items-center gap-1.5">
 				<div class="inline-flex items-center border border-border rounded-md overflow-hidden" role="group" aria-label="Diff layout">
@@ -135,6 +139,7 @@ templ pullFilesBody(data view.PullFilesData) {
 								if item.Deleted > 0 {
 									<span class="font-mono text-[10px] text-destructive">−{ strconv.Itoa(item.Deleted) }</span>
 								}
+								@prUnresolvedBadge(item.Unresolved)
 							</a>
 						</li>
 					}
@@ -345,7 +350,7 @@ templ pullFilesBody(data view.PullFilesData) {
 // fragments.LineComments rows (which span colspan="2") slot in cleanly.
 templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 	{{ filePath := f.DisplayPath() }}
-	{{ commentable := data.CanWrite && data.Pull.State == model.PRStateOpen }}
+	{{ commentable := data.CurrentUser != nil && data.Pull.State == model.PRStateOpen }}
 	<div class="hl overflow-x-auto">
 		<table class="w-full border-collapse text-xs font-mono">
 			<tbody>
@@ -365,10 +370,11 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 							<td class={ "pl-3 pr-4 py-0.5 whitespace-pre", templ.KV("text-success", line.Type == "add" && line.HTML == ""), templ.KV("text-destructive", line.Type == "del" && line.HTML == ""), templ.KV("text-foreground/85", line.Type != "add" && line.Type != "del" && line.HTML == "") }>@components.DiffCode(line.Type, line.Content, line.HTML)</td>
 						</tr>
 						if line.Type != "del" {
-							@prLineThread(data, right)
+							@prLineThreads(data, right)
+							@fragments.LineCommentSlot(right)
 						}
 						if line.Type != "add" {
-							@prLineThread(data, view.LineCommentKey{Side: "left", Path: filePath, Line: line.OldNum})
+							@prLineThreads(data, view.LineCommentKey{Side: "left", Path: filePath, Line: line.OldNum})
 						}
 					}
 				}
@@ -377,23 +383,31 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 	</div>
 }
 
-// Only right-side threads keep an empty row for the "+" button's form, which posts diff_side=right.
-templ prLineThread(data view.PullFilesData, k view.LineCommentKey) {
-	if cs := data.LineComments[k]; len(cs) > 0 {
-		@fragments.LineComments(view.LineCommentsFragData{
-			Owner:      data.OwnerName,
-			RepoName:   data.Repo.Name,
-			PullNumber: data.Pull.Number,
-			Key:        k,
-			Comments:   cs,
-			CanWrite:   data.CanWrite,
-			PullOpen:   data.Pull.State == model.PRStateOpen,
-		})
-	} else if k.Side == "right" {
-		<tr id={ view.LineCommentID(k) }>
-			<td colspan="2" class="p-0"><div id={ view.LineCommentFormID(k) }></div></td>
-		</tr>
+templ prLineThreads(data view.PullFilesData, k view.LineCommentKey) {
+	for _, t := range data.LineThreads[k] {
+		@fragments.LineThread(prThreadFrag(data, t))
 	}
+}
+
+templ prUnresolvedBadge(n int) {
+	if n > 0 {
+		<span class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-[10px]" aria-label={ strconv.Itoa(n) + " unresolved " + threadNoun(n) }>{ strconv.Itoa(n) }</span>
+	}
+}
+
+func threadNoun(n int) string {
+	if n == 1 {
+		return "thread"
+	}
+	return "threads"
+}
+
+func prThreadFrag(data view.PullFilesData, t view.RenderedThread) view.ThreadFragData {
+	var viewerID int64
+	if data.CurrentUser != nil {
+		viewerID = data.CurrentUser.UserID
+	}
+	return view.NewThreadFragData(data.OwnerName, data.Repo.Name, data.Pull, t, viewerID, data.CanWrite)
 }
 
 // A wholly-new or wholly-deleted file has nothing to compare against, so it renders full-width.
@@ -639,6 +653,7 @@ templ prFileTreeNodes(nodes []*prFileTreeNode, depth int) {
 					if n.Item.Deleted > 0 {
 						<span class="font-mono text-[10px] text-destructive">−{ strconv.Itoa(n.Item.Deleted) }</span>
 					}
+					@prUnresolvedBadge(n.Item.Unresolved)
 				</a>
 			</li>
 		}

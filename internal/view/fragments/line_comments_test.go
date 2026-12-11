@@ -12,18 +12,25 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-func TestLineComments_AuthorAvatarUsesSharedInitialsAndUploadedImage(t *testing.T) {
-	const key = "avatars/user/7/" + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.png"
-	data := view.LineCommentsFragData{
-		Key: view.LineCommentKey{Side: "right", Path: "a.go", Line: 3},
-		Comments: []view.RenderedLineComment{
-			{PullLineComment: model.PullLineComment{AuthorName: "yumi"}, BodyHTML: "<p>nit</p>"},
-			{PullLineComment: model.PullLineComment{AuthorName: "daisy"}, BodyHTML: "<p>ok</p>"},
+func threadData(comments ...view.RenderedLineComment) view.ThreadFragData {
+	return view.ThreadFragData{
+		Owner: "o", RepoName: "r", PullNumber: 3, PullOpen: true,
+		Thread: view.RenderedThread{
+			PullReviewThread: model.PullReviewThread{ID: 9, Path: "a.go", DiffSide: "right", Line: 3, StartedByName: "yumi"},
+			Comments:         comments,
 		},
 	}
+}
+
+func TestLineThread_AuthorAvatarUsesSharedInitialsAndUploadedImage(t *testing.T) {
+	const key = "avatars/user/7/" + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.png"
+	data := threadData(
+		view.RenderedLineComment{PullLineComment: model.PullLineComment{AuthorName: "yumi"}, BodyHTML: "<p>nit</p>"},
+		view.RenderedLineComment{PullLineComment: model.PullLineComment{AuthorName: "daisy"}, BodyHTML: "<p>ok</p>"},
+	)
 	ctx := components.WithAvatarKeys(context.Background(), map[string]string{"daisy": key})
 	var buf bytes.Buffer
-	if err := LineComments(data).Render(ctx, &buf); err != nil {
+	if err := LineThread(data).Render(ctx, &buf); err != nil {
 		t.Fatal(err)
 	}
 	out := buf.String()
@@ -34,26 +41,77 @@ func TestLineComments_AuthorAvatarUsesSharedInitialsAndUploadedImage(t *testing.
 	}
 }
 
-func suggestionData(c model.PullLineComment, canWrite, open bool) view.LineCommentsFragData {
+func suggestionData(c model.PullLineComment, canWrite, open bool) view.ThreadFragData {
 	c.IsSuggestion, c.SuggestionBody, c.DiffSide, c.Line, c.ID, c.AuthorName = true, "if ok {", "right", 80, 5, "yumi"
-	return view.LineCommentsFragData{
-		Owner: "o", RepoName: "r", PullNumber: 3, CanWrite: canWrite, PullOpen: open,
-		Key:      view.LineCommentKey{Side: "right", Path: "a.go", Line: 80},
-		Comments: []view.RenderedLineComment{{PullLineComment: c, BodyHTML: "<p>use the helper</p>", Original: "if !ok {", HasOriginal: true}},
-	}
+	d := threadData(view.RenderedLineComment{PullLineComment: c, BodyHTML: "<p>use the helper</p>", Original: "if !ok {", HasOriginal: true})
+	d.CanWrite, d.PullOpen = canWrite, open
+	return d
 }
 
-func renderLineComments(t *testing.T, d view.LineCommentsFragData) string {
+func renderLineThread(t *testing.T, d view.ThreadFragData) string {
 	t.Helper()
 	var buf bytes.Buffer
-	if err := LineComments(d).Render(context.Background(), &buf); err != nil {
+	if err := LineThread(d).Render(context.Background(), &buf); err != nil {
 		t.Fatal(err)
 	}
 	return buf.String()
 }
 
-func TestLineComments_PendingSuggestionShowsDiffAndApply(t *testing.T) {
-	out := renderLineComments(t, suggestionData(model.PullLineComment{}, true, true))
+func TestLineThread_OpenThreadOffersReplyAndResolveToWhoMay(t *testing.T) {
+	c := view.RenderedLineComment{PullLineComment: model.PullLineComment{ID: 1, AuthorName: "yumi"}, BodyHTML: "<p>nit</p>"}
+	d := threadData(c)
+	out := renderLineThread(t, d)
+	for _, bad := range []string{"Reply…", "Resolve", `name="thread_id"`} {
+		if strings.Contains(out, bad) {
+			t.Errorf("a signed-out reader must not see %q: %s", bad, out)
+		}
+	}
+
+	d.CanReply, d.CanResolve = true, true
+	out = renderLineThread(t, d)
+	for _, want := range []string{`name="thread_id" value="9"`, "Reply…", "/pulls/3/review_threads/9/resolve", "Resolve</button>", `id="thread-9"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in %s", want, out)
+		}
+	}
+
+	d.PullOpen = false
+	if out := renderLineThread(t, d); strings.Contains(out, "Reply…") || !strings.Contains(out, "/review_threads/9/resolve") {
+		t.Errorf("a closed pull request takes no replies but can still resolve: %s", out)
+	}
+}
+
+func TestLineThread_ResolvedThreadCollapsesToOneLineNamingTheResolver(t *testing.T) {
+	d := threadData(
+		view.RenderedLineComment{PullLineComment: model.PullLineComment{AuthorName: "yumi"}, BodyHTML: "<p>one</p>"},
+		view.RenderedLineComment{PullLineComment: model.PullLineComment{AuthorName: "daisy"}, BodyHTML: "<p>two</p>"},
+	)
+	at := time.Date(2026, 11, 7, 0, 0, 0, 0, time.UTC)
+	d.Thread.ResolvedAt, d.Thread.ResolvedByName = &at, "malith"
+	d.CanResolve = true
+
+	out := renderLineThread(t, d)
+	for _, want := range []string{"malith", "resolved a thread by", "yumi", "2 comments", ">Show</button>", `x-data="{ open: false, replying: false }"`, "/review_threads/9/unresolve", "Unresolve</button>"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in %s", want, out)
+		}
+	}
+
+	d.Expanded = true
+	if out := renderLineThread(t, d); !strings.Contains(out, `open: true`) {
+		t.Errorf("an expanded resolved thread must start open: %s", out)
+	}
+}
+
+func TestLineThread_LinkedThreadRevealsItself(t *testing.T) {
+	out := renderLineThread(t, threadData(view.RenderedLineComment{BodyHTML: "<p>nit</p>"}))
+	if !strings.Contains(out, "location.hash === &#39;#thread-9&#39;") {
+		t.Errorf("want the thread to open when #thread-9 is the hash: %s", out)
+	}
+}
+
+func TestLineThread_PendingSuggestionShowsDiffAndApply(t *testing.T) {
+	out := renderLineThread(t, suggestionData(model.PullLineComment{}, true, true))
 	for _, want := range []string{"Suggested change", "-if !ok {", "+if ok {", "Apply suggestion", "/pulls/3/line_comments/5/apply"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
@@ -61,20 +119,20 @@ func TestLineComments_PendingSuggestionShowsDiffAndApply(t *testing.T) {
 	}
 }
 
-func TestLineComments_SuggestionHasNoApplyWithoutWriteAccessOrOnClosedPull(t *testing.T) {
-	for name, d := range map[string]view.LineCommentsFragData{
+func TestLineThread_SuggestionHasNoApplyWithoutWriteAccessOrOnClosedPull(t *testing.T) {
+	for name, d := range map[string]view.ThreadFragData{
 		"read-only": suggestionData(model.PullLineComment{}, false, true),
 		"closed":    suggestionData(model.PullLineComment{}, true, false),
 	} {
-		if out := renderLineComments(t, d); strings.Contains(out, "Apply suggestion") || !strings.Contains(out, "+if ok {") {
+		if out := renderLineThread(t, d); strings.Contains(out, "Apply suggestion") || !strings.Contains(out, "+if ok {") {
 			t.Errorf("%s: want the suggestion without an Apply button: %s", name, out)
 		}
 	}
 }
 
-func TestLineComments_AppliedSuggestionNamesTheCommit(t *testing.T) {
+func TestLineThread_AppliedSuggestionNamesTheCommit(t *testing.T) {
 	at := time.Date(2026, 11, 7, 0, 0, 0, 0, time.UTC)
-	out := renderLineComments(t, suggestionData(model.PullLineComment{AppliedAt: &at, AppliedSHA: "4e1c0d2aaaaaaaa", AppliedBy: "daisy"}, true, true))
+	out := renderLineThread(t, suggestionData(model.PullLineComment{AppliedAt: &at, AppliedSHA: "4e1c0d2aaaaaaaa", AppliedBy: "daisy"}, true, true))
 	for _, want := range []string{">Applied<", "daisy", "applied this in", `href="/o/r/commit/4e1c0d2aaaaaaaa"`, ">4e1c0d2<"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)

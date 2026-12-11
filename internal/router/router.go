@@ -563,6 +563,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Delete("/{number}/line_comments/{id}", h.DeleteLineComment)
 			r.With(authMW).Post("/{number}/line_comments/{id}/apply", h.ApplySuggestion)
 			r.With(authMW).Post("/{number}/suggestions/apply", h.ApplySuggestionBatch)
+			r.With(authMW).Post("/{number}/review_threads/{id}/resolve", h.ResolveReviewThread)
+			r.With(authMW).Post("/{number}/review_threads/{id}/unresolve", h.UnresolveReviewThread)
 		})
 
 		// Webhooks

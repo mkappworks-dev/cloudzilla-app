@@ -11,6 +11,8 @@ type DiffFileTreeItem struct {
 	Anchor  string
 	Added   int
 	Deleted int
+	// Unresolved counts the file's unresolved review threads.
+	Unresolved int
 }
 
 type diffTreeNode struct {

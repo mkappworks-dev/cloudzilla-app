@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -9,19 +10,25 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// PullLineCommentService manages inline line comments on pull request diffs.
+// PullLineCommentService manages line comments and the review threads they belong to.
 type PullLineCommentService struct {
 	comments *store.PullLineCommentStore
+	threads  *store.PullReviewThreadStore
 	pulls    *store.PullStore
 	repos    *store.RepoStore
 }
 
 // NewPullLineCommentService creates a PullLineCommentService backed by the given stores.
-func NewPullLineCommentService(comments *store.PullLineCommentStore, pulls *store.PullStore, repos *store.RepoStore) *PullLineCommentService {
-	return &PullLineCommentService{comments: comments, pulls: pulls, repos: repos}
+func NewPullLineCommentService(comments *store.PullLineCommentStore, threads *store.PullReviewThreadStore, pulls *store.PullStore, repos *store.RepoStore) *PullLineCommentService {
+	return &PullLineCommentService{comments: comments, threads: threads, pulls: pulls, repos: repos}
 }
 
-func (s *PullLineCommentService) Create(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName, path, diffSide string, line int, body string) (*model.PullLineComment, error) {
+// ErrPullNotOpen is returned for a comment on a pull request that is closed or merged.
+var ErrPullNotOpen = errors.New("pull request is not open")
+
+// Create adds a comment to the open pull request. A non-zero threadID replies to that thread and path, diffSide and
+// line are ignored; otherwise it starts a new thread at path, diffSide and line.
+func (s *PullLineCommentService) Create(ctx context.Context, owner, repoName string, pullNumber int, authorID int64, authorName string, threadID int64, path, diffSide string, line int, body string) (*model.PullLineComment, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
 		return nil, fmt.Errorf("repo not found: %w", err)
@@ -30,11 +37,8 @@ func (s *PullLineCommentService) Create(ctx context.Context, owner, repoName str
 	if err != nil {
 		return nil, fmt.Errorf("pull request not found: %w", err)
 	}
-	if diffSide == "" {
-		diffSide = "right"
-	}
-	if diffSide != "left" && diffSide != "right" {
-		return nil, fmt.Errorf("diff_side must be left or right")
+	if pr.State != model.PRStateOpen {
+		return nil, ErrPullNotOpen
 	}
 	isSuggestion, suggestionBody := parseSuggestion(body)
 	c := &model.PullLineComment{
@@ -42,12 +46,24 @@ func (s *PullLineCommentService) Create(ctx context.Context, owner, repoName str
 		RepoID:         repo.ID,
 		AuthorID:       authorID,
 		AuthorName:     authorName,
-		Path:           path,
-		DiffSide:       diffSide,
-		Line:           line,
 		Body:           body,
 		IsSuggestion:   isSuggestion,
 		SuggestionBody: suggestionBody,
+	}
+	if threadID != 0 {
+		thread, err := s.threads.GetByID(ctx, threadID)
+		if err != nil || thread.PullID != pr.ID {
+			return nil, fmt.Errorf("thread not found")
+		}
+		c.ThreadID, c.Path, c.DiffSide, c.Line = thread.ID, thread.Path, thread.DiffSide, thread.Line
+	} else {
+		if diffSide == "" {
+			diffSide = "right"
+		}
+		if diffSide != "left" && diffSide != "right" {
+			return nil, fmt.Errorf("diff_side must be left or right")
+		}
+		c.Path, c.DiffSide, c.Line = path, diffSide, line
 	}
 	if err := s.comments.Create(ctx, c); err != nil {
 		return nil, fmt.Errorf("create line comment: %w", err)
@@ -103,14 +119,34 @@ func (s *PullLineCommentService) ListByPull(ctx context.Context, owner, repoName
 	return s.comments.ListByPull(ctx, pr.ID)
 }
 
-// Delete removes a line comment. The caller is responsible for verifying the user
-// is either the comment author or has write access to the repo.
-func (s *PullLineCommentService) Delete(ctx context.Context, owner, repoName string, id int64) error {
+// Delete removes a line comment and leaves its replies; the thread goes with its last comment, which threadDeleted
+// reports. The caller is responsible for verifying the user is either the comment author or has write access to the repo.
+func (s *PullLineCommentService) Delete(ctx context.Context, owner, repoName string, id int64) (threadDeleted bool, err error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
-		return fmt.Errorf("repo not found: %w", err)
+		return false, fmt.Errorf("repo not found: %w", err)
 	}
 	return s.comments.Delete(ctx, id, repo.ID)
+}
+
+// GetThread returns the thread by ID.
+func (s *PullLineCommentService) GetThread(ctx context.Context, id int64) (*model.PullReviewThread, error) {
+	return s.threads.GetByID(ctx, id)
+}
+
+// ListThreads returns the pull request's threads in creation order.
+func (s *PullLineCommentService) ListThreads(ctx context.Context, pullID int64) ([]model.PullReviewThread, error) {
+	return s.threads.ListByPull(ctx, pullID)
+}
+
+// Resolve marks the thread resolved by the user. The caller verifies the user may resolve it.
+func (s *PullLineCommentService) Resolve(ctx context.Context, threadID, byID int64, byName string) error {
+	return s.threads.Resolve(ctx, threadID, byID, byName)
+}
+
+// Unresolve reopens a resolved thread. The caller verifies the user may.
+func (s *PullLineCommentService) Unresolve(ctx context.Context, threadID int64) error {
+	return s.threads.Unresolve(ctx, threadID)
 }
 
 // GetComment returns the raw line comment by ID (for permission checks in handlers).

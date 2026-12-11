@@ -1,0 +1,23 @@
+package model
+
+import "time"
+
+// PullReviewThread is a line comment and its replies, anchored to one line of a pull request's diff.
+type PullReviewThread struct {
+	ID             int64      `db:"id"              json:"id"`
+	PullID         int64      `db:"pull_id"         json:"pull_id"`
+	RepoID         int64      `db:"repo_id"         json:"repo_id"`
+	Path           string     `db:"path"            json:"path"`
+	DiffSide       string     `db:"diff_side"       json:"diff_side"`
+	Line           int        `db:"line"            json:"line"`
+	AnchorBlob     string     `db:"anchor_blob"     json:"-"`
+	StartedByID    int64      `db:"started_by_id"   json:"started_by_id"`
+	StartedByName  string     `db:"started_by_name" json:"started_by_name"`
+	OutdatedAt     *time.Time `db:"outdated_at" json:"outdated_at,omitempty"`
+	ResolvedByID   *int64     `db:"resolved_by_id"   json:"resolved_by_id,omitempty"`
+	ResolvedByName string     `db:"resolved_by_name" json:"resolved_by_name,omitempty"`
+	ResolvedAt     *time.Time `db:"resolved_at"      json:"resolved_at,omitempty"`
+	CreatedAt      time.Time  `db:"created_at"       json:"created_at"`
+}
+
+func (t PullReviewThread) Resolved() bool { return t.ResolvedAt != nil }

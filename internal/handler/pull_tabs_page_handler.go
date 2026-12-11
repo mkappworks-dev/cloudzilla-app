@@ -220,23 +220,38 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	rawLineComments, _ := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, number)
+	threads, _ := h.Services.PullLineComment.ListThreads(r.Context(), pull.ID)
+	unresolvedByPath := map[string]int{}
+	unresolved := 0
+	for _, t := range threads {
+		if !t.Resolved() {
+			unresolvedByPath[t.Path]++
+			unresolved++
+		}
+	}
+
 	// Anchor index must match the pr_files template's section id="diff-N" — both
 	// iterate Diff.Files in order, so sidebar links resolve to the right section.
 	tree := make([]components.DiffFileTreeItem, 0, len(diff.Files))
 	for i, f := range diff.Files {
 		tree = append(tree, components.DiffFileTreeItem{
-			Path:    f.DisplayPath(),
-			Anchor:  fmt.Sprintf("diff-%d", i),
-			Added:   f.Added,
-			Deleted: f.Deleted,
+			Path:       f.DisplayPath(),
+			Anchor:     fmt.Sprintf("diff-%d", i),
+			Added:      f.Added,
+			Deleted:    f.Deleted,
+			Unresolved: unresolvedByPath[f.DisplayPath()],
 		})
 	}
 
-	rawLineComments, _ := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, number)
-	lineComments := map[view.LineCommentKey][]RenderedLineComment{}
+	commentsByThread := map[int64][]RenderedLineComment{}
 	for _, v := range h.lineCommentViews(r.Context(), owner, repoName, pull.HeadRef(), rawLineComments) {
-		key := view.LineCommentKeyOf(v.PullLineComment)
-		lineComments[key] = append(lineComments[key], v)
+		commentsByThread[v.ThreadID] = append(commentsByThread[v.ThreadID], v)
+	}
+	lineThreads := map[view.LineCommentKey][]view.RenderedThread{}
+	for _, t := range threads {
+		key := view.ThreadKeyOf(t)
+		lineThreads[key] = append(lineThreads[key], view.RenderedThread{PullReviewThread: t, Comments: commentsByThread[t.ID]})
 	}
 
 	var authorUsername string
@@ -268,7 +283,8 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		Tree:             tree,
 		Diff:             diff,
 		CanWrite:         canWrite,
-		LineComments:     lineComments,
+		LineThreads:      lineThreads,
+		Unresolved:       unresolved,
 		PullChromeCounts: chromeCounts,
 		LoadError:        loadErrFiles,
 		Unavailable:      !rangeKnown,

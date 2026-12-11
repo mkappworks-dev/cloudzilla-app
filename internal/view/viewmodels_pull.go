@@ -161,8 +161,11 @@ type PullFilesData struct {
 	Tree           []components.DiffFileTreeItem
 	Diff           *service.PRDiffResult
 	CanWrite       bool
-	LineComments   map[LineCommentKey][]RenderedLineComment
-	LoadError      bool
+	// LineThreads places each thread by its position; threads at one position are in creation order.
+	LineThreads map[LineCommentKey][]RenderedThread
+	// Unresolved counts the pull request's unresolved threads.
+	Unresolved int
+	LoadError  bool
 	// Unavailable marks a merged PR whose diff was never recorded.
 	Unavailable bool
 }
@@ -210,29 +213,51 @@ type PullAssigneeSidebarData struct {
 	CanWrite      bool
 }
 
-// LineCommentKey identifies a thread of line comments. Line is a base-file line
-// number when Side is "left" and a head-file one when it is "right", so the same
-// Path and Line on the two sides can name different lines.
+// LineCommentKey is a diff position. Line is a base-file line number when Side is "left" and a head-file one when it
+// is "right", so the same Path and Line on the two sides can name different lines.
 type LineCommentKey struct {
 	Side string
 	Path string
 	Line int
 }
 
-func LineCommentKeyOf(c model.PullLineComment) LineCommentKey {
-	return LineCommentKey{Side: c.DiffSide, Path: c.Path, Line: c.Line}
+func ThreadKeyOf(t model.PullReviewThread) LineCommentKey {
+	return LineCommentKey{Side: t.DiffSide, Path: t.Path, Line: t.Line}
 }
 
-// LineCommentsFragData holds template data for the inline line comments HTMX fragment.
-type LineCommentsFragData struct {
-	Owner      string
-	RepoName   string
-	PullNumber int
-	Key        LineCommentKey
-	Comments   []RenderedLineComment
-	CanWrite   bool
+// ThreadFragData holds template data for one review thread's HTMX fragment.
+type ThreadFragData struct {
+	Owner        string
+	RepoName     string
+	PullNumber   int
+	PullAuthorID int64
+	Thread       RenderedThread
+	ViewerID     int64
+	CanWrite     bool
+	// CanResolve is true for the thread's starter, the pull request's author and writers.
+	CanResolve bool
+	// CanReply is true for a signed-in viewer on an open pull request.
+	CanReply bool
 	// PullOpen gates Apply suggestion: a suggestion can only be committed to an open PR's head branch.
 	PullOpen bool
+	// Expanded shows a resolved thread open, as after a reply or edit in it.
+	Expanded bool
+}
+
+// NewThreadFragData fills a thread's fragment for a viewer; viewerID is zero when signed out.
+func NewThreadFragData(owner, repoName string, pr *model.PullRequest, t RenderedThread, viewerID int64, canWrite bool) ThreadFragData {
+	return ThreadFragData{
+		Owner:        owner,
+		RepoName:     repoName,
+		PullNumber:   pr.Number,
+		PullAuthorID: pr.AuthorID,
+		Thread:       t,
+		ViewerID:     viewerID,
+		CanWrite:     canWrite,
+		CanResolve:   viewerID != 0 && (canWrite || t.StartedByID == viewerID || pr.AuthorID == viewerID),
+		CanReply:     viewerID != 0,
+		PullOpen:     pr.State == model.PRStateOpen,
+	}
 }
 
 // LineCommentFormFragData holds template data for the inline comment form HTMX fragment.

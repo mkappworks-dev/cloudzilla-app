@@ -19,15 +19,7 @@ func TestApplySuggestion_LeftSide_Unprocessable(t *testing.T) {
 	reposRoot := t.TempDir()
 	api := newAPIRouterAt(t, db, reposRoot)
 	r := seedRaceRepo(t, db, reposRoot)
-	var suggestionID int64
-	err := db.QueryRow(
-		`INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, path, diff_side, line, body, is_suggestion, suggestion_body)
-		 VALUES ($1, $2, $3, $4, 'a.txt', 'left', 1, 'try this', true, 'uno') RETURNING id`,
-		seedOpenPull(t, db, r.seededRepo), r.id, r.owner.id, r.owner.name,
-	).Scan(&suggestionID)
-	if err != nil {
-		t.Fatalf("seed suggestion: %v", err)
-	}
+	suggestionID := testutil.InsertLineComment(t, db, seedOpenPull(t, db, r.seededRepo), r.id, r.owner.id, r.owner.name, "a.txt", "left", 1, "try this", "uno")
 
 	path := "/api/repos" + r.path + "/pulls/1/line_comments/" + strconv.FormatInt(suggestionID, 10) + "/apply"
 	rr := requestAPI(api, http.MethodPost, path, r.owner.token)
@@ -64,15 +56,7 @@ func TestApplySuggestion_RecordsWhoAppliedItAndRefusesASecondApply(t *testing.T)
 	reposRoot := t.TempDir()
 	api := newAPIRouterAt(t, db, reposRoot)
 	r := seedRaceRepo(t, db, reposRoot)
-	var suggestionID int64
-	err := db.QueryRow(
-		`INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, path, diff_side, line, body, is_suggestion, suggestion_body)
-		 VALUES ($1, $2, $3, $4, 'f.txt', 'right', 1, 'try this', true, 'uno') RETURNING id`,
-		seedOpenPull(t, db, r.seededRepo), r.id, r.owner.id, r.owner.name,
-	).Scan(&suggestionID)
-	if err != nil {
-		t.Fatalf("seed suggestion: %v", err)
-	}
+	suggestionID := testutil.InsertLineComment(t, db, seedOpenPull(t, db, r.seededRepo), r.id, r.owner.id, r.owner.name, "f.txt", "right", 1, "try this", "uno")
 	path := "/api/repos" + r.path + "/pulls/1/line_comments/" + strconv.FormatInt(suggestionID, 10) + "/apply"
 
 	if rr := requestAPI(api, http.MethodPost, path, r.owner.token); rr.Code != http.StatusNoContent {
@@ -98,16 +82,7 @@ func TestApplySuggestionBatch_CommitsOnceAndMarksEveryCommentApplied(t *testing.
 	r := seedRaceRepo(t, db, reposRoot)
 	pullID := seedOpenPull(t, db, r.seededRepo)
 	seed := func(path string, line int, text string) int64 {
-		var id int64
-		err := db.QueryRow(
-			`INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, path, diff_side, line, body, is_suggestion, suggestion_body)
-			 VALUES ($1, $2, $3, $4, $5, 'right', $6, 'try this', true, $7) RETURNING id`,
-			pullID, r.id, r.owner.id, r.owner.name, path, line, text,
-		).Scan(&id)
-		if err != nil {
-			t.Fatalf("seed suggestion: %v", err)
-		}
-		return id
+		return testutil.InsertLineComment(t, db, pullID, r.id, r.owner.id, r.owner.name, path, "right", line, "try this", text)
 	}
 	first, second := seed("f.txt", 1, "uno"), seed("f.txt", 2, "dos")
 	url := "/api/repos" + r.path + "/pulls/1/suggestions/apply"
@@ -139,14 +114,7 @@ func TestApplySuggestionBatch_OverlapChangesNothing(t *testing.T) {
 	pullID := seedOpenPull(t, db, r.seededRepo)
 	var ids [2]int64
 	for i, text := range []string{"uno", "eins"} {
-		err := db.QueryRow(
-			`INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, path, diff_side, line, body, is_suggestion, suggestion_body)
-			 VALUES ($1, $2, $3, $4, 'f.txt', 'right', 1, 'try this', true, $5) RETURNING id`,
-			pullID, r.id, r.owner.id, r.owner.name, text,
-		).Scan(&ids[i])
-		if err != nil {
-			t.Fatalf("seed suggestion: %v", err)
-		}
+		ids[i] = testutil.InsertLineComment(t, db, pullID, r.id, r.owner.id, r.owner.name, "f.txt", "right", 1, "try this", text)
 	}
 	rr := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/pulls/1/suggestions/apply", r.owner.token,
 		`{"ids":[`+strconv.FormatInt(ids[0], 10)+`,`+strconv.FormatInt(ids[1], 10)+`]}`)
@@ -186,16 +154,8 @@ func TestMergePull_UsesTheEditedCommitMessageAndRecordsTheCommitCount(t *testing
 func TestEditedSuggestionBodyRefreshesTheStoredSuggestion(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	r := seedRaceRepo(t, db, t.TempDir())
-	var id int64
-	err := db.QueryRow(
-		`INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, path, diff_side, line, body, is_suggestion, suggestion_body)
-		 VALUES ($1, $2, $3, $4, 'f.txt', 'right', 1, 'x', true, 'old') RETURNING id`,
-		seedOpenPull(t, db, r.seededRepo), r.id, r.owner.id, r.owner.name,
-	).Scan(&id)
-	if err != nil {
-		t.Fatalf("seed suggestion: %v", err)
-	}
-	svc := service.NewPullLineCommentService(store.NewPullLineCommentStore(db), store.NewPullStore(db), store.NewRepoStore(db))
+	id := testutil.InsertLineComment(t, db, seedOpenPull(t, db, r.seededRepo), r.id, r.owner.id, r.owner.name, "f.txt", "right", 1, "x", "old")
+	svc := service.NewPullLineCommentService(store.NewPullLineCommentStore(db), store.NewPullReviewThreadStore(db), store.NewPullStore(db), store.NewRepoStore(db))
 	c, err := svc.Update(context.Background(), id, r.owner.id, "```suggestion\nnew\n```")
 	if err != nil {
 		t.Fatalf("update: %v", err)

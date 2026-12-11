@@ -12,9 +12,11 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
@@ -66,13 +68,14 @@ func targetedID(t *testing.T, selector string) string {
 	return m[1]
 }
 
-func filesData(comments map[view.LineCommentKey][]view.RenderedLineComment) view.PullFilesData {
+func filesData(threads map[view.LineCommentKey][]view.RenderedThread) view.PullFilesData {
 	return view.PullFilesData{
-		OwnerName:    "acme",
-		Repo:         &model.Repository{Name: "widgets"},
-		Pull:         &model.PullRequest{Number: 7, State: model.PRStateOpen},
-		CanWrite:     true,
-		LineComments: comments,
+		BasePage:    view.BasePage{CurrentUser: &middleware.Claims{UserID: 1, Username: "daisy"}},
+		OwnerName:   "acme",
+		Repo:        &model.Repository{Name: "widgets"},
+		Pull:        &model.PullRequest{Number: 7, State: model.PRStateOpen},
+		CanWrite:    true,
+		LineThreads: threads,
 	}
 }
 
@@ -148,11 +151,19 @@ func diffRows(t *testing.T, out string) []diffRow {
 	return rows
 }
 
-func lineComment(path string, line int) view.RenderedLineComment {
-	return view.RenderedLineComment{
-		PullLineComment: model.PullLineComment{ID: 11, AuthorName: "daisy", Path: path, Line: line, Body: "nit", CreatedAt: time.Now()},
-		BodyHTML:        "<p>nit</p>",
+func thread(id int64, side, path string, line int, bodies ...string) view.RenderedThread {
+	th := view.RenderedThread{PullReviewThread: model.PullReviewThread{
+		ID: id, Path: path, DiffSide: side, Line: line, StartedByID: 1, StartedByName: "daisy", CreatedAt: time.Now(),
+	}}
+	for i, b := range bodies {
+		th.Comments = append(th.Comments, view.RenderedLineComment{
+			PullLineComment: model.PullLineComment{
+				ID: id*10 + int64(i), ThreadID: id, AuthorID: 1, AuthorName: "daisy", Path: path, DiffSide: side, Line: line, Body: b, CreatedAt: time.Now(),
+			},
+			BodyHTML: "<p>" + b + "</p>",
+		})
 	}
+	return th
 }
 
 // Every hx-target on the Files tab must select exactly one element, even for
@@ -160,19 +171,22 @@ func lineComment(path string, line int) view.RenderedLineComment {
 // context line whose base and head line numbers differ, and for left- and
 // right-side threads on the same line number.
 func TestPRFileDiff_LineCommentTargetsSelectOneElement(t *testing.T) {
-	data := filesData(map[view.LineCommentKey][]view.RenderedLineComment{
-		{Side: "right", Path: "src/app.go", Line: 3}: {lineComment("src/app.go", 3)},
-		{Side: "left", Path: "src/app.go", Line: 3}:  {lineComment("src/app.go", 3)},
-		{Side: "left", Path: "src/app.go", Line: 2}:  {lineComment("src/app.go", 2)},
-	})
-	out := renderHTML(t, prFileDiff(data, modifiedFile("src/app.go"))) +
-		renderHTML(t, prFileDiff(data, modifiedFile("src-app.go"))) +
-		renderHTML(t, prFileDiff(data, insertedLineFile("lib/app.go")))
+	// Thread ids are global, so each file's threads get their own.
+	filesThreads := func(path string, firstID int64) view.PullFilesData {
+		return filesData(map[view.LineCommentKey][]view.RenderedThread{
+			{Side: "right", Path: path, Line: 3}: {thread(firstID, "right", path, 3, "nit")},
+			{Side: "left", Path: path, Line: 3}:  {thread(firstID+1, "left", path, 3, "nit")},
+			{Side: "left", Path: path, Line: 2}:  {thread(firstID+2, "left", path, 2, "nit")},
+		})
+	}
+	out := renderHTML(t, prFileDiff(filesThreads("src/app.go", 10), modifiedFile("src/app.go"))) +
+		renderHTML(t, prFileDiff(filesThreads("src-app.go", 20), modifiedFile("src-app.go"))) +
+		renderHTML(t, prFileDiff(filesThreads("lib/app.go", 30), insertedLineFile("lib/app.go")))
 
 	targets := hxTargets(out)
-	// Three "+" buttons per file, plus the delete button on each comment.
-	if len(targets) != 12 {
-		t.Fatalf("got %d hx-targets, want 12: %q", len(targets), targets)
+	// Per file: three "+" buttons, and per thread a delete button, a reply form and a resolve button.
+	if want := 3 * (3 + 3*3); len(targets) != want {
+		t.Fatalf("got %d hx-targets, want %d: %q", len(targets), want, targets)
 	}
 	ids := idCounts(out)
 	for _, sel := range targets {
@@ -200,13 +214,9 @@ func TestPRFileDiff_RowsCarryTheirHeadFileLine(t *testing.T) {
 // A right-side comment's line is a head-file line, so its thread renders once,
 // under the row with that head-file line.
 func TestPRFileDiff_ThreadsRenderUnderTheirHeadFileLine(t *testing.T) {
-	onAdded := lineComment("src/app.go", 2)
-	onAdded.BodyHTML = "<p>on the added line</p>"
-	onContext := lineComment("src/app.go", 3)
-	onContext.BodyHTML = "<p>on the context line</p>"
-	data := filesData(map[view.LineCommentKey][]view.RenderedLineComment{
-		{Side: "right", Path: "src/app.go", Line: 2}: {onAdded},
-		{Side: "right", Path: "src/app.go", Line: 3}: {onContext},
+	data := filesData(map[view.LineCommentKey][]view.RenderedThread{
+		{Side: "right", Path: "src/app.go", Line: 2}: {thread(1, "right", "src/app.go", 2, "on the added line")},
+		{Side: "right", Path: "src/app.go", Line: 3}: {thread(2, "right", "src/app.go", 3, "on the context line")},
 	})
 
 	got := map[string][]string{}
@@ -228,16 +238,16 @@ func TestPRFileDiff_ThreadsRenderUnderTheirHeadFileLine(t *testing.T) {
 // the deleted or context row showing that line, below any right-side thread
 // there, and never under the head-file line with the same number.
 func TestPRFileDiff_LeftSideThreadsRenderUnderTheirBaseFileLine(t *testing.T) {
-	data := filesData(map[view.LineCommentKey][]view.RenderedLineComment{})
+	data := filesData(map[view.LineCommentKey][]view.RenderedThread{})
+	var id int64
 	for k, body := range map[view.LineCommentKey]string{
 		{Side: "right", Path: "src/app.go", Line: 2}: "on head line 2",
 		{Side: "right", Path: "src/app.go", Line: 3}: "on head line 3",
 		{Side: "left", Path: "src/app.go", Line: 2}:  "on base line 2",
 		{Side: "left", Path: "src/app.go", Line: 3}:  "on base line 3",
 	} {
-		c := lineComment(k.Path, k.Line)
-		c.BodyHTML = "<p>" + body + "</p>"
-		data.LineComments[k] = []view.RenderedLineComment{c}
+		id++
+		data.LineThreads[k] = []view.RenderedThread{thread(id, k.Side, k.Path, k.Line, body)}
 	}
 
 	got := map[string][]string{}
@@ -256,8 +266,8 @@ func TestPRFileDiff_LeftSideThreadsRenderUnderTheirBaseFileLine(t *testing.T) {
 	}
 }
 
-// The handlers answer the "+" button with LineCommentForm and a post or delete
-// with LineComments; their targets and ids must line up with the page's rows.
+// The handlers answer the "+" button with LineCommentForm, and a new thread with the thread and a fresh slot; their
+// targets and ids must line up with the page's rows.
 func TestLineCommentFragments_TargetThePageRow(t *testing.T) {
 	const path, line = "src/app.go", 2
 	page := renderHTML(t, prFileDiff(filesData(nil), modifiedFile(path)))
@@ -293,19 +303,23 @@ func TestLineCommentFragments_TargetThePageRow(t *testing.T) {
 		t.Fatalf("form target %q selects %d page elements, want 1", formTargets[0], pageIDs[rowID])
 	}
 
-	thread := renderHTML(t, fragments.LineComments(view.LineCommentsFragData{
-		Owner: "acme", RepoName: "widgets", PullNumber: 7, Key: view.LineCommentKey{Side: "right", Path: path, Line: line},
-		Comments: []view.RenderedLineComment{lineComment(path, line)}, CanWrite: true,
-	}))
-	if m := idAttr.FindStringSubmatch(thread); m == nil || m[1] != rowID {
-		t.Errorf("thread root id = %v, want %q so later posts and deletes find the row", m, rowID)
+	slot := renderHTML(t, fragments.LineCommentSlot(view.LineCommentKey{Side: "right", Path: path, Line: line}))
+	if m := idAttr.FindStringSubmatch(slot); m == nil || m[1] != rowID {
+		t.Errorf("slot root id = %v, want %q so the next form post finds it", m, rowID)
 	}
-	if idCounts(thread)[slotID] != 1 {
-		t.Errorf("thread lacks the form slot %q the + button targets", slotID)
+	if idCounts(slot)[slotID] != 1 {
+		t.Errorf("slot lacks the form slot %q the + button targets", slotID)
 	}
-	for _, sel := range hxTargets(thread) {
-		if id := targetedID(t, sel); id != rowID {
-			t.Errorf("delete target %q, want #%s", sel, rowID)
+
+	th := renderHTML(t, fragments.LineThread(view.NewThreadFragData("acme", "widgets",
+		&model.PullRequest{Number: 7, State: model.PRStateOpen}, thread(5, "right", path, line, "nit"), 1, true)))
+	const threadRowID = "thread-5"
+	if m := idAttr.FindStringSubmatch(th); m == nil || m[1] != threadRowID {
+		t.Errorf("thread root id = %v, want %q so later posts, resolves and deletes find the row", m, threadRowID)
+	}
+	for _, sel := range hxTargets(th) {
+		if id := targetedID(t, sel); id != threadRowID {
+			t.Errorf("thread target %q, want #%s", sel, threadRowID)
 		}
 	}
 }
@@ -399,4 +413,26 @@ func TestPRFileSplitDiff_NewFileRendersHighlightedLines(t *testing.T) {
 		`<span class="text-success">+</span>`+hlAdd+`</td>`,
 		`whitespace-pre text-foreground/85"> func main() {}</td>`,
 	)
+}
+
+func TestPullFiles_ShowsUnresolvedCountsInTheFileListAndSummary(t *testing.T) {
+	data := filesData(nil)
+	data.Diff = &service.PRDiffResult{Files: []service.FileDiff{modifiedFile("a.go"), modifiedFile("b.go")}}
+	data.Tree = []components.DiffFileTreeItem{
+		{Path: "a.go", Anchor: "diff-0", Unresolved: 2},
+		{Path: "b.go", Anchor: "diff-1"},
+	}
+	data.Unresolved = 2
+
+	out := renderHTML(t, pullFilesBody(data))
+	requireContains(t, out, `aria-label="2 unresolved threads"`, "<strong class=\"text-foreground\">2</strong> unresolved")
+	if strings.Contains(out, "unresolved thread\"") || strings.Contains(out, "0 unresolved") {
+		t.Errorf("a file without unresolved threads must show no badge: %s", out)
+	}
+
+	data.Unresolved = 0
+	data.Tree[0].Unresolved = 0
+	if out := renderHTML(t, pullFilesBody(data)); strings.Contains(out, "unresolved") {
+		t.Errorf("no unresolved threads, but the page mentions them: %s", out)
+	}
 }

@@ -24,6 +24,12 @@ type RenderedLineComment struct {
 	HasOriginal bool
 }
 
+// RenderedThread is a review thread with its comments in posting order.
+type RenderedThread struct {
+	model.PullReviewThread
+	Comments []RenderedLineComment
+}
+
 type BasePage struct {
 	CurrentUser       *middleware.Claims
 	UnreadNotifCount  int

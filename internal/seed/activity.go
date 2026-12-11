@@ -243,7 +243,7 @@ func (s *seeder) seedPull(r *seedRepo, f featureResult) error {
 				body = "Clearer name?\n```suggestion\n" + strings.ReplaceAll(line, "item", "entry") + "\n```"
 			}
 			rv := pick(s.rng, reviewers)
-			if _, err := s.svcs.PullLineComment.Create(s.ctx, r.OwnerName, r.Name, pr.Number, rv.ID, rv.Username, h.Path, "right", h.Start+i, body); err != nil {
+			if _, err := s.svcs.PullLineComment.Create(s.ctx, r.OwnerName, r.Name, pr.Number, rv.ID, rv.Username, 0, h.Path, "right", h.Start+i, body); err != nil {
 				return err
 			}
 			s.report.Comments++

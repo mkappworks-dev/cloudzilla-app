@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -63,17 +64,19 @@ func TestLineComment_EachSideOfALineGetsItsOwnRow(t *testing.T) {
 		t.Fatalf("CommitFile feature: %v", err)
 	}
 	seedOpenPull(t, db, repo.ID, ownerID, 1)
-	comment := func(side, body string) string {
+	comment := func(threadID int64, side, body string) *model.PullLineComment {
 		t.Helper()
-		c, err := svc.PullLineComment.Create(ctx, owner, repoName, 1, ownerID, owner, "f.txt", side, 2, body)
+		c, err := svc.PullLineComment.Create(ctx, owner, repoName, 1, ownerID, owner, threadID, "f.txt", side, 2, body)
 		if err != nil {
 			t.Fatalf("PullLineComment.Create: %v", err)
 		}
-		return strconv.FormatInt(c.ID, 10)
+		return c
 	}
-	comment("right", "right one")
-	leftOne := comment("left", "left one")
-	leftTwo := comment("left", "left two")
+	comment(0, "right", "right one")
+	first := comment(0, "left", "left one")
+	leftOne := strconv.FormatInt(first.ID, 10)
+	leftTwo := strconv.FormatInt(comment(first.ThreadID, "left", "left two").ID, 10)
+	leftThread := "thread-" + strconv.FormatInt(first.ThreadID, 10)
 	token := makeJWT(t, ownerID, owner)
 
 	page := serve(h, browserRequest(http.MethodGet, "/"+owner+"/"+repoName+"/pulls/1/files", token, nil)).Body.String()
@@ -82,14 +85,16 @@ func TestLineComment_EachSideOfALineGetsItsOwnRow(t *testing.T) {
 		t.Fatalf("Files tab has no split view:\n%s", page)
 	}
 	var threads []lineCommentRow
-	leftRow := ""
 	for _, row := range lineCommentRows(unified) {
 		if len(row.bodies) > 0 {
-			threads = append(threads, lineCommentRow{bodies: row.bodies})
+			threads = append(threads, lineCommentRow{id: row.id, bodies: row.bodies})
 		}
-		if len(row.bodies) > 0 && row.bodies[0] == "left one" {
-			leftRow = row.id
-		}
+	}
+	if len(threads) == 2 && threads[0].id != leftThread {
+		t.Errorf("left thread row id = %q, want %q", threads[0].id, leftThread)
+	}
+	for i := range threads {
+		threads[i].id = ""
 	}
 	if want := []lineCommentRow{{bodies: []string{"left one", "left two"}}, {bodies: []string{"right one"}}}; !reflect.DeepEqual(threads, want) {
 		t.Errorf("threads = %+v, want %+v", threads, want)
@@ -104,7 +109,7 @@ func TestLineComment_EachSideOfALineGetsItsOwnRow(t *testing.T) {
 		form                   url.Values
 		want                   []string
 	}{
-		{"post", http.MethodPost, api, url.Values{"path": {"f.txt"}, "line": {"2"}, "diff_side": {"left"}, "body": {"left three"}}, []string{"left one", "left two", "left three"}},
+		{"reply", http.MethodPost, api, url.Values{"thread_id": {strconv.FormatInt(first.ThreadID, 10)}, "body": {"left three"}}, []string{"left one", "left two", "left three"}},
 		{"edit", http.MethodPatch, api + "/" + leftTwo, url.Values{"body": {"left two, edited"}}, []string{"left one", "left two, edited", "left three"}},
 		{"delete", http.MethodDelete, api + "/" + leftOne, nil, []string{"left two, edited", "left three"}},
 	} {
@@ -116,7 +121,7 @@ func TestLineComment_EachSideOfALineGetsItsOwnRow(t *testing.T) {
 		if rr.Code != http.StatusOK {
 			t.Fatalf("%s: want 200, got %d: %s", step.action, rr.Code, rr.Body.String())
 		}
-		if got, want := lineCommentRows(rr.Body.String()), []lineCommentRow{{id: leftRow, bodies: step.want}}; !reflect.DeepEqual(got, want) {
+		if got, want := lineCommentRows(rr.Body.String()), []lineCommentRow{{id: leftThread, bodies: step.want}}; !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: answer rows = %+v, want %+v", step.action, got, want)
 		}
 	}

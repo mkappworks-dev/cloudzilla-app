@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -63,22 +64,25 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 
 	var path, diffSide, body string
 	var line int
+	var threadID int64
 
 	if isFormEncoded(r) || r.Header.Get("HX-Request") == "true" {
 		if err := r.ParseForm(); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid form")
 			return
 		}
+		threadID, _ = strconv.ParseInt(r.FormValue("thread_id"), 10, 64)
 		path = r.FormValue("path")
 		diffSide = r.FormValue("diff_side")
 		line, _ = strconv.Atoi(r.FormValue("line"))
-		if line <= 0 {
+		if line <= 0 && threadID == 0 {
 			writeError(w, http.StatusBadRequest, "invalid line number")
 			return
 		}
 		body = r.FormValue("body")
 	} else {
 		var req struct {
+			ThreadID int64  `json:"thread_id"`
 			Path     string `json:"path"`
 			DiffSide string `json:"diff_side"`
 			Line     int    `json:"line"`
@@ -88,20 +92,21 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "invalid request body")
 			return
 		}
+		threadID = req.ThreadID
 		path = req.Path
 		diffSide = req.DiffSide
 		line = req.Line
 		body = req.Body
 	}
 
-	comment, err := h.Services.PullLineComment.Create(r.Context(), owner, repoName, number, claims.UserID, claims.Username, path, diffSide, line, body)
+	comment, err := h.Services.PullLineComment.Create(r.Context(), owner, repoName, number, claims.UserID, claims.Username, threadID, path, diffSide, line, body)
 	if err != nil {
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		h.renderLineCommentThread(w, r, repo, owner, repoName, number, view.LineCommentKeyOf(*comment), claims.UserID)
+		h.renderThread(w, r, repo, owner, repoName, number, comment.ThreadID, claims.UserID, threadRenderOpts{expanded: true, newSlot: threadID == 0})
 		return
 	}
 	writeJSON(w, http.StatusCreated, comment)
@@ -174,14 +179,20 @@ func (h *Handler) DeleteLineComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.Services.PullLineComment.Delete(r.Context(), owner, repoName, id); err != nil {
+	threadDeleted, err := h.Services.PullLineComment.Delete(r.Context(), owner, repoName, id)
+	if err != nil {
 		slog.Error("delete line comment failed", "owner", owner, "repo", repoName, "id", id, "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		h.renderLineCommentThread(w, r, repo, owner, repoName, number, view.LineCommentKeyOf(*existing), claims.UserID)
+		if threadDeleted {
+			// An empty body swapped over the row removes it.
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		h.renderThread(w, r, repo, owner, repoName, number, existing.ThreadID, claims.UserID, threadRenderOpts{expanded: true})
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -250,7 +261,7 @@ func (h *Handler) UpdateLineComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		h.renderLineCommentThread(w, r, repo, owner, repoName, number, view.LineCommentKeyOf(*comment), claims.UserID)
+		h.renderThread(w, r, repo, owner, repoName, number, comment.ThreadID, claims.UserID, threadRenderOpts{expanded: true})
 		return
 	}
 	writeJSON(w, http.StatusOK, comment)
@@ -444,29 +455,121 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// renderLineCommentThread answers a line-comment write with the thread at key, re-rendered.
-func (h *Handler) renderLineCommentThread(w http.ResponseWriter, r *http.Request, repo *model.Repository, owner, repoName string, number int, key view.LineCommentKey, userID int64) {
-	allComments, _ := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, number)
-	var inThread []model.PullLineComment
-	for _, c := range allComments {
-		if view.LineCommentKeyOf(c) == key {
-			inThread = append(inThread, c)
-		}
-	}
+type threadRenderOpts struct {
+	// expanded shows a resolved thread open.
+	expanded bool
+	// newSlot appends a fresh new-thread slot row after the thread, for the form that started it.
+	newSlot bool
+}
+
+// renderThread answers a thread write with the thread, re-rendered.
+func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *model.Repository, owner, repoName string, number int, threadID, userID int64, opts threadRenderOpts) {
 	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return
 	}
-	h.render(w, h.withAvatars(r, lineCommentAuthors(allComments)...), fragments.LineComments(view.LineCommentsFragData{
-		Owner:      owner,
-		RepoName:   repoName,
-		PullNumber: number,
-		Key:        key,
-		Comments:   h.lineCommentViews(r.Context(), owner, repoName, pr.HeadRef(), inThread),
-		CanWrite:   h.Services.Repo.CanWrite(r.Context(), repo, userID),
-		PullOpen:   pr.State == model.PRStateOpen,
-	}))
+	thread, err := h.Services.PullLineComment.GetThread(r.Context(), threadID)
+	if err != nil || thread.PullID != pr.ID {
+		writeError(w, http.StatusNotFound, "thread not found")
+		return
+	}
+	all, _ := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, number)
+	var inThread []model.PullLineComment
+	for _, c := range all {
+		if c.ThreadID == threadID {
+			inThread = append(inThread, c)
+		}
+	}
+	frag := view.NewThreadFragData(owner, repoName, pr, view.RenderedThread{
+		PullReviewThread: *thread,
+		Comments:         h.lineCommentViews(r.Context(), owner, repoName, pr.HeadRef(), inThread),
+	}, userID, h.Services.Repo.CanWrite(r.Context(), repo, userID))
+	frag.Expanded = opts.expanded
+	out := templ.Component(fragments.LineThread(frag))
+	if opts.newSlot {
+		out = templ.Join(out, fragments.LineCommentSlot(view.ThreadKeyOf(*thread)))
+	}
+	h.render(w, h.withAvatars(r, lineCommentAuthors(inThread)...), out)
+}
+
+// threadOnURLPull loads the pull request the URL names and review thread id, provided the thread is on that pull
+// request. Thread IDs are global, so without this check access to one repo would reach threads in any other.
+func (h *Handler) threadOnURLPull(ctx context.Context, owner, repoName string, number int, id int64) (*model.PullRequest, *model.PullReviewThread, bool) {
+	pr, err := h.Services.Pull.Get(ctx, owner, repoName, number)
+	if err != nil {
+		return nil, nil, false
+	}
+	t, err := h.Services.PullLineComment.GetThread(ctx, id)
+	if err != nil || t.RepoID != pr.RepoID || t.PullID != pr.ID {
+		return nil, nil, false
+	}
+	return pr, t, true
+}
+
+// ResolveReviewThread and UnresolveReviewThread are allowed for the thread's starter, the pull request's author and
+// writers, in any pull request state.
+func (h *Handler) ResolveReviewThread(w http.ResponseWriter, r *http.Request) {
+	h.setThreadResolved(w, r, true)
+}
+
+func (h *Handler) UnresolveReviewThread(w http.ResponseWriter, r *http.Request) {
+	h.setThreadResolved(w, r, false)
+}
+
+func (h *Handler) setThreadResolved(w http.ResponseWriter, r *http.Request, resolved bool) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	owner := chi.URLParam(r, "owner")
+	repoName := chi.URLParam(r, "repo")
+	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
+	if !ok {
+		return
+	}
+	number, err := strconv.Atoi(chi.URLParam(r, "number"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid pull number")
+		return
+	}
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid thread id")
+		return
+	}
+	pr, thread, ok := h.threadOnURLPull(r.Context(), owner, repoName, number, id)
+	if !ok {
+		writeError(w, http.StatusNotFound, "thread not found")
+		return
+	}
+	if thread.StartedByID != claims.UserID && pr.AuthorID != claims.UserID && !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
+		writeError(w, http.StatusForbidden, "forbidden")
+		return
+	}
+
+	if resolved {
+		err = h.Services.PullLineComment.Resolve(r.Context(), id, claims.UserID, claims.Username)
+	} else {
+		err = h.Services.PullLineComment.Unresolve(r.Context(), id)
+	}
+	if err != nil {
+		slog.Error("set thread resolved failed", "owner", owner, "repo", repoName, "thread", id, "resolved", resolved, "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+
+	if r.Header.Get("HX-Request") == "true" {
+		h.renderThread(w, r, repo, owner, repoName, number, id, claims.UserID, threadRenderOpts{expanded: !resolved})
+		return
+	}
+	updated, err := h.Services.PullLineComment.GetThread(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+	writeJSON(w, http.StatusOK, updated)
 }
 
 // lineCommentViews renders each comment's markdown with its suggestion block taken out of the body, and for a pending

@@ -2,13 +2,14 @@ package model
 
 import "time"
 
-// PullLineComment represents an inline comment on a specific line of a PR diff.
+// PullLineComment is one comment of a review thread. Path, DiffSide and Line are the thread's, read through a join.
 type PullLineComment struct {
 	ID             int64  `db:"id"              json:"id"`
 	PullID         int64  `db:"pull_id"         json:"pull_id"`
 	RepoID         int64  `db:"repo_id"         json:"repo_id"`
 	AuthorID       int64  `db:"author_id"       json:"author_id"`
 	AuthorName     string `db:"author_name"     json:"author_name"`
+	ThreadID       int64  `db:"thread_id"       json:"thread_id"`
 	Path           string `db:"path"            json:"path"`
 	DiffSide       string `db:"diff_side"       json:"diff_side"`
 	Line           int    `db:"line"            json:"line"`

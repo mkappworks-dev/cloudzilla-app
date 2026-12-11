@@ -33,14 +33,14 @@ Line comments become Review threads that can be replied to and resolved, shown a
 
 ## Acceptance criteria
 
-- [ ] Existing comment stacks become one thread each, with the right starter, and their JSON is unchanged apart from
+- [x] Existing comment stacks become one thread each, with the right starter, and their JSON is unchanged apart from
       `thread_id` (migration and handler tests)
-- [ ] A reply joins its thread; a second comment started on the same line makes a second thread (service tests)
-- [ ] A comment on a closed or merged pull request gets 422 (handler test)
-- [ ] Starter, author and writer can resolve and unresolve; another reader gets 403 (handler tests)
-- [ ] Deleting the first comment keeps the replies; deleting the last removes the thread (service tests)
-- [ ] Deleting the account of a thread's starter or resolver succeeds and shows the ghost's name (service test)
-- [ ] Apply suggestion still edits the right line (existing tests pass against thread positions)
-- [ ] Resolved threads render collapsed with the resolver's name; Show expands them (templ test)
-- [ ] Unresolved counts in the file list and summary (templ test)
+- [x] A reply joins its thread; a second comment started on the same line makes a second thread (service tests)
+- [x] A comment on a closed or merged pull request gets 422 (handler test)
+- [x] Starter, author and writer can resolve and unresolve; another reader gets 403 (handler tests)
+- [x] Deleting the first comment keeps the replies; deleting the last removes the thread (service tests)
+- [x] Deleting the account of a thread's starter or resolver succeeds and shows the ghost's name (service test)
+- [x] Apply suggestion still edits the right line (existing tests pass against thread positions)
+- [x] Resolved threads render collapsed with the resolver's name; Show expands them (templ test)
+- [x] Unresolved counts in the file list and summary (templ test)
 - [ ] Mock and real Files tab checked at 1440, light and dark

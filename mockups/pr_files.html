@@ -101,6 +101,8 @@ git checkout daisy/oauth-scopes</pre>
         <span aria-hidden="true" class="opacity-50">·</span>
         <span class="font-mono text-success">+41</span>
         <span class="font-mono text-destructive">−5</span>
+        <span id="unresolved-sep" aria-hidden="true" class="opacity-50">·</span>
+        <span id="unresolved-summary"><strong id="unresolved-total" class="text-foreground">1</strong> unresolved</span>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
         <div class="inline-flex items-center border border-border rounded-md overflow-hidden" role="group" aria-label="Diff layout">
@@ -198,6 +200,7 @@ git checkout daisy/oauth-scopes</pre>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 opacity-70" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
               <span class="truncate flex-1 font-mono">docs/api-reference.md</span>
               <span class="font-mono text-[10px] text-success">+9</span>
+              <span data-unresolved class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-[10px]" aria-label="1 unresolved threads">1</span>
             </a>
           </li>
           <li>
@@ -234,6 +237,7 @@ git checkout daisy/oauth-scopes</pre>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 opacity-70" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
               <span class="truncate flex-1 font-mono">api-reference.md</span>
               <span class="font-mono text-[10px] text-success">+9</span>
+              <span data-unresolved class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-[10px]" aria-label="1 unresolved threads">1</span>
             </a>
           </li>
             </ul>
@@ -338,16 +342,19 @@ git checkout daisy/oauth-scopes</pre>
 <td class="group w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">122<button type="button" data-comment class="ml-1 text-muted-foreground/40 group-hover:text-primary" aria-label="Comment on this line">+</button></td>
 <td id="sugg-target" class="pl-3 pr-4 py-0.5 whitespace-pre text-success">+A token carries a set of scopes. A request outside the token&#x27;s scopes is rejected with `403`.</td>
 </tr>
-<tr data-thread class="bg-primary/10 border-t border-primary/20">
-<td colspan="2" class="px-4 py-0">
-<div class="flex items-start gap-2 py-2 border-b border-primary/20 last:border-0">
-<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">Y</span></span>
-<div class="flex-1 min-w-0">
-<div class="flex items-center gap-2">
-<a href="profile.html" class="text-xs font-semibold hover:underline">yumi</a>
-<span class="text-xs text-muted-foreground">Nov 6, 2026</span>
+<tr data-thread data-resolved="false">
+<td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
+<div data-resolved-line hidden class="max-w-[760px] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
+<svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+<span class="text-muted-foreground"><span class="text-foreground" data-resolver></span> resolved a thread by <span class="text-foreground">yumi</span> · <span data-count>2</span> comments</span>
+<button type="button" data-show aria-expanded="false" class="ml-auto text-muted-foreground hover:text-foreground">Show</button>
 </div>
-<div class="text-xs text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Token already has a helper for this, and it handles the wildcard.</p></div>
+<div data-card class="max-w-[760px] rounded-md border border-border bg-card">
+<div class="flex items-start gap-2 px-3 py-2.5">
+<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">Y</span></span>
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-2 text-xs"><a href="profile.html" class="font-semibold hover:underline">yumi</a><span class="text-muted-foreground">Nov 6, 2026</span></div>
+<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Token already has a helper for this, and it handles the wildcard.</p></div>
 <div class="mt-2 mb-1 rounded-md border border-border bg-card overflow-hidden font-sans">
 <div class="px-3 py-1.5 border-b border-border bg-muted/40 flex items-center gap-2 text-[11px] text-muted-foreground">
 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
@@ -379,7 +386,24 @@ Suggested change
 </div>
 </div>
 </div>
-<button type="button" class="text-muted-foreground hover:text-destructive text-xs shrink-0" aria-label="Delete comment">&times;</button>
+<button type="button" class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-base leading-none text-muted-foreground hover:bg-accent hover:text-destructive" aria-label="Delete comment">&times;</button>
+</div>
+<div class="flex items-start gap-2 px-3 py-2.5 border-t border-border">
+<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">D</span></span>
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-2 text-xs"><a href="profile.html" class="font-semibold hover:underline">daisy</a><span class="inline-flex items-center h-[18px] px-1.5 rounded-full border border-border text-[10px] text-muted-foreground">Author</span><span class="text-muted-foreground">Nov 6, 2026</span></div>
+<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Good call. I&#x27;ll switch to it.</p></div>
+</div>
+<button type="button" class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-base leading-none text-muted-foreground hover:bg-accent hover:text-destructive" aria-label="Delete comment">&times;</button>
+</div>
+<form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30">
+<textarea name="body" rows="2" placeholder="Reply…" required aria-label="Reply" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea>
+<div class="flex gap-2"><button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>
+</form>
+<div data-footer class="flex items-center gap-2 px-3 py-2 border-t border-border bg-muted/30">
+<button type="button" data-reply class="flex-1 h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button>
+<button type="button" data-resolve class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span data-resolve-label>Resolve</span></button>
+</div>
 </div>
 </td>
 </tr>
@@ -612,18 +636,38 @@ Suggested change
 <td class="group w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">80<button type="button" data-comment class="ml-1 text-muted-foreground/40 group-hover:text-primary" aria-label="Comment on this line">+</button></td>
 <td class="pl-3 pr-4 py-0.5 whitespace-pre text-success">+			if !slices.Contains(token.Scopes, scope) &amp;&amp; !slices.Contains(token.Scopes, &quot;*&quot;) {</td>
 </tr>
-<tr data-thread class="bg-primary/10 border-t border-primary/20">
-<td colspan="2" class="px-4 py-0">
-<div class="flex items-start gap-2 py-2 border-b border-primary/20 last:border-0">
-<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">Y</span></span>
+<tr data-thread data-resolved="true">
+<td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
+<div data-resolved-line class="max-w-[760px] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
+<svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+<span class="text-muted-foreground"><span class="text-foreground" data-resolver>malith</span> resolved a thread by <span class="text-foreground">yumi</span> · <span data-count>2</span> comments</span>
+<button type="button" data-show aria-expanded="false" class="ml-auto text-muted-foreground hover:text-foreground">Show</button>
+</div>
+<div data-card hidden class="max-w-[760px] rounded-md border border-border bg-card">
+<div class="flex items-start gap-2 px-3 py-2.5">
+<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">Y</span></span>
 <div class="flex-1 min-w-0">
-<div class="flex items-center gap-2">
-<a href="profile.html" class="text-xs font-semibold hover:underline">yumi</a>
-<span class="text-xs text-muted-foreground">May 13, 2026</span>
+<div class="flex items-center gap-2 text-xs"><a href="profile.html" class="font-semibold hover:underline">yumi</a><span class="text-muted-foreground">May 13, 2026</span></div>
+<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Unscoped legacy tokens now get <code>*</code> from the migration, so this branch is safe. Thanks for dropping <code>legacyAllScopes</code>.</p></div>
 </div>
-<div class="text-xs text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Unscoped legacy tokens now get <code>*</code> from the migration, so this branch is safe. Thanks for dropping <code>legacyAllScopes</code>.</p></div>
+<button type="button" class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-base leading-none text-muted-foreground hover:bg-accent hover:text-destructive" aria-label="Delete comment">&times;</button>
 </div>
-<button type="button" class="text-muted-foreground hover:text-destructive text-xs shrink-0" aria-label="Delete comment">&times;</button>
+<div class="flex items-start gap-2 px-3 py-2.5 border-t border-border">
+<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">D</span></span>
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-2 text-xs"><a href="profile.html" class="font-semibold hover:underline">daisy</a><span class="inline-flex items-center h-[18px] px-1.5 rounded-full border border-border text-[10px] text-muted-foreground">Author</span><span class="text-muted-foreground">May 13, 2026</span></div>
+<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Dropped it in this PR.</p></div>
+</div>
+<button type="button" class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-base leading-none text-muted-foreground hover:bg-accent hover:text-destructive" aria-label="Delete comment">&times;</button>
+</div>
+<form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30">
+<textarea name="body" rows="2" placeholder="Reply…" required aria-label="Reply" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea>
+<div class="flex gap-2"><button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div>
+</form>
+<div data-footer class="flex items-center gap-2 px-3 py-2 border-t border-border bg-muted/30">
+<button type="button" data-reply class="flex-1 h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button>
+<button type="button" data-resolve class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span data-resolve-label>Unresolve</span></button>
+</div>
 </div>
 </td>
 </tr>
@@ -975,9 +1019,74 @@ Suggested change
       '<textarea name="body" rows="2" placeholder="Leave a comment..." required class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea>' +
       '<div class="flex gap-2"><button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Comment</button>' +
       '<button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div></form></td>';
-    var POSTED = '<td colspan="2" class="px-4 py-0"><div class="flex items-start gap-2 py-2"><span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">M</span></span>' +
-      '<div class="flex-1 min-w-0"><div class="flex items-center gap-2"><a href="profile.html" class="text-xs font-semibold hover:underline">malith</a><span class="text-xs text-muted-foreground">just now</span></div>' +
-      '<div class="text-xs text-foreground mt-0.5" data-body></div></div></div></td>';
+    var CHECK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>';
+    var AVATAR = '<span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">M</span>';
+    var DEL = '<button type="button" class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-base leading-none text-muted-foreground hover:bg-accent hover:text-destructive" aria-label="Delete comment">&times;</button>';
+    function commentRow(first) {
+      var row = document.createElement('div');
+      row.className = 'flex items-start gap-2 px-3 py-2.5' + (first ? '' : ' border-t border-border');
+      row.innerHTML = '<span class="flex shrink-0 mt-0.5">' + AVATAR + '</span><div class="flex-1 min-w-0"><div class="flex items-center gap-2 text-xs"><a href="profile.html" class="font-semibold hover:underline">malith</a><span class="text-muted-foreground">just now</span></div><p class="text-[13px] mt-0.5" data-body></p></div>' + DEL;
+      return row;
+    }
+    var THREAD = '<td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans"><div data-resolved-line hidden class="max-w-[760px] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">' + CHECK.replace('<svg ', '<svg class="text-success shrink-0" ') + '<span class="text-muted-foreground"><span class="text-foreground" data-resolver>malith</span> resolved a thread by <span class="text-foreground">malith</span> · <span data-count>1</span> comments</span><button type="button" data-show aria-expanded="false" class="ml-auto text-muted-foreground hover:text-foreground">Show</button></div>' +
+      '<div data-card class="max-w-[760px] rounded-md border border-border bg-card"><form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30"><textarea name="body" rows="2" placeholder="Reply…" required aria-label="Reply" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea><div class="flex gap-2"><button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div></form>' +
+      '<div data-footer class="flex items-center gap-2 px-3 py-2 border-t border-border bg-muted/30"><button type="button" data-reply class="flex-1 h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button><button type="button" data-resolve class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">' + CHECK + '<span data-resolve-label>Resolve</span></button></div></div></td>';
+    var BADGE = '<span data-unresolved class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-[10px]"></span>';
+    function updateCounts() {
+      var total = 0;
+      document.querySelectorAll('.diff-file').forEach(function (sec) {
+        var n = sec.querySelectorAll('tr[data-thread][data-resolved="false"]').length;
+        total += n;
+        document.querySelectorAll('a[href="#' + sec.id + '"]').forEach(function (a) {
+          var b = a.querySelector('[data-unresolved]');
+          if (!b && n > 0) { a.insertAdjacentHTML('beforeend', BADGE); b = a.querySelector('[data-unresolved]'); }
+          if (!b) return;
+          b.hidden = n === 0;
+          b.textContent = n;
+          b.setAttribute('aria-label', n + (n === 1 ? ' unresolved thread' : ' unresolved threads'));
+        });
+      });
+      document.getElementById('unresolved-total').textContent = total;
+      document.getElementById('unresolved-summary').hidden = total === 0;
+      document.getElementById('unresolved-sep').hidden = total === 0;
+    }
+    window.updateThreadCounts = updateCounts;
+    function setThread(tr, resolved, expanded) {
+      tr.dataset.resolved = resolved;
+      tr.querySelector('[data-resolved-line]').hidden = !(resolved && !expanded);
+      tr.querySelector('[data-card]').hidden = resolved && !expanded;
+      tr.querySelector('[data-resolve-label]').textContent = resolved ? 'Unresolve' : 'Resolve';
+      updateCounts();
+    }
+    document.addEventListener('click', function (e) {
+      var tr = e.target.closest('tr[data-thread]');
+      if (!tr) return;
+      if (e.target.closest('[data-show]')) setThread(tr, true, true);
+      else if (e.target.closest('[data-resolve]')) setThread(tr, tr.dataset.resolved !== 'true', tr.dataset.resolved === 'true');
+      else if (e.target.closest('[data-reply]')) {
+        tr.querySelector('[data-footer]').hidden = true;
+        tr.querySelector('[data-reply-form]').hidden = false;
+        tr.querySelector('[data-reply-form] textarea').focus();
+      } else if (e.target.closest('[data-cancel]')) {
+        tr.querySelector('[data-footer]').hidden = false;
+        tr.querySelector('[data-reply-form]').hidden = true;
+      }
+    });
+    document.addEventListener('submit', function (e) {
+      var form = e.target.closest('[data-reply-form]');
+      if (!form) return;
+      e.preventDefault();
+      var text = form.elements.body.value.trim();
+      if (!text) return;
+      var tr = form.closest('tr');
+      var row = commentRow(false);
+      row.querySelector('[data-body]').textContent = text;
+      form.before(row);
+      form.reset();
+      form.hidden = true;
+      tr.querySelector('[data-footer]').hidden = false;
+      tr.querySelector('[data-count]').textContent = tr.querySelectorAll('[aria-label="Delete comment"]').length;
+    });
     document.querySelectorAll('[data-comment]').forEach(function (b) {
       b.addEventListener('click', function () {
         var tr = b.closest('tr');
@@ -994,10 +1103,14 @@ Suggested change
           e.preventDefault();
           var text = form.elements.body.value.trim();
           if (!text) return;
-          row.className = 'bg-primary/10 border-t border-primary/20';
           row.removeAttribute('data-cform');
-          row.innerHTML = POSTED;
-          row.querySelector('[data-body]').textContent = text;
+          row.setAttribute('data-thread', '');
+          row.dataset.resolved = 'false';
+          row.innerHTML = THREAD;
+          var first = commentRow(true);
+          first.querySelector('[data-body]').textContent = text;
+          row.querySelector('[data-card]').prepend(first);
+          updateCounts();
         });
       });
     });
@@ -1057,6 +1170,8 @@ Suggested change
     var thread = b.closest('tr[data-thread]');
     b.parentElement.remove();
     if (!thread.querySelector('button[aria-label="Delete comment"]')) thread.remove();
+    else thread.querySelector('[data-count]').textContent = thread.querySelectorAll('[aria-label="Delete comment"]').length;
+    window.updateThreadCounts();
     czToast('Comment deleted');
   });
 </script>

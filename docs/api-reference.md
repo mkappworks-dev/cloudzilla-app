@@ -584,20 +584,28 @@ review request that has not been answered yet; it was `pending` before migration
 
 ## PR Line Comments
 
-| Method | Path                                                            | Auth     | Description                                                              |
-| ------ | --------------------------------------------------------------- | -------- | ------------------------------------------------------------------------ |
-| GET    | `/api/repos/:owner/:repo/pulls/:number/line_comments`           | Optional | List all line comments for a pull request                                |
-| POST   | `/api/repos/:owner/:repo/pulls/:number/line_comments`           | Required | Create a line comment (`path`, `line`, `body`, `diff_side`)              |
-| GET    | `/api/repos/:owner/:repo/pulls/:number/line_comments/form`      | Required | Returns inline comment form HTML fragment (`?path=...&line=N`)           |
-| PATCH  | `/api/repos/:owner/:repo/pulls/:number/line_comments/:id`       | Required | Edit a line comment body (author only)                                   |
-| DELETE | `/api/repos/:owner/:repo/pulls/:number/line_comments/:id`       | Required | Delete a line comment (author or repo writer only)                       |
-| POST   | `/api/repos/:owner/:repo/pulls/:number/line_comments/:id/apply` | CanWrite | Apply a code review suggestion; `409` if already applied                 |
-| POST   | `/api/repos/:owner/:repo/pulls/:number/suggestions/apply`       | CanWrite | Apply several suggestions in one commit (`ids`, at most 50); all or none |
+| Method | Path                                                                 | Auth     | Description                                                                                                                                             |
+| ------ | -------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/repos/:owner/:repo/pulls/:number/line_comments`                | Optional | List all line comments for a pull request                                                                                                               |
+| POST   | `/api/repos/:owner/:repo/pulls/:number/line_comments`                | Required | Create a line comment: `thread_id` and `body` to reply, or `path`, `line`, `body`, `diff_side` to start a thread; `422` unless the pull request is open |
+| GET    | `/api/repos/:owner/:repo/pulls/:number/line_comments/form`           | Required | Returns inline comment form HTML fragment (`?path=...&line=N`)                                                                                          |
+| PATCH  | `/api/repos/:owner/:repo/pulls/:number/line_comments/:id`            | Required | Edit a line comment body (author only)                                                                                                                  |
+| DELETE | `/api/repos/:owner/:repo/pulls/:number/line_comments/:id`            | Required | Delete a line comment (author or repo writer only)                                                                                                      |
+| POST   | `/api/repos/:owner/:repo/pulls/:number/line_comments/:id/apply`      | CanWrite | Apply a code review suggestion; `409` if already applied                                                                                                |
+| POST   | `/api/repos/:owner/:repo/pulls/:number/suggestions/apply`            | CanWrite | Apply several suggestions in one commit (`ids`, at most 50); all or none                                                                                |
+| POST   | `/api/repos/:owner/:repo/pulls/:number/review_threads/:id/resolve`   | Required | Resolve a thread (its starter, the pull request's author or a writer; any PR state); returns the thread                                                 |
+| POST   | `/api/repos/:owner/:repo/pulls/:number/review_threads/:id/unresolve` | Required | Reopen a resolved thread; same permissions                                                                                                              |
 
 When `diff_side` is `right` (the default, and what the Files tab posts), `line` is a line number in the head branch's
 version of `path`; applying a suggestion replaces that line. When it is `left`, `line` is a line number in the base side
 of the Files tab's diff, the version of `path` at the branches' merge base, and applying returns `422`. Any other
 `diff_side` is rejected with `422`.
+
+Every comment carries `thread_id`, and `path`, `diff_side` and `line` are its thread's. A `thread_id` in a create
+request replies to that thread (which must be on this pull request) and the position fields are ignored. Resolving
+returns the thread: `id`, `pull_id`, `repo_id`, `path`, `diff_side`, `line`, `started_by_id`, `started_by_name`,
+`outdated_at`, `resolved_by_id`, `resolved_by_name`, `resolved_at`, `created_at`; the last four resolution fields are
+absent while unresolved. Deleting a comment keeps its thread's other comments and removes the thread with its last one.
 
 The Files tab shows each side's comments as a thread of their own, under the row that displays the line: a `right`
 thread under the added or context line with that head-file number, a `left` thread under the deleted or context line
