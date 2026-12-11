@@ -115,7 +115,7 @@ func TestSearch_HidesWhatTheViewerCannotRead(t *testing.T) {
 			"issue in private repo": {"reader", "owner"},
 			"issue in deleted repo": nil,
 		}, func(viewer *int64) ([]string, error) {
-			issues, err := search.SearchIssues(ctx, word, viewer, 100)
+			issues, err := search.SearchIssues(ctx, word, viewer, store.SearchOpts{Limit: 100})
 			titles := make([]string, len(issues))
 			for i, iss := range issues {
 				titles[i] = iss.Title
@@ -130,7 +130,7 @@ func TestSearch_HidesWhatTheViewerCannotRead(t *testing.T) {
 			"pull in private repo": {"reader", "owner"},
 			"pull in deleted repo": nil,
 		}, func(viewer *int64) ([]string, error) {
-			pulls, err := search.SearchPulls(ctx, word, viewer, 100)
+			pulls, err := search.SearchPulls(ctx, word, viewer, store.SearchOpts{Limit: 100})
 			titles := make([]string, len(pulls))
 			for i, p := range pulls {
 				titles[i] = p.Title

@@ -53,7 +53,7 @@ func TestSearch_MatchesWordPrefixes(t *testing.T) {
 	search := store.NewSearchStore(db)
 	repoIDs := func(t *testing.T, q string, viewer *int64) []int64 {
 		t.Helper()
-		repos, err := search.SearchRepos(ctx, q, viewer, 100)
+		repos, err := search.SearchRepos(ctx, q, viewer, store.SearchOpts{Limit: 100})
 		if err != nil {
 			t.Fatalf("SearchRepos(%q): %v", q, err)
 		}
@@ -97,7 +97,7 @@ func TestSearch_MatchesWordPrefixes(t *testing.T) {
 	})
 
 	t.Run("issues and pulls", func(t *testing.T) {
-		issues, err := search.SearchIssues(ctx, word[:len(word)-1], &ownerID, 100)
+		issues, err := search.SearchIssues(ctx, word[:len(word)-1], &ownerID, store.SearchOpts{Limit: 100})
 		if err != nil {
 			t.Fatalf("SearchIssues: %v", err)
 		}
@@ -110,7 +110,7 @@ func TestSearch_MatchesWordPrefixes(t *testing.T) {
 			t.Errorf("issues: got %q, want %q", titles, want)
 		}
 
-		pulls, err := search.SearchPulls(ctx, word[:len(word)-1], &ownerID, 100)
+		pulls, err := search.SearchPulls(ctx, word[:len(word)-1], &ownerID, store.SearchOpts{Limit: 100})
 		if err != nil || len(pulls) != 1 || pulls[0].Title != word+"pull request" {
 			t.Errorf("pulls: got %+v, err %v", pulls, err)
 		}
@@ -121,10 +121,10 @@ func TestSearch_MatchesWordPrefixes(t *testing.T) {
 			if got := repoIDs(t, q, &ownerID); len(got) != 0 {
 				t.Errorf("SearchRepos(%q) = %v, want none", q, got)
 			}
-			if issues, err := search.SearchIssues(ctx, q, &ownerID, 100); err != nil || len(issues) != 0 {
+			if issues, err := search.SearchIssues(ctx, q, &ownerID, store.SearchOpts{Limit: 100}); err != nil || len(issues) != 0 {
 				t.Errorf("SearchIssues(%q) = %d rows, err %v", q, len(issues), err)
 			}
-			if pulls, err := search.SearchPulls(ctx, q, &ownerID, 100); err != nil || len(pulls) != 0 {
+			if pulls, err := search.SearchPulls(ctx, q, &ownerID, store.SearchOpts{Limit: 100}); err != nil || len(pulls) != 0 {
 				t.Errorf("SearchPulls(%q) = %d rows, err %v", q, len(pulls), err)
 			}
 		}

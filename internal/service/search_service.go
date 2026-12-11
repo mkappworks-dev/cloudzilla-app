@@ -2,9 +2,13 @@ package service
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"log/slog"
 	"math"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"golang.org/x/sync/errgroup"
@@ -13,23 +17,69 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-const searchLimit = 20
+const (
+	// SearchPerPage is the rows per page of one type, and per group on the All tab.
+	SearchPerPage = 20
+	// searchMaxPage bounds the OFFSET a request can ask Postgres to skip.
+	searchMaxPage = 100
+)
 
-// SearchResults holds results across all entity types.
-// SearchResults holds paginated results across repos, issues, PRs, and users.
+// Search sort orders; anything else is best match.
+const (
+	SearchSortBest    = store.SearchSortBest
+	SearchSortNewest  = store.SearchSortNewest
+	SearchSortUpdated = store.SearchSortUpdated
+)
+
+// SearchParams is one search request. Page applies to a single type; the All tab shows each type's first page.
+type SearchParams struct {
+	Query, Type, Sort string
+	Page              int
+	Viewer            *int64
+}
+
+// SearchTotals counts every match of each type, not just the rows returned.
+type SearchTotals struct {
+	Repos, Issues, Pulls, Users, Orgs int
+}
+
+// SearchResults holds one page of results across repos, issues, PRs, users and orgs.
 type SearchResults struct {
 	Repos  []model.Repository
 	Issues []model.Issue
 	Pulls  []model.PullRequest
 	Users  []model.User
 	Orgs   []model.Organization
+	Totals SearchTotals
 	Query  string
-	Type   string // "all","repos","issues","pulls","users"
+	Type   string // "all","repos","issues","pulls","users","orgs"
+	Sort   string
+	Page   int
 }
 
 // Empty reports whether nothing matched in any group.
 func (r *SearchResults) Empty() bool {
 	return len(r.Repos)+len(r.Issues)+len(r.Pulls)+len(r.Users)+len(r.Orgs) == 0
+}
+
+// TotalPages is the page count of the selected type, 0 on the All tab.
+func (r *SearchResults) TotalPages() int {
+	var total int
+	switch r.Type {
+	case "repos":
+		total = r.Totals.Repos
+	case "issues":
+		total = r.Totals.Issues
+	case "pulls":
+		total = r.Totals.Pulls
+	case "users":
+		total = r.Totals.Users
+	case "orgs":
+		total = r.Totals.Orgs
+	default:
+		return 0
+	}
+	return min((total+SearchPerPage-1)/SearchPerPage, searchMaxPage)
 }
 
 // SearchService provides full-text search across repositories, issues, PRs, and users.
@@ -42,68 +92,66 @@ func NewSearchService(search *store.SearchStore) *SearchService {
 	return &SearchService{search: search}
 }
 
-func (s *SearchService) Search(ctx context.Context, query, searchType string, requestingUserID *int64) (*SearchResults, error) {
-	results := &SearchResults{Query: query, Type: searchType}
+// Search returns what it could find even when a query fails; the error joins every failure.
+func (s *SearchService) Search(ctx context.Context, p SearchParams) (*SearchResults, error) {
+	if p.Sort != SearchSortNewest && p.Sort != SearchSortUpdated {
+		p.Sort = SearchSortBest
+	}
+	all := p.Type == "all" || p.Type == ""
+	page := 1
+	if !all {
+		page = min(max(p.Page, 1), searchMaxPage)
+	}
+	results := &SearchResults{Query: p.Query, Type: p.Type, Sort: p.Sort, Page: page}
+	opts := store.SearchOpts{Limit: SearchPerPage, Offset: (page - 1) * SearchPerPage, Sort: p.Sort}
+	lists := func(kind string) bool { return all || p.Type == kind }
 
-	g, ctx := errgroup.WithContext(ctx)
-
-	if searchType == "all" || searchType == "repos" || searchType == "" {
+	var (
+		g    errgroup.Group
+		mu   sync.Mutex
+		errs []error
+	)
+	run := func(what string, fn func() error) {
 		g.Go(func() error {
-			repos, err := s.search.SearchRepos(ctx, query, requestingUserID, searchLimit)
-			if err != nil {
-				return nil // non-fatal: just omit results
+			if err := fn(); err != nil {
+				mu.Lock()
+				errs = append(errs, fmt.Errorf("%s: %w", what, err))
+				mu.Unlock()
 			}
-			results.Repos = repos
 			return nil
 		})
 	}
-
-	if searchType == "all" || searchType == "issues" || searchType == "" {
-		g.Go(func() error {
-			issues, err := s.search.SearchIssues(ctx, query, requestingUserID, searchLimit)
-			if err != nil {
-				return nil
-			}
-			results.Issues = issues
-			return nil
-		})
+	known := all
+	for _, kind := range []string{"repos", "issues", "pulls", "users", "orgs"} {
+		known = known || p.Type == kind
 	}
-
-	if searchType == "all" || searchType == "pulls" || searchType == "" {
-		g.Go(func() error {
-			pulls, err := s.search.SearchPulls(ctx, query, requestingUserID, searchLimit)
-			if err != nil {
-				return nil
-			}
-			results.Pulls = pulls
-			return nil
-		})
+	if !known {
+		return results, nil
 	}
+	q, viewer, t := p.Query, p.Viewer, &results.Totals
 
-	if searchType == "all" || searchType == "users" || searchType == "" {
-		g.Go(func() error {
-			users, err := s.search.SearchUsers(ctx, query, searchLimit)
-			if err != nil {
-				return nil
-			}
-			results.Users = users
-			return nil
-		})
+	run("count repos", func() (err error) { t.Repos, err = s.search.CountRepos(ctx, q, viewer); return })
+	run("count issues", func() (err error) { t.Issues, err = s.search.CountIssues(ctx, q, viewer); return })
+	run("count pulls", func() (err error) { t.Pulls, err = s.search.CountPulls(ctx, q, viewer); return })
+	run("count users", func() (err error) { t.Users, err = s.search.CountUsers(ctx, q); return })
+	run("count orgs", func() (err error) { t.Orgs, err = s.search.CountOrgs(ctx, q); return })
+	if lists("repos") {
+		run("repos", func() (err error) { results.Repos, err = s.search.SearchRepos(ctx, q, viewer, opts); return })
 	}
-
-	if searchType == "all" || searchType == "orgs" || searchType == "" {
-		g.Go(func() error {
-			orgs, err := s.search.SearchOrgs(ctx, query, searchLimit)
-			if err != nil {
-				return nil
-			}
-			results.Orgs = orgs
-			return nil
-		})
+	if lists("issues") {
+		run("issues", func() (err error) { results.Issues, err = s.search.SearchIssues(ctx, q, viewer, opts); return })
 	}
-
+	if lists("pulls") {
+		run("pulls", func() (err error) { results.Pulls, err = s.search.SearchPulls(ctx, q, viewer, opts); return })
+	}
+	if lists("users") {
+		run("users", func() (err error) { results.Users, err = s.search.SearchUsers(ctx, q, opts); return })
+	}
+	if lists("orgs") {
+		run("orgs", func() (err error) { results.Orgs, err = s.search.SearchOrgs(ctx, q, opts); return })
+	}
 	_ = g.Wait()
-	return results, nil
+	return results, errors.Join(errs...)
 }
 
 const (
@@ -136,21 +184,30 @@ func (s *SearchService) Suggest(ctx context.Context, query string, requestingUse
 
 	var g errgroup.Group
 	g.Go(func() error {
-		if repos, err := s.search.SuggestRepos(ctx, query, requestingUserID, suggestRepoLimit); err == nil {
-			out.Repos = repos
+		repos, err := s.search.SuggestRepos(ctx, query, requestingUserID, suggestRepoLimit)
+		if err != nil {
+			slog.Warn("search lookup failed", "query", "SuggestRepos", "error", err)
+			return nil
 		}
+		out.Repos = repos
 		return nil
 	})
 	g.Go(func() error {
-		if users, err := s.search.SuggestUsers(ctx, query, suggestUserLimit); err == nil {
-			out.Users = users
+		users, err := s.search.SuggestUsers(ctx, query, suggestUserLimit)
+		if err != nil {
+			slog.Warn("search lookup failed", "query", "SuggestUsers", "error", err)
+			return nil
 		}
+		out.Users = users
 		return nil
 	})
 	g.Go(func() error {
-		if orgs, err := s.search.SuggestOrgs(ctx, query, suggestOrgLimit); err == nil {
-			out.Orgs = orgs
+		orgs, err := s.search.SuggestOrgs(ctx, query, suggestOrgLimit)
+		if err != nil {
+			slog.Warn("search lookup failed", "query", "SuggestOrgs", "error", err)
+			return nil
 		}
+		out.Orgs = orgs
 		return nil
 	})
 	_ = g.Wait()
@@ -214,15 +271,21 @@ func (s *SearchService) Palette(ctx context.Context, query, mode string, scope P
 	if mode != PaletteModePeople {
 		number := paletteNumber(query)
 		g.Go(func() error {
-			if v, err := s.search.PaletteIssues(ctx, query, number, scope, requestingUserID, paletteIssueLimit); err == nil {
-				issues = v
+			v, err := s.search.PaletteIssues(ctx, query, number, scope, requestingUserID, paletteIssueLimit)
+			if err != nil {
+				slog.Warn("search lookup failed", "query", "PaletteIssues", "error", err)
+				return nil
 			}
+			issues = v
 			return nil
 		})
 		g.Go(func() error {
-			if v, err := s.search.PalettePulls(ctx, query, number, scope, requestingUserID, paletteIssueLimit); err == nil {
-				pulls = v
+			v, err := s.search.PalettePulls(ctx, query, number, scope, requestingUserID, paletteIssueLimit)
+			if err != nil {
+				slog.Warn("search lookup failed", "query", "PalettePulls", "error", err)
+				return nil
 			}
+			pulls = v
 			return nil
 		})
 	}
@@ -230,23 +293,32 @@ func (s *SearchService) Palette(ctx context.Context, query, mode string, scope P
 	var orgs []model.Organization
 	if mode == PaletteModeDefault && !browse {
 		g.Go(func() error {
-			if v, err := s.search.SuggestRepos(ctx, query, requestingUserID, paletteRepoLimit); err == nil {
-				out.Repos = v
+			v, err := s.search.SuggestRepos(ctx, query, requestingUserID, paletteRepoLimit)
+			if err != nil {
+				slog.Warn("search lookup failed", "query", "SuggestRepos", "error", err)
+				return nil
 			}
+			out.Repos = v
 			return nil
 		})
 	}
 	if mode != PaletteModeIssues && !browse {
 		g.Go(func() error {
-			if v, err := s.search.SuggestUsers(ctx, query, palettePeopleLimit); err == nil {
-				users = v
+			v, err := s.search.SuggestUsers(ctx, query, palettePeopleLimit)
+			if err != nil {
+				slog.Warn("search lookup failed", "query", "SuggestUsers", "error", err)
+				return nil
 			}
+			users = v
 			return nil
 		})
 		g.Go(func() error {
-			if v, err := s.search.SuggestOrgs(ctx, query, palettePeopleLimit); err == nil {
-				orgs = v
+			v, err := s.search.SuggestOrgs(ctx, query, palettePeopleLimit)
+			if err != nil {
+				slog.Warn("search lookup failed", "query", "SuggestOrgs", "error", err)
+				return nil
 			}
+			orgs = v
 			return nil
 		})
 	}

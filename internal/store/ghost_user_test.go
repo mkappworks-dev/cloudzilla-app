@@ -54,7 +54,7 @@ func TestUserStore_NameAndEmailLookupsSkipTheGhost(t *testing.T) {
 	if users, err := s.GetManyByUsernames(ctx, []string{username}); err != nil || len(users) != 0 {
 		t.Errorf("GetManyByUsernames = %v, %v; want no users", users, err)
 	}
-	if hits, err := store.NewSearchStore(db).SearchUsers(ctx, username, 10); err != nil {
+	if hits, err := store.NewSearchStore(db).SearchUsers(ctx, username, store.SearchOpts{Limit: 10}); err != nil {
 		t.Fatalf("SearchUsers: %v", err)
 	} else if slices.ContainsFunc(hits, func(u model.User) bool { return u.ID == id }) {
 		t.Error("SearchUsers listed the ghost")

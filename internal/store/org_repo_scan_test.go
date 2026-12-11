@@ -106,7 +106,7 @@ func TestRepoLists_IncludeOrgReposWithoutOwner(t *testing.T) {
 	want("ListForUser collaborator", got, err, repoID)
 	got, err = repos.ListForUser(ctx, userID, "all")
 	want("ListForUser all", got, err, repoID)
-	got, err = store.NewSearchStore(db).SearchRepos(ctx, "zebracorn", &userID, 1000)
+	got, err = store.NewSearchStore(db).SearchRepos(ctx, "zebracorn", &userID, store.SearchOpts{Limit: 1000})
 	want("SearchRepos", got, err, repoID)
 	for _, r := range got {
 		if r.ID == deletedID {

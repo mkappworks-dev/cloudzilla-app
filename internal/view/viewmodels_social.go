@@ -117,7 +117,10 @@ type SearchData struct {
 	BasePage
 	Query   string
 	Type    string
+	Sort    string
 	Results *service.SearchResults
+	// Failed means a query errored, so Results may be missing rows; the cause is logged, not shown.
+	Failed bool
 }
 
 type SearchSuggestionsData struct {

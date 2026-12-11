@@ -70,6 +70,11 @@
     ]
   };
 
+  // Mock-only: totals past the rows shown, standing in for SearchTotals, so the "View all" links and the pager appear.
+  var EXTRA = { repos: 40, issues: 22 };
+  var PER_PAGE = 20;
+  function total(res, k) { return res[k].length ? res[k].length + (EXTRA[k] || 0) : 0; }
+
   function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
   function initials(n) { var p = n.trim().split(/\s+/); return (p.length > 1 ? p[0][0] + p[p.length - 1][0] : p[0][0]).toUpperCase(); }
 
@@ -184,16 +189,50 @@
       '<div class="flex items-center gap-3 text-xs shrink-0"></div></div></a></li>';
   }
 
-  function group(key, rows) {
+  function group(key, rows, res) {
+    var n = total(res, key);
     return '<section class="rounded-md border border-border bg-card overflow-hidden">' +
       (type === 'all' ? '<h2 class="px-6 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide bg-muted">' + GROUPS[key] + '</h2>' : '') +
-      '<ul class="divide-y divide-border">' + rows + '</ul></section>';
+      '<ul class="divide-y divide-border">' + rows + '</ul>' +
+      (type === 'all' && n > res[key].length
+        ? '<a href="search.html?q=' + encodeURIComponent(query) + '&type=' + key + '" data-type="' + key + '" class="block px-6 py-3 border-t border-border text-sm text-muted-foreground hover:text-foreground hover:bg-muted">View all ' + n + ' ' + GROUPS[key].toLowerCase() + ' →</a>'
+        : '') +
+      '</section>';
   }
+
+  var CHEVRON = '<svg class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>';
+  function toolbar(res) {
+    var n = type === 'all'
+      ? ['repos', 'orgs', 'issues', 'pulls', 'users'].reduce(function (a, k) { return a + total(res, k); }, 0)
+      : total(res, type);
+    return '<div class="flex items-center justify-between gap-4">' +
+      '<p class="text-sm text-muted-foreground">' + n + (n === 1 ? ' result' : ' results') + '</p>' +
+      '<form method="get" action="search.html" class="flex items-center gap-2">' +
+      '<label for="search-sort" class="text-sm text-muted-foreground">Sort</label>' +
+      '<div class="relative"><select id="search-sort" name="sort" class="h-8 pl-3 pr-7 text-[13px] bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">' +
+      '<option value="" selected>Best match</option><option value="newest">Newest</option><option value="updated">Recently updated</option>' +
+      '</select>' + CHEVRON + '</div></form></div>';
+  }
+
+  var PAGER_LINK = 'h-8 px-3 border border-input rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5';
+  var PAGER_OFF = 'h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50';
+  function pager(res) {
+    var pages = Math.ceil(total(res, type) / PER_PAGE);
+    if (pages < 2) return '';
+    return '<nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination">' +
+      '<span class="' + PAGER_OFF + '" aria-disabled="true">← Previous</span>' +
+      '<span class="font-mono text-muted-foreground">Page 1 of ' + pages + '</span>' +
+      '<a href="#" class="' + PAGER_LINK + '">Next →</a></nav>';
+  }
+
+  var ALERT = '<div role="alert" class="relative w-full rounded-md border p-4 border-destructive/40 bg-destructive/10 text-destructive">' +
+    '<h5 class="mb-1 font-medium leading-none tracking-tight">Some results couldn\'t be loaded</h5>' +
+    '<div class="text-sm [&_p]:leading-relaxed opacity-90">Search ran into an error, so this list may be incomplete. Try again in a moment.</div></div>';
 
   function tabs(res) {
     var cls = 'px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5 ';
     return '<nav aria-label="Section navigation" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">' + TYPES.map(function (t) {
-      var n = t[0] === 'all' || t[0] === 'code' ? 0 : res[t[0]].length;
+      var n = t[0] === 'all' || t[0] === 'code' ? 0 : total(res, t[0]);
       var active = t[0] === type;
       var href = t[0] === 'code' ? 'code_search.html?q=' + encodeURIComponent(query) : 'search.html?q=' + encodeURIComponent(query) + '&type=' + t[0];
       return '<a href="' + href + '" data-type="' + t[0] + '"' + (active ? ' aria-current="page"' : '') +
@@ -210,16 +249,23 @@
       out.innerHTML = '<div class="' + EMPTY + '"><p class="text-muted-foreground">Enter a search query above to get started.</p></div>';
       return;
     }
+    // Mock-only: ?state=error shows what a failed query looks like, with the issues group missing.
+    var failed = new URLSearchParams(location.search).get('state') === 'error';
     var res = search(query);
+    if (failed) res.issues = [];
     var shows = function (k) { return type === 'all' || type === k; };
     var html = tabs(res);
-    if (shows('repos') && res.repos.length) html += group('repos', res.repos.map(function (r) { return repoRow(r, query); }).join(''));
-    if (shows('orgs') && res.orgs.length) html += group('orgs', res.orgs.map(function (o) { return personRow(o, query, 'org_profile.html'); }).join(''));
-    if (shows('issues') && res.issues.length) html += group('issues', res.issues.map(function (i) { return issueRow(i, query); }).join(''));
-    if (shows('pulls') && res.pulls.length) html += group('pulls', res.pulls.map(function (p) { return prRow(p, query); }).join(''));
-    if (shows('users') && res.users.length) html += group('users', res.users.map(function (u) { return personRow(u, query, 'profile.html'); }).join(''));
-    // The real page only shows this when every group is empty, not just the selected tab's.
-    if (!res.repos.length && !res.orgs.length && !res.issues.length && !res.pulls.length && !res.users.length) {
+    if (failed) html += ALERT;
+    var empty = !res.repos.length && !res.orgs.length && !res.issues.length && !res.pulls.length && !res.users.length;
+    if (!empty) html += toolbar(res);
+    if (shows('repos') && res.repos.length) html += group('repos', res.repos.map(function (r) { return repoRow(r, query); }).join(''), res);
+    if (shows('orgs') && res.orgs.length) html += group('orgs', res.orgs.map(function (o) { return personRow(o, query, 'org_profile.html'); }).join(''), res);
+    if (shows('issues') && res.issues.length) html += group('issues', res.issues.map(function (i) { return issueRow(i, query); }).join(''), res);
+    if (shows('pulls') && res.pulls.length) html += group('pulls', res.pulls.map(function (p) { return prRow(p, query); }).join(''), res);
+    if (shows('users') && res.users.length) html += group('users', res.users.map(function (u) { return personRow(u, query, 'profile.html'); }).join(''), res);
+    if (type !== 'all') html += pager(res);
+    // The real page only shows this when every group is empty, not just the selected tab's, and not after an error.
+    if (empty && !failed) {
       html += '<div class="' + EMPTY + '"><p class="text-muted-foreground">No results found for ' + esc(query) + '.</p>' +
         '<p class="text-sm text-muted-foreground mt-2">Try different keywords or broaden your search.</p></div>';
     }

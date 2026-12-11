@@ -29,22 +29,67 @@ type SearchStore struct{ db *sql.DB }
 // NewSearchStore creates a SearchStore backed by the given database.
 func NewSearchStore(db *sql.DB) *SearchStore { return &SearchStore{db: db} }
 
-func (s *SearchStore) SearchRepos(ctx context.Context, query string, requestingUserID *int64, limit int) ([]model.Repository, error) {
+// Search sort orders. Best match is ts_rank for repos, issues and pull requests, and the name for users and orgs.
+const (
+	SearchSortBest    = ""
+	SearchSortNewest  = "newest"
+	SearchSortUpdated = "updated"
+)
+
+// SearchOpts is one page of a search. Every order ends on the id, so pages don't overlap when the sort key ties.
+type SearchOpts struct {
+	Limit, Offset int
+	Sort          string
+}
+
+func searchOrder(sort, alias, best string) string {
+	switch sort {
+	case SearchSortNewest:
+		return alias + ".created_at DESC, " + alias + ".id DESC"
+	case SearchSortUpdated:
+		return alias + ".updated_at DESC, " + alias + ".id DESC"
+	}
+	return best + ", " + alias + ".id DESC"
+}
+
+const (
+	searchReposFrom = `
+FROM repositories r
+WHERE r.search_vector @@ to_tsquery('english', $1)
+  AND r.deleted_at IS NULL`
+	searchIssuesFrom = `
+FROM issues i
+JOIN users u ON u.id = i.author_id
+JOIN repositories r ON r.id = i.repo_id
+WHERE i.search_vector @@ to_tsquery('english', $1)
+  AND r.deleted_at IS NULL`
+	searchPullsFrom = `
+FROM pull_requests p
+JOIN users u ON u.id = p.author_id
+JOIN repositories r ON r.id = p.repo_id
+WHERE p.search_vector @@ to_tsquery('english', $1)
+  AND r.deleted_at IS NULL`
+	searchUsersFrom = `
+FROM users
+WHERE lower(username) LIKE lower($1) || '%' AND ` + notGhost
+	searchOrgsFrom = `
+FROM organizations o
+WHERE lower(o.name) LIKE $1 OR lower(o.display_name) LIKE $1`
+)
+
+func (s *SearchStore) SearchRepos(ctx context.Context, query string, requestingUserID *int64, opts SearchOpts) ([]model.Repository, error) {
 	tsq := prefixTSQuery(query)
 	if tsq == "" {
 		return nil, nil
 	}
 	q := `
 SELECT r.id, r.owner_id, r.owner_name, r.org_id, r.name, r.description, r.private,
-       r.default_branch, r.created_at, r.updated_at, r.is_fork, r.fork_of_id, r.fork_count
-FROM repositories r
-WHERE r.search_vector @@ to_tsquery('english', $1)
-  AND r.deleted_at IS NULL
+       r.default_branch, r.created_at, r.updated_at, r.is_fork, r.fork_of_id, r.fork_count` + searchReposFrom + `
   AND ` + readableBy("r", "$2") + `
-ORDER BY ts_rank(r.search_vector, to_tsquery('english', $1)) DESC
-LIMIT $3`
+ORDER BY ` + searchOrder(opts.Sort, "r", "ts_rank(r.search_vector, to_tsquery('english', $1)) DESC") + `
+LIMIT $3 OFFSET $4`
 
-	rows, err := s.db.QueryContext(ctx, q, tsq, viewerID(requestingUserID), limit)
+	rows, err := s.db.QueryContext(ctx, q, tsq, viewerID(requestingUserID), opts.Limit, opts.Offset)
 	if err != nil {
 		return nil, fmt.Errorf("search repos: %w", err)
 	}
@@ -52,24 +97,27 @@ LIMIT $3`
 	return scanSearchRepos(rows)
 }
 
-func (s *SearchStore) SearchIssues(ctx context.Context, query string, requestingUserID *int64, limit int) ([]model.Issue, error) {
+func (s *SearchStore) CountRepos(ctx context.Context, query string, requestingUserID *int64) (int, error) {
+	tsq := prefixTSQuery(query)
+	if tsq == "" {
+		return 0, nil
+	}
+	return s.count(ctx, "count repos", `SELECT COUNT(*)`+searchReposFrom+` AND `+readableBy("r", "$2"), tsq, viewerID(requestingUserID))
+}
+
+func (s *SearchStore) SearchIssues(ctx context.Context, query string, requestingUserID *int64, opts SearchOpts) ([]model.Issue, error) {
 	tsq := prefixTSQuery(query)
 	if tsq == "" {
 		return nil, nil
 	}
 	q := `
 SELECT i.id, i.repo_id, i.number, i.author_id, u.username, i.title, i.body, i.state,
-       i.created_at, i.updated_at, i.closed_at, i.visibility, r.owner_name, r.name
-FROM issues i
-JOIN users u ON u.id = i.author_id
-JOIN repositories r ON r.id = i.repo_id
-WHERE i.search_vector @@ to_tsquery('english', $1)
-  AND r.deleted_at IS NULL
+       i.created_at, i.updated_at, i.closed_at, i.visibility, r.owner_name, r.name` + searchIssuesFrom + `
   AND ` + readableBy("r", "$2") + `
   AND ` + issueVisibleTo("i", "$2") + `
-ORDER BY ts_rank(i.search_vector, to_tsquery('english', $1)) DESC
-LIMIT $3`
-	rows, err := s.db.QueryContext(ctx, q, tsq, viewerID(requestingUserID), limit)
+ORDER BY ` + searchOrder(opts.Sort, "i", "ts_rank(i.search_vector, to_tsquery('english', $1)) DESC") + `
+LIMIT $3 OFFSET $4`
+	rows, err := s.db.QueryContext(ctx, q, tsq, viewerID(requestingUserID), opts.Limit, opts.Offset)
 	if err != nil {
 		return nil, fmt.Errorf("search issues: %w", err)
 	}
@@ -77,7 +125,17 @@ LIMIT $3`
 	return scanIssues(rows)
 }
 
-func (s *SearchStore) SearchPulls(ctx context.Context, query string, requestingUserID *int64, limit int) ([]model.PullRequest, error) {
+func (s *SearchStore) CountIssues(ctx context.Context, query string, requestingUserID *int64) (int, error) {
+	tsq := prefixTSQuery(query)
+	if tsq == "" {
+		return 0, nil
+	}
+	return s.count(ctx, "count issues", `SELECT COUNT(*)`+searchIssuesFrom+`
+  AND `+readableBy("r", "$2")+`
+  AND `+issueVisibleTo("i", "$2"), tsq, viewerID(requestingUserID))
+}
+
+func (s *SearchStore) SearchPulls(ctx context.Context, query string, requestingUserID *int64, opts SearchOpts) ([]model.PullRequest, error) {
 	tsq := prefixTSQuery(query)
 	if tsq == "" {
 		return nil, nil
@@ -85,16 +143,11 @@ func (s *SearchStore) SearchPulls(ctx context.Context, query string, requestingU
 	q := `
 SELECT p.id, p.repo_id, p.number, p.author_id, u.username, p.title, p.body, p.state,
        p.head_branch, p.base_branch, p.created_at, p.updated_at, p.merged_at, p.closed_at,
-       p.is_draft, r.owner_name, r.name
-FROM pull_requests p
-JOIN users u ON u.id = p.author_id
-JOIN repositories r ON r.id = p.repo_id
-WHERE p.search_vector @@ to_tsquery('english', $1)
-  AND r.deleted_at IS NULL
+       p.is_draft, r.owner_name, r.name` + searchPullsFrom + `
   AND ` + readableBy("r", "$2") + `
-ORDER BY ts_rank(p.search_vector, to_tsquery('english', $1)) DESC
-LIMIT $3`
-	rows, err := s.db.QueryContext(ctx, q, tsq, viewerID(requestingUserID), limit)
+ORDER BY ` + searchOrder(opts.Sort, "p", "ts_rank(p.search_vector, to_tsquery('english', $1)) DESC") + `
+LIMIT $3 OFFSET $4`
+	rows, err := s.db.QueryContext(ctx, q, tsq, viewerID(requestingUserID), opts.Limit, opts.Offset)
 	if err != nil {
 		return nil, fmt.Errorf("search pulls: %w", err)
 	}
@@ -102,14 +155,20 @@ LIMIT $3`
 	return scanPulls(rows)
 }
 
-func (s *SearchStore) SearchUsers(ctx context.Context, query string, limit int) ([]model.User, error) {
-	const q = `
-SELECT id, username, email, bio, avatar_url, avatar_key, created_at, updated_at
-FROM users
-WHERE lower(username) LIKE lower($1) || '%' AND ` + notGhost + `
-ORDER BY username
-LIMIT $2`
-	rows, err := s.db.QueryContext(ctx, q, query, limit)
+func (s *SearchStore) CountPulls(ctx context.Context, query string, requestingUserID *int64) (int, error) {
+	tsq := prefixTSQuery(query)
+	if tsq == "" {
+		return 0, nil
+	}
+	return s.count(ctx, "count pulls", `SELECT COUNT(*)`+searchPullsFrom+` AND `+readableBy("r", "$2"), tsq, viewerID(requestingUserID))
+}
+
+func (s *SearchStore) SearchUsers(ctx context.Context, query string, opts SearchOpts) ([]model.User, error) {
+	q := `
+SELECT users.id, username, email, bio, avatar_url, avatar_key, created_at, updated_at` + searchUsersFrom + `
+ORDER BY ` + searchOrder(opts.Sort, "users", "username") + `
+LIMIT $2 OFFSET $3`
+	rows, err := s.db.QueryContext(ctx, q, query, opts.Limit, opts.Offset)
 	if err != nil {
 		return nil, fmt.Errorf("search users: %w", err)
 	}
@@ -123,6 +182,18 @@ LIMIT $2`
 		users = append(users, u)
 	}
 	return users, rows.Err()
+}
+
+func (s *SearchStore) CountUsers(ctx context.Context, query string) (int, error) {
+	return s.count(ctx, "count users", `SELECT COUNT(*)`+searchUsersFrom, query)
+}
+
+func (s *SearchStore) count(ctx context.Context, what, q string, args ...any) (int, error) {
+	var n int
+	if err := s.db.QueryRowContext(ctx, q, args...).Scan(&n); err != nil {
+		return 0, fmt.Errorf("%s: %w", what, err)
+	}
+	return n, nil
 }
 
 // SuggestRepos matches a prefix of owner/name or of any word in the repo name (split on -, _ and .).
@@ -173,22 +244,24 @@ LIMIT $2`
 // SuggestOrgs matches a prefix of the org name or display name. Orgs are
 // public, so there is no viewer filter.
 func (s *SearchStore) SuggestOrgs(ctx context.Context, query string, limit int) ([]model.Organization, error) {
-	return s.orgsByPrefix(ctx, query, limit)
+	return s.orgsByPrefix(ctx, query, SearchOpts{Limit: limit})
 }
 
 // SearchOrgs is the results-page twin of SuggestOrgs, with a larger limit from the caller.
-func (s *SearchStore) SearchOrgs(ctx context.Context, query string, limit int) ([]model.Organization, error) {
-	return s.orgsByPrefix(ctx, query, limit)
+func (s *SearchStore) SearchOrgs(ctx context.Context, query string, opts SearchOpts) ([]model.Organization, error) {
+	return s.orgsByPrefix(ctx, query, opts)
 }
 
-func (s *SearchStore) orgsByPrefix(ctx context.Context, query string, limit int) ([]model.Organization, error) {
-	const q = `
-SELECT id, name, display_name, description, avatar_url, avatar_key
-FROM organizations
-WHERE lower(name) LIKE $1 OR lower(display_name) LIKE $1
-ORDER BY name
-LIMIT $2`
-	rows, err := s.db.QueryContext(ctx, q, likePrefix(query), limit)
+func (s *SearchStore) CountOrgs(ctx context.Context, query string) (int, error) {
+	return s.count(ctx, "count orgs", `SELECT COUNT(*)`+searchOrgsFrom, likePrefix(query))
+}
+
+func (s *SearchStore) orgsByPrefix(ctx context.Context, query string, opts SearchOpts) ([]model.Organization, error) {
+	q := `
+SELECT o.id, o.name, o.display_name, o.description, o.avatar_url, o.avatar_key` + searchOrgsFrom + `
+ORDER BY ` + searchOrder(opts.Sort, "o", "o.name") + `
+LIMIT $2 OFFSET $3`
+	rows, err := s.db.QueryContext(ctx, q, likePrefix(query), opts.Limit, opts.Offset)
 	if err != nil {
 		return nil, fmt.Errorf("search orgs: %w", err)
 	}

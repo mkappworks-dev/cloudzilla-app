@@ -95,7 +95,7 @@ func TestPrivateIssues_VisibleToRepoOwners(t *testing.T) {
 				t.Errorf("ListByRepo listed it: %v, want %v", got, c.want)
 			}
 
-			hits, err := search.SearchIssues(ctx, word, &c.viewerID, 100)
+			hits, err := search.SearchIssues(ctx, word, &c.viewerID, store.SearchOpts{Limit: 100})
 			if err != nil {
 				t.Fatalf("SearchIssues: %v", err)
 			}
