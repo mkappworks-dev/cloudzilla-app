@@ -44,6 +44,26 @@ server parses into a filter. Text with no qualifier matches titles.
 **Pull mirror** — a read-only Repository that keeps its branches and tags equal to an upstream's on a schedule. It
 starts as an Import.
 
+## Code review
+
+**Review request** — asking a User to review a Pull request. It stands until they submit a Review or it is withdrawn.
+
+**Review** — a User's verdict on a Pull request: comment, approve or request changes, with an optional summary and the
+comments it published. Each User has one standing verdict per Pull request.
+
+**Pending review** — comments a User is holding back, visible only to them, until they submit them with a Review or
+discard them. Not a Review request.
+
+**Review thread** — a conversation anchored to one line of a Pull request's diff, made of the comments posted on it. One
+line can hold several threads.
+
+**Resolved** — the state of a Review thread someone has marked done. It stays readable and can be unresolved.
+
+**Outdated** — the state of a Review thread whose line was changed or removed by a later push. It stays readable.
+
+**Viewed** — a User's mark that they have read a file's changes in a Pull request. It stops counting as viewed when the
+file changes again.
+
 ## Releases
 
 **Release** — the published notes and files for one git tag of a Repository. It is a draft until published, and can be

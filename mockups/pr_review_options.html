@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Review threads — layout options</title>
+<link rel="stylesheet" href="/assets/tailwind.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen flex flex-col antialiased font-sans">
+<div id="cz-header" data-repo-tab="pull_requests"></div>
+
+<main id="main-content" tabindex="-1" class="max-w-[1100px] mx-auto px-6 pt-6 pb-20 flex-1 w-full flex flex-col gap-12">
+  <header>
+    <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">Decision mock · ticket 42</p>
+    <h1 class="text-2xl tracking-tight font-medium">Review threads: layout options</h1>
+    <p class="text-[13px] text-muted-foreground mt-1">Each section shows the choices side by side. The chosen ones move into <code class="font-mono">pr_files.html</code> and <code class="font-mono">pr.html</code>, and this file is deleted.</p>
+  </header>
+
+  <!-- ───────────────────────── L1 blocker strip ───────────────────────── -->
+  <section class="flex flex-col gap-4" aria-labelledby="l1">
+    <h2 id="l1" class="text-lg font-medium">L1 · Blocker strip</h2>
+    <p class="text-[13px] text-muted-foreground">Shown on all four tabs, below the "wants to merge" line. Each item links to where it's fixed.</p>
+
+    <div class="flex flex-col gap-2">
+      <p class="font-mono text-[11px] text-muted-foreground">A · one compact row inside the header</p>
+      <div class="border border-border rounded-md p-4 bg-background">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Open</span>
+          <p class="text-[13px] text-muted-foreground"><span class="font-medium text-foreground">@daisy</span> wants to merge <strong class="text-foreground font-medium">3 commits</strong> into <span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">main</span></p>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]" role="group" aria-label="Merge blockers">
+          <span class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Blocked</span>
+          <a href="#" class="inline-flex items-center gap-1.5 text-destructive hover:underline">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg>
+            Conflicts with main
+          </a>
+          <a href="#" class="inline-flex items-center gap-1.5 text-destructive hover:underline">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>
+            yumi requested changes
+          </a>
+          <a href="#" class="inline-flex items-center gap-1.5 text-warning hover:underline">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+            1 of 2 approvals
+          </a>
+          <a href="#" class="inline-flex items-center gap-1.5 text-destructive hover:underline">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg>
+            1 failing check
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <p class="font-mono text-[11px] text-muted-foreground">B · a bordered callout between the header and the tabs</p>
+      <div class="border border-border rounded-md p-4 bg-background">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Open</span>
+          <p class="text-[13px] text-muted-foreground"><span class="font-medium text-foreground">@daisy</span> wants to merge <strong class="text-foreground font-medium">3 commits</strong> into <span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">main</span></p>
+        </div>
+        <div class="mt-3 rounded-md border border-destructive/30 bg-destructive/6 dark:bg-destructive/10 px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]" role="group" aria-label="Merge blockers">
+          <svg class="text-destructive shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
+          <span class="font-medium text-foreground">4 things block merging</span>
+          <span class="text-muted-foreground">
+            <a href="#" class="text-foreground hover:underline">conflicts with main</a> ·
+            <a href="#" class="text-foreground hover:underline">yumi requested changes</a> ·
+            <a href="#" class="text-foreground hover:underline">1 of 2 approvals</a> ·
+            <a href="#" class="text-foreground hover:underline">1 failing check</a>
+          </span>
+          <a href="#" class="ml-auto text-muted-foreground hover:text-foreground">Merge box →</a>
+        </div>
+      </div>
+    </div>
+    <p class="text-[12px] text-muted-foreground">Either way: nothing renders when the PR is ready, merged or closed; a draft shows only "Draft".</p>
+  </section>
+
+  <!-- ───────────────────────── L2 thread card ───────────────────────── -->
+  <section class="flex flex-col gap-4" aria-labelledby="l2">
+    <h2 id="l2" class="text-lg font-medium">L2 · Review thread in the diff</h2>
+
+    <div class="flex flex-col gap-2">
+      <p class="font-mono text-[11px] text-muted-foreground">A · inset card (open thread, then a resolved one collapsed)</p>
+      <div class="border border-border rounded-md overflow-hidden">
+        <table class="w-full border-collapse text-xs font-mono">
+          <tbody>
+            <tr class="bg-success/6 dark:bg-success/10">
+              <td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">122</td>
+              <td class="pl-3 pr-4 py-0.5 whitespace-pre text-success">+A token carries a set of scopes. A request outside them is rejected with `403`.</td>
+            </tr>
+            <tr>
+              <td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
+                <div class="max-w-[760px] rounded-md border border-border bg-card">
+                  <div class="flex items-start gap-2 px-3 py-2.5">
+                    <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">Y</span>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center gap-2 text-xs"><span class="font-semibold">yumi</span><span class="text-muted-foreground">Nov 6, 2026</span></div>
+                      <p class="text-[13px] mt-0.5">Say what happens to a request with no scopes at all.</p>
+                    </div>
+                    <button type="button" class="h-6 w-6 inline-grid place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Comment actions">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg>
+                    </button>
+                  </div>
+                  <div class="flex items-start gap-2 px-3 py-2.5 border-t border-border">
+                    <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">D</span>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center gap-2 text-xs"><span class="font-semibold">daisy</span><span class="inline-flex items-center h-[18px] px-1.5 rounded-full border border-border text-[10px] text-muted-foreground">Author</span><span class="text-muted-foreground">Nov 6, 2026</span></div>
+                      <p class="text-[13px] mt-0.5">It's rejected the same way; added a sentence.</p>
+                    </div>
+                    <button type="button" class="h-6 w-6 inline-grid place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Comment actions">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg>
+                    </button>
+                  </div>
+                  <div class="flex items-center gap-2 px-3 py-2 border-t border-border bg-muted/30">
+                    <button type="button" class="flex-1 h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button>
+                    <button type="button" class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+                      Resolve
+                    </button>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">123</td>
+              <td class="pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> </td>
+            </tr>
+            <tr>
+              <td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
+                <div class="max-w-[760px] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
+                  <svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+                  <span class="text-muted-foreground"><span class="text-foreground">malith</span> resolved a thread by <span class="text-foreground">yumi</span> · 2 comments</span>
+                  <button type="button" class="ml-auto text-muted-foreground hover:text-foreground" aria-expanded="false">Show</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <p class="font-mono text-[11px] text-muted-foreground">B · today's full-width tinted row, with a footer added</p>
+      <div class="border border-border rounded-md overflow-hidden">
+        <table class="w-full border-collapse text-xs font-mono">
+          <tbody>
+            <tr class="bg-success/6 dark:bg-success/10">
+              <td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">122</td>
+              <td class="pl-3 pr-4 py-0.5 whitespace-pre text-success">+A token carries a set of scopes. A request outside them is rejected with `403`.</td>
+            </tr>
+            <tr class="bg-primary/10 border-t border-primary/20">
+              <td colspan="2" class="px-4 py-0 font-sans">
+                <div class="flex items-start gap-2 py-2 border-b border-primary/20">
+                  <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">Y</span>
+                  <div class="flex-1 min-w-0"><div class="flex items-center gap-2 text-xs"><span class="font-semibold">yumi</span><span class="text-muted-foreground">Nov 6, 2026</span></div><p class="text-xs mt-0.5">Say what happens to a request with no scopes at all.</p></div>
+                  <button type="button" class="h-6 w-6 inline-grid place-items-center rounded-sm text-muted-foreground hover:bg-accent" aria-label="Comment actions"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button>
+                </div>
+                <div class="flex items-start gap-2 py-2 border-b border-primary/20">
+                  <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">D</span>
+                  <div class="flex-1 min-w-0"><div class="flex items-center gap-2 text-xs"><span class="font-semibold">daisy</span><span class="text-muted-foreground">Nov 6, 2026</span></div><p class="text-xs mt-0.5">It's rejected the same way; added a sentence.</p></div>
+                  <button type="button" class="h-6 w-6 inline-grid place-items-center rounded-sm text-muted-foreground hover:bg-accent" aria-label="Comment actions"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button>
+                </div>
+                <div class="flex items-center gap-3 py-2 text-xs">
+                  <button type="button" class="text-primary hover:underline">Reply</button>
+                  <button type="button" class="text-muted-foreground hover:text-foreground">Resolve conversation</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="text-[12px] text-muted-foreground">Recommended A: the card reads as a separate thing from the code and leaves room for a reply box; B keeps today's density.</p>
+  </section>
+
+  <!-- ───────────────────────── L3 overflow menu ───────────────────────── -->
+  <section class="flex flex-col gap-4" aria-labelledby="l3">
+    <h2 id="l3" class="text-lg font-medium">L3 · Comment actions (replaces the bare "×")</h2>
+    <div class="flex flex-wrap gap-8 items-start">
+      <div class="flex flex-col gap-2">
+        <p class="font-mono text-[11px] text-muted-foreground">Menu open</p>
+        <div class="w-[200px] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm" role="menu">
+          <button type="button" role="menuitem" class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Edit</button>
+          <button type="button" role="menuitem" class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Copy link</button>
+          <div role="separator" class="my-1 h-px bg-border"></div>
+          <button type="button" role="menuitem" class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-destructive/10 text-destructive text-left">Delete comment…</button>
+        </div>
+        <p class="text-[12px] text-muted-foreground max-w-[200px]">Edit only for the comment's author; Delete for its author or a writer.</p>
+      </div>
+      <div class="flex flex-col gap-2">
+        <p class="font-mono text-[11px] text-muted-foreground">Confirmation</p>
+        <div class="w-[420px] rounded-lg border border-border bg-popover text-popover-foreground">
+          <div class="flex flex-col gap-1 p-5 border-b border-border">
+            <h3 class="text-base font-semibold leading-tight">Delete this comment?</h3>
+            <p class="text-[13px] text-muted-foreground leading-snug">yumi's comment on <span class="font-mono">docs/api-reference.md:122</span> is removed for everyone. Its replies stay.</p>
+          </div>
+          <div class="flex items-center justify-end gap-2 p-5">
+            <button type="button" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent h-9 px-4">Cancel</button>
+            <button type="button" class="inline-flex items-center justify-center rounded-md text-sm font-medium bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-9 px-4">Delete comment</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── L4 gutter + ───────────────────────── -->
+  <section class="flex flex-col gap-4" aria-labelledby="l4">
+    <h2 id="l4" class="text-lg font-medium">L4 · Add-comment "+" (hover the rows)</h2>
+    <div class="border border-border rounded-md overflow-hidden">
+      <table class="w-full border-collapse text-xs font-mono">
+        <tbody>
+          <tr class="group">
+            <td class="relative w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5"><button type="button" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none " aria-label="Comment on line 118">+</button>118</td>
+            <td class="pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> Personal access tokens authenticate API requests with a bearer header.</td>
+          </tr>
+          <tr class="group bg-success/6 dark:bg-success/10">
+            <td class="relative w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5"><button type="button" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 120">+</button>120</td>
+            <td class="pl-3 pr-4 py-0.5 whitespace-pre text-success">+### Scopes</td>
+          </tr>
+          <tr class="group bg-destructive/6 dark:bg-destructive/10">
+            <td class="relative w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5"><button type="button" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on deleted line 40">+</button>40</td>
+            <td class="pl-3 pr-4 py-0.5 whitespace-pre text-destructive">-Tokens grant full access.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-[12px] text-muted-foreground">Hidden until the row is hovered or a control in it has focus; keyboard users tab onto it. Context and deleted lines can be commented on too (the deleted one posts <code class="font-mono">diff_side=left</code>, which the form can't do today).</p>
+  </section>
+
+  <!-- ───────────────────────── L5 viewed ───────────────────────── -->
+  <section class="flex flex-col gap-4" aria-labelledby="l5">
+    <h2 id="l5" class="text-lg font-medium">L5 · Viewed</h2>
+    <div class="grid grid-cols-[260px_1fr] gap-4">
+      <aside class="border border-border rounded-md bg-card p-3" aria-label="Files in this pull request">
+        <div class="flex items-center justify-between gap-2 mb-2 px-1">
+          <p class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Changed files</p>
+          <span class="font-mono text-[10px] text-muted-foreground">2 / 4 viewed</span>
+        </div>
+        <div class="h-1 rounded-full bg-muted mb-2 mx-1 overflow-hidden"><div class="h-full w-1/2 bg-success"></div></div>
+        <ul class="text-[12.5px] flex flex-col gap-0.5">
+          <li class="flex items-center gap-1.5 px-2 py-1 rounded-md text-muted-foreground/70"><svg class="text-success shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><span class="truncate flex-1 font-mono">docs/api-reference.md</span></li>
+          <li class="flex items-center gap-1.5 px-2 py-1 rounded-md text-muted-foreground"><svg class="shrink-0 opacity-70" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path></svg><span class="truncate flex-1 font-mono">internal/middleware/auth.go</span><span class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-[10px]" aria-label="2 unresolved threads">2</span></li>
+          <li class="flex items-center gap-1.5 px-2 py-1 rounded-md text-muted-foreground"><svg class="text-warning shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg><span class="truncate flex-1 font-mono">internal/store/token_store.go</span></li>
+          <li class="flex items-center gap-1.5 px-2 py-1 rounded-md text-muted-foreground/70"><svg class="text-success shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><span class="truncate flex-1 font-mono">internal/db/migrations/0042.sql</span></li>
+        </ul>
+      </aside>
+      <div class="flex flex-col gap-3 min-w-0">
+        <div class="border border-border rounded-md overflow-hidden">
+          <header class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px]">
+            <svg class="shrink-0 text-muted-foreground" style="transform: rotate(-90deg)" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            <span class="font-mono font-medium truncate text-muted-foreground">docs/api-reference.md</span>
+            <span class="ml-auto font-mono text-[11px] text-success">+9</span>
+            <label class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-success/30 bg-success/10 text-success text-[12px] cursor-pointer"><input type="checkbox" checked class="h-3.5 w-3.5 accent-ring" /> Viewed</label>
+          </header>
+        </div>
+        <div class="border border-border rounded-md overflow-hidden">
+          <header class="px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 text-[12.5px]">
+            <svg class="shrink-0 text-muted-foreground" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            <span class="font-mono font-medium truncate">internal/store/token_store.go</span>
+            <span class="inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Changed since you viewed</span>
+            <span class="ml-auto font-mono text-[11px] text-success">+6</span>
+            <label class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input text-muted-foreground text-[12px] cursor-pointer hover:bg-accent"><input type="checkbox" class="h-3.5 w-3.5 accent-ring" /> Viewed</label>
+          </header>
+          <p class="px-4 py-3 text-xs text-muted-foreground font-mono">…diff…</p>
+        </div>
+      </div>
+    </div>
+    <p class="text-[12px] text-muted-foreground">The checkbox sits at the right of each file header, after "View file →". The sidebar gets the count, a thin progress bar, a tick per viewed file, a dot for "changed since viewed", and an unresolved-thread count.</p>
+  </section>
+
+  <!-- ───────────────────────── L6 pending review ───────────────────────── -->
+  <section class="flex flex-col gap-4" aria-labelledby="l6">
+    <h2 id="l6" class="text-lg font-medium">L6 · Pending review</h2>
+
+    <div class="flex flex-col gap-2">
+      <p class="font-mono text-[11px] text-muted-foreground">New-comment form: two submit buttons</p>
+      <div class="max-w-[760px] rounded-md border border-border bg-card p-2 flex flex-col gap-2">
+        <textarea rows="2" class="w-full border border-input rounded-sm px-2 py-1 text-xs resize-none bg-transparent" placeholder="Leave a comment…">Say what happens to a request with no scopes at all.</textarea>
+        <div class="flex items-center gap-2">
+          <button type="button" class="inline-flex items-center justify-center rounded-md font-medium bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 h-8 px-3 text-[13px]">Start a review</button>
+          <button type="button" class="inline-flex items-center justify-center rounded-md font-medium border border-input hover:bg-accent h-8 px-3 text-[13px]">Add single comment</button>
+          <button type="button" class="ml-auto inline-flex items-center justify-center rounded-md border border-input hover:bg-accent h-8 px-3 text-[13px] text-muted-foreground">Cancel</button>
+        </div>
+        <p class="text-[11px] text-muted-foreground">Once a review is started the primary button reads "Add review comment".</p>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <p class="font-mono text-[11px] text-muted-foreground">A held comment in its thread</p>
+      <div class="max-w-[760px] rounded-md border border-border bg-card">
+        <div class="flex items-start gap-2 px-3 py-2.5">
+          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">M</span>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 text-xs"><span class="font-semibold">malith</span><span class="inline-flex items-center h-[18px] px-1.5 rounded-full border text-[10px] font-medium bg-warning/15 text-warning border-warning/30">Pending</span></div>
+            <p class="text-[13px] mt-0.5">Say what happens to a request with no scopes at all.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <p class="font-mono text-[11px] text-muted-foreground">A · the toolbar's "Review changes" button carries the count</p>
+      <div class="rounded-md border border-border p-3 flex items-center justify-end gap-1.5 bg-background">
+        <button type="button" class="h-8 px-3 rounded-md border border-border text-muted-foreground text-[12.5px]">Single file</button>
+        <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 h-8 px-3 text-[13px]">
+          Finish review
+          <span class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-success-fill-foreground/20 font-mono text-[11px]">3</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <p class="font-mono text-[11px] text-muted-foreground">B · A, plus a sticky bar at the bottom of the viewport while a review is pending</p>
+      <div class="rounded-md border border-border bg-popover shadow-md px-4 py-2.5 flex items-center gap-3 text-[13px]">
+        <span class="inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Pending</span>
+        <span>3 comments only you can see</span>
+        <button type="button" class="ml-auto inline-flex items-center justify-center rounded-md border border-input hover:bg-accent h-8 px-3 text-[13px] text-muted-foreground">Discard</button>
+        <button type="button" class="inline-flex items-center justify-center rounded-md font-medium bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 h-8 px-3 text-[13px]">Finish review</button>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <p class="font-mono text-[11px] text-muted-foreground">The dialog, with a pending review</p>
+      <div class="w-[480px] rounded-lg border border-border bg-popover text-popover-foreground">
+        <div class="flex flex-col gap-1 p-5 border-b border-border">
+          <h3 class="text-base font-semibold leading-tight">Finish your review</h3>
+          <p class="text-[13px] text-muted-foreground leading-snug">Your <strong class="text-foreground">3 pending comments</strong> are published with this verdict on <strong class="text-foreground">#341</strong>.</p>
+        </div>
+        <div class="p-5 text-[12px] text-muted-foreground">…summary box and the three verdicts, as today. A summary is optional for Comment once there are pending comments.</div>
+        <div class="flex items-center gap-2 p-5 border-t border-border">
+          <button type="button" class="text-[13px] text-destructive hover:underline">Discard pending review…</button>
+          <button type="button" class="ml-auto inline-flex items-center justify-center rounded-md text-sm font-medium border border-input hover:bg-accent h-9 px-4">Cancel</button>
+          <button type="button" class="inline-flex items-center justify-center rounded-md text-sm font-medium bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 h-9 px-4">Submit review</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="shell.js"></script>
+</body>
+</html>

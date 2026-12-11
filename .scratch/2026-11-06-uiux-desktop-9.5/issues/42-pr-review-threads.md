@@ -2,8 +2,11 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-human
+Status: ready-for-agent
 Blocked by: —
+
+Spec: [../../2026-12-11-pr-review-threads/spec.md](../../2026-12-11-pr-review-threads/spec.md). The work is tickets 01–09
+there, in one PR on this ticket's branch. Set this ticket to `done` when they are.
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -47,3 +50,6 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-11 (wave 3 re-score): opened by ticket 22; ready-for-human: needs `/grill-with-docs` and `/to-spec` first.
+
+2026-12-11 (spec session): specced in `2026-12-11-pr-review-threads`; the scope grew to include outdated threads,
+review notifications and webhook, and review threads on the Conversation tab. Ready for agent.
