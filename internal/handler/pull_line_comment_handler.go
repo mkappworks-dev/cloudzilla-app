@@ -21,14 +21,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// viewerIDOf is the signed-in user's ID, zero for an anonymous viewer, who sees no pending comment.
-func viewerIDOf(r *http.Request) int64 {
-	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
-		return claims.UserID
-	}
-	return 0
-}
-
 func (h *Handler) ListLineComments(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")

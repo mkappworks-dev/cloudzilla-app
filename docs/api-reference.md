@@ -580,7 +580,7 @@ the caller's own account included, gets 403 `this token isn't allowed for that r
 | POST   | `/api/repos/:owner/:repo/pulls/:number/reviews`                   | Required  | Submit or update a review (`state` of `approved`, `changes_requested` or `commented`, `body`, required unless approving); upserts per reviewer, but a `commented` review never replaces the reviewer's standing verdict (its non-empty `body` is posted as a PR comment instead); it also publishes the caller's pending line comments, and then a `commented` review needs no `body`; a closed or merged pull request takes only `commented`; the PR author may only submit `commented`; `state=changes_requested` blocks all merge buttons until the reviewer changes it or deletes their account |
 
 Valid `state` values: `approved`, `changes_requested`, `commented`, `requested`, `dismissed`. A `requested` entry is a
-review request that has not been answered yet; it was `pending` before migration 147.
+review request that has not been answered yet; it was `pending` before migration 148.
 
 ## PR Line Comments
 
