@@ -46,6 +46,7 @@ templ pulseStatCard(label, opened, openedLabel, closed, closedLabel string, char
 
 templ Pulse(data view.PulseData) {
 	@layout.Base(data.BasePage, "Pulse · "+data.Owner+"/"+data.RepoName) {
+		@components.InsightsFrame(data.Owner, data.RepoName, "pulse") {
 		<div class="space-y-8">
 
 			<section aria-labelledby="pulse-title">
@@ -105,5 +106,6 @@ templ Pulse(data view.PulseData) {
 				@components.EmptyState("No commits yet.")
 			}
 		</div>
+		}
 	}
 }

@@ -49,6 +49,7 @@ func TestRepoSubnav_RendersAllTabsWithHrefs(t *testing.T) {
 		{"Wiki", "/alice/demo/wiki"},
 		{"Releases", "/alice/demo/releases"},
 		{"Packages", "/alice/demo/packages"},
+		{"Insights", "/alice/demo/pulse"},
 		{"Settings", "/alice/demo/settings"},
 	}
 	for _, c := range cases {
@@ -75,7 +76,7 @@ func TestRepoSubnav_MarksOnlyActiveTab(t *testing.T) {
 	if !strings.Contains(active, "Pull requests") {
 		t.Errorf("expected active tab to contain 'Pull requests'; active region: %q", active)
 	}
-	for _, wrong := range []string{"Code", "Issues", "Discussions", "Projects", "Wiki", "Releases", "Packages", "Settings"} {
+	for _, wrong := range []string{"Code", "Issues", "Discussions", "Projects", "Wiki", "Releases", "Packages", "Insights", "Settings"} {
 		if strings.Contains(active, wrong) {
 			t.Errorf("active region should not contain %q; got: %q", wrong, active)
 		}
@@ -191,5 +192,15 @@ func TestRepoSubnav_ShowsSettingsWhenCanManage(t *testing.T) {
 	}
 	if !strings.Contains(out, `href="/alice/demo/settings"`) {
 		t.Errorf("Settings href must render when CanManage is true; output: %s", out)
+	}
+}
+
+func TestRepoSubnav_InsightsIsUngatedAndSelectable(t *testing.T) {
+	var buf bytes.Buffer
+	if err := RepoSubnav(RepoSubnavData{OwnerName: "alice", RepoName: "demo", Active: "insights"}).Render(context.Background(), &buf); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	if active := activeTabLabel(buf.String()); !strings.Contains(active, "Insights") {
+		t.Errorf("expected Insights active; got %q", active)
 	}
 }

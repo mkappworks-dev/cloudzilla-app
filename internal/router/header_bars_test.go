@@ -1,10 +1,14 @@
 package router_test
 
 import (
+	"context"
 	"net/http"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
 var currentTabRE = regexp.MustCompile(`(?s)<a [^>]*aria-current="page"[^>]*>(.*?)</a>`)
@@ -67,6 +71,31 @@ func TestHeaderBars_AccountAndExplore(t *testing.T) {
 			if !strings.Contains(body, `href="/explore"`) {
 				t.Errorf("GET %s: header lacks the Explore link", c.path)
 			}
+		}
+	}
+}
+
+func TestRepoBar_InsightsPagesSelectInsights(t *testing.T) {
+	e := newTransferEnv(t)
+	me := e.account(t)
+	repo, err := e.svc.Repo.Create(context.Background(), me.id, me.name, "insights_"+testutil.UniqueSuffix(t), "", true, service.RepoInitOptions{AddREADME: true})
+	if err != nil {
+		t.Fatalf("create repo: %v", err)
+	}
+	base := "/" + me.name + "/" + repo.Name
+	for _, c := range []struct{ path, side string }{
+		{"/pulse", "Pulse"},
+		{"/graphs/contributors", "Contributors"},
+		{"/network/dependencies", "Dependencies"},
+	} {
+		rr := serve(e.h, browserRequest(http.MethodGet, base+c.path, me.session, nil))
+		if rr.Code != http.StatusOK {
+			t.Errorf("GET %s = %d", base+c.path, rr.Code)
+			continue
+		}
+		got := currentTabLabels(rr.Body.String())
+		if len(got) != 2 || got[0] != "Insights" || got[1] != c.side {
+			t.Errorf("GET %s: current links %v, want [Insights %s]", base+c.path, got, c.side)
 		}
 	}
 }
