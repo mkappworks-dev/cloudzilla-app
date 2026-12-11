@@ -142,12 +142,12 @@ templ actionsRuns(data view.ActionsData) {
 				}
 			</ol>
 		</section>
-		@components.PaginationLabeled(data.NewerURL, data.OlderURL)
+		@components.Pager(data.Page, 0, data.PrevURL, data.NextURL)
 	} else if data.Filter.Active() {
 		@components.EmptyStateWithHint("No runs match these filters.", filterSummary(data))
-	} else if data.NewerURL != "" {
+	} else if data.PrevURL != "" {
 		@components.EmptyState("No more runs.")
-		@components.PaginationLabeled(data.NewerURL, "")
+		@components.Pager(data.Page, 0, data.PrevURL, "")
 	} else {
 		@actionsEmpty(data)
 	}
@@ -250,18 +250,18 @@ templ actionsEmpty(data view.ActionsData) {
 const workflowExample = "# .cloudzilla/workflows/ci.yml\nname: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: docker\n    steps:\n      - name: Test\n        run: go test ./..."
 
 templ actionsStatuses(data view.ActionsData) {
-	if len(data.Commits) == 0 && data.NewerURL == "" {
+	if len(data.Commits) == 0 && data.PrevURL == "" {
 		@checksEmptyState(data.StatusAPIURL)
 	} else if len(data.Commits) == 0 {
 		@components.EmptyState("No more statuses.")
-		@components.PaginationLabeled(data.NewerURL, "")
+		@components.Pager(data.Page, 0, data.PrevURL, "")
 	} else {
 		<ol class="flex flex-col gap-4" aria-label="Commits with statuses">
 			for _, c := range data.Commits {
 				@checksCommitCard(data.Owner, data.RepoName, c)
 			}
 		</ol>
-		@components.PaginationLabeled(data.NewerURL, data.OlderURL)
+		@components.Pager(data.Page, 0, data.PrevURL, data.NextURL)
 	}
 }
 

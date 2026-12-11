@@ -524,21 +524,14 @@ templ userGistRow(g view.GistTabItem) {
 }
 
 templ profilePagination(page, totalPages int, baseURL string) {
-	if totalPages > 1 {
-		<nav class="mt-6 flex items-center justify-between text-[12px]" aria-label="Pagination">
-			if page > 1 {
-				<a href={ templ.SafeURL(paginationPageURL(baseURL, page-1)) } class="h-8 px-3 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5">← Newer</a>
-			} else {
-				<span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50 pointer-events-none" aria-disabled="true">← Newer</span>
-			}
-			<span class="text-muted-foreground font-mono">page { strconv.Itoa(page) } of { strconv.Itoa(totalPages) }</span>
-			if page < totalPages {
-				<a href={ templ.SafeURL(paginationPageURL(baseURL, page+1)) } class="h-8 px-3 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5">Older →</a>
-			} else {
-				<span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50 pointer-events-none" aria-disabled="true">Older →</span>
-			}
-		</nav>
+	{{ prevURL, nextURL := "", "" }}
+	if page > 1 {
+		{{ prevURL = paginationPageURL(baseURL, page-1) }}
 	}
+	if page < totalPages {
+		{{ nextURL = paginationPageURL(baseURL, page+1) }}
+	}
+	@components.Pager(page, totalPages, prevURL, nextURL)
 }
 
 templ userRepoRow(data view.UserData, repo model.Repository) {

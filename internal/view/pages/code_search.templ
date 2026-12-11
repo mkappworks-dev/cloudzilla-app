@@ -74,7 +74,7 @@ templ CodeSearch(data view.CodeSearchData) {
 					if data.Page*20 < data.Total {
 						{{ csNext = "/search/code?q=" + url.QueryEscape(data.Query) + "&repo=" + url.QueryEscape(data.RepoFilter) + "&lang=" + url.QueryEscape(data.Lang) + "&page=" + strconv.Itoa(data.Page+1) }}
 					}
-					@components.PaginationWithCount(csPrev, csNext, data.Page, csPages)
+					@components.Pager(data.Page, csPages, csPrev, csNext)
 				} else {
 					@components.EmptyStateWithHint("No code results found for "+data.Query+".", "Files are indexed after each push. Empty or binary-only repos will return no results.")
 				}

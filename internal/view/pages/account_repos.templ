@@ -90,21 +90,14 @@ templ AccountRepos(data view.AccountReposData) {
 			} else {
 				@components.EmptyState(reposEmptyMessage(data.Filter != "all" || data.Language != ""))
 			}
-			if data.TotalPages > 1 {
-				<nav class="mt-6 flex items-center justify-between text-[12px]" aria-label="Pagination">
-					if data.Page > 1 {
-						<a href={ templ.SafeURL(reposURL(data.Filter, data.Language, data.Sort, data.Page-1)) } class="h-8 px-3 border border-input rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5">← Newer</a>
-					} else {
-						<span class="h-8 px-3 border border-border rounded-md text-muted-foreground/40 inline-flex items-center gap-1.5" aria-disabled="true">← Newer</span>
-					}
-					<span class="font-mono text-muted-foreground">page { strconv.Itoa(data.Page) } of { strconv.Itoa(data.TotalPages) }</span>
-					if data.Page < data.TotalPages {
-						<a href={ templ.SafeURL(reposURL(data.Filter, data.Language, data.Sort, data.Page+1)) } class="h-8 px-3 border border-input rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5">Older →</a>
-					} else {
-						<span class="h-8 px-3 border border-border rounded-md text-muted-foreground/40 inline-flex items-center gap-1.5" aria-disabled="true">Older →</span>
-					}
-				</nav>
+			{{ prevURL, nextURL := "", "" }}
+			if data.Page > 1 {
+				{{ prevURL = reposURL(data.Filter, data.Language, data.Sort, data.Page-1) }}
 			}
+			if data.Page < data.TotalPages {
+				{{ nextURL = reposURL(data.Filter, data.Language, data.Sort, data.Page+1) }}
+			}
+			@components.Pager(data.Page, data.TotalPages, prevURL, nextURL)
 		</div>
 	}
 }

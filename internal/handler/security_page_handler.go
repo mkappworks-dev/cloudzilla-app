@@ -89,7 +89,7 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 	data := view.SecretAlertsData{
 		BasePage: h.withRepoSubnav(ctx, basePage(r, h.Services), repo, "security", h.canManageRepo(r, repo)),
 		Owner:    repo.OwnerName, RepoName: repo.Name,
-		State: state, Type: typeID, PushProtection: h.Cfg.SecretScanning.PushProtection,
+		State: state, Type: typeID, Page: page, PushProtection: h.Cfg.SecretScanning.PushProtection,
 		OpenTabURL:   securityListURL(base, model.SecretAlertOpen, typeID, 1),
 		ClosedTabURL: securityListURL(base, model.SecretAlertClosed, typeID, 1),
 	}
@@ -123,10 +123,10 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 		data.Rows = append(data.Rows, h.securityRow(ctx, repo, a, names))
 	}
 	if page > 1 {
-		data.NewerURL = securityListURL(base, state, typeID, page-1)
+		data.PrevURL = securityListURL(base, state, typeID, page-1)
 	}
 	if page*25 < total {
-		data.OlderURL = securityListURL(base, state, typeID, page+1)
+		data.NextURL = securityListURL(base, state, typeID, page+1)
 	}
 	h.render(w, r, pages.SecurityAlerts(data))
 }

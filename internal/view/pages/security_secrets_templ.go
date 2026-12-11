@@ -198,7 +198,7 @@ func SecurityAlerts(data view.SecretAlertsData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			if len(data.Rows) == 0 && data.NewerURL == "" {
+			if len(data.Rows) == 0 && data.PrevURL == "" {
 				if data.Type != "" || data.State == "closed" {
 					templ_7745c5c3_Err = components.EmptyState("No "+data.State+" alerts"+securityFilterSuffix(data.Type)+".").Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
@@ -238,7 +238,7 @@ func SecurityAlerts(data view.SecretAlertsData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = components.PaginationLabeled(data.NewerURL, data.OlderURL).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = components.Pager(data.Page, 0, data.PrevURL, data.NextURL).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

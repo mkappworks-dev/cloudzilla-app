@@ -77,23 +77,14 @@ templ Topic(data view.TopicData) {
 					</ol>
 				</section>
 
-				<nav class="mt-6 flex items-center justify-between text-[12px]" aria-label="Pagination">
-					if data.Page > 1 {
-						@components.LinkButton("?page="+strconv.Itoa(data.Page-1)+"&sort="+data.Sort, components.ButtonOutline, components.ButtonSizeSM, nil) {
-							← Previous
-						}
-					} else {
-						<span></span>
-					}
-					<span class="text-muted-foreground font-mono">page { strconv.Itoa(data.Page) }</span>
-					if data.HasNext {
-						@components.LinkButton("?page="+strconv.Itoa(data.Page+1)+"&sort="+data.Sort, components.ButtonOutline, components.ButtonSizeSM, nil) {
-							Next →
-						}
-					} else {
-						<span></span>
-					}
-				</nav>
+				{{ prevURL, nextURL := "", "" }}
+				if data.Page > 1 {
+					{{ prevURL = "?page=" + strconv.Itoa(data.Page-1) + "&sort=" + data.Sort }}
+				}
+				if data.HasNext {
+					{{ nextURL = "?page=" + strconv.Itoa(data.Page+1) + "&sort=" + data.Sort }}
+				}
+				@components.Pager(data.Page, 0, prevURL, nextURL)
 			} else {
 				@components.EmptyState("No public repositories for this topic yet.")
 			}

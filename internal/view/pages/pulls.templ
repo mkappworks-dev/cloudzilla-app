@@ -57,7 +57,7 @@ templ Pulls(data view.PullsData) {
 						}
 					</ul>
 				</section>
-				@components.PaginationWithCount(data.PrevURL, data.NextURL, data.Page, data.TotalPages)
+				@components.Pager(data.Page, data.TotalPages, data.PrevURL, data.NextURL)
 			} else if data.Filter.HasFilters {
 				<div class="bg-background border border-border rounded-lg p-8 text-center">
 					<p class="text-muted-foreground">{ "No " + data.StateFilter + " pull requests match these filters." }</p>

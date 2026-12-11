@@ -254,7 +254,7 @@ type ChecksData struct {
 	Owner        string
 	RepoName     string
 	Commits      []service.CommitChecks
-	NewerURL     string
-	OlderURL     string
+	PrevURL      string
+	NextURL      string
 	StatusAPIURL string
 }

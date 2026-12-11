@@ -388,15 +388,15 @@ func Commits(data view.CommitsData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			newerURL := ""
+			prevURL := ""
 			if data.Log.PrevPage > 0 {
-				newerURL = "?page=" + strconv.Itoa(data.Log.PrevPage)
+				prevURL = "?page=" + strconv.Itoa(data.Log.PrevPage)
 			}
-			olderURL := ""
+			nextURL := ""
 			if data.Log.HasMore {
-				olderURL = "?page=" + strconv.Itoa(data.Log.NextPage)
+				nextURL = "?page=" + strconv.Itoa(data.Log.NextPage)
 			}
-			templ_7745c5c3_Err = components.PaginationLabeled(newerURL, olderURL).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Pager(data.Log.Page, 0, prevURL, nextURL).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

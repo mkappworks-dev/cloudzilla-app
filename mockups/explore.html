@@ -93,13 +93,11 @@
           </div>
         </li>
     </ul>
-    <div class="flex justify-between items-center text-sm">
-      <span class="text-muted-foreground">Page 2 of 3</span>
-      <div class="flex gap-2">
-        <a href="explore.html" class="px-3 py-1 bg-muted text-foreground rounded-sm hover:bg-muted transition-colors">&larr; Previous</a>
-        <a href="explore.html" class="px-3 py-1 bg-muted text-foreground rounded-sm hover:bg-muted transition-colors">Next &rarr;</a>
-      </div>
-    </div>
+    <nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination">
+      <a href="explore.html" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted">← Previous</a>
+      <span class="font-mono text-muted-foreground">Page 2 of 3</span>
+      <a href="explore.html" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>
+    </nav>
   </div>
 </main>
 

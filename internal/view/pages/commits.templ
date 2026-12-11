@@ -74,15 +74,15 @@ templ Commits(data view.CommitsData) {
 				<div class="rounded-md border border-border bg-card px-4 py-12 text-center text-sm text-muted-foreground">No commits yet.</div>
 			}
 
-			{{ newerURL := "" }}
+			{{ prevURL := "" }}
 			if data.Log.PrevPage > 0 {
-				{{ newerURL = "?page=" + strconv.Itoa(data.Log.PrevPage) }}
+				{{ prevURL = "?page=" + strconv.Itoa(data.Log.PrevPage) }}
 			}
-			{{ olderURL := "" }}
+			{{ nextURL := "" }}
 			if data.Log.HasMore {
-				{{ olderURL = "?page=" + strconv.Itoa(data.Log.NextPage) }}
+				{{ nextURL = "?page=" + strconv.Itoa(data.Log.NextPage) }}
 			}
-			@components.PaginationLabeled(newerURL, olderURL)
+			@components.Pager(data.Log.Page, 0, prevURL, nextURL)
 		</div>
 	}
 }

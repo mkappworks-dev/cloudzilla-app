@@ -158,9 +158,7 @@ templ Activity(data view.ActivityData) {
 					}
 				</ol>
 			</section>
-			<div class="mt-6">
-				@components.Pagination(data.PrevURL, data.NextURL)
-			</div>
+			@components.Pager(data.Page, 0, data.PrevURL, data.NextURL)
 		}
 	}
 }

@@ -108,7 +108,7 @@ templ Explore(data view.ExploreData) {
 				if data.Page < exPages {
 					{{ exNext = exploreURL(data, data.Tab, data.Period, data.Page+1) }}
 				}
-				@components.PaginationWithCount(exPrev, exNext, data.Page, exPages)
+				@components.Pager(data.Page, exPages, exPrev, exNext)
 			} else if data.Query != "" || data.Language != "" {
 				@components.EmptyStateWithHint("No public repositories match your filters.", "Try a different search or clear the language filter.")
 			} else {

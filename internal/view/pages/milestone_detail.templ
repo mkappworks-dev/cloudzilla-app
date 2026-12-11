@@ -143,10 +143,16 @@ templ milestoneItemsSection(data view.MilestoneDetailData, base string) {
 				</ol>
 			}
 		}
-		if data.TotalCount > 0 {
-			@milestonePager(data, base)
-		}
 	</section>
+	{{ pageBase := base + "?tab=" + data.Tab + "&state=" + data.State + "&page=" }}
+	{{ prevURL, nextURL := "", "" }}
+	if data.Page > 1 {
+		{{ prevURL = pageBase + strconv.Itoa(data.Page-1) }}
+	}
+	if data.Page < data.TotalPages {
+		{{ nextURL = pageBase + strconv.Itoa(data.Page+1) }}
+	}
+	@components.Pager(data.Page, data.TotalPages, prevURL, nextURL)
 }
 
 templ milestoneIssueRow(owner, repoName string, iss model.Issue) {
@@ -202,37 +208,6 @@ templ milestonePullRow(owner, repoName string, pr model.PullRequest) {
 			<span class="inline-flex items-center h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-border shrink-0">closed</span>
 		}
 	</li>
-}
-
-templ milestonePager(data view.MilestoneDetailData, base string) {
-	{{ from := (data.Page-1)*data.PerPage + 1 }}
-	{{ pageBase := base + "?tab=" + data.Tab + "&state=" + data.State + "&page=" }}
-	<div class="flex items-center justify-between gap-3 px-4 py-2.5 border-t border-border">
-		<span class="text-[12px] text-muted-foreground">
-			Showing <span class="font-mono">{ strconv.Itoa(from) }–{ strconv.Itoa(from + milestoneItemsLen(data) - 1) }</span> of <span class="font-mono">{ strconv.Itoa(data.TotalCount) }</span>
-		</span>
-		if data.TotalPages > 1 {
-			<nav class="flex items-center gap-1" aria-label="Pagination">
-				if data.Page > 1 {
-					<a href={ templ.SafeURL(pageBase + strconv.Itoa(data.Page-1)) } class="h-7 px-2 inline-flex items-center rounded-md border border-input text-[12px] text-muted-foreground hover:bg-muted">Prev</a>
-				} else {
-					<span class="h-7 px-2 inline-flex items-center rounded-md border border-border text-[12px] text-muted-foreground/40">Prev</span>
-				}
-				for p := 1; p <= data.TotalPages; p++ {
-					if p == data.Page {
-						<span class="h-7 min-w-[28px] px-2 inline-flex items-center justify-center rounded-md border border-border bg-muted text-[12px] font-medium" aria-current="page">{ strconv.Itoa(p) }</span>
-					} else {
-						<a href={ templ.SafeURL(pageBase + strconv.Itoa(p)) } class="h-7 min-w-[28px] px-2 inline-flex items-center justify-center rounded-md border border-input text-[12px] text-muted-foreground hover:bg-muted">{ strconv.Itoa(p) }</a>
-					}
-				}
-				if data.Page < data.TotalPages {
-					<a href={ templ.SafeURL(pageBase + strconv.Itoa(data.Page+1)) } class="h-7 px-2 inline-flex items-center rounded-md border border-input text-[12px] text-muted-foreground hover:bg-muted">Next</a>
-				} else {
-					<span class="h-7 px-2 inline-flex items-center rounded-md border border-border text-[12px] text-muted-foreground/40">Next</span>
-				}
-			</nav>
-		}
-	</div>
 }
 
 templ milestoneDetailSidebar(data view.MilestoneDetailData, base string) {

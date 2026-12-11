@@ -2,56 +2,36 @@ package components
 
 import "strconv"
 
-// Pagination renders Previous / Next navigation links for cursor-style (has-more) pagination.
-// prevURL and nextURL are empty strings when the corresponding link should be hidden.
-templ Pagination(prevURL, nextURL string) {
-	if prevURL != "" || nextURL != "" {
-		<div class="flex justify-between items-center pt-2">
-			<div>
-				if prevURL != "" {
-					<a href={ templ.SafeURL(prevURL) } class="px-4 py-2 border border-border rounded-sm text-sm text-foreground hover:bg-muted/40">&larr; Previous</a>
-				}
-			</div>
-			<div>
-				if nextURL != "" {
-					<a href={ templ.SafeURL(nextURL) } class="px-4 py-2 border border-border rounded-sm text-sm text-foreground hover:bg-muted/40">Next &rarr;</a>
-				}
-			</div>
-		</div>
+// Pager renders ← Previous · Page N of M · Next →. totalPages 0 means the total is unknown and the
+// position reads "Page N"; nothing renders when there is a single page.
+templ Pager(page, totalPages int, prevURL, nextURL string) {
+	if pagerVisible(page, totalPages, nextURL) {
+		<nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination">
+			if prevURL != "" {
+				<a href={ templ.SafeURL(prevURL) } class="h-8 px-3 border border-input rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5">← Previous</a>
+			} else {
+				<span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>
+			}
+			<span class="font-mono text-muted-foreground">{ pagerPosition(page, totalPages) }</span>
+			if nextURL != "" {
+				<a href={ templ.SafeURL(nextURL) } class="h-8 px-3 border border-input rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5">Next →</a>
+			} else {
+				<span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">Next →</span>
+			}
+		</nav>
 	}
 }
 
-// PaginationLabeled renders Newer / Older navigation links for commit-log style pagination.
-templ PaginationLabeled(newerURL, olderURL string) {
-	if newerURL != "" || olderURL != "" {
-		<div class="flex items-center justify-between">
-			<div>
-				if newerURL != "" {
-					<a href={ templ.SafeURL(newerURL) } class="text-sm text-foreground hover:underline">&larr; Newer</a>
-				}
-			</div>
-			<div>
-				if olderURL != "" {
-					<a href={ templ.SafeURL(olderURL) } class="text-sm text-foreground hover:underline">Older &rarr;</a>
-				}
-			</div>
-		</div>
+func pagerVisible(page, totalPages int, nextURL string) bool {
+	if totalPages > 0 {
+		return totalPages > 1
 	}
+	return page > 1 || nextURL != ""
 }
 
-// PaginationWithCount renders Previous / Next links with a "Page X of Y" counter.
-templ PaginationWithCount(prevURL, nextURL string, page, totalPages int) {
-	if totalPages > 1 {
-		<div class="flex justify-between items-center text-sm">
-			<span class="text-muted-foreground">Page { strconv.Itoa(page) } of { strconv.Itoa(totalPages) }</span>
-			<div class="flex gap-2">
-				if prevURL != "" {
-					<a href={ templ.SafeURL(prevURL) } class="px-3 py-1 bg-muted text-foreground rounded-sm hover:bg-muted transition-colors">&larr; Previous</a>
-				}
-				if nextURL != "" {
-					<a href={ templ.SafeURL(nextURL) } class="px-3 py-1 bg-muted text-foreground rounded-sm hover:bg-muted transition-colors">Next &rarr;</a>
-				}
-			</div>
-		</div>
+func pagerPosition(page, totalPages int) string {
+	if totalPages > 0 {
+		return "Page " + strconv.Itoa(page) + " of " + strconv.Itoa(totalPages)
 	}
+	return "Page " + strconv.Itoa(page)
 }
