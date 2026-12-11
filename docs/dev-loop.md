@@ -69,6 +69,6 @@ for, which cost 2.45s of every restart until an open tab's stream was closed; th
 - **A `.templ` edit that adds a new class refreshes twice.** Tailwind rewrites `main.css` at once, so the asset push
   reloads the page against the still-running old server, and the restart reloads it again. Fixing it means coalescing
   the asset push with the restart path.
-- **CI never compiles this.** `go test ./...` and `make lint` run without tags, so no `*_dev.go` file is built and
-  `TestNew_FollowsTheBuildTag` only ever asserts the release case. Run `go build -tags dev ./...` and
-  `go test -tags dev ./internal/assets/` by hand when changing any of it.
+- **CI covers the build, not the loop.** Lint, Build and Test compile the `dev` tag and run
+  `go test -tags dev ./internal/assets/` (see [testing](./testing.md)), but nothing exercises the reload stream or the
+  fsnotify watcher.

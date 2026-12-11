@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 2: self-hoster operations)
 
@@ -20,6 +20,13 @@ Races in limiters and workers ship unnoticed; a change can break `make dev` for 
 
 ## What to build
 
-- [ ] `-race` on the no-DB test job
-- [ ] `go build -tags dev ./... && go vet -tags dev ./...`
-- [ ] A nightly or manual job runs the `internal/backup` tests against Postgres with real client tools
+- [x] `-race` on the no-DB test job
+- [x] `go build -tags dev ./... && go vet -tags dev ./...`
+- [x] A nightly or manual job runs the `internal/backup` tests against Postgres with real client tools
+
+## Comments
+
+**Claude, 2026-12-11:** `go vet -tags dev ./...` fails on `main` with or without the tag (unkeyed struct literals in
+generated `notifications_templ.go`), so the dev build is vetted by a second golangci-lint run with `--build-tags dev`,
+which applies the repo's lint config. `go test -race ./...` with no database was clean locally. The nightly job ran
+locally against Postgres 18.6 tools: both real round trips and `TestBackupThenRestore_WithTheRealPostgresTools` passed.

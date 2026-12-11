@@ -1,0 +1,72 @@
+name: Backup round trip
+
+# The real pg_dump/pg_restore round trips are too slow for every push (see docs/testing.md).
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  roundtrip:
+    name: Backup round trip
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: cloudzilla
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: cloudzilla_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cloudzilla"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_DSN: postgres://cloudzilla:test@localhost:5432/cloudzilla_test?sslmode=disable
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # The round trips want pg_dump and pg_restore of major 18 or newer; the runner's own client is older.
+      - name: Install PostgreSQL 18 client tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-18
+          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
+
+      - name: Check the client version
+        run: |
+          pg_dump --version
+          pg_dump --version | grep -q ' 18\.'
+
+      - name: Migrate test database
+        run: go run ./cmd/cz-admin migrate
+        env:
+          CZ_DATABASE_DSN: ${{ env.TEST_DATABASE_DSN }}
+
+      # The round trips skip themselves without the tools; here a skip means lost coverage, so it fails the job.
+      - name: Run backup tests
+        run: |
+          set -o pipefail
+          go test -v -count=1 ./internal/backup/ ./cmd/cz-admin/ 2>&1 | tee test.log
+          if grep -E 'skipping the (real )?backup round trip' test.log; then
+            echo "a backup round trip skipped" >&2
+            exit 1
+          fi
