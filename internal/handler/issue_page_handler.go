@@ -287,14 +287,14 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 
 	slug := r.URL.Query().Get("template")
 	blank := r.URL.Query().Get("blank") == "1"
-	selected := ""
-	for _, t := range templates {
-		if t.Slug == slug {
-			selected = t.Body
+	var selected *service.IssueTemplate
+	for i := range templates {
+		if templates[i].Slug == slug {
+			selected = &templates[i]
 			break
 		}
 	}
-	showForm := blank || selected != "" || len(templates) == 0
+	showForm := blank || selected != nil || len(templates) == 0
 
 	canWrite := h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	canManage := h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
@@ -304,14 +304,40 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 		Owner:     owner,
 		RepoName:  repoName,
 		Templates: templates,
-		Selected:  selected,
 		ShowForm:  showForm,
 		CanWrite:  canWrite,
 	}
+	if selected != nil {
+		data.Selected = selected.Body
+		data.Title = selected.Title
+	}
 	if canWrite {
 		h.loadIssueSidebarOptions(r, &data, repo, owner, repoName)
+		if selected != nil {
+			presetIssueMetadata(&data, selected)
+		}
 	}
 	h.render(w, h.withAvatars(r, data.Collaborators...), pages.IssueNew(data))
+}
+
+// presetIssueMetadata preselects a template's labels and assignees. Names match in any case; one that is not a
+// label or collaborator here is dropped, as GitHub does.
+func presetIssueMetadata(data *view.IssueNewData, t *service.IssueTemplate) {
+	for _, want := range t.Assignees {
+		for _, c := range data.Collaborators {
+			if strings.EqualFold(c, want) && !slices.Contains(data.PresetAssignees, c) {
+				data.PresetAssignees = append(data.PresetAssignees, c)
+			}
+		}
+	}
+	for _, want := range t.Labels {
+		for _, l := range data.Labels {
+			id := strconv.FormatInt(l.ID, 10)
+			if strings.EqualFold(l.Name, want) && !slices.Contains(data.PresetLabels, id) {
+				data.PresetLabels = append(data.PresetLabels, id)
+			}
+		}
+	}
 }
 
 // loadIssueSidebarOptions populates the new-issue metadata picker options
