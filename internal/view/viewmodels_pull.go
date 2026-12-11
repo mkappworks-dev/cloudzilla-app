@@ -75,6 +75,8 @@ type PullChromeCounts struct {
 	MergedCommits int
 	// HeadCI is the combined state of the head commit, shown beside the title.
 	HeadCI components.CIBadge
+	// Blockers is the strip under the header; the Conversation tab derives it from the merge box's own inputs.
+	Blockers []components.Blocker
 }
 
 // PullDetailData holds template data for the pull request detail page.
@@ -102,8 +104,6 @@ type PullDetailData struct {
 	LinkableIssues     []LinkedIssue
 	ThreadSubscription ThreadSubscriptionData
 	Events             []model.PullEvent
-	CanMerge           bool
-	MergeBlockReason   string
 	AutoMergeEnabled   bool
 	AutoMergeStrategy  string
 	Mergeability       components.MergeabilityBoxData

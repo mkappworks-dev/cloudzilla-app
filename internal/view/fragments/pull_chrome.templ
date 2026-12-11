@@ -27,6 +27,7 @@ type PullChromeData struct {
 	MergedBy       string
 	MergedCommits  int
 	HeadCI         components.CIBadge
+	Blockers       []components.Blocker
 }
 
 templ PullChrome(data PullChromeData, children templ.Component) {
@@ -93,6 +94,17 @@ git checkout { data.Pull.HeadBranch }</pre>
 					<span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">{ view.PullHeadLabel(data.Pull) }</span>
 				</p>
 			</div>
+			if len(data.Blockers) > 0 {
+				<div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]" role="group" aria-label="Merge blockers">
+					<span class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Blocked</span>
+					for _, b := range data.Blockers {
+						<a href={ templ.SafeURL(b.Href) } class={ "inline-flex items-center gap-1.5 hover:underline " + blockerColor(b.Kind) }>
+							@blockerIcon(b.Kind)
+							{ b.Label }
+						</a>
+					}
+				</div>
+			}
 		</section>
 		<nav class="border-b border-border mb-6 py-1.5 flex flex-wrap items-center gap-1 text-sm" aria-label="Pull request views">
 			<a href={ templ.SafeURL(pullPath) } class={ chromeTabClass(data.Active == "conversation") } { chromeTabCurrent(data.Active == "conversation")... }>
@@ -181,6 +193,30 @@ git checkout { data.Pull.HeadBranch }</pre>
 				});
 			})();
 		</script>
+	}
+}
+
+func blockerColor(k components.BlockerKind) string {
+	switch k {
+	case components.BlockerConflicts, components.BlockerFailingChecks, components.BlockerChangesRequested:
+		return "text-destructive"
+	case components.BlockerDraft:
+		return "text-muted-foreground"
+	default:
+		return "text-warning"
+	}
+}
+
+templ blockerIcon(k components.BlockerKind) {
+	switch k {
+		case components.BlockerConflicts, components.BlockerFailingChecks:
+			<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg>
+		case components.BlockerChangesRequested:
+			<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>
+		case components.BlockerDraft:
+			<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"></path></svg>
+		default:
+			<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
 	}
 }
 

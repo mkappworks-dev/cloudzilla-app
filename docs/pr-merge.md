@@ -157,6 +157,26 @@ Auto-merge is offered only in "Review required" and "Waiting on checks": failing
 first. Once armed, any non-draft state shows who armed it and the strategy, with Disable. With no branch protection rule
 there are no required reviews or checks, so the box goes from Ready straight to Merge.
 
+**Blocker strip.** Every PR tab (Conversation, Commits, Checks, Files) shows a "Blocked" row under the "wants to merge"
+line, one link per blocker. `Handler.loadMergeInputs` reads everything the box depends on (draft, `Mergeability`,
+standing requests for changes, required review and check counts) into a `MergeabilityBoxData`. The Conversation tab
+renders the box from it; the other tabs call `loadMergeInputs` through `pullBlockers`. `components.MergeBlockers` maps
+those inputs to the ordered list, so the strip's first item is always the box's state:
+
+| Order | Blocker           | Label                               | Links to                     |
+| ----- | ----------------- | ----------------------------------- | ---------------------------- |
+| 1     | Draft             | "Draft" (nothing else is listed)    | the merge box (`#merge-box`) |
+| 2     | Conflicts         | "Conflicts with main"               | the merge box                |
+| 3     | Changes requested | "ada requested changes" (all names) | the merge box                |
+| 4     | Failing checks    | "2 failing checks"                  | the Checks tab               |
+| 5     | Review required   | "1 of 2 approvals"                  | the merge box                |
+| 6     | Waiting on checks | "Waiting on 2 checks" (not yet run) | the Checks tab               |
+
+Nothing renders for a pull request that is up to date, ready, merged or closed, or when `Mergeability` failed and
+nothing else blocks. In that unavailable case the box shows "unavailable" while the strip still lists the non-git
+blockers. The strip is the same for every viewer who can read the pull request. `CodeService.Mergeability` is memoized
+per (repository, base tip, head tip), so the extra tabs pay for the merge check once per push, not once per page load.
+
 **Viewers without write access** see "Ready, waiting for a maintainer" in a neutral header where a writer sees "Ready to
 merge", and a lock line in place of the buttons. Their other states read the same, since those say what blocks the
 merge.

@@ -74,19 +74,24 @@ Mocks show the happy path. These real states are not drawn:
 - **Reviews on the Conversation tab.** In `pr.html` the review-bot "Changes requested" entry lists the threads it
   published: path and line, the first comment's opening words, the reply count and a Resolved or Outdated pill, each a
   link to the thread on the Files tab. The "Approved" entry holds no threads and shows no list.
+- **Blocker strip.** All four PR mocks carry the "Blocked" row under the "wants to merge" line, one link per blocker.
+  `pr.html` follows its box: `#merge=conflicts|changes|failing|needs|checks-pending` each list what that box marks
+  failing (`changes` adds "0 of 1 approvals"), `#pr=draft` shows only "Draft", and `ready`, `auto` and `#pr=merged` show
+  nothing. The Files, Commits and Checks mocks draw a fixed four-item strip whose links open `pr.html` in the matching
+  box state. "Unavailable" mergeability has no mock; it drops Conflicts and keeps the rest.
 - **Pending review.** Both new-comment and reply forms offer "Start a review" and "Add single comment"
   (`viewer=readonly` sees "Comment" and "Reply"); the first marks the comment "Pending", and the "Review changes" button
   reads "Finish review" with a count, in `pr_files.html` and, through `#pending=yes`, `pr.html` (open, draft, merged or
   closed). The dialog turns into "Finish your review" with a summary optional for Comment and "Discard pending review…"
   behind a confirm; on a merged pull request only Comment is enabled. `pr_files.html#pending=3` opens that state with a
   count and no comments drawn. Another user's view of a pending comment is "nothing", so it has no mock.
-- **Viewed files.** `pr_files.html` draws the signed-in viewer's marks: each file header has a "Viewed" checkbox
-  after "View file →", the file list a "N / M viewed" count, a progress bar, a tick on viewed files and a dot on files
-  changed since the viewer ticked them. `internal/db/migrations/0042_access_token_scopes.sql` loads viewed and
-  collapsed, `internal/store/token_store.go` loads expanded with the "Changed since you viewed" pill (a bare warning dot
-  under 640px) and an unticked box. Ticking collapses the file and unticking expands it, both keeping the count, bar and
-  list marks in step; following a link to a thread inside a collapsed file expands it. The signed-out view shows none of
-  it and has no mock.
+- **Viewed files.** `pr_files.html` draws the signed-in viewer's marks: each file header has a "Viewed" checkbox after
+  "View file →", the file list a "N / M viewed" count, a progress bar, a tick on viewed files and a dot on files changed
+  since the viewer ticked them. `internal/db/migrations/0042_access_token_scopes.sql` loads viewed and collapsed,
+  `internal/store/token_store.go` loads expanded with the "Changed since you viewed" pill (a bare warning dot under
+  640px) and an unticked box. Ticking collapses the file and unticking expands it, both keeping the count, bar and list
+  marks in step; following a link to a thread inside a collapsed file expands it. The signed-out view shows none of it
+  and has no mock.
 - **Other states.** Closed pull requests; archived and mirror repo banners; binary file in `blob`; a Markdown file in
   `blob` (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create
   page but `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on

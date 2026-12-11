@@ -23,8 +23,8 @@ Spec: [../spec.md](../spec.md) (Blocker strip)
 
 ## Acceptance criteria
 
-- [ ] The blocker list for each combination of inputs, and its first item matching the merge box's state (table test)
-- [ ] The merge box output is unchanged for every state (existing `mergeability_box_test.go` passes)
-- [ ] All four tabs render the same strip for the same pull request (handler test)
-- [ ] `mockups/pr_review_options.html` is gone and no mock links to it
+- [x] The blocker list for each combination of inputs, and its first item matching the merge box's state (table test)
+- [x] The merge box output is unchanged for every state (existing `mergeability_box_test.go` passes)
+- [x] All four tabs render the same strip for the same pull request (handler test)
+- [x] `mockups/pr_review_options.html` is gone and no mock links to it
 - [ ] Mocks and real pages checked at 1440, light and dark

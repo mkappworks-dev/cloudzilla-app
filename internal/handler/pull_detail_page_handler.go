@@ -14,7 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
@@ -91,7 +90,6 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 	if reviews == nil {
 		reviews = []model.PullReview{}
 	}
-	canMerge, mergeBlockReason, _ := h.Services.PullReview.CanMerge(r.Context(), pull.ID)
 
 	// The body renders before the comments so it is first in line for the request's highlight budget.
 	bodyHTML := markdown.RenderCtx(r.Context(), pull.Body)
@@ -115,30 +113,7 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 			"owner", owner, "repo", repoName, "pull_number", number, "error", err)
 	}
 
-	mergeabilityBox := components.MergeabilityBoxData{
-		PatchURL:   fmt.Sprintf("/api/repos/%s/%s/pulls/%d", owner, repoName, pull.Number),
-		BaseBranch: pull.BaseBranch,
-		HeadBranch: pull.HeadBranch,
-		HeadLabel:  view.PullHeadLabel(pull),
-		ChecksURL:  fmt.Sprintf("/%s/%s/pulls/%d/checks", owner, repoName, pull.Number),
-		CanWrite:   canWrite2,
-		CanManage:  canManage2,
-		Draft:      pull.IsDraft,
-
-		ChangesRequested:  !canMerge,
-		AutoMergeEnabled:  pull.AutoMergeEnabled,
-		AutoMergeStrategy: pull.AutoMergeStrategy,
-	}
-	if !canMerge {
-		blockers, err := h.Services.PullReview.ChangesRequestedBy(r.Context(), pull.ID)
-		if err != nil {
-			slog.Warn("pull detail: listing requests for changes failed; the merge box won't name them",
-				"owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
-		}
-		for _, b := range blockers {
-			mergeabilityBox.Blockers = append(mergeabilityBox.Blockers, components.BlockingReview{ID: b.ID, Reviewer: b.AuthorName})
-		}
-	}
+	mergeabilityBox := h.loadMergeInputs(r.Context(), repo, owner, repoName, pull, canWrite2, canManage2)
 	if pull.AutoMergeEnabled && pull.AutoMergeBy != nil {
 		if armer, err := h.Services.User.GetByID(r.Context(), *pull.AutoMergeBy); err == nil {
 			mergeabilityBox.AutoMergeByName = armer.Username
@@ -151,42 +126,6 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 				"owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
 		}
 		mergeabilityBox.SquashMessage = service.DefaultSquashMessage(pull.Title, pull.Number, commits)
-	}
-	mg, mgErr := h.Services.Code.Mergeability(r.Context(), owner, repoName, pull.BaseBranch, pull.HeadRef())
-	if mgErr != nil {
-		slog.Warn("pull detail: mergeability failed; rendering as unavailable",
-			"owner", owner, "repo", repoName, "pull_number", pull.Number, "error", mgErr)
-		mergeabilityBox.Unavailable = true
-	} else {
-		mergeabilityBox.Ahead = mg.Ahead
-		mergeabilityBox.Behind = mg.Behind
-		mergeabilityBox.HasConflicts = mg.HasConflicts
-		mergeabilityBox.UpToDate = !mg.HasConflicts && mg.Ahead == 0
-		mergeabilityBox.Mergeable = !mg.HasConflicts && mg.Ahead > 0
-		mergeabilityBox.CanFastForward = !mg.HasConflicts && mg.Ahead > 0 && mg.Behind == 0
-		mergeabilityBox.CanThreeWayMerge = !mg.HasConflicts && mg.Ahead > 0
-		mergeabilityBox.CanSquash = !mg.HasConflicts && mg.Ahead > 0
-	}
-	mergeabilityBox.UpdateFromFork = pull.CrossRepo && !mergeabilityBox.Unavailable && mergeabilityBox.Behind > 0
-	mergeabilityBox.CanUpdateBranch = canWrite2 && !pull.CrossRepo && !repo.ContentReadOnly() && !pull.IsDraft && !mergeabilityBox.Unavailable &&
-		!mergeabilityBox.HasConflicts && mergeabilityBox.Ahead > 0 && mergeabilityBox.Behind > 0
-	if repo.ContentReadOnly() {
-		mergeabilityBox.CanFastForward, mergeabilityBox.CanThreeWayMerge, mergeabilityBox.CanSquash = false, false, false
-	}
-	if requiredChecks, passingChecks, failingChecks, err := h.Services.CommitStatus.RequiredCheckCounts(r.Context(), pull.ID); err != nil {
-		slog.Warn("pull detail: commit status counts failed; hiding checks signal",
-			"owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
-	} else {
-		mergeabilityBox.RequiredChecks = requiredChecks
-		mergeabilityBox.PassingChecks = passingChecks
-		mergeabilityBox.FailingChecks = failingChecks
-	}
-	if requiredReviews, approvedReviews, err := h.Services.PullReview.Counts(r.Context(), pull.ID); err != nil {
-		slog.Warn("pull detail: review counts failed; hiding reviews signal",
-			"owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
-	} else {
-		mergeabilityBox.RequiredReviews = requiredReviews
-		mergeabilityBox.ApprovedReviews = approvedReviews
 	}
 
 	var authorUsername string
@@ -243,6 +182,7 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, convBadge|checksBadge)
 	chromeCounts.ConvCount = len(rawComments) + submittedReviewCount(reviews)
 	chromeCounts.ChecksTotal, chromeCounts.ChecksPassed = checkCounts(headStatuses)
+	chromeCounts.Blockers = blockerStrip(mergeabilityBox, owner, repoName, pull)
 
 	r = h.withAvatars(r, slices.Concat(participants, collaboratorUsernames(collaborators), usernames(pullAssignees))...)
 	h.render(w, r, pages.PullDetail(view.PullDetailData{
@@ -270,8 +210,6 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 		ThreadSubscription: threadSub,
 		Events:             pullEvents,
 		PullChromeCounts:   chromeCounts,
-		CanMerge:           canMerge,
-		MergeBlockReason:   mergeBlockReason,
 		AutoMergeEnabled:   pull.AutoMergeEnabled,
 		AutoMergeStrategy:  pull.AutoMergeStrategy,
 		Mergeability:       mergeabilityBox,

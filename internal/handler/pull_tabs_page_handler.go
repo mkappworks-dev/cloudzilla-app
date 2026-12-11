@@ -76,6 +76,7 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 	}
 
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, commitsBadge)
+	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, canWrite, canManage)
 	chromeCounts.CommitsCount = len(commits)
 
 	h.render(w, r, pages.PullCommits(view.PullCommitsData{
@@ -157,6 +158,7 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 
 	runs, rows := h.checkRuns(r.Context(), repo, statuses, canWrite)
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, checksBadge)
+	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, canWrite, canManage)
 	chromeCounts.ChecksTotal, chromeCounts.ChecksPassed = checkCounts(statuses)
 
 	h.render(w, r, pages.PullChecks(view.PullChecksData{
@@ -291,6 +293,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	}
 
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, filesBadge)
+	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, canWrite, canManage)
 	chromeCounts.FilesCount = len(diff.Files)
 	chromeCounts.Added = diff.TotalAdded
 	chromeCounts.Deleted = diff.TotalDeleted
