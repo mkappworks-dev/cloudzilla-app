@@ -91,7 +91,7 @@ func TestLineThread_ResolvedThreadCollapsesToOneLineNamingTheResolver(t *testing
 	d.CanResolve = true
 
 	out := renderLineThread(t, d)
-	for _, want := range []string{"malith", "resolved a thread by", "yumi", "2 comments", ">Show</button>", `x-data="{ open: false, replying: false }"`, "/review_threads/9/unresolve", "Unresolve</button>"} {
+	for _, want := range []string{"malith", "resolved a thread by", "yumi", "2 comments", ">Show</button>", "min-h-6 items-center", `x-data="{ open: false, replying: false }"`, "/review_threads/9/unresolve", "Unresolve</button>"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
 		}

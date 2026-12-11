@@ -121,6 +121,7 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
+		refreshForPendingCount(w, comment)
 		h.renderThread(w, r, repo, owner, repoName, number, comment.ThreadID, claims.UserID, threadRenderOpts{expanded: true, newSlot: threadID == 0})
 		return
 	}
@@ -219,6 +220,7 @@ func (h *Handler) DeleteLineComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
+		refreshForPendingCount(w, existing)
 		if threadDeleted {
 			// An empty body swapped over the row removes it.
 			w.WriteHeader(http.StatusOK)
@@ -680,6 +682,14 @@ func (h *Handler) lineCommentOnURLPull(ctx context.Context, owner, repoName stri
 }
 
 // pendingCount is how many comments the user holds in their pending review, zero when there is none or on a read error.
+// refreshForPendingCount reloads the page when a pending comment came or went, because the Finish review button and
+// dialog are rendered from the pending count.
+func refreshForPendingCount(w http.ResponseWriter, c *model.PullLineComment) {
+	if c.IsPending() {
+		w.Header().Set("HX-Refresh", "true")
+	}
+}
+
 func (h *Handler) pendingCount(ctx context.Context, pullID, userID int64) int {
 	if userID == 0 {
 		return 0

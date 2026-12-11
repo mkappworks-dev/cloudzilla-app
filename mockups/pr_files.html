@@ -342,7 +342,7 @@ git checkout daisy/oauth-scopes</pre>
 <span class="inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
 <span class="font-mono text-[11.5px] text-muted-foreground truncate">docs/api-reference.md:119</span>
 <span class="text-muted-foreground">Thread by <span class="text-foreground">yumi</span> · 1 comment</span>
-<button type="button" onclick="var tr=this.closest('tr');tr.querySelector('[data-line]').hidden=true;tr.querySelector('[data-card]').hidden=false" aria-expanded="false" class="ml-auto text-muted-foreground hover:text-foreground">Show</button>
+<button type="button" onclick="var tr=this.closest('tr');tr.querySelector('[data-line]').hidden=true;tr.querySelector('[data-card]').hidden=false" aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button>
 </div>
 <div data-card hidden class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card">
 <div class="flex items-start gap-2 px-3 py-2.5">
@@ -385,7 +385,7 @@ git checkout daisy/oauth-scopes</pre>
 <div data-resolved-line hidden class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
 <svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 <span class="text-muted-foreground"><span class="text-foreground" data-resolver></span> resolved a thread by <span class="text-foreground">yumi</span> · <span data-count>2</span> comments</span>
-<button type="button" data-show aria-expanded="false" class="ml-auto text-muted-foreground hover:text-foreground">Show</button>
+<button type="button" data-show aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button>
 </div>
 <div data-card class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card">
 <div class="flex items-start gap-2 px-3 py-2.5">
@@ -683,7 +683,7 @@ Suggested change
 <div data-resolved-line class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
 <svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 <span class="text-muted-foreground"><span class="text-foreground" data-resolver>malith</span> resolved a thread by <span class="text-foreground">yumi</span> · <span data-count>2</span> comments</span>
-<button type="button" data-show aria-expanded="false" class="ml-auto text-muted-foreground hover:text-foreground">Show</button>
+<button type="button" data-show aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button>
 </div>
 <div data-card hidden class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card">
 <div class="flex items-start gap-2 px-3 py-2.5">
@@ -1125,7 +1125,7 @@ Suggested change
       row.innerHTML = '<span class="flex shrink-0 mt-0.5">' + AVATAR + '</span><div class="flex-1 min-w-0"><div class="flex items-center gap-2 text-xs"><a href="profile.html" class="font-semibold hover:underline">malith</a><span class="text-muted-foreground">just now</span>' + (pending ? PILL : '') + '</div><p class="text-[13px] mt-0.5" data-body></p></div>' + MENU_AUTHOR;
       return row;
     }
-    var THREAD = '<td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans"><div data-resolved-line hidden class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">' + CHECK.replace('<svg ', '<svg class="text-success shrink-0" ') + '<span class="text-muted-foreground"><span class="text-foreground" data-resolver>malith</span> resolved a thread by <span class="text-foreground">malith</span> · <span data-count>1</span> comments</span><button type="button" data-show aria-expanded="false" class="ml-auto text-muted-foreground hover:text-foreground">Show</button></div>' +
+    var THREAD = '<td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans"><div data-resolved-line hidden class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">' + CHECK.replace('<svg ', '<svg class="text-success shrink-0" ') + '<span class="text-muted-foreground"><span class="text-foreground" data-resolver>malith</span> resolved a thread by <span class="text-foreground">malith</span> · <span data-count>1</span> comments</span><button type="button" data-show aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button></div>' +
       '<div data-card class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card"><form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30"><textarea name="body" rows="2" placeholder="Reply…" required aria-label="Reply" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea><div class="flex flex-wrap gap-2">' + REVIEW_BUTTONS + '<button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div></form>' +
       '<div data-footer class="flex items-center gap-2 px-3 py-2 border-t border-border bg-muted/30"><button type="button" data-reply class="flex-1 h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button><button type="button" data-resolve class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">' + CHECK + '<span data-resolve-label>Resolve</span></button></div></div></td>';
     var BADGE = '<span data-unresolved class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-[10px]"></span>';

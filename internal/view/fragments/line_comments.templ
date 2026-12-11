@@ -40,7 +40,7 @@ templ LineThread(data view.ThreadFragData) {
 						}
 						· { strconv.Itoa(len(t.Comments)) } { commentNoun(len(t.Comments)) }
 					</span>
-					<button type="button" x-on:click="open = true" aria-expanded="false" class="ml-auto text-muted-foreground hover:text-foreground">Show</button>
+					<button type="button" x-on:click="open = true" aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button>
 				</div>
 			}
 			<div x-show="open" class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card [tr:target_&]:ring-2 [tr:target_&]:ring-primary">

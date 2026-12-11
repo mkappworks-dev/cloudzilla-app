@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"strings"
 	"testing"
@@ -150,5 +151,32 @@ func TestPendingReview_DiscardThenSubmitPublishes(t *testing.T) {
 	}
 	if ids := listedIDs(t, f.api, f2, f.author.token); len(ids) != 1 {
 		t.Errorf("after discard the author sees %v; want only the published comment", ids)
+	}
+}
+
+func hxLineComment(api http.Handler, method, path, token, body string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("HX-Request", "true")
+	req.Header.Set("Authorization", "Bearer "+token)
+	rr := httptest.NewRecorder()
+	api.ServeHTTP(rr, req)
+	return rr
+}
+
+func TestPendingComment_HTMXRefreshesThePageButAPublishedOneDoesNot(t *testing.T) {
+	f := newPendingFixture(t)
+	path := f.base + "/line_comments"
+	pending := hxLineComment(f.api, http.MethodPost, path, f.author.token, "path=a.txt&diff_side=right&line=1&body=held&pending=true")
+	if pending.Code != http.StatusOK || pending.Header().Get("HX-Refresh") != "true" {
+		t.Errorf("pending create = %d, HX-Refresh %q; want a refresh", pending.Code, pending.Header().Get("HX-Refresh"))
+	}
+	published := hxLineComment(f.api, http.MethodPost, path, f.author.token, "path=a.txt&diff_side=right&line=1&body=now")
+	if published.Code != http.StatusOK || published.Header().Get("HX-Refresh") != "" {
+		t.Errorf("published create = %d, HX-Refresh %q; want none", published.Code, published.Header().Get("HX-Refresh"))
+	}
+	del := hxLineComment(f.api, http.MethodDelete, path+"/"+strconv.FormatInt(f.commentID, 10), f.author.token, ``)
+	if del.Header().Get("HX-Refresh") != "true" {
+		t.Errorf("pending delete HX-Refresh = %q; want a refresh", del.Header().Get("HX-Refresh"))
 	}
 }
