@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: ready-for-agent
 
 Spec: [spec.md](../spec.md) (Stream 4: phones, touch and editors)
 
