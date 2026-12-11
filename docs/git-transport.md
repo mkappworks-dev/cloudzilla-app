@@ -103,8 +103,10 @@ challenge and body for a private and a missing repo on all three endpoints.
 `server.read_timeout` and `server.write_timeout` (15 s each) suit pages, not a clone. Once a request passes the checks
 above, the three git endpoints lift both deadlines, so a large clone, fetch or push runs as long as it needs. Repository
 and gist zip downloads do the same, as do the LFS, registry, package, release asset, CI log and artifact, and account
-export transfers. A refused request still runs under the server's deadlines. `TestGitHTTP_OutlivesServerDeadlines`
-clones, pushes and downloads a zip through a server whose deadlines have already passed.
+export transfers. A refused request still runs under the server's deadlines, and `git-upload-pack` lifts them only after
+it has read the client's wants and haves, so a client that never finishes its request is still cut off.
+`TestGitHTTP_OutlivesServerDeadlines` clones, pushes and downloads a zip through a server whose 1 s deadlines pass
+before each response starts.
 
 ### Renamed repositories
 

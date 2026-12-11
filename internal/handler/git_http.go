@@ -291,7 +291,6 @@ func (h *Handler) GitUploadPack(w http.ResponseWriter, r *http.Request) {
 	if _, _, ok := h.gitReadableRepo(w, r, owner, repoName); !ok {
 		return
 	}
-	liftDeadlines(w)
 
 	repoPath, err := service.RepoDir(h.Cfg.Git.ReposRoot, owner, repoName+".git")
 	if err != nil {
@@ -350,6 +349,9 @@ func (h *Handler) GitUploadPack(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to decode request", http.StatusBadRequest)
 		return
 	}
+	// Lifted only now: the request is small, so reading it under the server's deadline stops a reader that never
+	// finishes it. A read deadline left in place would cancel r.Context() mid-pack once it passed.
+	liftDeadlines(w)
 
 	resp, err := sess.UploadPack(r.Context(), req)
 	if err != nil {

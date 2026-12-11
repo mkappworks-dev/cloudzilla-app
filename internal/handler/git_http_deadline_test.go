@@ -16,7 +16,26 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// Each request starts only after the server's 1 s deadlines have passed, so it succeeds only if the handler lifts them.
+// lateWriter holds back a response's first byte until the server's deadlines have passed, as a large pack does.
+type lateWriter struct {
+	http.ResponseWriter
+	waited bool
+}
+
+func (w *lateWriter) wait() {
+	if !w.waited {
+		w.waited = true
+		time.Sleep(1200 * time.Millisecond)
+	}
+}
+
+func (w *lateWriter) WriteHeader(code int) { w.wait(); w.ResponseWriter.WriteHeader(code) }
+
+func (w *lateWriter) Write(b []byte) (int, error) { w.wait(); return w.ResponseWriter.Write(b) }
+
+func (w *lateWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+// Every response starts after the server's 1 s deadlines, so it arrives only if the handler lifted them.
 func TestGitHTTP_OutlivesServerDeadlines(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()
@@ -24,8 +43,7 @@ func TestGitHTTP_OutlivesServerDeadlines(t *testing.T) {
 	r := seedRaceRepo(t, db, reposRoot)
 
 	late := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		time.Sleep(1200 * time.Millisecond)
-		h.ServeHTTP(w, req)
+		h.ServeHTTP(&lateWriter{ResponseWriter: w}, req)
 	})
 	srv := httptest.NewUnstartedServer(late)
 	srv.Config.ReadTimeout = time.Second
