@@ -61,6 +61,7 @@ type Services struct {
 	SSO                *SSOService
 	SavedReply         *SavedReplyService
 	Email              *EmailService
+	Digest             *DigestService
 	EmailVerifier      *EmailVerificationService
 	PasswordReset      *PasswordResetService
 	OAuthApp           *OAuthAppService
@@ -257,6 +258,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		SSO:                ssoSvc,
 		SavedReply:         NewSavedReplyService(stores.SavedReply),
 		Email:              emailSvc,
+		Digest:             NewDigestService(stores.User, notifSvc, emailSvc),
 		EmailVerifier:      emailVerificationSvc,
 		PasswordReset:      passwordResetSvc,
 		OAuthApp:           NewOAuthAppService(stores.OAuthApp, stores.OAuthAuthorization, stores.User),

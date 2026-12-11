@@ -101,9 +101,12 @@ Sent only when SMTP is configured. Users set these on `/settings#notifications` 
 
 `wantsEmail(user, type, digestMode)` in `internal/service/email_service.go` decides per notification, and says no for a
 [suspended account](./access-control.md#suspended-accounts): `EmailService.SendNotification` calls it with `immediate`,
-and `NotificationService.ListUnreadForDigest` calls it with the digest mode. The digest job (`runEmailDigest` in
-`cmd/server/main.go`) first narrows users with `UserService.ListUsersForDigest`, whose SQL repeats the master-switch and
-digest-mode check.
+and `NotificationService.ListUnreadForDigest` calls it with the digest mode. The digest job (`DigestService` in
+`internal/service/digest_service.go`) first narrows users with `UserStore.ListUsersForDigest`, whose SQL repeats the
+master-switch and digest-mode check. Every instance runs it at 08:00 UTC; before sending, it claims the slot in
+`users.last_digest_at`, so each user gets one digest however many instances run. The claim comes before the send, so a
+failed send skips that user's digest for the slot. Failures are logged at `ERROR` and counted in
+`cloudzilla_email_digests_total{result="error"}`.
 
 Immediate email goes to the notification's direct recipient (the subject's author, or the mentioned user) and to users
 with a `subscribed` row on the thread. Watchers without a row get in-app copies of issue/PR notifications; those are

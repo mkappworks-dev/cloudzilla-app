@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -156,4 +157,20 @@ func (s *UserStore) AvatarKeysByOwnerName(ctx context.Context, names []string) (
 		keys[name] = key
 	}
 	return keys, rows.Err()
+}
+
+// ClaimDigest records that slot's digest for the user and reports whether this
+// call claimed it; a second instance claiming the same slot gets false.
+func (s *UserStore) ClaimDigest(ctx context.Context, userID int64, slot time.Time) (bool, error) {
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE users SET last_digest_at = $2 WHERE id = $1 AND (last_digest_at IS NULL OR last_digest_at < $2)`,
+		userID, slot)
+	if err != nil {
+		return false, fmt.Errorf("claim digest: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("claim digest: %w", err)
+	}
+	return n == 1, nil
 }

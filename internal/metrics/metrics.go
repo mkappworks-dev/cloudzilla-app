@@ -58,6 +58,11 @@ var (
 		Help: "Webhook deliveries due for retry at the last retry tick.",
 	})
 
+	EmailDigests = factory.NewCounterVec(prometheus.CounterOpts{
+		Name: "cloudzilla_email_digests_total",
+		Help: "Email digests, by result. An error is a failed send or a failed lookup before one.",
+	}, []string{"result"})
+
 	buildInfo = factory.NewGaugeVec(prometheus.GaugeOpts{
 		Name: "cloudzilla_build_info",
 		Help: "Build information; the value is always 1.",
