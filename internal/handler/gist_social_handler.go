@@ -156,6 +156,7 @@ func (h *Handler) GistArchive(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	liftDeadlines(w)
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", `attachment; filename="gist-`+g.ID+`.zip"`)
 	w.Header().Set("X-Content-Type-Options", "nosniff")

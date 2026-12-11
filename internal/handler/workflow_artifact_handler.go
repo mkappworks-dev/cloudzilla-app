@@ -145,7 +145,7 @@ func (h *Handler) DownloadWorkflowArtifact(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	defer func() { _ = body.Close() }()
-	extendDeadlines(w)
+	liftDeadlines(w)
 	hd.Set("Content-Type", "application/zip")
 	hd.Set("Content-Length", strconv.FormatInt(a.Size, 10))
 	if r.Method == http.MethodHead {

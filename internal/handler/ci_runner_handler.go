@@ -85,7 +85,7 @@ func (h *Handler) RunnerClaim(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The wait outlives the server's write timeout, which would cut the connection and log EOF at the runner.
-	_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
+	liftDeadlines(w)
 	wait, _ := strconv.Atoi(r.URL.Query().Get("wait"))
 	poll := claimPollEvery
 	deadline := time.Now().Add(time.Duration(min(max(wait, 0), runnerapi.MaxClaimWaitSeconds)) * time.Second)

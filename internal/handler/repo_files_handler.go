@@ -150,6 +150,7 @@ func (h *Handler) DownloadArchive(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	liftDeadlines(w)
 	label := strings.ReplaceAll(ref, "/", "-")
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", repoName+"-"+label+".zip"))

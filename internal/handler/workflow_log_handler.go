@@ -62,7 +62,7 @@ func (h *Handler) DownloadWorkflowJobLog(w http.ResponseWriter, r *http.Request)
 	}
 	setDownloadHeaders(w, "job-"+strconv.FormatInt(job.ID, 10)+".log")
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	extendDeadlines(w)
+	liftDeadlines(w)
 	if err := h.Services.WorkflowLog.WriteLog(r.Context(), job.ID, w); err != nil {
 		slog.Warn("download job log", "job", job.ID, "error", err)
 	}

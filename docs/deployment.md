@@ -86,6 +86,22 @@ CZ_GIT_SSH_PORT=2222
 
 No `config.yaml` file is needed at runtime when env vars are set.
 
+### JWT secret
+
+`CZ_AUTH_JWT_SECRET` signs every session, and the LFS and registry tokens derive their keys from it, so anyone who knows
+it can sign in as any user. The server refuses to start when it is shorter than 32 bytes or is a value published in this
+repository (the dev default, the old compose file's `change-me-in-production`, the docs' examples). Generate one and
+keep it in `.env` beside `docker-compose.yml`, which Compose reads automatically:
+
+```bash
+echo "CZ_AUTH_JWT_SECRET=$(openssl rand -hex 32)" >> .env
+```
+
+An install that kept the old default stops at startup with
+`auth.jwt_secret is a value published in Cloudzilla's repository`. Set a new secret and start again; every user signs in
+once more, since their sessions were signed with the old one. `auth.allow_insecure_jwt_secret: true` turns the check off
+for local development (the repo's `config.yaml` sets it); never set it on a server others can reach.
+
 ### Docker make targets
 
 ```bash
@@ -286,6 +302,13 @@ missing `server.trusted_proxies` puts every anonymous visitor behind the proxy i
 The [IP allowlist](./access-control.md#ip-allowlist) matches the same client address, so an unlisted proxy makes every
 request look like the proxy's and a rule for your users' network refuses them all. SSH has no PROXY protocol support:
 behind a TCP proxy it sees the proxy's address, so allow the proxy's address or expose SSH directly.
+
+Every response carries `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'` (handlers that serve
+uploaded content replace it with a sandbox policy), `X-Content-Type-Options: nosniff` and
+`Referrer-Policy: strict-origin-when-cross-origin`. When `server.base_url` is `https`, responses also send
+`Strict-Transport-Security: max-age=31536000` and cookies get `Secure` (`auth.cookie_secure: auto`), so set `base_url`
+to the public https URL even when the proxy talks plain http to Cloudzilla. A proxy that adds its own copies of these
+headers should drop them or match these values.
 
 ### Several instances
 

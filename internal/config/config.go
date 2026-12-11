@@ -1,7 +1,10 @@
 package config
 
 import (
+	"errors"
 	"fmt"
+	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -10,9 +13,19 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretbox"
 )
 
-// DevJWTSecret is the loud placeholder used as the default jwt_secret in dev.
-// main.go warns at startup if the loaded secret matches this value.
+// DevJWTSecret is the default jwt_secret; the server refuses it unless auth.allow_insecure_jwt_secret is set.
 const DevJWTSecret = "dev-only-do-not-use-in-production-override-via-CZ_AUTH_JWT_SECRET"
+
+// MinJWTSecretLen is the shortest auth.jwt_secret the server accepts: 32 bytes, the HS256 key size.
+const MinJWTSecretLen = 32
+
+// Secrets this repo's config files and docs have shipped: an install that copied one signs sessions with a public key.
+var knownJWTSecrets = []string{
+	DevJWTSecret,
+	"change-me-in-production",
+	"dev-secret-change-in-production",
+	"replace-with-a-long-random-string",
+}
 
 // Config holds the full application configuration loaded from YAML and environment variables.
 type Config struct {
@@ -59,12 +72,32 @@ type DatabaseConfig struct {
 
 // AuthConfig holds JWT and cookie authentication settings.
 type AuthConfig struct {
-	JWTSecret    string        `mapstructure:"jwt_secret"`
-	JWTExpiry    time.Duration `mapstructure:"jwt_expiry"`
-	CookieName   string        `mapstructure:"cookie_name"`
-	CookieSecure bool          `mapstructure:"cookie_secure"`
+	JWTSecret  string        `mapstructure:"jwt_secret"`
+	JWTExpiry  time.Duration `mapstructure:"jwt_expiry"`
+	CookieName string        `mapstructure:"cookie_name"`
+	// CookieSecureSetting is auto, true or false as configured; Load resolves it into CookieSecure.
+	CookieSecureSetting string `mapstructure:"cookie_secure"`
+	CookieSecure        bool   `mapstructure:"-"`
+	// AllowInsecureJWTSecret lets the server start on a known or short jwt_secret. For local development only.
+	AllowInsecureJWTSecret bool `mapstructure:"allow_insecure_jwt_secret"`
 	// AdminModeTTL is how long a superadmin's admin mode lasts once entered.
 	AdminModeTTL time.Duration `mapstructure:"admin_mode_ttl"`
+}
+
+// CheckJWTSecret refuses a jwt_secret anyone could know or guess, since it signs every session.
+func (a AuthConfig) CheckJWTSecret() error {
+	if a.AllowInsecureJWTSecret {
+		return nil
+	}
+	for _, known := range knownJWTSecrets {
+		if a.JWTSecret == known {
+			return errors.New("auth.jwt_secret is a value published in Cloudzilla's repository; set CZ_AUTH_JWT_SECRET to a random secret (openssl rand -hex 32)")
+		}
+	}
+	if n := len(a.JWTSecret); n < MinJWTSecretLen {
+		return fmt.Errorf("auth.jwt_secret must be at least %d bytes, got %d; generate one with openssl rand -hex 32", MinJWTSecretLen, n)
+	}
+	return nil
 }
 
 // GitConfig holds git repository storage and SSH server settings.
@@ -415,7 +448,8 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("auth.jwt_secret", DevJWTSecret)
 	v.SetDefault("auth.jwt_expiry", "24h")
 	v.SetDefault("auth.cookie_name", "cz_token")
-	v.SetDefault("auth.cookie_secure", false)
+	v.SetDefault("auth.cookie_secure", "auto")
+	v.SetDefault("auth.allow_insecure_jwt_secret", false)
 	v.SetDefault("auth.admin_mode_ttl", "1h")
 	v.SetDefault("git.repos_root", "./git-repos")
 	v.SetDefault("git.ssh_port", 2222)
@@ -528,6 +562,13 @@ func Load(cfgFile string) (*Config, error) {
 	if err := v.Unmarshal(&cfg); err != nil {
 		return nil, err
 	}
+	if err := cfg.Server.validate(); err != nil {
+		return nil, err
+	}
+	var err error
+	if cfg.Auth.CookieSecure, err = resolveCookieSecure(cfg.Auth.CookieSecureSetting, cfg.Server.IsHTTPS()); err != nil {
+		return nil, err
+	}
 	if err := cfg.RateLimit.validate(); err != nil {
 		return nil, err
 	}
@@ -559,4 +600,31 @@ func Load(cfgFile string) (*Config, error) {
 		return nil, err
 	}
 	return &cfg, nil
+}
+
+func (s ServerConfig) validate() error {
+	u, err := url.Parse(s.BaseURL)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return fmt.Errorf("server.base_url must be an absolute http or https URL, got %q", s.BaseURL)
+	}
+	return nil
+}
+
+// IsHTTPS reports whether base_url is an https URL.
+func (s ServerConfig) IsHTTPS() bool {
+	u, err := url.Parse(s.BaseURL)
+	return err == nil && u.Scheme == "https"
+}
+
+func resolveCookieSecure(setting string, secureBaseURL bool) (bool, error) {
+	switch s := strings.ToLower(strings.TrimSpace(setting)); s {
+	case "", "auto":
+		return secureBaseURL, nil
+	default:
+		b, err := strconv.ParseBool(s)
+		if err != nil {
+			return false, fmt.Errorf("auth.cookie_secure must be auto, true or false, got %q", setting)
+		}
+		return b, nil
+	}
 }

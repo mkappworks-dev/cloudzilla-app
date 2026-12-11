@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: bug
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 1: lock the doors)
 
@@ -21,6 +21,14 @@ Anyone who knows the secret of a compose install that kept the default can sign 
 
 ## What to build
 
-- [ ] Fail startup when `auth.jwt_secret` is the dev constant, a value shipped in the repo, or under 32 bytes, unless an explicit dev opt-out is set
-- [ ] `docker-compose.yml` requires the variable (`${CZ_AUTH_JWT_SECRET:?}`) and `docs/deployment.md` says how to generate one
-- [ ] Config test for each rejected value and for the opt-out
+- [x] Fail startup when `auth.jwt_secret` is the dev constant, a value shipped in the repo, or under 32 bytes, unless an explicit dev opt-out is set
+- [x] `docker-compose.yml` requires the variable (`${CZ_AUTH_JWT_SECRET:?}`) and `docs/deployment.md` says how to generate one
+- [x] Config test for each rejected value and for the opt-out
+
+## Comments
+
+Claude, 2026-12-11: `CheckJWTSecret` runs in `cmd/server` only, not in `config.Load`, so `cz-admin` (migrate, backup,
+restore) still works on an install that has to fix its secret. The opt-out is `auth.allow_insecure_jwt_secret`, set in
+the repo's dev `config.yaml`. Compose uses `${CZ_AUTH_JWT_SECRET:-}` rather than `:?`: `:?` fails every compose
+command, `docker compose up -d postgres` for local development and `docker compose down` included, while an empty value
+already stops the server at startup.

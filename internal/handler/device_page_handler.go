@@ -33,9 +33,7 @@ func (h *Handler) setDeviceCookie(w http.ResponseWriter, userID int64, userCode 
 	})
 }
 
-func deviceFrameGuard(w http.ResponseWriter) {
-	w.Header().Set("X-Frame-Options", "DENY")
-	w.Header().Set("Content-Security-Policy", "frame-ancestors 'none'")
+func deviceNoStore(w http.ResponseWriter) {
 	w.Header().Set("Cache-Control", "no-store")
 }
 
@@ -56,7 +54,7 @@ func (h *Handler) PageDeviceEntry(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) renderDeviceEntry(w http.ResponseWriter, r *http.Request, status int, msg string) {
-	deviceFrameGuard(w)
+	deviceNoStore(w)
 	h.setDeviceCookie(w, 0, "", -1)
 	if status != http.StatusOK {
 		w.WriteHeader(status)
@@ -109,7 +107,7 @@ func (h *Handler) deviceGrantFromCookie(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *Handler) renderDeviceConfirm(w http.ResponseWriter, r *http.Request, claims middleware.Claims, g *model.DeviceGrant, selected []string, status int, msg string) {
-	deviceFrameGuard(w)
+	deviceNoStore(w)
 	if status != http.StatusOK {
 		w.WriteHeader(status)
 	}
@@ -202,7 +200,7 @@ func (h *Handler) DeviceApprove(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) finishDevice(w http.ResponseWriter, r *http.Request, approved bool) {
-	deviceFrameGuard(w)
+	deviceNoStore(w)
 	h.setDeviceCookie(w, 0, "", -1)
 	h.render(w, r, pages.DeviceDone(view.DeviceDoneData{BasePage: basePage(r, h.Services), Approved: approved}))
 }

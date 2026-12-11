@@ -26,9 +26,6 @@ func (h *Handler) renderConsent(w http.ResponseWriter, r *http.Request, userID i
 	}
 	data.BasePage = basePage(r, h.Services)
 	data.Confirm = h.confirmFactors(r, u.ID)
-	// A framed consent page could be clickjacked into a one-click grant.
-	w.Header().Set("X-Frame-Options", "DENY")
-	w.Header().Set("Content-Security-Policy", "frame-ancestors 'none'")
 	if status != http.StatusOK {
 		w.WriteHeader(status)
 	}

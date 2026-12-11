@@ -65,6 +65,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	// Global middleware
 	r.Use(middleware.Metrics)
 	r.Use(chiMiddleware.RequestID)
+	r.Use(middleware.SecurityHeaders(cfg.Server.IsHTTPS()))
 	r.Use(middleware.ClientIP(trustedProxies))
 	r.Use(h.Recoverer)
 	r.Use(middleware.Logger)

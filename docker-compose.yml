@@ -28,7 +28,9 @@ services:
       CZ_GIT_REPOS_ROOT: /data/git-repos
       CZ_GIT_SSH_HOST_KEY: /data/cloudzilla_host_key
       CZ_STORAGE_LOCAL_ROOT: /data/storage
-      CZ_AUTH_JWT_SECRET: change-me-in-production
+      # Set it in .env (`openssl rand -hex 32`); the server refuses to start on an empty, short or published secret.
+      # Not `:?`, which would also fail `docker compose up -d postgres` for local development.
+      CZ_AUTH_JWT_SECRET: ${CZ_AUTH_JWT_SECRET:-}
       CZ_AUTH_JWT_EXPIRY: 24h
       CZ_SERVER_PORT: 8080
       CZ_GIT_SSH_PORT: 2222

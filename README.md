@@ -69,14 +69,15 @@
 ### Docker
 
 ```bash
+echo "CZ_AUTH_JWT_SECRET=$(openssl rand -hex 32)" >> .env   # the server refuses to start without one
 make docker-build
 make docker-run
 docker exec -it cloudzilla-app-cloudzilla-1 /app/cz-admin migrate
 ```
 
 Open <http://localhost:8080>; the first visit redirects to `/setup` to create the superadmin. Data persists in the
-`cloudzilla_data` and `postgres_data` volumes. Set `CZ_AUTH_JWT_SECRET` in `docker-compose.yml` before exposing the
-server. `make docker-down` stops and removes the containers. Production setup: [deployment](./docs/deployment.md).
+`cloudzilla_data` and `postgres_data` volumes. `make docker-down` stops and removes the containers. Production setup:
+[deployment](./docs/deployment.md).
 
 ### Local development
 

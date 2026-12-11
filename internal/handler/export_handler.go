@@ -71,7 +71,7 @@ func (h *Handler) DownloadExport(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { _ = body.Close() }()
 	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionExportDownload, model.AuditTargetUser, claims.UserID, claims.Username, nil)
-	extendDeadlines(w)
+	liftDeadlines(w)
 	hd := w.Header()
 	hd.Set("Content-Type", "application/zip")
 	hd.Set("Content-Disposition", `attachment; filename="cloudzilla-export-`+strconv.FormatInt(id, 10)+`.zip"`)

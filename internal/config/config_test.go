@@ -463,3 +463,99 @@ func TestLoad_PackageQuotaAndRegistryRateLimit(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckJWTSecret_RefusesKnownAndShortSecrets(t *testing.T) {
+	for _, secret := range []string{
+		config.DevJWTSecret,
+		"change-me-in-production",
+		"replace-with-a-long-random-string",
+		"dev-secret-change-in-production",
+		strings.Repeat("x", 31),
+		"",
+	} {
+		a := config.AuthConfig{JWTSecret: secret}
+		if err := a.CheckJWTSecret(); err == nil {
+			t.Errorf("jwt_secret %q: want an error", secret)
+		}
+	}
+}
+
+func TestCheckJWTSecret_AcceptsALongUnknownSecret(t *testing.T) {
+	a := config.AuthConfig{JWTSecret: strings.Repeat("k", 32)}
+	if err := a.CheckJWTSecret(); err != nil {
+		t.Errorf("want no error, got %v", err)
+	}
+}
+
+func TestCheckJWTSecret_DevOptOut(t *testing.T) {
+	t.Setenv("CZ_AUTH_ALLOW_INSECURE_JWT_SECRET", "true")
+	cfg, err := config.Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Auth.JWTSecret != config.DevJWTSecret {
+		t.Fatalf("want the dev default secret, got %q", cfg.Auth.JWTSecret)
+	}
+	if err := cfg.Auth.CheckJWTSecret(); err != nil {
+		t.Errorf("opt-out set: want no error, got %v", err)
+	}
+}
+
+func TestLoad_CookieSecureFollowsBaseURL(t *testing.T) {
+	for _, tc := range []struct {
+		baseURL, setting string
+		want             bool
+	}{
+		{"http://localhost:8080", "", false},
+		{"https://git.example.com", "", true},
+		{"https://git.example.com", "auto", true},
+		{"http://git.example.com", "auto", false},
+		{"https://git.example.com", "false", false},
+		{"http://localhost:8080", "true", true},
+	} {
+		t.Run(tc.baseURL+"/"+tc.setting, func(t *testing.T) {
+			t.Setenv("CZ_SERVER_BASE_URL", tc.baseURL)
+			if tc.setting != "" {
+				t.Setenv("CZ_AUTH_COOKIE_SECURE", tc.setting)
+			}
+			cfg, err := config.Load("")
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if cfg.Auth.CookieSecure != tc.want {
+				t.Errorf("CookieSecure = %v, want %v", cfg.Auth.CookieSecure, tc.want)
+			}
+		})
+	}
+}
+
+func TestLoad_CookieSecureFromYAMLBool(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(path, []byte("auth:\n  cookie_secure: true\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if !cfg.Auth.CookieSecure {
+		t.Error("cookie_secure: true in YAML should set CookieSecure")
+	}
+}
+
+func TestLoad_RejectsBadCookieSecureAndBaseURL(t *testing.T) {
+	for _, tc := range []struct{ env, value string }{
+		{"CZ_AUTH_COOKIE_SECURE", "sometimes"},
+		{"CZ_SERVER_BASE_URL", "git.example.com"},
+		{"CZ_SERVER_BASE_URL", "ftp://git.example.com"},
+		{"CZ_SERVER_BASE_URL", "https://"},
+		{"CZ_SERVER_BASE_URL", "/relative"},
+	} {
+		t.Run(tc.env+"="+tc.value, func(t *testing.T) {
+			t.Setenv(tc.env, tc.value)
+			if _, err := config.Load(""); err == nil {
+				t.Errorf("%s=%s: want a startup error", tc.env, tc.value)
+			}
+		})
+	}
+}

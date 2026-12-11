@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -49,7 +48,7 @@ func (h *Handler) UploadReleaseAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	claims, _ := middleware.ClaimsFromContext(r.Context())
-	extendDeadlines(w)
+	liftDeadlines(w)
 
 	filename, file, err := releaseAssetPart(r)
 	if err == nil {
@@ -117,15 +116,6 @@ func byteSize(n int64) string {
 		return fmt.Sprintf("%d KiB", n>>10)
 	}
 	return fmt.Sprintf("%d bytes", n)
-}
-
-// extendDeadlines lifts the server's read and write timeouts, which are sized
-// for pages and would cut off a large transfer. Servers without deadline
-// support (test recorders) ignore the error.
-func extendDeadlines(w http.ResponseWriter) {
-	rc := http.NewResponseController(w)
-	_ = rc.SetReadDeadline(time.Time{})
-	_ = rc.SetWriteDeadline(time.Time{})
 }
 
 func (h *Handler) DeleteReleaseAsset(w http.ResponseWriter, r *http.Request) {
@@ -213,7 +203,7 @@ func (h *Handler) DownloadReleaseAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = body.Close() }()
-	extendDeadlines(w)
+	liftDeadlines(w)
 	hd.Set("Content-Type", "application/octet-stream")
 	hd.Set("Content-Disposition", `attachment; filename="`+a.Name+`"`)
 	hd.Set("Content-Length", strconv.FormatInt(a.Size, 10))

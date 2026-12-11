@@ -222,6 +222,7 @@ func (h *Handler) GitInfoRefs(w http.ResponseWriter, r *http.Request) {
 	if svc == "git-receive-pack" && !h.gitCanPush(w, r, repo, gu) {
 		return
 	}
+	liftDeadlines(w)
 
 	repoPath, err := service.RepoDir(h.Cfg.Git.ReposRoot, owner, repoName+".git")
 	if err != nil {
@@ -290,6 +291,7 @@ func (h *Handler) GitUploadPack(w http.ResponseWriter, r *http.Request) {
 	if _, _, ok := h.gitReadableRepo(w, r, owner, repoName); !ok {
 		return
 	}
+	liftDeadlines(w)
 
 	repoPath, err := service.RepoDir(h.Cfg.Git.ReposRoot, owner, repoName+".git")
 	if err != nil {
@@ -371,6 +373,7 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 	if !ok || !h.gitCanPush(w, r, repo, gu) {
 		return
 	}
+	liftDeadlines(w)
 
 	repoPath, err := service.RepoDir(h.Cfg.Git.ReposRoot, owner, repoName+".git")
 	if err != nil {
