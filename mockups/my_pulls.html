@@ -95,13 +95,17 @@
       '<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap"><span class="font-mono">#' + p.n + '</span><span class="opacity-50" aria-hidden="true">·</span><time>' + p.when + '</time>' + labels +
       '</div><div class="flex items-center gap-2 shrink-0">' + ci + rev + comments + '</div></div></a></li>';
   }
+  // Pulls you didn't open were opened by someone else; the Author menu lists the authors in the list, as the page does.
+  var OTHERS = ['daria', 'kiran', 'yusuf'];
+  PRS.forEach(function (p, i) { p.au = p.f.indexOf('created') >= 0 ? '' : OTHERS[i % OTHERS.length]; });
+  var AUTHORS = OTHERS.filter(function (a) { return PRS.some(function (p) { return p.au === a; }); }).map(function (a) { return [a, a]; });
   var SORTS = [['newest', 'Newest'], ['oldest', 'Oldest'], ['updated', 'Recently updated'], ['comments', 'Most commented']];
   var SCOPES = { author: 'created', assignee: 'assigned', reviewer: 'review_requested', mentions: 'mentioned' };
   var STATES = ['open', 'closed', 'draft', 'merged'];
   var REPOS = ['acme-corp/api', 'mkappworks/cloudzilla', 'mkappworks/ingest-pipeline', 'openforge/runner'];
   // The mock has no review data, so a review state is derived from the reviewers and CI it does draw.
   function rvState(p) { return !p.rev.length ? 'none' : p.ci[0] === p.ci[1] ? 'approved' : 'changes_requested'; }
-  var st = { scope: 'author', repo: '', sort: 'newest', state: 'open', review: '', text: '' };
+  var st = { scope: 'author', author: '', repo: '', sort: 'newest', state: 'open', review: '', text: '' };
   var X = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
   var CARET = '<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>';
 
@@ -119,12 +123,13 @@
   function renderBar(count) {
     var chips = [];
     if (st.scope) chips.push(chip(st.scope + ':@me', 'scope'));
+    if (st.author) chips.push(chip('author:' + st.author, 'author'));
     if (STATES.indexOf(st.state) > 1) chips.push(chip('is:' + st.state, 'state'));
     if (st.repo) chips.push(chip('repo:' + st.repo, 'repo'));
     if (st.review) chips.push(chip('review:' + st.review, 'review'));
     if (st.sort !== 'newest') chips.push(chip('sort:' + st.sort, 'sort'));
     var filtered = chips.length || st.text;
-    var menus = menu('Author', 'scope', [['author', '@me']], isCurrent('author')) +
+    var menus = menu('Author', 'author', [['@me', '@me']].concat(AUTHORS), st.scope === 'author' ? '@me' : st.author) +
       menu('Assignee', 'scope', [['assignee', '@me']], isCurrent('assignee')) +
       menu('Repository', 'repo', REPOS.map(function (r) { return [r, r]; }), st.repo) +
       menu('Review', 'review', [['approved', 'Approved'], ['changes_requested', 'Changes requested'], ['none', 'No reviews']], st.review) +
@@ -142,6 +147,7 @@
       var m = tok.match(/^(\w+):(\S+)$/), k = m && m[1].toLowerCase(), v = m && m[2].toLowerCase();
       if (k === 'is' && STATES.indexOf(v) >= 0) st.state = v;
       else if (SCOPES[k] && v === '@me') st.scope = k;
+      else if (k === 'author') { st.author = m[2]; if (st.scope === 'author') st.scope = ''; }
       else if (k === 'repo') st.repo = m[2];
       else if (k === 'sort' && SORTS.some(function (s) { return s[0] === v; })) st.sort = v;
       else if (k === 'review' && ['approved', 'changes_requested', 'none'].indexOf(v) >= 0) st.review = v;
@@ -154,7 +160,7 @@
   function render() {
     var rows = PRS.filter(function (r) {
       return (!st.scope || r.f.indexOf(SCOPES[st.scope]) >= 0) && (st.state === 'open' ? r.state === 'open' || r.state === 'draft' : r.state === st.state) &&
-        (!st.repo || r.repo.toLowerCase() === st.repo.toLowerCase()) && (!st.review || rvState(r) === st.review) &&
+        (!st.author || r.au === st.author) && (!st.repo || r.repo.toLowerCase() === st.repo.toLowerCase()) && (!st.review || rvState(r) === st.review) &&
         (r.repo + ' ' + r.t).toLowerCase().indexOf(st.text.toLowerCase()) >= 0;
     });
     if (st.sort === 'comments') rows.sort(function (a, b) { return b.c - a.c; });
@@ -163,7 +169,7 @@
     document.getElementById('rows').parentNode.hidden = !rows.length;
     var empty = document.getElementById('empty');
     empty.hidden = rows.length > 0;
-    empty.innerHTML = st.scope || st.repo || st.review || st.text
+    empty.innerHTML = st.scope || st.author || st.repo || st.review || st.text
       ? '<p class="text-muted-foreground">No ' + st.state + ' pull requests match these filters.</p><a href="#" data-clear class="mt-2 inline-block text-sm text-primary hover:underline">Clear filters</a>'
       : '<p class="text-muted-foreground">No ' + st.state + ' pull requests.</p>';
     document.querySelectorAll('#tabs a').forEach(function (a) {
@@ -180,14 +186,19 @@
   });
   document.getElementById('main-content').addEventListener('click', function (e) {
     var a = e.target.closest('[data-remove], [data-clear]'); if (!a) return; e.preventDefault();
-    if (a.hasAttribute('data-clear')) { st.scope = st.repo = st.review = st.text = ''; st.sort = 'newest'; }
+    if (a.hasAttribute('data-clear')) { st.scope = st.author = st.repo = st.review = st.text = ''; st.sort = 'newest'; }
     else if (a.dataset.remove === 'state') st.state = 'open';
     else st[a.dataset.remove] = a.dataset.remove === 'sort' ? 'newest' : '';
     render();
   });
   document.getElementById('main-content').addEventListener('change', function (e) {
     var k = e.target.dataset && e.target.dataset.key; if (!k) return;
-    st[k] = e.target.value; render();
+    if (k === 'author') {
+      var me = e.target.value === '@me';
+      st.author = me ? '' : e.target.value;
+      if (me) st.scope = 'author'; else if (st.scope === 'author') st.scope = '';
+    } else st[k] = e.target.value;
+    render();
   });
   document.getElementById('main-content').addEventListener('submit', function (e) {
     var input = document.getElementById('list-filter-search'); st.text = ''; apply(input.value); render();

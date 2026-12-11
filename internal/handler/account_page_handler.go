@@ -209,6 +209,7 @@ func (h *Handler) PageAccountPulls(w http.ResponseWriter, r *http.Request) {
 	}
 
 	page := listPage(r)
+	asked := page
 	filter := accountStoreFilter(&claims, q, state, page)
 	pulls, total, err := h.Services.Pull.ListInvolving(ctx, claims.UserID, filter)
 	if err == nil && len(pulls) == 0 && total > 0 && page > 1 {
@@ -253,8 +254,14 @@ func (h *Handler) PageAccountPulls(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("pulls: failed to load tab counts; showing 0", "error", err)
 		tabCounts = nil
 	}
-	nav := accountListNav("/pulls", "pull request", accountPullScopes, true, q, state, tabCounts, total, page, h.accountRepoNames(ctx, claims.UserID))
+	authors := make([]string, len(pulls))
+	for i, p := range pulls {
+		authors[i] = p.AuthorName
+	}
+	people := accountListPeople(claims.Username, q, authors)
+	nav := accountListNav("/pulls", "pull request", accountPullScopes, true, q, state, tabCounts, total, page, h.accountRepoNames(ctx, claims.UserID), people)
 	nav.Filter.Notices = append(nav.Filter.Notices, notices...)
+	nav.Filter = withPageNotice(nav.Filter, asked, page)
 	h.render(w, r, pages.AccountPulls(view.AccountPullsData{
 		BasePage:       withAccountSubnav(basePage(r, h.Services), "pulls", h.accountCounts(ctx, claims.UserID)),
 		AccountListNav: nav,
@@ -285,6 +292,7 @@ func (h *Handler) PageAccountIssues(w http.ResponseWriter, r *http.Request) {
 	}
 
 	page := listPage(r)
+	asked := page
 	filter := accountStoreFilter(&claims, q, state, page)
 	issues, total, err := h.Services.Issue.ListInvolving(ctx, claims.UserID, filter)
 	if err == nil && len(issues) == 0 && total > 0 && page > 1 {
@@ -319,8 +327,14 @@ func (h *Handler) PageAccountIssues(w http.ResponseWriter, r *http.Request) {
 		tabCounts = nil
 	}
 
-	nav := accountListNav("/issues", "issue", accountIssueScopes, false, q, state, tabCounts, total, page, h.accountRepoNames(ctx, claims.UserID))
+	authors := make([]string, len(issues))
+	for i, is := range issues {
+		authors[i] = is.AuthorName
+	}
+	people := accountListPeople(claims.Username, q, authors)
+	nav := accountListNav("/issues", "issue", accountIssueScopes, false, q, state, tabCounts, total, page, h.accountRepoNames(ctx, claims.UserID), people)
 	nav.Filter.Notices = append(nav.Filter.Notices, notices...)
+	nav.Filter = withPageNotice(nav.Filter, asked, page)
 	h.render(w, r, pages.AccountIssues(view.AccountIssuesData{
 		BasePage:       withAccountSubnav(basePage(r, h.Services), "issues", h.accountCounts(ctx, claims.UserID)),
 		AccountListNav: nav,

@@ -10,6 +10,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/listquery"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
 func TestRedirectListForm(t *testing.T) {
@@ -175,5 +176,35 @@ func TestListFilterDataReviewMenuIsPullOnly(t *testing.T) {
 	}
 	if menu, _, _ := has(false); menu {
 		t.Error("issues must not get a Review menu")
+	}
+}
+
+// An unknown word key is ordinary text, so it is only called out when the list came back empty.
+func TestListFilterDataUnknownKeyNoticeOnlyWhenEmpty(t *testing.T) {
+	q := listquery.Parse("bogus:value std::vector")
+	if d := listFilterData("/o/r/issues", "issue", false, q, 3, nil, false, nil, nil); len(d.Notices) != 0 {
+		t.Errorf("list with results has notices: %q", d.Notices)
+	}
+	d := listFilterData("/o/r/issues", "issue", false, q, 0, nil, false, nil, nil)
+	if len(d.Notices) != 1 || !strings.Contains(d.Notices[0], "“bogus:value” isn’t a filter") || strings.Contains(d.Notices[0], "review:") {
+		t.Errorf("empty issue list notices = %q", d.Notices)
+	}
+}
+
+func TestWithPageNotice(t *testing.T) {
+	if d := withPageNotice(components.ListFilterData{}, 1, 1); d.Notices != nil {
+		t.Errorf("in-range page has notices: %q", d.Notices)
+	}
+	d := withPageNotice(components.ListFilterData{}, 2, 1)
+	if len(d.Notices) != 1 || !strings.Contains(d.Notices[0], "no page 2") {
+		t.Errorf("notices = %q", d.Notices)
+	}
+}
+
+func TestAccountListPeople(t *testing.T) {
+	q := listquery.Parse("author:zed assignee:@me")
+	got := accountListPeople("me", q, []string{"bob", "Me", "ada", "bob", ""})
+	if want := []string{"ada", "bob", "zed"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

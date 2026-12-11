@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/listquery"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -80,15 +81,15 @@ func accountStoreFilter(viewer *middleware.Claims, q listquery.Query, state stri
 }
 
 // accountListNav builds the tabs, search bar and paging around an account list. repos are the "owner/name" choices of
-// the repository menu.
-func accountListNav(base, noun string, scopes []accountScope, withReview bool, q listquery.Query, state string, counts map[string]int, total, page int, repos []string) view.AccountListNav {
+// the repository menu; people are the Author and Assignee choices besides @me.
+func accountListNav(base, noun string, scopes []accountScope, withReview bool, q listquery.Query, state string, counts map[string]int, total, page int, repos, people []string) view.AccountListNav {
 	link := func(q listquery.Query) string { return listURL(base, q, 1) }
 	countState := "open"
 	if state == "closed" {
 		countState = "closed"
 	}
 	nav := view.AccountListNav{
-		Filter:      accountFilterData(base, noun, withReview, q, total, repos),
+		Filter:      accountFilterData(base, noun, withReview, q, total, repos, people),
 		StateFilter: state,
 		OpenURL:     link(q.Without(listquery.KeyIs, "")),
 		ClosedURL:   link(q.With(listquery.KeyIs, "closed")),
@@ -117,8 +118,8 @@ func accountListNav(base, noun string, scopes []accountScope, withReview bool, q
 
 // accountFilterData is the repository lists' search bar without the menus that belong to one repository (labels and
 // milestones), plus a Repository menu.
-func accountFilterData(base, noun string, withReview bool, q listquery.Query, total int, repos []string) components.ListFilterData {
-	d := listFilterData(base, noun, withReview, q, total, nil, true, nil, nil)
+func accountFilterData(base, noun string, withReview bool, q listquery.Query, total int, repos, people []string) components.ListFilterData {
+	d := listFilterData(base, noun, withReview, q, total, people, true, nil, nil)
 	d.Placeholder = "Search or filter, e.g. repo:owner/name author:@me"
 	link := func(q listquery.Query) string { return listURL(base, q, 1) }
 
@@ -172,4 +173,19 @@ func accountListQuery(v url.Values, issues bool) (listquery.Query, []string) {
 		notes = append(notes, "review:required depends on each repository’s branch rules, so it was ignored here.")
 	}
 	return q, notes
+}
+
+// accountListPeople is the Author and Assignee menus' choices on a cross-repository list, which has no one repository's
+// participants to offer: the authors on this page, plus a filtered author so the menu still shows it checked. The
+// viewer is left out because @me already stands for them.
+func accountListPeople(viewer string, q listquery.Query, authors []string) []string {
+	var out []string
+	for _, a := range append(authors, q.Author, q.Assignee) {
+		if a == "" || a == listquery.Me || strings.EqualFold(a, viewer) || slices.ContainsFunc(out, func(o string) bool { return strings.EqualFold(o, a) }) {
+			continue
+		}
+		out = append(out, a)
+	}
+	slices.SortFunc(out, func(a, b string) int { return strings.Compare(strings.ToLower(a), strings.ToLower(b)) })
+	return out
 }

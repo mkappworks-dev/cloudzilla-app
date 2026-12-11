@@ -685,6 +685,7 @@
           n++;
         });
       });
+      if (searchRow && n === 1) html += '<div role="presentation" class="px-2 py-2 text-xs text-muted-foreground">No direct matches.</div>';
       if (!n) {
         html = '<div class="p-8 text-center text-sm text-muted-foreground">' +
           (input.value[0] === '/' && level !== 2 ? 'Open a repository to search its files.' : 'No results found.') + '</div>';

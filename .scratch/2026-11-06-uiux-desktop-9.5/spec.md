@@ -63,9 +63,7 @@ The current order, updated after each re-score. Rows in one step run as parallel
 | ✅    | 27, 34, 15                 | built from their specs in `.scratch/2026-11-12-edit-and-release-workflows/`, `.scratch/2026-11-12-unfinished-settings-surfaces/` and `.scratch/2026-11-12-repo-rename/` | merged (#308–#326) |
 | ✅    | 16, 17, 18, 19             | spec sessions any time; builds here             | merged (#327, #330, #331, #333) |
 | ✅    | 22 (wave 3)                | after 19                                        | re-scored at 8.20; polish in `fix/uiux-polish-wave-3` |
-| 9    | 41, 43, 44, 45, 48, 49, 50 | parallel sessions                               | ready-for-agent |
-| 9    | 42, 46                     | `/grill-with-docs` + `/to-spec` first           | ready-for-human |
-| 9    | 47                         | after `/triage` (reopens a wave 2 decision)     | needs-triage |
+| ✅    | 41–50 (wave 4 polish)      | 42 and 46 built from their specs                | merged (41, 43–45, 48–50: #354; 46: #355; 42: #356); 47 in `fix/search-and-filter-feedback` |
 | 10   | 22 (wave 4)                | after step 9                                    | re-score |
 | —    | 21 mock generator          | —                                               | wontfix: mocks stay hand-written            |
 

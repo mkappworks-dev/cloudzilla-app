@@ -66,6 +66,7 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 	}
 
 	page := listPage(r)
+	asked := page
 	issues, total, err := h.Services.Issue.ListFiltered(r.Context(), owner, repoName, callerID, listStoreFilter(listViewer(r), q, state, page))
 	if err == nil && len(issues) == 0 && total > 0 && page > 1 {
 		page = listTotalPages(total)
@@ -128,7 +129,7 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 		StateFilter:   state,
 		OpenTabURL:    listURL(base, q.Without(listquery.KeyIs, ""), 1),
 		ClosedTabURL:  listURL(base, q.With(listquery.KeyIs, "closed"), 1),
-		Filter:        listFilterData(base, "issue", false, q, total, people, signedIn, allLabels, allMilestones),
+		Filter:        withPageNotice(listFilterData(base, "issue", false, q, total, people, signedIn, allLabels, allMilestones), asked, page),
 		ClearURL:      listURL(base, listquery.Query{State: q.State}, 1),
 		Page:          page,
 		TotalPages:    totalPages,

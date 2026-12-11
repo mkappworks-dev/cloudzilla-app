@@ -49,8 +49,9 @@ Mocks show the happy path. These real states are not drawn:
 - **Security tab states.** `security_secrets.html` and `security_secret_alert.html` switch states with `?state=` but not
   the type filter's narrowing, a filtered empty list ("No open alerts of type …"), a second page of alerts, or the alert
   page of a Cloudzilla token (no Allow buttons).
-- **Unrecognized qualifier notice.** A list search holding a token such as `sort:comments-desc` shows a line under the
-  search field saying it was searched as text (`ListFilterBar`'s `Notices`).
+- **List notices.** Lines under a list's search field (`ListFilterBar`'s `Notices`): a token such as
+  `sort:comments-desc` was searched as text; an unknown key such as `bogus:value` was searched as text, shown only when
+  nothing matched; a page past the end (`?page=2` on a one-page list) shows the last page and says so.
 - **Read-only and signed-out views.** No Edit, Delete or Manage controls; "Sign in to reply."; a locked issue the viewer
   cannot comment on; the `pr.html` merge box's lock line ("Only collaborators with write access…") in place of Merge and
   Close.

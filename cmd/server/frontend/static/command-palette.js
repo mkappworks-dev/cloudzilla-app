@@ -46,6 +46,7 @@
   var remoteKey = '';
   var remoteTimer = 0;
   var remoteCtrl = null;
+  var remoteLoading = false;
 
   function readRecents() {
     if (!storageKey) return [];
@@ -174,6 +175,7 @@
   }
 
   function setRemote(html) {
+    remoteLoading = false;
     var holder = document.createElement('div');
     holder.innerHTML = html;
     remoteNodes = Array.prototype.slice.call(holder.children);
@@ -183,6 +185,7 @@
   function tooManySearches() {
     var note = tpl('note').cloneNode(true);
     note.textContent = 'Too many searches — try again in a moment.';
+    remoteLoading = false;
     remoteNodes = [note];
     render();
   }
@@ -196,7 +199,11 @@
         if (!res.ok) return setRemote('');
         return res.text().then(setRemote);
       })
-      .catch(function () {});
+      .catch(function () {
+        if (ctrl !== remoteCtrl) return;
+        remoteLoading = false;
+        render();
+      });
   }
 
   // Cancels whatever is pending, then fetches for the current query after the debounce.
@@ -209,6 +216,7 @@
     var key = url ? url.replace(/q=[^&]*&/, '') : '';
     if (key !== remoteKey) remoteNodes = [];
     remoteKey = key;
+    remoteLoading = !!url;
     if (!url) return;
     remoteTimer = setTimeout(function () { fetchRemote(url); }, REMOTE_DEBOUNCE_MS);
   }
@@ -311,6 +319,12 @@
       var note = tpl('note').cloneNode(true);
       note.textContent = entry.failed ? 'Could not load the files.' : 'Showing the first 2000 files.';
       frag.appendChild(note);
+    }
+    // Only the search row: say so, rather than leaving a blank panel under it.
+    if (q && n === 1 && !remoteLoading) {
+      var none = tpl('note').cloneNode(true);
+      none.textContent = 'No direct matches.';
+      frag.appendChild(none);
     }
     if (!n && !(entry && entry.loading)) {
       var e = tpl('empty').cloneNode(true);

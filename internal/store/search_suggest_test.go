@@ -101,6 +101,42 @@ func TestSuggestRepos_HidesWhatTheViewerCannotRead(t *testing.T) {
 	})
 }
 
+// The palette is how people jump to a repo they half-remember, often by its second word.
+func TestSuggestRepos_MatchesAnyWordOfTheName(t *testing.T) {
+	db := openTestDB(t)
+	t.Cleanup(func() { db.Close() })
+	ctx := context.Background()
+	suffix := testutil.UniqueSuffix(t)
+	word := "wrd" + strings.ReplaceAll(suffix, "_", "x")
+
+	ownerName := "wrdowner_" + suffix
+	ownerID := testutil.SeedUser(t, db, ownerName)
+	t.Cleanup(func() { testutil.DeleteUsers(t, db, ownerID) })
+	for _, name := range []string{"bright-" + word, "core_" + word, "site." + word, "mid" + word, word + "-first"} {
+		testutil.Exec(t, db,
+			`INSERT INTO repositories (owner_id, owner_name, name, private) VALUES ($1, $2, $3, false)`,
+			ownerID, ownerName, name)
+	}
+
+	repos, err := store.NewSearchStore(db).SuggestRepos(ctx, word, &ownerID, 10)
+	if err != nil {
+		t.Fatalf("SuggestRepos: %v", err)
+	}
+	var got []string
+	for _, r := range repos {
+		got = append(got, r.Name)
+	}
+	if len(got) == 0 || got[0] != word+"-first" {
+		t.Errorf("a name starting with the query should rank first, got %q", got)
+	}
+	slices.Sort(got)
+	want := []string{"bright-" + word, "core_" + word, "site." + word, word + "-first"}
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q (a match inside a word is not a word match)", got, want)
+	}
+}
+
 func TestSuggestUsers(t *testing.T) {
 	db := openTestDB(t)
 	t.Cleanup(func() { db.Close() })

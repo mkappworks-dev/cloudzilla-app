@@ -17,6 +17,7 @@ type PullListItem struct {
 	State        string
 	IsDraft      bool
 	AuthorID     int64
+	AuthorName   string
 	RepoFullName string // "<owner_username>/<repo_name>"
 	UpdatedAt    time.Time
 	CreatedAt    time.Time
@@ -614,10 +615,11 @@ func (s *PullStore) ListForUser(ctx context.Context, userID int64, mode, state s
 	default: // "created"
 		cond = `p.author_id = $1`
 	}
-	q := `SELECT DISTINCT p.id, p.number, p.title, p.state, p.is_draft, p.author_id,
+	q := `SELECT DISTINCT p.id, p.number, p.title, p.state, p.is_draft, p.author_id, COALESCE(u.username, ''),
 	             r.owner_name || '/' || r.name AS repo_full_name, p.updated_at, p.created_at
 	      FROM pull_requests p
 	      JOIN repositories r ON r.id = p.repo_id
+	      LEFT JOIN users u ON u.id = p.author_id
 	      ` + join + `
 	      WHERE r.deleted_at IS NULL AND p.state = $2 AND ` + cond + `
 	        AND ` + readableBy("r", "$1") + `
@@ -636,10 +638,11 @@ func (s *PullStore) ListByIDs(ctx context.Context, userID int64, ids []int64, st
 		placeholders[i] = fmt.Sprintf("$%d", i+3)
 		args = append(args, id)
 	}
-	q := `SELECT DISTINCT p.id, p.number, p.title, p.state, p.is_draft, p.author_id,
+	q := `SELECT DISTINCT p.id, p.number, p.title, p.state, p.is_draft, p.author_id, COALESCE(u.username, ''),
 	             r.owner_name || '/' || r.name AS repo_full_name, p.updated_at, p.created_at
 	      FROM pull_requests p
 	      JOIN repositories r ON r.id = p.repo_id
+	      LEFT JOIN users u ON u.id = p.author_id
 	      WHERE r.deleted_at IS NULL AND p.state = $2
 	        AND p.id IN (` + strings.Join(placeholders, ",") + `)
 	        AND ` + readableBy("r", "$1") + `
@@ -656,7 +659,7 @@ func (s *PullStore) scanPullListItems(ctx context.Context, q string, args ...any
 	out := []PullListItem{}
 	for rows.Next() {
 		var it PullListItem
-		if err := rows.Scan(&it.ID, &it.Number, &it.Title, &it.State, &it.IsDraft, &it.AuthorID, &it.RepoFullName, &it.UpdatedAt, &it.CreatedAt); err != nil {
+		if err := rows.Scan(&it.ID, &it.Number, &it.Title, &it.State, &it.IsDraft, &it.AuthorID, &it.AuthorName, &it.RepoFullName, &it.UpdatedAt, &it.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, it)
