@@ -360,12 +360,17 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 					for li, line := range hunk.Lines {
 						{{ lineNum := prDiffLineNum(line) }}
 						{{ right := view.LineCommentKey{Side: "right", Path: filePath, Line: line.NewNum} }}
-						<tr class={ "diff-line", templ.KV("ws-only", wsLines[li]), templ.KV("bg-success/6 dark:bg-success/10", line.Type == "add"), templ.KV("bg-destructive/6 dark:bg-destructive/10", line.Type == "del") }>
-							<td class="group w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">
-								{ strconv.Itoa(lineNum) }
-								if commentable && line.Type != "del" {
-									<button type="button" hx-get={ prLineCommentFormURL(data, filePath, lineNum) } hx-target={ "#" + view.LineCommentFormID(right) } hx-swap="innerHTML" class="ml-1 text-muted-foreground/40 group-hover:text-primary" aria-label="Comment on this line">+</button>
+						{{ left := view.LineCommentKey{Side: "left", Path: filePath, Line: line.OldNum} }}
+						{{ gutterKey := right }}
+						if line.Type == "del" {
+							{{ gutterKey = left }}
+						}
+						<tr class={ "group diff-line", templ.KV("ws-only", wsLines[li]), templ.KV("bg-success/6 dark:bg-success/10", line.Type == "add"), templ.KV("bg-destructive/6 dark:bg-destructive/10", line.Type == "del") }>
+							<td class="relative w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">
+								if commentable {
+									<button type="button" hx-get={ prLineCommentFormURL(data, filePath, lineNum, gutterKey.Side) } hx-target={ "#" + view.LineCommentFormID(gutterKey) } hx-swap="innerHTML" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label={ prGutterLabel(line, lineNum) }>+</button>
 								}
+								{ strconv.Itoa(lineNum) }
 							</td>
 							<td class={ "pl-3 pr-4 py-0.5 whitespace-pre", templ.KV("text-success", line.Type == "add" && line.HTML == ""), templ.KV("text-destructive", line.Type == "del" && line.HTML == ""), templ.KV("text-foreground/85", line.Type != "add" && line.Type != "del" && line.HTML == "") }>@components.DiffCode(line.Type, line.Content, line.HTML)</td>
 						</tr>
@@ -374,7 +379,10 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 							@fragments.LineCommentSlot(right)
 						}
 						if line.Type != "add" {
-							@prLineThreads(data, view.LineCommentKey{Side: "left", Path: filePath, Line: line.OldNum})
+							@prLineThreads(data, left)
+						}
+						if line.Type == "del" {
+							@fragments.LineCommentSlot(left)
 						}
 					}
 				}
@@ -569,9 +577,16 @@ func prDiffLineNum(line service.DiffLine) int {
 	return line.NewNum
 }
 
-func prLineCommentFormURL(data view.PullFilesData, path string, line int) string {
+func prLineCommentFormURL(data view.PullFilesData, path string, line int, side string) string {
 	return "/api/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" +
-		strconv.Itoa(data.Pull.Number) + "/line_comments/form?path=" + url.QueryEscape(path) + "&line=" + strconv.Itoa(line)
+		strconv.Itoa(data.Pull.Number) + "/line_comments/form?path=" + url.QueryEscape(path) + "&line=" + strconv.Itoa(line) + "&side=" + side
+}
+
+func prGutterLabel(line service.DiffLine, num int) string {
+	if line.Type == "del" {
+		return "Comment on deleted line " + strconv.Itoa(num)
+	}
+	return "Comment on line " + strconv.Itoa(num)
 }
 
 func filesNoun(n int) string {

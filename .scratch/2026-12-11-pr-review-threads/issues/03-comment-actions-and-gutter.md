@@ -19,11 +19,11 @@ Spec: [../spec.md](../spec.md) (Comment actions and the gutter)
 
 ## Acceptance criteria
 
-- [ ] The menu shows Edit only to the author and Delete only to the author or a writer (templ test)
+- [x] The menu shows Edit only to the author and Delete only to the author or a writer (templ test)
 - [ ] Delete asks before sending; Cancel leaves the comment (mock and real page)
-- [ ] The "+" on a deleted row requests the form with `side=left` and the old line, and that form posts
+- [x] The "+" on a deleted row requests the form with `side=left` and the old line, and that form posts
       `diff_side=left` (templ and handler tests on the form output)
-- [ ] The resulting left-side thread renders under the deleted row (templ test)
+- [x] The resulting left-side thread renders under the deleted row (templ test)
 - [ ] The "+" is invisible until hover or focus, and reachable by Tab (real page, keyboard)
-- [ ] No bare "×" remains in `line_comments.templ`
+- [x] No bare "×" remains in `line_comments.templ`
 - [ ] Mock and real Files tab checked at 1440, light and dark

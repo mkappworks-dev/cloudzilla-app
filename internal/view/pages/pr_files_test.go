@@ -28,6 +28,7 @@ var (
 	tableRow        = regexp.MustCompile(`(?s)<tr\b([^>]*)>(.*?)</tr>`)
 	tableCell       = regexp.MustCompile(`(?s)<td\b[^>]*>(.*?)</td>`)
 	paragraph       = regexp.MustCompile(`(?s)<p>(.*?)</p>`)
+	gutterButton    = regexp.MustCompile(`(?s)<button\b.*?</button>`)
 	htmlTag         = regexp.MustCompile(`<[^>]*>`)
 )
 
@@ -126,7 +127,7 @@ func diffRows(t *testing.T, out string) []diffRow {
 	var rows []diffRow
 	for _, m := range tableRow.FindAllStringSubmatch(out, -1) {
 		attrs, inner := m[1], m[2]
-		if !strings.Contains(attrs, `class="diff-line`) {
+		if !strings.Contains(attrs, "diff-line") {
 			if len(rows) > 0 {
 				for _, p := range paragraph.FindAllStringSubmatch(inner, -1) {
 					rows[len(rows)-1].threads = append(rows[len(rows)-1].threads, text(p[1]))
@@ -138,7 +139,7 @@ func diffRows(t *testing.T, out string) []diffRow {
 		if len(cells) != 2 {
 			t.Fatalf("diff row has %d cells, want 2: %s", len(cells), inner)
 		}
-		row := diffRow{gutter: strings.Fields(text(cells[0][1]))[0], code: text(cells[1][1])[1:]}
+		row := diffRow{gutter: strings.Fields(text(gutterButton.ReplaceAllString(cells[0][1], "")))[0], code: text(cells[1][1])[1:]}
 		if b := addCommentBtn.FindStringSubmatch(inner); b != nil {
 			u, err := url.Parse(html.UnescapeString(b[1]))
 			if err != nil {
@@ -184,8 +185,8 @@ func TestPRFileDiff_LineCommentTargetsSelectOneElement(t *testing.T) {
 		renderHTML(t, prFileDiff(filesThreads("lib/app.go", 30), insertedLineFile("lib/app.go")))
 
 	targets := hxTargets(out)
-	// Per file: three "+" buttons, and per thread a delete button, a reply form and a resolve button.
-	if want := 3 * (3 + 3*3); len(targets) != want {
+	// Per file: four "+" buttons, and per thread an edit form, a delete item, a reply form and a resolve button.
+	if want := 3 * (4 + 3*4); len(targets) != want {
 		t.Fatalf("got %d hx-targets, want %d: %q", len(targets), want, targets)
 	}
 	ids := idCounts(out)
@@ -197,14 +198,14 @@ func TestPRFileDiff_LineCommentTargetsSelectOneElement(t *testing.T) {
 }
 
 // The comment form posts diff_side=right, and applying a suggestion edits the
-// head branch, so every row but a deletion must carry its head-file number.
+// head branch, so every row but a deletion must carry its head-file number; a deletion's "+" carries its base-file number.
 func TestPRFileDiff_RowsCarryTheirHeadFileLine(t *testing.T) {
 	got := diffRows(t, renderHTML(t, prFileDiff(filesData(nil), insertedLineFile("src/app.go"))))
 	want := []diffRow{
 		{code: "package app", gutter: "1", commentLine: "1"},
 		{code: "var x = 2", gutter: "2", commentLine: "2"},
 		{code: "func main() {}", gutter: "3", commentLine: "3"},
-		{code: "// old trailer", gutter: "3"},
+		{code: "// old trailer", gutter: "3", commentLine: "3"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("rows = %+v\nwant %+v", got, want)
@@ -278,7 +279,7 @@ func TestLineCommentFragments_TargetThePageRow(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse %q: %v", m[1], err)
 		}
-		if q := u.Query(); q.Get("path") == path && q.Get("line") == strconv.Itoa(line) {
+		if q := u.Query(); q.Get("path") == path && q.Get("line") == strconv.Itoa(line) && q.Get("side") == "right" {
 			slotSel = html.UnescapeString(m[2])
 		}
 	}
@@ -292,7 +293,7 @@ func TestLineCommentFragments_TargetThePageRow(t *testing.T) {
 	}
 
 	form := renderHTML(t, fragments.LineCommentForm(view.LineCommentFormFragData{
-		Owner: "acme", RepoName: "widgets", PullNumber: 7, Path: path, Line: line,
+		Owner: "acme", RepoName: "widgets", PullNumber: 7, Path: path, Line: line, Side: "right",
 	}))
 	formTargets := hxTargets(form)
 	if len(formTargets) != 1 {
@@ -322,6 +323,57 @@ func TestLineCommentFragments_TargetThePageRow(t *testing.T) {
 			t.Errorf("thread target %q, want #%s", sel, threadRowID)
 		}
 	}
+}
+
+// A deleted row's "+" asks for the left-side form at the old line, and the thread posted from it lands in the slot
+// under that row.
+func TestPRFileDiff_DeletedRowOffersALeftSideForm(t *testing.T) {
+	const path = "src/app.go"
+	page := renderHTML(t, prFileDiff(filesData(nil), modifiedFile(path)))
+
+	var slotSel string
+	for _, m := range addCommentBtn.FindAllStringSubmatch(page, -1) {
+		u, err := url.Parse(html.UnescapeString(m[1]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if q := u.Query(); q.Get("side") == "left" {
+			if q.Get("line") != "2" {
+				t.Errorf("left form asks for line %q, want the old line 2", q.Get("line"))
+			}
+			slotSel = html.UnescapeString(m[2])
+		}
+	}
+	if slotSel == "" {
+		t.Fatalf("no left-side + button in\n%s", page)
+	}
+	if idCounts(page)[targetedID(t, slotSel)] != 1 {
+		t.Errorf("left + button target %q does not select one page element", slotSel)
+	}
+
+	form := renderHTML(t, fragments.LineCommentForm(view.LineCommentFormFragData{
+		Owner: "acme", RepoName: "widgets", PullNumber: 7, Path: path, Line: 2, Side: "left",
+	}))
+	requireContains(t, form, `name="diff_side" value="left"`, `name="line" value="2"`)
+	if rowID := targetedID(t, hxTargets(form)[0]); idCounts(page)[rowID] != 1 {
+		t.Errorf("left form posts into %q, which selects %d page elements, want 1", rowID, idCounts(page)[rowID])
+	}
+}
+
+func TestPRFileDiff_LeftThreadRendersUnderTheDeletedRow(t *testing.T) {
+	data := filesData(map[view.LineCommentKey][]view.RenderedThread{
+		{Side: "left", Path: "src/app.go", Line: 2}: {thread(1, "left", "src/app.go", 2, "why drop this")},
+	})
+	for _, row := range diffRows(t, renderHTML(t, prFileDiff(data, modifiedFile("src/app.go")))) {
+		if row.code == "var x = 1" && !reflect.DeepEqual(row.threads, []string{"why drop this"}) {
+			t.Errorf("threads under the deleted row = %q", row.threads)
+		}
+	}
+}
+
+func TestPRFileDiff_GutterButtonRevealsOnHoverAndFocus(t *testing.T) {
+	page := renderHTML(t, prFileDiff(filesData(nil), modifiedFile("src/app.go")))
+	requireContains(t, page, "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100", `aria-label="Comment on deleted line 2"`)
 }
 
 // The "+" button must hand the form handler the exact path, including

@@ -65,7 +65,9 @@ Mocks show the happy path. These real states are not drawn:
   recorded ("Diff unavailable after merge."); the Commits tab says the same for its commits and has no mock.
 - **Review threads.** `pr_files.html` draws an open thread (a comment with a suggestion, a reply, Reply and Resolve) and
   a resolved one collapsed to a line with Show. Resolve, Unresolve, Show, Reply, deleting a comment and starting a
-  thread with "+" all work and keep the file list's unresolved count and the summary's "N unresolved" in step.
+  thread with "+" all work and keep the file list's unresolved count and the summary's "N unresolved" in step. Each
+  comment has a "⋯" menu (Edit for the author's own comments, Copy link, Delete comment… behind a confirm dialog), and
+  the "+" shows on hover or focus in every unified row, deleted ones included.
 - **Other states.** Closed pull requests; archived and mirror repo banners; binary file in `blob`; a Markdown file in
   `blob` (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create
   page but `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on

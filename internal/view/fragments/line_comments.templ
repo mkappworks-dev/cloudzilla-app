@@ -30,7 +30,7 @@ templ LineThread(data view.ThreadFragData) {
 			}
 			<div x-show="open" class="max-w-[760px] rounded-md border border-border bg-card [tr:target_&]:ring-2 [tr:target_&]:ring-primary">
 				for i, c := range t.Comments {
-					<div class={ "flex items-start gap-2 px-3 py-2.5", templ.KV("border-t border-border", i > 0) }>
+					<div x-data="{ editing: false }" class={ "flex items-start gap-2 px-3 py-2.5", templ.KV("border-t border-border", i > 0) }>
 						<span class="flex shrink-0 mt-0.5">
 							@components.Avatar(c.AuthorName, components.AvatarSizeSM, "")
 						</span>
@@ -42,23 +42,32 @@ templ LineThread(data view.ThreadFragData) {
 								}
 								<span class="text-muted-foreground">{ timefmt.Date(c.CreatedAt) }</span>
 							</div>
-							if c.BodyHTML != "" {
-								<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none">@templ.Raw(c.BodyHTML)</div>
+							if c.AuthorID == data.ViewerID {
+								<form
+									x-show="editing"
+									x-cloak
+									hx-patch={ threadURL(data) + "/line_comments/" + strconv.FormatInt(c.ID, 10) }
+									hx-target={ "#" + view.ThreadDOMID(t.ID) }
+									hx-swap="outerHTML"
+									class="flex flex-col gap-2 mt-1"
+								>
+									<textarea name="body" rows="3" required aria-label="Edit comment" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none">{ c.Body }</textarea>
+									<div class="flex gap-2">
+										<button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Save</button>
+										<button type="button" x-on:click="editing = false" class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button>
+									</div>
+								</form>
 							}
-							if c.IsSuggestion {
-								@suggestionBlock(data, c)
-							}
+							<div x-show="!editing">
+								if c.BodyHTML != "" {
+									<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none">@templ.Raw(c.BodyHTML)</div>
+								}
+								if c.IsSuggestion {
+									@suggestionBlock(data, c)
+								}
+							</div>
 						</div>
-						if data.CanWrite || c.AuthorID == data.ViewerID {
-							<button
-								type="button"
-								aria-label="Delete comment"
-								hx-delete={ threadURL(data) + "/line_comments/" + strconv.FormatInt(c.ID, 10) }
-								hx-target={ "#" + view.ThreadDOMID(t.ID) }
-								hx-swap="outerHTML"
-								class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-base leading-none text-muted-foreground hover:bg-accent hover:text-destructive"
-							>&times;</button>
-						}
+						@commentMenu(data, c)
 					</div>
 				}
 				if data.CanReply && data.PullOpen {
@@ -108,7 +117,48 @@ templ LineThread(data view.ThreadFragData) {
 	</tr>
 }
 
-// LineCommentSlot is the empty row a right-side "+" opens its new-thread form in.
+templ commentMenu(data view.ThreadFragData, c view.RenderedLineComment) {
+	{{ t := data.Thread }}
+	@components.DropdownMenu() {
+		@components.DropdownMenuTrigger(templ.Attributes{
+			"aria-label": "Comment actions",
+			"class":      "inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground",
+		}) {
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg>
+		}
+		@components.DropdownMenuContent(components.DropdownAlignEnd) {
+			if c.AuthorID == data.ViewerID {
+				@components.DropdownMenuItem(templ.Attributes{"x-on:click.stop": "editing = true; $nextTick(() => $el.closest('[x-data]').parentElement.querySelector('textarea[name=body]').focus())"}) {
+					Edit
+				}
+			}
+			@components.DropdownMenuItem(templ.Attributes{"x-on:click.stop": copyLinkScript(t.ID)}) {
+				Copy link
+			}
+			if data.CanWrite || c.AuthorID == data.ViewerID {
+				@components.DropdownMenuSeparator()
+				@components.DropdownMenuItem(templ.Attributes{
+					"class":                 "text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive",
+					"hx-delete":             threadURL(data) + "/line_comments/" + strconv.FormatInt(c.ID, 10),
+					"hx-target":             "#" + view.ThreadDOMID(t.ID),
+					"hx-swap":               "outerHTML",
+					"hx-confirm":            c.AuthorName + "'s comment on " + t.Path + ":" + strconv.Itoa(t.Line) + " is removed for everyone. Its replies stay.",
+					"data-confirm-title":    "Delete this comment?",
+					"data-confirm-label":    "Delete comment",
+					"data-confirm-danger":   "true",
+				}) {
+					Delete comment…
+				}
+			}
+		}
+	}
+}
+
+func copyLinkScript(threadID int64) string {
+	return "navigator.clipboard && navigator.clipboard.writeText(location.origin + location.pathname + location.search + '#" + view.ThreadDOMID(threadID) + "').then(() => document.dispatchEvent(new CustomEvent('toast', { detail: { type: 'success', message: 'Link copied' } })))"
+}
+
+// LineCommentSlot is the empty row a "+" opens its new-thread form in.
 templ LineCommentSlot(key view.LineCommentKey) {
 	<tr id={ view.LineCommentID(key) }>
 		<td colspan="2" class="p-0"><div id={ view.LineCommentFormID(key) }></div></td>
@@ -134,7 +184,7 @@ func commentNoun(n int) string {
 }
 
 templ LineCommentForm(data view.LineCommentFormFragData) {
-	{{ key := view.LineCommentKey{Side: "right", Path: data.Path, Line: data.Line} }}
+	{{ key := view.LineCommentKey{Side: data.Side, Path: data.Path, Line: data.Line} }}
 	<form
 		hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.PullNumber) + "/line_comments" }
 		hx-target={ "#" + view.LineCommentID(key) }

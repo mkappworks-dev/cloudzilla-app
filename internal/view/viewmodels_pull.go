@@ -267,6 +267,8 @@ type LineCommentFormFragData struct {
 	PullNumber int
 	Path       string
 	Line       int
+	// Side is the diff side the line number belongs to: "right" or "left" for a deleted line.
+	Side string
 }
 
 // PullHeadLabel is the head as a reader names it: the branch for a same-repository PR, owner/name:branch for a fork's,

@@ -76,60 +76,6 @@
     <p class="text-[12px] text-muted-foreground">Either way: nothing renders when the PR is ready, merged or closed; a draft shows only "Draft".</p>
   </section>
 
-  <!-- ───────────────────────── L3 overflow menu ───────────────────────── -->
-  <section class="flex flex-col gap-4" aria-labelledby="l3">
-    <h2 id="l3" class="text-lg font-medium">L3 · Comment actions (replaces the bare "×")</h2>
-    <div class="flex flex-wrap gap-8 items-start">
-      <div class="flex flex-col gap-2">
-        <p class="font-mono text-[11px] text-muted-foreground">Menu open</p>
-        <div class="w-[200px] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm" role="menu">
-          <button type="button" role="menuitem" class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Edit</button>
-          <button type="button" role="menuitem" class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Copy link</button>
-          <div role="separator" class="my-1 h-px bg-border"></div>
-          <button type="button" role="menuitem" class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-destructive/10 text-destructive text-left">Delete comment…</button>
-        </div>
-        <p class="text-[12px] text-muted-foreground max-w-[200px]">Edit only for the comment's author; Delete for its author or a writer.</p>
-      </div>
-      <div class="flex flex-col gap-2">
-        <p class="font-mono text-[11px] text-muted-foreground">Confirmation</p>
-        <div class="w-[420px] rounded-lg border border-border bg-popover text-popover-foreground">
-          <div class="flex flex-col gap-1 p-5 border-b border-border">
-            <h3 class="text-base font-semibold leading-tight">Delete this comment?</h3>
-            <p class="text-[13px] text-muted-foreground leading-snug">yumi's comment on <span class="font-mono">docs/api-reference.md:122</span> is removed for everyone. Its replies stay.</p>
-          </div>
-          <div class="flex items-center justify-end gap-2 p-5">
-            <button type="button" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent h-9 px-4">Cancel</button>
-            <button type="button" class="inline-flex items-center justify-center rounded-md text-sm font-medium bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-9 px-4">Delete comment</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ───────────────────────── L4 gutter + ───────────────────────── -->
-  <section class="flex flex-col gap-4" aria-labelledby="l4">
-    <h2 id="l4" class="text-lg font-medium">L4 · Add-comment "+" (hover the rows)</h2>
-    <div class="border border-border rounded-md overflow-hidden">
-      <table class="w-full border-collapse text-xs font-mono">
-        <tbody>
-          <tr class="group">
-            <td class="relative w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5"><button type="button" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none " aria-label="Comment on line 118">+</button>118</td>
-            <td class="pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> Personal access tokens authenticate API requests with a bearer header.</td>
-          </tr>
-          <tr class="group bg-success/6 dark:bg-success/10">
-            <td class="relative w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5"><button type="button" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 120">+</button>120</td>
-            <td class="pl-3 pr-4 py-0.5 whitespace-pre text-success">+### Scopes</td>
-          </tr>
-          <tr class="group bg-destructive/6 dark:bg-destructive/10">
-            <td class="relative w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5"><button type="button" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on deleted line 40">+</button>40</td>
-            <td class="pl-3 pr-4 py-0.5 whitespace-pre text-destructive">-Tokens grant full access.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="text-[12px] text-muted-foreground">Hidden until the row is hovered or a control in it has focus; keyboard users tab onto it. Context and deleted lines can be commented on too (the deleted one posts <code class="font-mono">diff_side=left</code>, which the form can't do today).</p>
-  </section>
-
   <!-- ───────────────────────── L5 viewed ───────────────────────── -->
   <section class="flex flex-col gap-4" aria-labelledby="l5">
     <h2 id="l5" class="text-lg font-medium">L5 · Viewed</h2>

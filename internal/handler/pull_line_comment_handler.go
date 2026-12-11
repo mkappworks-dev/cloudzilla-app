@@ -136,7 +136,17 @@ func (h *Handler) GetLineCommentForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	side := r.URL.Query().Get("side")
+	if side == "" {
+		side = "right"
+	}
+	if side != "left" && side != "right" {
+		writeError(w, http.StatusBadRequest, "invalid side")
+		return
+	}
+
 	h.render(w, r, fragments.LineCommentForm(view.LineCommentFormFragData{
+		Side:       side,
 		Owner:      owner,
 		RepoName:   repoName,
 		PullNumber: number,

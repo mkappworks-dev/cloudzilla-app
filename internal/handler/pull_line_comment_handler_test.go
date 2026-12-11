@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -166,5 +167,25 @@ func TestEditedSuggestionBodyRefreshesTheStoredSuggestion(t *testing.T) {
 	c, err = svc.Update(context.Background(), id, r.owner.id, "never mind")
 	if err != nil || c.IsSuggestion {
 		t.Errorf("removing the block: suggestion=%v err=%v, want a plain comment", c != nil && c.IsSuggestion, err)
+	}
+}
+
+func TestGetLineCommentForm_PostsTheSideItWasAskedFor(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	api := newAPIRouter(t, db)
+	repo := seedOwnedRepo(t, db, false)
+	seedOpenPull(t, db, repo)
+	form := func(query string) *httptest.ResponseRecorder {
+		return requestAPI(api, http.MethodGet, "/api/repos"+repo.path+"/pulls/1/line_comments/form?path=a.txt&line=4"+query, repo.owner.token)
+	}
+
+	for query, side := range map[string]string{"&side=left": "left", "&side=right": "right", "": "right"} {
+		rr := form(query)
+		if want := `name="diff_side" value="` + side + `"`; rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), want) {
+			t.Errorf("%q: want 200 with %s, got %d %s", query, want, rr.Code, rr.Body.String())
+		}
+	}
+	if rr := form("&side=middle"); rr.Code != http.StatusBadRequest {
+		t.Errorf("side=middle: want 400, got %d", rr.Code)
 	}
 }
