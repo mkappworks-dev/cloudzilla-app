@@ -230,13 +230,7 @@ func (h *Handler) LDAPLogin(w http.ResponseWriter, r *http.Request) {
 		}))
 	}
 
-	user, token, err := h.throttledLogin(r, service.LDAPLoginKey(username), func() (*model.User, string, error) {
-		return h.Services.SSO.AuthenticateLDAP(r.Context(), username, password)
-	})
-	if throttled, ok := loginThrottled(w, err); ok {
-		renderLoginError(throttledMessage(throttled))
-		return
-	}
+	user, token, err := h.Services.SSO.AuthenticateLDAP(r.Context(), username, password)
 	if errors.Is(err, service.ErrAccountSuspended) {
 		renderLoginError(accountSuspendedMessage)
 		return

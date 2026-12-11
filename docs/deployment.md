@@ -314,8 +314,7 @@ right to left and stops at a hop written as `ip:port` or `[v6]`, so those client
 setting, audit-log IPs and the per-IP rate limits see only the proxy's address, so every client shares one budget. The
 limits are 10 attempts per 15 minutes on account creation (`/register`, `/register/complete/{token}` and
 `/invite/{token}`) and 30 per 15 minutes on password login (`/login`, `/api/auth/login` and `/auth/ldap`); each route
-has its own budget, and an IPv6 client is counted per /64. Password and LDAP sign-ins also have a
-[per-account lockout](./access-control.md#failed-sign-in-lockout) that every instance shares.
+has its own budget, and an IPv6 client is counted per /64.
 
 The global [rate limits](./configuration.md#rate-limits) count anonymous requests per client IP the same way, so a
 missing `server.trusted_proxies` puts every anonymous visitor behind the proxy into one budget. When a request carries

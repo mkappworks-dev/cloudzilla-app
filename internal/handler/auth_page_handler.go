@@ -54,13 +54,7 @@ func (h *Handler) PageLoginSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	renderLoginError := func(msg string) { renderLogin(view.LoginData{Error: msg}) }
 
-	user, token, err := h.throttledLogin(r, service.PasswordLoginKey(email), func() (*model.User, string, error) {
-		return h.Services.User.Authenticate(r.Context(), email, password)
-	})
-	if throttled, ok := loginThrottled(w, err); ok {
-		renderLoginError(throttledMessage(throttled))
-		return
-	}
+	user, token, err := h.Services.User.Authenticate(r.Context(), email, password)
 	if errors.Is(err, service.ErrAccountSuspended) {
 		renderLoginError(accountSuspendedMessage)
 		return
@@ -78,12 +72,6 @@ func (h *Handler) PageLoginSubmit(w http.ResponseWriter, r *http.Request) {
 	if err := h.signIn(w, r, user, token, next); err != nil {
 		renderLoginError("Internal error")
 	}
-}
-
-// throttledMessage says the same for an account that doesn't exist, so it confirms nothing.
-func throttledMessage(e *service.LoginThrottledError) string {
-	return "Too many failed sign-ins for this account. Try again in " + service.RetryAfterText(e.RetryAfter) +
-		", or reset your password."
 }
 
 // accountSuspendedMessage is shown only once the first factor has passed, so it
