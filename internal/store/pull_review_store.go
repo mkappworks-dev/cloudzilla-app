@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -19,6 +20,10 @@ func NewPullReviewStore(db *sql.DB) *PullReviewStore { return &PullReviewStore{d
 // A 'commented' review never replaces a standing verdict: the row keeps its state and body, and r comes back as stored,
 // so the caller can tell the comment was not recorded.
 func (s *PullReviewStore) Upsert(ctx context.Context, r *model.PullReview) error {
+	return upsertReview(ctx, s.db, r)
+}
+
+func upsertReview(ctx context.Context, db queryRower, r *model.PullReview) error {
 	const q = `
 INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state, body, submitted_at)
 VALUES ($1, $2, $3, $4, $5, $6, NOW())
@@ -32,9 +37,117 @@ ON CONFLICT (pull_id, author_id) WHERE author_id <> ghost_user_id() DO UPDATE
       dismissed_by_name = '', dismissed_reason = '', dismissed_at = NULL,
       updated_at = NOW()
 RETURNING id, state, body, submitted_at, created_at, updated_at`
-	return s.db.QueryRowContext(ctx, q,
+	return db.QueryRowContext(ctx, q,
 		r.PullID, r.RepoID, r.AuthorID, r.AuthorName, r.State, r.Body,
 	).Scan(&r.ID, &r.State, &r.Body, &r.SubmittedAt, &r.CreatedAt, &r.UpdatedAt)
+}
+
+// ErrEmptyReview is returned by Submit for a Comment with neither a summary nor pending comments.
+var ErrEmptyReview = errors.New("review has no summary and no pending comments")
+
+// Submit upserts the review and publishes the author's pending comments with it, in one transaction: each takes the
+// stored review's ID, loses its pending mark and is stamped with the publish time, and the pending review goes. A
+// Comment over a standing verdict leaves the verdict, so the comments take that row's ID. It returns the
+// comments it published, in order. The pending review is locked first, so a comment being added waits and lands in the next one.
+func (s *PullReviewStore) Submit(ctx context.Context, r *model.PullReview) (published []model.PullLineComment, err error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("pull review submit: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	var pendingID int64
+	err = tx.QueryRowContext(ctx,
+		`SELECT id FROM pull_pending_reviews WHERE pull_id=$1 AND user_id=$2 FOR UPDATE`, r.PullID, r.AuthorID).Scan(&pendingID)
+	hasPending := err == nil
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("pull review submit: lock pending: %w", err)
+	}
+	if hasPending {
+		rows, err := tx.QueryContext(ctx,
+			`SELECT `+lineCommentColumns+lineCommentFrom+` WHERE c.pending_review_id=$1 ORDER BY c.created_at, c.id`, pendingID)
+		if err != nil {
+			return nil, fmt.Errorf("pull review submit: list pending: %w", err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var c model.PullLineComment
+			if err := scanLineComment(rows, &c); err != nil {
+				return nil, err
+			}
+			published = append(published, c)
+		}
+		if err := rows.Err(); err != nil {
+			return nil, fmt.Errorf("pull review submit: list pending: %w", err)
+		}
+	}
+	if r.State == model.PRReviewCommented && strings.TrimSpace(r.Body) == "" && len(published) == 0 {
+		return nil, ErrEmptyReview
+	}
+	if err := upsertReview(ctx, tx, r); err != nil {
+		return nil, fmt.Errorf("pull review submit: upsert: %w", err)
+	}
+	if hasPending {
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE pull_line_comments SET review_id=$2, pending_review_id=NULL, created_at=NOW(), updated_at=NOW() WHERE pending_review_id=$1`,
+			pendingID, r.ID); err != nil {
+			return nil, fmt.Errorf("pull review submit: publish comments: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM pull_pending_reviews WHERE id=$1`, pendingID); err != nil {
+			return nil, fmt.Errorf("pull review submit: delete pending: %w", err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("pull review submit: commit: %w", err)
+	}
+	return published, nil
+}
+
+// CountPending returns how many comments the user holds in their pending review of the pull request.
+func (s *PullReviewStore) CountPending(ctx context.Context, pullID, userID int64) (int, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM pull_line_comments c JOIN pull_pending_reviews p ON p.id = c.pending_review_id
+		 WHERE p.pull_id=$1 AND p.user_id=$2`, pullID, userID).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("pull pending review count: %w", err)
+	}
+	return n, nil
+}
+
+// DiscardPending deletes the user's pending review, its comments and the threads that held nothing else.
+func (s *PullReviewStore) DiscardPending(ctx context.Context, pullID, userID int64) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("pull pending review discard: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := deletePendingReviews(ctx, tx, `pull_id=$1 AND user_id=$2`, pullID, userID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+type execer interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
+// deletePendingReviews deletes the pending reviews matching where, their comments, and the threads left empty. Only
+// the starter of a thread can have been its sole commenter, since nobody else sees a pending comment to reply to it.
+func deletePendingReviews(ctx context.Context, tx execer, where string, args ...any) error {
+	const owned = `SELECT id FROM pull_pending_reviews WHERE `
+	if _, err := tx.ExecContext(ctx, `DELETE FROM pull_line_comments WHERE pending_review_id IN (`+owned+where+`)`, args...); err != nil {
+		return fmt.Errorf("pull pending review delete comments: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`DELETE FROM pull_review_threads t
+		 WHERE EXISTS (SELECT 1 FROM pull_pending_reviews p WHERE (`+where+`) AND p.pull_id = t.pull_id AND p.user_id = t.started_by_id)
+		   AND NOT EXISTS (SELECT 1 FROM pull_line_comments c WHERE c.thread_id = t.id)`, args...); err != nil {
+		return fmt.Errorf("pull pending review delete threads: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM pull_pending_reviews WHERE `+where, args...); err != nil {
+		return fmt.Errorf("pull pending review delete: %w", err)
+	}
+	return nil
 }
 
 func scanPullReview(row interface{ Scan(...any) error }) (model.PullReview, error) {
@@ -129,10 +242,9 @@ func (s *PullReviewStore) HasChangesRequested(ctx context.Context, pullID int64)
 	return exists, err
 }
 
-// RequestReview stores the reviewer in the author_id column with state 'pending'; once they submit, the state changes away from 'pending'.
 func (s *PullReviewStore) ListPullIDsAwaitingReviewer(ctx context.Context, reviewerID int64) ([]int64, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT DISTINCT pull_id FROM pull_reviews WHERE author_id = $1 AND state = 'pending'`,
+		`SELECT DISTINCT pull_id FROM pull_reviews WHERE author_id = $1 AND state = 'requested'`,
 		reviewerID,
 	)
 	if err != nil {
@@ -150,16 +262,16 @@ func (s *PullReviewStore) ListPullIDsAwaitingReviewer(ctx context.Context, revie
 	return ids, rows.Err()
 }
 
-// ListPendingReviewsForReviewer maps pull_id → created_at; MIN guards against future duplicate rows.
-func (s *PullReviewStore) ListPendingReviewsForReviewer(ctx context.Context, reviewerID int64) (map[int64]time.Time, error) {
+// ListReviewRequestsForReviewer maps pull_id → created_at; MIN guards against future duplicate rows.
+func (s *PullReviewStore) ListReviewRequestsForReviewer(ctx context.Context, reviewerID int64) (map[int64]time.Time, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT pull_id, MIN(created_at) FROM pull_reviews
-		 WHERE author_id = $1 AND state = 'pending'
+		 WHERE author_id = $1 AND state = 'requested'
 		 GROUP BY pull_id`,
 		reviewerID,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("pull reviews pending for reviewer: %w", err)
+		return nil, fmt.Errorf("pull reviews requested of reviewer: %w", err)
 	}
 	defer rows.Close()
 	m := make(map[int64]time.Time)
@@ -174,19 +286,20 @@ func (s *PullReviewStore) ListPendingReviewsForReviewer(ctx context.Context, rev
 	return m, rows.Err()
 }
 
+// RequestReview stores the reviewer in the author_id column with state 'requested'; submitting replaces it.
 func (s *PullReviewStore) RequestReview(ctx context.Context, pullID, repoID, reviewerID int64, reviewerName string) error {
 	const q = `
 INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state, body)
-VALUES ($1, $2, $3, $4, 'pending', '')
+VALUES ($1, $2, $3, $4, 'requested', '')
 ON CONFLICT (pull_id, author_id) WHERE author_id <> ghost_user_id() DO NOTHING`
 	_, err := s.db.ExecContext(ctx, q, pullID, repoID, reviewerID, reviewerName)
 	return err
 }
 
-// A review that has already been submitted (state != 'pending') is left intact.
-func (s *PullReviewStore) RemovePendingReview(ctx context.Context, pullID, reviewerID int64) error {
+// A review that has already been submitted (state != 'requested') is left intact.
+func (s *PullReviewStore) RemoveReviewRequest(ctx context.Context, pullID, reviewerID int64) error {
 	_, err := s.db.ExecContext(ctx,
-		`DELETE FROM pull_reviews WHERE pull_id = $1 AND author_id = $2 AND state = 'pending'`,
+		`DELETE FROM pull_reviews WHERE pull_id = $1 AND author_id = $2 AND state = 'requested'`,
 		pullID, reviewerID)
 	return err
 }

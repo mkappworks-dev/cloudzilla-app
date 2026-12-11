@@ -2,6 +2,7 @@ package view
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -74,6 +75,8 @@ type PullChromeCounts struct {
 	MergedCommits int
 	// HeadCI is the combined state of the head commit, shown beside the title.
 	HeadCI components.CIBadge
+	// Blockers is the strip under the header; the Conversation tab derives it from the merge box's own inputs.
+	Blockers []components.Blocker
 }
 
 // PullDetailData holds template data for the pull request detail page.
@@ -101,11 +104,13 @@ type PullDetailData struct {
 	LinkableIssues     []LinkedIssue
 	ThreadSubscription ThreadSubscriptionData
 	Events             []model.PullEvent
-	CanMerge           bool
-	MergeBlockReason   string
 	AutoMergeEnabled   bool
 	AutoMergeStrategy  string
 	Mergeability       components.MergeabilityBoxData
+	// PendingCount is how many comments the viewer holds in their pending review.
+	PendingCount int
+	// ReviewThreads lists, per review ID, the threads that review published.
+	ReviewThreads map[int64][]ReviewThreadItem
 }
 
 type PullCommitsData struct {
@@ -161,8 +166,20 @@ type PullFilesData struct {
 	Tree           []components.DiffFileTreeItem
 	Diff           *service.PRDiffResult
 	CanWrite       bool
-	LineComments   map[LineCommentKey][]RenderedLineComment
-	LoadError      bool
+	// LineThreads places each thread by its position; threads at one position are in creation order.
+	LineThreads map[LineCommentKey][]RenderedThread
+	// FileThreads are a file's Outdated threads and those whose line is in none of its hunks, by path, rendered above
+	// its first hunk.
+	FileThreads map[string][]RenderedThread
+	// DetachedThreads are on files no longer in the diff, rendered above the first file.
+	DetachedThreads []RenderedThread
+	// Unresolved counts the pull request's unresolved threads.
+	Unresolved int
+	// PendingCount is how many comments the viewer holds in their pending review.
+	PendingCount int
+	// FileViews is the signed-in viewer's mark on each file by display path; anonymous viewers have none.
+	FileViews map[string]service.FileViewState
+	LoadError bool
 	// Unavailable marks a merged PR whose diff was never recorded.
 	Unavailable bool
 }
@@ -210,29 +227,111 @@ type PullAssigneeSidebarData struct {
 	CanWrite      bool
 }
 
-// LineCommentKey identifies a thread of line comments. Line is a base-file line
-// number when Side is "left" and a head-file one when it is "right", so the same
-// Path and Line on the two sides can name different lines.
+// LineCommentKey is a diff position. Line is a base-file line number when Side is "left" and a head-file one when it
+// is "right", so the same Path and Line on the two sides can name different lines.
 type LineCommentKey struct {
 	Side string
 	Path string
 	Line int
 }
 
-func LineCommentKeyOf(c model.PullLineComment) LineCommentKey {
-	return LineCommentKey{Side: c.DiffSide, Path: c.Path, Line: c.Line}
+func ThreadKeyOf(t model.PullReviewThread) LineCommentKey {
+	return LineCommentKey{Side: t.DiffSide, Path: t.Path, Line: t.Line}
 }
 
-// LineCommentsFragData holds template data for the inline line comments HTMX fragment.
-type LineCommentsFragData struct {
-	Owner      string
-	RepoName   string
-	PullNumber int
-	Key        LineCommentKey
-	Comments   []RenderedLineComment
-	CanWrite   bool
+// PlacedThreads is where each thread of a pull request renders on the Files tab.
+type PlacedThreads struct {
+	OnLine   map[LineCommentKey][]RenderedThread
+	OnFile   map[string][]RenderedThread
+	Detached []RenderedThread
+}
+
+// PlaceThreads puts a thread on its line when that line is in a hunk of the file's diff and it isn't Outdated, else
+// above its file's first hunk, else above the first file. Threads keep their order within each place.
+func PlaceThreads(files []service.FileDiff, threads []RenderedThread) PlacedThreads {
+	shown := map[LineCommentKey]bool{}
+	inDiff := map[string]bool{}
+	for _, f := range files {
+		path := f.DisplayPath()
+		inDiff[path] = true
+		for _, h := range f.Hunks {
+			for _, l := range h.Lines {
+				if l.Type != "del" {
+					shown[LineCommentKey{Side: "right", Path: path, Line: l.NewNum}] = true
+				}
+				if l.Type != "add" {
+					shown[LineCommentKey{Side: "left", Path: path, Line: l.OldNum}] = true
+				}
+			}
+		}
+	}
+	out := PlacedThreads{OnLine: map[LineCommentKey][]RenderedThread{}, OnFile: map[string][]RenderedThread{}}
+	for _, t := range threads {
+		key := ThreadKeyOf(t.PullReviewThread)
+		switch {
+		case !inDiff[t.Path]:
+			t.Detached = true
+			out.Detached = append(out.Detached, t)
+		case t.OutdatedAt != nil || !shown[key]:
+			t.Detached = true
+			out.OnFile[t.Path] = append(out.OnFile[t.Path], t)
+		default:
+			out.OnLine[key] = append(out.OnLine[key], t)
+		}
+	}
+	return out
+}
+
+// ThreadFragData holds template data for one review thread's HTMX fragment.
+type ThreadFragData struct {
+	Owner        string
+	RepoName     string
+	PullNumber   int
+	PullAuthorID int64
+	Thread       RenderedThread
+	ViewerID     int64
+	CanWrite     bool
+	// CanResolve is true for the thread's starter, the pull request's author and writers.
+	CanResolve bool
+	// CanReply is true for a signed-in viewer on an open pull request.
+	CanReply bool
 	// PullOpen gates Apply suggestion: a suggestion can only be committed to an open PR's head branch.
 	PullOpen bool
+	// Expanded shows a resolved thread open, as after a reply or edit in it.
+	Expanded bool
+	// CanReview is true when the viewer may hold comments in a pending review.
+	CanReview bool
+	// PendingCount is how many comments the viewer holds in their pending review; above zero the reply's primary
+	// button reads "Add review comment".
+	PendingCount int
+}
+
+// WithPending sets the viewer's pending comment count.
+func (d ThreadFragData) WithPending(n int) ThreadFragData {
+	d.PendingCount = n
+	return d
+}
+
+// CanReviewPull is the Review changes button's rule: a signed-in writer, on an open pull request that is not a draft.
+func CanReviewPull(pr *model.PullRequest, viewerID int64, canWrite bool) bool {
+	return viewerID != 0 && canWrite && pr.State == model.PRStateOpen && !pr.IsDraft
+}
+
+// NewThreadFragData fills a thread's fragment for a viewer; viewerID is zero when signed out.
+func NewThreadFragData(owner, repoName string, pr *model.PullRequest, t RenderedThread, viewerID int64, canWrite bool) ThreadFragData {
+	return ThreadFragData{
+		Owner:        owner,
+		RepoName:     repoName,
+		PullNumber:   pr.Number,
+		PullAuthorID: pr.AuthorID,
+		Thread:       t,
+		ViewerID:     viewerID,
+		CanWrite:     canWrite,
+		CanResolve:   viewerID != 0 && t.HasPublished() && (canWrite || t.StartedByID == viewerID || pr.AuthorID == viewerID),
+		CanReply:     viewerID != 0,
+		CanReview:    CanReviewPull(pr, viewerID, canWrite),
+		PullOpen:     pr.State == model.PRStateOpen,
+	}
 }
 
 // LineCommentFormFragData holds template data for the inline comment form HTMX fragment.
@@ -242,6 +341,11 @@ type LineCommentFormFragData struct {
 	PullNumber int
 	Path       string
 	Line       int
+	// Side is the diff side the line number belongs to: "right" or "left" for a deleted line.
+	Side string
+	// CanReview offers "Start a review" beside "Add single comment"; PendingCount above zero makes it "Add review comment".
+	CanReview    bool
+	PendingCount int
 }
 
 // PullHeadLabel is the head as a reader names it: the branch for a same-repository PR, owner/name:branch for a fork's,
@@ -265,4 +369,58 @@ type PullCompareData struct {
 	HeadLabel string
 	// Comparison is nil when it couldn't be computed.
 	Comparison *service.Comparison
+}
+
+// ReviewThreadItem is one line of a review's thread list on the Conversation tab.
+type ReviewThreadItem struct {
+	ID       int64
+	Path     string
+	Line     int
+	Excerpt  string
+	Replies  int
+	Resolved bool
+	Outdated bool
+}
+
+const reviewExcerptRunes = 90
+
+// ReviewThreadsByReview groups threads under each review that published a comment in them. Both inputs must already be
+// filtered for the viewer; pending comments are skipped so a reply count never includes unpublished ones.
+func ReviewThreadsByReview(threads []model.PullReviewThread, comments []model.PullLineComment) map[int64][]ReviewThreadItem {
+	byThread := map[int64][]model.PullLineComment{}
+	for _, c := range comments {
+		if !c.IsPending() {
+			byThread[c.ThreadID] = append(byThread[c.ThreadID], c)
+		}
+	}
+	out := map[int64][]ReviewThreadItem{}
+	for _, t := range threads {
+		cs := byThread[t.ID]
+		if len(cs) == 0 {
+			continue
+		}
+		item := ReviewThreadItem{
+			ID: t.ID, Path: t.Path, Line: t.Line, Excerpt: reviewExcerpt(cs[0].Body),
+			Replies: len(cs) - 1, Resolved: t.Resolved(), Outdated: t.OutdatedAt != nil,
+		}
+		seen := map[int64]bool{}
+		for _, c := range cs {
+			if c.ReviewID != nil && !seen[*c.ReviewID] {
+				seen[*c.ReviewID] = true
+				out[*c.ReviewID] = append(out[*c.ReviewID], item)
+			}
+		}
+	}
+	return out
+}
+
+func reviewExcerpt(body string) string {
+	text := strings.Join(strings.Fields(service.WithoutSuggestion(body)), " ")
+	if text == "" {
+		return "Suggested change"
+	}
+	if utf8.RuneCountInString(text) <= reviewExcerptRunes {
+		return text
+	}
+	return string([]rune(text)[:reviewExcerptRunes]) + "…"
 }

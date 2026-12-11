@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -19,15 +20,7 @@ func TestApplySuggestion_LeftSide_Unprocessable(t *testing.T) {
 	reposRoot := t.TempDir()
 	api := newAPIRouterAt(t, db, reposRoot)
 	r := seedRaceRepo(t, db, reposRoot)
-	var suggestionID int64
-	err := db.QueryRow(
-		`INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, path, diff_side, line, body, is_suggestion, suggestion_body)
-		 VALUES ($1, $2, $3, $4, 'a.txt', 'left', 1, 'try this', true, 'uno') RETURNING id`,
-		seedOpenPull(t, db, r.seededRepo), r.id, r.owner.id, r.owner.name,
-	).Scan(&suggestionID)
-	if err != nil {
-		t.Fatalf("seed suggestion: %v", err)
-	}
+	suggestionID := testutil.InsertLineComment(t, db, seedOpenPull(t, db, r.seededRepo), r.id, r.owner.id, r.owner.name, "a.txt", "left", 1, "try this", "uno")
 
 	path := "/api/repos" + r.path + "/pulls/1/line_comments/" + strconv.FormatInt(suggestionID, 10) + "/apply"
 	rr := requestAPI(api, http.MethodPost, path, r.owner.token)
@@ -37,6 +30,39 @@ func TestApplySuggestion_LeftSide_Unprocessable(t *testing.T) {
 	}
 	if got := branchHash(t, r.git, "feature"); got != r.featureTip {
 		t.Errorf("feature = %s, want it still at %s", got, r.featureTip)
+	}
+}
+
+// anchorThreadsToHead anchors the pull request's threads to the feature tip's files, as the Files tab does on load.
+func anchorThreadsToHead(t *testing.T, db *sql.DB, r raceRepo, pullID int64) {
+	t.Helper()
+	commit, err := r.git.CommitObject(branchHash(t, r.git, "feature"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := db.Query(`SELECT id, path FROM pull_review_threads WHERE pull_id = $1`, pullID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	blobs := map[int64]string{}
+	for rows.Next() {
+		var id int64
+		var path string
+		if err := rows.Scan(&id, &path); err != nil {
+			t.Fatal(err)
+		}
+		f, err := commit.File(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		blobs[id] = f.Hash.String()
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	for id, blob := range blobs {
+		testutil.Exec(t, db, `UPDATE pull_review_threads SET anchor_blob = $2 WHERE id = $1`, id, blob)
 	}
 }
 
@@ -64,15 +90,9 @@ func TestApplySuggestion_RecordsWhoAppliedItAndRefusesASecondApply(t *testing.T)
 	reposRoot := t.TempDir()
 	api := newAPIRouterAt(t, db, reposRoot)
 	r := seedRaceRepo(t, db, reposRoot)
-	var suggestionID int64
-	err := db.QueryRow(
-		`INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, path, diff_side, line, body, is_suggestion, suggestion_body)
-		 VALUES ($1, $2, $3, $4, 'f.txt', 'right', 1, 'try this', true, 'uno') RETURNING id`,
-		seedOpenPull(t, db, r.seededRepo), r.id, r.owner.id, r.owner.name,
-	).Scan(&suggestionID)
-	if err != nil {
-		t.Fatalf("seed suggestion: %v", err)
-	}
+	pullID := seedOpenPull(t, db, r.seededRepo)
+	suggestionID := testutil.InsertLineComment(t, db, pullID, r.id, r.owner.id, r.owner.name, "f.txt", "right", 1, "try this", "uno")
+	anchorThreadsToHead(t, db, r, pullID)
 	path := "/api/repos" + r.path + "/pulls/1/line_comments/" + strconv.FormatInt(suggestionID, 10) + "/apply"
 
 	if rr := requestAPI(api, http.MethodPost, path, r.owner.token); rr.Code != http.StatusNoContent {
@@ -98,18 +118,10 @@ func TestApplySuggestionBatch_CommitsOnceAndMarksEveryCommentApplied(t *testing.
 	r := seedRaceRepo(t, db, reposRoot)
 	pullID := seedOpenPull(t, db, r.seededRepo)
 	seed := func(path string, line int, text string) int64 {
-		var id int64
-		err := db.QueryRow(
-			`INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, path, diff_side, line, body, is_suggestion, suggestion_body)
-			 VALUES ($1, $2, $3, $4, $5, 'right', $6, 'try this', true, $7) RETURNING id`,
-			pullID, r.id, r.owner.id, r.owner.name, path, line, text,
-		).Scan(&id)
-		if err != nil {
-			t.Fatalf("seed suggestion: %v", err)
-		}
-		return id
+		return testutil.InsertLineComment(t, db, pullID, r.id, r.owner.id, r.owner.name, path, "right", line, "try this", text)
 	}
 	first, second := seed("f.txt", 1, "uno"), seed("f.txt", 2, "dos")
+	anchorThreadsToHead(t, db, r, pullID)
 	url := "/api/repos" + r.path + "/pulls/1/suggestions/apply"
 
 	rr := requestAPIBody(api, http.MethodPost, url, r.owner.token, `{"ids":[`+strconv.FormatInt(first, 10)+`,`+strconv.FormatInt(second, 10)+`]}`)
@@ -139,15 +151,9 @@ func TestApplySuggestionBatch_OverlapChangesNothing(t *testing.T) {
 	pullID := seedOpenPull(t, db, r.seededRepo)
 	var ids [2]int64
 	for i, text := range []string{"uno", "eins"} {
-		err := db.QueryRow(
-			`INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, path, diff_side, line, body, is_suggestion, suggestion_body)
-			 VALUES ($1, $2, $3, $4, 'f.txt', 'right', 1, 'try this', true, $5) RETURNING id`,
-			pullID, r.id, r.owner.id, r.owner.name, text,
-		).Scan(&ids[i])
-		if err != nil {
-			t.Fatalf("seed suggestion: %v", err)
-		}
+		ids[i] = testutil.InsertLineComment(t, db, pullID, r.id, r.owner.id, r.owner.name, "f.txt", "right", 1, "try this", text)
 	}
+	anchorThreadsToHead(t, db, r, pullID)
 	rr := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/pulls/1/suggestions/apply", r.owner.token,
 		`{"ids":[`+strconv.FormatInt(ids[0], 10)+`,`+strconv.FormatInt(ids[1], 10)+`]}`)
 	if rr.Code != http.StatusUnprocessableEntity {
@@ -186,16 +192,8 @@ func TestMergePull_UsesTheEditedCommitMessageAndRecordsTheCommitCount(t *testing
 func TestEditedSuggestionBodyRefreshesTheStoredSuggestion(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	r := seedRaceRepo(t, db, t.TempDir())
-	var id int64
-	err := db.QueryRow(
-		`INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, path, diff_side, line, body, is_suggestion, suggestion_body)
-		 VALUES ($1, $2, $3, $4, 'f.txt', 'right', 1, 'x', true, 'old') RETURNING id`,
-		seedOpenPull(t, db, r.seededRepo), r.id, r.owner.id, r.owner.name,
-	).Scan(&id)
-	if err != nil {
-		t.Fatalf("seed suggestion: %v", err)
-	}
-	svc := service.NewPullLineCommentService(store.NewPullLineCommentStore(db), store.NewPullStore(db), store.NewRepoStore(db))
+	id := testutil.InsertLineComment(t, db, seedOpenPull(t, db, r.seededRepo), r.id, r.owner.id, r.owner.name, "f.txt", "right", 1, "x", "old")
+	svc := service.NewPullLineCommentService(store.NewPullLineCommentStore(db), store.NewPullReviewThreadStore(db), store.NewPullStore(db), store.NewRepoStore(db), nil)
 	c, err := svc.Update(context.Background(), id, r.owner.id, "```suggestion\nnew\n```")
 	if err != nil {
 		t.Fatalf("update: %v", err)
@@ -206,5 +204,56 @@ func TestEditedSuggestionBodyRefreshesTheStoredSuggestion(t *testing.T) {
 	c, err = svc.Update(context.Background(), id, r.owner.id, "never mind")
 	if err != nil || c.IsSuggestion {
 		t.Errorf("removing the block: suggestion=%v err=%v, want a plain comment", c != nil && c.IsSuggestion, err)
+	}
+}
+
+func TestGetLineCommentForm_PostsTheSideItWasAskedFor(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	api := newAPIRouter(t, db)
+	repo := seedOwnedRepo(t, db, false)
+	seedOpenPull(t, db, repo)
+	form := func(query string) *httptest.ResponseRecorder {
+		return requestAPI(api, http.MethodGet, "/api/repos"+repo.path+"/pulls/1/line_comments/form?path=a.txt&line=4"+query, repo.owner.token)
+	}
+
+	for query, side := range map[string]string{"&side=left": "left", "&side=right": "right", "": "right"} {
+		rr := form(query)
+		if want := `name="diff_side" value="` + side + `"`; rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), want) {
+			t.Errorf("%q: want 200 with %s, got %d %s", query, want, rr.Code, rr.Body.String())
+		}
+	}
+	if rr := form("&side=middle"); rr.Code != http.StatusBadRequest {
+		t.Errorf("side=middle: want 400, got %d", rr.Code)
+	}
+}
+
+func TestApplySuggestion_OutdatedOrStaleThreadIsRefusedAndCommitsNothing(t *testing.T) {
+	for name, mark := range map[string]string{
+		"outdated": `UPDATE pull_review_threads SET outdated_at = NOW() WHERE pull_id = $1`,
+		"stale":    `UPDATE pull_review_threads SET anchor_blob = 'an-older-blob' WHERE pull_id = $1`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			db := testutil.OpenTestDB(t)
+			reposRoot := t.TempDir()
+			api := newAPIRouterAt(t, db, reposRoot)
+			r := seedRaceRepo(t, db, reposRoot)
+			pullID := seedOpenPull(t, db, r.seededRepo)
+			id := testutil.InsertLineComment(t, db, pullID, r.id, r.owner.id, r.owner.name, "f.txt", "right", 1, "try this", "uno")
+			anchorThreadsToHead(t, db, r, pullID)
+			testutil.Exec(t, db, mark, pullID)
+			ids := strconv.FormatInt(id, 10)
+
+			single := requestAPI(api, http.MethodPost, "/api/repos"+r.path+"/pulls/1/line_comments/"+ids+"/apply", r.owner.token)
+			batch := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/pulls/1/suggestions/apply", r.owner.token, `{"ids":[`+ids+`]}`)
+
+			for what, rr := range map[string]*httptest.ResponseRecorder{"single": single, "batch": batch} {
+				if rr.Code != http.StatusConflict {
+					t.Errorf("%s: want 409, got %d %s", what, rr.Code, rr.Body.String())
+				}
+			}
+			if got := branchHash(t, r.git, "feature"); got != r.featureTip {
+				t.Errorf("feature = %s, want it left at %s", got, r.featureTip)
+			}
+		})
 	}
 }

@@ -9,45 +9,222 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-templ LineComments(data view.LineCommentsFragData) {
-	<tr id={ view.LineCommentID(data.Key) } class="bg-primary/10 border-t border-primary/20">
-		<td colspan="2" class="px-4 py-0">
-			for _, c := range data.Comments {
-				<div class="flex items-start gap-2 py-2 border-b border-primary/20 last:border-0">
-					<span class="flex shrink-0 mt-0.5">
-						@components.Avatar(c.AuthorName, components.AvatarSizeSM, "")
-					</span>
-					<div class="flex-1 min-w-0">
-						<div class="flex items-center gap-2">
-							<a href={ templ.SafeURL("/" + c.AuthorName) } class="text-xs font-semibold hover:underline">{ c.AuthorName }</a>
-							<span class="text-xs text-muted-foreground">{ timefmt.Date(c.CreatedAt) }</span>
-						</div>
-						if c.BodyHTML != "" {
-							<div class="text-xs text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none">@templ.Raw(c.BodyHTML)</div>
-						}
-						if c.IsSuggestion {
-							@suggestionBlock(data, c)
-						}
-					</div>
-					if data.CanWrite {
-						<button
-							type="button"
-							aria-label="Delete comment"
-							hx-delete={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.PullNumber) + "/line_comments/" + strconv.FormatInt(c.ID, 10) }
-							hx-target={ "#" + view.LineCommentID(data.Key) }
-							hx-swap="outerHTML"
-							class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-base leading-none text-muted-foreground hover:bg-accent hover:text-destructive"
-						>&times;</button>
+templ LineThread(data view.ThreadFragData) {
+	{{ t := data.Thread }}
+	{{ id := strconv.FormatInt(t.ID, 10) }}
+	{{ anchor := "'#" + view.ThreadDOMID(t.ID) + "'" }}
+	{{ reveal := "if (location.hash === " + anchor + ") { open = true; $nextTick(() => $el.scrollIntoView({ block: 'center' })) }" }}
+	<tr
+		id={ view.ThreadDOMID(t.ID) }
+		x-data={ "{ open: " + strconv.FormatBool(!threadCollapsed(t) || data.Expanded) + ", replying: false }" }
+		x-init={ reveal }
+		x-on:hashchange.window={ reveal }
+	>
+		<td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
+			if threadCollapsed(t) {
+				<div x-show="!open" class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
+					if t.Resolved() {
+						<svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 					}
+					if t.OutdatedAt != nil {
+						<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
+					}
+					if t.Detached {
+						<span class="font-mono text-[11.5px] text-muted-foreground truncate">{ t.Path }:{ strconv.Itoa(t.Line) }</span>
+					}
+					<span class="text-muted-foreground">
+						if t.Resolved() {
+							<span class="text-foreground">{ t.ResolvedByName }</span> resolved a thread by <span class="text-foreground">{ t.StartedByName }</span>
+						} else {
+							Thread by <span class="text-foreground">{ t.StartedByName }</span>
+						}
+						· { strconv.Itoa(len(t.Comments)) } { commentNoun(len(t.Comments)) }
+					</span>
+					<button type="button" x-on:click="open = true" aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button>
 				</div>
 			}
-			<div id={ view.LineCommentFormID(data.Key) }></div>
+			<div x-show="open" class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card [tr:target_&]:ring-2 [tr:target_&]:ring-primary">
+				for i, c := range t.Comments {
+					<div x-data="{ editing: false }" class={ "flex items-start gap-2 px-3 py-2.5", templ.KV("border-t border-border", i > 0) }>
+						<span class="flex shrink-0 mt-0.5">
+							@components.Avatar(c.AuthorName, components.AvatarSizeSM, "")
+						</span>
+						<div class="flex-1 min-w-0">
+							<div class="flex items-center gap-2 text-xs">
+								<a href={ templ.SafeURL("/" + c.AuthorName) } class="font-semibold hover:underline">{ c.AuthorName }</a>
+								if c.AuthorID == data.PullAuthorID {
+									<span class="inline-flex items-center h-[18px] px-1.5 rounded-full border border-border text-[10px] text-muted-foreground">Author</span>
+								}
+								<span class="text-muted-foreground">{ timefmt.Date(c.CreatedAt) }</span>
+								if c.IsPending() {
+									<span class="inline-flex items-center h-[18px] px-1.5 rounded-full border text-[10px] font-medium bg-warning/15 text-warning border-warning/30">Pending</span>
+								}
+							</div>
+							if c.AuthorID == data.ViewerID {
+								<form
+									x-show="editing"
+									x-cloak
+									hx-patch={ threadURL(data) + "/line_comments/" + strconv.FormatInt(c.ID, 10) }
+									hx-target={ "#" + view.ThreadDOMID(t.ID) }
+									hx-swap="outerHTML"
+									class="flex flex-col gap-2 mt-1"
+								>
+									<textarea name="body" rows="3" required aria-label="Edit comment" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none">{ c.Body }</textarea>
+									<div class="flex gap-2">
+										<button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Save</button>
+										<button type="button" x-on:click="editing = false" class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button>
+									</div>
+								</form>
+							}
+							<div x-show="!editing">
+								if c.BodyHTML != "" {
+									<div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none">@templ.Raw(c.BodyHTML)</div>
+								}
+								if c.IsSuggestion {
+									@suggestionBlock(data, c)
+								}
+							</div>
+						</div>
+						@commentMenu(data, c)
+					</div>
+				}
+				if data.CanReply && data.PullOpen {
+					<form
+						x-show="replying"
+						x-cloak
+						hx-post={ threadURL(data) + "/line_comments" }
+						hx-target={ "#" + view.ThreadDOMID(t.ID) }
+						hx-swap="outerHTML"
+						class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30"
+					>
+						<input type="hidden" name="thread_id" value={ id }/>
+						<input type="hidden" name="pending" value="false"/>
+						<textarea name="body" rows="2" placeholder="Reply…" required aria-label="Reply" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea>
+						<div class="flex flex-wrap gap-2">
+							if data.CanReview {
+								@reviewSubmitButtons(data.PendingCount)
+							} else {
+								<button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button>
+							}
+							<button type="button" x-on:click="replying = false" class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button>
+						</div>
+					</form>
+				}
+				if (data.CanReply && data.PullOpen) || data.CanResolve {
+					<div x-show="!replying" class="flex items-center gap-2 px-3 py-2 border-t border-border bg-muted/30">
+						if data.CanReply && data.PullOpen {
+							<button type="button" x-on:click="replying = true; $nextTick(() => $el.closest('td').querySelector('textarea[name=body]').focus())" class="flex-1 h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button>
+						} else {
+							<span class="flex-1"></span>
+						}
+						if data.CanResolve {
+							<button
+								type="button"
+								hx-post={ threadURL(data) + "/review_threads/" + id + "/" + resolveAction(t) }
+								hx-target={ "#" + view.ThreadDOMID(t.ID) }
+								hx-swap="outerHTML"
+								class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5"
+							>
+								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+								if t.Resolved() {
+									Unresolve
+								} else {
+									Resolve
+								}
+							</button>
+						}
+					</div>
+				}
+			</div>
 		</td>
 	</tr>
 }
 
+// reviewSubmitButtons are the two ways to post a comment for someone who may review: into a pending review, or at once.
+templ reviewSubmitButtons(pendingCount int) {
+	<button type="submit" x-on:click="$el.form.elements.pending.value = 'true'" class="px-3 py-1 min-h-8 bg-success-fill text-success-fill-foreground rounded-sm text-xs font-medium hover:bg-success-fill/90">
+		if pendingCount > 0 {
+			Add review comment
+		} else {
+			Start a review
+		}
+	</button>
+	<button type="submit" x-on:click="$el.form.elements.pending.value = 'false'" class="px-3 py-1 min-h-8 bg-background border border-border rounded-sm text-xs hover:bg-muted/40">Add single comment</button>
+}
+
+templ commentMenu(data view.ThreadFragData, c view.RenderedLineComment) {
+	{{ t := data.Thread }}
+	@components.DropdownMenu() {
+		@components.DropdownMenuTrigger(templ.Attributes{
+			"aria-label": "Comment actions",
+			"class":      "inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground",
+		}) {
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg>
+		}
+		@components.DropdownMenuContent(components.DropdownAlignEnd) {
+			if c.AuthorID == data.ViewerID {
+				@components.DropdownMenuItem(templ.Attributes{"x-on:click.stop": "editing = true; $nextTick(() => $el.closest('[x-data]').parentElement.querySelector('textarea[name=body]').focus())"}) {
+					Edit
+				}
+			}
+			@components.DropdownMenuItem(templ.Attributes{"x-on:click.stop": copyLinkScript(t.ID)}) {
+				Copy link
+			}
+			if data.CanWrite || c.AuthorID == data.ViewerID {
+				@components.DropdownMenuSeparator()
+				@components.DropdownMenuItem(templ.Attributes{
+					"class":                 "text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive",
+					"hx-delete":             threadURL(data) + "/line_comments/" + strconv.FormatInt(c.ID, 10),
+					"hx-target":             "#" + view.ThreadDOMID(t.ID),
+					"hx-swap":               "outerHTML",
+					"hx-confirm":            c.AuthorName + "'s comment on " + t.Path + ":" + strconv.Itoa(t.Line) + " is removed for everyone. Its replies stay.",
+					"data-confirm-title":    "Delete this comment?",
+					"data-confirm-label":    "Delete comment",
+					"data-confirm-danger":   "true",
+				}) {
+					Delete comment…
+				}
+			}
+		}
+	}
+}
+
+func copyLinkScript(threadID int64) string {
+	return "navigator.clipboard && navigator.clipboard.writeText(location.origin + location.pathname + location.search + '#" + view.ThreadDOMID(threadID) + "').then(() => document.dispatchEvent(new CustomEvent('toast', { detail: { type: 'success', message: 'Link copied' } })))"
+}
+
+// LineCommentSlot is the empty row a "+" opens its new-thread form in.
+templ LineCommentSlot(key view.LineCommentKey) {
+	<tr id={ view.LineCommentID(key) }>
+		<td colspan="2" class="p-0"><div id={ view.LineCommentFormID(key) }></div></td>
+	</tr>
+}
+
+func threadURL(data view.ThreadFragData) string {
+	return "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.PullNumber)
+}
+
+// threadCollapsed is true for a thread that starts as one line: resolved, outdated, or away from its line.
+func threadCollapsed(t view.RenderedThread) bool {
+	return t.Resolved() || t.OutdatedAt != nil || t.Detached
+}
+
+func resolveAction(t view.RenderedThread) string {
+	if t.Resolved() {
+		return "unresolve"
+	}
+	return "resolve"
+}
+
+func commentNoun(n int) string {
+	if n == 1 {
+		return "comment"
+	}
+	return "comments"
+}
+
 templ LineCommentForm(data view.LineCommentFormFragData) {
-	{{ key := view.LineCommentKey{Side: "right", Path: data.Path, Line: data.Line} }}
+	{{ key := view.LineCommentKey{Side: data.Side, Path: data.Path, Line: data.Line} }}
 	<form
 		hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.PullNumber) + "/line_comments" }
 		hx-target={ "#" + view.LineCommentID(key) }
@@ -57,11 +234,16 @@ templ LineCommentForm(data view.LineCommentFormFragData) {
 		<input type="hidden" name="path" value={ data.Path }/>
 		<input type="hidden" name="line" value={ strconv.Itoa(data.Line) }/>
 		<input type="hidden" name="diff_side" value={ key.Side }/>
+		<input type="hidden" name="pending" value="false"/>
 		<textarea name="body" rows="2" placeholder="Leave a comment..." required class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea>
-		<div class="flex gap-2">
-			<button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">
-				Comment
-			</button>
+		<div class="flex flex-wrap gap-2">
+			if data.CanReview {
+				@reviewSubmitButtons(data.PendingCount)
+			} else {
+				<button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">
+					Comment
+				</button>
+			}
 			<button type="button" onclick="this.closest('form').remove()" class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">
 				Cancel
 			</button>
@@ -69,7 +251,7 @@ templ LineCommentForm(data view.LineCommentFormFragData) {
 	</form>
 }
 
-templ suggestionBlock(data view.LineCommentsFragData, c view.RenderedLineComment) {
+templ suggestionBlock(data view.ThreadFragData, c view.RenderedLineComment) {
 	<div x-data={ "{ id: " + strconv.FormatInt(c.ID, 10) + " }" } class="mt-2 mb-1 rounded-md border border-border bg-card overflow-hidden font-sans">
 		<div class="px-3 py-1.5 border-b border-border bg-muted/40 flex items-center gap-2 text-[11px] text-muted-foreground">
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
@@ -82,16 +264,18 @@ templ suggestionBlock(data view.LineCommentsFragData, c view.RenderedLineComment
 			}
 			<span class="ml-auto font-mono">line { strconv.Itoa(c.Line) }</span>
 		</div>
-		<table class="w-full border-collapse text-xs font-mono">
-			<tbody>
-				if c.HasOriginal {
-					<tr class="bg-destructive/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="pl-3 pr-4 py-0.5 whitespace-pre text-destructive">{ "-" + c.Original }</td></tr>
-				}
-				for _, l := range strings.Split(c.SuggestionBody, "\n") {
-					<tr class="bg-success/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="pl-3 pr-4 py-0.5 whitespace-pre text-success">{ "+" + l }</td></tr>
-				}
-			</tbody>
-		</table>
+		<div class="overflow-x-auto">
+			<table class="w-full border-collapse text-xs font-mono">
+				<tbody>
+					if c.HasOriginal {
+						<tr class="bg-destructive/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="pl-3 pr-4 py-0.5 whitespace-pre text-destructive">{ "-" + c.Original }</td></tr>
+					}
+					for _, l := range strings.Split(c.SuggestionBody, "\n") {
+						<tr class="bg-success/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="pl-3 pr-4 py-0.5 whitespace-pre text-success">{ "+" + l }</td></tr>
+					}
+				</tbody>
+			</table>
+		</div>
 		if c.AppliedAt != nil {
 			<div class="px-3 py-2 border-t border-border">
 				<p class="text-[12px] text-muted-foreground">
@@ -104,7 +288,7 @@ templ suggestionBlock(data view.LineCommentsFragData, c view.RenderedLineComment
 			<div x-show="!$store.suggestionBatch.has(id)" class="px-3 py-2 border-t border-border flex flex-wrap items-center gap-2">
 				<button
 					type="button"
-					hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.PullNumber) + "/line_comments/" + strconv.FormatInt(c.ID, 10) + "/apply" }
+					hx-post={ threadURL(data) + "/line_comments/" + strconv.FormatInt(c.ID, 10) + "/apply" }
 					hx-swap="none"
 					hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Suggestion applied'}));location.reload();}"
 					class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 h-8 px-3 text-[13px]"
@@ -129,6 +313,6 @@ func shortSHA(sha string) string {
 }
 
 // Only a right-side suggestion on an open PR can be committed to its head branch.
-func canApplySuggestion(data view.LineCommentsFragData, c view.RenderedLineComment) bool {
-	return data.CanWrite && data.PullOpen && c.DiffSide == "right"
+func canApplySuggestion(data view.ThreadFragData, c view.RenderedLineComment) bool {
+	return data.CanWrite && data.PullOpen && !c.IsPending() && c.DiffSide == "right" && data.Thread.OutdatedAt == nil
 }

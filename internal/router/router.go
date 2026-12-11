@@ -548,6 +548,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Patch("/{number}", h.UpdatePull)
 			r.Get("/{number}/reviews", h.ListReviews)
 			r.With(authMW).Post("/{number}/reviews", h.SubmitReview)
+			r.With(authMW).Delete("/{number}/reviews/pending", h.DiscardPendingReview)
 			r.With(authMW).Post("/{number}/reviews/{reviewID}/dismiss", h.DismissReview)
 			r.With(authMW).Post("/{number}/update-branch", h.UpdatePullBranch)
 			r.With(authMW).Post("/{number}/reviewers", h.AddPullReviewer)
@@ -563,6 +564,10 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Delete("/{number}/line_comments/{id}", h.DeleteLineComment)
 			r.With(authMW).Post("/{number}/line_comments/{id}/apply", h.ApplySuggestion)
 			r.With(authMW).Post("/{number}/suggestions/apply", h.ApplySuggestionBatch)
+			r.With(authMW).Post("/{number}/review_threads/{id}/resolve", h.ResolveReviewThread)
+			r.With(authMW).Post("/{number}/review_threads/{id}/unresolve", h.UnresolveReviewThread)
+			r.With(authMW).Put("/{number}/viewed_files", h.MarkFileViewed)
+			r.With(authMW).Delete("/{number}/viewed_files", h.UnmarkFileViewed)
 		})
 
 		// Webhooks

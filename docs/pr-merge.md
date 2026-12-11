@@ -157,6 +157,26 @@ Auto-merge is offered only in "Review required" and "Waiting on checks": failing
 first. Once armed, any non-draft state shows who armed it and the strategy, with Disable. With no branch protection rule
 there are no required reviews or checks, so the box goes from Ready straight to Merge.
 
+**Blocker strip.** Every PR tab (Conversation, Commits, Checks, Files) shows a "Blocked" row under the "wants to merge"
+line, one link per blocker. `Handler.loadMergeInputs` reads everything the box depends on (draft, `Mergeability`,
+standing requests for changes, required review and check counts) into a `MergeabilityBoxData`. The Conversation tab
+renders the box from it; the other tabs call `loadMergeInputs` through `pullBlockers`. `components.MergeBlockers` maps
+those inputs to the ordered list, so the strip's first item is always the box's state:
+
+| Order | Blocker           | Label                               | Links to                     |
+| ----- | ----------------- | ----------------------------------- | ---------------------------- |
+| 1     | Draft             | "Draft" (nothing else is listed)    | the merge box (`#merge-box`) |
+| 2     | Conflicts         | "Conflicts with main"               | the merge box                |
+| 3     | Changes requested | "ada requested changes" (all names) | the merge box                |
+| 4     | Failing checks    | "2 failing checks"                  | the Checks tab               |
+| 5     | Review required   | "1 of 2 approvals"                  | the merge box                |
+| 6     | Waiting on checks | "Waiting on 2 checks" (not yet run) | the Checks tab               |
+
+Nothing renders for a pull request that is up to date, ready, merged or closed, or when `Mergeability` failed and
+nothing else blocks. In that unavailable case the box shows "unavailable" while the strip still lists the non-git
+blockers. The strip is the same for every viewer who can read the pull request. `CodeService.Mergeability` is memoized
+per (repository, base tip, head tip), so the extra tabs pay for the merge check once per push, not once per page load.
+
 **Viewers without write access** see "Ready, waiting for a maintainer" in a neutral header where a writer sees "Ready to
 merge", and a lock line in place of the buttons. Their other states read the same, since those say what blocks the
 merge.
@@ -195,6 +215,84 @@ range; with neither, the header reads "merged into main" with no count.
 **Reviewing:** the "Review changes" dialog posts to `/reviews`. Write access is required, and the PR author may only
 comment. A `commented` review never replaces the reviewer's standing Approve or Request changes, so their comment is
 posted to the timeline instead.
+
+**Review requests:** asking someone to review stores a `pull_reviews` row in state `requested`. Withdrawing the request
+deletes only that row, and the reviewer's submitted review replaces it.
+
+## Review threads
+
+A line comment belongs to a review thread (`pull_review_threads`), and the thread owns the position: `path`, `diff_side`
+and `line`. A new comment starts a thread; a reply names it with `thread_id`. A second comment started on the same line
+makes a second thread, so the Files tab groups comments by thread id and lists several threads on one line in creation
+order. Each thread's row carries the anchor `#thread-<id>`; opening the page at that anchor scrolls to the thread,
+highlights it and expands it if resolved.
+
+Comments and replies can be created only on an open pull request (`422` otherwise). Deleting a comment leaves its
+replies, and deleting a thread's last comment deletes the thread in the same transaction.
+
+A thread is resolved with `POST …/pulls/{n}/review_threads/{id}/resolve` and reopened with `…/unresolve`. The thread's
+starter, the pull request's author and writers may do either, in any pull request state; anyone else gets `403`.
+`resolved_by_id` and `started_by_id` follow the account-deletion ghost reassignment with their name columns. A resolved
+thread renders as one line naming the resolver, with Show to expand it.
+
+The file list shows each file's unresolved thread count and the diff summary says "N unresolved". Neither blocks
+merging.
+
+A thread follows its line across pushes. `anchor_blob` is the blob its line number refers to: the head's file for a
+right-side thread, the merge base's for a left-side one (`FileDiff.OldBlob`/`NewBlob` carry the same hashes). When the
+Files tab loads an open pull request, for any viewer, `PullLineCommentService.Reanchor` compares each thread's
+`anchor_blob` with the diff's current blob for its path. A changed blob re-anchors the line through a line diff
+(`ReanchorLine`) and writes `line` and `anchor_blob`, or sets `outdated_at` when the line was changed or removed; a
+thread on a path no longer in the diff is outdated, and a migrated thread with an empty anchor takes the current blob
+without moving. Each write is conditional on the `anchor_blob` it read, so a slower request cannot undo a newer one.
+Outdated stays set even if a later push restores the line, and merged and closed pull requests are left alone. An
+Outdated thread, and one whose line is in no hunk, renders collapsed above its file's first hunk (with an "Outdated"
+pill for the former); one on a file no longer in the diff renders above the first file. All can still be replied to and
+resolved. Applying a suggestion, alone or in a batch, answers `409` when its thread is Outdated or its `anchor_blob` is
+not the head's current blob for the path; reloading the Files tab re-anchors it.
+
+### Pending review
+
+A reviewer can hold comments back and publish them with their verdict. `POST …/line_comments` with `pending=true` (form
+value or JSON) adds the comment to the caller's pending review (`pull_pending_reviews`, one row per user per pull
+request, `user_id` cascading), creating it. `PullLineCommentService.CreatePending` enforces the Review changes button's
+rule: write access (`403`), an open pull request (`422`) and not a draft (`422`). `pending_review_id` marks a held
+comment; `review_id` is set when it is published.
+
+Every read takes the viewer: `PullLineCommentStore.ListByPull` and `GetByID`, `PullReviewThreadStore.ListByPull` and
+`GetByID` return published comments plus the viewer's own pending ones, and a thread is visible only while it holds a
+visible comment. Anonymous viewers (user ID zero) see published comments only. The by-id endpoints (edit, delete, apply,
+batch apply, reply through `thread_id`, resolve, unresolve) go through `lineCommentOnURLPull` and `threadOnURLPull`, so
+another user's pending comment, or a thread of only such comments, answers `404` exactly as a missing one does. The one
+exception is `ThreadStore.ListAllByPull`, which `Reanchor` uses to keep every thread's anchor current and never returns
+to a response. A pending comment can be edited and deleted by its author only; applying its suggestion and resolving a
+thread of pending comments answer `422`.
+
+`POST …/reviews` publishes the caller's pending comments with the verdict in one transaction (`PullReviewStore.Submit`):
+the review is upserted, each comment takes its ID and loses `pending_review_id`, `created_at` becomes the publish time,
+and the pending row goes. A Comment over a standing Approve or Request changes leaves the verdict and the comments take
+the standing row's ID. A Comment's summary is optional when there are pending comments; Request changes still needs one.
+On a closed or merged pull request only Comment is accepted. `DELETE …/reviews/pending` discards the review, its
+comments, and threads left empty (`204`, also when there is nothing to discard). Deleting an account deletes its pending
+reviews and their comments before the ghost reassignment.
+
+While a pending review exists the Review changes button reads "Finish review" with the count on Files and Conversation,
+whatever the pull request's state.
+
+## Viewed files
+
+A signed-in reader can tick "Viewed" on a file of the Files tab. `pull_file_views` holds one row per user, pull request
+and path with the blob SHA the user ticked and the time; it cascades away with the user or the pull request, and rows
+for paths that leave the diff stay and are ignored. `PUT` and `DELETE …/pulls/{n}/viewed_files` set and clear a mark
+(see the [API reference](./api-reference.md)); the client sends the blob it rendered, so ticking a stale page marks the
+content its reader saw and a later push still shows as changed. The key is `service.FileViewBlob`: the new side's blob,
+or the old side's for a deleted file.
+
+`service.FileViewStateOf` compares the stored blob with the file's current one: equal is viewed, different is changed,
+none is unmarked. Only content is compared, so a rebase that leaves a file's blob alone keeps it viewed. Viewed files
+load collapsed with the box ticked; changed ones load expanded with the "Changed since you viewed" pill and the box
+unticked, and unticking expands the file. The file list shows "N / M viewed" (files with no blob, such as submodules,
+are not counted), a progress bar, a tick per viewed file and a dot per changed one. Anonymous viewers see none of it.
 
 ## Suggestions
 

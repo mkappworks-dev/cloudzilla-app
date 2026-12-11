@@ -241,8 +241,9 @@ func (s *ExportStore) EachReview(ctx context.Context, userID int64, fn func(Expo
 
 func (s *ExportStore) EachLineComment(ctx context.Context, userID int64, fn func(ExportLineComment) error) error {
 	return eachRow(ctx, s.db,
-		`SELECT r.owner_name || '/' || r.name, p.number, c.path, c.diff_side, c.line, c.body, c.created_at
+		`SELECT r.owner_name || '/' || r.name, p.number, t.path, t.diff_side, t.line, c.body, c.created_at
 		   FROM pull_line_comments c
+		   JOIN pull_review_threads t ON t.id = c.thread_id
 		   JOIN pull_requests p ON p.id = c.pull_id
 		   JOIN repositories r ON r.id = c.repo_id
 		  WHERE c.author_id = $1 AND r.deleted_at IS NULL ORDER BY c.id`, []any{userID},

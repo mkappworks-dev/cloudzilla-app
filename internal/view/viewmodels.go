@@ -24,6 +24,44 @@ type RenderedLineComment struct {
 	HasOriginal bool
 }
 
+// RenderedThread is a review thread with its comments in posting order.
+type RenderedThread struct {
+	model.PullReviewThread
+	Comments []RenderedLineComment
+	// Detached marks a thread rendered away from its line, so it carries its position.
+	Detached bool
+}
+
+// HasPublished is true when some comment of the thread is visible to everyone.
+// CountUnresolved counts open threads in total and by path. A thread holding only the viewer's pending comments
+// isn't open for anyone else yet, so it isn't counted.
+func CountUnresolved(threads []model.PullReviewThread, comments []model.PullLineComment) (map[string]int, int) {
+	published := map[int64]bool{}
+	for _, c := range comments {
+		if !c.IsPending() {
+			published[c.ThreadID] = true
+		}
+	}
+	byPath := map[string]int{}
+	total := 0
+	for _, t := range threads {
+		if !t.Resolved() && published[t.ID] {
+			byPath[t.Path]++
+			total++
+		}
+	}
+	return byPath, total
+}
+
+func (t RenderedThread) HasPublished() bool {
+	for _, c := range t.Comments {
+		if !c.IsPending() {
+			return true
+		}
+	}
+	return false
+}
+
 type BasePage struct {
 	CurrentUser       *middleware.Claims
 	UnreadNotifCount  int

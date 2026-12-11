@@ -56,7 +56,6 @@ type (
 	StarButtonData            = view.StarButtonData
 	MilestonesData            = view.MilestonesData
 	MilestoneSidebarFragData  = view.MilestoneSidebarFragData
-	LineCommentsFragData      = view.LineCommentsFragData
 	LineCommentFormFragData   = view.LineCommentFormFragData
 	SearchData                = view.SearchData
 	StargazersData            = view.StargazersData

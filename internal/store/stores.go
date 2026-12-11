@@ -40,6 +40,8 @@ type Stores struct {
 	Milestone          *MilestoneStore
 	PullReview         *PullReviewStore
 	PullLineComment    *PullLineCommentStore
+	PullReviewThread   *PullReviewThreadStore
+	PullFileView       *PullFileViewStore
 	PullEvent          *PullEventStore
 	IssueEvent         *IssueEventStore
 	Search             *SearchStore
@@ -118,6 +120,8 @@ func New(database *sql.DB) *Stores {
 		Milestone:          NewMilestoneStore(database),
 		PullReview:         NewPullReviewStore(database),
 		PullLineComment:    NewPullLineCommentStore(database),
+		PullReviewThread:   NewPullReviewThreadStore(database),
+		PullFileView:       NewPullFileViewStore(database),
 		PullEvent:          NewPullEventStore(database),
 		IssueEvent:         NewIssueEventStore(database),
 		Search:             NewSearchStore(database),

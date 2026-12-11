@@ -404,6 +404,26 @@ func (s *WebhookService) PullPayload(action string, repo model.Repository, pr mo
 	}
 }
 
+// ReviewPayload is the body of a pull_request_review event. state is the one submitted, which differs from
+// review.State when a Comment left a standing verdict in place.
+func (s *WebhookService) ReviewPayload(repo model.Repository, pr model.PullRequest, review model.PullReview, state string, comments []model.PullLineComment) map[string]any {
+	published := make([]map[string]any, 0, len(comments))
+	for _, c := range comments {
+		published = append(published, map[string]any{
+			"id": c.ID, "thread_id": c.ThreadID, "path": c.Path, "side": c.DiffSide, "line": c.Line, "body": c.Body,
+		})
+	}
+	payload := s.PullPayload("submitted", repo, pr)
+	payload["review"] = map[string]any{
+		"id":     review.ID,
+		"state":  state,
+		"body":   review.Body,
+		"author": map[string]any{"id": review.AuthorID, "name": review.AuthorName},
+	}
+	payload["comments"] = published
+	return payload
+}
+
 // WorkflowRunPayload is the body of a workflow_run event, sent when a Run reaches a final status.
 func (s *WebhookService) WorkflowRunPayload(repo model.Repository, run model.WorkflowRun, runURL string) map[string]any {
 	branch := strings.TrimPrefix(strings.TrimPrefix(run.Ref, "refs/heads/"), "refs/tags/")

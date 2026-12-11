@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"fmt"
 	"net/url"
 	"sort"
 	"strconv"
@@ -34,6 +35,7 @@ templ PullDetail(data view.PullDetailData) {
 			MergedBy:       data.MergedBy,
 			MergedCommits: data.MergedCommits,
 			HeadCI:        data.HeadCI,
+			Blockers:      data.Blockers,
 		}, pullDetailBody(data))
 	}
 }
@@ -108,7 +110,7 @@ templ pullDetailBody(data view.PullDetailData) {
 					if e.Comment != nil {
 						@fragments.Comment(view.CommentFragData{Comment: *e.Comment})
 					} else if e.Review != nil {
-						@reviewTimelineEntry(*e.Review)
+						@reviewTimelineEntry(*e.Review, data.ReviewThreads[e.Review.ID], data.Owner, data.RepoName, data.Pull.Number)
 					} else if e.Event != nil {
 						@pullEventEntry(*e.Event)
 					}
@@ -117,10 +119,14 @@ templ pullDetailBody(data view.PullDetailData) {
 
 			if data.Pull.State == model.PRStateOpen {
 				<div class="mt-8 flex flex-col gap-3">
-					if canReviewPull(data.BasePage, data.CanWrite, data.Pull) {
+					if canReviewPull(data.BasePage, data.CanWrite, data.Pull) || data.PendingCount > 0 {
 						@reviewPrompt(data)
 					}
 					@components.MergeabilityBox(data.Mergeability)
+				</div>
+			} else if data.PendingCount > 0 {
+				<div class="mt-8">
+					@reviewPrompt(data)
 				</div>
 			}
 
@@ -183,10 +189,10 @@ templ pullDetailBody(data view.PullDetailData) {
 							>
 								<div class="px-2 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Request review from</div>
 								for _, c := range data.Collaborators {
-									{{ pending := reviewerPending(data.Reviews, c) }}
+									{{ requested := reviewerRequested(data.Reviews, c) }}
 									<button
 										type="button"
-										if pending {
+										if requested {
 											hx-delete={ apiBase + "/reviewers?username=" + url.QueryEscape(c) }
 											hx-on::after:request="if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Review request withdrawn'}));location.reload();}"
 										} else {
@@ -196,12 +202,12 @@ templ pullDetailBody(data view.PullDetailData) {
 										}
 										hx-swap="none"
 										role="menuitemcheckbox"
-										aria-checked={ strconv.FormatBool(pending) }
+										aria-checked={ strconv.FormatBool(requested) }
 										class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground"
 									>
 										@components.Avatar(c, components.AvatarSizeSM, c)
 										<span class="flex-1 truncate">{ c }</span>
-										if pending {
+										if requested {
 											<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
 										}
 									</button>
@@ -304,8 +310,8 @@ templ pullDetailBody(data view.PullDetailData) {
 			}
 		</aside>
 	</div>
-	if canReviewPull(data.BasePage, data.CanWrite, data.Pull) {
-		@components.ReviewDialog(reviewDialogData(data.BasePage, data.Owner, data.RepoName, data.Pull))
+	if canReviewPull(data.BasePage, data.CanWrite, data.Pull) || data.PendingCount > 0 {
+		@components.ReviewDialog(reviewDialogData(data.BasePage, data.Owner, data.RepoName, data.Pull, data.PendingCount))
 	}
 	@components.Dialog("close-pull-dialog") {
 		@components.DialogHeader() {
@@ -338,15 +344,19 @@ templ reviewPrompt(data view.PullDetailData) {
 		<p class="text-[13px] text-muted-foreground">{ reviewPromptText(data) }</p>
 		@components.ReviewButton(components.ButtonOutline, components.ButtonSizeDefault) {
 			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-			Review changes
+			{ components.ReviewButtonLabel(data.PendingCount) }
+			@components.ReviewCount(data.PendingCount)
 		}
 	</div>
 }
 
 func reviewPromptText(data view.PullDetailData) string {
+	if data.PendingCount > 0 {
+		return "You have a pending review that only you can see. Finish it to publish your comments."
+	}
 	if !isPullAuthor(data.BasePage, data.Pull) {
 		for _, r := range data.Reviews {
-			if r.State == model.PRReviewPending && r.AuthorID == data.CurrentUser.UserID {
+			if r.State == model.PRReviewRequested && r.AuthorID == data.CurrentUser.UserID {
 				return "Your review was requested on this pull request."
 			}
 		}
@@ -355,7 +365,7 @@ func reviewPromptText(data view.PullDetailData) string {
 	const note = "You can reply to review comments, but not approve your own pull request."
 	var waiting []string
 	for _, r := range data.Reviews {
-		if r.State == model.PRReviewPending {
+		if r.State == model.PRReviewRequested {
 			waiting = append(waiting, "@"+r.AuthorName)
 		}
 	}
@@ -374,9 +384,13 @@ func canReviewPull(base view.BasePage, canWrite bool, pull model.PullRequest) bo
 	return base.CurrentUser != nil && canWrite && pull.State == model.PRStateOpen && !pull.IsDraft
 }
 
-func reviewDialogData(base view.BasePage, owner, repo string, pull model.PullRequest) components.ReviewDialogData {
+func reviewDialogData(base view.BasePage, owner, repo string, pull model.PullRequest, pending int) components.ReviewDialogData {
+	reviewsURL := "/api/repos/" + owner + "/" + repo + "/pulls/" + strconv.Itoa(pull.Number) + "/reviews"
 	return components.ReviewDialogData{
-		ReviewsURL: "/api/repos/" + owner + "/" + repo + "/pulls/" + strconv.Itoa(pull.Number) + "/reviews",
+		ReviewsURL:   reviewsURL,
+		DiscardURL:   reviewsURL + "/pending",
+		PendingCount: pending,
+		PullOpen:     pull.State == model.PRStateOpen,
 		Number:     pull.Number,
 		BaseBranch: pull.BaseBranch,
 		IsAuthor:   isPullAuthor(base, pull),
@@ -387,16 +401,16 @@ templ sidebarPlusIcon() {
 	<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>
 }
 
-func reviewerPending(reviews []model.PullReview, username string) bool {
+func reviewerRequested(reviews []model.PullReview, username string) bool {
 	for _, rv := range reviews {
-		if rv.AuthorName == username && rv.State == model.PRReviewPending {
+		if rv.AuthorName == username && rv.State == model.PRReviewRequested {
 			return true
 		}
 	}
 	return false
 }
 
-templ reviewTimelineEntry(rev model.PullReview) {
+templ reviewTimelineEntry(rev model.PullReview, threads []view.ReviewThreadItem, owner, repo string, pullNumber int) {
 	@components.TimelineItem() {
 		@components.TimelineIcon(reviewTimelineVariant(rev.State)) {
 			switch rev.State {
@@ -417,6 +431,9 @@ templ reviewTimelineEntry(rev model.PullReview) {
 			if rev.Body != "" {
 				<div class="mt-1.5 rounded-md border border-border bg-card px-4 py-3 text-sm text-foreground/85">{ rev.Body }</div>
 			}
+			if len(threads) > 0 {
+				@reviewThreadList(threads, owner, repo, pullNumber)
+			}
 			if rev.State == model.PRReviewDismissed {
 				<p class="mt-1.5 text-[12px] text-muted-foreground">
 					Dismissed by <a href={ templ.SafeURL("/" + rev.DismissedBy) } class="font-medium text-foreground hover:underline">{ rev.DismissedBy }</a>:
@@ -425,6 +442,40 @@ templ reviewTimelineEntry(rev model.PullReview) {
 			}
 		</div>
 	}
+}
+
+templ reviewThreadList(threads []view.ReviewThreadItem, owner, repo string, pullNumber int) {
+	<ul aria-label="Threads from this review" class="mt-1.5 rounded-md border border-border bg-card overflow-hidden flex flex-col divide-y divide-border">
+		for _, t := range threads {
+			<li>
+				<a href={ templ.SafeURL(fmt.Sprintf("/%s/%s/pulls/%d/files#thread-%d", owner, repo, pullNumber, t.ID)) } class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
+					<span class="flex items-center gap-2 min-w-0">
+						<span class="font-mono text-[12px] text-foreground truncate min-w-0 flex-1">{ t.Path }:{ strconv.Itoa(t.Line) }</span>
+						if t.Resolved {
+							<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Resolved</span>
+						}
+						if t.Outdated {
+							<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
+						}
+					</span>
+					<span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0">
+						<span class="truncate min-w-0 flex-1">{ t.Excerpt }</span>
+						<span class="shrink-0 text-[11px]">{ replyCountLabel(t.Replies) }</span>
+					</span>
+				</a>
+			</li>
+		}
+	</ul>
+}
+
+func replyCountLabel(n int) string {
+	switch n {
+	case 0:
+		return "No replies"
+	case 1:
+		return "1 reply"
+	}
+	return strconv.Itoa(n) + " replies"
 }
 
 templ reviewStateBadge(state string) {
@@ -437,7 +488,7 @@ templ reviewStateBadge(state string) {
 		@components.Badge(components.BadgeDestructive) {
 			Changes requested
 		}
-	case "pending":
+	case "requested":
 		@components.Badge(components.BadgeSecondary) {
 			Awaiting review
 		}
@@ -552,7 +603,7 @@ func prTimelineEvents(comments []view.RenderedComment, reviews []model.PullRevie
 		events = append(events, prTimelineEvent{When: comments[i].CreatedAt, Comment: &comments[i]})
 	}
 	for i := range reviews {
-		if reviews[i].State == model.PRReviewPending {
+		if reviews[i].State == model.PRReviewRequested {
 			continue
 		}
 		events = append(events, prTimelineEvent{When: reviewTime(reviews[i]), Review: &reviews[i]})
@@ -600,7 +651,7 @@ func reviewersList(reviews []model.PullReview) []model.PullReview {
 func submittedReviews(reviews []model.PullReview) []model.PullReview {
 	out := make([]model.PullReview, 0, len(reviews))
 	for _, r := range reviews {
-		if r.State != model.PRReviewPending {
+		if r.State != model.PRReviewRequested {
 			out = append(out, r)
 		}
 	}

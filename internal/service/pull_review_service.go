@@ -16,6 +16,8 @@ var ErrReviewNotFound = errors.New("review not found")
 
 var ErrReviewBodyRequired = errors.New("a summary is required to comment or request changes")
 
+var ErrVerdictNotOpen = errors.New("a closed or merged pull request can only be commented on")
+
 var ErrOwnPullVerdict = errors.New("you can comment on your own pull request, but not approve it or request changes")
 
 var ErrDismissReasonRequired = errors.New("a reason is required to dismiss a review")
@@ -32,6 +34,8 @@ type PullReviewService struct {
 	repos       *store.RepoStore
 	protections *store.BranchProtectionStore
 	threads     threadAutoSubscriber
+	notifs      *NotificationService
+	webhooks    *WebhookService
 }
 
 // `protections` may be nil in test fixtures; Counts will then return (0, 0, nil).
@@ -42,6 +46,12 @@ func NewPullReviewService(reviews *store.PullReviewStore, pulls *store.PullStore
 // WithThreadSubscriptions makes participation subscribe the user to the thread.
 func (s *PullReviewService) WithThreadSubscriptions(t threadAutoSubscriber) *PullReviewService {
 	s.threads = t
+	return s
+}
+
+// WithNotifications sends the author's pr_review notification and the pull_request_review webhook on submit.
+func (s *PullReviewService) WithNotifications(n *NotificationService, w *WebhookService) *PullReviewService {
+	s.notifs, s.webhooks = n, w
 	return s
 }
 
@@ -59,11 +69,14 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 		if reviewerID == pr.AuthorID {
 			return nil, ErrOwnPullVerdict
 		}
+		if pr.State != model.PRStateOpen {
+			return nil, ErrVerdictNotOpen
+		}
 	case model.PRReviewCommented:
 	default:
 		return nil, fmt.Errorf("review state must be approved, changes_requested or commented")
 	}
-	if state != string(model.PRReviewApproved) && strings.TrimSpace(body) == "" {
+	if state == string(model.PRReviewChangesRequested) && strings.TrimSpace(body) == "" {
 		return nil, ErrReviewBodyRequired
 	}
 	r := &model.PullReview{
@@ -74,11 +87,40 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 		State:      model.PRReviewState(state),
 		Body:       body,
 	}
-	if err := s.reviews.Upsert(ctx, r); err != nil {
-		return nil, fmt.Errorf("upsert review: %w", err)
+	// A Comment's summary is optional only when there are pending comments to publish, which Submit checks under lock.
+	published, err := s.reviews.Submit(ctx, r)
+	if errors.Is(err, store.ErrEmptyReview) {
+		return nil, ErrReviewBodyRequired
+	} else if err != nil {
+		return nil, fmt.Errorf("submit review: %w", err)
 	}
 	autoSubscribe(ctx, s.threads, reviewerID, repo.ID, model.ThreadKindPull, pr.Number, model.ThreadReasonReview)
+	if s.notifs != nil {
+		s.notifs.NotifyPRReview(context.WithoutCancel(ctx), *repo, *pr, reviewerID, reviewerName)
+	}
+	if s.webhooks != nil {
+		s.webhooks.Dispatch(repo.ID, "pull_request_review", s.webhooks.ReviewPayload(*repo, *pr, *r, state, published))
+	}
 	return r, nil
+}
+
+// PendingCount is how many comments the user holds in their pending review of the pull request.
+func (s *PullReviewService) PendingCount(ctx context.Context, pullID, userID int64) (int, error) {
+	return s.reviews.CountPending(ctx, pullID, userID)
+}
+
+// DiscardPending deletes the user's pending review with its comments and the threads left empty. Nothing pending is
+// not an error.
+func (s *PullReviewService) DiscardPending(ctx context.Context, owner, repoName string, pullNumber int, userID int64) error {
+	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
+	if err != nil {
+		return fmt.Errorf("repo not found: %w", err)
+	}
+	pr, err := s.pulls.GetByNumber(ctx, repo.ID, pullNumber)
+	if err != nil {
+		return fmt.Errorf("pull request not found: %w", err)
+	}
+	return s.reviews.DiscardPending(ctx, pr.ID, userID)
 }
 
 // Dismiss clears the request for changes that blocks pr's merge. The caller checks that byName may manage the repo.
@@ -170,7 +212,7 @@ func (s *PullReviewService) WithdrawReviewer(ctx context.Context, owner, repoNam
 	if err != nil {
 		return fmt.Errorf("pull request not found: %w", err)
 	}
-	return s.reviews.RemovePendingReview(ctx, pr.ID, reviewer.ID)
+	return s.reviews.RemoveReviewRequest(ctx, pr.ID, reviewer.ID)
 }
 
 func (s *PullReviewService) ListByPull(ctx context.Context, owner, repoName string, pullNumber int) ([]model.PullReview, error) {

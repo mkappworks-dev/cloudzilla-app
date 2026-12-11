@@ -70,7 +70,7 @@ func (e *attentionEnv) assignPull(t *testing.T, pullID int64, at time.Time) {
 func (e *attentionEnv) requestReview(t *testing.T, pullID int64, at time.Time) {
 	t.Helper()
 	testutil.Exec(t, e.db,
-		`INSERT INTO pull_reviews (pull_id, repo_id, author_id, state, created_at) VALUES ($1, $2, $3, 'pending', $4)`,
+		`INSERT INTO pull_reviews (pull_id, repo_id, author_id, state, created_at) VALUES ($1, $2, $3, 'requested', $4)`,
 		pullID, e.repoID, e.viewerID, at)
 }
 

@@ -32,6 +32,7 @@ templ PullCommits(data view.PullCommitsData) {
 			MergedBy:       data.MergedBy,
 			MergedCommits: data.MergedCommits,
 			HeadCI:        data.HeadCI,
+			Blockers:      data.Blockers,
 		}, pullCommitsBody(data))
 	}
 }

@@ -8,6 +8,20 @@ type ReviewDialogData struct {
 	BaseBranch string
 	// IsAuthor limits the dialog to Comment: a PR's author can't approve or block their own PR.
 	IsAuthor bool
+	// PendingCount is how many comments the reviewer holds; above zero the dialog publishes them and offers Discard.
+	PendingCount int
+	// PullOpen is false for a closed or merged pull request, which takes a Comment only.
+	PullOpen bool
+	// DiscardURL deletes the pending review.
+	DiscardURL string
+}
+
+// ReviewButtonLabel is what the Review changes button says.
+func ReviewButtonLabel(pending int) string {
+	if pending > 0 {
+		return "Finish review"
+	}
+	return "Review changes"
 }
 
 // ReviewDialogOpenScript is the onclick of every control that opens the dialog.
@@ -18,16 +32,25 @@ templ ReviewDialog(d ReviewDialogData) {
 	@Dialog("review-dialog") {
 		@DialogHeader() {
 			@DialogTitle("review-dialog") {
-				Review changes
+				if d.PendingCount > 0 {
+					Finish your review
+				} else {
+					Review changes
+				}
 			}
 			@DialogDescription() {
-				Line comments you add on the Files tab are posted as you write them. This adds your summary and verdict to
-				<strong class="text-foreground">#{ strconv.Itoa(d.Number) }</strong>.
+				if d.PendingCount > 0 {
+					Your <strong class="text-foreground">{ strconv.Itoa(d.PendingCount) } pending { pendingNoun(d.PendingCount) }</strong> { pendingBe(d.PendingCount) } published with this verdict on
+					<strong class="text-foreground">#{ strconv.Itoa(d.Number) }</strong>.
+				} else {
+					Start a review from a line comment on the Files tab to hold comments until you submit. This adds your summary and verdict to
+					<strong class="text-foreground">#{ strconv.Itoa(d.Number) }</strong>.
+				}
 			}
 		}
 		<form
 			id="review-form"
-			x-data="{ state: 'commented' }"
+			x-data={ "{ state: 'commented', pending: " + strconv.Itoa(d.PendingCount) + " }" }
 			hx-post={ d.ReviewsURL }
 			hx-swap="none"
 			hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Review submitted'}));location.reload();}"
@@ -39,7 +62,7 @@ templ ReviewDialog(d ReviewDialogData) {
 						id="review-body"
 						name="body"
 						rows="4"
-						:required="state !== 'approved'"
+						:required="state === 'changes_requested' || (state === 'commented' && pending === 0)"
 						aria-describedby="review-body-hint"
 						placeholder="Leave a summary — Markdown supported"
 						class="w-full px-3 py-3 text-[13px] font-mono leading-relaxed bg-transparent resize-none focus:outline-hidden placeholder:text-muted-foreground"
@@ -47,14 +70,17 @@ templ ReviewDialog(d ReviewDialogData) {
 				</div>
 				<p id="review-body-hint" class="mt-1.5 text-[12px] text-muted-foreground">
 					<span x-show="state === 'changes_requested'" x-cloak>Request changes needs a summary of what to fix.</span>
-					<span x-show="state === 'commented'" x-cloak>A comment needs a summary.</span>
+					<span x-show="state === 'commented' && pending === 0" x-cloak>A comment needs a summary.</span>
+					<span x-show="state === 'commented' && pending > 0" x-cloak>A summary is optional while you have pending comments.</span>
 					<span x-show="state === 'approved'" x-cloak>A summary is optional when you approve.</span>
 				</p>
 				<div role="radiogroup" aria-label="Review type" class="grid gap-3 mt-4">
 					@reviewRadio("commented", "Comment", "General feedback, without approving or blocking.", false)
-					@reviewRadio("approved", "Approve", "Counts toward the required approvals for "+mergeBase(MergeabilityBoxData{BaseBranch: d.BaseBranch})+".", d.IsAuthor)
-					@reviewRadio("changes_requested", "Request changes", "Blocks merging until you approve or your review is dismissed.", d.IsAuthor)
-					if d.IsAuthor {
+					@reviewRadio("approved", "Approve", "Counts toward the required approvals for "+mergeBase(MergeabilityBoxData{BaseBranch: d.BaseBranch})+".", d.IsAuthor || !d.PullOpen)
+					@reviewRadio("changes_requested", "Request changes", "Blocks merging until you approve or your review is dismissed.", d.IsAuthor || !d.PullOpen)
+					if !d.PullOpen {
+						<p class="text-[12px] text-muted-foreground">This pull request is not open, so you can only comment on it.</p>
+					} else if d.IsAuthor {
 						<p class="text-[12px] text-muted-foreground inline-flex items-start gap-1.5">
 							<svg class="shrink-0 mt-px" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
 							You opened this pull request, so you can only comment on it.
@@ -64,6 +90,23 @@ templ ReviewDialog(d ReviewDialogData) {
 			}
 		</form>
 		@DialogFooter() {
+			if d.PendingCount > 0 {
+				<button
+					type="button"
+					hx-delete={ d.DiscardURL }
+					hx-swap="none"
+					hx-confirm={ "Your " + strconv.Itoa(d.PendingCount) + " pending " + pendingNoun(d.PendingCount) + " are deleted and nobody else has seen them." }
+					data-confirm-title="Discard pending review?"
+					data-confirm-label="Discard review"
+					data-confirm-danger="true"
+					hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Pending review discarded'}));location.reload();}"
+					aria-label="Discard pending review"
+					class="min-h-9 mr-auto whitespace-nowrap text-[13px] text-destructive hover:underline"
+				>
+					<span class="sm:hidden">Discard…</span>
+					<span class="hidden sm:inline">Discard pending review…</span>
+				</button>
+			}
 			@DialogClose() {
 				Cancel
 			}
@@ -72,6 +115,20 @@ templ ReviewDialog(d ReviewDialogData) {
 			}
 		}
 	}
+}
+
+func pendingBe(n int) string {
+	if n == 1 {
+		return "is"
+	}
+	return "are"
+}
+
+func pendingNoun(n int) string {
+	if n == 1 {
+		return "comment"
+	}
+	return "comments"
 }
 
 templ reviewRadio(value, title, desc string, disabled bool) {
@@ -90,6 +147,13 @@ templ reviewRadio(value, title, desc string, disabled bool) {
 			<span class="text-muted-foreground text-[12px]">{ desc }</span>
 		</span>
 	</label>
+}
+
+// ReviewCount is the pending-comment badge on the Finish review button.
+templ ReviewCount(n int) {
+	if n > 0 {
+		<span class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-success-fill-foreground/20 font-mono text-[11px]">{ strconv.Itoa(n) }</span>
+	}
 }
 
 templ ReviewButton(variant ButtonVariant, size ButtonSize) {

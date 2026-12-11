@@ -54,7 +54,7 @@ func TestLineComment_MustBelongToURLPull(t *testing.T) {
 
 	lineComment := func(owner, repoName string, number int, authorID int64, authorName, body string) int64 {
 		t.Helper()
-		c, err := svc.PullLineComment.Create(ctx, owner, repoName, number, authorID, authorName, "secret.txt", "right", 1, body)
+		c, err := svc.PullLineComment.Create(ctx, owner, repoName, number, authorID, authorName, 0, "secret.txt", "right", 1, body)
 		if err != nil {
 			t.Fatalf("PullLineComment.Create: %v", err)
 		}
@@ -120,7 +120,7 @@ func TestLineComment_MustBelongToURLPull(t *testing.T) {
 		t.Errorf("own suggestion was not applied: %q", head)
 	}
 	for _, id := range []int64{onA2, attackerOnB} {
-		if _, err := svc.PullLineComment.GetComment(ctx, id); err != nil {
+		if _, err := svc.PullLineComment.GetComment(ctx, id, attackerID); err != nil {
 			t.Errorf("line comment %d was deleted: %v", id, err)
 		}
 	}

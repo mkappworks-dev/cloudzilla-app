@@ -57,7 +57,7 @@ func newReviewRequestFixture(t *testing.T) (
 	return
 }
 
-func TestRequestReviewers_CreatesPendingReviews(t *testing.T) {
+func TestRequestReviewers_CreatesReviewRequests(t *testing.T) {
 	svc, ownerName, repoName, prNumber, r1, r2 := newReviewRequestFixture(t)
 	ctx := context.Background()
 
@@ -83,8 +83,8 @@ func TestRequestReviewers_CreatesPendingReviews(t *testing.T) {
 			t.Errorf("no review found for user %d (%s)", u.ID, u.Username)
 			continue
 		}
-		if state != model.PRReviewPending {
-			t.Errorf("user %d: expected state %q, got %q", u.ID, model.PRReviewPending, state)
+		if state != model.PRReviewRequested {
+			t.Errorf("user %d: expected state %q, got %q", u.ID, model.PRReviewRequested, state)
 		}
 	}
 }

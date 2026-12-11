@@ -16,6 +16,7 @@ them for every repository the organization owns.
   [below](#workflow_run))
 - `release` — fired when a release is published, with `action: "published"` and the release's `id`, `tag_name`, `name`,
   `is_prerelease` and `is_draft`. Off unless selected, like `workflow_run`
+- `pull_request_review` — fired when a review is submitted (see [below](#pull_request_review)). Off unless selected
 
 There is no event for secret scanning: alerts reach admins as [notifications](./notifications.md), not webhooks (see
 [secret-scanning](./secret-scanning.md#notifications-and-audit)).
@@ -50,6 +51,40 @@ include `workflow_run`, which is off for every existing hook and for new ones th
 
 `conclusion` is `success`, `failure` or `cancelled`. `event` is `push`, `pull_request` or `workflow_dispatch`;
 `head_branch` is the branch or tag name. Signing, retries and the private network guard are the same as for every event.
+
+## pull_request_review
+
+Fired when a reviewer submits a review, with `action: "submitted"`, to hooks whose events include `pull_request_review`.
+It is off for every existing hook and for new ones that don't ask for it; turn it on in the hook's event checkboxes or
+`PATCH .../hooks/{id}` with `{"events": "push,pull_request_review"}`. The `X-Cloudzilla-Event` header is
+`pull_request_review`. It is sent once per submit, not per comment, and pending comments send nothing until their review
+is submitted.
+
+```json
+{
+  "action": "submitted",
+  "pull_request": {
+    "id": 9,
+    "number": 3,
+    "title": "Add cache",
+    "state": "open",
+    "head_branch": "cache",
+    "base_branch": "main"
+  },
+  "review": {
+    "id": 5,
+    "state": "changes_requested",
+    "body": "See the inline notes.",
+    "author": { "id": 2, "name": "bob" }
+  },
+  "comments": [{ "id": 31, "thread_id": 12, "path": "cache.go", "side": "right", "line": 40, "body": "Needs a lock." }],
+  "repository": { "id": 12, "name": "app" }
+}
+```
+
+`review.state` is `approved`, `changes_requested` or `commented`: the state that was submitted, so a Comment sent over a
+standing Approve reports `commented` although the stored review keeps its verdict. `comments` lists the pending comments
+the submit published (empty when there were none); `side` is `left` or `right`.
 
 ## Delivery
 
@@ -117,7 +152,7 @@ as a repository webhook.
 HTMX requests for create/delete swap `fragment-webhooks-list` into `#webhooks-list`.
 
 Default events when `events` is omitted: `push,issues,pull_request`. A `PATCH` accepts `push`, `issues`, `pull_request`,
-`workflow_run` and `release`.
+`workflow_run`, `release` and `pull_request_review`.
 
 ## WebhookService (`internal/service/webhook_service.go`)
 

@@ -58,8 +58,9 @@ type FileDiff struct {
 	Added    int
 	Deleted  int
 	Hunks    []DiffHunk
-	oldBlob  plumbing.Hash
-	newBlob  plumbing.Hash
+	// OldBlob and NewBlob are zero on the side a new or deleted file lacks.
+	OldBlob plumbing.Hash
+	NewBlob plumbing.Hash
 }
 
 // DisplayPath returns the path to show: the new path, or old path when deleted.
@@ -248,10 +249,10 @@ func (s *CodeService) loadCommit(owner, repoName, sha string) (*CommitDetail, *o
 			IsDelete: isDelete,
 		}
 		if from != nil {
-			fd.oldBlob = from.Hash()
+			fd.OldBlob = from.Hash()
 		}
 		if to != nil {
-			fd.newBlob = to.Hash()
+			fd.NewBlob = to.Hash()
 		}
 		if !fp.IsBinary() {
 			fd.Hunks = buildHunks(fp.Chunks())

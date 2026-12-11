@@ -109,7 +109,7 @@ func mergeStateOf(d MergeabilityBoxData) mergeState {
 
 templ MergeabilityBox(d MergeabilityBoxData) {
 	{{ st := mergeStateOf(d) }}
-	<section aria-label="Mergeability" class="border border-border rounded-md">
+	<section id="merge-box" aria-label="Mergeability" class="border border-border rounded-md">
 		<header class={ "px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3", mergeHeaderClass(st) }>
 			<span class={ "h-8 w-8 rounded-full grid place-items-center shrink-0", mergeIconClass(st) }>
 				@mergeStateIcon(st)

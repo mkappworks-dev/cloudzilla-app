@@ -1,11 +1,11 @@
 package handler
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -82,7 +82,7 @@ func (h *Handler) SubmitReview(w http.ResponseWriter, r *http.Request) {
 	}
 
 	pr, _ := h.Services.Pull.Get(r.Context(), owner, repoName, number)
-	if state == string(model.PRReviewCommented) && review.State != model.PRReviewCommented && pr != nil && repo != nil {
+	if state == string(model.PRReviewCommented) && review.State != model.PRReviewCommented && strings.TrimSpace(body) != "" && pr != nil && repo != nil {
 		// The reviewer's standing verdict was kept, so the note goes to the timeline as a plain comment.
 		if _, err := h.Services.Comment.CreateForPull(r.Context(), *repo, pr.ID, pr.Number, claims.UserID, claims.Username, body); err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to post comment")
@@ -90,7 +90,6 @@ func (h *Handler) SubmitReview(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if repo != nil && pr != nil {
-		go h.Services.Notification.NotifyPRReview(context.WithoutCancel(r.Context()), *repo, *pr, claims.UserID, claims.Username)
 		go h.tryAutoMerge(owner, repoName, pr.ID)
 	}
 
@@ -100,6 +99,31 @@ func (h *Handler) SubmitReview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, review)
+}
+
+// DiscardPendingReview deletes the caller's pending review with its comments. It needs only read access: whoever holds
+// pending comments must be able to drop them even after losing write access.
+func (h *Handler) DiscardPendingReview(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	owner := chi.URLParam(r, "owner")
+	repoName := chi.URLParam(r, "repo")
+	number, err := strconv.Atoi(chi.URLParam(r, "number"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid pull number")
+		return
+	}
+	if _, ok := h.readableRepoJSON(w, r, owner, repoName); !ok {
+		return
+	}
+	if err := h.Services.PullReview.DiscardPending(r.Context(), owner, repoName, number, claims.UserID); err != nil {
+		writeError(w, http.StatusNotFound, "not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // DismissReview clears a reviewer's request for changes. Repo admins and owners only: writers can merge, so they must

@@ -76,6 +76,7 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 	}
 
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, commitsBadge)
+	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, canWrite, canManage)
 	chromeCounts.CommitsCount = len(commits)
 
 	h.render(w, r, pages.PullCommits(view.PullCommitsData{
@@ -157,6 +158,7 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 
 	runs, rows := h.checkRuns(r.Context(), repo, statuses, canWrite)
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, checksBadge)
+	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, canWrite, canManage)
 	chromeCounts.ChecksTotal, chromeCounts.ChecksPassed = checkCounts(statuses)
 
 	h.render(w, r, pages.PullChecks(view.PullChecksData{
@@ -220,24 +222,53 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	viewer := viewerIDOf(r)
+	var threads []model.PullReviewThread
+	if rangeKnown && !loadErrFiles {
+		threads, err = h.Services.PullLineComment.Reanchor(r.Context(), owner, repoName, pull, diff.Files, viewer)
+		if err != nil {
+			slog.Warn("pull files: reanchor threads failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
+		}
+	} else {
+		threads, _ = h.Services.PullLineComment.ListThreads(r.Context(), pull.ID, viewer)
+	}
+	rawLineComments, _ := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, number, viewer)
+	unresolvedByPath, unresolved := view.CountUnresolved(threads, rawLineComments)
+
+	fileViews := map[string]service.FileViewState{}
+	if viewer != 0 {
+		marks, err := h.Services.PullFileView.Marks(r.Context(), pull.ID, viewer)
+		if err != nil {
+			slog.Warn("pull files: viewed marks failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
+		}
+		for _, f := range diff.Files {
+			fileViews[f.DisplayPath()] = service.FileViewStateOf(f, marks)
+		}
+	}
+
 	// Anchor index must match the pr_files template's section id="diff-N" — both
 	// iterate Diff.Files in order, so sidebar links resolve to the right section.
 	tree := make([]components.DiffFileTreeItem, 0, len(diff.Files))
 	for i, f := range diff.Files {
 		tree = append(tree, components.DiffFileTreeItem{
-			Path:    f.DisplayPath(),
-			Anchor:  fmt.Sprintf("diff-%d", i),
-			Added:   f.Added,
-			Deleted: f.Deleted,
+			Path:       f.DisplayPath(),
+			Anchor:     fmt.Sprintf("diff-%d", i),
+			Added:      f.Added,
+			Deleted:    f.Deleted,
+			Unresolved: unresolvedByPath[f.DisplayPath()],
+			View:       viewStateName(fileViews[f.DisplayPath()]),
 		})
 	}
 
-	rawLineComments, _ := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, number)
-	lineComments := map[view.LineCommentKey][]RenderedLineComment{}
+	commentsByThread := map[int64][]RenderedLineComment{}
 	for _, v := range h.lineCommentViews(r.Context(), owner, repoName, pull.HeadRef(), rawLineComments) {
-		key := view.LineCommentKeyOf(v.PullLineComment)
-		lineComments[key] = append(lineComments[key], v)
+		commentsByThread[v.ThreadID] = append(commentsByThread[v.ThreadID], v)
 	}
+	rendered := make([]view.RenderedThread, 0, len(threads))
+	for _, t := range threads {
+		rendered = append(rendered, view.RenderedThread{PullReviewThread: t, Comments: commentsByThread[t.ID]})
+	}
+	placed := view.PlaceThreads(diff.Files, rendered)
 
 	var authorUsername string
 	if author, err := h.Services.User.GetByID(r.Context(), pull.AuthorID); err == nil {
@@ -255,6 +286,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	}
 
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, filesBadge)
+	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, canWrite, canManage)
 	chromeCounts.FilesCount = len(diff.Files)
 	chromeCounts.Added = diff.TotalAdded
 	chromeCounts.Deleted = diff.TotalDeleted
@@ -268,7 +300,12 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		Tree:             tree,
 		Diff:             diff,
 		CanWrite:         canWrite,
-		LineComments:     lineComments,
+		LineThreads:      placed.OnLine,
+		FileThreads:      placed.OnFile,
+		DetachedThreads:  placed.Detached,
+		Unresolved:       unresolved,
+		PendingCount:     h.pendingCount(r.Context(), pull.ID, viewer),
+		FileViews:        fileViews,
 		PullChromeCounts: chromeCounts,
 		LoadError:        loadErrFiles,
 		Unavailable:      !rangeKnown,
@@ -385,9 +422,19 @@ func checkCounts(statuses []model.CommitStatus) (total, passed int) {
 func submittedReviewCount(reviews []model.PullReview) int {
 	n := 0
 	for _, rv := range reviews {
-		if rv.State != model.PRReviewPending {
+		if rv.State != model.PRReviewRequested {
 			n++
 		}
 	}
 	return n
+}
+
+func viewStateName(s service.FileViewState) string {
+	switch s {
+	case service.FileViewed:
+		return "viewed"
+	case service.FileChanged:
+		return "changed"
+	}
+	return ""
 }

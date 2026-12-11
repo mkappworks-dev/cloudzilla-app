@@ -299,6 +299,11 @@ func TestUserService_DeleteUser_HandsContentInOthersReposToTheGhost(t *testing.T
 		"tok_"+user, "invitee_"+user+"@test.invalid", userID)
 	t.Cleanup(func() { testutil.Exec(t, env.db, `DELETE FROM invitations WHERE id = $1`, invitationID) })
 
+	threadID := env.insertID(t,
+		`INSERT INTO pull_review_threads (pull_id, repo_id, path, line, started_by_id, started_by_name, resolved_by_id, resolved_by_name, resolved_at)
+		 VALUES ($1, $2, 'a.go', 1, $3, $4, $3, $4, NOW()) RETURNING id`,
+		pullID, repoID, userID, user)
+
 	authored := []struct {
 		table, idCol, nameCol string
 		id                    int64
@@ -320,8 +325,10 @@ func TestUserService_DeleteUser_HandsContentInOthersReposToTheGhost(t *testing.T
 			`INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state, body) VALUES ($1, $2, $3, $4, 'commented', 'looks off') RETURNING id`,
 			pullID, repoID, userID, user)},
 		{"pull_line_comments", "author_id", "author_name", env.insertID(t,
-			`INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, path, line, body) VALUES ($1, $2, $3, $4, 'a.go', 1, 'nit') RETURNING id`,
-			pullID, repoID, userID, user)},
+			`INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, thread_id, body) VALUES ($1, $2, $3, $4, $5, 'nit') RETURNING id`,
+			pullID, repoID, userID, user, threadID)},
+		{"pull_review_threads", "started_by_id", "started_by_name", threadID},
+		{"pull_review_threads", "resolved_by_id", "resolved_by_name", threadID},
 		{"discussions", "author_id", "author_name", discussionID},
 		{"discussion_replies", "author_id", "author_name", env.insertID(t,
 			`INSERT INTO discussion_replies (discussion_id, author_id, author_name, body) VALUES ($1, $2, $3, '+1') RETURNING id`,
@@ -359,14 +366,14 @@ func TestUserService_DeleteUser_HandsContentInOthersReposToTheGhost(t *testing.T
 
 // A review request is addressed to the user, not written by them, and the
 // ghost can never answer it.
-func TestUserService_DeleteUser_DropsItsPendingReviewRequests(t *testing.T) {
+func TestUserService_DeleteUser_DropsItsReviewRequests(t *testing.T) {
 	env := newRepoDirsEnv(t)
 	userID, user := env.seedUser(t)
 	otherID, other := env.seedUser(t)
 	repoID := env.createWithWiki(t, other, "theirs")
 	pullID := env.seedPull(t, repoID, otherID)
 	requestID := env.insertID(t,
-		`INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state) VALUES ($1, $2, $3, $4, 'pending') RETURNING id`,
+		`INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state) VALUES ($1, $2, $3, $4, 'requested') RETURNING id`,
 		pullID, repoID, userID, user)
 
 	if err := env.users().DeleteUser(context.Background(), userID); err != nil {

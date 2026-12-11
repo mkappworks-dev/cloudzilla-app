@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"sync"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing/object"
@@ -31,7 +32,45 @@ func (s *CodeService) Mergeability(ctx context.Context, owner, repoName, base, h
 	if err != nil {
 		return Mergeability{}, err
 	}
-	return mergeabilityOf(repo, base, head, baseCommit, headCommit)
+	key := mergeabilityKey{owner, repoName, baseCommit.Hash.String(), headCommit.Hash.String()}
+	if m, ok := mergeabilityCache.get(key); ok {
+		m.BaseRef, m.HeadRef = base, head
+		return m, nil
+	}
+	m, err := mergeabilityOf(repo, base, head, baseCommit, headCommit)
+	if err == nil {
+		mergeabilityCache.put(key, m)
+	}
+	return m, err
+}
+
+type mergeabilityKey struct{ owner, repo, base, head string }
+
+const mergeabilityCacheMax = 1024
+
+// mergeabilityCache is keyed by both tip commits, so a push is a new key and an entry never goes stale: every PR tab
+// asks, and the answer costs a merge-base search, two walks and a file-level merge.
+var mergeabilityCache = &mergeabilityMemo{m: map[mergeabilityKey]Mergeability{}}
+
+type mergeabilityMemo struct {
+	mu sync.Mutex
+	m  map[mergeabilityKey]Mergeability
+}
+
+func (c *mergeabilityMemo) get(k mergeabilityKey) (Mergeability, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	v, ok := c.m[k]
+	return v, ok
+}
+
+func (c *mergeabilityMemo) put(k mergeabilityKey, v Mergeability) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if len(c.m) >= mergeabilityCacheMax {
+		clear(c.m)
+	}
+	c.m[k] = v
 }
 
 func mergeabilityOf(repo *gogit.Repository, base, head string, baseCommit, headCommit *object.Commit) (Mergeability, error) {
