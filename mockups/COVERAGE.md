@@ -63,10 +63,11 @@ Mocks show the happy path. These real states are not drawn:
   Update branch, and `viewer=readonly` on `ready` reads "Ready, waiting for a maintainer". A dismissed review's timeline
   entry ("Dismissed by …: reason") has no mock. `pr_files.html#merged=unavailable` is a merged PR whose diff was never
   recorded ("Diff unavailable after merge."); the Commits tab says the same for its commits and has no mock.
-- **Other states.** Closed pull requests; archived and mirror repo banners; binary file in `blob`; hidden-issue project
-  card; form validation errors (`Alert` destructive) on every create page but `new_file.html` (submit a blank, `.git` or
-  slash-ended path, or open `#error`); inline field errors on `login.html`, `register.html`, `new_repo.html` and
-  `issue_new.html` (submit a blank field, or open `?error=1`); one-time token and backup-code reveals.
+- **Other states.** Closed pull requests; archived and mirror repo banners; binary file in `blob`; a Markdown file in
+  `blob` (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create
+  page but `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on
+  `login.html`, `register.html`, `new_repo.html` and `issue_new.html` (submit a blank field, or open `?error=1`);
+  one-time token and backup-code reveals.
 - **Requests in flight and failed.** Mocks send no requests, so no button shows the busy spinner (`aria-busy`, from
   `static/htmx-busy.js`) and no failed save shows its error toast. The styles are shared: setting `aria-busy="true"` on
   a mock button draws the real busy state.

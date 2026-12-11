@@ -196,6 +196,15 @@ commits are (`UserService.CommitAuthor`, so the keep-email-private setting appli
 
 ---
 
+## Markdown files
+
+A `.md` (or `.markdown`, `.mdown`, `.mkd`) blob that isn't binary or an LFS pointer opens on a rendered Preview, with a
+Preview/Code switch in the file header. `?plain=1` or a line anchor (`#L12`) opens the Code view. The source is the
+blob's lines, rendered with `markdown.RenderRepoFile`: a relative link or image resolves from the file's folder, a
+leading `/` from the repository root, and neither climbs above the root.
+
+---
+
 ## Raw Files
 
 `RawFile` streams a file through `OpenRawBlob`. A viewer who can't read the repo gets the same 404 as for a missing

@@ -46,7 +46,7 @@
             <code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.3.0</code>
             <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">Draft</span>
           </div>
-          <div class="mt-2 space-y-1 text-[13px] text-muted-foreground leading-relaxed max-h-[6.5rem] overflow-hidden"><p class="truncate">Rough notes for the next release; targeting end of June.</p></div>
+          <div class="mt-3 prose prose-sm dark:prose-invert max-w-none [&_a]:relative [&_a]:z-10"><p>Rough notes for the next release; targeting end of June.</p></div>
         </div>
       </div>
     </article>
@@ -65,7 +65,8 @@
             <code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.2.0</code>
             <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Latest</span>
           </div>
-          <div class="mt-2 space-y-1 text-[13px] text-muted-foreground leading-relaxed max-h-[6.5rem] overflow-hidden"><p class="truncate">What's changed</p><p class="truncate">Adds the dependency graph for go/npm manifests, plus the auto-publish workflow for release-please.</p><p class="truncate">Dependency graph</p><p class="truncate">Parses go.mod, package.json and package-lock.json on every push to the default branch and lists direct and transitive dependencies per manifest.</p><p class="truncate">Release automation</p></div>
+          <div class="mt-3 prose prose-sm dark:prose-invert max-w-none [&_a]:relative [&_a]:z-10 max-h-64 overflow-hidden mask-b-from-70%"><h2>What's changed</h2><p>Adds the dependency graph for go/npm manifests, plus the auto-publish workflow for release-please.</p><h3>Dependency graph</h3><ul><li>Parses <code>go.mod</code>, <code>package.json</code> and <code>package-lock.json</code> on every push to the default branch.</li><li>Lists direct and transitive dependencies per manifest.</li></ul><h3>Release automation</h3><ul><li>release-please opens the release PR.</li><li>Merging it publishes the release.</li></ul></div>
+          <a href="release_detail.html" class="relative z-10 mt-2 inline-block text-[12.5px] font-medium text-primary hover:underline">Read the full notes</a>
           <ul class="mt-3 flex flex-col gap-1 text-[12px] text-muted-foreground" aria-label="Assets">
             <li class="flex flex-wrap items-center gap-x-2">
               <a href="#" onclick="return false" class="relative z-10 font-mono text-foreground min-w-0 truncate hover:underline">cloudzilla-0.2.0-linux-amd64.tar.gz</a>
@@ -98,7 +99,7 @@
             <code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.1.5</code>
             <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Pre-release</span>
           </div>
-          <div class="mt-2 space-y-1 text-[13px] text-muted-foreground leading-relaxed max-h-[6.5rem] overflow-hidden"><p class="truncate">Wiki markdown rendering parity with the issue body renderer; @-mentions in wiki content.</p></div>
+          <div class="mt-3 prose prose-sm dark:prose-invert max-w-none [&_a]:relative [&_a]:z-10"><ul><li>Wiki Markdown renders like issue bodies.</li><li><code>@</code>-mentions in wiki content.</li></ul></div>
           <ul class="mt-3 flex flex-col gap-1 text-[12px] text-muted-foreground" aria-label="Assets">
             <li class="flex flex-wrap items-center gap-x-2">
               <a href="#" onclick="return false" class="relative z-10 font-mono text-foreground min-w-0 truncate hover:underline">cloudzilla-0.1.5-linux-amd64.tar.gz</a>

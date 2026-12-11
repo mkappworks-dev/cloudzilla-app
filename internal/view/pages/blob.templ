@@ -49,7 +49,7 @@ templ Blob(data view.BlobData) {
 			@components.FileTreeLayout("/"+data.Owner+"/"+data.RepoName, data.Sidebar, data.SidebarHidden, data.ExpandAllURL) {
 
 				<div class="min-w-0">
-					<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="blob-heading" x-data="{ copy(){ navigator.clipboard.writeText(this.$refs.code.innerText) } }">
+					<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="blob-heading" x-data={ blobState(data) }>
 						<header class="px-4 py-2 border-b border-border bg-muted/50 flex items-center gap-3">
 							@components.FileTreeShowButton(data.SidebarHidden)
 							<svg class="text-muted-foreground shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
@@ -58,6 +58,9 @@ templ Blob(data view.BlobData) {
 							</svg>
 							<h2 id="blob-heading" class="text-[13px] font-medium truncate">{ data.Path }</h2>
 							<div class="ml-auto flex items-center gap-1.5 shrink-0">
+								if data.MarkdownHTML != "" {
+									@blobViewSwitch(data)
+								}
 								if !data.IsBinary && data.LFSOID == "" {
 									@components.LinkButton(data.BlameURL, components.ButtonOutline, components.ButtonSizeSM, nil) {
 										<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
@@ -143,7 +146,22 @@ templ Blob(data view.BlobData) {
 								}
 							</div>
 						} else {
-							<div class="hl overflow-x-auto bg-card" x-ref="code">
+							if data.MarkdownHTML != "" {
+								<div id="blob-pane-preview" role="tabpanel" aria-labelledby="blob-tab-preview" x-show="view === 'preview'" class={ "px-8 py-6 prose max-w-none dark:prose-invert", templ.KV("hidden", data.Plain) } x-bind:class="{ hidden: false }">
+									@templ.Raw(data.MarkdownHTML)
+								</div>
+							}
+							<div
+								class={ "hl overflow-x-auto bg-card", templ.KV("hidden", data.MarkdownHTML != "" && !data.Plain) }
+								x-ref="code"
+								if data.MarkdownHTML != "" {
+									id="blob-pane-code"
+									role="tabpanel"
+									aria-labelledby="blob-tab-code"
+									x-show="view === 'code'"
+									x-bind:class="{ hidden: false }"
+								}
+							>
 								<table class="w-full font-mono text-[12.5px] leading-[1.6]">
 									<caption class="sr-only">Contents of { data.Path }</caption>
 									<tbody>
@@ -201,6 +219,30 @@ templ Blob(data view.BlobData) {
 			}
 		}
 	}
+}
+
+// blobState opens a Markdown file on its preview unless ?plain=1 or a line anchor (#L12) asks for the code.
+func blobState(data view.BlobData) string {
+	view := "code"
+	if data.MarkdownHTML != "" && !data.Plain {
+		view = "preview"
+	}
+	return "{ view: '" + view + "', copy() { navigator.clipboard.writeText(this.$refs.code.innerText) }, " +
+		"init() { if (/^#L\\d/.test(location.hash)) this.view = 'code' } }"
+}
+
+templ blobViewSwitch(data view.BlobData) {
+	<div role="tablist" aria-label="File view" class="inline-flex items-center border border-border rounded-md overflow-hidden h-7">
+		<button type="button" role="tab" id="blob-tab-preview" aria-controls="blob-pane-preview" @click="view = 'preview'" :aria-selected="view === 'preview'" aria-selected={ boolAttr(!data.Plain) } :class="view === 'preview' ? 'bg-muted text-foreground' : 'text-muted-foreground'" class="h-full px-2.5 text-[12px] hover:bg-accent">Preview</button>
+		<button type="button" role="tab" id="blob-tab-code" aria-controls="blob-pane-code" @click="view = 'code'" :aria-selected="view === 'code'" aria-selected={ boolAttr(data.Plain) } :class="view === 'code' ? 'bg-muted text-foreground' : 'text-muted-foreground'" class="h-full px-2.5 text-[12px] border-l border-border hover:bg-accent">Code</button>
+	</div>
+}
+
+func boolAttr(b bool) string {
+	if b {
+		return "true"
+	}
+	return "false"
 }
 
 // humanBytes renders a byte count as a short human-readable string (B/KB/MB).

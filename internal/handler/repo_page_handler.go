@@ -9,11 +9,14 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	pathpkg "path"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -612,6 +615,16 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	var markdownHTML string
+	if isMarkdownPath(result.Path) && !result.IsBinary && result.LFS == nil {
+		base := "/" + owner + "/" + repoName
+		markdownHTML = markdown.RenderRepoFile(r.Context(), blobText(result.Lines), markdown.RepoLinks{
+			Blob: base + "/blob/" + result.Ref,
+			Raw:  base + "/raw/" + result.Ref,
+			Dir:  pathpkg.Dir("/" + result.Path),
+		})
+	}
+
 	branches, tags := h.pickerRefs(owner, repoName, repo.DefaultBranch)
 	h.render(w, r, pages.Blob(view.BlobData{
 		BasePage:      h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
@@ -639,7 +652,26 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 		SidebarHidden: treeHidden(r),
 		ExpandAllURL:  expandAllURL(owner, repoName, ref, result.Path),
 		LatestCommit:  latestCommit,
+		MarkdownHTML:  markdownHTML,
+		Plain:         r.URL.Query().Get("plain") == "1",
 	}))
+}
+
+func isMarkdownPath(p string) bool {
+	switch strings.ToLower(pathpkg.Ext(p)) {
+	case ".md", ".markdown", ".mdown", ".mkd":
+		return true
+	}
+	return false
+}
+
+func blobText(lines []service.CodeLine) string {
+	var b strings.Builder
+	for _, l := range lines {
+		b.WriteString(l.Text)
+		b.WriteByte('\n')
+	}
+	return b.String()
 }
 
 func (h *Handler) PageCommitsRedirect(w http.ResponseWriter, r *http.Request) {

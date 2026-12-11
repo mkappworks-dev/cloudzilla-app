@@ -156,10 +156,12 @@ type RepoForkData struct {
 
 type ReleaseView struct {
 	model.Release
-	IsLatest bool     // true for the single newest published, non-draft, non-prerelease release
-	DiffURL  string   // compare URL vs the previous release; "" if no compare route
-	Excerpt  []string // plain-text blocks of Body for the list card
-	Assets   []model.ReleaseAsset
+	IsLatest bool   // true for the single newest published, non-draft, non-prerelease release
+	DiffURL  string // compare URL vs the previous release; "" if no compare route
+	BodyHTML string
+	// Long notes are cut off on the list, with a link to the release.
+	Long   bool
+	Assets []model.ReleaseAsset
 }
 
 // ReleasesData holds template data for the releases list page.
@@ -402,6 +404,9 @@ type BlobData struct {
 	SidebarHidden bool
 	ExpandAllURL  string
 	LatestCommit  TreeLatestCommit
+	// MarkdownHTML is the rendered file when it is Markdown; Plain opens the code view first (?plain=1).
+	MarkdownHTML string
+	Plain        bool
 }
 
 // BlameData holds template data for the file blame page.
