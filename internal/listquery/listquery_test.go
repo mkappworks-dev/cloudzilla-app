@@ -3,6 +3,7 @@ package listquery
 import (
 	"net/url"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -239,6 +240,17 @@ func TestUnrecognized(t *testing.T) {
 	}
 	if n := Parse("is:open label:bug fix").Unrecognized(); n != nil {
 		t.Errorf("valid query has notices: %q", n)
+	}
+}
+
+func TestUnknownKeys(t *testing.T) {
+	q := Parse("is:open bogus:value Lable:bug std::vector 12:30 https://x.test/a note: snake_case:x crash")
+	want := []string{"bogus:value", "Lable:bug"}
+	if got := q.UnknownKeys(); !slices.Equal(got, want) {
+		t.Errorf("UnknownKeys() = %q, want %q", got, want)
+	}
+	if got := Parse("is:open label:bug sort:comments-desc fix").UnknownKeys(); got != nil {
+		t.Errorf("known keys reported: %q", got)
 	}
 }
 

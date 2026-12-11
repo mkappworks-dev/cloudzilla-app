@@ -38,7 +38,7 @@ func (s *PullStore) ListInvolving(ctx context.Context, userID int64, f ListFilte
 		paging = " LIMIT " + b.arg(f.Limit) + " OFFSET " + b.arg(f.Offset)
 	}
 	items, err := s.scanPullListItems(ctx,
-		`SELECT pr.id, pr.number, pr.title, pr.state, pr.is_draft, pr.author_id,
+		`SELECT pr.id, pr.number, pr.title, pr.state, pr.is_draft, pr.author_id, COALESCE(u.username, ''),
 		        r.owner_name || '/' || r.name AS repo_full_name, pr.updated_at, pr.created_at
 		 `+from+` WHERE `+cond+` ORDER BY `+f.orderBy(pullListTable)+paging, b.args...)
 	if err != nil {

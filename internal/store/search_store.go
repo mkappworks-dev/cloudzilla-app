@@ -125,16 +125,17 @@ LIMIT $2`
 	return users, rows.Err()
 }
 
-// SuggestRepos matches a prefix of the repo name or of owner/name.
+// SuggestRepos matches a prefix of owner/name or of any word in the repo name (split on -, _ and .).
 func (s *SearchStore) SuggestRepos(ctx context.Context, query string, requestingUserID *int64, limit int) ([]model.Repository, error) {
 	q := `
 SELECT r.id, r.owner_id, r.owner_name, r.org_id, r.name, r.description, r.private,
        r.default_branch, r.created_at, r.updated_at, r.is_fork, r.fork_of_id, r.fork_count
 FROM repositories r
-WHERE (lower(r.name) LIKE $1 OR lower(r.owner_name || '/' || r.name) LIKE $1)
+WHERE (lower(r.name) LIKE $1 OR lower(r.owner_name || '/' || r.name) LIKE $1
+       OR lower(r.name) LIKE '%-' || $1 OR lower(r.name) LIKE '%\_' || $1 OR lower(r.name) LIKE '%.' || $1)
   AND r.deleted_at IS NULL
   AND ` + readableBy("r", "$2") + `
-ORDER BY (lower(r.name) = lower($4)) DESC, r.updated_at DESC
+ORDER BY (lower(r.name) = lower($4)) DESC, (lower(r.name) LIKE $1) DESC, r.updated_at DESC
 LIMIT $3`
 
 	rows, err := s.db.QueryContext(ctx, q, likePrefix(query), viewerID(requestingUserID), limit, query)

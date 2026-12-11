@@ -62,6 +62,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 	}
 
 	page := listPage(r)
+	asked := page
 	serviceRows, total, err := h.Services.Pull.ListWithCIStatus(r.Context(), owner, repoName, listStoreFilter(listViewer(r), q, stateFilter, page))
 	if err == nil && len(serviceRows) == 0 && total > 0 && page > 1 {
 		page = listTotalPages(total)
@@ -142,7 +143,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 		DraftURL:    tab("draft"),
 		MergedURL:   tab("merged"),
 		ClosedURL:   tab("closed"),
-		Filter:      listFilterData(base, "pull request", true, q, total, people, signedIn, allLabels, allMilestones),
+		Filter:      withPageNotice(listFilterData(base, "pull request", true, q, total, people, signedIn, allLabels, allMilestones), asked, page),
 		ClearURL:    listURL(base, listquery.Query{State: q.State}, 1),
 		Page:        page,
 		TotalPages:  totalPages,

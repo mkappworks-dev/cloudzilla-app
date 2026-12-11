@@ -55,6 +55,15 @@ func listPage(r *http.Request) int {
 	return 1
 }
 
+// withPageNotice says so when a page past the end was asked for and the last page is shown instead, rather than
+// silently showing different rows than the address names.
+func withPageNotice(d components.ListFilterData, asked, shown int) components.ListFilterData {
+	if asked > shown {
+		d.Notices = append(d.Notices, "There’s no page "+strconv.Itoa(asked)+", so this is page "+strconv.Itoa(shown)+", the last one.")
+	}
+	return d
+}
+
 func listTotalPages(total int) int {
 	return max(1, (total+listPageSize-1)/listPageSize)
 }
@@ -128,6 +137,15 @@ func listFilterData(base, noun string, withReview bool, q listquery.Query, total
 		Noun:        noun,
 		Chips:       listChips(link, q),
 		Notices:     q.Unrecognized(),
+	}
+	if total == 0 {
+		keys := "is:, author:, assignee:, label:, milestone:, no: and sort:"
+		if withReview {
+			keys = "is:, author:, assignee:, label:, milestone:, no:, review: and sort:"
+		}
+		for _, tok := range q.UnknownKeys() {
+			d.Notices = append(d.Notices, "“"+tok+"” isn’t a filter, so it was searched as text. Filters are "+keys)
+		}
 	}
 
 	// strip removes what the menu sets, so the form's f carries everything else and unchecking all clears the menu.

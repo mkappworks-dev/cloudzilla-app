@@ -375,3 +375,38 @@ func (q Query) Unrecognized() []string {
 	}
 	return out
 }
+
+// UnknownKeys lists the free-text tokens shaped like a qualifier, a plain word, one colon and a value, whose key is no
+// qualifier at all. They are ordinary text, so the list only reports them when nothing matched: std::vector, 12:30 and
+// URLs never qualify, and a query with results is never second-guessed.
+func (q Query) UnknownKeys() []string {
+	var out []string
+	for _, tok := range tokenize(q.Text) {
+		key, val, ok := strings.Cut(tok, ":")
+		if !ok || val == "" || strings.ContainsAny(val[:1], ":/") || !isWord(key) || knownKey(strings.ToLower(key)) {
+			continue
+		}
+		out = append(out, tok)
+	}
+	return out
+}
+
+func knownKey(k string) bool {
+	switch k {
+	case KeyIs, KeyAuthor, KeyAssignee, KeyLabel, KeyMilestone, KeyNo, KeyReview, KeyReviewer, KeyMentions, KeyRepo, KeySort:
+		return true
+	}
+	return false
+}
+
+func isWord(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') {
+			return false
+		}
+	}
+	return true
+}
