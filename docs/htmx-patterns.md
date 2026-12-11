@@ -120,6 +120,21 @@ so a page may embed a fragment with `@fragments.X(data)`.
 
 Conditional classes use `templ.KV`: `class={ "px-3", templ.KV("text-success", ok) }`.
 
+## Focus After a Swap
+
+A swap that replaces the focused element, such as a Star button that swaps `#star-button` or a sidebar toggle that swaps
+its section, would drop focus to `<body>`. `static/focus-restore.js` puts it back after any swap that took the focused
+element, trying in order:
+
+1. the new element with the same `id`, or the same `data-focus-key` for a control whose id can't stay stable;
+2. the selector in the trigger's `data-focus-after`, for a swap that removes the control, such as a Revoke button that
+   re-renders `#tokens-list` without its row (`data-focus-after="#tokens-heading"`); a target that isn't focusable gets
+   `tabindex="-1"`;
+3. the control at the same position in the swapped region, so Star → Unstar and Pin → Unpin keep focus without markup.
+
+It records the focused element on `htmx:before:request`, before `htmx-busy.js` disables and so blurs the trigger. A swap
+that leaves focus where it was is not touched.
+
 ## Scripts That Act on Swapped Content
 
 A script that enhances server-rendered markup must also run on `htmx:after:swap`, or content swapped in later (an
