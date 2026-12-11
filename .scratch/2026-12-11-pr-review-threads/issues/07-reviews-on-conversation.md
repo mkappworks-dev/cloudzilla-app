@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 
 Spec: [../spec.md](../spec.md) (Conversation tab)
@@ -19,5 +19,5 @@ Files. Only threads visible to the viewer are listed.
 
 - [x] A review with threads lists them with links; a review without any shows no list (templ test)
 - [x] Another user's pending comments never appear in the list (templ or handler test)
-- [ ] Each link lands on its thread on the Files tab (behaviour from ticket 02; checked on the real page)
-- [ ] Mock and real Conversation tab checked at 1440, light and dark (mock checked at 1440, 768, 390; real page not yet)
+- [x] Each link lands on its thread on the Files tab (behaviour from ticket 02; checked on the real page)
+- [x] Mock and real Conversation tab checked at 1440, light and dark (also 768 and 390; real page on a throwaway server)

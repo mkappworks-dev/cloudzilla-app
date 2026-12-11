@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 02
 
 Spec: [../spec.md](../spec.md) (Pending review)
@@ -50,4 +50,4 @@ A reviewer holds comments and publishes them with the verdict (L6 A).
 - [x] Discard removes the comments and empty threads, leaving threads with published comments (service test)
 - [x] A merged pull request accepts Comment and rejects Approve (service test)
 - [x] Deleting the account removes its pending review and its comments; none end up owned by the ghost (service test)
-- [ ] Mock and real Files and Conversation tabs checked at 1440, light and dark
+- [x] Mock and real Files and Conversation tabs checked at 1440, light and dark (also 768 and 390; real page on a throwaway server)

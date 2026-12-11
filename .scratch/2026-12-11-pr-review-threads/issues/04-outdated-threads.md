@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md) (Outdated threads)
@@ -36,4 +36,4 @@ A thread follows its line across pushes, or becomes Outdated when the line is go
 - [x] A write from an older blob doesn't overwrite a newer one (store test calling the update out of order)
 - [x] A thread outside every hunk is still rendered (templ test)
 - [x] Apply on an outdated or stale-anchored suggestion gets 409 and commits nothing (handler test)
-- [ ] Mock and real Files tab checked at 1440, light and dark (mock checked; real page not)
+- [x] Mock and real Files tab checked at 1440, light and dark (also 768 and 390; real page on a throwaway server)

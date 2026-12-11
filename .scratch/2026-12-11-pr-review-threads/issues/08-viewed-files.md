@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md) (Viewed files)
@@ -28,4 +28,4 @@ Spec: [../spec.md](../spec.md) (Viewed files)
 - [x] Ticking from a stale page never marks the newer content viewed (service test)
 - [x] Anonymous viewers see no checkbox or count, and the endpoint answers them 401 (templ and handler tests)
 - [x] Deleting the account removes its marks (service test)
-- [ ] Mock and real Files tab checked at 1440, light and dark
+- [x] Mock and real Files tab checked at 1440, light and dark (also 768 and 390; real page on a throwaway server)

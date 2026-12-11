@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 
 Spec: [../spec.md](../spec.md) (Notifications and webhook)
@@ -25,4 +25,4 @@ Spec: [../spec.md](../spec.md) (Notifications and webhook)
 - [x] Adding a pending comment notifies no one; submitting sends one `pr_review` (service test)
 - [x] A subscribed hook receives `pull_request_review` with the comments; an unsubscribed one doesn't (service test)
 - [x] A Comment submitted over a standing Approve reports `commented` (service test)
-- [ ] The hook settings form shows and saves the new event (handler test; real page at 1440, light and dark; handler and fragment tests pass, the settings mocks are checked at 1440/768/390 in light and dark, the real page is not)
+- [x] The hook settings form shows and saves the new event (handler test; real page at 1440, light and dark; handler and fragment tests pass; settings mocks and real page checked)

@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md) (Review threads)
@@ -43,4 +43,4 @@ Line comments become Review threads that can be replied to and resolved, shown a
 - [x] Apply suggestion still edits the right line (existing tests pass against thread positions)
 - [x] Resolved threads render collapsed with the resolver's name; Show expands them (templ test)
 - [x] Unresolved counts in the file list and summary (templ test)
-- [ ] Mock and real Files tab checked at 1440, light and dark
+- [x] Mock and real Files tab checked at 1440, light and dark (also 768 and 390; real page on a throwaway server)

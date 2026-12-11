@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../../2026-12-11-pr-review-threads/spec.md](../../2026-12-11-pr-review-threads/spec.md). The work is tickets 01–09
@@ -37,11 +37,11 @@ Found by the wave 3 re-score.
 
 ## Acceptance criteria
 
-- [ ] Threads can be replied to and resolved
-- [ ] Files can be marked viewed
-- [ ] Line comments can be held and submitted with the review
-- [ ] Every PR tab shows the merge blockers
-- [ ] Mocks updated, light and dark
+- [x] Threads can be replied to and resolved
+- [x] Files can be marked viewed
+- [x] Line comments can be held and submitted with the review
+- [x] Every PR tab shows the merge blockers
+- [x] Mocks updated, light and dark
 
 ## Verification
 

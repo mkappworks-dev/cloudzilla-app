@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md) (Blocker strip)
@@ -27,4 +27,4 @@ Spec: [../spec.md](../spec.md) (Blocker strip)
 - [x] The merge box output is unchanged for every state (existing `mergeability_box_test.go` passes)
 - [x] All four tabs render the same strip for the same pull request (handler test)
 - [x] `mockups/pr_review_options.html` is gone and no mock links to it
-- [ ] Mocks and real pages checked at 1440, light and dark
+- [x] Mocks and real pages checked at 1440, light and dark (also 768 and 390)
