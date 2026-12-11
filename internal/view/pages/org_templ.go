@@ -733,14 +733,14 @@ func Org(data view.OrgData) templ.Component {
 					}
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 66, "</div><aside class=\"space-y-7\"><section id=\"org-people-heading\" aria-labelledby=\"people-heading\"><div class=\"flex items-baseline justify-between mb-2\"><h2 id=\"people-heading\" class=\"font-mono uppercase tracking-wider text-[10px] text-muted-foreground\">People <span class=\"text-muted-foreground/70\">· ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 66, "</div><aside class=\"space-y-7\"><section id=\"org-people-heading\" aria-labelledby=\"people-heading\"><div class=\"flex items-baseline justify-between mb-2\"><h2 id=\"people-heading\" class=\"font-mono uppercase tracking-wider text-[10px] text-muted-foreground\">People <span class=\"text-muted-foreground\">· ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var39 string
 			templ_7745c5c3_Var39, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(data.MemberCount))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org.templ`, Line: 199, Col: 89}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org.templ`, Line: 199, Col: 86}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var39))
 			if templ_7745c5c3_Err != nil {

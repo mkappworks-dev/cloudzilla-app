@@ -153,7 +153,7 @@ templ pullNewHeadRepoSelect(data view.PullNewData) {
 templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchInfo, current string, data view.PullNewData) {
 	<div class="flex-1 min-w-[10rem] space-y-1.5">
 		<label for={ id } class="block text-[12px] font-medium text-muted-foreground">
-			{ labelText } <span class="text-muted-foreground/70">{ hint }</span>
+			{ labelText } <span class="text-muted-foreground">{ hint }</span>
 		</label>
 		<div class="relative">
 			<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>

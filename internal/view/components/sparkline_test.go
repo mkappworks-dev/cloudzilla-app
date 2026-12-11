@@ -9,7 +9,7 @@ import (
 
 func TestSparkline_SevenValues(t *testing.T) {
 	var buf bytes.Buffer
-	if err := Sparkline([]int{1, 2, 3, 4, 5, 6, 7}, 0, 0).Render(context.Background(), &buf); err != nil {
+	if err := Sparkline([]int{1, 2, 3, 4, 5, 6, 7}, 0, 0, "").Render(context.Background(), &buf); err != nil {
 		t.Fatalf("render: %v", err)
 	}
 	out := buf.String()
@@ -30,7 +30,7 @@ func TestSparkline_SevenValues(t *testing.T) {
 
 func TestSparkline_Empty(t *testing.T) {
 	var buf bytes.Buffer
-	if err := Sparkline(nil, 0, 0).Render(context.Background(), &buf); err != nil {
+	if err := Sparkline(nil, 0, 0, "").Render(context.Background(), &buf); err != nil {
 		t.Fatalf("render: %v", err)
 	}
 	if !strings.Contains(buf.String(), "—") {

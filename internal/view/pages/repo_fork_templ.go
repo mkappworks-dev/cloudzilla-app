@@ -158,14 +158,14 @@ func RepoFork(data view.RepoForkData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" class=\"w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground/70 focus:outline-hidden focus:border-ring\"></div></div><div><label for=\"fork-description\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Description <span class=\"text-muted-foreground/70 font-normal\">(optional)</span></label> <textarea id=\"fork-description\" name=\"description\" rows=\"2\" class=\"w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden focus:border-ring\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" class=\"w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground focus:outline-hidden focus:border-ring\"></div></div><div><label for=\"fork-description\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Description <span class=\"text-muted-foreground font-normal\">(optional)</span></label> <textarea id=\"fork-description\" name=\"description\" rows=\"2\" class=\"w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var9 string
 				templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(data.Description)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/repo_fork.templ`, Line: 52, Col: 261}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/repo_fork.templ`, Line: 52, Col: 258}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 				if templ_7745c5c3_Err != nil {
@@ -186,7 +186,7 @@ func RepoFork(data view.RepoForkData) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</p><p class=\"mt-1 text-[12px] text-muted-foreground/70\">Forks keep the visibility of the repository they are forked from.</p></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</p><p class=\"mt-1 text-[12px] text-muted-foreground\">Forks keep the visibility of the repository they are forked from.</p></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -204,7 +204,7 @@ func RepoFork(data view.RepoForkData) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</span> branch only</span></label><p class=\"mt-1 ml-6 text-[12px] text-muted-foreground/70\">Leave unchecked to copy every branch. Tags are copied either way.</p></div>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</span> branch only</span></label><p class=\"mt-1 ml-6 text-[12px] text-muted-foreground\">Leave unchecked to copy every branch. Tags are copied either way.</p></div>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -262,7 +262,7 @@ func RepoFork(data view.RepoForkData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</div><aside aria-label=\"About forks\"><h2 class=\"text-[12px] font-medium text-muted-foreground mb-2\">About forks</h2><p class=\"text-[13px] text-muted-foreground/70 leading-relaxed\">A fork starts with the original's files and history and stays linked to it. It's yours to change: pushes to the fork never touch the original.</p></aside></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</div><aside aria-label=\"About forks\"><h2 class=\"text-[12px] font-medium text-muted-foreground mb-2\">About forks</h2><p class=\"text-[13px] text-muted-foreground leading-relaxed\">A fork starts with the original's files and history and stays linked to it. It's yours to change: pushes to the fork never touch the original.</p></aside></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

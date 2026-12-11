@@ -18,13 +18,15 @@ templ TeamMembers(data view.TeamMembersFragData) {
 					class="flex flex-col gap-2"
 				>
 					<div id="team-member-form-error" class="empty:hidden"></div>
-					<div class="flex items-center gap-2">
-						<label for="team-add-username" class="sr-only">Add a member</label>
-						<select id="team-add-username" name="username" required class="flex h-9 flex-1 rounded-md border border-input bg-background px-3 text-[13px] shadow-xs">
-							for _, u := range data.Candidates {
-								<option value={ u }>{ u }</option>
-							}
-						</select>
+					<div class="flex items-end gap-2">
+						<div class="flex-1 min-w-0">
+							<label for="team-add-username" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Organization member</label>
+							<select id="team-add-username" name="username" required class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-[13px] shadow-xs">
+								for _, u := range data.Candidates {
+									<option value={ u }>{ u }</option>
+								}
+							</select>
+						</div>
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 							Add to team
 						}

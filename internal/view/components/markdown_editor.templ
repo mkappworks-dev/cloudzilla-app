@@ -52,7 +52,7 @@ templ MarkdownEditor(id, name, content, placeholder string, rows int) {
 }
 
 templ mdToolbarButton(action, label string) {
-	<button type="button" data-md-action={ action } aria-label={ label } class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
+	<button type="button" data-md-action={ action } aria-label={ label } title={ label } class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
 		<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
 			{ children... }
 		</svg>

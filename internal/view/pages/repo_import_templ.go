@@ -68,7 +68,7 @@ func RepoImport(data view.RepoImportData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" class=\"w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground/70 focus:outline-hidden focus:border-ring\"><p class=\"mt-1 text-[12px] text-muted-foreground/70\">An HTTP or HTTPS clone URL. SSH URLs aren't supported.</p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" class=\"w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground focus:outline-hidden focus:border-ring\"><p class=\"mt-1 text-[12px] text-muted-foreground\">An HTTP or HTTPS clone URL. SSH URLs aren't supported.</p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -124,7 +124,7 @@ func RepoImport(data view.RepoImportData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<div x-data=\"{ open: false }\" class=\"flex flex-col gap-3\"><button type=\"button\" @click=\"open = !open\" :aria-expanded=\"open ? 'true' : 'false'\" aria-controls=\"import-credentials\" class=\"self-start inline-flex items-center gap-1.5 text-[13px] text-primary hover:underline\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\" focusable=\"false\" class=\"transition-transform\" :class=\"open && 'rotate-90'\"><path d=\"M9 18l6-6-6-6\"></path></svg> This repository needs credentials</button><div id=\"import-credentials\" x-show=\"open\" x-cloak class=\"grid sm:grid-cols-2 gap-3\"><div><label for=\"import-username\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Username</label> <input id=\"import-username\" name=\"auth_username\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" class=\"w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring\"></div><div><label for=\"import-token\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Access token</label> <input id=\"import-token\" name=\"auth_token\" type=\"password\" autocomplete=\"new-password\" class=\"w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring\"></div><p x-show=\"!mirror\" class=\"sm:col-span-2 text-[12px] text-muted-foreground/70\">Used once for this import and not stored. A token with read access to the repository is enough.</p><p x-show=\"mirror\" x-cloak class=\"sm:col-span-2 text-[12px] text-muted-foreground/70\">Stored encrypted so the mirror can keep syncing, and never shown again. A token with read access to the repository is enough.</p></div></div><div class=\"grid grid-cols-[1fr_auto_2fr] gap-3 items-end\"><div><label for=\"import-owner-btn\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Owner *</label>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<div x-data=\"{ open: false }\" class=\"flex flex-col gap-3\"><button type=\"button\" @click=\"open = !open\" :aria-expanded=\"open ? 'true' : 'false'\" aria-controls=\"import-credentials\" class=\"self-start inline-flex items-center gap-1.5 text-[13px] text-primary hover:underline\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\" focusable=\"false\" class=\"transition-transform\" :class=\"open && 'rotate-90'\"><path d=\"M9 18l6-6-6-6\"></path></svg> This repository needs credentials</button><div id=\"import-credentials\" x-show=\"open\" x-cloak class=\"grid sm:grid-cols-2 gap-3\"><div><label for=\"import-username\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Username</label> <input id=\"import-username\" name=\"auth_username\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" class=\"w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring\"></div><div><label for=\"import-token\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Access token</label> <input id=\"import-token\" name=\"auth_token\" type=\"password\" autocomplete=\"new-password\" class=\"w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring\"></div><p x-show=\"!mirror\" class=\"sm:col-span-2 text-[12px] text-muted-foreground\">Used once for this import and not stored. A token with read access to the repository is enough.</p><p x-show=\"mirror\" x-cloak class=\"sm:col-span-2 text-[12px] text-muted-foreground\">Stored encrypted so the mirror can keep syncing, and never shown again. A token with read access to the repository is enough.</p></div></div><div class=\"grid grid-cols-[1fr_auto_2fr] gap-3 items-end\"><div><label for=\"import-owner-btn\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Owner *</label>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -145,7 +145,7 @@ func RepoImport(data view.RepoImportData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\" class=\"w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground/70 focus:outline-hidden focus:border-ring\"></div></div><div><label for=\"import-description\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Description <span class=\"text-muted-foreground/70 font-normal\">(optional)</span></label> <textarea id=\"import-description\" name=\"description\" rows=\"2\" placeholder=\"A short description of your project\" class=\"w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden focus:border-ring\"></textarea></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\" class=\"w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground focus:outline-hidden focus:border-ring\"></div></div><div><label for=\"import-description\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Description <span class=\"text-muted-foreground font-normal\">(optional)</span></label> <textarea id=\"import-description\" name=\"description\" rows=\"2\" placeholder=\"A short description of your project\" class=\"w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring\"></textarea></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -201,17 +201,17 @@ func RepoImport(data view.RepoImportData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</div></form></div><aside class=\"space-y-6\" aria-label=\"About importing\"><section aria-labelledby=\"ri-what\"><h2 id=\"ri-what\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">What gets imported</h2><p class=\"text-[13px] text-muted-foreground/70 leading-relaxed\">Every branch and tag, with full history. The new repository's default branch matches the source's.</p></section>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</div></form></div><aside class=\"space-y-6\" aria-label=\"About importing\"><section aria-labelledby=\"ri-what\"><h2 id=\"ri-what\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">What gets imported</h2><p class=\"text-[13px] text-muted-foreground leading-relaxed\">Every branch and tag, with full history. The new repository's default branch matches the source's.</p></section>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if len(data.MirrorIntervals) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<section aria-labelledby=\"ri-sync\" class=\"border-t border-border pt-5\"><h2 id=\"ri-sync\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">Keeping it in sync</h2><p class=\"text-[13px] text-muted-foreground/70 leading-relaxed\">A mirror follows force pushes and deleted branches too. Issues and wikis stay local. You can stop mirroring later from the repository's settings.</p></section>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<section aria-labelledby=\"ri-sync\" class=\"border-t border-border pt-5\"><h2 id=\"ri-sync\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">Keeping it in sync</h2><p class=\"text-[13px] text-muted-foreground leading-relaxed\">A mirror follows force pushes and deleted branches too. Issues and wikis stay local. You can stop mirroring later from the repository's settings.</p></section>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<section aria-labelledby=\"ri-not\" class=\"border-t border-border pt-5\"><h2 id=\"ri-not\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">Not imported</h2><ul class=\"space-y-2 text-[13px] text-muted-foreground/70 leading-relaxed\"><li>Issues, pull requests, wikis, and releases.</li>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<section aria-labelledby=\"ri-not\" class=\"border-t border-border pt-5\"><h2 id=\"ri-not\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">Not imported</h2><ul class=\"space-y-2 text-[13px] text-muted-foreground leading-relaxed\"><li>Issues, pull requests, wikis, and releases.</li>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -509,7 +509,7 @@ func RepoImportStatusPanel(job service.ImportJob) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<p class=\"mt-4 text-[12.5px] text-muted-foreground/70\">You can leave this page: the import keeps running. Large repositories can take several minutes.</p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<p class=\"mt-4 text-[12.5px] text-muted-foreground\">You can leave this page: the import keeps running. Large repositories can take several minutes.</p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

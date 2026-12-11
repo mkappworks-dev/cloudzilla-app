@@ -87,13 +87,13 @@
           </button>
         </header>
         <div class="px-2 py-1.5 border-b border-border shrink-0">
-          <input data-tree-filter type="search" placeholder="Filter files…" class="w-full h-7 px-2 text-[12px] bg-transparent border border-input rounded-xs placeholder:text-muted-foreground/60 focus:outline-hidden focus:border-foreground/30" aria-label="Filter files"/>
+          <input data-tree-filter type="search" placeholder="Filter files…" class="w-full h-7 px-2 text-[12px] bg-transparent border border-input rounded-xs placeholder:text-muted-foreground focus:outline-hidden focus:border-foreground/30" aria-label="Filter files"/>
         </div>
         <div class="overflow-y-auto flex-1 flex flex-col">
           <ol class="overflow-y-auto py-1 flex-1 text-[12.5px]" role="tree">
 <li data-name=".github" role="treeitem" data-tree-dir aria-expanded="false">
   <div class="flex items-center gap-0.5 rounded-sm hover:bg-muted/50" style="padding-left: 8px">
-    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder">
+    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder" title="Toggle folder">
       <svg class="transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg>
     </button>
     <a href="tree.html" class="flex items-center gap-1 py-[3px] flex-1 min-w-0 text-muted-foreground hover:text-foreground text-[12.5px]">
@@ -104,7 +104,7 @@
   <ol role="group" hidden>
 <li data-name="workflows" role="treeitem" data-tree-dir aria-expanded="false">
   <div class="flex items-center gap-0.5 rounded-sm hover:bg-muted/50" style="padding-left: 20px">
-    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder">
+    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder" title="Toggle folder">
       <svg class="transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg>
     </button>
     <a href="tree.html" class="flex items-center gap-1 py-[3px] flex-1 min-w-0 text-muted-foreground hover:text-foreground text-[12.5px]">
@@ -133,7 +133,7 @@
 </li>
 <li data-name="cmd" role="treeitem" data-tree-dir aria-expanded="false">
   <div class="flex items-center gap-0.5 rounded-sm hover:bg-muted/50" style="padding-left: 8px">
-    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder">
+    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder" title="Toggle folder">
       <svg class="transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg>
     </button>
     <a href="tree.html" class="flex items-center gap-1 py-[3px] flex-1 min-w-0 text-muted-foreground hover:text-foreground text-[12.5px]">
@@ -144,7 +144,7 @@
   <ol role="group" hidden>
 <li data-name="server" role="treeitem" data-tree-dir aria-expanded="false">
   <div class="flex items-center gap-0.5 rounded-sm hover:bg-muted/50" style="padding-left: 20px">
-    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder">
+    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder" title="Toggle folder">
       <svg class="transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg>
     </button>
     <a href="tree.html" class="flex items-center gap-1 py-[3px] flex-1 min-w-0 text-muted-foreground hover:text-foreground text-[12.5px]">
@@ -166,7 +166,7 @@
 </li>
 <li data-name="docs" role="treeitem" data-tree-dir aria-expanded="false">
   <div class="flex items-center gap-0.5 rounded-sm hover:bg-muted/50" style="padding-left: 8px">
-    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder">
+    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder" title="Toggle folder">
       <svg class="transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg>
     </button>
     <a href="tree.html" class="flex items-center gap-1 py-[3px] flex-1 min-w-0 text-muted-foreground hover:text-foreground text-[12.5px]">
@@ -193,7 +193,7 @@
 </li>
 <li data-name="internal" role="treeitem" data-tree-dir aria-expanded="true">
   <div class="flex items-center gap-0.5 rounded-sm hover:bg-muted/50" style="padding-left: 8px">
-    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder">
+    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder" title="Toggle folder">
       <svg class="transition-transform rotate-90" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg>
     </button>
     <a href="tree.html" class="flex items-center gap-1 py-[3px] flex-1 min-w-0 text-muted-foreground hover:text-foreground text-[12.5px]">
@@ -204,7 +204,7 @@
   <ol role="group">
 <li data-name="handler" role="treeitem" data-tree-dir aria-expanded="false">
   <div class="flex items-center gap-0.5 rounded-sm hover:bg-muted/50" style="padding-left: 20px">
-    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder">
+    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder" title="Toggle folder">
       <svg class="transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg>
     </button>
     <a href="tree.html" class="flex items-center gap-1 py-[3px] flex-1 min-w-0 text-muted-foreground hover:text-foreground text-[12.5px]">
@@ -231,7 +231,7 @@
 </li>
 <li data-name="router" role="treeitem" data-tree-dir aria-expanded="true">
   <div class="flex items-center gap-0.5 rounded-sm hover:bg-muted/50" style="padding-left: 20px">
-    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder">
+    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder" title="Toggle folder">
       <svg class="transition-transform rotate-90" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg>
     </button>
     <a href="tree.html" class="flex items-center gap-1 py-[3px] flex-1 min-w-0 text-muted-foreground hover:text-foreground text-[12.5px]">
@@ -258,7 +258,7 @@
 </li>
 <li data-name="service" role="treeitem" data-tree-dir aria-expanded="false">
   <div class="flex items-center gap-0.5 rounded-sm hover:bg-muted/50" style="padding-left: 20px">
-    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder">
+    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder" title="Toggle folder">
       <svg class="transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg>
     </button>
     <a href="tree.html" class="flex items-center gap-1 py-[3px] flex-1 min-w-0 text-muted-foreground hover:text-foreground text-[12.5px]">
@@ -285,7 +285,7 @@
 </li>
 <li data-name="store" role="treeitem" data-tree-dir aria-expanded="false">
   <div class="flex items-center gap-0.5 rounded-sm hover:bg-muted/50" style="padding-left: 20px">
-    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder">
+    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder" title="Toggle folder">
       <svg class="transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg>
     </button>
     <a href="tree.html" class="flex items-center gap-1 py-[3px] flex-1 min-w-0 text-muted-foreground hover:text-foreground text-[12.5px]">
@@ -305,7 +305,7 @@
 </li>
 <li data-name="view" role="treeitem" data-tree-dir aria-expanded="false">
   <div class="flex items-center gap-0.5 rounded-sm hover:bg-muted/50" style="padding-left: 20px">
-    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder">
+    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder" title="Toggle folder">
       <svg class="transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg>
     </button>
     <a href="tree.html" class="flex items-center gap-1 py-[3px] flex-1 min-w-0 text-muted-foreground hover:text-foreground text-[12.5px]">
@@ -316,7 +316,7 @@
   <ol role="group" hidden>
 <li data-name="pages" role="treeitem" data-tree-dir aria-expanded="false">
   <div class="flex items-center gap-0.5 rounded-sm hover:bg-muted/50" style="padding-left: 32px">
-    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder">
+    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder" title="Toggle folder">
       <svg class="transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg>
     </button>
     <a href="tree.html" class="flex items-center gap-1 py-[3px] flex-1 min-w-0 text-muted-foreground hover:text-foreground text-[12.5px]">
@@ -347,7 +347,7 @@
 </li>
 <li data-name="tailwind" role="treeitem" data-tree-dir aria-expanded="false">
   <div class="flex items-center gap-0.5 rounded-sm hover:bg-muted/50" style="padding-left: 8px">
-    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder">
+    <button type="button" data-tree-toggle class="shrink-0 h-5 w-5 flex items-center justify-center text-muted-foreground/50" aria-label="Toggle folder" title="Toggle folder">
       <svg class="transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg>
     </button>
     <a href="tree.html" class="flex items-center gap-1 py-[3px] flex-1 min-w-0 text-muted-foreground hover:text-foreground text-[12.5px]">

@@ -14,7 +14,7 @@
     var d = SET[status];
     size = size || 14;
     return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
-      'class="shrink-0 ' + d.cls + (extraClass ? ' ' + extraClass : '') + '" role="img" aria-label="' + d.label + '">' + d.body + '</svg>';
+      'class="shrink-0 ' + d.cls + (extraClass ? ' ' + extraClass : '') + '" role="img" aria-label="' + d.label + '"><title>' + d.label + '</title>' + d.body + '</svg>';
   }
   function fill(root) {
     (root || document).querySelectorAll('[data-status]:empty').forEach(function (el) {

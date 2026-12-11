@@ -97,7 +97,7 @@ templ AccountRepos(data view.AccountReposData) {
 					} else {
 						<span class="h-8 px-3 border border-border rounded-md text-muted-foreground/40 inline-flex items-center gap-1.5" aria-disabled="true">← Newer</span>
 					}
-					<span class="font-mono text-muted-foreground/70">page { strconv.Itoa(data.Page) } of { strconv.Itoa(data.TotalPages) }</span>
+					<span class="font-mono text-muted-foreground">page { strconv.Itoa(data.Page) } of { strconv.Itoa(data.TotalPages) }</span>
 					if data.Page < data.TotalPages {
 						<a href={ templ.SafeURL(reposURL(data.Filter, data.Language, data.Sort, data.Page+1)) } class="h-8 px-3 border border-border rounded-md hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5">Older →</a>
 					} else {

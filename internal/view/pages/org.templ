@@ -196,7 +196,7 @@ templ Org(data view.OrgData) {
 					<section id="org-people-heading" aria-labelledby="people-heading">
 						<div class="flex items-baseline justify-between mb-2">
 							<h2 id="people-heading" class="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">
-								People <span class="text-muted-foreground/70">· { strconv.Itoa(data.MemberCount) }</span>
+								People <span class="text-muted-foreground">· { strconv.Itoa(data.MemberCount) }</span>
 							</h2>
 							if data.MemberCount > 12 && !data.ShowAllPeople {
 								<a href={ templ.SafeURL("/" + data.Org.Name + "?tab=people") } class="text-[11px] text-primary hover:underline">View all</a>

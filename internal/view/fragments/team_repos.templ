@@ -17,19 +17,23 @@ templ TeamRepos(data view.TeamReposFragData) {
 				class="flex flex-col gap-2"
 			>
 				<div id="team-repo-form-error" class="empty:hidden"></div>
-				<div class="flex items-center gap-2">
-					<label for="team-add-repo" class="sr-only">Repository</label>
-					<select id="team-add-repo" name="repo" required class="flex h-9 flex-1 rounded-md border border-input bg-background px-3 text-[13px] shadow-xs">
-						for _, name := range data.Candidates {
-							<option value={ name }>{ name }</option>
-						}
-					</select>
-					<label for="team-add-role" class="sr-only">Role</label>
-					<select id="team-add-role" name="role" class="flex h-9 rounded-md border border-input bg-background px-3 text-[13px] shadow-xs">
-						<option value="reader">Reader</option>
-						<option value="writer">Writer</option>
-						<option value="admin">Admin</option>
-					</select>
+				<div class="flex items-end gap-2">
+					<div class="flex-1 min-w-0">
+						<label for="team-add-repo" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository</label>
+						<select id="team-add-repo" name="repo" required class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-[13px] shadow-xs">
+							for _, name := range data.Candidates {
+								<option value={ name }>{ name }</option>
+							}
+						</select>
+					</div>
+					<div>
+						<label for="team-add-role" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Role</label>
+						<select id="team-add-role" name="role" class="flex h-9 rounded-md border border-input bg-background px-3 text-[13px] shadow-xs">
+							<option value="reader">Reader</option>
+							<option value="writer">Writer</option>
+							<option value="admin">Admin</option>
+						</select>
+					</div>
 					@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 						Add repository
 					}
@@ -45,7 +49,7 @@ templ TeamRepos(data view.TeamReposFragData) {
 						</div>
 						<form hx-post={ base } hx-trigger="change" hx-target="#team-repos" hx-swap="outerHTML" data-toast="Role changed" class="flex items-center gap-2">
 							<input type="hidden" name="repo" value={ g.RepoName }/>
-							<label for={ "team-role-" + g.RepoName } class="sr-only">{ "Role on " + g.RepoName }</label>
+							<label for={ "team-role-" + g.RepoName } class="text-[12px] text-muted-foreground">Role<span class="sr-only">{ " on " + g.RepoName }</span></label>
 							<select id={ "team-role-" + g.RepoName } name="role" class="flex h-8 rounded-md border border-input bg-background px-2 text-[12px] shadow-xs">
 								<option value="reader" selected?={ g.Role == "reader" }>Reader</option>
 								<option value="writer" selected?={ g.Role == "writer" }>Writer</option>

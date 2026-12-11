@@ -48,9 +48,11 @@
         <p class="text-[12.5px] text-muted-foreground mb-4"><span id="team-count">4</span> people on this team.</p>
         <div id="team-members" class="flex flex-col gap-4">
           <form data-owner-only id="team-add-form" class="flex flex-col gap-2" onsubmit="return false">
-            <div class="flex items-center gap-2">
-              <label for="team-add-username" class="sr-only">Add a member</label>
-              <select id="team-add-username" name="username" required class="flex h-9 flex-1 rounded-md border border-input bg-background px-3 text-[13px] shadow-xs"><option value="jlee">jlee</option><option value="mkappworks">mkappworks</option><option value="sana">sana</option></select>
+            <div class="flex items-end gap-2">
+              <div class="flex-1 min-w-0">
+              <label for="team-add-username" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Organization member</label>
+              <select id="team-add-username" name="username" required class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-[13px] shadow-xs"><option value="jlee">jlee</option><option value="mkappworks">mkappworks</option><option value="sana">sana</option></select>
+              </div>
               <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add to team</button>
             </div>
           </form>
@@ -96,11 +98,15 @@
         <p class="text-[12.5px] text-muted-foreground mb-4">Everyone on this team gets the role below on each repository, on top of any role they hold directly. The highest one wins.</p>
         <div id="team-repos" class="flex flex-col gap-4">
           <form id="team-repo-form" class="flex flex-col gap-2" onsubmit="return false">
-            <div class="flex items-center gap-2">
-              <label for="team-add-repo" class="sr-only">Repository</label>
-              <select id="team-add-repo" name="repo" required class="flex h-9 flex-1 rounded-md border border-input bg-background px-3 text-[13px] shadow-xs"><option value="gateway">gateway</option><option value="website">website</option></select>
-              <label for="team-add-role" class="sr-only">Role</label>
-              <select id="team-add-role" name="role" class="flex h-9 rounded-md border border-input bg-background px-3 text-[13px] shadow-xs"><option value="reader">Reader</option><option value="writer">Writer</option><option value="admin">Admin</option></select>
+            <div class="flex items-end gap-2">
+              <div class="flex-1 min-w-0">
+                <label for="team-add-repo" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository</label>
+                <select id="team-add-repo" name="repo" required class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-[13px] shadow-xs"><option value="gateway">gateway</option><option value="website">website</option></select>
+              </div>
+              <div>
+                <label for="team-add-role" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Role</label>
+                <select id="team-add-role" name="role" class="flex h-9 rounded-md border border-input bg-background px-3 text-[13px] shadow-xs"><option value="reader">Reader</option><option value="writer">Writer</option><option value="admin">Admin</option></select>
+              </div>
               <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add repository</button>
             </div>
           </form>
@@ -109,7 +115,7 @@
             <div class="min-w-0 flex-1">
               <a href="repo.html" class="text-[13.5px] font-medium hover:underline">cloudzilla</a>
             </div>
-            <label for="team-role-cloudzilla" class="sr-only">Role on cloudzilla</label>
+            <label for="team-role-cloudzilla" class="text-[12px] text-muted-foreground">Role<span class="sr-only"> on cloudzilla</span></label>
             <select id="team-role-cloudzilla" name="role" data-role-select class="flex h-8 rounded-md border border-input bg-background px-2 text-[12px] shadow-xs"><option value="reader">Reader</option><option value="writer" selected>Writer</option><option value="admin">Admin</option></select>
             <button type="button" data-remove-repo data-confirm-title="Remove cloudzilla from this team?" data-confirm="Members of this team lose the access it gave them to cloudzilla. Roles they hold directly stay." data-confirm-label="Remove" data-confirm-danger data-toast="Repository removed" class="h-8 px-2.5 text-[12px] rounded-md border border-border hover:bg-accent text-destructive shrink-0">Remove</button>
           </li>
@@ -117,7 +123,7 @@
             <div class="min-w-0 flex-1">
               <a href="repo.html" class="text-[13.5px] font-medium hover:underline">infra</a>
             </div>
-            <label for="team-role-infra" class="sr-only">Role on infra</label>
+            <label for="team-role-infra" class="text-[12px] text-muted-foreground">Role<span class="sr-only"> on infra</span></label>
             <select id="team-role-infra" name="role" data-role-select class="flex h-8 rounded-md border border-input bg-background px-2 text-[12px] shadow-xs"><option value="reader">Reader</option><option value="writer">Writer</option><option value="admin" selected>Admin</option></select>
             <button type="button" data-remove-repo data-confirm-title="Remove infra from this team?" data-confirm="Members of this team lose the access it gave them to infra. Roles they hold directly stay." data-confirm-label="Remove" data-confirm-danger data-toast="Repository removed" class="h-8 px-2.5 text-[12px] rounded-md border border-border hover:bg-accent text-destructive shrink-0">Remove</button>
           </li>
@@ -125,7 +131,7 @@
             <div class="min-w-0 flex-1">
               <a href="repo.html" class="text-[13.5px] font-medium hover:underline">docs-site</a>
             </div>
-            <label for="team-role-docs-site" class="sr-only">Role on docs-site</label>
+            <label for="team-role-docs-site" class="text-[12px] text-muted-foreground">Role<span class="sr-only"> on docs-site</span></label>
             <select id="team-role-docs-site" name="role" data-role-select class="flex h-8 rounded-md border border-input bg-background px-2 text-[12px] shadow-xs"><option value="reader" selected>Reader</option><option value="writer">Writer</option><option value="admin">Admin</option></select>
             <button type="button" data-remove-repo data-confirm-title="Remove docs-site from this team?" data-confirm="Members of this team lose the access it gave them to docs-site. Roles they hold directly stay." data-confirm-label="Remove" data-confirm-danger data-toast="Repository removed" class="h-8 px-2.5 text-[12px] rounded-md border border-border hover:bg-accent text-destructive shrink-0">Remove</button>
           </li>

@@ -43,10 +43,10 @@ templ ActivityRow(a ActivityRowData) {
 			if a.Kind == "push" && len(a.Commits) > 0 {
 				<ul class="mt-1 text-[12.5px] text-muted-foreground space-y-0.5">
 					for _, c := range a.Commits {
-						<li class="truncate"><span class="font-mono text-[11px] text-muted-foreground/70 mr-1">{ c.SHA }</span>{ c.Message }</li>
+						<li class="truncate"><span class="font-mono text-[11px] text-muted-foreground mr-1">{ c.SHA }</span>{ c.Message }</li>
 					}
 					if a.CommitTotal > len(a.Commits) {
-						<li class="text-[11px] text-muted-foreground/70">{ "and " + Count(a.CommitTotal-len(a.Commits), "more commit", "more commits") }</li>
+						<li class="text-[11px] text-muted-foreground">{ "and " + Count(a.CommitTotal-len(a.Commits), "more commit", "more commits") }</li>
 					}
 				</ul>
 			} else if a.Kind == "comment" && a.Quote != "" {
@@ -54,7 +54,7 @@ templ ActivityRow(a ActivityRowData) {
 			} else if a.Title != "" {
 				<p class="mt-0.5 text-[12.5px] text-muted-foreground truncate">{ a.Title }</p>
 			}
-			<p class="mt-1 text-[11px] text-muted-foreground/70"><time>{ a.When }</time></p>
+			<p class="mt-1 text-[11px] text-muted-foreground"><time>{ a.When }</time></p>
 		</div>
 		@activityIcon(a.Kind)
 	</li>

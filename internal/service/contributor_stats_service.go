@@ -21,7 +21,9 @@ type ContributorWithTimeline struct {
 	Commits   int
 	Additions int
 	Deletions int
+	// Timeline counts commits per week from FirstWeek, the same weeks for every contributor.
 	Timeline  []int
+	FirstWeek time.Time
 }
 
 func (s *ContributorStatsService) ForRepo(ctx context.Context, repoID int64) ([]ContributorWithTimeline, error) {
@@ -68,6 +70,7 @@ func (s *ContributorStatsService) ForRepo(ctx context.Context, repoID int64) ([]
 			Additions: g.additions,
 			Deletions: g.deletions,
 			Timeline:  tl,
+			FirstWeek: minWeek,
 		})
 	}
 	for i := 1; i < len(out); i++ {

@@ -40,7 +40,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 					<nav class="lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 						<a href="#general" class="shrink-0 px-2.5 py-1.5 rounded-md bg-accent text-foreground font-medium" aria-current="true">General</a>
 						<a href="#members" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2">
-							Members <span class="ml-auto font-mono text-[11px] text-muted-foreground/70">{ strconv.Itoa(data.MemberCount) }</span>
+							Members <span class="ml-auto font-mono text-[11px] text-muted-foreground">{ strconv.Itoa(data.MemberCount) }</span>
 						</a>
 						<a href="#teams" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Teams</a>
 						<a href="#repo-defaults" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Repository defaults</a>

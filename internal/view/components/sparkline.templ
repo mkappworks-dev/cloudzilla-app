@@ -5,11 +5,16 @@ import (
 	"strings"
 )
 
-templ Sparkline(values []int, width, height int) {
+// Sparkline draws values as a line. label is its text equivalent; "" hides it from assistive tech, for a chart whose
+// numbers are already on the page.
+templ Sparkline(values []int, width, height int, label string) {
 	if len(values) == 0 {
-		<span class="text-xs text-muted-foreground/70">—</span>
+		<span class="text-xs text-muted-foreground">—</span>
 	} else {
-		<svg width={ sparkW(width) } height={ sparkH(height) } viewBox={ sparkViewBox(width, height) } aria-hidden="true">
+		<svg width={ sparkW(width) } height={ sparkH(height) } viewBox={ sparkViewBox(width, height) } { chartAttrs(label)... }>
+			if label != "" {
+				<title>{ label }</title>
+			}
 			<polyline fill="none" stroke="currentColor" stroke-width="1.5" points={ sparkPoints(values, sparkWInt(width), sparkHInt(height)) }/>
 		</svg>
 	}

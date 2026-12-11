@@ -26,8 +26,8 @@
     <form id="import-form" class="border border-border rounded-lg bg-card p-6 space-y-6">
       <div>
         <label for="import-url" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Source repository URL *</label>
-        <input id="import-url" name="clone_url" type="url" required autofocus placeholder="https://github.com/owner/repo.git" value="" class="w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden focus:border-ring font-mono" />
-        <p class="mt-1 text-[12px] text-muted-foreground/70">An HTTP or HTTPS clone URL. SSH URLs aren't supported.</p>
+        <input id="import-url" name="clone_url" type="url" required autofocus placeholder="https://github.com/owner/repo.git" value="" class="w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring font-mono" />
+        <p class="mt-1 text-[12px] text-muted-foreground">An HTTP or HTTPS clone URL. SSH URLs aren't supported.</p>
       </div>
 
       <div id="mirror-box" class="rounded-md border border-border p-3 flex flex-col gap-3">
@@ -66,8 +66,8 @@
             <label for="import-token" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Access token</label>
             <input id="import-token" name="auth_token" type="password" autocomplete="new-password" class="w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring" />
           </div>
-          <p id="cred-once" class="sm:col-span-2 text-[12px] text-muted-foreground/70">Used once for this import and not stored. A token with read access to the repository is enough.</p>
-          <p id="cred-stored" hidden class="sm:col-span-2 text-[12px] text-muted-foreground/70">Stored encrypted so the mirror can keep syncing, and never shown again. A token with read access to the repository is enough.</p>
+          <p id="cred-once" class="sm:col-span-2 text-[12px] text-muted-foreground">Used once for this import and not stored. A token with read access to the repository is enough.</p>
+          <p id="cred-stored" hidden class="sm:col-span-2 text-[12px] text-muted-foreground">Stored encrypted so the mirror can keep syncing, and never shown again. A token with read access to the repository is enough.</p>
         </div>
       </div>
 
@@ -90,15 +90,15 @@
         <span class="text-muted-foreground/70 pb-2.5" aria-hidden="true">/</span>
         <div>
           <label for="import-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository name *</label>
-          <input id="import-name" name="name" type="text" required pattern="[A-Za-z0-9._\-]+" placeholder="my-repo" value="" class="w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden focus:border-ring font-mono" />
+          <input id="import-name" name="name" type="text" required pattern="[A-Za-z0-9._\-]+" placeholder="my-repo" value="" class="w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring font-mono" />
         </div>
       </div>
 
       <div>
         <label for="import-description" class="block text-[12px] font-medium text-muted-foreground mb-1.5">
-          Description <span class="text-muted-foreground/70 font-normal">(optional)</span>
+          Description <span class="text-muted-foreground font-normal">(optional)</span>
         </label>
-        <textarea id="import-description" name="description" rows="2" placeholder="A short description of your project" class="w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:outline-hidden focus:border-ring"></textarea>
+        <textarea id="import-description" name="description" rows="2" placeholder="A short description of your project" class="w-full bg-background border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"></textarea>
       </div>
 
       <fieldset>
@@ -107,14 +107,14 @@
           <input type="radio" name="visibility" value="public" checked class="mt-0.5 accent-ring" />
           <div>
             <p class="text-[13.5px] font-medium inline-flex items-center gap-2"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg> Public</p>
-            <p class="mt-0.5 text-[12.5px] text-muted-foreground/70">Anyone on the internet can see this repository. You choose who can commit.</p>
+            <p class="mt-0.5 text-[12.5px] text-muted-foreground">Anyone on the internet can see this repository. You choose who can commit.</p>
           </div>
         </label>
         <label class="border border-border rounded-md p-3 flex items-start gap-3 cursor-pointer hover:bg-accent">
           <input type="radio" name="visibility" value="private" class="mt-0.5 accent-ring" />
           <div>
             <p class="text-[13.5px] font-medium inline-flex items-center gap-2"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg> Private</p>
-            <p class="mt-0.5 text-[12.5px] text-muted-foreground/70">You choose who can see and commit to this repository.</p>
+            <p class="mt-0.5 text-[12.5px] text-muted-foreground">You choose who can see and commit to this repository.</p>
           </div>
         </label>
       </fieldset>
@@ -131,15 +131,15 @@
   <aside class="space-y-6" aria-label="About importing">
     <section aria-labelledby="ri-what">
       <h2 id="ri-what" class="text-[12px] font-medium text-muted-foreground mb-2">What gets imported</h2>
-      <p class="text-[13px] text-muted-foreground/70 leading-relaxed">Every branch and tag, with full history. The new repository's default branch matches the source's.</p>
+      <p class="text-[13px] text-muted-foreground leading-relaxed">Every branch and tag, with full history. The new repository's default branch matches the source's.</p>
     </section>
     <section aria-labelledby="ri-sync" class="border-t border-border pt-5">
       <h2 id="ri-sync" class="text-[12px] font-medium text-muted-foreground mb-2">Keeping it in sync</h2>
-      <p class="text-[13px] text-muted-foreground/70 leading-relaxed">A mirror follows force pushes and deleted branches too. Issues and wikis stay local. You can stop mirroring later from the repository's settings.</p>
+      <p class="text-[13px] text-muted-foreground leading-relaxed">A mirror follows force pushes and deleted branches too. Issues and wikis stay local. You can stop mirroring later from the repository's settings.</p>
     </section>
     <section aria-labelledby="ri-not" class="border-t border-border pt-5">
       <h2 id="ri-not" class="text-[12px] font-medium text-muted-foreground mb-2">Not imported</h2>
-      <ul class="space-y-2 text-[13px] text-muted-foreground/70 leading-relaxed">
+      <ul class="space-y-2 text-[13px] text-muted-foreground leading-relaxed">
         <li>Issues, pull requests, wikis, and releases.</li>
         <li>Later changes to the source, unless you keep it in sync.</li>
       </ul>
@@ -160,7 +160,7 @@
     <span id="st-label">Waiting for other imports to finish…</span>
   </p>
   <p id="st-progress" class="mt-2 text-[12.5px] text-muted-foreground font-mono break-all" hidden></p>
-  <p class="mt-4 text-[12.5px] text-muted-foreground/70">You can leave this page: the import keeps running. Large repositories can take several minutes.</p>
+  <p class="mt-4 text-[12.5px] text-muted-foreground">You can leave this page: the import keeps running. Large repositories can take several minutes.</p>
 </div>
 
 <div id="import-done" hidden class="border border-border rounded-lg bg-card p-6" role="status">

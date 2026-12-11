@@ -93,7 +93,7 @@ templ GistDetail(data view.GistDetailData) {
 								<polyline points="14 2 14 8 20 8"></polyline>
 							</svg>
 							<h2 class="font-mono text-[13px] font-medium">{ f.Filename }</h2>
-							<span class="ml-auto font-mono text-[11px] text-muted-foreground/70">{ gistFileStats(f.Content) }</span>
+							<span class="ml-auto font-mono text-[11px] text-muted-foreground">{ gistFileStats(f.Content) }</span>
 							@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 								"type":       "button",
 								"aria-label": "Copy " + f.Filename,

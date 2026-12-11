@@ -70,10 +70,11 @@
     var ext = /^https?:/.test(href) ? ' target="_blank" rel="noopener"' : '';
     return '<a href="' + href + '"' + ext + ' role="menuitem" class="' + ITEM + (cls ? ' ' + cls : '') + '">' + inner + '</a>';
   }
-  function menu(trigger, triggerCls, aria, align, body) {
+  // title is the tooltip of an icon-only trigger; menus with a visible name pass none.
+  function menu(trigger, triggerCls, aria, align, body, title) {
     return '<div class="relative inline-block" data-shell-menu>' +
       '<button type="button" class="' + triggerCls + '" aria-haspopup="menu" aria-expanded="false" ' +
-      'aria-label="' + aria + '">' + trigger + '</button>' +
+      'aria-label="' + aria + '"' + (title ? ' title="' + title + '"' : '') + '>' + trigger + '</button>' +
       '<div role="menu" class="' + PANEL + ' ' + (align === 'end' ? 'right-0' : 'left-0') + '">' + body + '</div></div>';
   }
 
@@ -188,10 +189,10 @@
       return (g[0] ? label(g[0]) : (i ? DIVIDER : '')) + g[1].map(function (it) {
         return link(it[0], svg(it[2], 13, ' class="text-muted-foreground"') + it[1]);
       }).join('');
-    }).join('')) + '</div>';
+    }).join(''), 'Create new…') + '</div>';
 
   var themeToggle = '<button type="button" id="theme-toggle" class="text-muted-foreground hover:text-foreground h-7 w-7 ' +
-    'grid place-items-center rounded-md border border-border hover:bg-accent" aria-pressed="false" aria-label="Switch to light theme">' +
+    'grid place-items-center rounded-md border border-border hover:bg-accent" aria-pressed="false" aria-label="Switch to light theme" title="Switch to light theme">' +
     '<svg class="dark-only" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>' +
     '<svg class="light-only hidden" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>';
 
@@ -209,7 +210,7 @@
     link('admin_settings.html', svg('shield', 13, ' class="text-muted-foreground"') + 'Admin') +
     link(DOCS_URL, svg('book', 13, ' class="text-muted-foreground"') + 'Docs') +
     link(CHANGELOG_URL, svg('clock', 13, ' class="text-muted-foreground"') + 'Changelog') + DIVIDER +
-    link('login.html', svg('logout', 13, ' class="text-destructive"') + '<span class="text-destructive">Sign out</span>')) + '</div>';
+    link('login.html', svg('logout', 13, ' class="text-destructive"') + '<span class="text-destructive">Sign out</span>'), me) + '</div>';
 
   var anonLinks =
     '<a href="login.html" class="text-sm text-muted-foreground hover:text-foreground px-2.5 h-7 inline-flex items-center">Sign in</a>' +
@@ -417,6 +418,7 @@
     var light = root.classList.contains('light');
     toggle.setAttribute('aria-pressed', light ? 'true' : 'false');
     toggle.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
+    toggle.title = toggle.getAttribute('aria-label');
     toggle.querySelector('.dark-only').classList.toggle('hidden', light);
     toggle.querySelector('.light-only').classList.toggle('hidden', !light);
   }
