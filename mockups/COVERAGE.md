@@ -80,6 +80,13 @@ Mocks show the happy path. These real states are not drawn:
   closed). The dialog turns into "Finish your review" with a summary optional for Comment and "Discard pending review…"
   behind a confirm; on a merged pull request only Comment is enabled. `pr_files.html#pending=3` opens that state with a
   count and no comments drawn. Another user's view of a pending comment is "nothing", so it has no mock.
+- **Viewed files.** `pr_files.html` draws the signed-in viewer's marks: each file header has a "Viewed" checkbox
+  after "View file →", the file list a "N / M viewed" count, a progress bar, a tick on viewed files and a dot on files
+  changed since the viewer ticked them. `internal/db/migrations/0042_access_token_scopes.sql` loads viewed and
+  collapsed, `internal/store/token_store.go` loads expanded with the "Changed since you viewed" pill (a bare warning dot
+  under 640px) and an unticked box. Ticking collapses the file and unticking expands it, both keeping the count, bar and
+  list marks in step; following a link to a thread inside a collapsed file expands it. The signed-out view shows none of
+  it and has no mock.
 - **Other states.** Closed pull requests; archived and mirror repo banners; binary file in `blob`; a Markdown file in
   `blob` (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create
   page but `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on

@@ -259,6 +259,21 @@ reviews and their comments before the ghost reassignment.
 While a pending review exists the Review changes button reads "Finish review" with the count on Files and Conversation,
 whatever the pull request's state.
 
+## Viewed files
+
+A signed-in reader can tick "Viewed" on a file of the Files tab. `pull_file_views` holds one row per user, pull request
+and path with the blob SHA the user ticked and the time; it cascades away with the user or the pull request, and rows
+for paths that leave the diff stay and are ignored. `PUT` and `DELETE …/pulls/{n}/viewed_files` set and clear a mark
+(see the [API reference](./api-reference.md)); the client sends the blob it rendered, so ticking a stale page marks the
+content its reader saw and a later push still shows as changed. The key is `service.FileViewBlob`: the new side's blob,
+or the old side's for a deleted file.
+
+`service.FileViewStateOf` compares the stored blob with the file's current one: equal is viewed, different is changed,
+none is unmarked. Only content is compared, so a rebase that leaves a file's blob alone keeps it viewed. Viewed files
+load collapsed with the box ticked; changed ones load expanded with the "Changed since you viewed" pill and the box
+unticked, and unticking expands the file. The file list shows "N / M viewed" (files with no blob, such as submodules,
+are not counted), a progress bar, a tick per viewed file and a dot per changed one. Anonymous viewers see none of it.
+
 ## Suggestions
 
 A `suggestion` fence in a line comment renders as a diff of the line it replaces. Writers see Apply suggestion on a

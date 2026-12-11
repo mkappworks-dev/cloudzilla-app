@@ -596,6 +596,8 @@ review request that has not been answered yet; it was `pending` before migration
 | POST   | `/api/repos/:owner/:repo/pulls/:number/suggestions/apply`            | CanWrite | Apply several suggestions in one commit (`ids`, at most 50); all or none                                                                                                                                                                                      |
 | POST   | `/api/repos/:owner/:repo/pulls/:number/review_threads/:id/resolve`   | Required | Resolve a thread (its starter, the pull request's author or a writer; any PR state); returns the thread                                                                                                                                                       |
 | POST   | `/api/repos/:owner/:repo/pulls/:number/review_threads/:id/unresolve` | Required | Reopen a resolved thread; same permissions                                                                                                                                                                                                                    |
+| PUT    | `/api/repos/:owner/:repo/pulls/:number/viewed_files`                 | Required | Mark a file viewed: `path` and `blob`, the blob the page rendered; `422` for a blob that is not a git object ID; any signed-in reader, in any PR state                                                                                                        |
+| DELETE | `/api/repos/:owner/:repo/pulls/:number/viewed_files`                 | Required | Remove the caller's viewed mark on `path`                                                                                                                                                                                                                     |
 
 When `diff_side` is `right` (the default, and what the Files tab posts), `line` is a line number in the head branch's
 version of `path`; applying a suggestion replaces that line. When it is `left`, `line` is a line number in the base side
@@ -607,6 +609,10 @@ request replies to that thread (which must be on this pull request) and the posi
 returns the thread: `id`, `pull_id`, `repo_id`, `path`, `diff_side`, `line`, `started_by_id`, `started_by_name`,
 `outdated_at`, `resolved_by_id`, `resolved_by_name`, `resolved_at`, `created_at`; the last four resolution fields are
 absent while unresolved. Deleting a comment keeps its thread's other comments and removes the thread with its last one.
+
+The viewed endpoints take `path` and `blob` as JSON, a form body or, for HTMX, the query string (`DELETE` needs only
+`path`), and answer `{path, blob, viewed}`, or `204` to an HTMX request. They need only read access to the repository:
+marking changes nothing in it, so archived repositories, mirrors and closed or merged pull requests accept it.
 
 The Files tab shows each side's comments as a thread of their own, under the row that displays the line: a `right`
 thread under the added or context line with that head-file number, a `left` thread under the deleted or context line

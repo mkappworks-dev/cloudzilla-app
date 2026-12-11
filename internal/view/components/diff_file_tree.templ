@@ -13,6 +13,8 @@ type DiffFileTreeItem struct {
 	Deleted int
 	// Unresolved counts the file's unresolved review threads.
 	Unresolved int
+	// View is the signed-in viewer's mark: "viewed", "changed" since they viewed it, or empty.
+	View string
 }
 
 type diffTreeNode struct {

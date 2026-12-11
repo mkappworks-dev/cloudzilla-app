@@ -22,10 +22,10 @@ Spec: [../spec.md](../spec.md) (Viewed files)
 
 ## Acceptance criteria
 
-- [ ] Marking stores the sent blob; a later blob makes the file changed; the same blob after a rebase keeps it viewed
+- [x] Marking stores the sent blob; a later blob makes the file changed; the same blob after a rebase keeps it viewed
       (service test)
-- [ ] A deleted file is keyed by its old blob (service test)
-- [ ] Ticking from a stale page never marks the newer content viewed (service test)
-- [ ] Anonymous viewers see no checkbox or count, and the endpoint answers them 401 (templ and handler tests)
-- [ ] Deleting the account removes its marks (service test)
+- [x] A deleted file is keyed by its old blob (service test)
+- [x] Ticking from a stale page never marks the newer content viewed (service test)
+- [x] Anonymous viewers see no checkbox or count, and the endpoint answers them 401 (templ and handler tests)
+- [x] Deleting the account removes its marks (service test)
 - [ ] Mock and real Files tab checked at 1440, light and dark

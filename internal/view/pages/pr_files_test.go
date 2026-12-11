@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -542,5 +543,61 @@ func TestReviewTimelineEntry_ListsThreadsOnlyWhenThereAreSome(t *testing.T) {
 	}
 	if without := renderHTML(t, reviewTimelineEntry(rev, nil, "o", "r", 5)); strings.Contains(without, "<ul") {
 		t.Errorf("a review with no threads renders a list:\n%s", without)
+	}
+}
+
+func blobbedFile(path, blob string) service.FileDiff {
+	f := modifiedFile(path)
+	f.NewBlob = plumbing.NewHash(blob)
+	return f
+}
+
+func viewedData() view.PullFilesData {
+	a, b, c := strings.Repeat("a", 40), strings.Repeat("b", 40), strings.Repeat("c", 40)
+	data := filesData(nil)
+	data.Diff = &service.PRDiffResult{Files: []service.FileDiff{blobbedFile("a.go", a), blobbedFile("b.go", b), blobbedFile("c.go", c)}}
+	data.Tree = []components.DiffFileTreeItem{
+		{Path: "a.go", Anchor: "diff-0", View: "viewed"},
+		{Path: "b.go", Anchor: "diff-1", View: "changed"},
+		{Path: "c.go", Anchor: "diff-2"},
+	}
+	data.FileViews = map[string]service.FileViewState{"a.go": service.FileViewed, "b.go": service.FileChanged}
+	return data
+}
+
+func TestPullFiles_SignedInViewerSeesViewedControlsAndCollapsedViewedFiles(t *testing.T) {
+	out := renderHTML(t, pullFilesBody(viewedData()))
+	requireContains(t, out,
+		`1 / 3 viewed`,
+		`aria-label="Viewed"`,
+		`aria-label="Changed since viewed"`,
+		`Changed since you viewed`,
+		`hx-put="/api/repos/acme/widgets/pulls/7/viewed_files?blob=`+strings.Repeat("a", 40)+`&amp;path=a.go"`,
+		`hx-delete="/api/repos/acme/widgets/pulls/7/viewed_files?path=a.go"`,
+		`data-view-state="viewed"`,
+		`data-view-state="changed"`,
+	)
+	if got := strings.Count(out, `class="diff-viewed-box`); got != 3 {
+		t.Errorf("checkboxes = %d, want one per file", got)
+	}
+	if got := strings.Count(out, `accent-ring" checked`); got != 1 {
+		t.Errorf("checked boxes = %d, want only the viewed file's", got)
+	}
+	if got := strings.Count(out, `diff-file-body hidden`); got != 1 {
+		t.Errorf("collapsed bodies = %d, want only the viewed file's", got)
+	}
+}
+
+func TestPullFiles_AnonymousViewerSeesNoViewedControls(t *testing.T) {
+	data := viewedData()
+	data.CurrentUser = nil
+	out := renderHTML(t, pullFilesBody(data))
+	for _, absent := range []string{`class="diff-viewed-box`, `/viewed_files?`, `scroll-mt-6" data-view-state="viewed"`, `/ 3 viewed`, `aria-label="Viewed"`, `Changed since you viewed`} {
+		if strings.Contains(out, absent) {
+			t.Errorf("anonymous page contains %q", absent)
+		}
+	}
+	if strings.Contains(out, `diff-file-body hidden`) {
+		t.Error("an anonymous page must not collapse any file")
 	}
 }

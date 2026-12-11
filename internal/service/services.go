@@ -42,6 +42,7 @@ type Services struct {
 	Milestone          *MilestoneService
 	PullReview         *PullReviewService
 	PullLineComment    *PullLineCommentService
+	PullFileView       *PullFileViewService
 	PullEvent          *PullEventService
 	Search             *SearchService
 	AccessToken        *AccessTokenService
@@ -236,6 +237,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		CISecret:           ciSecretSvc,
 		Milestone:          NewMilestoneService(stores.Milestone, stores.Repo),
 		PullReview:         NewPullReviewService(stores.PullReview, stores.Pull, stores.Repo, stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc, webhookSvc),
+		PullFileView:       NewPullFileViewService(stores.PullFileView, stores.Pull, stores.Repo),
 		PullLineComment:    NewPullLineCommentService(stores.PullLineComment, stores.PullReviewThread, stores.Pull, stores.Repo, code).WithWriteAccess(repoSvc).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc),
 		PullEvent:          NewPullEventService(stores.PullEvent),
 		Search:             NewSearchService(stores.Search),

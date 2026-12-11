@@ -128,11 +128,17 @@ templ pullFilesBody(data view.PullFilesData) {
 						</button>
 					</div>
 				</div>
+				if prTracksViews(data) {
+					<div class="px-1 mb-2">
+						<p id="diff-viewed-count" class="font-mono text-[10px] text-muted-foreground mb-1">{ strconv.Itoa(prViewedCount(data)) } / { strconv.Itoa(prMarkableCount(data)) } viewed</p>
+						<div class="h-1 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label="Files viewed" aria-valuemin="0" aria-valuemax={ strconv.Itoa(prMarkableCount(data)) } aria-valuenow={ strconv.Itoa(prViewedCount(data)) }><div id="diff-viewed-bar" class="h-full bg-success" style={ "width: " + strconv.Itoa(prViewedPercent(data)) + "%" }></div></div>
+					</div>
+				}
 				<ul id="diff-files-list" class="text-[12.5px] space-y-0.5">
 					for _, item := range data.Tree {
 						<li>
-							<a href={ templ.SafeURL("#" + item.Anchor) } class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground">
-								<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 opacity-70" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+							<a href={ templ.SafeURL("#" + item.Anchor) } class={ "flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground", templ.KV("opacity-60", item.View == "viewed") }>
+								@prViewMark(prTracksViews(data), item.View)
 								<span class="truncate flex-1 font-mono">{ item.Path }</span>
 								if item.Added > 0 {
 									<span class="font-mono text-[10px] text-success">+{ strconv.Itoa(item.Added) }</span>
@@ -146,7 +152,7 @@ templ pullFilesBody(data view.PullFilesData) {
 					}
 				</ul>
 				<ul id="diff-files-tree" class="text-[12.5px] space-y-0.5 hidden">
-					@prFileTreeNodes(prBuildFileTree(data.Tree), 0)
+					@prFileTreeNodes(prBuildFileTree(data.Tree), 0, prTracksViews(data))
 				</ul>
 			</aside>
 			<div class="space-y-6 min-w-0">
@@ -154,10 +160,14 @@ templ pullFilesBody(data view.PullFilesData) {
 					@prFileThreads(data, data.DetachedThreads)
 				}
 				for i, f := range data.Diff.Files {
-					<section id={ "diff-" + strconv.Itoa(i) } class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6">
-						<header class="diff-file-header px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer select-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" role="button" tabindex="0" aria-expanded="true">
-							<svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-							<span class="font-mono font-medium truncate">{ f.DisplayPath() }</span>
+					{{ viewState := prFileViewState(data, f) }}
+					<section id={ "diff-" + strconv.Itoa(i) } class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6" data-view-state={ viewState }>
+						<header class="diff-file-header px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer select-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" role="button" tabindex="0" aria-expanded={ strconv.FormatBool(viewState != "viewed") }>
+							<svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" style={ templ.SafeCSS(prCaretStyle(viewState)) } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+							<span class={ "font-mono font-medium truncate min-w-0", templ.KV("text-muted-foreground", viewState == "viewed") }>{ f.DisplayPath() }</span>
+							if prTracksViews(data) {
+								<span class={ "diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning", templ.KV("hidden", viewState != "changed"), templ.KV("inline-flex", viewState == "changed") }><span class="max-sm:sr-only">Changed since you viewed</span></span>
+							}
 							if !f.IsBinary {
 								<span class="ml-auto font-mono text-[11px] shrink-0">
 									if f.Added > 0 {
@@ -171,8 +181,16 @@ templ pullFilesBody(data view.PullFilesData) {
 							if !data.Pull.CrossRepo {
 								<a href={ templ.SafeURL(codeurl.Path(data.OwnerName, data.Repo.Name, "blob", data.Pull.HeadBranch, f.DisplayPath())) } class={ templ.KV("ml-auto", f.IsBinary), "text-[12px] text-muted-foreground hover:text-foreground shrink-0" }>View file →</a>
 							}
+							if prTracksViews(data) && service.FileViewBlob(f) != "" {
+								<label class={ "inline-flex items-center gap-1.5 h-7 px-2 rounded-md border text-[12px] cursor-pointer shrink-0 hover:bg-accent", templ.KV("ml-auto", f.IsBinary && data.Pull.CrossRepo), templ.KV("border-success/30 bg-success/10 text-success", viewState == "viewed"), templ.KV("border-input text-muted-foreground", viewState != "viewed") }>
+									<input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-ring" checked?={ viewState == "viewed" }/>
+									Viewed
+								</label>
+								<button type="button" hidden class="diff-viewed-put" tabindex="-1" aria-hidden="true" hx-put={ prViewedURL(data, f, true) } hx-swap="none" hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status>=400){this.closest('.diff-file').dispatchEvent(new CustomEvent('viewed-failed'))}"></button>
+								<button type="button" hidden class="diff-viewed-delete" tabindex="-1" aria-hidden="true" hx-delete={ prViewedURL(data, f, false) } hx-swap="none" hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status>=400){this.closest('.diff-file').dispatchEvent(new CustomEvent('viewed-failed'))}"></button>
+							}
 						</header>
-						<div class="diff-file-body">
+						<div class={ "diff-file-body", templ.KV("hidden", viewState == "viewed") }>
 							if len(data.FileThreads[f.DisplayPath()]) > 0 {
 								@prFileThreads(data, data.FileThreads[f.DisplayPath()])
 							}
@@ -211,7 +229,7 @@ templ pullFilesBody(data view.PullFilesData) {
 						setCollapsed(s, !collapsed);
 					}
 					h.addEventListener('click', function (e) {
-						if (e.target.closest('a')) return;
+						if (e.target.closest('a, label, button')) return;
 						toggle();
 					});
 					h.addEventListener('keydown', function (e) {
@@ -221,6 +239,69 @@ templ pullFilesBody(data view.PullFilesData) {
 					});
 				});
 				var sections = Array.prototype.slice.call(document.querySelectorAll('.diff-file'));
+				var viewedBar = document.getElementById('diff-viewed-bar');
+				var viewedCount = document.getElementById('diff-viewed-count');
+				function applyViewState(section, state) {
+					section.dataset.viewState = state;
+					var box = section.querySelector('.diff-viewed-box');
+					if (!box) return;
+					var viewed = state === 'viewed';
+					box.checked = viewed;
+					var label = box.closest('label');
+					label.classList.toggle('border-success/30', viewed);
+					label.classList.toggle('bg-success/10', viewed);
+					label.classList.toggle('text-success', viewed);
+					label.classList.toggle('border-input', !viewed);
+					label.classList.toggle('text-muted-foreground', !viewed);
+					var pill = section.querySelector('.diff-changed-pill');
+					pill.classList.toggle('hidden', state !== 'changed');
+					pill.classList.toggle('inline-flex', state === 'changed');
+					section.querySelector('.diff-file-header > span').classList.toggle('text-muted-foreground', viewed);
+					document.querySelectorAll('a[href="#' + section.id + '"]').forEach(function (a) {
+						a.classList.toggle('opacity-60', viewed);
+						var mark = a.querySelector('.view-mark');
+						if (!mark) return;
+						mark.querySelector('.vm-file').classList.toggle('hidden', state !== 'unmarked' && state !== '');
+						mark.querySelector('.vm-viewed').classList.toggle('hidden', !viewed);
+						mark.querySelector('.vm-changed').classList.toggle('hidden', state !== 'changed');
+					});
+				}
+				function refreshViewedCount() {
+					if (!viewedCount) return;
+					var boxes = document.querySelectorAll('.diff-viewed-box');
+					var done = document.querySelectorAll('.diff-file[data-view-state="viewed"] .diff-viewed-box').length;
+					viewedCount.textContent = done + ' / ' + boxes.length + ' viewed';
+					if (viewedBar) viewedBar.style.width = (boxes.length ? Math.floor(done * 100 / boxes.length) : 0) + '%';
+				}
+				document.querySelectorAll('.diff-viewed-box').forEach(function (box) {
+					var section = box.closest('.diff-file');
+					var before = 'viewed';
+					box.addEventListener('change', function () {
+						before = section.dataset.viewState;
+						var viewed = box.checked;
+						applyViewState(section, viewed ? 'viewed' : 'unmarked');
+						setCollapsed(section, viewed);
+						refreshViewedCount();
+						section.querySelector(viewed ? '.diff-viewed-put' : '.diff-viewed-delete').click();
+					});
+					section.addEventListener('viewed-failed', function () {
+						applyViewState(section, before);
+						setCollapsed(section, before === 'viewed');
+						refreshViewedCount();
+					});
+				});
+				function revealHash() {
+					if (location.hash.length < 2) return;
+					var target = null;
+					try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
+					var section = target && target.closest('.diff-file');
+					if (section && section.querySelector('.diff-file-body').classList.contains('hidden')) {
+						setCollapsed(section, false);
+						target.scrollIntoView({ block: 'center' });
+					}
+				}
+				window.addEventListener('hashchange', revealHash);
+				revealHash();
 				var fileLinks = {};
 				document.querySelectorAll('#diff-files-list a[href^="#diff-"], #diff-files-tree a[href^="#diff-"]').forEach(function (a) {
 					var fid = a.getAttribute('href').slice(1);
@@ -412,6 +493,76 @@ templ prLineThreads(data view.PullFilesData, k view.LineCommentKey) {
 	for _, t := range data.LineThreads[k] {
 		@fragments.LineThread(prThreadFrag(data, t))
 	}
+}
+
+templ prViewMark(tracked bool, state string) {
+	if tracked {
+		<span class="view-mark shrink-0 inline-grid place-items-center">
+			<svg class={ "vm-file shrink-0 opacity-70", templ.KV("hidden", state != "") } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+			<svg class={ "vm-viewed text-success shrink-0", templ.KV("hidden", state != "viewed") } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg>
+			<svg class={ "vm-changed text-warning shrink-0", templ.KV("hidden", state != "changed") } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg>
+		</span>
+	} else {
+		<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 opacity-70" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+	}
+}
+
+func prTracksViews(data view.PullFilesData) bool {
+	return data.CurrentUser != nil && data.Diff != nil && prMarkableCount(data) > 0
+}
+
+func prMarkableCount(data view.PullFilesData) int {
+	n := 0
+	for _, f := range data.Diff.Files {
+		if service.FileViewBlob(f) != "" {
+			n++
+		}
+	}
+	return n
+}
+
+func prViewedCount(data view.PullFilesData) int {
+	n := 0
+	for _, f := range data.Diff.Files {
+		if data.FileViews[f.DisplayPath()] == service.FileViewed && service.FileViewBlob(f) != "" {
+			n++
+		}
+	}
+	return n
+}
+
+func prViewedPercent(data view.PullFilesData) int {
+	return prViewedCount(data) * 100 / prMarkableCount(data)
+}
+
+func prFileViewState(data view.PullFilesData, f service.FileDiff) string {
+	if !prTracksViews(data) {
+		return ""
+	}
+	switch data.FileViews[f.DisplayPath()] {
+	case service.FileViewed:
+		return "viewed"
+	case service.FileChanged:
+		return "changed"
+	}
+	return ""
+}
+
+func prCaretStyle(state string) string {
+	if state == "viewed" {
+		return "transform: rotate(-90deg)"
+	}
+	return ""
+}
+
+// prViewedURL carries the path and blob in the query because htmx sends DELETE parameters there and the handler reads
+// them the same way for PUT.
+func prViewedURL(data view.PullFilesData, f service.FileDiff, withBlob bool) string {
+	q := url.Values{"path": {f.DisplayPath()}}
+	if withBlob {
+		q.Set("blob", service.FileViewBlob(f))
+	}
+	return "/api/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/viewed_files?" + q.Encode()
 }
 
 templ prUnresolvedBadge(n int) {
@@ -662,7 +813,7 @@ func prBuildFileTree(items []components.DiffFileTreeItem) []*prFileTreeNode {
 	return build(root)
 }
 
-templ prFileTreeNodes(nodes []*prFileTreeNode, depth int) {
+templ prFileTreeNodes(nodes []*prFileTreeNode, depth int, tracked bool) {
 	for _, n := range nodes {
 		if n.Item == nil {
 			<li data-open="true">
@@ -671,13 +822,13 @@ templ prFileTreeNodes(nodes []*prFileTreeNode, depth int) {
 					<span class="truncate font-mono">{ n.Name }</span>
 				</button>
 				<ul>
-					@prFileTreeNodes(n.Children, depth+1)
+					@prFileTreeNodes(n.Children, depth+1, tracked)
 				</ul>
 			</li>
 		} else {
 			<li>
-				<a href={ templ.SafeURL("#" + n.Item.Anchor) } class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground" style={ "padding-left: " + strconv.Itoa(8+depth*12) + "px" }>
-					<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 opacity-70" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+				<a href={ templ.SafeURL("#" + n.Item.Anchor) } class={ "flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground", templ.KV("opacity-60", n.Item.View == "viewed") } style={ "padding-left: " + strconv.Itoa(8+depth*12) + "px" }>
+					@prViewMark(tracked, n.Item.View)
 					<span class="truncate flex-1 font-mono">{ n.Name }</span>
 					if n.Item.Added > 0 {
 						<span class="font-mono text-[10px] text-success">+{ strconv.Itoa(n.Item.Added) }</span>

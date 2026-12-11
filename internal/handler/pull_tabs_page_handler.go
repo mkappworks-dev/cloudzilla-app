@@ -240,6 +240,17 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	fileViews := map[string]service.FileViewState{}
+	if viewer != 0 {
+		marks, err := h.Services.PullFileView.Marks(r.Context(), pull.ID, viewer)
+		if err != nil {
+			slog.Warn("pull files: viewed marks failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
+		}
+		for _, f := range diff.Files {
+			fileViews[f.DisplayPath()] = service.FileViewStateOf(f, marks)
+		}
+	}
+
 	// Anchor index must match the pr_files template's section id="diff-N" — both
 	// iterate Diff.Files in order, so sidebar links resolve to the right section.
 	tree := make([]components.DiffFileTreeItem, 0, len(diff.Files))
@@ -250,6 +261,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 			Added:      f.Added,
 			Deleted:    f.Deleted,
 			Unresolved: unresolvedByPath[f.DisplayPath()],
+			View:       viewStateName(fileViews[f.DisplayPath()]),
 		})
 	}
 
@@ -297,6 +309,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		DetachedThreads:  placed.Detached,
 		Unresolved:       unresolved,
 		PendingCount:     h.pendingCount(r.Context(), pull.ID, viewer),
+		FileViews:        fileViews,
 		PullChromeCounts: chromeCounts,
 		LoadError:        loadErrFiles,
 		Unavailable:      !rangeKnown,
@@ -418,4 +431,14 @@ func submittedReviewCount(reviews []model.PullReview) int {
 		}
 	}
 	return n
+}
+
+func viewStateName(s service.FileViewState) string {
+	switch s {
+	case service.FileViewed:
+		return "viewed"
+	case service.FileChanged:
+		return "changed"
+	}
+	return ""
 }

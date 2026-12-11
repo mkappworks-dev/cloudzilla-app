@@ -177,7 +177,9 @@ type PullFilesData struct {
 	Unresolved int
 	// PendingCount is how many comments the viewer holds in their pending review.
 	PendingCount int
-	LoadError    bool
+	// FileViews is the signed-in viewer's mark on each file by display path; anonymous viewers have none.
+	FileViews map[string]service.FileViewState
+	LoadError bool
 	// Unavailable marks a merged PR whose diff was never recorded.
 	Unavailable bool
 }
