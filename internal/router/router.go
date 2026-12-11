@@ -185,6 +185,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Get("/organizations/new", h.PageNewOrganization)
 	r.With(authMW).Post("/organizations/new", h.CreateOrganization)
 	r.With(authMW).Get("/notifications", h.PageNotifications)
+	r.With(optAuthMW).Get("/notifications/unsubscribe/{token}", h.PageUnsubscribe)
+	r.With(optAuthMW).Post("/notifications/unsubscribe/{token}", h.Unsubscribe)
 	r.With(authMW).Get("/activity", h.PageActivity)
 
 	// Old URLs of moved pages; 301s keep bookmarks and links working.

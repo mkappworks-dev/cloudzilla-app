@@ -526,6 +526,17 @@
               <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
             </span>
           </label>
+          <label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer">
+            <span class="min-w-0">
+              <span class="block text-sm font-medium text-foreground">Failed runs in watched repositories</span>
+              <span class="block text-xs text-muted-foreground mt-0.5">Notify me when any CI run fails in a repository I watch. You always hear about runs you started.</span>
+            </span>
+            <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
+              <input type="checkbox" name="notify_run_failures" class="peer sr-only"/>
+              <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
+              <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
+            </span>
+          </label>
         </form>
       </section>
 

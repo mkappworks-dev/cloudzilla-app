@@ -450,7 +450,7 @@ func TestAvatar_RendersOnActivitySurfaces(t *testing.T) {
 	if _, err := e.svc.Comment.CreateForIssue(ctx, *repo, issue.ID, issue.Number, commenter.id, commenter.name, "hello"); err != nil {
 		t.Fatalf("comment: %v", err)
 	}
-	if err := e.svc.Assignee.AddToIssue(ctx, author.name, repo.Name, issue.Number, author.name); err != nil {
+	if err := e.svc.Assignee.AddToIssue(ctx, author.name, repo.Name, issue.Number, author.name, author.id, author.name); err != nil {
 		t.Fatalf("assign: %v", err)
 	}
 	pull := &model.PullRequest{RepoID: repo.ID, AuthorID: author.id, Title: "Avatars", State: model.PRStateOpen, HeadBranch: "main", BaseBranch: "main"}

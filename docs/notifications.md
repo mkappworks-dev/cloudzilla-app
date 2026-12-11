@@ -20,6 +20,10 @@ watch, with optional email delivery (see [Email](#email)).
 | `secret_alert`     | A secret scan recorded findings in a repo you manage; a backfill is one digest per repo               |
 | `secret_allowed`   | Another manager allowed a flagged secret to be pushed                                                 |
 | `token_revoked`    | The instance auto-revoked your access token after it appeared in a repo                               |
+| `review_requested` | Someone requests your review on a PR, from the sidebar or the new-PR form                             |
+| `assigned`         | Someone assigns you to an issue or PR, including CODEOWNERS auto-assignment on API-created PRs        |
+| `run_failed`       | A CI Run you triggered fails, or one fails in a repo you watch with `notify_run_failures` on          |
+| `mirror_failed`    | A mirror you manage fails to sync after its last sync succeeded                                       |
 | `pr_opened`        | (type reserved; not currently auto-fired)                                                             |
 
 The three secret types go through `NotifySecretAlert`, `NotifySecretAllowed` and `NotifyTokenRevoked`
@@ -37,6 +41,22 @@ Every notification, watchers' copies included, is created only if its recipient 
 removed as a collaborator, removed from the org or demoted from org owner. `CommentService` likewise records an
 @-mention only for users who can read the repo. The exception is `repo_transfer`: its recipient can't read a private
 repo until they accept it.
+
+`review_requested` and `assigned` go through `NotifyReviewRequested` and `NotifyAssigned`, called by
+`PullReviewService.RequestReviewers` and `AssigneeService.AddToIssue` / `AddToPull` (both wired with
+`WithNotifications`) with the acting user. They fire only when a row is inserted, so requesting or assigning someone
+again sends nothing, and a reviewer with a submitted review is not re-requested. Like a mention they are addressed to
+the user: they skip the actor (self-requests and self-assignments are silent) but ignore a mute. Neither changes the
+inbox reason filters, which already match current review requests and assignments.
+
+`run_failed` and `mirror_failed` (`notification_service_failures.go`) are system events sent through `notifySystem`.
+`NotifyRunFailed` runs from `WorkflowRunService.WithCompleted` when a Run's final status is `failure` (not `cancelled`).
+Its recipients are the Run's `trigger_user_id` and the repo's `watching` watchers whose `users.notify_run_failures` is
+on (`WatchStore.ListRunWatchers`, off by default, set on `/settings#notifications`). The title is the workflow name and
+branch. `NotifyMirrorFailed` tells the repo's managers when `MirrorStore.RecordFailure` returns a failure count of 1, so
+a mirror that keeps failing through its backoff sends one notification until a sync succeeds again; the title is the
+sync error. Neither names a thread, so their inbox rows can't be unsubscribed from. An admin list of every mirror is not
+built yet.
 
 ## Who is notified
 
@@ -59,13 +79,14 @@ muted the thread.
 Taking part in a thread subscribes you to it through `ThreadSubscriptionService.AutoSubscribe`, which inserts only if
 you have no row: the first reason is kept and a mute is never undone.
 
-| Action                                           | Service                                                                            | Reason    | Who                         |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------- | --------- | --------------------------- |
-| Open an issue, PR or discussion                  | `IssueService.Create`, `PullService.Create`, `DiscussionService.Create`            | `author`  | the author                  |
-| Comment on an issue or PR, reply to a discussion | `CommentService.CreateForIssue` / `CreateForPull`, `DiscussionService.CreateReply` | `comment` | the commenter               |
-| Publish a line comment or reply                  | `PullLineCommentService.Create`                                                    | `comment` | the commenter               |
-| Submit a PR review                               | `PullReviewService.SubmitReview`                                                   | `review`  | the reviewer                |
-| Assign someone                                   | `AssigneeService.AddToIssue` / `AddToPull`                                         | `assign`  | the assignee, not the actor |
+| Action                                           | Service                                                                            | Reason           | Who                         |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------- | ---------------- | --------------------------- |
+| Open an issue, PR or discussion                  | `IssueService.Create`, `PullService.Create`, `DiscussionService.Create`            | `author`         | the author                  |
+| Comment on an issue or PR, reply to a discussion | `CommentService.CreateForIssue` / `CreateForPull`, `DiscussionService.CreateReply` | `comment`        | the commenter               |
+| Publish a line comment or reply                  | `PullLineCommentService.Create`                                                    | `comment`        | the commenter               |
+| Submit a PR review                               | `PullReviewService.SubmitReview`                                                   | `review`         | the reviewer                |
+| Assign someone                                   | `AssigneeService.AddToIssue` / `AddToPull`                                         | `assign`         | the assignee, not the actor |
+| Request a review                                 | `PullReviewService.RequestReviewers`                                               | `review_request` | the reviewer, not the actor |
 
 Each service gets the subscriber through `WithThreadSubscriptions`; without it nothing is recorded. A failed write is
 logged and the request still succeeds. Mentions subscribe through `NotifyMention` instead. Threads that existed before
@@ -98,6 +119,7 @@ Sent only when SMTP is configured. Users set these on `/settings#notifications` 
 | `email_digest`        | `immediate` (one email per notification addressed to you), `daily` / `weekly` (digest at 08:00 UTC, weekly on Mondays), `never` |
 | `notify_mention`      | Off suppresses email for `mention`                                                                                              |
 | `notify_pr_review`    | Off suppresses email for `pr_review`                                                                                            |
+| `notify_run_failures` | On sends `run_failed` for every failed Run in a watched repo, not only the user's own; in-app and email alike                   |
 
 `wantsEmail(user, type, digestMode)` in `internal/service/email_service.go` decides per notification, and says no for a
 [suspended account](./access-control.md#suspended-accounts): `EmailService.SendNotification` calls it with `immediate`,
@@ -112,6 +134,27 @@ activity, and `notify_pr_review` filters watched-repo reviews there too. The dig
 (`NotificationStore.ListUnreadReadable`, with `readableBy`) and leaves out notifications on repos the user can no longer
 read, keeping a `repo_transfer` notification while its transfer is still offered to the user.
 
+### Headers, footer and unsubscribe
+
+`EmailService.WithLinks(baseURL, secret)` makes notification and digest links absolute and signs their unsubscribe
+links; `NotificationService.WithUnsubscribeLinks` must get the same secret (both use `auth.jwt_secret`). Every message
+gets a `Date`, and the subject is RFC 2047-encoded; header values are kept to one line. A notification email also gets:
+
+- `Message-ID` unique per notification, and, when it names a thread, `In-Reply-To` and `References` set to
+  `<repo-{repo id}/{kind}/{number}@{host}>`, so mail clients group a thread's email. The repo ID survives a rename.
+- `List-ID` naming the repo, and RFC 8058's `List-Unsubscribe` with `List-Unsubscribe-Post: List-Unsubscribe=One-Click`.
+- A footer linking to the subject, the unsubscribe link ("Mute this thread", or "Unsubscribe from all notification
+  email" when no thread is named) and `/settings#notifications`.
+
+Digests carry the footer and an all-email unsubscribe link. The token (`notification_unsubscribe.go`) is an HMAC-signed
+`user.repo.kind.number` and never expires: a mail app may offer it months later, and the most a leaked one can do is
+mute one thread or turn off one user's email. A thread token writes a `muted` row; an all-email token turns off
+`email_notifications` and keeps the per-type toggles.
+
+`GET /notifications/unsubscribe/{token}` shows a confirm page (`pages.Unsubscribe`), since mail scanners fetch every
+link with GET. `POST` to the same path applies it, for the page's button and for mail providers' one-click POSTs, which
+carry no session: the CSRF middleware skips that path, and a bad token renders the invalid state with a 404.
+
 ## Unread Count in Navbar
 
 `basePage()` calls `NotificationService.CountUnread` on every page render and passes the count as
@@ -119,15 +162,17 @@ read, keeping a `repo_transfer` notification while its transfer is still offered
 
 ## Pages & API
 
-| Route / Endpoint                      | Auth     | Description                                                                                                                                                      |
-| ------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET `/notifications`                  | Required | Inbox, 25 thread groups per page: `?filter=inbox\|unread\|read`, `?reason=mention\|review_requested\|assigned\|subscribed`, `?page=N` (clamped to the last page) |
-| PATCH `/api/notifications/{id}`       | Required | Mark single notification as read (HTMX-aware)                                                                                                                    |
-| POST `/api/notifications/read-all`    | Required | Mark all notifications as read (HTMX-aware)                                                                                                                      |
-| GET `/api/notifications/unread-count` | Required | Returns `{"count": N}` JSON                                                                                                                                      |
-| POST `/api/notifications/done`        | Required | Mark the notifications in repeated form field `ids` as read (at most 100; other users' ids are ignored)                                                          |
-| POST `/api/notifications/unread`      | Required | Mark the notifications in `ids` unread (same limits)                                                                                                             |
-| POST `/api/notifications/unsubscribe` | Required | Mute the thread behind each notification in `ids` and mark that thread's unread notifications read (other users' ids are ignored)                                |
+| Route / Endpoint                          | Auth          | Description                                                                                                                                                      |
+| ----------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET `/notifications/unsubscribe/{token}`  | Optional      | Confirm muting the token's thread, or turning off notification email ([Email](#headers-footer-and-unsubscribe))                                                  |
+| POST `/notifications/unsubscribe/{token}` | None, no CSRF | Apply the token; mail providers POST here for one-click unsubscribe                                                                                              |
+| GET `/notifications`                      | Required      | Inbox, 25 thread groups per page: `?filter=inbox\|unread\|read`, `?reason=mention\|review_requested\|assigned\|subscribed`, `?page=N` (clamped to the last page) |
+| PATCH `/api/notifications/{id}`           | Required      | Mark single notification as read (HTMX-aware)                                                                                                                    |
+| POST `/api/notifications/read-all`        | Required      | Mark all notifications as read (HTMX-aware)                                                                                                                      |
+| GET `/api/notifications/unread-count`     | Required      | Returns `{"count": N}` JSON                                                                                                                                      |
+| POST `/api/notifications/done`            | Required      | Mark the notifications in repeated form field `ids` as read (at most 100; other users' ids are ignored)                                                          |
+| POST `/api/notifications/unread`          | Required      | Mark the notifications in `ids` unread (same limits)                                                                                                             |
+| POST `/api/notifications/unsubscribe`     | Required      | Mute the thread behind each notification in `ids` and mark that thread's unread notifications read (other users' ids are ignored)                                |
 
 The mark-read and bulk endpoints take the same `?filter`, `?reason` and `?page`, and their HTMX responses swap
 `pages.NotificationsInbox` into `#notifications-view`, so the view stays on the caller's page.

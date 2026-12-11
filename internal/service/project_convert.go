@@ -110,7 +110,7 @@ func (s *ProjectService) linkConverted(ctx context.Context, projectID int64, car
 		}
 	}
 	for _, a := range assignees {
-		if err := s.assigneeStore.AddToIssue(ctx, issueID, a.ID); err != nil {
+		if _, err := s.assigneeStore.AddToIssue(ctx, issueID, a.ID); err != nil {
 			return err
 		}
 	}

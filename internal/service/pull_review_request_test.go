@@ -61,7 +61,7 @@ func TestRequestReviewers_CreatesReviewRequests(t *testing.T) {
 	svc, ownerName, repoName, prNumber, r1, r2 := newReviewRequestFixture(t)
 	ctx := context.Background()
 
-	if err := svc.RequestReviewers(ctx, ownerName, repoName, prNumber, []model.User{r1, r2}); err != nil {
+	if err := svc.RequestReviewers(ctx, ownerName, repoName, prNumber, 0, "", []model.User{r1, r2}); err != nil {
 		t.Fatalf("RequestReviewers: %v", err)
 	}
 
@@ -93,10 +93,10 @@ func TestRequestReviewers_Idempotent(t *testing.T) {
 	svc, ownerName, repoName, prNumber, r1, r2 := newReviewRequestFixture(t)
 	ctx := context.Background()
 
-	if err := svc.RequestReviewers(ctx, ownerName, repoName, prNumber, []model.User{r1, r2}); err != nil {
+	if err := svc.RequestReviewers(ctx, ownerName, repoName, prNumber, 0, "", []model.User{r1, r2}); err != nil {
 		t.Fatalf("first RequestReviewers: %v", err)
 	}
-	if err := svc.RequestReviewers(ctx, ownerName, repoName, prNumber, []model.User{r1, r2}); err != nil {
+	if err := svc.RequestReviewers(ctx, ownerName, repoName, prNumber, 0, "", []model.User{r1, r2}); err != nil {
 		t.Fatalf("second RequestReviewers: %v", err)
 	}
 
@@ -149,7 +149,7 @@ func TestRequestReviewers_DoesNotClobberExistingReview(t *testing.T) {
 	}
 
 	// Re-requesting the same reviewer must not overwrite the approved state.
-	if err := reviewSvc.RequestReviewers(ctx, ownerName, repoName, pr.Number, []model.User{approver}); err != nil {
+	if err := reviewSvc.RequestReviewers(ctx, ownerName, repoName, pr.Number, 0, "", []model.User{approver}); err != nil {
 		t.Fatalf("RequestReviewers: %v", err)
 	}
 

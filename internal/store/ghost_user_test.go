@@ -142,11 +142,11 @@ func TestPullReviewStore_KeepsOneReviewPerLiveReviewer(t *testing.T) {
 	reviewerID := testutil.SeedUser(t, db, testutil.UniqueSuffix(t))
 	reviews := store.NewPullReviewStore(db)
 
-	if err := reviews.RequestReview(ctx, pullID, repoID, reviewerID, "r"); err != nil {
-		t.Fatalf("RequestReview: %v", err)
+	if added, err := reviews.RequestReview(ctx, pullID, repoID, reviewerID, "r"); err != nil || !added {
+		t.Fatalf("RequestReview = %v, %v; want true, nil", added, err)
 	}
-	if err := reviews.RequestReview(ctx, pullID, repoID, reviewerID, "r"); err != nil {
-		t.Fatalf("RequestReview again: %v", err)
+	if added, err := reviews.RequestReview(ctx, pullID, repoID, reviewerID, "r"); err != nil || added {
+		t.Fatalf("RequestReview again = %v, %v; want false, nil", added, err)
 	}
 	for _, state := range []model.PRReviewState{model.PRReviewChangesRequested, model.PRReviewApproved} {
 		r := &model.PullReview{PullID: pullID, RepoID: repoID, AuthorID: reviewerID, AuthorName: "r", State: state}

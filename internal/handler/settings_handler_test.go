@@ -64,12 +64,13 @@ func TestUpdateNotificationSettings_SavesFormFields(t *testing.T) {
 			EmailDigest:        u.EmailDigest,
 			NotifyPRReview:     u.NotifyPRReview,
 			NotifyMention:      u.NotifyMention,
+			NotifyRunFailures:  u.NotifyRunFailures,
 		}
 	}
 
 	for _, mode := range model.EmailDigestModes {
-		post(url.Values{"email_notifications": {"on"}, "email_digest": {mode}, "notify_pr_review": {"on"}, "notify_mention": {"on"}})
-		want := model.NotificationPrefs{EmailNotifications: true, EmailDigest: mode, NotifyPRReview: true, NotifyMention: true}
+		post(url.Values{"email_notifications": {"on"}, "email_digest": {mode}, "notify_pr_review": {"on"}, "notify_mention": {"on"}, "notify_run_failures": {"on"}})
+		want := model.NotificationPrefs{EmailNotifications: true, EmailDigest: mode, NotifyPRReview: true, NotifyMention: true, NotifyRunFailures: true}
 		if got := saved(); got != want {
 			t.Errorf("digest %s, all on: prefs = %+v, want %+v", mode, got, want)
 		}

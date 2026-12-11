@@ -49,7 +49,8 @@ func (s *PullReviewService) WithThreadSubscriptions(t threadAutoSubscriber) *Pul
 	return s
 }
 
-// WithNotifications sends the author's pr_review notification and the pull_request_review webhook on submit.
+// WithNotifications sends the author's pr_review notification and the pull_request_review webhook on submit, and a
+// requested reviewer's review_requested notification.
 func (s *PullReviewService) WithNotifications(n *NotificationService, w *WebhookService) *PullReviewService {
 	s.notifs, s.webhooks = n, w
 	return s
@@ -182,7 +183,9 @@ func (s *PullReviewService) CanMerge(ctx context.Context, pullID int64) (bool, s
 	return true, "", nil
 }
 
-func (s *PullReviewService) RequestReviewers(ctx context.Context, owner, repoName string, pullNumber int, reviewers []model.User) error {
+// RequestReviewers asks each of reviewers for a review on behalf of actorID and actorName. A reviewer newly requested
+// is subscribed to the pull request and notified, unless they asked themselves.
+func (s *PullReviewService) RequestReviewers(ctx context.Context, owner, repoName string, pullNumber int, actorID int64, actorName string, reviewers []model.User) error {
 	if len(reviewers) == 0 {
 		return nil
 	}
@@ -195,8 +198,13 @@ func (s *PullReviewService) RequestReviewers(ctx context.Context, owner, repoNam
 		return fmt.Errorf("pull request not found: %w", err)
 	}
 	for _, u := range reviewers {
-		if err := s.reviews.RequestReview(ctx, pr.ID, repo.ID, u.ID, u.Username); err != nil {
+		added, err := s.reviews.RequestReview(ctx, pr.ID, repo.ID, u.ID, u.Username)
+		if err != nil {
 			return fmt.Errorf("request review for user %d: %w", u.ID, err)
+		}
+		autoSubscribe(ctx, s.threads, u.ID, repo.ID, model.ThreadKindPull, pr.Number, model.ThreadReasonReviewRequest)
+		if added && s.notifs != nil {
+			s.notifs.NotifyReviewRequested(context.WithoutCancel(ctx), *repo, *pr, actorID, actorName, u.ID)
 		}
 	}
 	return nil

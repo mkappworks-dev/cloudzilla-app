@@ -19,6 +19,7 @@ type NotificationService struct {
 	emailSvc *EmailService
 	userSvc  *UserService
 	threads  *ThreadSubscriptionService
+	unsub    unsubscribeKeys
 }
 
 // NewNotificationService creates a NotificationService backed by the given stores and services.
@@ -390,4 +391,54 @@ func (s *NotificationService) NotifyDiscussionReply(ctx context.Context, repo mo
 		SubjectTitle: discussion.Title,
 	}
 	s.notifyThread(ctx, &repo, n, model.ThreadKindDiscussion, discussion.AuthorID, false)
+}
+
+// notifyAddressed sends n to n.UserID alone, unless they are the actor. A review request or an assignment is
+// addressed to the user, like a mention, so it ignores a mute on the thread.
+func (s *NotificationService) notifyAddressed(ctx context.Context, repo *model.Repository, n *model.Notification) {
+	if n.UserID == n.ActorID {
+		return
+	}
+	if s.create(ctx, repo, n) {
+		s.sendEmailAsync(*n)
+	}
+}
+
+// NotifyReviewRequested tells reviewerID that the actor asked for their review on pr.
+func (s *NotificationService) NotifyReviewRequested(ctx context.Context, repo model.Repository, pr model.PullRequest, actorID int64, actorName string, reviewerID int64) {
+	s.notifyAddressed(ctx, &repo, &model.Notification{
+		UserID:       reviewerID,
+		ActorID:      actorID,
+		ActorName:    actorName,
+		Type:         model.NotifReviewRequested,
+		RepoID:       repo.ID,
+		RepoName:     repo.Name,
+		OwnerName:    repo.OwnerName,
+		SubjectID:    int64(pr.Number),
+		SubjectURL:   fmt.Sprintf("/%s/%s/pulls/%d", repo.OwnerName, repo.Name, pr.Number),
+		SubjectTitle: pr.Title,
+		SubjectKind:  model.ThreadKindPull,
+	})
+}
+
+// NotifyAssigned tells assigneeID that the actor assigned them to an issue or pull request; kind is
+// model.ThreadKindIssue or ThreadKindPull.
+func (s *NotificationService) NotifyAssigned(ctx context.Context, repo model.Repository, kind string, number int, title string, actorID int64, actorName string, assigneeID int64) {
+	segment := "issues"
+	if kind == model.ThreadKindPull {
+		segment = "pulls"
+	}
+	s.notifyAddressed(ctx, &repo, &model.Notification{
+		UserID:       assigneeID,
+		ActorID:      actorID,
+		ActorName:    actorName,
+		Type:         model.NotifAssigned,
+		RepoID:       repo.ID,
+		RepoName:     repo.Name,
+		OwnerName:    repo.OwnerName,
+		SubjectID:    int64(number),
+		SubjectURL:   fmt.Sprintf("/%s/%s/%s/%d", repo.OwnerName, repo.Name, segment, number),
+		SubjectTitle: title,
+		SubjectKind:  kind,
+	})
 }

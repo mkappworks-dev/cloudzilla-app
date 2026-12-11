@@ -115,7 +115,7 @@ func (s *seeder) seedIssue(r *seedRepo) error {
 		}
 	}
 	if chance(s.rng, 0.4) {
-		if err := s.svcs.Assignee.AddToIssue(s.ctx, r.OwnerName, r.Name, issue.Number, pick(s.rng, r.contributors).Username); err != nil {
+		if err := s.svcs.Assignee.AddToIssue(s.ctx, r.OwnerName, r.Name, issue.Number, pick(s.rng, r.contributors).Username, author.ID, author.Username); err != nil {
 			return err
 		}
 	}
@@ -211,7 +211,7 @@ func (s *seeder) seedPull(r *seedRepo, f featureResult) error {
 	s.report.Pulls++
 	r.pulls = append(r.pulls, pr)
 	s.event(author, r, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
-	if err := s.svcs.Assignee.AddToPull(s.ctx, r.OwnerName, r.Name, pr.Number, author.Username); err != nil {
+	if err := s.svcs.Assignee.AddToPull(s.ctx, r.OwnerName, r.Name, pr.Number, author.Username, author.ID, author.Username); err != nil {
 		return err
 	}
 	if len(r.milestones) > 0 && chance(s.rng, 0.25) {

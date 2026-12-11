@@ -83,3 +83,23 @@ func (s *WatchStore) ListWatchersByRepo(ctx context.Context, repoID int64, level
 	}
 	return ids, rows.Err()
 }
+
+// ListRunWatchers returns the repo's watchers who asked to hear about its failed CI Runs.
+func (s *WatchStore) ListRunWatchers(ctx context.Context, repoID int64) ([]int64, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT w.user_id FROM watches w JOIN users u ON u.id = w.user_id
+		 WHERE w.repo_id = $1 AND w.level = 'watching' AND u.notify_run_failures`, repoID)
+	if err != nil {
+		return nil, fmt.Errorf("watch list run watchers: %w", err)
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("watch list run watchers: scan: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}

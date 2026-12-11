@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 3: tell the right people)
 
@@ -19,6 +19,13 @@ Recipients can't opt out from the mail, which hurts deliverability under Gmail a
 
 ## What to build
 
-- [ ] Footer with links to the thread and `/settings#notifications`
-- [ ] Stable `Message-ID` per thread with `In-Reply-To`/`References`
-- [ ] `List-Unsubscribe` (a signed one-click mute link is M and may split out)
+- [x] Footer with links to the thread and `/settings#notifications`
+- [x] Stable `Message-ID` per thread with `In-Reply-To`/`References`
+- [x] `List-Unsubscribe` (a signed one-click mute link is M and may split out)
+
+## Comments
+
+Claude (2026-12-11): Each email has its own `Message-ID`; `In-Reply-To`/`References` name a per-thread root,
+`<repo-{id}/{kind}/{number}@host>`, so clients thread them. The signed one-click link is included (RFC 8058): it mutes
+the thread, or turns off notification email for mail that names no thread, and GET shows a confirm page first. Links in
+notification and digest email are now absolute.

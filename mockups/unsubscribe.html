@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Unsubscribe — Cloudzilla</title>
+<link rel="stylesheet" href="/assets/tailwind.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen flex flex-col antialiased font-sans">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div id="cz-header" data-anon></div>
+
+<main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
+  <div class="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground">
+    <span>Mock state:</span>
+    <a href="?link=thread" class="underline hover:text-foreground">thread link</a>
+    <a href="?link=all" class="underline hover:text-foreground">all-email link</a>
+    <a href="?link=invalid" class="underline hover:text-foreground">invalid link</a>
+  </div>
+  <div class="max-w-md mx-auto mt-16 rounded-md border border-border bg-card p-6">
+    <div id="confirm-thread" hidden>
+      <div class="text-center mb-6">
+      <a href="index.html" class="inline-flex" aria-label="Cloudzilla home" title="Cloudzilla home"><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>
+      <p class="mt-4 font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Notifications</p>
+      <h1 class="mt-1 text-xl font-semibold tracking-tight">Mute this thread?</h1>
+    </div>
+      <p class="mb-4 text-[13px] text-muted-foreground text-center">
+        You'll stop getting notifications about <span class="font-mono text-foreground">mkappworks/cloudzilla#341</span> unless someone mentions you, asks for your review or assigns you.
+      </p>
+      <form data-done="done-thread"><button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm w-full">Mute thread</button></form>
+    </div>
+    <div id="confirm-all" hidden>
+      <div class="text-center mb-6">
+      <a href="index.html" class="inline-flex" aria-label="Cloudzilla home" title="Cloudzilla home"><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>
+      <p class="mt-4 font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Notifications</p>
+      <h1 class="mt-1 text-xl font-semibold tracking-tight">Turn off notification email?</h1>
+    </div>
+      <p class="mb-4 text-[13px] text-muted-foreground text-center">
+        You'll stop getting notification email and digests. Notifications still appear in your inbox.
+      </p>
+      <form data-done="done-all"><button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm w-full">Turn off email</button></form>
+    </div>
+    <div id="done-thread" hidden>
+      <div class="text-center mb-6">
+      <a href="index.html" class="inline-flex" aria-label="Cloudzilla home" title="Cloudzilla home"><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>
+      <p class="mt-4 font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Notifications</p>
+      <h1 class="mt-1 text-xl font-semibold tracking-tight">Thread muted</h1>
+      <p class="mt-2 text-[13px] text-muted-foreground">You won't hear about mkappworks/cloudzilla#341 again unless it's addressed to you. Subscribe from the thread's sidebar to undo this.</p>
+    </div>
+      <a href="account_settings.html#notifications" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Notification settings</a>
+    </div>
+    <div id="done-all" hidden>
+      <div class="text-center mb-6">
+      <a href="index.html" class="inline-flex" aria-label="Cloudzilla home" title="Cloudzilla home"><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>
+      <p class="mt-4 font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Notifications</p>
+      <h1 class="mt-1 text-xl font-semibold tracking-tight">Notification email is off</h1>
+      <p class="mt-2 text-[13px] text-muted-foreground">Turn it back on from your notification settings.</p>
+    </div>
+      <a href="account_settings.html#notifications" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Notification settings</a>
+    </div>
+    <div id="invalid" hidden>
+      <div class="text-center mb-6">
+      <a href="index.html" class="inline-flex" aria-label="Cloudzilla home" title="Cloudzilla home"><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>
+      <p class="mt-4 font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Notifications</p>
+      <h1 class="mt-1 text-xl font-semibold tracking-tight">This link isn't valid</h1>
+      <p class="mt-2 text-[13px] text-muted-foreground">It may have been cut short by your mail app. You can change what you hear about from your notification settings.</p>
+    </div>
+      <a href="login.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Sign in</a>
+    </div>
+  </div>
+</main>
+
+<div id="cz-footer"></div>
+<script>
+(function () {
+  var link = new URLSearchParams(location.search).get('link') || 'thread';
+  document.getElementById(link === 'all' ? 'confirm-all' : link === 'invalid' ? 'invalid' : 'confirm-thread').hidden = false;
+  document.querySelectorAll('form[data-done]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      f.parentElement.hidden = true;
+      document.getElementById(f.dataset.done).hidden = false;
+    });
+  });
+})();
+</script>
+<script src="shell.js"></script>
+</body>
+</html>

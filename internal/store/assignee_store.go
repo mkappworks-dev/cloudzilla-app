@@ -15,12 +15,17 @@ type AssigneeStore struct{ db *sql.DB }
 // NewAssigneeStore creates an AssigneeStore backed by the given database.
 func NewAssigneeStore(db *sql.DB) *AssigneeStore { return &AssigneeStore{db: db} }
 
-func (s *AssigneeStore) AddToIssue(ctx context.Context, issueID, userID int64) error {
-	_, err := s.db.ExecContext(ctx,
+// AddToIssue reports whether userID was newly assigned.
+func (s *AssigneeStore) AddToIssue(ctx context.Context, issueID, userID int64) (bool, error) {
+	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO issue_assignees (issue_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
 		issueID, userID,
 	)
-	return err
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 func (s *AssigneeStore) RemoveFromIssue(ctx context.Context, issueID, userID int64) error {
@@ -45,12 +50,17 @@ func (s *AssigneeStore) ListByIssue(ctx context.Context, issueID int64) ([]model
 	return scanUsers(rows)
 }
 
-func (s *AssigneeStore) AddToPull(ctx context.Context, pullID, userID int64) error {
-	_, err := s.db.ExecContext(ctx,
+// AddToPull reports whether userID was newly assigned.
+func (s *AssigneeStore) AddToPull(ctx context.Context, pullID, userID int64) (bool, error) {
+	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO pull_assignees (pull_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
 		pullID, userID,
 	)
-	return err
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 func (s *AssigneeStore) RemoveFromPull(ctx context.Context, pullID, userID int64) error {

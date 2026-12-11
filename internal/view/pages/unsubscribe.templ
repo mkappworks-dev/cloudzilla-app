@@ -1,0 +1,59 @@
+package pages
+
+import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+)
+
+templ Unsubscribe(data view.UnsubscribeData) {
+	@layout.Base(data.BasePage, "Unsubscribe") {
+		<div class="max-w-md mx-auto mt-16 rounded-md border border-border bg-card p-6">
+			switch data.State {
+				case view.UnsubscribeConfirm:
+					if data.Thread != "" {
+						@authCardHero("Notifications", "Mute this thread?", "")
+						<p class="mb-4 text-[13px] text-muted-foreground text-center">
+							You'll stop getting notifications about <span class="font-mono text-foreground">{ data.Thread }</span> unless someone mentions you, asks for your review or assigns you.
+						</p>
+					} else {
+						@authCardHero("Notifications", "Turn off notification email?", "")
+						<p class="mb-4 text-[13px] text-muted-foreground text-center">
+							You'll stop getting notification email and digests. Notifications still appear in your inbox.
+						</p>
+					}
+					<form method="POST" action={ templ.SafeURL("/notifications/unsubscribe/" + data.Token) }>
+						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "w-full"}) {
+							if data.Thread != "" {
+								Mute thread
+							} else {
+								Turn off email
+							}
+						}
+					</form>
+				case view.UnsubscribeDone:
+					if data.Thread != "" {
+						@authCardHero("Notifications", "Thread muted", "You won't hear about "+data.Thread+" again unless it's addressed to you. Subscribe from the thread's sidebar to undo this.")
+					} else {
+						@authCardHero("Notifications", "Notification email is off", "Turn it back on from your notification settings.")
+					}
+					@unsubscribeSettingsLink(data)
+				default:
+					@authCardHero("Notifications", "This link isn't valid", "It may have been cut short by your mail app. You can change what you hear about from your notification settings.")
+					@unsubscribeSettingsLink(data)
+			}
+		</div>
+	}
+}
+
+templ unsubscribeSettingsLink(data view.UnsubscribeData) {
+	if data.CurrentUser != nil {
+		@components.LinkButton("/settings#notifications", components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
+			Notification settings
+		}
+	} else {
+		@components.LinkButton(view.WithNext("/login", "/settings#notifications"), components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
+			Sign in
+		}
+	}
+}

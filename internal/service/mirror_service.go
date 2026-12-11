@@ -58,6 +58,7 @@ type MirrorService struct {
 	cfg       config.MirrorConfig
 	wake      chan struct{}
 	scans     secretScanQueue
+	notifs    *NotificationService
 
 	// Shutdown cancels stopCtx, under which syncs run, and waits on inflight.
 	stopCtx  context.Context
@@ -81,6 +82,12 @@ type secretScanQueue interface {
 // WithSecretScans queues a history scan after each sync that moved refs.
 func (s *MirrorService) WithSecretScans(q secretScanQueue) *MirrorService {
 	s.scans = q
+	return s
+}
+
+// WithNotifications tells the repo's admins when a healthy mirror starts failing.
+func (s *MirrorService) WithNotifications(n *NotificationService) *MirrorService {
+	s.notifs = n
 	return s
 }
 

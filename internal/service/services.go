@@ -139,7 +139,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	languageSvc := NewLanguageService(code, repoSvc)
 	repoSvc.WithLanguageService(languageSvc)
 	siteSettingSvc := NewSiteSettingService(stores.SiteSetting, stores.User)
-	emailSvc := NewEmailService(cfg.SMTP)
+	emailSvc := NewEmailService(cfg.SMTP).WithLinks(cfg.Server.BaseURL, cfg.Auth.JWTSecret)
 	emailVerificationSvc := NewEmailVerificationService(stores.EmailVerification, stores.User, emailSvc, cfg.Server.BaseURL)
 	userSvc := NewUserService(stores.User, cfg.Auth).WithRepoService(repoSvc).WithNoreplyHostFrom(cfg.Server.BaseURL).
 		WithEmailVerification(emailVerificationSvc).WithSecurityNotices(emailSvc)
@@ -152,9 +152,10 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	emailVerificationSvc.WithAdditionalEmails(stores.UserEmail, reauthSvc)
 	threadSubSvc := NewThreadSubscriptionService(stores.ThreadSubscription, stores.Watch)
 	secretAlertSvc := NewSecretAlertService(stores.SecretAlert)
-	notifSvc := NewNotificationService(stores.Notification, stores.Watch, repoSvc, emailSvc, userSvc).WithThreadSubscriptions(threadSubSvc)
+	notifSvc := NewNotificationService(stores.Notification, stores.Watch, repoSvc, emailSvc, userSvc).WithThreadSubscriptions(threadSubSvc).
+		WithUnsubscribeLinks(cfg.Auth.JWTSecret)
 	secretScanSvc := NewSecretScanService(stores.SecretScan, stores.Repo, secretAlertSvc, notifSvc, cfg.Git, cfg.SecretScanning)
-	mirrorSvc.WithSecretScans(secretScanSvc)
+	mirrorSvc.WithSecretScans(secretScanSvc).WithNotifications(notifSvc)
 	commitStatusSvc := NewCommitStatusService(stores.CommitStatus, stores.Repo, stores.Pull, stores.BranchProtection, code)
 	avatarSvc := NewAvatarService(stores.User, stores.Org, stores.Avatar, orgSvc)
 	attachmentSvc := NewAttachmentService(stores.Attachment)
@@ -188,6 +189,9 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 			}
 		}
 		go webhookSvc.Dispatch(repo.ID, "workflow_run", webhookSvc.WorkflowRunPayload(*repo, run, workflowRunSvc.runURL(repo, &run)))
+		if run.Status == model.CIStatusFailure {
+			go notifSvc.NotifyRunFailed(context.Background(), *repo, run)
+		}
 	})
 	eventSvc := NewEventService(stores.Event, stores.User, stores.Repo)
 	auditSvc := NewAuditService(stores.AuditLog)
@@ -226,7 +230,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Invitation:         NewInvitationService(stores.Invitation),
 		Signup:             NewSignupService(stores.SignupToken, stores.User, emailSvc, cfg.Server.BaseURL),
 		Label:              NewLabelService(stores.Label, stores.Repo, stores.Issue, stores.Pull, stores.Discussion),
-		Assignee:           NewAssigneeService(stores.Assignee, stores.Repo, stores.Issue, stores.Pull, stores.User).WithThreadSubscriptions(threadSubSvc),
+		Assignee:           NewAssigneeService(stores.Assignee, stores.Repo, stores.Issue, stores.Pull, stores.User).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc),
 		Star:               NewStarService(stores.Star, stores.Repo, stores.User),
 		Release:            NewReleaseService(stores.Release, stores.Repo, code).WithAssets(releaseAssetSvc),
 		ReleaseAsset:       releaseAssetSvc,

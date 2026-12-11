@@ -59,7 +59,7 @@ func (h *Handler) AddPullReviewer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.Services.PullReview.RequestReviewers(r.Context(), owner, repoName, number, []model.User{user}); err != nil {
+	if err := h.Services.PullReview.RequestReviewers(r.Context(), owner, repoName, number, claims.UserID, claims.Username, []model.User{user}); err != nil {
 		slog.Error("add pull reviewer: request review failed",
 			"owner", owner, "repo", repoName, "pull_number", number, "username", username, "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")

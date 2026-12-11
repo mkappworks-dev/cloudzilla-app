@@ -42,7 +42,7 @@ func NewUserStore(database *sql.DB) *UserStore {
 const userColumns = `id, username, email, password_hash, name, bio, company, location, avatar_url, oauth_provider, oauth_id,
 	is_superadmin, is_invited, created_at, updated_at, email_notifications, email_digest,
 	notify_pr_review, notify_mention, keep_email_private, email_verified_at, session_version,
-	code_theme_light, code_theme_dark, suspended_at, avatar_key`
+	code_theme_light, code_theme_dark, suspended_at, avatar_key, notify_run_failures`
 
 type rowScanner interface {
 	Scan(dest ...any) error
@@ -54,7 +54,7 @@ func scanUser(row rowScanner, u *model.User, extra ...any) error {
 		&u.OAuthProvider, &u.OAuthID, &u.IsSuperadmin, &u.IsInvited,
 		&u.CreatedAt, &u.UpdatedAt, &u.EmailNotifications, &u.EmailDigest,
 		&u.NotifyPRReview, &u.NotifyMention, &u.KeepEmailPrivate, &u.EmailVerifiedAt, &u.SessionVersion,
-		&u.CodeThemeLight, &u.CodeThemeDark, &u.SuspendedAt, &u.AvatarKey}
+		&u.CodeThemeLight, &u.CodeThemeDark, &u.SuspendedAt, &u.AvatarKey, &u.NotifyRunFailures}
 	return row.Scan(append(dest, extra...)...)
 }
 

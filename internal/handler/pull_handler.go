@@ -138,7 +138,7 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 		}
 		owners := h.Services.Code.MatchCodeOwners(rules, changedFiles)
 		for _, u := range owners {
-			_ = h.Services.Assignee.AddToPull(context.Background(), owner, repoName, pr.Number, u)
+			_ = h.Services.Assignee.AddToPull(context.Background(), owner, repoName, pr.Number, u, claims.UserID, claims.Username)
 		}
 	}(owner, repoName, pr, repo.DefaultBranch)
 

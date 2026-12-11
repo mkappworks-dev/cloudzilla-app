@@ -3,13 +3,11 @@ package main
 import (
 	"context"
 	"fmt"
-	"html"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
-	"strings"
 	"syscall"
 	"time"
 
@@ -274,21 +272,10 @@ func runEmailDigest(ctx context.Context, svc *service.Services) {
 				if err != nil || len(notifs) == 0 {
 					continue
 				}
-				body := buildDigestBody(u, notifs)
-				subject := fmt.Sprintf("Your %s Cloudzilla digest", mode)
-				_ = svc.Email.Send(u.Email, subject, body)
+				if err := svc.Email.SendDigest(&u, mode, notifs); err != nil {
+					slog.Error("email digest: send failed", "user_id", u.ID, "error", err)
+				}
 			}
 		}
 	}
-}
-
-func buildDigestBody(u model.User, notifs []model.Notification) string {
-	var sb strings.Builder
-	fmt.Fprintf(&sb, "<h2>Hello %s,</h2><p>Here are your unread notifications:</p><ul>", html.EscapeString(u.Username))
-	for _, n := range notifs {
-		fmt.Fprintf(&sb, "<li><a href=\"%s\">%s/%s #%d</a> — %s by %s</li>",
-			n.SubjectURL, html.EscapeString(n.OwnerName), html.EscapeString(n.RepoName), n.SubjectID, string(n.Type), html.EscapeString(n.ActorName))
-	}
-	sb.WriteString("</ul>")
-	return sb.String()
 }

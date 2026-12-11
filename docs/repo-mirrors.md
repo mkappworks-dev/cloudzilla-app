@@ -60,8 +60,9 @@ After a sync that moved a ref, or after one that recorded an error, the mirror a
   failure, so a restart or another instance syncs them at once. Refs a cancelled fetch already moved keep their new
   values but miss their side effects.
 - **Success:** sets `next_sync_at` to now plus the interval.
-- **Failure:** stores the message and backs off. The first failure waits one interval, and each further one doubles it,
-  up to 24 h but never below the interval.
+- **Failure:** stores the message and backs off. The first failure after a success (failure count 1) sends the repo's
+  managers a `mirror_failed` [notification](./notifications.md); further failures don't. The first failure waits one
+  interval, and each further one doubles it, up to 24 h but never below the interval.
 - **Skipped:** archived and soft-deleted repos.
 - **Requests during a sync:** Sync now and new settings set `requested_at`. A sync claimed before that leaves the mirror
   due when it finishes, rather than pushing the next sync out by the interval or backoff.

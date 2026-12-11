@@ -161,7 +161,7 @@ func TestMirrorStore_RecordSuccessAndFailure(t *testing.T) {
 
 	// The first failure keeps the interval; each further one doubles it, up to 24h.
 	for i, wantGap := range []time.Duration{interval, 2 * interval, 4 * interval, 8 * interval, 16 * interval, 24 * time.Hour, 24 * time.Hour} {
-		if err := f.store.RecordFailure(ctx, repoID, "upstream said no"); err != nil {
+		if _, err := f.store.RecordFailure(ctx, repoID, "upstream said no"); err != nil {
 			t.Fatalf("RecordFailure: %v", err)
 		}
 		m, _ := f.store.Get(ctx, repoID)
@@ -191,10 +191,10 @@ func TestMirrorStore_Backoff_NeverShorterThanInterval(t *testing.T) {
 	const week = 7 * 24 * time.Hour
 	repoID := f.seed(t, week, time.Now())
 
-	if err := f.store.RecordFailure(ctx, repoID, "x"); err != nil {
+	if _, err := f.store.RecordFailure(ctx, repoID, "x"); err != nil {
 		t.Fatalf("RecordFailure: %v", err)
 	}
-	if err := f.store.RecordFailure(ctx, repoID, "x"); err != nil {
+	if _, err := f.store.RecordFailure(ctx, repoID, "x"); err != nil {
 		t.Fatalf("RecordFailure: %v", err)
 	}
 	m, _ := f.store.Get(ctx, repoID)
@@ -261,7 +261,10 @@ func TestMirrorStore_RequestDuringSync_OutlivesItsResult(t *testing.T) {
 		record func(f mirrorFixture, id int64) error
 	}{
 		{"success", func(f mirrorFixture, id int64) error { return f.store.RecordSuccess(context.Background(), id) }},
-		{"failure", func(f mirrorFixture, id int64) error { return f.store.RecordFailure(context.Background(), id, "x") }},
+		{"failure", func(f mirrorFixture, id int64) error {
+			_, err := f.store.RecordFailure(context.Background(), id, "x")
+			return err
+		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newMirrorFixture(t)

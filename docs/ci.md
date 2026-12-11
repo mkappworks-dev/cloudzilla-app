@@ -371,6 +371,9 @@ signing are in [webhooks](./webhooks.md#workflow_run); the endpoints (list, get,
 the [API reference](./api-reference.md#workflow-runs), and the `repo` and `repo:write` scopes they need are in
 [access control](./access-control.md#token-scopes). The `cz` CLI has no CI commands in v1.
 
+A Run that ends in `failure` also sends a `run_failed` [notification](./notifications.md) to whoever triggered it and to
+the repo's watchers who turned on "Failed runs in watched repositories". A cancelled Run sends none.
+
 ## Troubleshooting
 
 | Symptom                                            | Cause and fix                                                                                                                                                                                   |

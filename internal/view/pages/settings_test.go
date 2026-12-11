@@ -40,7 +40,7 @@ func TestSettings_ProfileFormDoesNotSubmitUsername(t *testing.T) {
 func TestSettings_NotificationsSectionRendersEmailPrefs(t *testing.T) {
 	for _, u := range []model.User{
 		{EmailNotifications: true, EmailDigest: model.EmailDigestWeekly, NotifyMention: true},
-		{EmailNotifications: false, EmailDigest: model.EmailDigestDaily, NotifyPRReview: true},
+		{EmailNotifications: false, EmailDigest: model.EmailDigestDaily, NotifyPRReview: true, NotifyRunFailures: true},
 	} {
 		u.ID, u.Username, u.Email = 42, "alice", "alice@example.com"
 		out := renderSettings(t, view.SettingsData{User: u})
@@ -64,6 +64,7 @@ func TestSettings_NotificationsSectionRendersEmailPrefs(t *testing.T) {
 			"email_notifications": u.EmailNotifications,
 			"notify_pr_review":    u.NotifyPRReview,
 			"notify_mention":      u.NotifyMention,
+			"notify_run_failures": u.NotifyRunFailures,
 		} {
 			checked, found := checkboxChecked(form, name)
 			if !found {

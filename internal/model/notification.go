@@ -19,6 +19,10 @@ const (
 	NotifSecretAlert     NotificationType = "secret_alert"
 	NotifSecretAllowed   NotificationType = "secret_allowed"
 	NotifTokenRevoked    NotificationType = "token_revoked"
+	NotifReviewRequested NotificationType = "review_requested"
+	NotifAssigned        NotificationType = "assigned"
+	NotifRunFailed       NotificationType = "run_failed"
+	NotifMirrorFailed    NotificationType = "mirror_failed"
 )
 
 // AllNotificationTypes must list every NotificationType and stay in step with the notifications_type_check constraint.
@@ -37,6 +41,10 @@ var AllNotificationTypes = []NotificationType{
 	NotifSecretAlert,
 	NotifSecretAllowed,
 	NotifTokenRevoked,
+	NotifReviewRequested,
+	NotifAssigned,
+	NotifRunFailed,
+	NotifMirrorFailed,
 }
 
 type Notification struct {

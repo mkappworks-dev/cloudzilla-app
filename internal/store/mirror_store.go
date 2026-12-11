@@ -189,18 +189,21 @@ func (s *MirrorStore) RecordSuccess(ctx context.Context, repoID int64) error {
 }
 
 // RecordFailure backs off: the first failure waits one interval, and each
-// further one doubles it, capped at 24h but never below the interval.
-func (s *MirrorStore) RecordFailure(ctx context.Context, repoID int64, msg string) error {
-	_, err := s.db.ExecContext(ctx,
+// further one doubles it, capped at 24h but never below the interval. It
+// returns the failure count, so 1 means the mirror was healthy until now.
+func (s *MirrorStore) RecordFailure(ctx context.Context, repoID int64, msg string) (int, error) {
+	var failures int
+	err := s.db.QueryRowContext(ctx,
 		`UPDATE repo_mirrors SET last_sync_at = NOW(), last_error = $2, consecutive_failures = consecutive_failures + 1,
 		        next_sync_at = CASE WHEN `+requestedSinceClaim+` THEN NOW() ELSE NOW() + make_interval(secs => GREATEST(interval_seconds,
 		            LEAST(interval_seconds * power(2, LEAST(consecutive_failures, 20)), 86400))) END,
 		        lease_until = NULL, updated_at = NOW()
-		 WHERE repo_id = $1`, repoID, msg)
+		 WHERE repo_id = $1
+		 RETURNING consecutive_failures`, repoID, msg).Scan(&failures)
 	if err != nil {
-		return fmt.Errorf("mirror record failure: %w", err)
+		return 0, fmt.Errorf("mirror record failure: %w", err)
 	}
-	return nil
+	return failures, nil
 }
 
 // SetLastError records msg without touching the schedule, the failure count or the lease.

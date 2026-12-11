@@ -274,7 +274,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 					}
 				}
 				if len(eligible) > 0 {
-					if rerr := h.Services.PullReview.RequestReviewers(r.Context(), owner, repoName, pr.Number, eligible); rerr != nil {
+					if rerr := h.Services.PullReview.RequestReviewers(r.Context(), owner, repoName, pr.Number, claims.UserID, claims.Username, eligible); rerr != nil {
 						slog.Warn("new PR: request reviewers failed", "error", rerr)
 					}
 				}
