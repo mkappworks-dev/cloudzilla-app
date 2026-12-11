@@ -72,6 +72,8 @@ func (h *Handler) ResetPasswordSubmit(w http.ResponseWriter, r *http.Request) {
 	u, issuedBy, err := h.Services.PasswordReset.Reset(r.Context(), token, password, r.FormValue("code"))
 	switch {
 	case err == nil:
+		// The owner proved control of the mailbox, so a lockout someone else ran up ends here.
+		h.Services.LoginThrottle.Succeeded(r.Context(), service.PasswordLoginKey(u.Email))
 	case errors.Is(err, service.ErrPasswordResetExpired):
 		h.renderResetPassword(w, r, view.ResetPasswordData{Link: model.PasswordResetLink{State: model.PasswordResetExpired}}, http.StatusOK)
 		return

@@ -30,5 +30,8 @@ Claude, 2026-12-11: counts are keyed by the submitted identifier (`password:<ema
 `login_failures` (migration 153), not by user, so an address with no account locks out the same way and the lockout
 reveals nothing. Ten failures an hour are free, then 1, 2, 4… minute lockouts capped at an hour; a success or an hour
 without failures resets. The first lockout of a run writes `user.login.throttled` and mails the owner when SMTP is
-set. Setup, invite and register still call `Authenticate` directly: they sign in with the password just chosen. An
+set. After review: an attempt is claimed and the lockout set in one upsert before the password check, so concurrent
+attempts can't overrun the budget (`TestLoginThrottle_ConcurrentAttemptsCantOverrunTheBudget`); a completed password
+reset clears the lockout; LDAP lockouts audit and mail no one, since an LDAP name needn't be a local user's. Setup,
+invite and register still call `Authenticate` directly: they sign in with the password just chosen. An
 LDAP outage counts as failures, since `AuthenticateLDAP` doesn't tell a refused bind from a dial error.

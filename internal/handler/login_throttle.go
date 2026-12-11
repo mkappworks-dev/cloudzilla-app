@@ -10,11 +10,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// throttledLogin runs authenticate unless key is locked out, then counts a failure or clears the count. A suspended
-// account passed the password check, so it counts as a success.
+// throttledLogin runs authenticate unless key is locked out, then clears the count or reports the lockout the
+// failure started. A suspended account passed the password check, so it counts as a success.
 func (h *Handler) throttledLogin(r *http.Request, key service.LoginKey, authenticate func() (*model.User, string, error)) (*model.User, string, error) {
 	ctx := r.Context()
-	if err := h.Services.LoginThrottle.Check(ctx, key); err != nil {
+	attempt, err := h.Services.LoginThrottle.Begin(ctx, key)
+	if err != nil {
 		return nil, "", err
 	}
 	user, token, err := authenticate()
@@ -22,8 +23,8 @@ func (h *Handler) throttledLogin(r *http.Request, key service.LoginKey, authenti
 		h.Services.LoginThrottle.Succeeded(ctx, key)
 		return user, token, err
 	}
-	trip, terr := h.Services.LoginThrottle.Failed(ctx, key)
-	if terr != nil || trip == nil {
+	trip := h.Services.LoginThrottle.Failed(ctx, attempt)
+	if trip == nil {
 		return nil, "", err
 	}
 	if trip.User != nil {

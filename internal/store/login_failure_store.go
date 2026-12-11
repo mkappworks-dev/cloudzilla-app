@@ -28,38 +28,52 @@ func (s *LoginFailureStore) LockedUntil(ctx context.Context, identifier string) 
 	return until, nil
 }
 
-// RecordFailure counts a failed sign-in and returns the failures in the current run, which restarts once decay has
-// passed since the last one. It also drops rows idle for a day, so names that never sign in don't pile up.
-func (s *LoginFailureStore) RecordFailure(ctx context.Context, identifier string, decay time.Duration) (int, error) {
+// LoginLockout is the lockout an attempt past Free starts: First, doubling with each further attempt, up to Ceiling.
+type LoginLockout struct {
+	Free           int
+	First, Ceiling time.Duration
+}
+
+// For is the lockout the nth attempt of a run starts, 0 within the free ones. ClaimAttempt computes the same in SQL.
+func (l LoginLockout) For(n int) time.Duration {
+	if n <= l.Free {
+		return 0
+	}
+	return min(l.First<<min(n-l.Free-1, 10), l.Ceiling)
+}
+
+// ClaimAttempt counts a sign-in attempt before its password is checked and returns its number in the current run,
+// which restarts once decay has passed since the last attempt. An attempt past lockout.Free locks identifier in the
+// same statement, so concurrent attempts can't overrun the budget. It returns 0 and counts nothing while identifier
+// is locked out. It also drops rows idle for a day, so names that never sign in don't pile up.
+func (s *LoginFailureStore) ClaimAttempt(ctx context.Context, identifier string, decay time.Duration, lockout LoginLockout) (int, error) {
 	if _, err := s.db.ExecContext(ctx,
 		`DELETE FROM login_failures WHERE last_failed_at < NOW() - interval '1 day'
 		   AND (locked_until IS NULL OR locked_until < NOW())`); err != nil {
 		return 0, fmt.Errorf("login failures prune: %w", err)
 	}
+	const next = `(CASE WHEN login_failures.last_failed_at <= NOW() - make_interval(secs => $2)
+	                    THEN 1 ELSE login_failures.failures + 1 END)`
 	var n int
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO login_failures (identifier, failures, last_failed_at) VALUES ($1, 1, NOW())
 		 ON CONFLICT (identifier) DO UPDATE SET
-		   failures = CASE WHEN login_failures.last_failed_at <= NOW() - make_interval(secs => $2)
-		                   THEN 1 ELSE login_failures.failures + 1 END,
-		   last_failed_at = NOW()
+		   failures = `+next+`,
+		   last_failed_at = NOW(),
+		   locked_until = CASE WHEN `+next+` > $3
+		     THEN NOW() + make_interval(secs => LEAST($4 * power(2, LEAST(`+next+` - $3 - 1, 10)), $5))
+		     ELSE NULL END
+		 WHERE login_failures.locked_until IS NULL OR login_failures.locked_until <= NOW()
 		 RETURNING failures`,
-		identifier, decay.Seconds(),
+		identifier, decay.Seconds(), lockout.Free, lockout.First.Seconds(), lockout.Ceiling.Seconds(),
 	).Scan(&n)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
 	if err != nil {
-		return 0, fmt.Errorf("login failures record: %w", err)
+		return 0, fmt.Errorf("login failures claim: %w", err)
 	}
 	return n, nil
-}
-
-// Lock refuses identifier's sign-ins for d.
-func (s *LoginFailureStore) Lock(ctx context.Context, identifier string, d time.Duration) error {
-	if _, err := s.db.ExecContext(ctx,
-		`UPDATE login_failures SET locked_until = NOW() + make_interval(secs => $2) WHERE identifier = $1`,
-		identifier, d.Seconds()); err != nil {
-		return fmt.Errorf("login failures lock: %w", err)
-	}
-	return nil
 }
 
 // Reset forgets identifier's failures.
