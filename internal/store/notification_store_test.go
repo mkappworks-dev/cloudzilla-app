@@ -375,15 +375,15 @@ func TestNotificationStore_ListThreadPage_Reasons(t *testing.T) {
 	}
 
 	assignedIssue, assignedPull, otherIssue := issue(), pull(), issue()
-	if err := store.NewAssigneeStore(db).AddToIssue(ctx, assignedIssue.ID, userID); err != nil {
+	if _, err := store.NewAssigneeStore(db).AddToIssue(ctx, assignedIssue.ID, userID); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.NewAssigneeStore(db).AddToPull(ctx, assignedPull.ID, userID); err != nil {
+	if _, err := store.NewAssigneeStore(db).AddToPull(ctx, assignedPull.ID, userID); err != nil {
 		t.Fatal(err)
 	}
 	requested, reviewed := pull(), pull()
 	reviews := store.NewPullReviewStore(db)
-	if err := reviews.RequestReview(ctx, requested.ID, repoID, userID, "u"); err != nil {
+	if _, err := reviews.RequestReview(ctx, requested.ID, repoID, userID, "u"); err != nil {
 		t.Fatal(err)
 	}
 	if err := reviews.Upsert(ctx, &model.PullReview{PullID: reviewed.ID, RepoID: repoID, AuthorID: userID, State: model.PRReviewApproved}); err != nil {

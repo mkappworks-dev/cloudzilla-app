@@ -5,8 +5,10 @@ import (
 	"crypto/tls"
 	"fmt"
 	"html"
+	"mime"
 	"net"
 	"net/smtp"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -19,26 +21,60 @@ import (
 type EmailService struct {
 	cfg     config.SMTPConfig
 	timeout time.Duration
-	// Tests swap send to observe what SendNotification lets through.
-	send func(to, subject, htmlBody string) error
+	// baseURL makes notification links absolute; unsub signs their unsubscribe links.
+	baseURL string
+	unsub   unsubscribeKeys
+	// Tests swap send and deliver to observe what is sent.
+	send    func(to, subject, htmlBody string) error
+	deliver func(Email) error
+}
+
+// Email is one message. Headers are added after the standard ones, in order.
+type Email struct {
+	To, Subject, HTML string
+	Headers           [][2]string
 }
 
 // NewEmailService creates an EmailService from the given SMTP configuration.
 func NewEmailService(cfg config.SMTPConfig) *EmailService {
 	s := &EmailService{cfg: cfg, timeout: 30 * time.Second}
 	s.send = s.Send
+	s.deliver = s.Deliver
 	return s
 }
 
-// Send does what smtp.SendMail does, but under one deadline: anonymous
+// WithLinks makes notification email link to baseURL and sign unsubscribe links with secret, which
+// NotificationService.WithUnsubscribeLinks must share.
+func (s *EmailService) WithLinks(baseURL, secret string) *EmailService {
+	s.baseURL = strings.TrimRight(baseURL, "/")
+	s.unsub = newUnsubscribeKeys(secret)
+	return s
+}
+
+func (s *EmailService) Send(to, subject, htmlBody string) error {
+	return s.Deliver(Email{To: to, Subject: subject, HTML: htmlBody})
+}
+
+// headerValue keeps a value on one line: a CR or LF would start a header of the caller's choosing.
+func headerValue(v string) string {
+	return strings.NewReplacer("\r", " ", "\n", " ").Replace(v)
+}
+
+// Deliver does what smtp.SendMail does, but under one deadline: anonymous
 // visitors can trigger mail, and a stalled server would otherwise pin a
 // goroutine forever.
-func (s *EmailService) Send(to, subject, htmlBody string) error {
+func (s *EmailService) Deliver(m Email) error {
 	if !s.Enabled() {
 		return nil
 	}
-	msg := fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n%s",
-		s.cfg.From, to, subject, htmlBody)
+	to := m.To
+	var hdr strings.Builder
+	fmt.Fprintf(&hdr, "From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\n", headerValue(s.cfg.From), headerValue(to),
+		mime.QEncoding.Encode("utf-8", headerValue(m.Subject)), time.Now().Format(time.RFC1123Z))
+	for _, h := range m.Headers {
+		fmt.Fprintf(&hdr, "%s: %s\r\n", h[0], headerValue(h[1]))
+	}
+	msg := hdr.String() + "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n" + m.HTML
 
 	conn, err := net.DialTimeout("tcp", net.JoinHostPort(s.cfg.Host, strconv.Itoa(s.cfg.Port)), s.timeout)
 	if err != nil {
@@ -88,8 +124,96 @@ func (s *EmailService) SendNotification(ctx context.Context, user *model.User, n
 	if !wantsEmail(user, notif.Type, model.EmailDigestImmediate) {
 		return nil
 	}
-	subject, body := formatNotifEmail(notif)
-	return s.send(user.Email, subject, body)
+	subject, body := formatNotifEmail(notif, s.baseURL)
+	body += s.notifFooter(user, notif)
+	return s.deliver(Email{To: user.Email, Subject: subject, HTML: body, Headers: s.notifHeaders(user, notif)})
+}
+
+// SendDigest mails u their unread notifications, with the same unsubscribe link as an email that names no thread.
+func (s *EmailService) SendDigest(u *model.User, mode string, notifs []model.Notification) error {
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "<h2>Hello %s,</h2><p>Here are your unread notifications:</p><ul>", html.EscapeString(u.Username))
+	for _, n := range notifs {
+		fmt.Fprintf(&sb, "<li><a href=\"%s\">%s/%s #%d</a> — %s by %s</li>",
+			html.EscapeString(s.baseURL+n.SubjectURL), html.EscapeString(n.OwnerName), html.EscapeString(n.RepoName), n.SubjectID,
+			string(n.Type), html.EscapeString(n.ActorName))
+	}
+	sb.WriteString("</ul>")
+	all := &model.Notification{UserID: u.ID}
+	sb.WriteString(s.notifFooter(u, all))
+	headers := [][2]string{{"Message-ID", fmt.Sprintf("<digest-%d-%d@%s>", u.ID, time.Now().UnixNano(), s.mailHost())}}
+	headers = append(headers, s.unsubscribeHeaders(u, all)...)
+	return s.deliver(Email{To: u.Email, Subject: fmt.Sprintf("Your %s Cloudzilla digest", mode), HTML: sb.String(), Headers: headers})
+}
+
+// mailHost names this instance in Message-IDs.
+func (s *EmailService) mailHost() string {
+	if u, err := url.Parse(s.baseURL); err == nil && u.Hostname() != "" {
+		return u.Hostname()
+	}
+	return "cloudzilla.invalid"
+}
+
+// threadRef is the Message-ID every email about n's thread replies to, so mail clients group them. It names the
+// repo by ID, which a rename or transfer keeps. Empty when n names no thread.
+func (s *EmailService) threadRef(n *model.Notification) string {
+	if n.SubjectKind == "" {
+		return ""
+	}
+	return fmt.Sprintf("<repo-%d/%s/%d@%s>", n.RepoID, n.SubjectKind, n.SubjectID, s.mailHost())
+}
+
+func (s *EmailService) unsubscribeURL(u *model.User, n *model.Notification) string {
+	t := UnsubscribeTarget{UserID: u.ID}
+	if n.SubjectKind != "" {
+		t.RepoID, t.Kind, t.Number = n.RepoID, n.SubjectKind, n.SubjectID
+	}
+	return s.baseURL + "/notifications/unsubscribe/" + s.unsub.token(t)
+}
+
+// unsubscribeHeaders are RFC 8058's one-click pair; mail providers POST to the URL without a session.
+func (s *EmailService) unsubscribeHeaders(u *model.User, n *model.Notification) [][2]string {
+	if len(s.unsub.key) == 0 {
+		return nil
+	}
+	return [][2]string{
+		{"List-Unsubscribe", "<" + s.unsubscribeURL(u, n) + ">"},
+		{"List-Unsubscribe-Post", "List-Unsubscribe=One-Click"},
+	}
+}
+
+func (s *EmailService) notifHeaders(u *model.User, n *model.Notification) [][2]string {
+	host := s.mailHost()
+	var h [][2]string
+	if ref := s.threadRef(n); ref != "" {
+		h = append(h,
+			[2]string{"Message-ID", fmt.Sprintf("<repo-%d/%s/%d/notification-%d@%s>", n.RepoID, n.SubjectKind, n.SubjectID, n.ID, host)},
+			[2]string{"In-Reply-To", ref},
+			[2]string{"References", ref})
+	} else {
+		h = append(h, [2]string{"Message-ID", fmt.Sprintf("<notification-%d@%s>", n.ID, host)})
+	}
+	if n.RepoID != 0 {
+		h = append(h, [2]string{"List-ID", fmt.Sprintf("%s/%s <%s.%s.%s>", n.OwnerName, n.RepoName, n.RepoName, n.OwnerName, host)})
+	}
+	return append(h, s.unsubscribeHeaders(u, n)...)
+}
+
+func (s *EmailService) notifFooter(u *model.User, n *model.Notification) string {
+	links := []string{}
+	if n.SubjectURL != "" {
+		links = append(links, fmt.Sprintf(`<a href="%s">View it on Cloudzilla</a>`, html.EscapeString(s.baseURL+n.SubjectURL)))
+	}
+	if len(s.unsub.key) != 0 {
+		label := "Unsubscribe from all notification email"
+		if n.SubjectKind != "" {
+			label = "Mute this thread"
+		}
+		links = append(links, fmt.Sprintf(`<a href="%s">%s</a>`, html.EscapeString(s.unsubscribeURL(u, n)), label))
+	}
+	links = append(links, fmt.Sprintf(`<a href="%s">Notification settings</a>`, html.EscapeString(s.baseURL+"/settings#notifications")))
+	return `<hr style="border:none;border-top:1px solid #ddd;margin:24px 0 12px"><p style="color:#666;font-size:12px">` +
+		strings.Join(links, " · ") + `</p>`
 }
 
 // SendSecurityNotice mails u about a change to how their account signs in. It
@@ -123,7 +247,11 @@ func secretAlertSummary(n *model.Notification) string {
 	return "a secret (" + n.SubjectTitle + ")"
 }
 
-func formatNotifEmail(n *model.Notification) (subject, body string) {
+// formatNotifEmail links to base+n.SubjectURL; base is empty in tests.
+func formatNotifEmail(n *model.Notification, base string) (subject, body string) {
+	m := *n
+	m.SubjectURL = html.EscapeString(base + n.SubjectURL)
+	n = &m
 	actor := html.EscapeString(n.ActorName)
 	owner := html.EscapeString(n.OwnerName)
 	repo := html.EscapeString(n.RepoName)
@@ -172,6 +300,26 @@ func formatNotifEmail(n *model.Notification) (subject, body string) {
 		subject = fmt.Sprintf("[%s/%s] Your access token was revoked", n.OwnerName, n.RepoName)
 		body = fmt.Sprintf("<p>Your access token <strong>%s</strong> appeared in %s/%s and was revoked. <a href=\"%s\">Create a new one</a> if you still need it.</p>",
 			html.EscapeString(n.SubjectTitle), owner, repo, n.SubjectURL)
+	case model.NotifReviewRequested:
+		subject = fmt.Sprintf("[%s/%s] Review requested on pull request #%d: %s", n.OwnerName, n.RepoName, n.SubjectID, n.SubjectTitle)
+		body = fmt.Sprintf("<p><strong>%s</strong> requested your review on pull request <a href=\"%s\">#%d %s</a> in %s/%s.</p>",
+			actor, n.SubjectURL, n.SubjectID, html.EscapeString(n.SubjectTitle), owner, repo)
+	case model.NotifAssigned:
+		what := "issue"
+		if n.SubjectKind == model.ThreadKindPull {
+			what = "pull request"
+		}
+		subject = fmt.Sprintf("[%s/%s] You were assigned to %s #%d: %s", n.OwnerName, n.RepoName, what, n.SubjectID, n.SubjectTitle)
+		body = fmt.Sprintf("<p><strong>%s</strong> assigned you to %s <a href=\"%s\">#%d %s</a> in %s/%s.</p>",
+			actor, what, n.SubjectURL, n.SubjectID, html.EscapeString(n.SubjectTitle), owner, repo)
+	case model.NotifRunFailed:
+		subject = fmt.Sprintf("[%s/%s] Run #%d failed: %s", n.OwnerName, n.RepoName, n.SubjectID, n.SubjectTitle)
+		body = fmt.Sprintf("<p>Run <a href=\"%s\">#%d</a> (%s) failed in %s/%s.</p>",
+			n.SubjectURL, n.SubjectID, html.EscapeString(n.SubjectTitle), owner, repo)
+	case model.NotifMirrorFailed:
+		subject = fmt.Sprintf("[%s/%s] Mirror sync is failing", n.OwnerName, n.RepoName)
+		body = fmt.Sprintf("<p>The mirror %s/%s stopped syncing: %s</p><p>It retries with backoff. <a href=\"%s\">Check the mirror settings</a>.</p>",
+			owner, repo, html.EscapeString(n.SubjectTitle), n.SubjectURL)
 	default:
 		subject = fmt.Sprintf("[%s/%s] New notification", n.OwnerName, n.RepoName)
 		body = fmt.Sprintf("<p>You have a new notification from <strong>%s</strong> in %s/%s: <a href=\"%s\">view</a>.</p>",

@@ -33,6 +33,19 @@ func TestCSRF(t *testing.T) {
 		}
 	})
 
+	t.Run("a one-click unsubscribe POST passes without a token", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		csrf.ServeHTTP(rec, httptest.NewRequest("POST", "/notifications/unsubscribe/abc.def", strings.NewReader("List-Unsubscribe=One-Click")))
+		if rec.Code != http.StatusOK {
+			t.Errorf("got %d, want 200", rec.Code)
+		}
+		rec = httptest.NewRecorder()
+		csrf.ServeHTTP(rec, httptest.NewRequest("POST", "/notifications/done", nil))
+		if rec.Code != http.StatusForbidden {
+			t.Errorf("another /notifications POST got %d, want 403", rec.Code)
+		}
+	})
+
 	t.Run("POST without token returns 403", func(t *testing.T) {
 		req := httptest.NewRequest("POST", "/api/foo", nil)
 		rec := httptest.NewRecorder()

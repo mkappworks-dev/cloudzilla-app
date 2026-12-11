@@ -54,9 +54,9 @@ func (s *UserStore) UpdateProfile(ctx context.Context, userID int64, name, email
 func (s *UserStore) UpdateNotificationPrefs(ctx context.Context, userID int64, p model.NotificationPrefs) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE users
-		   SET email_notifications=$1, email_digest=$2, notify_pr_review=$3, notify_mention=$4, updated_at=NOW()
-		 WHERE id=$5`,
-		p.EmailNotifications, p.EmailDigest, p.NotifyPRReview, p.NotifyMention, userID,
+		   SET email_notifications=$1, email_digest=$2, notify_pr_review=$3, notify_mention=$4, notify_run_failures=$5, updated_at=NOW()
+		 WHERE id=$6`,
+		p.EmailNotifications, p.EmailDigest, p.NotifyPRReview, p.NotifyMention, p.NotifyRunFailures, userID,
 	)
 	if err != nil {
 		return fmt.Errorf("user update notification prefs: %w", err)

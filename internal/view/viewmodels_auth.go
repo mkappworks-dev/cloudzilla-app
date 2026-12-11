@@ -98,3 +98,19 @@ type ResetPasswordData struct {
 	Link  model.PasswordResetLink
 	Error string
 }
+
+// Unsubscribe link states for UnsubscribeData.State.
+const (
+	UnsubscribeConfirm = "confirm"
+	UnsubscribeDone    = "done"
+	UnsubscribeInvalid = "invalid"
+)
+
+// UnsubscribeData holds template data for an email's unsubscribe link.
+type UnsubscribeData struct {
+	BasePage
+	State string
+	Token string
+	// Thread is "owner/repo#N", or empty when the link turns off all notification email.
+	Thread string
+}

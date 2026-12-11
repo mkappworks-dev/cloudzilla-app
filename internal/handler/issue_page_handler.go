@@ -349,12 +349,13 @@ func (h *Handler) loadIssueSidebarOptions(r *http.Request, data *view.IssueNewDa
 // than scattered per-field warnings the user never sees.
 func (h *Handler) applyNewIssueMetadata(r *http.Request, owner, repoName string, issue *model.Issue) []string {
 	ctx := r.Context()
+	claims, _ := middleware.ClaimsFromContext(ctx)
 	var failed []string
 	for _, username := range r.Form["assignees"] {
 		if username == "" {
 			continue
 		}
-		if err := h.Services.Assignee.AddToIssue(ctx, owner, repoName, issue.Number, username); err != nil {
+		if err := h.Services.Assignee.AddToIssue(ctx, owner, repoName, issue.Number, username, claims.UserID, claims.Username); err != nil {
 			slog.Warn("new issue: add assignee failed", "issue", issue.Number, "user", username, "error", err)
 			failed = append(failed, "assignee")
 		}

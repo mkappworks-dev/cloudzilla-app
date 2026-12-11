@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 3: tell the right people)
 
@@ -19,6 +19,13 @@ A push that breaks main, or a mirror whose token expired, goes unnoticed for day
 
 ## What to build
 
-- [ ] The pusher (and watchers who opt in) get a notification when a Run they triggered fails
-- [ ] Repo admins get one notification when a mirror moves from healthy to failing
+- [x] The pusher (and watchers who opt in) get a notification when a Run they triggered fails
+- [x] Repo admins get one notification when a mirror moves from healthy to failing
 - [ ] Optional: `/admin/mirrors` listing every mirror with its last error (may split out)
+
+## Comments
+
+Claude (2026-12-11): `run_failed` goes to the Run's trigger user and to watchers with the new "Failed runs in watched
+repositories" setting (`users.notify_run_failures`, off by default); cancelled Runs send nothing. `mirror_failed` fires
+when `RecordFailure` returns a failure count of 1. The optional `/admin/mirrors` list is not built; it can be its own
+ticket.

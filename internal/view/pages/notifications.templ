@@ -76,6 +76,17 @@ func notifTitle(n model.Notification) string {
 		return "@" + n.ActorName + " allowed a secret to be pushed"
 	case model.NotifTokenRevoked:
 		return "Your token " + n.SubjectTitle + " was revoked"
+	case model.NotifReviewRequested:
+		return "@" + n.ActorName + " requested your review on PR #" + strconv.FormatInt(n.SubjectID, 10)
+	case model.NotifAssigned:
+		if n.SubjectKind == model.ThreadKindPull {
+			return "@" + n.ActorName + " assigned you to PR #" + strconv.FormatInt(n.SubjectID, 10)
+		}
+		return "@" + n.ActorName + " assigned you to issue #" + strconv.FormatInt(n.SubjectID, 10)
+	case model.NotifRunFailed:
+		return "Run #" + strconv.FormatInt(n.SubjectID, 10) + " failed"
+	case model.NotifMirrorFailed:
+		return "Mirror sync is failing"
 	default:
 		return "@" + n.ActorName + " in " + n.OwnerName + "/" + n.RepoName
 	}
@@ -83,7 +94,7 @@ func notifTitle(n model.Notification) string {
 
 templ notifTypeIcon(t model.NotificationType) {
 	switch t {
-	case model.NotifPRReview:
+	case model.NotifPRReview, model.NotifReviewRequested:
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
 	case model.NotifMention:
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 006 0v-1a10 10 0 10-3.92 7.94"/></svg>
@@ -97,6 +108,12 @@ templ notifTypeIcon(t model.NotificationType) {
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>
 	case model.NotifSecretAlert, model.NotifSecretAllowed, model.NotifTokenRevoked:
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.85 12.15L19 4M18 5l2 2M15 8l2 2"/></svg>
+	case model.NotifAssigned:
+		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>
+	case model.NotifRunFailed:
+		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>
+	case model.NotifMirrorFailed:
+		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M20 11a8 8 0 00-14.9-4M4 5v4h4M4 13a8 8 0 0014.9 4M20 19v-4h-4"/></svg>
 	default:
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
 	}
@@ -109,7 +126,7 @@ templ notifIconClass(t model.NotificationType, read bool) {
 		</span>
 	} else {
 		switch t {
-		case model.NotifPRReview:
+		case model.NotifPRReview, model.NotifReviewRequested, model.NotifAssigned:
 			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-primary">
 				@notifTypeIcon(t)
 			</span>
@@ -125,7 +142,7 @@ templ notifIconClass(t model.NotificationType, read bool) {
 			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-primary">
 				@notifTypeIcon(t)
 			</span>
-		case model.NotifIssueClosed, model.NotifSecretAlert, model.NotifTokenRevoked:
+		case model.NotifIssueClosed, model.NotifSecretAlert, model.NotifTokenRevoked, model.NotifRunFailed, model.NotifMirrorFailed:
 			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-destructive">
 				@notifTypeIcon(t)
 			</span>

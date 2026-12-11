@@ -60,7 +60,7 @@ func (h *Handler) AddIssueAssignee(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.Services.Assignee.AddToIssue(r.Context(), owner, repoName, number, username); err != nil {
+	if err := h.Services.Assignee.AddToIssue(r.Context(), owner, repoName, number, username, claims.UserID, claims.Username); err != nil {
 		slog.Error("operation failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
@@ -138,7 +138,7 @@ func (h *Handler) AddPullAssignee(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.Services.Assignee.AddToPull(r.Context(), owner, repoName, number, username); err != nil {
+	if err := h.Services.Assignee.AddToPull(r.Context(), owner, repoName, number, username, claims.UserID, claims.Username); err != nil {
 		slog.Error("add pull assignee: store add failed",
 			"owner", owner, "repo", repoName, "pull_number", number, "username", username, "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")

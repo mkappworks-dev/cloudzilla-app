@@ -105,10 +105,14 @@ func TestNotifications_TitlesForDeliveredTypes(t *testing.T) {
 		{model.NotifPRReview, "@bob reviewed PR #7"},
 		{model.NotifMention, "@bob mentioned you"},
 		{model.NotifDiscussionReply, "@bob replied in a discussion"},
+		{model.NotifReviewRequested, "@bob requested your review on PR #7"},
+		{model.NotifAssigned, "@bob assigned you to PR #7"},
+		{model.NotifRunFailed, "Run #7 failed"},
+		{model.NotifMirrorFailed, "Mirror sync is failing"},
 	} {
 		var sb strings.Builder
 		data := view.NotificationsData{Groups: []model.NotificationGroup{{Notification: model.Notification{
-			ID: 1, ActorName: "bob", Type: tc.typ, OwnerName: "alice", RepoName: "demo",
+			ID: 1, ActorName: "bob", Type: tc.typ, OwnerName: "alice", RepoName: "demo", SubjectKind: model.ThreadKindPull,
 			SubjectID: 7, SubjectURL: "/alice/demo/pull/7", CreatedAt: time.Now(),
 		}, Count: 1, Unread: 1}}}
 		if err := pages.Notifications(data).Render(context.Background(), &sb); err != nil {

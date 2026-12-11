@@ -293,14 +293,19 @@ func (s *PullReviewStore) ListReviewRequestsForReviewer(ctx context.Context, rev
 	return m, rows.Err()
 }
 
-// RequestReview stores the reviewer in the author_id column with state 'requested'; submitting replaces it.
-func (s *PullReviewStore) RequestReview(ctx context.Context, pullID, repoID, reviewerID int64, reviewerName string) error {
+// RequestReview stores the reviewer in the author_id column with state 'requested'; submitting replaces it. It reports
+// whether a request was stored: a reviewer already requested, or with a submitted review, is left as is.
+func (s *PullReviewStore) RequestReview(ctx context.Context, pullID, repoID, reviewerID int64, reviewerName string) (bool, error) {
 	const q = `
 INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state, body)
 VALUES ($1, $2, $3, $4, 'requested', '')
 ON CONFLICT (pull_id, author_id) WHERE author_id <> ghost_user_id() DO NOTHING`
-	_, err := s.db.ExecContext(ctx, q, pullID, repoID, reviewerID, reviewerName)
-	return err
+	res, err := s.db.ExecContext(ctx, q, pullID, repoID, reviewerID, reviewerName)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 // A review that has already been submitted (state != 'requested') is left intact.

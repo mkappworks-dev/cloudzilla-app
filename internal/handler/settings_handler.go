@@ -22,6 +22,7 @@ func (h *Handler) UpdateNotificationSettings(w http.ResponseWriter, r *http.Requ
 		EmailDigest:        r.FormValue("email_digest"),
 		NotifyPRReview:     r.FormValue("notify_pr_review") == "on",
 		NotifyMention:      r.FormValue("notify_mention") == "on",
+		NotifyRunFailures:  r.FormValue("notify_run_failures") == "on",
 	}
 	if err := h.Services.User.UpdateNotificationPrefs(r.Context(), claims.UserID, prefs); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to update preferences")
