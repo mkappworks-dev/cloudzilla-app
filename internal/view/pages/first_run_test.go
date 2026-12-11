@@ -1,6 +1,7 @@
 package pages_test
 
 import (
+	"html"
 	"strings"
 	"testing"
 
@@ -39,6 +40,17 @@ func TestRepo_EmptyRepoShowsWritersHowToPush(t *testing.T) {
 	}
 	if strings.Contains(out, "origin \n") || strings.Contains(out, " \ngit") {
 		t.Error("push commands carry trailing spaces that a copy would keep")
+	}
+}
+
+func TestRepo_EmptyRepoQuotesABranchForTheShell(t *testing.T) {
+	data := emptyRepoData("alice", true)
+	data.Repo.DefaultBranch = "x;curl$(id)|sh'"
+	out := html.UnescapeString(render(t, pages.Repo(data)))
+	for _, want := range []string{`git push -u origin 'x;curl$(id)|sh'\''`, `git init -b 'x;curl$(id)|sh'\''`, `echo '# r' > README.md`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("commands lack %q", want)
+		}
 	}
 }
 
