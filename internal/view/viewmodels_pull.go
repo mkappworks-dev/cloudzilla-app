@@ -101,6 +101,8 @@ type PullDetailData struct {
 	Collaborators      []string
 	HeadStatuses       []model.CommitStatus
 	Reviews            []model.PullReview
+	TeamRequests       []model.PullTeamReview
+	RequestableTeams   []model.TeamRepoGrant
 	Comments           []RenderedComment
 	Participants       []string
 	LinkedIssues       []LinkedIssue

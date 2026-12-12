@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -8,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
 func (h *Handler) AddPullReviewer(w http.ResponseWriter, r *http.Request) {
@@ -34,9 +36,20 @@ func (h *Handler) AddPullReviewer(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid form")
 		return
 	}
+	if team := r.FormValue("team"); team != "" {
+		if err := h.Services.PullReview.RequestTeams(r.Context(), owner, repoName, number, claims.UserID, claims.Username, []string{team}); err != nil {
+			h.writeTeamReviewError(w, "add", owner, repoName, number, team, err)
+			return
+		}
+		if r.Header.Get("HX-Request") == "true" {
+			toast(w, "success", "Review requested")
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	username := r.FormValue("username")
 	if username == "" {
-		writeError(w, http.StatusBadRequest, "username required")
+		writeError(w, http.StatusBadRequest, "username or team required")
 		return
 	}
 
@@ -91,9 +104,20 @@ func (h *Handler) RemovePullReviewer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if team := r.URL.Query().Get("team"); team != "" {
+		if err := h.Services.PullReview.WithdrawTeam(r.Context(), owner, repoName, number, team); err != nil {
+			h.writeTeamReviewError(w, "remove", owner, repoName, number, team, err)
+			return
+		}
+		if r.Header.Get("HX-Request") == "true" {
+			toast(w, "success", "Review request withdrawn")
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	username := r.URL.Query().Get("username")
 	if username == "" {
-		writeError(w, http.StatusBadRequest, "username required")
+		writeError(w, http.StatusBadRequest, "username or team required")
 		return
 	}
 	users, err := h.Services.User.GetManyByUsernames(r.Context(), []string{username})
@@ -119,4 +143,14 @@ func (h *Handler) RemovePullReviewer(w http.ResponseWriter, r *http.Request) {
 		toast(w, "success", "Review request withdrawn")
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) writeTeamReviewError(w http.ResponseWriter, op, owner, repoName string, number int, team string, err error) {
+	if errors.Is(err, service.ErrTeamNotRequestable) {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	slog.Error(op+" pull reviewer team failed",
+		"owner", owner, "repo", repoName, "pull_number", number, "team", team, "error", err)
+	writeError(w, http.StatusInternalServerError, "internal server error")
 }

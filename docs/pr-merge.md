@@ -284,7 +284,9 @@ comment. A `commented` review never replaces the reviewer's standing Approve or 
 posted to the timeline instead.
 
 **Review requests:** asking someone to review stores a `pull_reviews` row in state `requested`. Withdrawing the request
-deletes only that row, and the reviewer's submitted review replaces it.
+deletes only that row, and the reviewer's submitted review replaces it. A team is asked through
+`pull_review_requested_teams` instead, and any member's review answers it; see
+[organizations](./organizations.md#repository-grants).
 
 ## Review threads
 

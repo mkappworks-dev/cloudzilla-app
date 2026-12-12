@@ -151,6 +151,7 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 		for _, u := range owners {
 			_ = h.Services.Assignee.AddToPull(context.Background(), owner, repoName, pr.Number, u, claims.UserID, claims.Username)
 		}
+		h.Services.PullReview.RequestOwnerTeams(context.Background(), owner, repoName, pr.Number, claims.UserID, claims.Username, owners)
 	}(owner, repoName, pr, repo.DefaultBranch)
 
 	writeJSON(w, http.StatusCreated, pr)

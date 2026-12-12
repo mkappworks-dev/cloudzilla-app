@@ -105,6 +105,19 @@ func (s *RepoService) ListCollaborators(ctx context.Context, repoID int64) ([]mo
 	return perms, nil
 }
 
+// ListAssignable lists who can be assigned or asked to review on repo: direct collaborators and, through teams, the
+// members of teams that can write.
+func (s *RepoService) ListAssignable(ctx context.Context, repo *model.Repository) ([]model.Permission, error) {
+	perms, err := s.repos.ListAssignable(ctx, repo.ID, repo.OrgID)
+	if err != nil {
+		return nil, err
+	}
+	if perms == nil {
+		perms = []model.Permission{}
+	}
+	return perms, nil
+}
+
 var (
 	ErrInvalidCollaboratorRole = errors.New("role must be reader, writer or admin")
 	ErrAdminRoleOwnerOnly      = errors.New("only the repository owner can grant, change or remove the admin role")

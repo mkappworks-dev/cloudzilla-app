@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 
@@ -20,6 +21,8 @@ var ErrReviewBodyRequired = errors.New("a summary is required to comment or requ
 var ErrVerdictNotOpen = errors.New("a closed or merged pull request can only be commented on")
 
 var ErrOwnPullVerdict = errors.New("you can comment on your own pull request, but not approve it or request changes")
+
+var ErrTeamNotRequestable = errors.New("only a team with write access to the repository can be asked to review")
 
 var ErrDismissReasonRequired = errors.New("a reason is required to dismiss a review")
 
@@ -37,6 +40,7 @@ type PullReviewService struct {
 	threads     threadAutoSubscriber
 	notifs      *NotificationService
 	webhooks    *WebhookService
+	teams       *store.TeamStore
 }
 
 // `protections` may be nil in test fixtures; Counts will then return (0, 0, nil).
@@ -47,6 +51,12 @@ func NewPullReviewService(reviews *store.PullReviewStore, pulls *store.PullStore
 // WithThreadSubscriptions makes participation subscribe the user to the thread.
 func (s *PullReviewService) WithThreadSubscriptions(t threadAutoSubscriber) *PullReviewService {
 	s.threads = t
+	return s
+}
+
+// WithTeams lets a team be requested as a reviewer.
+func (s *PullReviewService) WithTeams(t *store.TeamStore) *PullReviewService {
+	s.teams = t
 	return s
 }
 
@@ -272,4 +282,124 @@ func (s *PullReviewService) Counts(ctx context.Context, pullID int64) (required,
 		stale = all - approved
 	}
 	return required, approved, stale, nil
+}
+
+// requestableTeam finds the team of repo's organization named slug, which must hold write or admin on repo: a reader
+// can't submit a review, so asking its team would never be answered.
+func (s *PullReviewService) requestableTeam(ctx context.Context, repo *model.Repository, slug string) (*model.TeamRepoGrant, error) {
+	if s.teams == nil || repo.OrgID == 0 {
+		return nil, ErrTeamNotRequestable
+	}
+	grants, err := s.teams.ListGrantsByRepo(ctx, repo.ID)
+	if err != nil {
+		return nil, err
+	}
+	i := slices.IndexFunc(grants, func(g model.TeamRepoGrant) bool {
+		return strings.EqualFold(g.TeamSlug, slug) && (g.Role == model.RoleWriter || g.Role == model.RoleAdmin)
+	})
+	if i < 0 {
+		return nil, ErrTeamNotRequestable
+	}
+	return &grants[i], nil
+}
+
+// RequestTeams asks each team, named by slug, for a review on behalf of actorID. Every team is checked before any is
+// stored. A team newly requested has its members subscribed and notified, except the actor and the pull request's
+// author. The request is satisfied once any member reviews; it doesn't count toward required approvals.
+func (s *PullReviewService) RequestTeams(ctx context.Context, owner, repoName string, pullNumber int, actorID int64, actorName string, slugs []string) error {
+	if len(slugs) == 0 {
+		return nil
+	}
+	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
+	if err != nil {
+		return fmt.Errorf("repo not found: %w", err)
+	}
+	pr, err := s.pulls.GetByNumber(ctx, repo.ID, pullNumber)
+	if err != nil {
+		return fmt.Errorf("pull request not found: %w", err)
+	}
+	grants := make([]*model.TeamRepoGrant, 0, len(slugs))
+	for _, slug := range slugs {
+		g, err := s.requestableTeam(ctx, repo, slug)
+		if err != nil {
+			return err
+		}
+		grants = append(grants, g)
+	}
+	for _, g := range grants {
+		added, err := s.reviews.RequestTeam(ctx, pr.ID, g.TeamID, actorID)
+		if err != nil {
+			return err
+		}
+		if !added {
+			continue
+		}
+		members, err := s.teams.ListMembers(ctx, g.TeamID)
+		if err != nil {
+			return fmt.Errorf("list team members: %w", err)
+		}
+		for _, m := range members {
+			if m.UserID == pr.AuthorID {
+				continue
+			}
+			autoSubscribe(ctx, s.threads, m.UserID, repo.ID, model.ThreadKindPull, pr.Number, model.ThreadReasonReviewRequest)
+			if s.notifs != nil {
+				s.notifs.NotifyReviewRequested(context.WithoutCancel(ctx), *repo, *pr, actorID, actorName, m.UserID)
+			}
+		}
+	}
+	return nil
+}
+
+// RequestOwnerTeams requests each "org/team" CODEOWNERS entry in owners that names a team of the repository's
+// organization. A team that can't review the repository is skipped: a CODEOWNERS line must not fail the pull request.
+func (s *PullReviewService) RequestOwnerTeams(ctx context.Context, owner, repoName string, pullNumber int, actorID int64, actorName string, owners []string) {
+	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
+	if err != nil {
+		return
+	}
+	for _, slug := range TeamSlugsOf(repo, owners) {
+		err := s.RequestTeams(ctx, owner, repoName, pullNumber, actorID, actorName, []string{slug})
+		if err != nil && !errors.Is(err, ErrTeamNotRequestable) {
+			slog.Warn("request CODEOWNERS team failed", "owner", owner, "repo", repoName, "team", slug, "error", err)
+		}
+	}
+}
+
+// WithdrawTeam drops a team's request; reviews its members already submitted stay.
+func (s *PullReviewService) WithdrawTeam(ctx context.Context, owner, repoName string, pullNumber int, slug string) error {
+	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
+	if err != nil {
+		return fmt.Errorf("repo not found: %w", err)
+	}
+	pr, err := s.pulls.GetByNumber(ctx, repo.ID, pullNumber)
+	if err != nil {
+		return fmt.Errorf("pull request not found: %w", err)
+	}
+	if s.teams == nil || repo.OrgID == 0 {
+		return ErrTeamNotRequestable
+	}
+	team, err := s.teams.GetBySlug(ctx, repo.OrgID, slug)
+	if err != nil {
+		return ErrTeamNotRequestable
+	}
+	return s.reviews.RemoveTeamRequest(ctx, pr.ID, team.ID)
+}
+
+func (s *PullReviewService) ListTeamRequests(ctx context.Context, pullID int64) ([]model.PullTeamReview, error) {
+	return s.reviews.ListTeamRequests(ctx, pullID)
+}
+
+// RequestableTeams lists the teams that can be asked to review on repo.
+func (s *PullReviewService) RequestableTeams(ctx context.Context, repo *model.Repository) ([]model.TeamRepoGrant, error) {
+	if s.teams == nil || repo.OrgID == 0 {
+		return nil, nil
+	}
+	grants, err := s.teams.ListGrantsByRepo(ctx, repo.ID)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(grants, func(g model.TeamRepoGrant) bool {
+		return g.Role != model.RoleWriter && g.Role != model.RoleAdmin
+	}), nil
 }

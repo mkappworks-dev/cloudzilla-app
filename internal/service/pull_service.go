@@ -1,11 +1,13 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -652,37 +654,16 @@ func (s *PullService) SuggestReviewers(ctx context.Context, owner, repoName, bas
 		return nil, err
 	}
 
-	if s.code != nil {
-		// Missing CODEOWNERS is normal; error is intentionally ignored and the contributor fallback is used.
-		rules, _ := s.code.GetCodeOwners(owner, repoName, repo.DefaultBranch)
-		if len(rules) > 0 {
-			diff, diffErr := s.code.GetPullDiff(owner, repoName, base, head)
-			if diffErr != nil {
-				slog.Warn("suggest reviewers: pull diff lookup failed", "owner", owner, "repo", repoName, "error", diffErr)
+	if owners := s.codeOwnersFor(repo, base, head); len(owners) > 0 && s.userStore != nil {
+		users, usersErr := s.userStore.GetManyByUsernames(ctx, owners)
+		if usersErr != nil {
+			slog.Warn("suggest reviewers: resolve CODEOWNERS usernames failed", "owner", owner, "repo", repoName, "error", usersErr)
+		}
+		if usersErr == nil && len(users) > 0 {
+			if limit > 0 && len(users) > limit {
+				users = users[:limit]
 			}
-			if diff != nil {
-				changed := make([]string, 0, len(diff.Files))
-				for _, f := range diff.Files {
-					if f.NewPath != "" {
-						changed = append(changed, f.NewPath)
-					} else {
-						changed = append(changed, f.OldPath)
-					}
-				}
-				owners := s.code.MatchCodeOwners(rules, changed)
-				if len(owners) > 0 && s.userStore != nil {
-					users, usersErr := s.userStore.GetManyByUsernames(ctx, owners)
-					if usersErr != nil {
-						slog.Warn("suggest reviewers: resolve CODEOWNERS usernames failed", "owner", owner, "repo", repoName, "error", usersErr)
-					}
-					if usersErr == nil && len(users) > 0 {
-						if limit > 0 && len(users) > limit {
-							users = users[:limit]
-						}
-						return users, nil
-					}
-				}
-			}
+			return users, nil
 		}
 	}
 
@@ -717,6 +698,52 @@ func (s *PullService) SuggestReviewers(ctx context.Context, owner, repoName, bas
 		ids[i] = p.id
 	}
 	return s.userStore.GetManyByIDs(ctx, ids)
+}
+
+// codeOwnersFor returns the CODEOWNERS entries, read from the default branch, that own a file changed between base and
+// head. A missing CODEOWNERS or an unreadable diff yields none.
+func (s *PullService) codeOwnersFor(repo *model.Repository, base, head string) []string {
+	if s.code == nil {
+		return nil
+	}
+	rules, _ := s.code.GetCodeOwners(repo.OwnerName, repo.Name, repo.DefaultBranch)
+	if len(rules) == 0 {
+		return nil
+	}
+	diff, err := s.code.GetPullDiff(repo.OwnerName, repo.Name, base, head)
+	if err != nil {
+		slog.Warn("suggest reviewers: pull diff lookup failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
+		return nil
+	}
+	changed := make([]string, 0, len(diff.Files))
+	for _, f := range diff.Files {
+		changed = append(changed, cmp.Or(f.NewPath, f.OldPath))
+	}
+	return s.code.MatchCodeOwners(rules, changed)
+}
+
+// CodeOwnerTeamSlugs returns the slugs of the repository's organization teams that CODEOWNERS names for the files
+// changed between base and head.
+func (s *PullService) CodeOwnerTeamSlugs(ctx context.Context, owner, repoName, base, head string) ([]string, error) {
+	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
+	if err != nil {
+		return nil, err
+	}
+	return TeamSlugsOf(repo, s.codeOwnersFor(repo, base, head)), nil
+}
+
+// TeamSlugsOf picks the "org/team" entries of owners that name a team of repo's organization, as slugs.
+func TeamSlugsOf(repo *model.Repository, owners []string) []string {
+	if repo.OrgID == 0 {
+		return nil
+	}
+	var slugs []string
+	for _, o := range owners {
+		if org, slug, ok := strings.Cut(o, "/"); ok && strings.EqualFold(org, repo.OwnerName) && !slices.Contains(slugs, slug) {
+			slugs = append(slugs, slug)
+		}
+	}
+	return slugs
 }
 
 // HideUnreadableHead withholds the head repository's name from a viewer who can't read it, so a private fork isn't

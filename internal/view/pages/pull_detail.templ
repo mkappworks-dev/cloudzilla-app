@@ -167,7 +167,7 @@ templ pullDetailBody(data view.PullDetailData) {
 			<section aria-labelledby="reviewers-heading">
 				<div class="flex items-center justify-between mb-2">
 					<h3 id="reviewers-heading" class="text-[12px] font-medium text-muted-foreground">Reviewers</h3>
-					if data.CanWrite && len(data.Collaborators) > 0 {
+					if data.CanWrite && (len(data.Collaborators) > 0 || len(data.RequestableTeams) > 0) {
 						<div class="relative" x-on:click.outside="open === 'reviewers' && (open = null)">
 							<button
 								type="button"
@@ -212,6 +212,30 @@ templ pullDetailBody(data view.PullDetailData) {
 										}
 									</button>
 								}
+								for _, g := range data.RequestableTeams {
+									{{ requested := teamRequested(data.TeamRequests, g.TeamSlug) }}
+									<button
+										type="button"
+										if requested {
+											hx-delete={ apiBase + "/reviewers?team=" + url.QueryEscape(g.TeamSlug) }
+											hx-on::after:request="if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Review request withdrawn'}));location.reload();}"
+										} else {
+											hx-post={ apiBase + "/reviewers" }
+											hx-vals={ components.JSLiteral(map[string]string{"team": g.TeamSlug}) }
+											hx-on::after:request="if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Review requested'}));location.reload();}"
+										}
+										hx-swap="none"
+										role="menuitemcheckbox"
+										aria-checked={ strconv.FormatBool(requested) }
+										class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground"
+									>
+										@components.TeamIcon()
+										<span class="flex-1 truncate">{ data.Owner }/{ g.TeamSlug }</span>
+										if requested {
+											<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+										}
+									</button>
+								}
 								<div role="separator" class="my-1 h-px bg-border"></div>
 								<a
 									href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/settings#collaborators") }
@@ -226,8 +250,23 @@ templ pullDetailBody(data view.PullDetailData) {
 					}
 				</div>
 				{{ reviewers := reviewersList(data.Reviews) }}
-				if len(reviewers) > 0 {
+				if len(reviewers) > 0 || len(data.TeamRequests) > 0 {
 					<ul class="space-y-1.5">
+						for _, tr := range data.TeamRequests {
+							<li class="flex items-center gap-2 text-[13px]">
+								@components.TeamIcon()
+								<a href={ templ.SafeURL("/orgs/" + data.Owner + "/teams/" + tr.Slug) } class="hover:underline truncate">{ data.Owner }/{ tr.Slug }</a>
+								<span class="ml-auto">
+									if tr.Reviewed {
+										@components.Badge(components.BadgeSuccess) {
+											Reviewed
+										}
+									} else {
+										@reviewStateBadge("requested")
+									}
+								</span>
+							</li>
+						}
 						for _, rev := range reviewers {
 							<li class="flex items-center gap-2 text-[13px]">
 								@components.Avatar(rev.AuthorName, components.AvatarSizeSM, rev.AuthorName)
@@ -400,6 +439,15 @@ func reviewDialogData(base view.BasePage, owner, repo string, pull model.PullReq
 
 templ sidebarPlusIcon() {
 	<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>
+}
+
+func teamRequested(reqs []model.PullTeamReview, slug string) bool {
+	for _, r := range reqs {
+		if r.Slug == slug {
+			return true
+		}
+	}
+	return false
 }
 
 func reviewerRequested(reviews []model.PullReview, username string) bool {

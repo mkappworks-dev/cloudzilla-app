@@ -1175,3 +1175,35 @@ func (s *RepoStore) ForkTree(ctx context.Context, rootID int64, limit int) ([]mo
 	}
 	return out, rows.Err()
 }
+
+// ListAssignable returns the users offered in assignee and reviewer pickers: every direct collaborator, plus members
+// of a team holding write or admin on the repo and, for an organization repo, the org's owners. A user listed more
+// than once keeps their highest role.
+func (s *RepoStore) ListAssignable(ctx context.Context, repoID, orgID int64) ([]model.Permission, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT repo_id, user_id, role, username, created_at FROM (
+		   SELECT DISTINCT ON (a.user_id) $1::bigint AS repo_id, a.user_id, a.role, u.username, a.created_at
+		   FROM (
+		     SELECT user_id, role, created_at FROM permissions WHERE repo_id = $1
+		     UNION ALL
+		     SELECT tm.user_id, tr.role, tr.created_at FROM team_repos tr JOIN team_members tm ON tm.team_id = tr.team_id
+		      WHERE tr.repo_id = $1 AND tr.role IN ('writer', 'admin')
+		     UNION ALL
+		     SELECT user_id, 'admin', created_at FROM org_members WHERE org_id = $2 AND role = 'owner'
+		   ) a JOIN users u ON u.id = a.user_id
+		   ORDER BY a.user_id, CASE a.role WHEN 'admin' THEN 3 WHEN 'writer' THEN 2 ELSE 1 END DESC
+		 ) best ORDER BY created_at ASC, user_id ASC`, repoID, orgID)
+	if err != nil {
+		return nil, fmt.Errorf("list assignable: %w", err)
+	}
+	defer rows.Close()
+	var perms []model.Permission
+	for rows.Next() {
+		var p model.Permission
+		if err := rows.Scan(&p.RepoID, &p.UserID, &p.Role, &p.Username, &p.CreatedAt); err != nil {
+			return nil, err
+		}
+		perms = append(perms, p)
+	}
+	return perms, rows.Err()
+}

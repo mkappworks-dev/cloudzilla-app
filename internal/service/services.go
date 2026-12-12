@@ -261,7 +261,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		CISecret:           ciSecretSvc,
 		Milestone:          milestoneSvc,
 		Bulk:               NewBulkService(repoSvc, stores.Issue, stores.Pull, issueSvc, pullSvc, labelSvc, assigneeSvc, milestoneSvc, pullEventSvc).WithSideEffects(webhookSvc, notifSvc, eventSvc),
-		PullReview:         NewPullReviewService(stores.PullReview, stores.Pull, stores.Repo, stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc, webhookSvc),
+		PullReview:         NewPullReviewService(stores.PullReview, stores.Pull, stores.Repo, stores.BranchProtection).WithTeams(stores.Team).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc, webhookSvc),
 		PullFileView:       NewPullFileViewService(stores.PullFileView, stores.Pull, stores.Repo),
 		PullLineComment:    NewPullLineCommentService(stores.PullLineComment, stores.PullReviewThread, stores.Pull, stores.Repo, code).WithWriteAccess(repoSvc).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc),
 		PullEvent:          pullEventSvc,

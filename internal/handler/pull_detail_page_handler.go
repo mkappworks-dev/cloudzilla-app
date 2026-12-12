@@ -174,9 +174,20 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 			"owner", owner, "repo", repoName, "pull_number", number, "error", err)
 	}
 
-	collaborators, err := h.Services.Repo.ListCollaborators(r.Context(), repo.ID)
+	collaborators, err := h.Services.Repo.ListAssignable(r.Context(), repo)
 	if err != nil {
 		slog.Warn("pull detail: list collaborators failed", "owner", owner, "repo", repoName, "error", err)
+	}
+
+	teamRequests, err := h.Services.PullReview.ListTeamRequests(r.Context(), pull.ID)
+	if err != nil {
+		slog.Warn("pull detail: team review requests failed", "owner", owner, "repo", repoName, "error", err)
+	}
+	var requestableTeams []model.TeamRepoGrant
+	if canWrite2 {
+		if requestableTeams, err = h.Services.PullReview.RequestableTeams(r.Context(), repo); err != nil {
+			slog.Warn("pull detail: requestable teams failed", "owner", owner, "repo", repoName, "error", err)
+		}
 	}
 
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, convBadge|checksBadge)
@@ -203,6 +214,8 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 		Collaborators:      collaboratorUsernames(collaborators),
 		HeadStatuses:       headStatuses,
 		Reviews:            reviews,
+		TeamRequests:       teamRequests,
+		RequestableTeams:   requestableTeams,
 		Comments:           comments,
 		Participants:       participants,
 		LinkedIssues:       linkedIssuesToView(owner, repoName, linkedIssueModels),

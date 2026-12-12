@@ -20,7 +20,7 @@ watch, with optional email delivery (see [Email](#email)).
 | `secret_alert`     | A secret scan recorded findings in a repo you manage; a backfill is one digest per repo               |
 | `secret_allowed`   | Another manager allowed a flagged secret to be pushed                                                 |
 | `token_revoked`    | The instance auto-revoked your access token after it appeared in a repo                               |
-| `review_requested` | Someone requests your review on a PR, from the sidebar or the new-PR form                             |
+| `review_requested` | Someone requests your review on a PR, or your team's, from the sidebar or the new-PR form             |
 | `assigned`         | Someone assigns you to an issue or PR, including CODEOWNERS auto-assignment on API-created PRs        |
 | `run_failed`       | A CI Run you triggered fails, or one fails in a repo you watch with `notify_run_failures` on          |
 | `mirror_failed`    | A mirror you manage fails to sync after its last sync succeeded                                       |

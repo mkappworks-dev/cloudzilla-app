@@ -179,8 +179,18 @@ org role stays `owner` or `member`.
 - **Leaving the org.** `RepoStore.UpdateOwner` and `RepoTransferStore.Accept` delete the repo's `team_repos` in the
   transaction that moves it, so a repo transferred out of the org keeps no team access; nothing in the schema ties
   `repo_id` to `teams.org_id`. Deleting a repo cascades. Soft-deleting keeps the grants for a restore.
-- **Not covered.** Assignee, reviewer and mention pickers still list direct collaborators only, so a team-only member
-  can't be assigned.
+- **Pickers.** The assignee and reviewer pickers (issue, pull request and new-pull-request pages, and the project board)
+  list `RepoService.ListAssignable`: direct collaborators, members of a team holding `writer` or `admin` on the repo,
+  and, on an org repo, the org's owners, each user once. A member of a `reader` team isn't listed because they can't be
+  assigned work or submit a review. The @-mention autocomplete is not repo-scoped; it searches all accounts.
+- **Team reviewers.** A team that holds `writer` or `admin` on the repo can be asked to review a pull request, and the
+  reviewer picker lists it as `org/team` beside the users. `pull_review_requested_teams` stores one row per pull request
+  and team. Requesting a team subscribes and notifies each member with `review_requested`, except the requester and the
+  pull request's author, and a repeat request notifies nobody. The request counts as answered once any member submits a
+  review: the sidebar then shows "Reviewed" instead of "Awaiting review", and the pull request leaves the other members'
+  "review requested" list. It never counts toward required approvals; only the members' own approvals do. A team's
+  CODEOWNERS entry (`@org/team`) is requested when a pull request is opened through the JSON API, and preselected in the
+  new-pull-request form; a team that can't review the repo is skipped.
 
 ## Audit log
 

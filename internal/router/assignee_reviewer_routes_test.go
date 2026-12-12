@@ -1,6 +1,7 @@
 package router_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
 	"testing"
@@ -143,4 +144,51 @@ func TestPullReviewers_CannotRequestAUserWhoCannotReadThePrivateRepo(t *testing.
 	}
 
 	wantStatus(t, e.do(t, metaReq{method: "POST", target: e.path("/pulls/1/reviewers"), token: e.outsider.token, form: url.Values{"username": {e.writer.name}}}), http.StatusNotFound)
+}
+
+func TestPullReviewers_RequestAndWithdrawATeam(t *testing.T) {
+	e := newMetaEnv(t)
+	orgName := "revteam_" + testutil.UniqueSuffix(t)
+	var orgID, teamID int64
+	if err := e.db.QueryRow(`INSERT INTO organizations (name) VALUES ($1) RETURNING id`, orgName).Scan(&orgID); err != nil {
+		t.Fatal(err)
+	}
+	testutil.DeleteOrgOnCleanup(t, e.db, orgID)
+	testutil.Exec(t, e.db, `INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'owner')`, orgID, e.owner.id)
+	testutil.Exec(t, e.db, `UPDATE repositories SET org_id = $1, owner_id = NULL, owner_name = $2 WHERE id = $3`, orgID, orgName, e.repoID)
+	if err := e.db.QueryRow(`INSERT INTO teams (org_id, name, slug) VALUES ($1, 'Backend', 'backend') RETURNING id`, orgID).Scan(&teamID); err != nil {
+		t.Fatal(err)
+	}
+	testutil.Exec(t, e.db, `INSERT INTO team_members (team_id, user_id) VALUES ($1, $2)`, teamID, e.writer.id)
+	target := fmt.Sprintf("/api/repos/%s/%s/pulls/1/reviewers", orgName, e.repoName)
+	requested := func() int {
+		return e.count(t, `SELECT COUNT(*) FROM pull_review_requested_teams WHERE pull_id = $1`, e.pullID)
+	}
+	form := url.Values{"team": {"backend"}}
+
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, form: form}), http.StatusUnauthorized)
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, token: e.outsider.token, form: form}), http.StatusForbidden)
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, token: e.owner.token, form: form}), http.StatusUnprocessableEntity)
+	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: target + "?team=backend", token: e.outsider.token}), http.StatusForbidden)
+	if requested() != 0 {
+		t.Fatal("refused requests stored a team request")
+	}
+
+	testutil.Exec(t, e.db, `INSERT INTO team_repos (team_id, repo_id, role) VALUES ($1, $2, 'writer')`, teamID, e.repoID)
+	rr := e.do(t, metaReq{method: "POST", target: target, token: e.owner.token, htmx: true, form: form})
+	wantStatus(t, rr, http.StatusNoContent)
+	if rr.Header().Get("HX-Trigger") == "" {
+		t.Error("no toast header")
+	}
+	if requested() != 1 {
+		t.Fatalf("team requests = %d, want 1", requested())
+	}
+	if n := e.count(t, `SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND type = 'review_requested'`, e.writer.id); n != 1 {
+		t.Errorf("team member notifications = %d, want 1", n)
+	}
+
+	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: target + "?team=backend", token: e.owner.token}), http.StatusNoContent)
+	if requested() != 0 {
+		t.Errorf("team requests = %d after withdrawal", requested())
+	}
 }

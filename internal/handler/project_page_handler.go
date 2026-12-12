@@ -148,7 +148,7 @@ func (h *Handler) loadCardOptions(r *http.Request, data *view.ProjectDetailData,
 		data.People = append(data.People, model.CardUser{ID: repo.OwnerID, Username: repo.OwnerName})
 		seen[repo.OwnerID] = true
 	}
-	collabs, err := h.Services.Repo.ListCollaborators(ctx, repo.ID)
+	collabs, err := h.Services.Repo.ListAssignable(ctx, repo)
 	if err != nil {
 		slog.Warn("project board: list collaborators failed", "repo_id", repo.ID, "error", err)
 	}

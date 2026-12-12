@@ -273,7 +273,8 @@ func (s *PullReviewStore) HasChangesRequested(ctx context.Context, pullID int64)
 
 func (s *PullReviewStore) ListPullIDsAwaitingReviewer(ctx context.Context, reviewerID int64) ([]int64, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT DISTINCT pull_id FROM pull_reviews WHERE author_id = $1 AND state = 'requested'`,
+		`SELECT pull_id FROM pull_reviews WHERE author_id = $1 AND state = 'requested'
+		 UNION SELECT rt.pull_id`+awaitingTeamRequests,
 		reviewerID,
 	)
 	if err != nil {
@@ -294,9 +295,10 @@ func (s *PullReviewStore) ListPullIDsAwaitingReviewer(ctx context.Context, revie
 // ListReviewRequestsForReviewer maps pull_id → created_at; MIN guards against future duplicate rows.
 func (s *PullReviewStore) ListReviewRequestsForReviewer(ctx context.Context, reviewerID int64) (map[int64]time.Time, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT pull_id, MIN(created_at) FROM pull_reviews
-		 WHERE author_id = $1 AND state = 'requested'
-		 GROUP BY pull_id`,
+		`SELECT pull_id, MIN(created_at) FROM (
+		   SELECT pull_id, created_at FROM pull_reviews WHERE author_id = $1 AND state = 'requested'
+		   UNION ALL SELECT rt.pull_id, rt.created_at`+awaitingTeamRequests+`
+		 ) q GROUP BY pull_id`,
 		reviewerID,
 	)
 	if err != nil {
