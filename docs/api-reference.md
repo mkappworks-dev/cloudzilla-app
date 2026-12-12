@@ -714,6 +714,11 @@ An unknown ref or path is `404`. `{ref}`, `{branch}` and a path may contain `/`.
 A commit is `{sha, message, author, committer, parents}`, where `message` is the whole message and `author` and
 `committer` are `{name, email, date}`.
 
+`/commits` pages with `page` and `per_page` like the other lists, but each page walks the log from the start, so a deep
+page costs as much as every page before it. On a history without merges, passing the last `sha` of one page as `?sha=`
+for the next (and dropping its first commit, which repeats) reads it at constant cost per page. Across merges that
+cursor skips older commits from the merged side, which aren't ancestors of it, so page there.
+
 `/contents` answers a file as `{type, name, path, ref, sha, size, encoding: "base64", content}`, a directory as
 `{type: "dir", name, path, ref, sha, entries: [{type, name, path, sha, size}]}` (directories first, then by name), and a
 submodule as `{type: "submodule", sha}` with no content. `type` is `file`, `symlink`, `dir` or `submodule`; for a

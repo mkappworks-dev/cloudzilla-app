@@ -135,7 +135,7 @@ func TestLFSGCService_PruneSparesALinkAPushJustVerified(t *testing.T) {
 
 	// The push's commit isn't reachable from any ref yet: the ref update that would make it so comes after the check.
 	tip := commitFiles(t, gitRepo.Storer, map[string]string{"big.bin": pushLFSPointer(touched)})
-	if err := newLFSPushCheck(stores.LFS, repo, gitRepo.Storer).check(ctx, tip); err != nil {
+	if err := newLFSPushCheck(stores.LFS, repo, gitRepo.Storer, 0).check(ctx, tip); err != nil {
 		t.Fatal(err)
 	}
 

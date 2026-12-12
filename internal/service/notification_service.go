@@ -425,6 +425,23 @@ func (s *NotificationService) NotifyReviewRequested(ctx context.Context, repo mo
 	})
 }
 
+// NotifyAutoMergeDisabled tells armerID that the actor's settings change turned off the auto-merge they armed on pr.
+func (s *NotificationService) NotifyAutoMergeDisabled(ctx context.Context, repo model.Repository, pr model.PullRequest, actorID int64, actorName string, armerID int64) {
+	s.notifyAddressed(ctx, &repo, &model.Notification{
+		UserID:       armerID,
+		ActorID:      actorID,
+		ActorName:    actorName,
+		Type:         model.NotifAutoMergeDisabled,
+		RepoID:       repo.ID,
+		RepoName:     repo.Name,
+		OwnerName:    repo.OwnerName,
+		SubjectID:    int64(pr.Number),
+		SubjectURL:   fmt.Sprintf("/%s/%s/pulls/%d", repo.OwnerName, repo.Name, pr.Number),
+		SubjectTitle: pr.Title,
+		SubjectKind:  model.ThreadKindPull,
+	})
+}
+
 // NotifyAssigned tells assigneeID that the actor assigned them to an issue or pull request; kind is
 // model.ThreadKindIssue or ThreadKindPull.
 func (s *NotificationService) NotifyAssigned(ctx context.Context, repo model.Repository, kind string, number int, title string, actorID int64, actorName string, assigneeID int64) {

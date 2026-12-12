@@ -71,7 +71,9 @@ without `git lfs push` is caught. Only blobs under 1024 bytes that parse as a po
 adds or changes. A ref delete is not checked. `lfs.enabled: false` or `lfs.verify_pointers_on_push: false` turns the
 check off.
 
-At most 10000 small blobs are read per push; past that the check logs a warning and lets the rest through.
+At most `lfs.push_check_max_blobs` small blobs (10000 by default) are read per push; past that the check logs a warning
+and lets the rest through, so a large first import isn't refused. `0` reads them all, for an instance that would rather
+pay for the read than let a pointer through unchecked.
 
 `cz-admin lfs prune [--repo owner/name] [--dry-run]` unlinks the objects a Repository linked more than `lfs.gc_grace`
 ago and that no ref's history points to, which is how a deleted branch's files stop counting against quota; the sweep
@@ -88,8 +90,8 @@ scanning sees only the pointers.
 
 ## Configuration
 
-`lfs.enabled`, `lfs.max_object_bytes`, `lfs.gc_grace`, `lfs.verify_pointers_on_push`, `lfs.prune_unreferenced`, the two
-quota keys and `rate_limit.lfs.*`: see [configuration](./configuration.md).
+`lfs.enabled`, `lfs.max_object_bytes`, `lfs.gc_grace`, `lfs.verify_pointers_on_push`, `lfs.push_check_max_blobs`,
+`lfs.prune_unreferenced`, the two quota keys and `rate_limit.lfs.*`: see [configuration](./configuration.md).
 
 ## Operating it
 

@@ -38,6 +38,14 @@ type WebhookService struct {
 	webhooks   *store.WebhookStore
 	client     *http.Client
 	allowLocal bool
+
+	queueMu sync.Mutex
+	queues  map[int64][]queuedDelivery
+}
+
+type queuedDelivery struct {
+	event   string
+	payload []byte
 }
 
 // NewWebhookService creates a WebhookService backed by the given webhook store.
@@ -176,7 +184,41 @@ func (s *WebhookService) Dispatch(repoID int64, event string, payload any) {
 		if !strings.Contains(","+wh.Events+",", ","+event+",") {
 			continue
 		}
-		go s.deliver(ctx, wh, event, payloadBytes)
+		s.enqueue(ctx, wh, event, payloadBytes)
+	}
+}
+
+// enqueue sends first attempts to one webhook one at a time, in Dispatch order, so a receiver sees opened before the
+// review_requested that the same request caused. A slow receiver delays only its own later deliveries.
+func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event string, payload []byte) {
+	s.queueMu.Lock()
+	defer s.queueMu.Unlock()
+	if s.queues == nil {
+		s.queues = map[int64][]queuedDelivery{}
+	}
+	s.queues[wh.ID] = append(s.queues[wh.ID], queuedDelivery{event, payload})
+	if len(s.queues[wh.ID]) == 1 {
+		go s.drain(ctx, wh)
+	}
+}
+
+func (s *WebhookService) drain(ctx context.Context, wh model.Webhook) {
+	for {
+		s.queueMu.Lock()
+		next := s.queues[wh.ID][0]
+		s.queueMu.Unlock()
+
+		s.deliver(ctx, wh, next.event, next.payload)
+
+		s.queueMu.Lock()
+		rest := s.queues[wh.ID][1:]
+		if len(rest) == 0 {
+			delete(s.queues, wh.ID)
+			s.queueMu.Unlock()
+			return
+		}
+		s.queues[wh.ID] = rest
+		s.queueMu.Unlock()
 	}
 }
 

@@ -331,6 +331,33 @@ func TestUpdateRepoPulls_DisarmsAutoMergeWhoseMethodIsNoLongerAllowed(t *testing
 	assertContains(t, r.pullPage(t, r.owner.token), "its merge method is no longer allowed")
 }
 
+func TestUpdateRepoPulls_TellsWhoArmedAutoMergeThatItWasTurnedOff(t *testing.T) {
+	r := seedEditRepo(t)
+	pull := seedOpenPull(t, r.db, r.seededRepo)
+	armer := seedSignedInUser(t, r.db)
+	testutil.Exec(t, r.db, `INSERT INTO permissions (user_id, repo_id, role) VALUES ($1, $2, 'writer')`, armer.id, r.id)
+	testutil.Exec(t, r.db, `UPDATE repositories SET allow_rebase_merge = TRUE WHERE id = $1`, r.id)
+	testutil.Exec(t, r.db, `UPDATE pull_requests SET auto_merge_enabled = TRUE, auto_merge_strategy = 'rebase', auto_merge_by = $2 WHERE id = $1`, pull, armer.id)
+
+	rr := send(t, r.api, http.MethodPost, r.owner.token, r.path+"/settings/pulls",
+		url.Values{"allow_fast_forward": {"on"}, "allow_squash_merge": {"on"}}, false)
+	if rr.Code >= 400 {
+		t.Fatalf("save settings = %d %s", rr.Code, rr.Body.String())
+	}
+	var typ, subjectURL string
+	var actor int64
+	if err := r.db.QueryRow(`SELECT type, subject_url, actor_id FROM notifications WHERE user_id = $1`, armer.id).Scan(&typ, &subjectURL, &actor); err != nil {
+		t.Fatalf("no notification for the user who armed auto-merge: %v", err)
+	}
+	if typ != string(model.NotifAutoMergeDisabled) || actor != r.owner.id || !strings.HasSuffix(subjectURL, "/pulls/1") {
+		t.Errorf("notification = %s %s by %d", typ, subjectURL, actor)
+	}
+	var n int
+	if err := r.db.QueryRow(`SELECT count(*) FROM notifications WHERE user_id = $1`, r.owner.id).Scan(&n); err != nil || n != 0 {
+		t.Errorf("the settings editor got %d notifications (err %v)", n, err)
+	}
+}
+
 func (r editRepo) autoMergeEvents(t *testing.T, pullID int64) []model.PullEvent {
 	t.Helper()
 	rows, err := r.db.Query(`SELECT actor_id, actor_name, detail FROM pull_events WHERE pull_id = $1 AND event_type = $2 ORDER BY id`, pullID, model.PullEventAutoMergeDisabled)

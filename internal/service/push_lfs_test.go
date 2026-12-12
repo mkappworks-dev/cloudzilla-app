@@ -40,7 +40,7 @@ func TestLFSPushCheck(t *testing.T) {
 
 	check := func(files map[string]string) error {
 		tip := commitFiles(t, st, files, base)
-		return newLFSPushCheck(stores.LFS, repo, st).check(ctx, tip)
+		return newLFSPushCheck(stores.LFS, repo, st, 0).check(ctx, tip)
 	}
 
 	t.Run("missing object is refused with path and oid", func(t *testing.T) {
@@ -109,6 +109,39 @@ func TestPushVet_LFSVerification(t *testing.T) {
 	} {
 		if err := begin(cfg).checkLFS(update); err != nil {
 			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestPushVet_LFSBlobCapIsConfigurable(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.OpenFreshTestDB(t)
+	suffix := testutil.UniqueSuffix(t)
+	owner := testutil.SeedUser(t, db, suffix)
+	repoID := testutil.SeedRepo(t, db, owner, "owner"+suffix, suffix)
+	stores := store.New(db)
+	repo, err := stores.Repo.GetByID(ctx, repoID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gitRepo, err := gogit.PlainInit(t.TempDir(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := commitFiles(t, gitRepo.Storer, map[string]string{"README": "hi\n"})
+	setRef(t, gitRepo.Storer, "refs/heads/main", base)
+	// The tree is walked in name order, so a.txt is read before the pointer.
+	tip := commitFiles(t, gitRepo.Storer, map[string]string{"a.txt": "a\n", "big.bin": pushLFSPointer(pushLFSOID)}, base)
+	update := &packp.Command{Name: "refs/heads/feature", Old: plumbing.ZeroHash, New: tip}
+
+	for _, tc := range []struct {
+		max     int
+		refused bool
+	}{{1, false}, {2, true}, {0, true}} {
+		cfg := config.LFSConfig{Enabled: true, VerifyPointersOnPush: true, PushCheckMaxBlobs: tc.max}
+		err := NewPushVetService(nil, nil).WithLFS(stores.LFS, cfg).Begin(ctx, repo, gitRepo, 0).checkLFS(update)
+		if (err != nil) != tc.refused {
+			t.Errorf("push_check_max_blobs %d: err = %v, want refused %v", tc.max, err, tc.refused)
 		}
 	}
 }

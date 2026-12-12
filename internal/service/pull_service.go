@@ -37,6 +37,16 @@ type PullService struct {
 	protections   *store.BranchProtectionStore
 	threads       threadAutoSubscriber
 	runs          pullRunStarter
+	notifs        autoMergeNotifier
+}
+
+type autoMergeNotifier interface {
+	NotifyAutoMergeDisabled(ctx context.Context, repo model.Repository, pr model.PullRequest, actorID int64, actorName string, armerID int64)
+}
+
+func (s *PullService) WithAutoMergeNotifier(n autoMergeNotifier) *PullService {
+	s.notifs = n
+	return s
 }
 
 // pullRunStarter creates workflow Runs for a pull request event.
@@ -489,14 +499,29 @@ func (s *PullService) DisarmDisallowedAutoMerge(ctx context.Context, repoID int6
 	if err != nil {
 		return err
 	}
-	for _, pr := range open {
-		if !pr.AutoMergeEnabled || settings.AllowsStrategy(pr.AutoMergeStrategy) {
+	var repo *model.Repository
+	for _, listed := range open {
+		if !listed.AutoMergeEnabled || settings.AllowsStrategy(listed.AutoMergeStrategy) {
 			continue
+		}
+		// ListOpen leaves out who armed it.
+		pr, err := s.pulls.GetByID(ctx, listed.ID)
+		if err != nil {
+			return err
 		}
 		if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil); err != nil {
 			return err
 		}
-		s.pullEvents.RecordBestEffort(ctx, &pr, actorID, actorName, model.PullEventAutoMergeDisabled, model.AutoMergeOffMethodDisallowed)
+		s.pullEvents.RecordBestEffort(ctx, pr, actorID, actorName, model.PullEventAutoMergeDisabled, model.AutoMergeOffMethodDisallowed)
+		if s.notifs == nil || pr.AutoMergeBy == nil {
+			continue
+		}
+		if repo == nil {
+			if repo, err = s.repos.GetByID(ctx, repoID); err != nil {
+				return err
+			}
+		}
+		s.notifs.NotifyAutoMergeDisabled(context.WithoutCancel(ctx), *repo, *pr, actorID, actorName, *pr.AutoMergeBy)
 	}
 	return nil
 }

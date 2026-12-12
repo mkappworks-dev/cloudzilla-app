@@ -229,7 +229,7 @@ func (s *PullReviewService) RequestReviewers(ctx context.Context, owner, repoNam
 
 func (s *PullReviewService) dispatchReviewRequest(action string, repo *model.Repository, pr *model.PullRequest, reviewer *model.User, team *model.Team) {
 	if s.webhooks != nil {
-		go s.webhooks.Dispatch(repo.ID, "pull_request", s.webhooks.ReviewRequestPayload(action, *repo, *pr, reviewer, team))
+		s.webhooks.Dispatch(repo.ID, "pull_request", s.webhooks.ReviewRequestPayload(action, *repo, *pr, reviewer, team))
 	}
 }
 

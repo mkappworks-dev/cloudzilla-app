@@ -16,9 +16,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// lfsPushMaxPointers bounds the small blobs one push reads; past it the check stops and lets the push through.
-const lfsPushMaxPointers = 10000
-
 // MissingLFSObjectError refuses a push whose pointer names an object the repository doesn't link.
 type MissingLFSObjectError struct {
 	Path string
@@ -43,11 +40,14 @@ type lfsPushCheck struct {
 	byCommit map[plumbing.Hash][]pointerAt
 	blobs    map[plumbing.Hash]*LFSObject
 	read     int
-	capped   bool
+	// maxRead bounds the small blobs read; past it the check fails open, so a huge first import isn't refused. 0 is no
+	// bound.
+	maxRead int
+	capped  bool
 }
 
-func newLFSPushCheck(links *store.LFSStore, repo *model.Repository, st storer.Storer) *lfsPushCheck {
-	return &lfsPushCheck{links: links, repo: repo, store: st,
+func newLFSPushCheck(links *store.LFSStore, repo *model.Repository, st storer.Storer, maxRead int) *lfsPushCheck {
+	return &lfsPushCheck{links: links, repo: repo, store: st, maxRead: maxRead,
 		byCommit: make(map[plumbing.Hash][]pointerAt), blobs: make(map[plumbing.Hash]*LFSObject)}
 }
 
@@ -162,10 +162,10 @@ func (c *lfsPushCheck) pointerBlob(h plumbing.Hash) *LFSObject {
 	if err != nil || size >= LFSPointerMaxBytes {
 		return nil
 	}
-	if c.read >= lfsPushMaxPointers {
+	if c.maxRead > 0 && c.read >= c.maxRead {
 		if !c.capped {
 			c.capped = true
-			slog.Warn("lfs push check: blob cap reached; later pointers unchecked", "repo_id", c.repo.ID, "cap", lfsPushMaxPointers)
+			slog.Warn("lfs push check: blob cap reached; later pointers unchecked", "repo_id", c.repo.ID, "cap", c.maxRead)
 		}
 		return nil
 	}

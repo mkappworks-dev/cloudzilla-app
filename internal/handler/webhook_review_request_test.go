@@ -2,10 +2,15 @@ package handler_test
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
+	"sync"
 	"testing"
+	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -92,5 +97,38 @@ func TestWebhookEvents_ReviewRequestedAndRemovedForATeam(t *testing.T) {
 	eventually(t, "review_request_removed for the team", func() bool { return len(reviewRequestActions(c)) == 2 })
 	if team, _ := reviewRequestActions(c)["review_request_removed:team"]["requested_team"].(map[string]any); team["slug"] != "core" {
 		t.Errorf("removed payload = %v", reviewRequestActions(c))
+	}
+}
+
+func TestWebhookEvents_NewPullFormSendsOpenedBeforeReviewRequested(t *testing.T) {
+	e := newCIPushEnvWith(t, func(c *config.Config) { c.Webhook.AllowLocalNetworks = true })
+	var mu sync.Mutex
+	var actions []string
+	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var p map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&p)
+		a, _ := p["action"].(string)
+		if a == "opened" {
+			time.Sleep(150 * time.Millisecond)
+		}
+		mu.Lock()
+		actions = append(actions, a)
+		mu.Unlock()
+	}))
+	t.Cleanup(receiver.Close)
+	if _, err := e.svcs.Webhook.Create(context.Background(), e.r.id, receiver.URL, "", "pull_request"); err != nil {
+		t.Fatal(err)
+	}
+	reviewer := seedSignedInUser(t, e.db)
+	testutil.Exec(t, e.db, `INSERT INTO permissions (user_id, repo_id, role) VALUES ($1, $2, 'reader')`, reviewer.id, e.r.id)
+
+	form := url.Values{"title": {"Feature"}, "head_branch": {"feature"}, "base_branch": {"main"}, "reviewers": {reviewer.name}}
+	if rr := postHTMXForm(e.h, e.r.path+"/pulls/new", e.r.owner.token, form); rr.Code >= 400 {
+		t.Fatalf("create = %d %s", rr.Code, rr.Body.String())
+	}
+	got := func() []string { mu.Lock(); defer mu.Unlock(); return append([]string(nil), actions...) }
+	eventually(t, "two pull_request deliveries", func() bool { return len(got()) == 2 })
+	if a := got(); a[0] != "opened" || a[1] != "review_requested" {
+		t.Errorf("deliveries arrived as %v, want opened then review_requested", a)
 	}
 }

@@ -260,6 +260,9 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Dispatched in line, before the reviewer requests below, so each webhook queues opened ahead of review_requested.
+	h.Services.Webhook.Dispatch(repo.ID, "pull_request", h.Services.Webhook.PullPayload("opened", *repo, *pr))
+
 	if canWrite {
 		for _, raw := range r.Form["labels"] {
 			if id, err := strconv.ParseInt(raw, 10, 64); err == nil {
@@ -294,8 +297,6 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-
-	go h.Services.Webhook.Dispatch(repo.ID, "pull_request", h.Services.Webhook.PullPayload("opened", *repo, *pr))
 
 	http.Redirect(w, r, fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, pr.Number), http.StatusSeeOther)
 }

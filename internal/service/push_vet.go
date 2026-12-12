@@ -50,7 +50,7 @@ type PushVet struct {
 func (s *PushVetService) Begin(ctx context.Context, repo *model.Repository, gitRepo *gogit.Repository, pusherID int64) *PushVet {
 	v := &PushVet{ctx: ctx, pusherID: pusherID, repo: repo, gitRepo: gitRepo, svc: s, scan: s.scan.Begin(repo, gitRepo, pusherID)}
 	if s.lfs != nil && s.lfsCfg.Enabled && s.lfsCfg.VerifyPointersOnPush {
-		v.lfs = newLFSPushCheck(s.lfs, repo, gitRepo.Storer)
+		v.lfs = newLFSPushCheck(s.lfs, repo, gitRepo.Storer, s.lfsCfg.PushCheckMaxBlobs)
 	}
 	return v
 }
