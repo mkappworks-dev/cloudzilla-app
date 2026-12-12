@@ -53,11 +53,22 @@ func (h *Handler) ListPulls(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.readableRepoJSON(w, r, owner, repo); !ok {
 		return
 	}
-	prs, err := h.Services.Pull.List(r.Context(), owner, repo)
-	if err != nil {
-		writeError(w, http.StatusNotFound, "repo not found")
+	state, ok := listStateParam(w, r, "open", "closed", "merged")
+	if !ok {
 		return
 	}
+	paging, msg := parsePageParams(r.URL.Query())
+	if msg != "" {
+		writeError(w, http.StatusBadRequest, msg)
+		return
+	}
+	prs, total, err := h.Services.Pull.ListPage(r.Context(), owner, repo, state, paging.perPage, paging.offset())
+	if err != nil {
+		slog.Error("list pulls failed", "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+	setPageHeaders(w, r, paging, total, false)
 	writeJSON(w, http.StatusOK, prs)
 }
 

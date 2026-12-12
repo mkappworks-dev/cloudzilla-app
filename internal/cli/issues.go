@@ -53,15 +53,12 @@ func issuePath(r Repo, number int) string {
 	return repoPath(r) + "/issues/" + strconv.Itoa(number)
 }
 
-// ListIssues filters by state on the client: GET …/issues/ has no state or label parameter and returns at most 500 issues.
+// ListIssues pages through every issue in state ("" means any). It also filters on the client, because a server from
+// before the state parameter ignores it.
 func (c *Client) ListIssues(ctx context.Context, r Repo, state string) ([]Issue, error) {
-	resp, err := c.Do(ctx, "GET", repoPath(r)+"/issues/", nil, nil)
+	raws, err := c.listAll(ctx, repoPath(r)+"/issues/", stateQuery(state))
 	if err != nil {
 		return nil, err
-	}
-	var raws []json.RawMessage
-	if err := json.Unmarshal(resp.Body, &raws); err != nil {
-		return nil, errors.New("unexpected response listing issues; is this a Cloudzilla host?")
 	}
 	out := make([]Issue, 0, len(raws))
 	for _, raw := range raws {

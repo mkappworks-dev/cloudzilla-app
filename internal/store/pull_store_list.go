@@ -47,6 +47,36 @@ func (s *PullStore) ListFiltered(ctx context.Context, repoID int64, f ListFilter
 	return prs, total, nil
 }
 
+// ListPage returns one page of the repo's pull requests, newest number first, and how many match in all. state is
+// "open" (drafts included), "closed", "merged", or empty for every state.
+func (s *PullStore) ListPage(ctx context.Context, repoID int64, state string, limit, offset int) ([]model.PullRequest, int, error) {
+	where := `pr.repo_id = $1 AND ($2 = '' OR pr.state = $2)`
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, COALESCE(u.username, '') AS author_name,
+		        pr.title, pr.body, pr.state, pr.head_branch, pr.base_branch,
+		        pr.created_at, pr.updated_at, pr.merged_at, pr.closed_at, pr.is_draft, pr.draft_at,
+		        pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha,
+		        COUNT(*) OVER ()
+		 FROM pull_requests pr
+		 LEFT JOIN users u ON u.id = pr.author_id
+		 WHERE `+where+`
+		 ORDER BY pr.number DESC LIMIT $3 OFFSET $4`,
+		repoID, state, limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("pr list page: %w", err)
+	}
+	defer rows.Close()
+	var total int
+	prs, err := scanPullRowsCounted(rows, &total)
+	if err != nil {
+		return nil, 0, err
+	}
+	if len(prs) == 0 && offset > 0 {
+		err = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM pull_requests pr WHERE `+where, repoID, state).Scan(&total)
+	}
+	return prs, total, err
+}
+
 // pullStateCond is the predicate for a list tab: "open" is non-draft, and no tab at all matches every state.
 func pullStateCond(b *listBuilder, state string) string {
 	switch state {

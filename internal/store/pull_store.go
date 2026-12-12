@@ -358,17 +358,26 @@ func (s *PullStore) GetByID(ctx context.Context, id int64) (*model.PullRequest, 
 }
 
 func scanPullRows(rows *sql.Rows) ([]model.PullRequest, error) {
+	return scanPullRowsCounted(rows, nil)
+}
+
+// scanPullRowsCounted also reads a trailing COUNT(*) OVER () column into total when it is non-nil.
+func scanPullRowsCounted(rows *sql.Rows, total *int) ([]model.PullRequest, error) {
 	prs := []model.PullRequest{}
 	for rows.Next() {
 		var pr model.PullRequest
 		var mergedAt, closedAt, draftAt sql.NullTime
 		var autoMergeStrategy, headSHA sql.NullString
-		if err := rows.Scan(
+		dest := []any{
 			&pr.ID, &pr.RepoID, &pr.Number, &pr.AuthorID, &pr.AuthorName, &pr.Title, &pr.Body,
 			&pr.State, &pr.HeadBranch, &pr.BaseBranch,
 			&pr.CreatedAt, &pr.UpdatedAt, &mergedAt, &closedAt,
 			&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA,
-		); err != nil {
+		}
+		if total != nil {
+			dest = append(dest, total)
+		}
+		if err := rows.Scan(dest...); err != nil {
 			return nil, err
 		}
 		if mergedAt.Valid {

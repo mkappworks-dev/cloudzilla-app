@@ -10,9 +10,9 @@ import (
 	"testing"
 )
 
-func TestListPullsFiltersByStateOnTheClient(t *testing.T) {
+func TestListPullsFiltersByStateOnTheClientToo(t *testing.T) {
 	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/repos/ada/demo/pulls/" || r.URL.RawQuery != "" {
+		if r.URL.Path != "/api/repos/ada/demo/pulls/" || r.URL.Query().Get("per_page") != "100" {
 			t.Errorf("url = %s", r.URL)
 		}
 		_, _ = io.WriteString(w, `[{"number":2,"state":"open"},{"number":1,"state":"closed","extra":true}]`)
@@ -63,5 +63,42 @@ func TestCurrentBranch(t *testing.T) {
 	}
 	if _, err := CurrentBranch(t.TempDir()); err == nil || !strings.Contains(err.Error(), "--head") {
 		t.Errorf("non-checkout err = %v", err)
+	}
+}
+
+func TestListPullsAndIssuesFollowTheLinkHeaderThroughEveryPage(t *testing.T) {
+	var queries []string
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		queries = append(queries, r.URL.RawQuery)
+		switch r.URL.Query().Get("page") {
+		case "":
+			w.Header().Set("Link", `</api/repos/ada/demo/issues/?page=2&per_page=100&state=open>; rel="next", </x?page=3>; rel="last"`)
+			_, _ = io.WriteString(w, `[{"number":3,"state":"open"}]`)
+		case "2":
+			w.Header().Set("Link", `</api/repos/ada/demo/issues/?page=3&per_page=100&state=open>; rel="next"`)
+			_, _ = io.WriteString(w, `[{"number":2,"state":"open"}]`)
+		default:
+			w.Header().Set("Link", `</api/repos/ada/demo/issues/?page=1&per_page=100&state=open>; rel="prev"`)
+			_, _ = io.WriteString(w, `[{"number":1,"state":"open"}]`)
+		}
+	})
+	got, err := c.ListIssues(context.Background(), Repo{"ada", "demo"}, "open")
+	if err != nil || len(got) != 3 || got[2].Number != 1 {
+		t.Fatalf("issues = %+v, %v", got, err)
+	}
+	if len(queries) != 3 || queries[0] != "per_page=100&state=open" {
+		t.Errorf("queries = %v", queries)
+	}
+}
+
+func TestListAllIgnoresALinkToAnotherHost(t *testing.T) {
+	calls := 0
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.Header().Set("Link", `<https://evil.example/steal>; rel="next", <//evil.example/x>; rel="next"`)
+		_, _ = io.WriteString(w, `[]`)
+	})
+	if _, err := c.ListIssues(context.Background(), Repo{"ada", "demo"}, ""); err != nil || calls != 1 {
+		t.Errorf("calls = %d, err = %v", calls, err)
 	}
 }

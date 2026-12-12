@@ -408,6 +408,16 @@ func (s *PullService) List(ctx context.Context, owner, repoName string) ([]model
 	return s.pulls.List(ctx, repo.ID)
 }
 
+// ListPage returns one page of the repo's pull requests, newest first, and the total across all pages. state is "open",
+// "closed", "merged" or empty for every state.
+func (s *PullService) ListPage(ctx context.Context, owner, repoName, state string, limit, offset int) ([]model.PullRequest, int, error) {
+	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
+	if err != nil {
+		return nil, 0, fmt.Errorf("repo not found: %w", err)
+	}
+	return s.pulls.ListPage(ctx, repo.ID, state, limit, offset)
+}
+
 func (s *PullService) Get(ctx context.Context, owner, repoName string, number int) (*model.PullRequest, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {

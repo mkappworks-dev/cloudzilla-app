@@ -427,9 +427,9 @@ Open routes:
 - `/api/repos` (list, create), `POST /api/repos/from-template`, `/api/repos/{owner}/{repo}` (read only — `PATCH` changes
   settings).
 - Content sub-resources of `/api/repos/{owner}/{repo}`: `issues`, `pulls`, `labels`, `milestones`, `releases`,
-  `statuses`, `commits`, `branches` (not `branches/protections`), `tags`, `comments`, `stargazers`, `star`, `watch`,
-  `fork`, `projects`, `wiki`, `discussions`, `actions`. A few of these `GET`s return HTML fragments (e.g. the watch
-  button, issue title/body sections) carrying the same data as the JSON.
+  `statuses`, `commits`, `contents`, `compare`, `branches` (not `branches/protections`), `tags`, `comments`,
+  `stargazers`, `star`, `watch`, `fork`, `projects`, `wiki`, `discussions`, `actions`. A few of these `GET`s return HTML
+  fragments (e.g. the watch button, issue title/body sections) carrying the same data as the JSON.
 - `GET /api/orgs/{org}`, `GET /api/orgs/{org}/members`, `GET /api/orgs/{org}/teams/**`, `POST /api/orgs/{org}/repos`.
 - `GET /api/user` (exactly this path: `{id, username}` of the token's owner, for any scope including `packages:*`, so
   `cz auth login` can verify a registry token; every `/api/user/*` route stays closed), `GET /api/users/{username}`,

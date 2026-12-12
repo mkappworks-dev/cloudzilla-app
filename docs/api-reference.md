@@ -461,7 +461,7 @@ different message, when the caller's username predates the owner-name rule and i
 
 | Method | Path                                                              | Auth     | Description                                                                               |
 | ------ | ----------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------- |
-| GET    | `/api/repos/:owner/:repo/issues/`                                 | --       | List issues                                                                               |
+| GET    | `/api/repos/:owner/:repo/issues/`                                 | --       | List issues, newest first ([list parameters](#list-parameters))                           |
 | POST   | `/api/repos/:owner/:repo/issues/`                                 | Required | Create an issue                                                                           |
 | GET    | `/api/repos/:owner/:repo/issues/:number`                          | --       | Get issue details                                                                         |
 | PATCH  | `/api/repos/:owner/:repo/issues/:number`                          | CanWrite | Update issue (open/close)                                                                 |
@@ -474,6 +474,25 @@ different message, when the caller's username predates the owner-name rule and i
 | POST   | `/api/repos/:owner/:repo/issues/:number/priority`                 | CanWrite | Set `priority` (`P0`, `P1`, `P2`, `P3`; empty or `none` clears it); 400 for anything else |
 | POST   | `/api/repos/:owner/:repo/issues/:number/linked-pulls/:pullNumber` | CanWrite | Link a pull request to the issue; 404 when either does not exist                          |
 | DELETE | `/api/repos/:owner/:repo/issues/:number/linked-pulls/:pullNumber` | CanWrite | Unlink it                                                                                 |
+
+## List parameters
+
+The issue and pull request lists, and the branch, tag and commit lists under [Reading code](#reading-code), share these
+query parameters. Each answers a JSON array.
+
+| Parameter  | Default | Meaning                                                                                                 |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `state`    | `all`   | Issues: `open`, `closed` or `all`. Pull requests: `open` (drafts included), `closed`, `merged` or `all` |
+| `page`     | `1`     | 1-based page number                                                                                     |
+| `per_page` | `30`    | Items per page, at most `100`; a larger value is capped to 100                                          |
+
+A `page`, `per_page` or `state` that isn't one of the values above is `400`. A page past the end is `200` with `[]`. A
+missing repository, and a private one the caller can't read, are both `404`; a failure inside the server is `500`.
+
+`Link` carries `rel="first"`, `"prev"`, `"next"` and `"last"` as paths with the same query, and `X-Total-Count` is the
+number of items across all pages. The commit list can't count cheaply, so it sends `next` while more commits follow and
+no `last` or `X-Total-Count`. A caller that sends no parameters gets the same order as before, now one page of 30
+instead of the first 500.
 
 ## Labels
 
@@ -559,7 +578,7 @@ the caller's own account included, gets 403 `this token isn't allowed for that r
 
 | Method | Path                                                               | Auth     | Description                                                                                                                                                                                                                                                                      |
 | ------ | ------------------------------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/repos/:owner/:repo/pulls/`                                   | --       | List pull requests                                                                                                                                                                                                                                                               |
+| GET    | `/api/repos/:owner/:repo/pulls/`                                   | --       | List pull requests, highest number first ([list parameters](#list-parameters))                                                                                                                                                                                                   |
 | POST   | `/api/repos/:owner/:repo/pulls/`                                   | Required | Create a pull request (`head_branch`, `base_branch`, `title`, optional `body`, `is_draft` and `head_repo`, the `owner/name` of a repository in the same fork network that holds `head_branch`; needs `CanWrite` on it; `422` outside the network or when the branch is missing)  |
 | GET    | `/api/repos/:owner/:repo/pulls/:number`                            | --       | Get PR details (`head_repo` is `owner/name` when the head is in another repository; `head_repo_hidden: true` replaces it when the viewer can't read that repository)                                                                                                             |
 | PATCH  | `/api/repos/:owner/:repo/pulls/:number`                            | CanWrite | Update PR state. `state=merged` merges using `merge_strategy` (`ff` default, `merge`, or `squash`), with an optional `merge_title` and `merge_message` for the commit of a `merge` or `squash` (a blank title keeps the default message); `state=closed` closes without merging. |
@@ -654,6 +673,39 @@ list sets `restrict_pushes` or `restrict_merges` (returned in the rule's JSON), 
 which means anyone with write access; while the flag is set, deleting every listed user or team leaves the action to
 admin bypass alone; see [pr-merge](./pr-merge.md#rules-beyond-reviews-and-checks) for what each rule refuses on merge
 and [git-transport](./git-transport.md#concurrent-ref-updates) on push.
+
+## Reading code
+
+JSON reads over a repository's git data. Each needs read access (a private repository the caller can't read is `404`,
+like a missing one) and a token with `repo:read`, `repo:write`, `issues:write` or `pulls:write`. A repository with no
+commits answers `404` `repository is empty` on every endpoint that resolves a ref, and `[]` on the branch and tag lists.
+An unknown ref or path is `404`. `{ref}`, `{branch}` and a path may contain `/`.
+
+| Method | Path                                            | Auth     | Description                                                                                                                                                                         |
+| ------ | ----------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/repos/:owner/:repo/branches`              | Optional | List branches by name: `{name, sha, default, protected}`. `sha` is the full commit SHA; `protected` is whether a [branch protection rule](#branch-protections) matches              |
+| GET    | `/api/repos/:owner/:repo/branches/:branch`      | Optional | One branch, same shape. A branch named `protections` or starting with `protections/` is shadowed by the rules endpoints                                                             |
+| GET    | `/api/repos/:owner/:repo/tags`                  | Optional | List tags by name: `{name, sha}`, where `sha` is the tagged commit, peeled through an annotated tag                                                                                 |
+| GET    | `/api/repos/:owner/:repo/commits`               | Optional | Commit log, newest committer date first. `sha` is a branch, tag or full SHA (default: the default branch); `path` keeps commits that touch a file or directory                      |
+| GET    | `/api/repos/:owner/:repo/commits/:ref`          | Optional | One commit with `additions`, `deletions` and `files` (`filename`, `previous_filename`, `status`, `additions`, `deletions`, `binary`; no patch). `:ref` is a branch, tag or full SHA |
+| GET    | `/api/repos/:owner/:repo/contents/*path`        | Optional | A file or directory at `?ref=` (default: the default branch); `/contents` is the root. See below                                                                                    |
+| GET    | `/api/repos/:owner/:repo/compare/:base...:head` | Optional | What a pull request from `head` into `base` would hold. See below                                                                                                                   |
+
+A commit is `{sha, message, author, committer, parents}`, where `message` is the whole message and `author` and
+`committer` are `{name, email, date}`.
+
+`/contents` answers a file as `{type, name, path, ref, sha, size, encoding: "base64", content}`, a directory as
+`{type: "dir", name, path, ref, sha, entries: [{type, name, path, sha, size}]}` (directories first, then by name), and a
+submodule as `{type: "submodule", sha}` with no content. `type` is `file`, `symlink`, `dir` or `submodule`; for a
+symlink `content` is the link target. A file over 25 MiB is `413`; fetch it from the raw URL instead.
+
+`/compare/:base...:head` answers
+`{status, ahead_by, behind_by, base_sha, head_sha, merge_base_sha, total_commits, commits, total_files, additions, deletions, files}`.
+`status` is `identical`, `ahead`, `behind` or `diverged`. `commits` are the commits `head` has that `base` lacks, newest
+first, at most 250; `files` is the diff from the merge base, at most 300 entries, with the totals counting all of them.
+A missing `...` is `400`.
+
+There is no JSON search endpoint: `/search` and `/search/code` render pages with their own rate budget.
 
 ## Branches & Tags
 

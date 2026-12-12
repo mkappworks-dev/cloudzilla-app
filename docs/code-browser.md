@@ -90,7 +90,9 @@ in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
 3. Raw SHA: `repo.CommitObject(plumbing.NewHash(ref))`
 4. HEAD fallback (when `ref == ""`): `repo.Head()`
 
-Returns `ErrEmptyRepo` sentinel when HEAD resolution fails (repo has no commits). Handlers return 404 on this error.
+Returns `ErrEmptyRepo` sentinel when HEAD resolution fails (repo has no commits). Handlers return 404 on this error, the
+JSON read API (`APICommits`, `APIContents`, `APICompare` in `code_service_api.go`; see
+[api-reference](./api-reference.md#reading-code)) included.
 
 A raw SHA must be the full 40 characters; an abbreviated one doesn't resolve. The `Ref` on result types is therefore the
 full SHA, and every URL is built from it. Only displayed text shortens it, through `components.RefLabel`.

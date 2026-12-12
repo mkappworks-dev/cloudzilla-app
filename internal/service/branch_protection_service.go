@@ -83,6 +83,19 @@ func (s *BranchProtectionService) List(ctx context.Context, repoID int64) ([]*mo
 	return s.protections.ListByRepo(ctx, repoID)
 }
 
+// ProtectedAmong reports which of branches some rule matches.
+func (s *BranchProtectionService) ProtectedAmong(ctx context.Context, repoID int64, branches []string) (map[string]bool, error) {
+	rules, err := s.protections.ListByRepo(ctx, repoID)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]bool, len(branches))
+	for _, b := range branches {
+		out[b] = store.MatchProtection(rules, b) != nil
+	}
+	return out, nil
+}
+
 // Update writes bp's settings to the rule with bp.ID, which must belong to repoID.
 func (s *BranchProtectionService) Update(ctx context.Context, repoID int64, bp *model.BranchProtection) error {
 	existing, err := s.protections.GetByID(ctx, bp.ID)

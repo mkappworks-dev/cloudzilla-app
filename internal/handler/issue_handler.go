@@ -7,7 +7,9 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
@@ -35,16 +37,41 @@ func (h *Handler) ListIssues(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.readableRepoJSON(w, r, owner, repo); !ok {
 		return
 	}
+	state, ok := listStateParam(w, r, "open", "closed")
+	if !ok {
+		return
+	}
+	paging, msg := parsePageParams(r.URL.Query())
+	if msg != "" {
+		writeError(w, http.StatusBadRequest, msg)
+		return
+	}
 	var callerID *int64
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		callerID = &claims.UserID
 	}
-	issues, err := h.Services.Issue.List(r.Context(), owner, repo, callerID)
+	issues, total, err := h.Services.Issue.ListPage(r.Context(), owner, repo, callerID, state, paging.perPage, paging.offset())
 	if err != nil {
-		writeError(w, http.StatusNotFound, "repo not found")
+		slog.Error("list issues failed", "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
+	setPageHeaders(w, r, paging, total, false)
 	writeJSON(w, http.StatusOK, issues)
+}
+
+// listStateParam reads ?state, which is one of allowed or "all" (the default, returned as ""). It answers a 400 itself
+// for anything else.
+func listStateParam(w http.ResponseWriter, r *http.Request, allowed ...string) (string, bool) {
+	state := r.URL.Query().Get("state")
+	if state == "" || state == "all" {
+		return "", true
+	}
+	if !slices.Contains(allowed, state) {
+		writeError(w, http.StatusBadRequest, "state must be one of "+strings.Join(append(allowed, "all"), ", "))
+		return "", false
+	}
+	return state, true
 }
 
 func (h *Handler) GetIssue(w http.ResponseWriter, r *http.Request) {
