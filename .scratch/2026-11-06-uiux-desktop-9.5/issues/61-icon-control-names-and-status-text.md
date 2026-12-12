@@ -2,8 +2,8 @@
 
 Created: 2026-12-12
 Category: enhancement
-Status: needs-triage
-Blocked by: —
+Status: ready-for-agent
+Blocked by: 55, 56
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -33,6 +33,9 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 ## Acceptance criteria
 
 - [ ] Each item in Scope done
+- [ ] `tests/a11y/allowlist.js` entries for the routes this ticket names are removed (the `.-ml-1` `label-content-name-mismatch` first, then `color-contrast`); any entry left has a one-line reason, and the gate fails if the list grows
+- [ ] A component test checks `status_icon`, `run_status_icon` and `ci_badge` for text, and `LabelChip` for 4.5:1 across a spread of label colours in both themes
+- [ ] Routes the gate lacks (`repo-checks`, the Actions run page, the filter menus) are added to `routes.js`
 - [ ] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
@@ -42,3 +45,14 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-12 (wave 4 re-score): opened by ticket 22.
+
+2026-12-13 (triage): ready-for-agent. Decisions:
+
+- Fold into ticket 12's axe gate. It already scans every desktop route in light and dark, and `button-name` and
+  `link-name` are serious, so an unnamed icon button already fails unless `allowlist.js` records it. The real work is
+  burning that list down (it was left to ticket 22 and never was) and covering what axe can't: CI icons that carry
+  meaning by colour, and `LabelChip` contrast.
+- The VoiceOver pass stays manual, recorded in the PR.
+- Not CI. The gate runs locally (`docs/testing.md`); Chromium plus a seeded server in CI is its own piece of work.
+- `Blocked by: 55, 56`: it audits the final markup of the menus and split buttons they change. If the burn-down alone
+  passes about 40 entries, split the VoiceOver and chip items into a follow-up ticket.

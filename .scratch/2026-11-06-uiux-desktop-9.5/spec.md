@@ -65,7 +65,7 @@ The current order, updated after each re-score. Rows in one step run as parallel
 | ✅    | 22 (wave 3)                | after 19                                        | re-scored at 8.20; polish in `fix/uiux-polish-wave-3` |
 | ✅    | 41–50 (wave 4 polish)      | 42 and 46 built from their specs                | merged (41, 43–45, 48–50: #354; 46: #355; 42: #356); 47 in `fix/search-and-filter-feedback` |
 | ✅    | 22 (wave 4)                | after step 9                                    | re-scored at 8.67; polish in `fix/uiux-polish-wave-4` |
-| 11   | 53–61 (wave 5 polish)      | 60 needs a spec first                           | needs-triage |
+| 11   | 53–61 (wave 5 polish)      | 53 → 54 → 55 and 57; 56 → 61 (also after 55); 58, 59, 60 any time | ready-for-agent (triaged 2026-12-13) |
 | 12   | 22 (wave 5)                | after step 11                                   | re-score |
 | —    | 21 mock generator          | —                                               | wontfix: mocks stay hand-written            |
 
@@ -172,19 +172,19 @@ Opened by the wave 3 re-score.
 | 9    | 49  | Visual consistency and dark-mode tokens                   | `fix/visual-and-dark-tokens`        | —          | Dark +0.4, Visual +0.3                 |
 | 9    | 50  | Recovery contact, overdue milestones, empty states, counts | `fix/edge-and-content-followups`   | —          | Edge +0.4, Content +0.2, Interaction +0.1 |
 
-Opened by the wave 4 re-score. All `needs-triage`.
+Opened by the wave 4 re-score. All `ready-for-agent` after triage on 2026-12-13.
 
 | Step | #   | Ticket                                                    | Branch                                  | Depends on | Gain                                   |
 | ---- | --- | --------------------------------------------------------- | --------------------------------------- | ---------- | -------------------------------------- |
 | 11   | 53  | Pull request compare gate, conflicting paths, closed states | `fix/pull-request-state-boxes`        | —          | Interaction +0.2, Edge +0.2, Features +0.2 |
-| 11   | 54  | One timestamp style and time zone                         | `fix/one-timestamp-style`               | —          | Content +0.2, Visual +0.1              |
-| 11   | 55  | Repository rows, avatar stacks, primary actions           | `fix/list-rows-and-controls`            | —          | Visual +0.4                            |
+| 11   | 54  | One timestamp style and time zone                         | `fix/one-timestamp-style`               | 53         | Content +0.2, Visual +0.1              |
+| 11   | 55  | Repository rows, avatar stacks, primary actions           | `fix/list-rows-and-controls`            | 53, 54     | Visual +0.4                            |
 | 11   | 56  | Bulk actions toolbar                                      | `fix/bulk-actions-toolbar`              | —          | Interaction +0.2                       |
-| 11   | 57  | Activity grouping and notification indicators             | `fix/activity-and-notification-noise`   | —          | IA +0.2, Dark +0.1                     |
+| 11   | 57  | Activity grouping and notification indicators             | `fix/activity-and-notification-noise`   | 54         | IA +0.2, Dark +0.1                     |
 | 11   | 58  | Secret alert counts and the allow actions                 | `fix/secret-alert-counts-and-allow`     | —          | Interaction +0.1, Content +0.1         |
 | 11   | 59  | Password recovery without email or a contact              | `fix/recovery-contact-warning`          | —          | Edge +0.2                              |
 | 11   | 60  | Code editor for web edits                                 | `feat/web-code-editor`                  | —          | Features +0.2, Interaction +0.1        |
-| 11   | 61  | Names for icon-only controls, status text for CI icons    | `fix/icon-control-names`                | —          | A11y +0.4                              |
+| 11   | 61  | Names for icon-only controls, status text for CI icons    | `fix/icon-control-names`                | 55, 56     | A11y +0.4                              |
 
 ### Mocks track
 

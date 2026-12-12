@@ -2,7 +2,7 @@
 
 Created: 2026-12-12
 Category: enhancement
-Status: needs-triage
+Status: ready-for-agent
 Blocked by: —
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
@@ -41,6 +41,9 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 ## Acceptance criteria
 
 - [ ] Each item in Scope done
+- [ ] `CreateFromHead` returns `ErrPullNoChanges` when head has no commits base lacks; the handler maps it to 422 with the compare page's sentence, with a handler test
+- [ ] One state card component for merged, merged-with-branch-gone and closed, with the merge commit link; buttons stay gated on `CanWrite`, readers see the text and link
+- [ ] The conflict box lists up to 10 conflicting paths linked to the Files tab, then "and N more"; a draft with conflicts shows the same resolve steps
 - [ ] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
@@ -50,3 +53,17 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-12 (wave 4 re-score): opened by ticket 22.
+
+2026-12-13 (triage): ready-for-agent. Decisions:
+
+- The empty compare is enforced on the server as well: `PullService.CreateFromHead` has no check today, so a stale
+  tab or `POST` with `head=base` opens a zero-commit pull request. New `ErrPullNoChanges`, mapped to 422 beside
+  `ErrPullHeadNotInTree`. The UI gate (both submit buttons disabled, head selector focused, typed text kept) sits on top.
+- Merged and closed already end with cards in `pull_detail.templ` (Delete or Restore branch for merged, Reopen for
+  closed writers). What is missing is the merge commit link and any card for readers. One shared state card replaces
+  the two inline blocks, with three variants: merged, merged with the branch gone, closed.
+- Conflicting paths come from the merge check that already runs for the merge button, so no second merge. Cap 10, the
+  rest as "and N more".
+- A draft with conflicts shows the resolve steps a non-draft shows.
+
+Order: first in the wave. 54, 55 and the other pull request template edits wait for it.

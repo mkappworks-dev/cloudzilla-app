@@ -2,8 +2,8 @@
 
 Created: 2026-12-12
 Category: enhancement
-Status: needs-triage
-Blocked by: —
+Status: ready-for-agent
+Blocked by: 54
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -33,6 +33,8 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 ## Acceptance criteria
 
 - [ ] Each item in Scope done
+- [ ] The collapse is a pure function over a fetched page, unit-tested for a run split by another event, a run of one, and two actors
+- [ ] `FeedCounts` and the contribution heatmap still count rows
 - [ ] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
@@ -42,3 +44,15 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-12 (wave 4 re-score): opened by ticket 22.
+
+2026-12-13 (triage): ready-for-agent. Decisions:
+
+- Collapse at render time, not write time. `Record` is fire-and-forget from unordered goroutines, so a write-time
+  merge would race and would throw away history (and shrink the row counts that `FeedCounts` and the heatmap use).
+- A function in `service/activity*` folds adjacent events on a fetched page with the same actor, type, repo and
+  identifying payload (the pushed branch; none for star or fork) into one row with `Count`, the newest time shown and
+  the oldest in the tooltip. A run split across a page boundary shows as two rows; accepted, pagination stays
+  row-based.
+- Notifications: one unread indicator, an accent-toned dot, in both themes; the same selected-row fill in light and
+  dark. Inbox drops its count when it equals Unread.
+- `Blocked by: 54`: both edit the time markup in `activity_row.templ`.

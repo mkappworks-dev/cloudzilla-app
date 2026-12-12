@@ -2,7 +2,7 @@
 
 Created: 2026-12-12
 Category: enhancement
-Status: needs-triage
+Status: ready-for-agent
 Blocked by: —
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
@@ -30,6 +30,8 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 ## Acceptance criteria
 
 - [ ] Each item in Scope done
+- [ ] `docs/secret-scanning.md` updated: Open counts what the subnav counts, Blocked pushes is its own tab and count, and the reconciling note is gone
+- [ ] The confirm dialog uses one text for a blocked alert (the push goes through next time) and one for an alert already in history (closes it, nothing is removed from history), and says reopening undoes it
 - [ ] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
@@ -39,3 +41,14 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-12 (wave 4 re-score): opened by ticket 22.
+
+2026-12-13 (triage): ready-for-agent. Decisions:
+
+- The count mismatch is the documented design: a blocked alert is derived, listed under Open with a "Blocked push"
+  badge and left out of the subnav badge, with a note to reconcile. Split the list instead: an Open tab (alerts that
+  reached a ref) counting exactly what the subnav counts, and a "Blocked pushes" tab with its own count, because a
+  blocked secret hasn't landed in history and is triaged differently. Delete the note. The glossary term stays
+  **Blocked alert**.
+- Allow becomes one "Allow…" menu (Used in tests, False positive). Choosing opens a confirm dialog titled with the
+  reason, naming the consequence, with an "Allow value" button. The consequence differs for a blocked alert and one
+  already in history.

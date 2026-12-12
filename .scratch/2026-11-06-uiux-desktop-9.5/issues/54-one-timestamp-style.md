@@ -2,8 +2,8 @@
 
 Created: 2026-12-12
 Category: enhancement
-Status: needs-triage
-Blocked by: —
+Status: ready-for-agent
+Blocked by: 53
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -31,6 +31,8 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 ## Acceptance criteria
 
 - [ ] Each item in Scope done
+- [ ] `local-time.js` also upgrades `timefmt.Clock` text and the admin mode banner; every upgraded time has the UTC instant in its tooltip
+- [ ] A Go test fails on `.Format(` in `internal/view/**/*.templ` outside an allowlist (heatmap, date picker), so stragglers can't return
 - [ ] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
@@ -40,3 +42,19 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-12 (wave 4 re-score): opened by ticket 22.
+
+2026-12-13 (triage): ready-for-agent. Decisions:
+
+- The helper already exists: `internal/view/timefmt` (`Relative`, `Date`, `DateTime`, `Clock`, `MonthYear`) and
+  `local-time.js`, which upgrades any `<time datetime>` whose text matches the `DateTime` pattern. The audit log already
+  goes through it. The mixed zones come from `Clock` ("17:48 UTC", commit list and admin banner), which the script's
+  pattern skips, and from about 96 direct `.Format(` calls (invitations, IP allowlist, signing key, token expiry, the
+  settings export line).
+- Time of day follows the viewer's zone everywhere, the audit log included, with the UTC instant in the tooltip so a row
+  still reconciles with server logs. Calendar days (`Date`, due dates) stay UTC so they don't move with the viewer.
+  Without JavaScript the text stays UTC and says so.
+- Guard the sweep with a test that scans the `.templ` sources for `.Format(`, allowlist in the test.
+- Corrected path: `internal/view/timefmt/`, not `internal/timefmt/`; `local-time.js` is in
+  `cmd/server/frontend/static/`.
+
+Order: after 53 (both edit the pull request templates). 55 and 57 wait for this ticket.
