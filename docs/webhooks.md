@@ -269,8 +269,9 @@ repo transferred in or out starts or stops reaching it from the next event.
 **Order:** first attempts to one webhook go out one at a time, in the order the events happened, so a pull request
 created with reviewers arrives as `opened` before its `review_requested` deliveries. A slow receiver holds back only its
 own later deliveries. Each queued delivery re-reads its webhook before it goes out, so one deleted or disabled meanwhile
-is skipped and a changed URL or secret applies. Past 1000 waiting deliveries a webhook's new ones go out unordered.
-Retries are not ordered: a retried delivery can arrive after newer ones.
+is skipped and a changed URL or secret applies. Past 1000 waiting deliveries, a webhook's new ones are recorded as due
+and sent by the retry worker, out of order. The retry worker skips a webhook that has been deleted or disabled. Retries
+are not ordered: a retried delivery can arrive after newer ones.
 
 **Retries:** a delivery that gets no response or a non-2xx (including a 3xx) is retried by the worker in
 `cmd/server/main.go` after 1 min, 5 min, 30 min and 2 h, five attempts in all. Manual redelivery

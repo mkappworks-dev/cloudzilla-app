@@ -40,11 +40,12 @@ type WebhookService struct {
 	client     *http.Client
 	allowLocal bool
 
-	queueMu sync.Mutex
-	queues  map[int64][]queuedDelivery
+	queueMu  sync.Mutex
+	queues   map[int64][]queuedDelivery
+	queueMax int
 }
 
-// webhookQueueMax bounds one webhook's backlog; past it a delivery goes out unordered rather than wait or be dropped.
+// webhookQueueMax bounds one webhook's backlog in memory; past it a delivery is recorded for the retry worker, unordered.
 const webhookQueueMax = 1000
 
 type queuedDelivery struct {
@@ -59,6 +60,7 @@ func NewWebhookService(webhooks *store.WebhookStore, cfg config.WebhookConfig) *
 		webhooks:   webhooks,
 		client:     newWebhookHTTPClient(cfg.AllowLocalNetworks),
 		allowLocal: cfg.AllowLocalNetworks,
+		queueMax:   webhookQueueMax,
 	}
 }
 
@@ -197,17 +199,32 @@ func (s *WebhookService) Dispatch(repoID int64, event string, payload any) {
 // review_requested that the same request caused. A slow receiver delays only its own later deliveries.
 func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event string, payload []byte) {
 	s.queueMu.Lock()
-	defer s.queueMu.Unlock()
 	if s.queues == nil {
 		s.queues = map[int64][]queuedDelivery{}
 	}
-	if len(s.queues[wh.ID]) >= webhookQueueMax {
-		go s.deliver(ctx, wh, event, payload)
+	if len(s.queues[wh.ID]) >= s.queueMax {
+		s.queueMu.Unlock()
+		s.deferToRetry(ctx, wh, event, payload)
 		return
 	}
 	s.queues[wh.ID] = append(s.queues[wh.ID], queuedDelivery{wh, event, payload})
 	if len(s.queues[wh.ID]) == 1 {
 		go s.drain(ctx, wh.ID)
+	}
+	s.queueMu.Unlock()
+}
+
+// deferToRetry records a delivery as due now with no attempt made, so the retry worker sends it with the full number
+// of attempts and the backlog lives in the database rather than in goroutines.
+func (s *WebhookService) deferToRetry(ctx context.Context, wh model.Webhook, event string, payload []byte) {
+	d := &model.WebhookDelivery{WebhookID: wh.ID, Event: event, Payload: string(payload), Error: "delivery queue full; sent by the retry worker"}
+	if err := s.webhooks.LogDelivery(ctx, d); err != nil {
+		slog.Warn("webhook: failed to record a deferred delivery", "webhook_id", wh.ID, "error", err)
+		return
+	}
+	now := time.Now()
+	if err := s.webhooks.UpdateDeliveryRetry(ctx, d.ID, &now, 0, 0, d.Error); err != nil {
+		slog.Warn("webhook: failed to schedule a deferred delivery", "delivery_id", d.ID, "error", err)
 	}
 }
 
@@ -367,6 +384,10 @@ func (s *WebhookService) RetryPending(ctx context.Context) error {
 		if err != nil {
 			// Webhook deleted; clear retry
 			_ = s.webhooks.UpdateDeliveryRetry(ctx, d.ID, nil, d.AttemptCount, d.ResponseCode, "webhook deleted")
+			continue
+		}
+		if !wh.Active {
+			_ = s.webhooks.UpdateDeliveryRetry(ctx, d.ID, nil, d.AttemptCount, d.ResponseCode, "webhook disabled")
 			continue
 		}
 		wg.Go(func() { s.retry(ctx, *wh, d) })
