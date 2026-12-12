@@ -7,7 +7,7 @@ Blocked by: —
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
-| `fix/secret-alert-counts-and-allow` | `.worktrees/fix+secret-alert-counts-and-allow` | — | polish (wave 4 findings) | M | Interaction +0.1, Content +0.1 |
+| `fix/uiux-polish-wave-5` | `.worktrees/fix+uiux-polish-wave-5` | — | polish (wave 4 findings) | M | Interaction +0.1, Content +0.1 |
 
 ## Problem
 
@@ -52,3 +52,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 - Allow becomes one "Allow…" menu (Used in tests, False positive). Choosing opens a confirm dialog titled with the
   reason, naming the consequence, with an "Allow value" button. The consequence differs for a blocked alert and one
   already in history.
+
+2026-12-13 (triage): all of 53–61 ship as one branch and one PR, `fix/uiux-polish-wave-5`, a commit per ticket in the order 53, 54, 55, 56, 57, 58, 59, 60, 61. `Blocked by` is that commit order. 60 stays its own commit so the vendored bundle can be reverted alone.

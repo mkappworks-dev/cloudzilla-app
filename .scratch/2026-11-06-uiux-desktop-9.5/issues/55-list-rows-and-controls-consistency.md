@@ -7,7 +7,7 @@ Blocked by: 53, 54
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
-| `fix/list-rows-and-controls` | `.worktrees/fix+list-rows-and-controls` | — | polish (wave 4 findings) | M | Visual +0.4 |
+| `fix/uiux-polish-wave-5` | `.worktrees/fix+uiux-polish-wave-5` | — | polish (wave 4 findings) | M | Visual +0.4 |
 
 ## Problem
 
@@ -68,3 +68,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
   Acceptance criteria).
 - `Blocked by: 53, 54`: item 3 edits the review dialog and `pull_detail.templ` that 53 changes, and the migrated rows
   take their dates from 54.
+
+2026-12-13 (triage): all of 53–61 ship as one branch and one PR, `fix/uiux-polish-wave-5`, a commit per ticket in the order 53, 54, 55, 56, 57, 58, 59, 60, 61. `Blocked by` is that commit order. 60 stays its own commit so the vendored bundle can be reverted alone.

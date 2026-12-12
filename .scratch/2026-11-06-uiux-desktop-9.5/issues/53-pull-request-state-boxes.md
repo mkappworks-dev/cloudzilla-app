@@ -7,7 +7,7 @@ Blocked by: —
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
-| `fix/pull-request-state-boxes` | `.worktrees/fix+pull-request-state-boxes` | — | polish (wave 4 findings) | M | Interaction +0.2, Edge +0.2, Features +0.2 |
+| `fix/uiux-polish-wave-5` | `.worktrees/fix+uiux-polish-wave-5` | — | polish (wave 4 findings) | M | Interaction +0.2, Edge +0.2, Features +0.2 |
 
 ## Problem
 
@@ -67,3 +67,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 - A draft with conflicts shows the resolve steps a non-draft shows.
 
 Order: first in the wave. 54, 55 and the other pull request template edits wait for it.
+
+2026-12-13 (triage): all of 53–61 ship as one branch and one PR, `fix/uiux-polish-wave-5`, a commit per ticket in the order 53, 54, 55, 56, 57, 58, 59, 60, 61. `Blocked by` is that commit order. 60 stays its own commit so the vendored bundle can be reverted alone.

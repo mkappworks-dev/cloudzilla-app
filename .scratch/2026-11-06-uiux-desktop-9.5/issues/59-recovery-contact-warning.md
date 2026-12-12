@@ -7,7 +7,7 @@ Blocked by: —
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
-| `fix/recovery-contact-warning` | `.worktrees/fix+recovery-contact-warning` | — | polish (wave 4 findings) | M | Edge +0.2 |
+| `fix/uiux-polish-wave-5` | `.worktrees/fix+uiux-polish-wave-5` | — | polish (wave 4 findings) | M | Edge +0.2 |
 
 ## Problem
 
@@ -52,3 +52,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
   covered by the persistent warning on admin home and settings. The field is prefilled with the admin's account email.
 - The forgot-password page keeps the admin-username fallback, says in one sentence that the instance can't send email,
   and shows a mailto or link action only when a contact exists.
+
+2026-12-13 (triage): all of 53–61 ship as one branch and one PR, `fix/uiux-polish-wave-5`, a commit per ticket in the order 53, 54, 55, 56, 57, 58, 59, 60, 61. `Blocked by` is that commit order. 60 stays its own commit so the vendored bundle can be reverted alone.

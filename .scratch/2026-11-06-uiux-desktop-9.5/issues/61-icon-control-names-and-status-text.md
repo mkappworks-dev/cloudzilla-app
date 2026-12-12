@@ -7,7 +7,7 @@ Blocked by: 55, 56
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
-| `fix/icon-control-names` | `.worktrees/fix+icon-control-names` | — | polish (wave 4 findings) | M | A11y +0.4 |
+| `fix/uiux-polish-wave-5` | `.worktrees/fix+uiux-polish-wave-5` | — | polish (wave 4 findings) | M | A11y +0.4 |
 
 ## Problem
 
@@ -56,3 +56,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 - Not CI. The gate runs locally (`docs/testing.md`); Chromium plus a seeded server in CI is its own piece of work.
 - `Blocked by: 55, 56`: it audits the final markup of the menus and split buttons they change. If the burn-down alone
   passes about 40 entries, split the VoiceOver and chip items into a follow-up ticket.
+
+2026-12-13 (triage): all of 53–61 ship as one branch and one PR, `fix/uiux-polish-wave-5`, a commit per ticket in the order 53, 54, 55, 56, 57, 58, 59, 60, 61. `Blocked by` is that commit order. 60 stays its own commit so the vendored bundle can be reverted alone.

@@ -7,7 +7,7 @@ Blocked by: —
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
-| `feat/web-code-editor` | `.worktrees/feat+web-code-editor` | — | polish (wave 4 findings) | M | Features +0.2, Interaction +0.1 |
+| `fix/uiux-polish-wave-5` | `.worktrees/fix+uiux-polish-wave-5` | — | polish (wave 4 findings) | M | Features +0.2, Interaction +0.1 |
 
 ## Problem
 
@@ -51,3 +51,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
   keystroke.
 - Languages load by file extension, plain text by default. The form POST is unchanged.
 - ADR 0011 records the lasting rule: vendored prebuilt bundles, no JS build in the repo.
+
+2026-12-13 (triage): all of 53–61 ship as one branch and one PR, `fix/uiux-polish-wave-5`, a commit per ticket in the order 53, 54, 55, 56, 57, 58, 59, 60, 61. `Blocked by` is that commit order. 60 stays its own commit so the vendored bundle can be reverted alone.
