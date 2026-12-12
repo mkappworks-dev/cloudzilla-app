@@ -1,0 +1,42 @@
+# Password recovery without email or a contact
+
+Created: 2026-12-12
+Category: enhancement
+Status: needs-triage
+Blocked by: —
+
+| Branch | Worktree | PR title | Wave | Effort | Score gain |
+| --- | --- | --- | --- | --- | --- |
+| `fix/recovery-contact-warning` | `.worktrees/fix+recovery-contact-warning` | — | polish (wave 4 findings) | M | Edge +0.2 |
+
+## Problem
+
+With outgoing email off and no recovery contact set, the forgot-password page names the instance admin's username
+and tells a signed-out user to contact them, with no address, URL or action (wave 4, Codex, `forgot-password`,
+`admin-settings`).
+
+Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
+
+## Scope
+
+- Admin settings and the admin home show a warning while email is off and the recovery contact is empty, with a link
+  to set it.
+- Setup asks for a recovery contact (address or URL) when email is not configured.
+- The forgot-password page shows a mailto or link action when a contact exists.
+
+## Files
+
+- `pages/forgot_password.templ`, `pages/admin_settings.templ`, setup wizard, `docs/access-control.md`
+
+## Acceptance criteria
+
+- [ ] Each item in Scope done
+- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+
+## Verification
+
+Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](../spec.md).
+
+## Comments
+
+2026-12-12 (wave 4 re-score): opened by ticket 22.

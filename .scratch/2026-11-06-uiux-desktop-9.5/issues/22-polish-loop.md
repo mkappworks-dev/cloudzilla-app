@@ -53,3 +53,8 @@ tickets 41–50. Stays `ready-for-agent`: the "≥ 9.5 after wave 3" criterion i
 2026-12-12 (next-steps ticket 26): the wave 4 Accessibility checks add keyboard focus after in-place swaps. Press Enter on
 Star, Watch, an issue's Pin and Lock, and a token's Revoke; focus must land on the new control (or the Tokens heading),
 never on `<body>`. See "Focus After a Swap" in `docs/htmx-patterns.md`.
+
+2026-12-12 (wave 4): scored by Claude and Codex, 8.41 and 8.94 (mean 8.67), up from 8.20 but short of 9.5 on every
+dimension (lowest Accessibility 8.25, highest Dark mode 9.0); details and harness notes in spec.md Comments. The focus
+check passes: Enter on Star, Watch, Pin, Lock and Revoke never leaves focus on `<body>`. Small findings fixed in
+`fix/uiux-polish-wave-4`, the rest are tickets 53–61. Stays `ready-for-agent`: a wave 5 re-score follows 53–61.
