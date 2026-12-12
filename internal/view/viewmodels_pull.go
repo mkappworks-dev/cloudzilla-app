@@ -112,6 +112,9 @@ type PullDetailData struct {
 	AutoMergeEnabled   bool
 	AutoMergeStrategy  string
 	Mergeability       components.MergeabilityBoxData
+	// HeadBranchAction is what the merged pull request's card offers the viewer: "delete" or "restore" the head
+	// branch, or "" for neither.
+	HeadBranchAction string
 	// PendingCount is how many comments the viewer holds in their pending review.
 	PendingCount int
 	// ReviewThreads lists, per review ID, the threads that review published.

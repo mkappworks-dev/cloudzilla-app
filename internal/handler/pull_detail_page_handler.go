@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -190,6 +191,11 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	var headBranchAction string
+	if canWrite2 && callerID != nil {
+		headBranchAction = h.headBranchAction(r.Context(), repo, pull, *callerID)
+	}
+
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, convBadge|checksBadge)
 	chromeCounts.ConvCount = len(rawComments) + submittedReviewCount(reviews)
 	chromeCounts.ChecksTotal, chromeCounts.ChecksPassed = checkCounts(headStatuses)
@@ -226,6 +232,7 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 		AutoMergeEnabled:   pull.AutoMergeEnabled,
 		AutoMergeStrategy:  pull.AutoMergeStrategy,
 		Mergeability:       mergeabilityBox,
+		HeadBranchAction:   headBranchAction,
 		PendingCount:       h.pendingCount(r.Context(), pull.ID, viewer),
 		ReviewThreads:      reviewThreads,
 	}))
@@ -241,4 +248,29 @@ func (h *Handler) reviewThreadItems(ctx context.Context, pullID int64, owner, re
 		return nil, err
 	}
 	return view.ReviewThreadsByReview(threads, comments), nil
+}
+
+// headBranchAction is "delete" while a merged pull request's head branch exists and the viewer may delete it,
+// "restore" once it is gone and the commit it merged is known, and "" otherwise.
+func (h *Handler) headBranchAction(ctx context.Context, repo *model.Repository, pull *model.PullRequest, userID int64) string {
+	if pull.State != model.PRStateMerged || pull.CrossRepo || repo.ContentReadOnly() {
+		return ""
+	}
+	name := pull.HeadBranch
+	if h.Services.Code.RefHash(repo.OwnerName, repo.Name, plumbing.NewBranchReferenceName(name)) == "" {
+		if pull.MergedHeadSHA != "" {
+			return "restore"
+		}
+		return ""
+	}
+	if name == repo.DefaultBranch || name == pull.BaseBranch {
+		return ""
+	}
+	if h.Services.BranchProtection.CheckDelete(ctx, repo.ID, userID, name) != nil {
+		return ""
+	}
+	if others, err := h.Services.Repo.OpenPullsFromHead(ctx, repo, name); err != nil || len(others) > 0 {
+		return ""
+	}
+	return "delete"
 }

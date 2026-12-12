@@ -152,7 +152,7 @@ cz issue close 12
 cz pr list [--state open|closed|merged|all]
 cz pr view 7
 cz pr create -t "Fix links" [-H branch] [--head-repo owner/name] [-B main] [-b text] [--draft]
-cz pr merge 7 [--ff | --merge | --squash]
+cz pr merge 7 [--ff | --merge | --squash | --rebase]
 cz pr close 7
 cz pr review 7 --approve | --request-changes -b text | --comment -b text
 

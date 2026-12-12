@@ -438,9 +438,9 @@ func autoMergeGuard(pr *model.PullRequest, strategy string) string {
 		return "cannot enable auto-merge on a draft pull request"
 	}
 	switch strategy {
-	case "ff", "merge", "squash":
+	case "ff", "merge", "squash", "rebase":
 	default:
-		return "strategy must be ff, merge, or squash"
+		return "strategy must be ff, merge, squash, or rebase"
 	}
 	return ""
 }

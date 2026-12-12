@@ -199,7 +199,7 @@ func (s *BranchProtectionService) threadBlocks(ctx context.Context, pr *model.Pu
 // the server has no key to sign its own commit with.
 func (s *BranchProtectionService) signedBlocks(ctx context.Context, repo *model.Repository, pr *model.PullRequest, headSHA, strategy string) ([]MergeBlock, error) {
 	var blocks []MergeBlock
-	if strategy == "merge" || strategy == "squash" {
+	if strategy == "merge" || strategy == "squash" || strategy == "rebase" {
 		ok, err := s.instanceCanSign(ctx)
 		if err != nil {
 			return nil, err

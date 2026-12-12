@@ -234,7 +234,7 @@ func isFastForward(gitRepo *gogit.Repository, cmd *packp.Command) bool {
 // MergeBy is who merges a pull request, and how.
 type MergeBy struct {
 	UserID int64
-	// Strategy is "merge", "squash" or anything else for a fast-forward.
+	// Strategy is "merge", "squash", "rebase" or anything else for a fast-forward.
 	Strategy string
 }
 

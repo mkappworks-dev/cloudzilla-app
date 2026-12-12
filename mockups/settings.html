@@ -31,6 +31,7 @@
           <ul class="flex lg:block gap-1 lg:space-y-1 overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 <li class="shrink-0"><a href="#general" aria-current="page" class="block px-3 py-1.5 rounded-sm text-sm font-medium bg-accent text-foreground">General</a></li>
 <li class="shrink-0"><a href="#access" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Access</a></li>
+<li class="shrink-0"><a href="#pull-requests" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Pull requests</a></li>
 <li class="shrink-0"><a href="#collaborators" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Collaborators</a></li>
 <li class="shrink-0"><a href="#deploy-keys" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Deploy keys</a></li>
 <li class="shrink-0"><a href="#labels" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Labels</a></li>
@@ -141,6 +142,76 @@
           </span>
           <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
             <input type="checkbox" name="allow_wiki" checked class="peer sr-only" />
+            <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
+            <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
+          </span>
+        </label>
+      <div class="flex justify-end pt-4">
+        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+      </section>
+      <section id="pull-requests" class="scroll-mt-16 lg:scroll-mt-6">
+<div class="rounded-lg border border-border bg-card text-card-foreground">
+  <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
+    <h2 class="text-base font-semibold tracking-tight">Pull requests</h2>
+    <p class="text-[12px] text-muted-foreground">Choose how pull requests may be merged. At least one method must stay on.</p>
+  </div>
+  <div class="p-5">
+    <form onsubmit="return false">
+        <label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer">
+          <span class="min-w-0">
+            <span class="block text-sm font-medium text-foreground">Squash and merge</span>
+            <span class="block text-xs text-muted-foreground mt-0.5">Collapse the commits into one new commit on the base branch.</span>
+          </span>
+          <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
+            <input type="checkbox" name="allow_squash_merge" checked class="peer sr-only" />
+            <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
+            <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
+          </span>
+        </label>
+        <label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer">
+          <span class="min-w-0">
+            <span class="block text-sm font-medium text-foreground">Create a merge commit</span>
+            <span class="block text-xs text-muted-foreground mt-0.5">Keep every commit under a two-parent merge commit.</span>
+          </span>
+          <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
+            <input type="checkbox" name="allow_merge_commit" checked class="peer sr-only" />
+            <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
+            <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
+          </span>
+        </label>
+        <label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer">
+          <span class="min-w-0">
+            <span class="block text-sm font-medium text-foreground">Rebase and merge</span>
+            <span class="block text-xs text-muted-foreground mt-0.5">Replay the commits onto the base branch for a linear history.</span>
+          </span>
+          <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
+            <input type="checkbox" name="allow_rebase_merge" checked class="peer sr-only" />
+            <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
+            <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
+          </span>
+        </label>
+        <label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer">
+          <span class="min-w-0">
+            <span class="block text-sm font-medium text-foreground">Fast-forward</span>
+            <span class="block text-xs text-muted-foreground mt-0.5">Advance the base branch when the head already contains it.</span>
+          </span>
+          <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
+            <input type="checkbox" name="allow_fast_forward" checked class="peer sr-only" />
+            <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
+            <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
+          </span>
+        </label>
+        <label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer">
+          <span class="min-w-0">
+            <span class="block text-sm font-medium text-foreground">Delete head branch after merge</span>
+            <span class="block text-xs text-muted-foreground mt-0.5">Remove the head branch once its pull request merges, unless it is protected or another open pull request uses it.</span>
+          </span>
+          <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
+            <input type="checkbox" name="delete_branch_on_merge" class="peer sr-only" />
             <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
             <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
           </span>

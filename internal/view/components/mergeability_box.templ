@@ -38,11 +38,14 @@ type MergeabilityBoxData struct {
 	CanFastForward   bool
 	CanThreeWayMerge bool
 	CanSquash        bool
+	CanRebase        bool
 
 	// The merge dialog prefills the commit title with the default message for the chosen strategy.
 	HeadBranch string
 	// HeadLabel names the head in default merge messages: the branch, or owner/name:branch for a fork's.
 	HeadLabel string
+	// NoMethodFits is set when the repository's allowed merge methods leave none that fits this pull request.
+	NoMethodFits bool
 	// SquashMessage is the default squash commit message, subject line first.
 	SquashMessage string
 
@@ -230,6 +233,9 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 							<a href={ templ.SafeURL(d.ChecksURL) } class="text-[13px] text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">View checks →</a>
 						}
 				}
+				if d.NoMethodFits && st == mergeReady {
+					<span class="text-[12px] text-muted-foreground">No merge method allowed by this repository fits this pull request. Update the branch or change the allowed methods in settings.</span>
+				}
 				if d.UpdateFromFork {
 					<span class="text-[12px] text-muted-foreground">The head branch is behind and lives in another repository: update it there.</span>
 				}
@@ -375,6 +381,9 @@ templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 				if d.CanThreeWayMerge {
 					@mergeStrategyMenuItem("merge", "Create merge commit", "Keep every commit under a two-parent merge commit")
 				}
+				if d.CanRebase {
+					@mergeStrategyMenuItem("rebase", "Rebase and merge", "Replay the commits onto the base branch, one by one")
+				}
 				if d.CanFastForward {
 					@mergeStrategyMenuItem("ff", "Fast-forward", "Advance the base branch — no new commit")
 				}
@@ -420,7 +429,7 @@ templ mergeConfirmDialog(d MergeabilityBoxData) {
 			}
 		}
 		@DialogBody() {
-			<div x-show="strategy !== 'ff'" class="grid gap-3">
+			<div x-show="strategy === 'merge' || strategy === 'squash'" class="grid gap-3">
 				<div class="grid gap-1.5">
 					<label for="merge-title" class="text-[12px] font-medium">Commit title</label>
 					<input id="merge-title" type="text" x-model="title" maxlength="200" class="h-9 w-full rounded-md border border-input bg-field px-3 text-[13px] focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"/>
@@ -432,6 +441,9 @@ templ mergeConfirmDialog(d MergeabilityBoxData) {
 			</div>
 			<p x-show="strategy === 'ff'" class="text-[13px] text-muted-foreground">
 				Fast-forward moves <span class="font-mono text-foreground">{ mergeBase(d) }</span> to the head commit. It creates no new commit, so there is no message to edit.
+			</p>
+			<p x-show="strategy === 'rebase'" class="text-[13px] text-muted-foreground">
+				Each commit is replayed onto <span class="font-mono text-foreground">{ mergeBase(d) }</span> with its author and message kept, so there is no message to edit. The commits get new hashes and are signed by the server.
 			</p>
 		}
 		@DialogFooter() {
@@ -479,18 +491,22 @@ templ mergeStrategyIcon(key string) {
 			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
 		case "merge":
 			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 9v3a9 9 0 009 9"></path></svg>
+		case "rebase":
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="6" cy="19" r="2"></circle><path d="M6 7v3M6 14v3M12 5h4a3 3 0 013 3v8M16 13l3 3 3-3"></path></svg>
 		default:
 			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="12" x2="16" y2="12"></line><polyline points="12 6 18 12 12 18"></polyline></svg>
 	}
 }
 
-// Preference order: squash → merge → fast-forward.
+// Preference order among the allowed strategies: squash → merge → rebase → fast-forward.
 func defaultMergeStrategy(d MergeabilityBoxData) (key, label string) {
 	switch {
 	case d.CanSquash:
 		return "squash", "Squash and merge"
 	case d.CanThreeWayMerge:
 		return "merge", "Create merge commit"
+	case d.CanRebase:
+		return "rebase", "Rebase and merge"
 	case d.CanFastForward:
 		return "ff", "Fast-forward"
 	default:
@@ -504,6 +520,9 @@ func mergeStrategyCount(d MergeabilityBoxData) int {
 		n++
 	}
 	if d.CanThreeWayMerge {
+		n++
+	}
+	if d.CanRebase {
 		n++
 	}
 	if d.CanFastForward {
@@ -682,6 +701,8 @@ func strategyName(key string) string {
 		return "squash and merge"
 	case "merge":
 		return "merge commit"
+	case "rebase":
+		return "rebase and merge"
 	default:
 		return "fast-forward"
 	}

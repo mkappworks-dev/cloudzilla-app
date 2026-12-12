@@ -14,6 +14,9 @@ const (
 	PullEventReopened   = "reopened"
 	PullEventReadied    = "readied"
 	PullEventDrafted    = "drafted"
+	// The detail of both head events is the branch name.
+	PullEventHeadDeleted  = "head_deleted"
+	PullEventHeadRestored = "head_restored"
 )
 
 type PullEvent struct {

@@ -1,0 +1,291 @@
+package handler_test
+
+import (
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/go-git/go-git/v5/plumbing"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
+)
+
+func (r editRepo) pullSettings(t *testing.T, set string) {
+	t.Helper()
+	testutil.Exec(t, r.db, `UPDATE repositories SET `+set+` WHERE id = $1`, r.id)
+}
+
+func (r editRepo) mergeVia(t *testing.T, strategy string) (int, string) {
+	t.Helper()
+	rr := requestAPIBody(r.api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+		`{"state":"merged","merge_strategy":"`+strategy+`"}`)
+	return rr.Code, rr.Body.String()
+}
+
+func (r editRepo) pullState(t *testing.T) string {
+	t.Helper()
+	var state string
+	if err := r.db.QueryRow(`SELECT state FROM pull_requests WHERE repo_id = $1 AND number = 1`, r.id).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	return state
+}
+
+func TestMergePull_RebaseReplaysTheCommitsSignedByTheInstance(t *testing.T) {
+	r := seedEditRepo(t)
+	seedOpenPull(t, r.db, r.seededRepo)
+	oldMain := branchHash(t, r.git, "main")
+
+	if code, body := r.mergeVia(t, "rebase"); code != http.StatusOK {
+		t.Fatalf("rebase merge = %d %s", code, body)
+	}
+
+	tip, err := r.git.CommitObject(branchHash(t, r.git, "main"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tip.ParentHashes) != 1 || tip.ParentHashes[0] != oldMain {
+		t.Errorf("parents = %v, want the old main %s alone", tip.ParentHashes, oldMain)
+	}
+	if tip.Author.Name != raceAuthor.Name || tip.Committer.Name != "Cloudzilla" || tip.Hash == r.featureTip {
+		t.Errorf("author %s, committer %s, hash %s: want the kept author, the instance as committer and a new hash",
+			tip.Author.Name, tip.Committer.Name, tip.Hash)
+	}
+	if got := r.pullState(t); got != "merged" {
+		t.Errorf("pull state = %q, want merged", got)
+	}
+}
+
+func TestMergePull_RebaseConflictIsRefusedAndWritesNothing(t *testing.T) {
+	r := seedEditRepo(t)
+	seedOpenPull(t, r.db, r.seededRepo)
+	r.commitMain(t, "f.txt", "conflicting\n")
+	before := branchHash(t, r.git, "main")
+
+	code, body := r.mergeVia(t, "rebase")
+	if code != http.StatusUnprocessableEntity || !strings.Contains(body, "conflicting changes") {
+		t.Errorf("rebase over a conflict = %d %s, want 422 naming the conflict", code, body)
+	}
+	assertRef(t, r.raceRepo, "main", before)
+	if got := r.pullState(t); got != "open" {
+		t.Errorf("pull state = %q, want open", got)
+	}
+}
+
+func TestMergePull_RebaseOfAMergeCommitIsRefused(t *testing.T) {
+	r := seedEditRepo(t)
+	seedOpenPull(t, r.db, r.seededRepo)
+	if err := r.code.ThreeWayMergePullRequest(r.owner.name, r.name, "feature", "main", branchHash(t, r.git, "main"), raceAuthor, ""); err != nil {
+		t.Fatal(err)
+	}
+	before := branchHash(t, r.git, "main")
+
+	code, body := r.mergeVia(t, "rebase")
+	if code != http.StatusUnprocessableEntity || !strings.Contains(body, "merge commit") {
+		t.Errorf("rebase of a merge commit = %d %s, want 422 naming it", code, body)
+	}
+	assertRef(t, r.raceRepo, "main", before)
+}
+
+func TestMergePull_DisallowedMethodIsRefusedByEveryPath(t *testing.T) {
+	for _, tc := range []struct{ strategy, column string }{
+		{"ff", "allow_fast_forward"}, {"merge", "allow_merge_commit"}, {"squash", "allow_squash_merge"}, {"rebase", "allow_rebase_merge"},
+	} {
+		t.Run(tc.strategy, func(t *testing.T) {
+			r := seedEditRepo(t)
+			seedOpenPull(t, r.db, r.seededRepo)
+			r.pullSettings(t, tc.column+" = FALSE")
+			before := branchHash(t, r.git, "main")
+
+			code, body := r.mergeVia(t, tc.strategy)
+			if code != http.StatusUnprocessableEntity || !strings.Contains(body, "does not allow") {
+				t.Errorf("merge = %d %s, want 422 naming the setting", code, body)
+			}
+			rr := requestAPIBody(r.api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+				`{"auto_merge":"enable","auto_merge_strategy":"`+tc.strategy+`"}`)
+			if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "does not allow") {
+				t.Errorf("enable auto-merge = %d %s, want 422 naming the setting", rr.Code, rr.Body.String())
+			}
+			assertRef(t, r.raceRepo, "main", before)
+		})
+	}
+}
+
+func TestMergePull_AutoMergeTakesRebase(t *testing.T) {
+	r := seedEditRepo(t)
+	seedOpenPull(t, r.db, r.seededRepo)
+	rr := requestAPIBody(r.api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+		`{"auto_merge":"enable","auto_merge_strategy":"rebase"}`)
+	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), `"auto_merge_strategy":"rebase"`) {
+		t.Errorf("enable auto-merge with rebase = %d %.200s, want 200 with the strategy", rr.Code, rr.Body.String())
+	}
+}
+
+func TestPullSettings_SaveAndRefuseDisablingEveryMethod(t *testing.T) {
+	r := seedEditRepo(t)
+	path := r.path + "/settings/pulls"
+
+	rr := send(t, r.api, http.MethodPost, r.owner.token, path, url.Values{}, true)
+	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "at least one merge method") {
+		t.Errorf("all methods off = %d %.200s, want 422", rr.Code, rr.Body.String())
+	}
+	var rebase bool
+	if err := r.db.QueryRow(`SELECT allow_rebase_merge FROM repositories WHERE id = $1`, r.id).Scan(&rebase); err != nil || !rebase {
+		t.Errorf("refused save changed the settings: allow_rebase_merge = %v, %v", rebase, err)
+	}
+
+	rr = send(t, r.api, http.MethodPost, r.owner.token, path,
+		url.Values{"allow_rebase_merge": {"on"}, "delete_branch_on_merge": {"on"}}, true)
+	if rr.Code >= 300 {
+		t.Fatalf("save = %d %.200s", rr.Code, rr.Body.String())
+	}
+	var ff, merge, squash, del bool
+	if err := r.db.QueryRow(`SELECT allow_fast_forward, allow_merge_commit, allow_squash_merge, delete_branch_on_merge FROM repositories WHERE id = $1`, r.id).
+		Scan(&ff, &merge, &squash, &del); err != nil {
+		t.Fatal(err)
+	}
+	if ff || merge || squash || !del {
+		t.Errorf("saved ff=%v merge=%v squash=%v delete=%v, want only rebase and auto-delete on", ff, merge, squash, del)
+	}
+
+	rr = send(t, r.api, http.MethodPost, seedSignedInUser(t, r.db).token, path, url.Values{"allow_rebase_merge": {"on"}}, true)
+	if rr.Code != http.StatusForbidden && rr.Code != http.StatusNotFound {
+		t.Errorf("save by a stranger = %d, want 403 or 404", rr.Code)
+	}
+
+	page := send(t, r.api, http.MethodGet, r.owner.token, r.path+"/settings", nil, false)
+	assertContains(t, page.Body.String(), "Delete head branch after merge")
+	assertContains(t, page.Body.String(), "Rebase and merge")
+}
+
+func TestMergeBox_OffersOnlyAllowedMethods(t *testing.T) {
+	r := seedEditRepo(t)
+	seedOpenPull(t, r.db, r.seededRepo)
+	r.pullSettings(t, "allow_squash_merge = FALSE, allow_merge_commit = FALSE")
+
+	body := send(t, r.api, http.MethodGet, r.owner.token, r.path+"/pulls/1", nil, false).Body.String()
+	assertContains(t, body, "Rebase and merge")
+	for _, gone := range []string{"Squash and merge", "Create merge commit"} {
+		if strings.Contains(body, gone) {
+			t.Errorf("the merge box offers %q although the repository disallows it", gone)
+		}
+	}
+}
+
+func (r editRepo) seedMergedPull(t *testing.T) {
+	t.Helper()
+	testutil.Exec(t, r.db, `UPDATE pull_requests SET state = 'merged', merged_at = NOW(), merged_head_sha = $2 WHERE repo_id = $1`,
+		r.id, r.featureTip.String())
+}
+
+func (r editRepo) headBranch(t *testing.T, method, token string) *headResult {
+	t.Helper()
+	rr := send(t, r.api, method, token, "/api/repos"+r.path+"/pulls/1/head-branch", nil, false)
+	return &headResult{rr.Code, rr.Body.String()}
+}
+
+type headResult struct {
+	code int
+	body string
+}
+
+func (r editRepo) pullPage(t *testing.T, token string) string {
+	t.Helper()
+	return send(t, r.api, http.MethodGet, token, r.path+"/pulls/1", nil, false).Body.String()
+}
+
+func TestMergedPull_DeleteAndRestoreTheHeadBranch(t *testing.T) {
+	r := seedEditRepo(t)
+	seedOpenPull(t, r.db, r.seededRepo)
+	r.seedMergedPull(t)
+	stranger := seedSignedInUser(t, r.db).token
+
+	assertContains(t, r.pullPage(t, r.owner.token), "Delete branch")
+	if strings.Contains(r.pullPage(t, stranger), "Delete branch") {
+		t.Error("a reader is offered Delete branch")
+	}
+	if res := r.headBranch(t, http.MethodDelete, stranger); res.code != http.StatusForbidden && res.code != http.StatusNotFound {
+		t.Errorf("delete by a reader = %d, want 403 or 404", res.code)
+	}
+	assertRef(t, r.raceRepo, "feature", r.featureTip)
+
+	if res := r.headBranch(t, http.MethodDelete, r.owner.token); res.code != http.StatusOK {
+		t.Fatalf("delete = %d %s", res.code, res.body)
+	}
+	if h := r.code.RefHash(r.owner.name, r.name, plumbing.NewBranchReferenceName("feature")); h != "" {
+		t.Errorf("feature still points at %s", h)
+	}
+	page := r.pullPage(t, r.owner.token)
+	assertContains(t, page, "Restore branch")
+	assertContains(t, page, "deleted the")
+
+	if res := r.headBranch(t, http.MethodPost, r.owner.token); res.code != http.StatusCreated {
+		t.Fatalf("restore = %d %s", res.code, res.body)
+	}
+	assertRef(t, r.raceRepo, "feature", r.featureTip)
+}
+
+func TestMergedPull_HeadBranchStaysWhenProtected(t *testing.T) {
+	r := seedEditRepo(t)
+	seedOpenPull(t, r.db, r.seededRepo)
+	r.seedMergedPull(t)
+	testutil.Exec(t, r.db, `INSERT INTO branch_protections (repo_id, pattern, block_force_push) VALUES ($1, 'feature', TRUE)`, r.id)
+
+	if strings.Contains(r.pullPage(t, r.owner.token), "Delete branch") {
+		t.Error("Delete branch is offered for a protected branch")
+	}
+	if res := r.headBranch(t, http.MethodDelete, r.owner.token); res.code != http.StatusUnprocessableEntity {
+		t.Errorf("delete = %d %s, want 422", res.code, res.body)
+	}
+	assertRef(t, r.raceRepo, "feature", r.featureTip)
+}
+
+func TestMergedPull_HeadBranchStaysWhileAnotherOpenPullUsesIt(t *testing.T) {
+	r := seedEditRepo(t)
+	seedOpenPull(t, r.db, r.seededRepo)
+	r.seedMergedPull(t)
+	testutil.Exec(t, r.db, `INSERT INTO pull_requests (repo_id, number, author_id, title, state, head_branch, base_branch)
+		VALUES ($1, 2, $2, 'second', 'open', 'feature', 'other')`, r.id, r.owner.id)
+
+	if res := r.headBranch(t, http.MethodDelete, r.owner.token); res.code != http.StatusUnprocessableEntity {
+		t.Errorf("delete = %d %s, want 422", res.code, res.body)
+	}
+	assertRef(t, r.raceRepo, "feature", r.featureTip)
+}
+
+func TestMergePull_AutoDeletesTheHeadBranchWhenEnabled(t *testing.T) {
+	r := seedEditRepo(t)
+	seedOpenPull(t, r.db, r.seededRepo)
+	r.pullSettings(t, "delete_branch_on_merge = TRUE")
+
+	if code, body := r.mergeVia(t, "squash"); code != http.StatusOK {
+		t.Fatalf("merge = %d %s", code, body)
+	}
+	if h := r.code.RefHash(r.owner.name, r.name, plumbing.NewBranchReferenceName("feature")); h != "" {
+		t.Errorf("feature still points at %s after the merge", h)
+	}
+}
+
+func TestMergePull_AutoDeleteSkipsABranchAnotherOpenPullUses(t *testing.T) {
+	r := seedEditRepo(t)
+	seedOpenPull(t, r.db, r.seededRepo)
+	testutil.Exec(t, r.db, `INSERT INTO pull_requests (repo_id, number, author_id, title, state, head_branch, base_branch)
+		VALUES ($1, 2, $2, 'second', 'open', 'feature', 'other')`, r.id, r.owner.id)
+	r.pullSettings(t, "delete_branch_on_merge = TRUE")
+
+	if code, body := r.mergeVia(t, "squash"); code != http.StatusOK {
+		t.Fatalf("merge = %d %s", code, body)
+	}
+	assertRef(t, r.raceRepo, "feature", r.featureTip)
+}
+
+func TestMergePull_AutoDeleteLeavesAnUnsetSettingAlone(t *testing.T) {
+	r := seedEditRepo(t)
+	seedOpenPull(t, r.db, r.seededRepo)
+
+	if code, body := r.mergeVia(t, "squash"); code != http.StatusOK {
+		t.Fatalf("merge = %d %s", code, body)
+	}
+	assertRef(t, r.raceRepo, "feature", r.featureTip)
+}

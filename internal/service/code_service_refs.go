@@ -176,6 +176,16 @@ func (s *CodeService) DeleteBranch(owner, repoName, name string) error {
 	return repo.Storer.RemoveReference(plumbing.NewBranchReferenceName(name))
 }
 
+// DeleteBranchAt removes branch name only while it still points at at, so a push since the caller read it keeps its
+// commits: ErrRefMoved otherwise.
+func (s *CodeService) DeleteBranchAt(owner, repoName, name string, at plumbing.Hash) error {
+	repo, err := s.openRepo(owner, repoName)
+	if err != nil {
+		return err
+	}
+	return gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(name), at, plumbing.ZeroHash)
+}
+
 // CreateTag creates a new lightweight tag pointing to the resolved fromRef commit.
 func (s *CodeService) CreateTag(owner, repoName, name, fromRef string) error {
 	if err := gitref.ValidateName(name); err != nil {

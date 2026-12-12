@@ -1,6 +1,7 @@
 # Pull Request Merge Strategies
 
-Cloudzilla supports three merge strategies selectable from the PR detail page.
+Cloudzilla supports four merge strategies selectable from the PR detail page, each of which a repository can turn off
+([Allowed methods](#allowed-methods)).
 
 **Diff view:** The PR's Files tab (`PagePullFiles`) diffs head's tip against its merge base with base, like
 `git diff base...head`, so commits that land on base after head branched off don't show up as reverted by the PR.
@@ -23,6 +24,18 @@ SHAs and its Commits and Files tabs say "unavailable after merge" instead of "No
 | Fast-forward    | "Merge (fast-forward)" | Head is a direct descendant of base  | Advances base branch ref — no new commit                |
 | Three-way merge | "Create merge commit"  | FF or clean three-way merge possible | Creates a commit with two parents (base + head)         |
 | Squash merge    | "Squash and merge"     | FF or clean three-way merge possible | Collapses head commits into a single new commit on base |
+| Rebase merge    | "Rebase and merge"     | FF or clean three-way merge possible | Replays each head commit onto base, keeping authors     |
+
+**Rebase merge** (`CodeService.RebaseMergePullRequest`) lists the commits head has over base with `commitRange`, oldest
+first, and replays each onto base's tip with the same in-memory three-way merge as above (`mergeTreesNoConflict`, with
+the commit's own parent as the merge base). Each replayed commit keeps its author, author date and message; its
+committer is the instance and it is instance-signed like a squash commit, so under `require_signed_commits` a rebase
+needs an instance signing key and treats the PR's own commits like a squash does. Base is then fast-forwarded to the
+last commit through `gitref.Move`, so the pinned head (`ErrRefMoved`) and a push to base mid-merge fail as for the other
+strategies. A conflict in any commit answers `422` ("conflicting changes in both branches") and moves no ref. A merge
+commit anywhere in the range answers `422` (`ErrRebaseMergeCommit`): replaying it onto a linear history is out of scope,
+so use a merge commit or a squash. The merge box offers Rebase whenever the PR has no whole-branch conflict, so a
+conflict that only shows up when a later commit is replayed, or a merge commit in the range, is refused when attempted.
 
 **Conflict detection:** `mergeFiles` performs a pure tree-level three-way merge in memory — if the same path (a file,
 symlink or submodule pointer) was changed on both sides relative to the merge base, in content or in mode, all merge
@@ -40,6 +53,41 @@ Ahead/Behind counts and the Commits tab come from `commitRange`, which lists wha
 order: under clock skew deeper than its slop, that can include commits base reaches. History made within one second, as
 scripts make it, can still be read to the root.
 
+## Allowed methods
+
+`repositories` has `allow_fast_forward`, `allow_merge_commit`, `allow_squash_merge` and `allow_rebase_merge` (migration
+160, all default true), edited in the settings page's **Pull requests** section (`POST /{owner}/{repo}/settings/pulls`,
+admins and owners). Saving with every method off answers `422` and changes nothing. `RepoService.PullSettings` reads
+them; `model.PullSettings.AllowsStrategy` maps a strategy name to its flag, with any unknown name counting as a
+fast-forward.
+
+- **The merge box** offers only the allowed methods that fit the PR, and the first allowed one in the order squash,
+  merge commit, rebase, fast-forward is preselected. When the PR is ready but none of its fitting methods is allowed,
+  the box says so instead of showing a button.
+- **The server refuses a disallowed method** with `422` ("this repository does not allow squash merges"), on the PR
+  page, the JSON API, the CLI and auto-merge: `mergePull` checks first, and enabling auto-merge checks the method too.
+  Auto-merge armed before a method was turned off stays armed and is refused when it fires; disable and re-enable it
+  with an allowed method.
+
+## Deleting the head branch
+
+A merged PR whose head is a branch of its own repository (not a fork PR, whose head lives elsewhere) gets a card under
+the timeline for writers: **Delete branch** while the branch exists, **Restore branch** once it is gone and the merged
+head commit is known (`merged_head_sha`, so a PR merged before migration 120 has no restore). `DELETE` and `POST`
+`.../pulls/{n}/head-branch` do the work (`Handler.deletePullHead`). Deleting refuses with `422` for the default or base
+branch, a read-only repository, a branch a protection rule would refuse to delete (`BranchProtection.CheckDelete`, for
+the acting user) and a branch another open PR, in this repository or a fork, uses as its head; the button is hidden in
+those cases. The deletion is a compare-and-swap (`DeleteBranchAt`), so a push since the page loaded answers `409` and
+keeps its commits. Restoring runs `CheckCreate` for the acting user and recreates the branch at `merged_head_sha`.
+
+Both actions record a `head_deleted` / `head_restored` timeline event (detail: the branch name) and fire the `create`
+and `delete` webhooks as the Branches page does (`dispatchRefEvent`).
+
+**Automatic deletion.** With `repositories.delete_branch_on_merge` on, `mergePull` deletes the head branch after a
+successful merge, as the merging user and under the same checks. It is pinned to the head commit the merge took, so
+commits pushed meanwhile keep the branch. Whatever refuses it (protection, another open PR on the branch, a fork head)
+is logged and the merge still succeeds.
+
 ## Merge Flow
 
 1. `PagePullDetail` (the Conversation tab) calls `CodeService.Mergeability(base, head)` →
@@ -47,9 +95,9 @@ scripts make it, can still be read to the root.
    `CanSquash` flags from it
 2. The merge box offers only the strategies those flags allow
 3. On button click → HTMX `PATCH /api/repos/{owner}/{repo}/pulls/{number}` with `state=merged` and
-   `merge_strategy=ff|merge|squash`
+   `merge_strategy=ff|merge|squash|rebase`
 4. `UpdatePull` calls `h.mergePull`, which runs the checks and dispatches to `MergePullRequest`,
-   `ThreeWayMergePullRequest`, or `SquashMergePullRequest`
+   `ThreeWayMergePullRequest`, `SquashMergePullRequest`, or `RebaseMergePullRequest`
 5. On success → `PullService.SetState(merged)`, the `merged` timeline event, the `pull_request` webhook, the
    notification and activity event, then [closing issues](#closing-issues) → HTMX callers get `204 No Content`
 6. On failure (conflict, missing branch, etc.) → 422 → the layout shows an error toast. If a push moved the base branch
@@ -146,6 +194,8 @@ fire as for any web commit. Only the default branch is synced.
 - `MergePullRequest(owner, repo, base, head, headHash)` → `error` (fast-forward only)
 - `ThreeWayMergePullRequest(owner, repo, base, head, headHash, author GitAuthor, message)` → `error`
 - `SquashMergePullRequest(owner, repo, base, head, headHash, author GitAuthor, message)` → `error`
+- `RebaseMergePullRequest(owner, repo, base, head, headHash)` → `error` (`ErrRebaseMergeCommit`)
+- `DeleteBranchAt(owner, repo, name, at)` → `error` (removes the branch only while it still points at `at`)
 - `ForkDivergence(forkOwner, forkName, forkBranch, parentOwner, parentName, parentBranch)` → `(ForkDivergence, error)`
 - `SyncFork(...same..., author GitAuthor)` → `(RefUpdate, error)` (`ErrForkUpToDate`, `ErrForkSyncConflict`)
 - `checkFastForward(repo, baseCommit, headCommit)` → `bool` (private; `isAncestor`, as `git merge-base --is-ancestor`)
@@ -247,9 +297,9 @@ the header (`BranchProtectionService.MergeBlocks` feeds both, so they can't disa
 | `require_signed_commits`    | a commit the pull request brings isn't `verified`, or a merge or squash can't be instance-signed | `ErrUnsignedCommit`    | "Commit abc1234 is not verified" / "No instance signing key" |
 | `require_code_owner_review` | an owner of a changed file hasn't approved                                                       | `ErrCodeOwnerReview`   | "Needs code owner approval: @ada, @org/core"                 |
 
-A merge or squash commit is made and signed by the server, so under `require_signed_commits` it needs an instance
-signing key (`security.secret_key` set, key readable); without one only a fast-forward merge passes, and the blocker
-says so. The box asks about a fast-forward when one is possible and a merge commit otherwise.
+A merge, squash or rebase commit is made and signed by the server, so under `require_signed_commits` it needs an
+instance signing key (`security.secret_key` set, key readable); without one only a fast-forward merge passes, and the
+blocker says so. The box asks about a fast-forward when one is possible and a merge commit otherwise.
 
 The signed-commit and code-owner rules read the commits and the diff between the base and the head commit the merge was
 checked at (`headSHA`), never the live head ref, and fail closed when that commit can't be resolved; the merge itself

@@ -55,12 +55,23 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 		box.CanFastForward = !mg.HasConflicts && mg.Ahead > 0 && mg.Behind == 0
 		box.CanThreeWayMerge = !mg.HasConflicts && mg.Ahead > 0
 		box.CanSquash = !mg.HasConflicts && mg.Ahead > 0
+		box.CanRebase = !mg.HasConflicts && mg.Ahead > 0
 	}
 	box.UpdateFromFork = pull.CrossRepo && !box.Unavailable && box.Behind > 0
 	box.CanUpdateBranch = canWrite && !pull.CrossRepo && !repo.ContentReadOnly() && !pull.IsDraft && !box.Unavailable &&
 		!box.HasConflicts && box.Ahead > 0 && box.Behind > 0
 	if repo.ContentReadOnly() {
-		box.CanFastForward, box.CanThreeWayMerge, box.CanSquash = false, false, false
+		box.CanFastForward, box.CanThreeWayMerge, box.CanSquash, box.CanRebase = false, false, false, false
+	}
+	if settings, err := h.Services.Repo.PullSettings(ctx, repo.ID); err != nil {
+		warn("pull settings failed; offering every merge method", err)
+	} else {
+		fits := box.CanFastForward || box.CanThreeWayMerge || box.CanSquash || box.CanRebase
+		box.CanFastForward = box.CanFastForward && settings.AllowFastForward
+		box.CanThreeWayMerge = box.CanThreeWayMerge && settings.AllowMergeCommit
+		box.CanSquash = box.CanSquash && settings.AllowSquashMerge
+		box.CanRebase = box.CanRebase && settings.AllowRebaseMerge
+		box.NoMethodFits = fits && !box.CanFastForward && !box.CanThreeWayMerge && !box.CanSquash && !box.CanRebase
 	}
 
 	if required, passing, failing, err := h.Services.CommitStatus.RequiredCheckCounts(ctx, pull.ID); err != nil {

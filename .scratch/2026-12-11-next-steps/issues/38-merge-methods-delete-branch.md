@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 5: scale and forge depth)
 
@@ -19,5 +19,5 @@ Linear-history teams must rebase by hand; merged branches pile up.
 
 ## What to build
 
-- [ ] Delete-branch button after merge plus a repo setting to auto-delete (S)
-- [ ] Rebase merge and per-repo allowed methods (M)
+- [x] Delete-branch button after merge plus a repo setting to auto-delete (S)
+- [x] Rebase merge and per-repo allowed methods (M)

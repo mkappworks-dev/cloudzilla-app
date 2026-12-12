@@ -285,6 +285,13 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		pendingTransfer, _ = h.Services.Repo.PendingTransfer(r.Context(), repo.ID)
 	}
 
+	pullSettings, err := h.Services.Repo.PullSettings(r.Context(), repo.ID)
+	if err != nil {
+		slog.Error("settings: load pull settings failed", "owner", owner, "repo", repoName, "error", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
 	h.render(w, r, pages.RepoSettings(view.RepoSettingsData{
 		BasePage:          h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "settings", canManage),
 		Repo:              *repo,
@@ -305,6 +312,7 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		Runners:           h.settingsRunners(r.Context(), repo),
 		CI:                h.settingsCI(r.Context(), repo),
 		Confirm:           h.confirmFactors(r, claims.UserID),
+		PullSettings:      pullSettings,
 	}))
 }
 
@@ -385,6 +393,43 @@ func (h *Handler) UpdateRepoFeatures(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	redirectToRepoSettings(w, r, owner, repoName)
+}
+
+// UpdateRepoPulls handles the settings page's Pull requests section: the allowed merge methods and auto-delete.
+func (h *Handler) UpdateRepoPulls(w http.ResponseWriter, r *http.Request) {
+	owner := chi.URLParam(r, "owner")
+	repoName := chi.URLParam(r, "repo")
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		settingsError(w, r, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	repo, ok := h.readableRepo(w, r, owner, repoName, claims.UserID)
+	if !ok {
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		settingsError(w, r, http.StatusBadRequest, "bad request")
+		return
+	}
+	err := h.Services.Repo.UpdatePullSettings(r.Context(), repo.ID, claims.UserID, model.PullSettings{
+		AllowFastForward:    r.FormValue("allow_fast_forward") == "on",
+		AllowMergeCommit:    r.FormValue("allow_merge_commit") == "on",
+		AllowSquashMerge:    r.FormValue("allow_squash_merge") == "on",
+		AllowRebaseMerge:    r.FormValue("allow_rebase_merge") == "on",
+		DeleteBranchOnMerge: r.FormValue("delete_branch_on_merge") == "on",
+	})
+	switch {
+	case errors.Is(err, service.ErrForbidden):
+		settingsError(w, r, http.StatusForbidden, "you do not have permission to change these settings")
+	case errors.Is(err, service.ErrNoMergeMethod):
+		settingsError(w, r, http.StatusUnprocessableEntity, err.Error())
+	case err != nil:
+		slog.Error("settings: update pull settings failed", "owner", owner, "repo", repoName, "error", err)
+		settingsError(w, r, http.StatusInternalServerError, "failed to update settings")
+	default:
+		redirectToRepoSettings(w, r, owner, repoName)
+	}
 }
 
 func (h *Handler) UpdateRepoVisibility(w http.ResponseWriter, r *http.Request) {

@@ -292,7 +292,7 @@ func (a *app) lsRemote(ctx context.Context, env, args []string) error {
 
 func prMergeCmd(a *app) *cobra.Command {
 	var flag string
-	var ff, merge, squash bool
+	var ff, merge, squash, rebase bool
 	cmd := &cobra.Command{
 		Use:   "merge <number>",
 		Short: "Merge a pull request (needs a token with repo:write)",
@@ -308,6 +308,8 @@ func prMergeCmd(a *app) *cobra.Command {
 				strategy = "merge"
 			case squash:
 				strategy = "squash"
+			case rebase:
+				strategy = "rebase"
 			}
 			creds, c, err := a.login()
 			if err != nil {
@@ -333,7 +335,8 @@ func prMergeCmd(a *app) *cobra.Command {
 	f.BoolVar(&ff, "ff", false, "fast-forward the base branch (default)")
 	f.BoolVar(&merge, "merge", false, "create a merge commit")
 	f.BoolVar(&squash, "squash", false, "squash the commits into one")
-	cmd.MarkFlagsMutuallyExclusive("ff", "merge", "squash")
+	f.BoolVar(&rebase, "rebase", false, "replay the commits onto the base branch")
+	cmd.MarkFlagsMutuallyExclusive("ff", "merge", "squash", "rebase")
 	return cmd
 }
 

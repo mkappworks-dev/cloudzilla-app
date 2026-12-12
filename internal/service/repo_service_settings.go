@@ -10,6 +10,7 @@ import (
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
 // archiveGuard returns ErrForbidden if the caller is not an owner.
@@ -158,6 +159,28 @@ func (s *RepoService) UpdateFeatureToggles(ctx context.Context, repoID, userID i
 		return fmt.Errorf("manage permission required: %w", ErrForbidden)
 	}
 	return s.repos.UpdateFeatureToggles(ctx, repoID, issues, discussions, projects, wiki)
+}
+
+// ErrNoMergeMethod refuses pull request settings that disable every merge method.
+var ErrNoMergeMethod = errors.New("at least one merge method must stay enabled")
+
+// PullSettings returns the repository's merge methods and auto-delete option.
+func (s *RepoService) PullSettings(ctx context.Context, repoID int64) (model.PullSettings, error) {
+	return s.repos.GetPullSettings(ctx, repoID)
+}
+
+func (s *RepoService) UpdatePullSettings(ctx context.Context, repoID, userID int64, p model.PullSettings) error {
+	repo, err := s.repos.GetByID(ctx, repoID)
+	if err != nil {
+		return fmt.Errorf("repo not found: %w", err)
+	}
+	if !s.CanManage(ctx, repo, userID) {
+		return fmt.Errorf("manage permission required: %w", ErrForbidden)
+	}
+	if !p.AllowsAny() {
+		return ErrNoMergeMethod
+	}
+	return s.repos.UpdatePullSettings(ctx, repoID, p)
 }
 
 func (s *RepoService) UpdateVisibility(ctx context.Context, repoID, userID int64, private bool) error {

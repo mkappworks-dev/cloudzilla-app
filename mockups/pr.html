@@ -325,8 +325,26 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
           </p>
         </div>
       </li>
+      <li data-when="pr=merged branch=restore" class="text-[13px] text-muted-foreground">
+        <span class="cz-timeline-icon" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></span>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm text-muted-foreground">
+            <a href="profile.html" class="font-medium text-foreground hover:text-primary">malith</a>
+            deleted the <span class="font-mono text-foreground">daisy/oauth-scopes</span> branch
+            <time class="ml-1" datetime="2026-05-14">May 14, 2026</time>
+          </p>
+        </div>
+      </li>
         </ol>
 
+      <div data-when="pr=merged viewer=reviewer,author branch=delete head=same" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <p class="text-[13px] text-muted-foreground">This pull request is merged. The <span class="font-mono text-foreground">daisy/oauth-scopes</span> branch can be deleted.</p>
+        <button type="button" data-delete-branch class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Delete branch</button>
+      </div>
+      <div data-when="pr=merged viewer=reviewer,author branch=restore head=same" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <p class="text-[13px] text-muted-foreground">The <span class="font-mono text-foreground">daisy/oauth-scopes</span> branch was deleted.</p>
+        <button type="button" data-restore-branch class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Restore branch</button>
+      </div>
       <div data-when="pr=merged,closed pending=yes viewer=reviewer,author" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
         <p class="text-[13px] text-muted-foreground">You have a pending review that only you can see. Finish it to publish your comments.</p>
         <button type="button" onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 h-9 px-4 text-sm">
@@ -394,6 +412,14 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="flex-1 min-w-0">
               <span class="block">Create merge commit</span>
               <span class="block text-[11px] text-muted-foreground">Keep every commit under a two-parent merge commit</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+          <button type="button" role="menuitemradio" data-strategy="rebase" data-label="Rebase and merge" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="6" cy="19" r="2"></circle><path d="M6 7v3M6 14v3M12 5h4a3 3 0 013 3v8M16 13l3 3 3-3"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Rebase and merge</span>
+              <span class="block text-[11px] text-muted-foreground">Replay the commits onto the base branch, one by one</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -481,6 +507,14 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
+          <button type="button" role="menuitemradio" data-strategy="rebase" data-label="Rebase and merge" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="6" cy="19" r="2"></circle><path d="M6 7v3M6 14v3M12 5h4a3 3 0 013 3v8M16 13l3 3 3-3"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Rebase and merge</span>
+              <span class="block text-[11px] text-muted-foreground">Replay the commits onto the base branch, one by one</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
           <button type="button" role="menuitemradio" data-strategy="ff" data-label="Fast-forward" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="12" x2="16" y2="12"></line><polyline points="12 6 18 12 12 18"></polyline></svg></span>
             <span class="flex-1 min-w-0">
@@ -550,6 +584,14 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
+          <button type="button" role="menuitemradio" data-strategy="rebase" data-label="Rebase and merge" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="6" cy="19" r="2"></circle><path d="M6 7v3M6 14v3M12 5h4a3 3 0 013 3v8M16 13l3 3 3-3"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Rebase and merge</span>
+              <span class="block text-[11px] text-muted-foreground">Replay the commits onto the base branch, one by one</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
           <button type="button" role="menuitemradio" data-strategy="ff" data-label="Fast-forward" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="12" x2="16" y2="12"></line><polyline points="12 6 18 12 12 18"></polyline></svg></span>
             <span class="flex-1 min-w-0">
@@ -612,6 +654,14 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="flex-1 min-w-0">
               <span class="block">Create merge commit</span>
               <span class="block text-[11px] text-muted-foreground">Keep every commit under a two-parent merge commit</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+          <button type="button" role="menuitemradio" data-strategy="rebase" data-label="Rebase and merge" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="6" cy="19" r="2"></circle><path d="M6 7v3M6 14v3M12 5h4a3 3 0 013 3v8M16 13l3 3 3-3"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Rebase and merge</span>
+              <span class="block text-[11px] text-muted-foreground">Replay the commits onto the base branch, one by one</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -1221,6 +1271,9 @@ git push origin daisy/oauth-scopes</code></pre>
     <p id="merge-ff-note" hidden class="text-[13px] text-muted-foreground">
       Fast-forward moves <span class="font-mono text-foreground">main</span> to the head commit. It creates no new commit, so there is no message to edit.
     </p>
+    <p id="merge-rebase-note" hidden class="text-[13px] text-muted-foreground">
+      Each commit is replayed onto <span class="font-mono text-foreground">main</span> with its author and message kept, so there is no message to edit. The commits get new hashes and are signed by the server.
+    </p>
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <form method="dialog" class="contents">
@@ -1374,10 +1427,11 @@ git push origin daisy/oauth-scopes</code></pre>
 
   document.querySelectorAll('[data-begin]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      var ff = strategy.key === 'ff';
+      var ff = strategy.key === 'ff', rebase = strategy.key === 'rebase';
       document.getElementById('merge-note').textContent = ff ? 'Fast-forward the base branch.' : strategy.label + ' into main.';
-      document.getElementById('merge-fields').hidden = ff;
+      document.getElementById('merge-fields').hidden = ff || rebase;
       document.getElementById('merge-ff-note').hidden = !ff;
+      document.getElementById('merge-rebase-note').hidden = !rebase;
       document.getElementById('merge-title').value = titles[strategy.key] || '';
       document.getElementById('merge-message').value = strategy.key === 'squash' ? '* Add scope model\n* Enforce scopes on API routes' : '';
       document.getElementById('merge-confirm-dialog').showModal();
@@ -1394,7 +1448,7 @@ git push origin daisy/oauth-scopes</code></pre>
     document.getElementById('review-dialog').close();
   });
 
-  var state = { ci: 'success', pr: 'open', merge: 'ready', viewer: 'reviewer', manage: 'no', head: 'same', pending: 'no' };
+  var state = { ci: 'success', pr: 'open', merge: 'ready', viewer: 'reviewer', manage: 'no', head: 'same', pending: 'no', branch: 'delete' };
   var headLabels = { same: 'daisy/oauth-scopes', fork: 'daisy/cloudzilla:oauth-scopes', hidden: 'a fork' };
   function readHash() {
     location.hash.slice(1).split('&').forEach(function (pair) {
@@ -1423,6 +1477,8 @@ git push origin daisy/oauth-scopes</code></pre>
     history.replaceState(null, '', '#' + Object.keys(state).map(function (k) { return k + '=' + state[k]; }).join('&'));
     applyState();
   }
+  document.querySelectorAll('[data-delete-branch]').forEach(function (b) { b.addEventListener('click', function () { state.branch = 'restore'; setPr(state.pr); }); });
+  document.querySelectorAll('[data-restore-branch]').forEach(function (b) { b.addEventListener('click', function () { state.branch = 'delete'; setPr(state.pr); }); });
   document.querySelectorAll('[data-ready]').forEach(function (b) { b.addEventListener('click', function () { setPr('open'); }); });
   document.querySelectorAll('[data-draft]').forEach(function (b) { b.addEventListener('click', function () { setPr('draft'); }); });
   window.addEventListener('hashchange', function () { readHash(); applyState(); });

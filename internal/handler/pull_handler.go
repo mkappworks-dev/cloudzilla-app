@@ -37,12 +37,12 @@ type updatePRRequest struct {
 	State             string  `json:"state"`
 	Title             *string `json:"title"`
 	Body              *string `json:"body"`
-	MergeStrategy     string  `json:"merge_strategy"` // "ff" | "merge" | "squash"
+	MergeStrategy     string  `json:"merge_strategy"` // "ff" | "merge" | "squash" | "rebase"
 	MergeTitle        string  `json:"merge_title"`
 	MergeMessage      string  `json:"merge_message"`
 	IsDraft           *bool   `json:"is_draft"`
 	AutoMerge         string  `json:"auto_merge"`          // "enable" | "disable"
-	AutoMergeStrategy string  `json:"auto_merge_strategy"` // "ff" | "merge" | "squash"
+	AutoMergeStrategy string  `json:"auto_merge_strategy"` // "ff" | "merge" | "squash" | "rebase"
 }
 
 var autoMergeAuthor = service.GitAuthor{Name: "auto-merge", Email: "auto-merge@localhost"}
@@ -306,6 +306,14 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 			if autoMergeStrategy == "" {
 				autoMergeStrategy = "ff"
 			}
+			if settings, err := h.Services.Repo.PullSettings(r.Context(), repo.ID); err != nil {
+				slog.Error("update pull: load pull settings failed", "owner", owner, "repo", repoName, "error", err)
+				writeError(w, http.StatusInternalServerError, "internal server error")
+				return
+			} else if !settings.AllowsStrategy(autoMergeStrategy) {
+				writeError(w, http.StatusUnprocessableEntity, "this repository does not allow "+strategyDescription(autoMergeStrategy))
+				return
+			}
 			svcErr = h.Services.Pull.EnableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, autoMergeStrategy)
 		} else {
 			svcErr = h.Services.Pull.DisableAutoMerge(r.Context(), owner, repoName, number, claims.UserID)
@@ -501,6 +509,13 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	if pr.IsDraft {
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "cannot merge a draft pull request"}
 	}
+	settings, err := h.Services.Repo.PullSettings(ctx, repo.ID)
+	if err != nil {
+		return nil, fmt.Errorf("load pull settings: %w", err)
+	}
+	if !settings.AllowsStrategy(strategy) {
+		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "this repository does not allow " + strategyDescription(strategy)}
+	}
 	if ok, reason, _ := h.Services.PullReview.CanMerge(ctx, pr.ID); !ok {
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "merge blocked: " + reason}
 	}
@@ -568,6 +583,8 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		err = h.Services.Code.ThreeWayMergePullRequest(owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
 	case "squash":
 		err = h.Services.Code.SquashMergePullRequest(owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
+	case "rebase":
+		err = h.Services.Code.RebaseMergePullRequest(owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash)
 	default:
 		err = h.Services.Code.MergePullRequest(owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash)
 	}
@@ -601,7 +618,26 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	go h.Services.Event.Record(bg, actor.UserID, actor.Username, &repoID, repoName, owner, model.EventPRMerged, map[string]any{"number": merged.Number})
 	h.Services.IssueCloser.CloseForPull(bg, actor, repo, merged, commitRefs)
 	h.runPushWorkflows(bg, repo, actor.UserID, pr.BaseBranch, baseSHA)
+	if settings.DeleteBranchOnMerge && !pr.CrossRepo && !headHash.IsZero() {
+		if err := h.deletePullHead(bg, repo, pr, actor, headHash); err != nil {
+			slog.Info("merge pull: head branch kept",
+				"owner", owner, "repo", repoName, "pull_number", pr.Number, "branch", pr.HeadBranch, "reason", err)
+		}
+	}
 	return merged, nil
+}
+
+func strategyDescription(strategy string) string {
+	switch strategy {
+	case "merge":
+		return "merge commits"
+	case "squash":
+		return "squash merges"
+	case "rebase":
+		return "rebase merges"
+	default:
+		return "fast-forward merges"
+	}
 }
 
 // mergedLFS finds, before the merge moves the branch, the LFS objects a fork's pull request brings to the base. It

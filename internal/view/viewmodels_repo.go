@@ -261,6 +261,7 @@ type CISettings struct {
 type RepoSettingsData struct {
 	BasePage
 	Repo              model.Repository
+	PullSettings      model.PullSettings
 	Owner             string
 	RepoName          string
 	Webhooks          []model.Webhook
