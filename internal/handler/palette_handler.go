@@ -36,7 +36,11 @@ func (h *Handler) PaletteResults(w http.ResponseWriter, r *http.Request) {
 
 	res, _ := h.Services.Search.Palette(r.Context(), q.Get("q"), mode, scope, viewerOf(r))
 	if q.Get("format") == "json" {
-		writeJSON(w, http.StatusOK, editorSuggestions(res))
+		out := editorSuggestions(res)
+		if mode == service.PaletteModePeople {
+			out.Teams = h.editorTeams(r, scope, q.Get("q"))
+		}
+		writeJSON(w, http.StatusOK, out)
 		return
 	}
 
@@ -116,11 +120,17 @@ func (h *Handler) PaletteFiles(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// editorSuggest feeds the Markdown editor's @ and # autocomplete. Organizations are left out because a mention
-// notifies users only.
+// editorSuggest feeds the Markdown editor's @ and # autocomplete. Organizations are left out because mentioning one
+// notifies nobody; teams of the repository's org are in, since a team mention notifies its members.
 type editorSuggest struct {
 	People []editorPerson `json:"people"`
+	Teams  []editorTeam   `json:"teams"`
 	Issues []editorIssue  `json:"issues"`
+}
+
+type editorTeam struct {
+	Name        string `json:"name"`
+	DisplayName string `json:"display_name"`
 }
 
 type editorPerson struct {
@@ -136,7 +146,7 @@ type editorIssue struct {
 }
 
 func editorSuggestions(res *service.PaletteResults) editorSuggest {
-	out := editorSuggest{People: []editorPerson{}, Issues: []editorIssue{}}
+	out := editorSuggest{People: []editorPerson{}, Teams: []editorTeam{}, Issues: []editorIssue{}}
 	for _, p := range res.People {
 		if !p.Org {
 			out.People = append(out.People, editorPerson{Name: p.Name, AvatarURL: components.AvatarURL(p.AvatarKey)})
@@ -144,6 +154,30 @@ func editorSuggestions(res *service.PaletteResults) editorSuggest {
 	}
 	for _, i := range res.Issues {
 		out.Issues = append(out.Issues, editorIssue{Number: i.Number, Title: i.Title, Pull: i.Pull, Ref: i.Owner + "/" + i.Repo + "#" + strconv.Itoa(i.Number)})
+	}
+	return out
+}
+
+const editorTeamLimit = 4
+
+// editorTeams suggests the teams of the scoped repository's organization only, the ones that work on it.
+func (h *Handler) editorTeams(r *http.Request, scope service.PaletteScope, query string) []editorTeam {
+	out := []editorTeam{}
+	viewer := viewerOf(r)
+	if viewer == nil || scope.Repo == "" {
+		return out
+	}
+	repo, ok := h.paletteRepo(r, scope.Owner, scope.Repo)
+	if !ok || repo.OrgID == 0 {
+		return out
+	}
+	teams, err := h.Services.Team.Suggest(r.Context(), repo.OrgID, repo.OwnerName, *viewer, query, editorTeamLimit)
+	if err != nil {
+		slog.Warn("palette: suggest teams failed", "org", repo.OwnerName, "error", err)
+		return out
+	}
+	for _, t := range teams {
+		out = append(out, editorTeam{Name: repo.OwnerName + "/" + t.Slug, DisplayName: t.Name})
 	}
 	return out
 }

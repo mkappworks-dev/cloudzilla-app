@@ -251,3 +251,61 @@ func TestPaletteResults_JSONFeedsTheEditor(t *testing.T) {
 		t.Errorf("issues = %s, want %s", body, want)
 	}
 }
+
+func TestPaletteResults_JSONSuggestsTeamsToOrgMembers(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	f := seedCodeSearchFixture(t, db)
+	member := seedSignedInUser(t, db)
+	outsider := seedSignedInUser(t, db)
+
+	org := "org" + testutil.UniqueSuffix(t)
+	var orgID int64
+	if err := db.QueryRow(`INSERT INTO organizations (name) VALUES ($1) RETURNING id`, org).Scan(&orgID); err != nil {
+		t.Fatal(err)
+	}
+	testutil.DeleteOrgOnCleanup(t, db, orgID)
+	testutil.Exec(t, db, `INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'member')`, orgID, member.id)
+	testutil.Exec(t, db, `UPDATE repositories SET org_id = $1, owner_id = NULL, owner_name = $2 WHERE id = $3`, orgID, org, f.public.id)
+	testutil.Exec(t, db, `INSERT INTO teams (org_id, name, slug) VALUES ($1, 'Core Team', 'core-team'), ($1, 'Docs', 'docs')`, orgID)
+
+	teams := func(token, mode, q string) []string {
+		t.Helper()
+		code, _, body := paletteGet(f, url.Values{"format": {"json"}, "mode": {mode}, "q": {q}, "owner": {org}, "repo": {f.public.name}}, token)
+		if code != http.StatusOK {
+			t.Fatalf("%s %q: %d %s", mode, q, code, body)
+		}
+		var got struct {
+			Teams []struct {
+				Name string `json:"name"`
+			} `json:"teams"`
+		}
+		if err := json.Unmarshal([]byte(body), &got); err != nil {
+			t.Fatalf("decode %q: %v", body, err)
+		}
+		var names []string
+		for _, tm := range got.Teams {
+			names = append(names, tm.Name)
+		}
+		return names
+	}
+
+	for _, tc := range []struct {
+		name, token, mode, q string
+		want                 []string
+	}{
+		{"slug", member.token, "people", "core", []string{org + "/core-team"}},
+		{"display name", member.token, "people", "Doc", []string{org + "/docs"}},
+		{"org prefix", member.token, "people", org[:4], []string{org + "/core-team", org + "/docs"}},
+		{"org and team", member.token, "people", org + "/do", []string{org + "/docs"}},
+		{"other org", member.token, "people", "zz/core", nil},
+		{"issues mode", member.token, "issues", "core", nil},
+		{"outsider", outsider.token, "people", "core", nil},
+		{"anonymous", "", "people", "core", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := teams(tc.token, tc.mode, tc.q); strings.Join(got, ",") != strings.Join(tc.want, ",") {
+				t.Errorf("teams = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

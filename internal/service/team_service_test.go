@@ -281,3 +281,31 @@ func TestTeamService_DeletingTheTeamOrOrgCascades(t *testing.T) {
 		t.Errorf("after org delete: %d teams, %d team_members", teams, rows)
 	}
 }
+
+func TestTeamService_ResolveMentionHidesTeamsFromOutsiders(t *testing.T) {
+	e := newTeamEnv(t)
+	ctx := context.Background()
+	if _, err := e.teams.Create(ctx, e.orgID, e.ownerID, "Core", ""); err != nil {
+		t.Fatal(err)
+	}
+	var orgName string
+	if err := e.db.QueryRow(`SELECT name FROM organizations WHERE id = $1`, e.orgID).Scan(&orgName); err != nil {
+		t.Fatal(err)
+	}
+
+	if org, team, err := e.teams.ResolveMention(ctx, service.TeamMention{Org: orgName, Slug: "core"}, e.memberID); err != nil || org.ID != e.orgID || team.Slug != "core" {
+		t.Errorf("member ResolveMention = %v, %v, %v", org, team, err)
+	}
+	for name, m := range map[string]struct {
+		mention service.TeamMention
+		viewer  int64
+	}{
+		"outsider":     {service.TeamMention{Org: orgName, Slug: "core"}, e.outsiderID},
+		"missing team": {service.TeamMention{Org: orgName, Slug: "nope"}, e.memberID},
+		"missing org":  {service.TeamMention{Org: "noorg_" + testutil.UniqueSuffix(t), Slug: "core"}, e.memberID},
+	} {
+		if _, _, err := e.teams.ResolveMention(ctx, m.mention, m.viewer); !errors.Is(err, service.ErrTeamNotFound) {
+			t.Errorf("%s: want ErrTeamNotFound, got %v", name, err)
+		}
+	}
+}

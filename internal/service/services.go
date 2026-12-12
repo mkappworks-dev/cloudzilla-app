@@ -142,6 +142,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	pushMirrorSvc := NewPushMirrorService(stores.PushMirror, stores.Repo, secrets, cfg.Git, cfg.Mirror)
 	mirrorSvc := NewMirrorService(stores.Mirror, stores.Repo, repoSvc, webhookSvc, index, depSvc, secrets, cfg.Git, cfg.Mirror)
 	orgSvc := NewOrgService(stores.Org, stores.Repo, stores.User, cfg.Git).WithStarStore(stores.Star).WithRepoService(repoSvc).WithQuota(quotaSvc).WithServerCommits(serverCommits)
+	teamSvc := NewTeamService(stores.Team, orgSvc)
 	languageSvc := NewLanguageService(code, repoSvc)
 	repoSvc.WithLanguageService(languageSvc)
 	siteSettingSvc := NewSiteSettingService(stores.SiteSetting, stores.User)
@@ -242,12 +243,12 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Repo:               repoSvc,
 		Issue:              issueSvc,
 		Pull:               pullSvc,
-		Comment:            NewCommentService(stores.Comment, stores.Mention, userSvc, notifSvc, repoSvc).WithThreadSubscriptions(threadSubSvc),
+		Comment:            NewCommentService(stores.Comment, stores.Mention, userSvc, notifSvc, repoSvc).WithThreadSubscriptions(threadSubSvc).WithTeamMentions(teamSvc),
 		SSHKey:             NewSSHKeyService(stores.SSHKey, stores.User, stores.DeployKey),
 		SigningKey:         NewSigningKeyService(stores.GPGKey, stores.SSHSigningKey),
 		Code:               code,
 		Org:                orgSvc,
-		Team:               NewTeamService(stores.Team, orgSvc),
+		Team:               teamSvc,
 		Webhook:            webhookSvc,
 		Notification:       notifSvc,
 		SiteSetting:        siteSettingSvc,

@@ -246,3 +246,58 @@ func (s *TeamService) ListRepoGrants(ctx context.Context, orgID, viewerID int64,
 func (s *TeamService) ListGrantsByRepo(ctx context.Context, repoID int64) ([]model.TeamRepoGrant, error) {
 	return s.teams.ListGrantsByRepo(ctx, repoID)
 }
+
+// ResolveMention returns the org and team an @org/slug mention names. A missing org or team, and a viewer outside the
+// org, are all ErrTeamNotFound, so a mention never reveals whether a team exists.
+func (s *TeamService) ResolveMention(ctx context.Context, m TeamMention, viewerID int64) (*model.Organization, *model.Team, error) {
+	org, err := s.orgs.Get(ctx, m.Org)
+	if err != nil {
+		return nil, nil, ErrTeamNotFound
+	}
+	t, err := s.Get(ctx, org.ID, viewerID, m.Slug)
+	if err != nil {
+		return nil, nil, err
+	}
+	return org, t, nil
+}
+
+// MentionedMembers lists the members of the team an @org/slug mention names, as seen by the author.
+func (s *TeamService) MentionedMembers(ctx context.Context, m TeamMention, authorID int64) ([]model.TeamMember, error) {
+	_, t, err := s.ResolveMention(ctx, m, authorID)
+	if err != nil {
+		return nil, err
+	}
+	return s.teams.ListMembers(ctx, t.ID)
+}
+
+// Suggest lists the org's teams that match query, for the editor's @ autocomplete. "acme/co" matches the org name by
+// prefix and the slug by substring; a query without a slash matches the slug, the name or the org name. Outsiders get
+// none.
+func (s *TeamService) Suggest(ctx context.Context, orgID int64, orgName string, viewerID int64, query string, limit int) ([]model.Team, error) {
+	teams, err := s.List(ctx, orgID, viewerID)
+	if errors.Is(err, ErrTeamNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	q := strings.ToLower(query)
+	org := strings.ToLower(orgName)
+	orgPart, teamPart, scoped := strings.Cut(q, "/")
+	var out []model.Team
+	for _, t := range teams {
+		var ok bool
+		if scoped {
+			ok = strings.HasPrefix(org, orgPart) && strings.Contains(t.Slug, teamPart)
+		} else {
+			ok = strings.Contains(t.Slug, q) || strings.Contains(strings.ToLower(t.Name), q) || strings.HasPrefix(org, q)
+		}
+		if ok {
+			out = append(out, t)
+			if len(out) == limit {
+				break
+			}
+		}
+	}
+	return out, nil
+}

@@ -16,6 +16,7 @@ type CommentService struct {
 	notifs   *NotificationService
 	repos    *RepoService
 	threads  threadAutoSubscriber
+	teams    *TeamService
 }
 
 // NewCommentService creates a CommentService backed by the given stores.
@@ -33,6 +34,12 @@ func NewCommentService(
 		notifs:   notifs,
 		repos:    repos,
 	}
+}
+
+// WithTeamMentions makes an @org/team mention notify the team's members.
+func (s *CommentService) WithTeamMentions(teams *TeamService) *CommentService {
+	s.teams = teams
+	return s
 }
 
 // WithThreadSubscriptions makes participation subscribe the user to the thread.
@@ -108,37 +115,52 @@ func (s *CommentService) CountByIssueIDs(ctx context.Context, issueIDs []int64) 
 	return s.comments.CountByIssueIDs(ctx, issueIDs)
 }
 
-// processMentions extracts @mentions from the comment body, fires notifications,
-// and persists mention rows. Errors are silently dropped (best-effort).
-// subjectNumber is the repo-scoped display number (issue.Number or pull.Number),
-// used to build the correct notification URL.
+// processMentions notifies the users and team members a comment @-mentions, once each, and records them as mentioned.
+// Errors are dropped: mentions are best-effort. subjectNumber is the repo-scoped issue or PR number.
 func (s *CommentService) processMentions(ctx context.Context, repo model.Repository, c *model.Comment, subjectNumber int, actorID int64, actorName string) {
-	usernames := parseMentions(c.Body)
-	if len(usernames) == 0 {
+	usernames, teams := parseMentions(c.Body)
+	if len(usernames) == 0 && len(teams) == 0 {
 		return
 	}
+	kind, subjectURL := model.ThreadKindIssue, fmt.Sprintf("/%s/%s/issues/%d", repo.OwnerName, repo.Name, subjectNumber)
+	if c.IssueID == nil {
+		kind, subjectURL = model.ThreadKindPull, fmt.Sprintf("/%s/%s/pulls/%d", repo.OwnerName, repo.Name, subjectNumber)
+	}
+	seen := map[int64]bool{actorID: true}
 	var userIDs []int64
-	for _, username := range usernames {
-		u, err := s.users.GetByUsername(ctx, username)
+	notify := func(userID int64) {
+		if seen[userID] {
+			return
+		}
+		seen[userID] = true
+		if !s.repos.CanRead(ctx, &repo, &userID) {
+			return
+		}
+		s.notifs.NotifyMention(ctx, repo, actorID, actorName, userID, kind, subjectNumber, subjectURL)
+		userIDs = append(userIDs, userID)
+	}
+	for _, t := range teams {
+		members, err := s.teamMembers(ctx, t, actorID)
 		if err != nil {
-			continue // user does not exist — skip
-		}
-		if u.ID == actorID {
-			continue // no self-notifications
-		}
-		if !s.repos.CanRead(ctx, &repo, &u.ID) {
+			// Not a team the author can see: read it the way it was read before teams, as a mention of the user.
+			usernames = append(usernames, t.Org)
 			continue
 		}
-		var kind, subjectURL string
-		if c.IssueID != nil {
-			kind = model.ThreadKindIssue
-			subjectURL = fmt.Sprintf("/%s/%s/issues/%d", repo.OwnerName, repo.Name, subjectNumber)
-		} else if c.PullID != nil {
-			kind = model.ThreadKindPull
-			subjectURL = fmt.Sprintf("/%s/%s/pulls/%d", repo.OwnerName, repo.Name, subjectNumber)
+		for _, m := range members {
+			notify(m.UserID)
 		}
-		s.notifs.NotifyMention(ctx, repo, actorID, actorName, u.ID, kind, subjectNumber, subjectURL)
-		userIDs = append(userIDs, u.ID)
+	}
+	for _, username := range usernames {
+		if u, err := s.users.GetByUsername(ctx, username); err == nil {
+			notify(u.ID)
+		}
 	}
 	_ = s.mentions.CreateBatch(ctx, c.ID, userIDs)
+}
+
+func (s *CommentService) teamMembers(ctx context.Context, t TeamMention, actorID int64) ([]model.TeamMember, error) {
+	if s.teams == nil {
+		return nil, ErrTeamNotFound
+	}
+	return s.teams.MentionedMembers(ctx, t, actorID)
 }

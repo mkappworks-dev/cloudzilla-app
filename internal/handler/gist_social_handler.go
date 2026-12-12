@@ -92,10 +92,10 @@ func (h *Handler) ForkGist(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, fork)
 }
 
-func renderGistComment(r *http.Request, c model.GistComment) view.RenderedComment {
+func (h *Handler) renderGistComment(r *http.Request, c model.GistComment) view.RenderedComment {
 	return view.RenderedComment{
 		Comment:  model.Comment{ID: c.ID, AuthorID: c.AuthorID, AuthorName: c.AuthorName, Body: c.Body, CreatedAt: c.CreatedAt},
-		BodyHTML: renderMentionsHTML(markdown.RenderCtx(r.Context(), c.Body)),
+		BodyHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), c.Body)),
 	}
 }
 
@@ -116,7 +116,7 @@ func (h *Handler) CreateGistComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Header.Get("HX-Request") == "true" {
-		h.render(w, h.withAvatars(r, c.AuthorName), fragments.Comment(view.CommentFragData{Comment: renderGistComment(r, *c)}))
+		h.render(w, h.withAvatars(r, c.AuthorName), fragments.Comment(view.CommentFragData{Comment: h.renderGistComment(r, *c)}))
 		return
 	}
 	writeJSON(w, http.StatusCreated, c)

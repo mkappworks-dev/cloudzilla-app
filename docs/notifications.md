@@ -14,7 +14,7 @@ watch, with optional email delivery (see [Email](#email)).
 | `pr_merged`           | Someone merges a PR you opened                                                                        |
 | `pr_closed`           | Someone closes a PR you opened                                                                        |
 | `pr_review`           | Someone submits a review on a PR you opened; one per submit, whatever its comments                    |
-| `mention`             | Someone @-mentions you in a comment                                                                   |
+| `mention`             | Someone @-mentions you, or a team you're on, in a comment                                             |
 | `discussion_reply`    | Someone replies to a discussion you started                                                           |
 | `repo_transfer`       | Someone wants to transfer a repository to you; links to `/repos/transfers`                            |
 | `secret_alert`        | A secret scan recorded findings in a repo you manage; a backfill is one digest per repo               |
@@ -233,8 +233,8 @@ text.
   subscribers only
 - `WithThreadSubscriptions(svc)` — builder; without it no thread rows are consulted
 - `NotifyMention(ctx, repo, actorID, actorName, mentionedUserID, kind, subjectNumber, subjectURL)` — called by
-  `CommentService` for each readable @-mention in a new issue/PR comment; `kind` is `model.ThreadKindIssue` or
-  `ThreadKindPull`
+  `CommentService` for each readable @-mention in a new issue/PR comment, and for each readable member of a mentioned
+  `@org/team` (see [organizations](./organizations.md#teams)); `kind` is `model.ThreadKindIssue` or `ThreadKindPull`
 - `NotifyRepoTransfer(ctx, transfer)` — call from `TransferRepo` handler when the transfer awaits its recipient;
   `SubjectID` is the transfer ID. It skips the `CanRead` check, since the recipient can't read a private repo until they
   accept

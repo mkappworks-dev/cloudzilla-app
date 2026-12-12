@@ -182,7 +182,8 @@ org role stays `owner` or `member`.
 - **Pickers.** The assignee and reviewer pickers (issue, pull request and new-pull-request pages, and the project board)
   list `RepoService.ListAssignable`: direct collaborators, members of a team holding `writer` or `admin` on the repo,
   and, on an org repo, the org's owners, each user once. A member of a `reader` team isn't listed because they can't be
-  assigned work or submit a review. The @-mention autocomplete is not repo-scoped; it searches all accounts.
+  assigned work or submit a review. The @-mention autocomplete searches all accounts, plus the teams of the repo's org
+  for an org member.
 - **Team reviewers.** A team that holds `writer` or `admin` on the repo can be asked to review a pull request, and the
   reviewer picker lists it as `org/team` beside the users. `pull_review_requested_teams` stores one row per pull request
   and team. Requesting a team subscribes and notifies each member with `review_requested`, except the requester and the
@@ -191,6 +192,10 @@ org role stays `owner` or `member`.
   "review requested" list. It never counts toward required approvals; only the members' own approvals do. A team's
   CODEOWNERS entry (`@org/team`) is requested when a pull request is opened through the JSON API, and preselected in the
   new-pull-request form; a team that can't review the repo is skipped.
+- **Team mentions.** `@org/team` in a new issue or pull request comment sends `mention` to each member who can read the
+  repo, once even when also named, skipping the author. The author must be an org member; otherwise the token counts as
+  a mention of the user `org`, as before teams existed. Rendered Markdown links it to the team page only for a viewer in
+  the org (`TeamService.ResolveMention`), so an outsider sees the old `@org` link and can't probe for team names.
 
 ## Audit log
 

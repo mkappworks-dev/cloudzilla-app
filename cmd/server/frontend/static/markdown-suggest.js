@@ -1,8 +1,10 @@
-// Suggests people after @ and issues or pull requests after # in a Markdown editor, from the palette's search
-// (GET /search/palette?format=json), which already filters by what the viewer may read. The textarea follows the
-// ARIA combobox pattern while the list is open: focus stays in it and aria-activedescendant names the active row.
+// Suggests people and the repository org's teams after @, and issues or pull requests after # in a Markdown editor,
+// from the palette's search (GET /search/palette?format=json), which already filters by what the viewer may read. The
+// textarea follows the ARIA combobox pattern while the list is open: focus stays in it and aria-activedescendant names
+// the active row.
 (function () {
-  var TOKEN = /(^|[\s(\[])([@#])([\w.\-]*)$/;
+  // One slash is allowed so `@acme/co` keeps suggesting teams.
+  var TOKEN = /(^|[\s(\[])([@#])([\w.\-]*(?:\/[\w.\-]*)?)$/;
   var palette = document.getElementById('command-palette');
   if (!palette) return;
   var owner = palette.dataset.owner || '', repo = palette.dataset.repo || '';
@@ -103,7 +105,7 @@
       .then(function (j) {
         if (!j || mine !== seq || document.activeElement !== ta) return;
         var items = trigger === '@'
-          ? j.people.map(function (p) { return { lead: '@', label: p.name, insert: '@' + p.name }; })
+          ? j.people.concat(j.teams || []).map(function (p) { return { lead: '@', label: p.name, insert: '@' + p.name }; })
           : j.issues.map(function (it) {
             var same = owner && repo && it.ref === owner + '/' + repo + '#' + it.number;
             return { lead: '#' + it.number, label: it.title, insert: same ? '#' + it.number : it.ref };
