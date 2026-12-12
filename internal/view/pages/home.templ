@@ -268,6 +268,8 @@ templ Home(data view.HomeData) {
 								}
 								<a href="/repos" class="hover:text-foreground">View all repositories<span aria-hidden="true"> →</span></a>
 							</div>
+						} else if homeFirstRun(data) {
+							@homeGetStarted()
 						} else {
 							@components.EmptyState("No repositories yet.")
 						}
@@ -476,3 +478,42 @@ func homeURL(sort, filter string, year int) string {
 	return "/?" + q.Encode()
 }
 
+
+// A load failure or a filter that matches nothing isn't a new account, so those keep the plain empty state.
+func homeFirstRun(data view.HomeData) bool {
+	return data.CurrentUser != nil && len(data.LoadWarnings) == 0 && (data.RepoFilter == "" || data.RepoFilter == "all")
+}
+
+type getStartedStep struct {
+	href, title, detail string
+}
+
+var getStartedSteps = []getStartedStep{
+	{"/settings#ssh-keys", "Add an SSH key", "Push and pull over SSH without typing a password."},
+	{"/repos/new", "Create a repository", "Start empty and push code you already have."},
+	{"/repos/import", "Import a repository", "Copy one from GitHub, GitLab or any Git URL, with its history."},
+	{"/organizations", "Join or create an organization", "Share repositories and teams with the people you work with."},
+}
+
+templ homeGetStarted() {
+	<div class="rounded-md border border-border bg-card">
+		<div class="px-5 py-4 border-b border-border">
+			<p class="text-[14px] font-medium">Get started</p>
+			<p class="mt-1 text-[13px] text-muted-foreground">You have no repositories yet. These are the usual first steps.</p>
+		</div>
+		<ol class="divide-y divide-border">
+			for i, step := range getStartedSteps {
+				<li>
+					<a href={ templ.SafeURL(step.href) } class="flex items-center gap-3 px-5 py-3 hover:bg-accent/50 group">
+						<span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">{ strconv.Itoa(i + 1) }</span>
+						<span class="min-w-0 flex-1">
+							<span class="block text-[13px] font-medium group-hover:underline underline-offset-2">{ step.title }</span>
+							<span class="block text-[12px] text-muted-foreground">{ step.detail }</span>
+						</span>
+						<svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+					</a>
+				</li>
+			}
+		</ol>
+	</div>
+}

@@ -15,7 +15,6 @@ templ Tree(data view.TreeData) {
 		<div
 			class="space-y-6 pt-2"
 			x-data={ "{ q: '', files: " + fileListJSON(data.AllFiles) + " }" }
-			x-on:keydown.t.window="if(!/^(INPUT|TEXTAREA|SELECT)$/.test($event.target.tagName) && !$event.target.isContentEditable){ $event.preventDefault(); $refs.finder.focus() }"
 		>
 			<section aria-labelledby="tree-title">
 				<h1 id="tree-title" class="text-xl tracking-tight font-medium flex flex-wrap items-center gap-x-1.5 gap-y-1">

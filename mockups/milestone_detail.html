@@ -81,6 +81,15 @@
           <button type="button" data-md-action="link" aria-label="Insert link" title="Insert link" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"></path><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"></path></svg>
           </button>
+<button type="button" data-md-action="quote" aria-label="Quote" title="Quote" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2H4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .01-1 1.03V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.76-2.02-2-2h-4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
+          </button>
+<button type="button" data-md-action="list" aria-label="Bulleted list" title="Bulleted list" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>
+          </button>
+<button type="button" data-md-action="task" aria-label="Task list" title="Task list" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="M3 17l2 2 4-4"/><line x1="13" y1="8" x2="21" y2="8"/><line x1="13" y1="17" x2="21" y2="17"/></svg>
+          </button>
           <div class="relative" data-saved-replies>
             <button type="button" data-saved-replies-toggle aria-label="Insert a saved reply" title="Insert a saved reply" aria-haspopup="true" aria-expanded="false" class="h-7 w-7 grid place-items-center rounded-sm hover:bg-accent hover:text-foreground">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 00-4-4H4"></path></svg>
@@ -480,7 +489,7 @@ Exit criteria:
     pv.classList.toggle('hidden', m !== 'preview');
     if (m === 'preview') pv.textContent = ta.value.trim() || 'Nothing to preview.';
   }
-  var PAIRS = { bold: ['**', '**'], italic: ['*', '*'], code: ['`', '`'], link: ['[', '](url)'] };
+  var PAIRS = { bold: ['**', '**'], italic: ['*', '*'], code: ['`', '`'], link: ['[', '](url)'], quote: ['> ', ''], list: ['- ', ''], task: ['- [ ] ', ''] };
   document.addEventListener('click', function (e) {
     var tab = e.target.closest('[data-md-tab]');
     if (tab) return mode(tab.closest('[data-md-editor]'), tab.dataset.mdTab);

@@ -36,6 +36,7 @@ func basePage(r *http.Request, services *service.Services) BasePage {
 			"error", err, "user_id", claims.UserID, "path", r.URL.Path)
 	} else {
 		page.CodeLight, page.CodeDark, page.AvatarKey = prefs.CodeLight, prefs.CodeDark, prefs.AvatarKey
+		page.ShortcutsOff = !prefs.KeyboardShortcuts
 	}
 	memberships, err := services.Org.ListMembershipsForUser(r.Context(), claims.UserID)
 	if err != nil {

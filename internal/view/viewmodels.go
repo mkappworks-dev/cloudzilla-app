@@ -84,6 +84,8 @@ type BasePage struct {
 	// CodeLight and CodeDark are the viewer's code themes; read them through CodeThemeLight/CodeThemeDark.
 	CodeLight string
 	CodeDark  string
+	// ShortcutsOff turns off single-key shortcuts; a signed-out viewer keeps them.
+	ShortcutsOff bool
 	// AvatarKey is the viewer's avatar, for the nav menu.
 	AvatarKey string
 	AdminMode *AdminModeInfo

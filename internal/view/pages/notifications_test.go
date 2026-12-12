@@ -163,7 +163,8 @@ func TestNotifications_ThreadCountAndShortcuts(t *testing.T) {
 	out := sb.String()
 	for _, want := range []string{
 		`>5 notifications on this thread<`,
-		`id="notif-shortcuts"`,
+		`id="shortcuts-dialog"`,
+		`data-shortcuts-open`,
 		`aria-keyshortcuts="?"`,
 		"Next notification",
 		"Previous notification",

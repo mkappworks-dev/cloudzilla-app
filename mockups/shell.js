@@ -42,6 +42,7 @@
     logout: '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     org: '<path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"/>',
+    compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
   };
 
   function svg(name, size, extra) {
@@ -158,6 +159,12 @@
     '<kbd class="h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none border border-border rounded">' + (apple ? '⌘' : 'Ctrl') + '</kbd>' +
     '<kbd class="h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none border border-border rounded">K</kbd></span></button>';
 
+  // Below md the field above is hidden, so phones get this icon instead; both open the same palette.
+  var searchIcon =
+    '<button type="button" data-palette-open aria-label="Search or jump to" aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + ' /" ' +
+    'class="md:hidden h-7 w-7 grid place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">' +
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>';
+
   var bell = '<a href="notifications.html" class="relative h-7 w-7 grid place-items-center text-muted-foreground ' +
     'hover:text-foreground rounded-md hover:bg-accent" aria-label="Notifications, 1492 unread">' +
     '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">' +
@@ -183,16 +190,18 @@
       ['gist_new.html', 'New gist', 'plus'], ['new_organization.html', 'New organization', 'org'],
     ]]);
   }
+  function createItems() {
+    return CREATE_GROUPS.map(function (g, i) {
+      return (g[0] ? label(g[0]) : (i ? DIVIDER : '')) + g[1].map(function (it) {
+        return link(it[0], svg(it[2], 13, ' class="text-muted-foreground"') + it[1]);
+      }).join('');
+    }).join('');
+  }
   var createMenu = anon ? '' : '<div class="hidden sm:block">' + menu(
     svg('plus', 15).replace('stroke-width="1.75"', 'stroke-width="2"') +
     '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>',
     'flex items-center gap-0.5 h-7 px-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent',
-    'Create new…', 'end',
-    CREATE_GROUPS.map(function (g, i) {
-      return (g[0] ? label(g[0]) : (i ? DIVIDER : '')) + g[1].map(function (it) {
-        return link(it[0], svg(it[2], 13, ' class="text-muted-foreground"') + it[1]);
-      }).join('');
-    }).join(''), 'Create new…') + '</div>';
+    'Create new…', 'end', createItems(), 'Create new…') + '</div>';
 
   var themeToggle = '<button type="button" id="theme-toggle" class="text-muted-foreground hover:text-foreground h-7 w-7 ' +
     'grid place-items-center rounded-md border border-input hover:bg-accent" aria-pressed="false" aria-label="Switch to light theme" title="Switch to light theme">' +
@@ -207,7 +216,10 @@
     '<div class="px-2.5 py-2"><p class="text-[12px] text-muted-foreground">Signed in as</p>' +
     '<p class="text-[13px] font-medium">' + me + '</p></div>' + DIVIDER +
     link('profile.html', svg('user', 13, ' class="text-muted-foreground"') + 'Your profile') +
-    link('profile.html?tab=stars', svg('star', 13, ' class="text-muted-foreground"') + 'Your stars') + DIVIDER +
+    link('profile.html?tab=stars', svg('star', 13, ' class="text-muted-foreground"') + 'Your stars') +
+    '<a href="explore.html" role="menuitem" class="lg:hidden ' + ITEM + '">' + svg('compass', 13, ' class="text-muted-foreground"') + 'Explore</a>' +
+    // Phones hide the + menu, so its items move here.
+    '<div class="sm:hidden">' + DIVIDER + (CREATE_GROUPS[0][0] ? '' : label('Create new')) + createItems() + '</div>' + DIVIDER +
     link('account_settings.html', svg('settings', 13, ' class="text-muted-foreground"') + 'Settings') +
     (adminMode ? '' : link('admin_mode.html', svg('lock', 13, ' class="text-muted-foreground"') + 'Enter admin mode')) +
     link('admin_settings.html', svg('shield', 13, ' class="text-muted-foreground"') + 'Admin') +
@@ -278,7 +290,7 @@
     '<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>' +
     workspaceBlock + repoBlock +
     '<a href="explore.html" class="hidden lg:inline-flex items-center h-7 px-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Explore</a>' +
-    '<nav aria-label="Account" class="ml-auto flex items-center gap-1">' + search + createMenu + (anon ? '' : bell) + themeToggle +
+    '<nav aria-label="Account" class="ml-auto flex items-center gap-1">' + search + searchIcon + createMenu + (anon ? '' : bell) + themeToggle +
     (anon ? anonLinks : userMenu) + '</nav></div>' + subnav + '</header>';
 
   var footer =
@@ -756,8 +768,9 @@
       input.focus();
     }
     window.czOpenPalette = openPalette;
-    var opener = document.querySelector('[data-palette-open]');
-    if (opener) opener.addEventListener('click', function () { openPalette(''); });
+    document.querySelectorAll('[data-palette-open]').forEach(function (opener) {
+      opener.addEventListener('click', function () { openPalette(''); });
+    });
     document.addEventListener('keydown', function (e) {
       if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || dlg.open) return;
       var t = e.target;
@@ -838,4 +851,50 @@
   document.body.append(scrim, sheet, pill);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', label);
   else setTimeout(label, 0);
+})();
+
+// Keyboard shortcuts and the "?" dialog, mirroring layout/shortcuts.templ and static/shortcuts.js.
+(function () {
+  var DIALOG = "<dialog id=\"shortcuts-dialog\" aria-labelledby=\"shortcuts-dialog-title\" class=\"rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[640px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[12vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs open:animate-in\"><div class=\"sticky top-0 z-10 bg-popover flex items-center justify-between gap-4 px-5 py-4 border-b border-border\"><h2 id=\"shortcuts-dialog-title\" class=\"text-base font-semibold leading-tight\">Keyboard shortcuts</h2><form method=\"dialog\" class=\"contents\"><button type=\"submit\" aria-label=\"Close\" class=\"h-7 w-7 grid place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M18 6L6 18M6 6l12 12\"></path></svg></button></form></div><div class=\"px-5 py-4 grid gap-x-8 gap-y-5 sm:grid-cols-2\"><section aria-label=\"Site-wide\"><h3 class=\"mb-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground\">Site-wide</h3><dl class=\"flex flex-col gap-1.5\"><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Search or jump to</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd data-shortcut-mod class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">Ctrl</kbd> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">K</kbd><span class=\"px-0.5 text-[11px] text-muted-foreground\">or</span> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">/</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Go to issues</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">g</kbd><span class=\"text-[11px] text-muted-foreground\">then</span> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">i</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Go to pull requests</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">g</kbd><span class=\"text-[11px] text-muted-foreground\">then</span> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">p</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Go to notifications</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">g</kbd><span class=\"text-[11px] text-muted-foreground\">then</span> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">n</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Switch light and dark</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd data-shortcut-mod class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">Ctrl</kbd> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">Shift</kbd> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">L</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Show keyboard shortcuts</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">?</kbd></dd></div></dl></section><section data-shortcut-when=\"[data-shortcut-list]\" aria-label=\"Issue and pull request lists\"><h3 class=\"mb-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground\">Issue and pull request lists</h3><dl class=\"flex flex-col gap-1.5\"><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Next item</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">j</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Previous item</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">k</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Open the item</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">Enter</kbd></dd></div></dl></section><section data-shortcut-when=\"#file-finder, [data-shortcut-find]\" aria-label=\"Code\"><h3 class=\"mb-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground\">Code</h3><dl class=\"flex flex-col gap-1.5\"><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Find a file</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">t</kbd></dd></div></dl></section><section data-shortcut-when=\"#notifications-view\" aria-label=\"Notifications\"><h3 class=\"mb-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground\">Notifications</h3><dl class=\"flex flex-col gap-1.5\"><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Next notification</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">j</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Previous notification</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">k</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Open the thread</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">Enter</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Select or deselect</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">x</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Mark as read</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">e</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Mark as unread</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">u</kbd></dd></div></dl></section></div><p class=\"px-5 py-3 border-t border-border text-[12px] text-muted-foreground\">Single-key shortcuts don't fire while you type in a field. <a href=\"account_settings.html#keyboard\" class=\"underline underline-offset-2 hover:text-foreground\">Turn them off</a> in your settings.</p></dialog>";
+  var GO = { i: 'issues.html', p: 'pulls.html', n: 'notifications.html' };
+  var pendingG = 0;
+  function mount() {
+    if (document.getElementById('shortcuts-dialog')) return;
+    var t = document.createElement('template');
+    t.innerHTML = DIALOG;
+    document.body.append(t.content);
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) {
+      document.querySelectorAll('#shortcuts-dialog [data-shortcut-mod]').forEach(function (k) { k.textContent = '⌘'; });
+    }
+  }
+  function openHelp() {
+    mount();
+    var dlg = document.getElementById('shortcuts-dialog');
+    dlg.querySelectorAll('[data-shortcut-when]').forEach(function (g) {
+      g.hidden = !document.querySelector(g.getAttribute('data-shortcut-when'));
+    });
+    dlg.showModal();
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-shortcuts-open]')) openHelp();
+  });
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (document.documentElement.dataset.shortcuts === 'off' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if (t.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.type !== 'checkbox')) return;
+    var handled = true;
+    if (pendingG && Date.now() - pendingG < 1500) {
+      pendingG = 0;
+      if (GO[e.key]) location.href = GO[e.key]; else handled = false;
+    } else if (e.key === 'g') pendingG = Date.now();
+    else if (e.key === '?') openHelp();
+    else if (e.key === 't' && document.getElementById('file-finder')) document.getElementById('file-finder').focus();
+    else if ((e.key === 'j' || e.key === 'k') && document.querySelector('[data-shortcut-list]') && !document.getElementById('notifications-view')) {
+      var links = Array.prototype.map.call(document.querySelector('[data-shortcut-list]').children, function (li) { return li.querySelector('a[href]'); }).filter(Boolean);
+      var i = links.indexOf(document.activeElement);
+      var n = i < 0 ? (e.key === 'j' ? 0 : links.length - 1) : Math.max(0, Math.min(links.length - 1, i + (e.key === 'j' ? 1 : -1)));
+      if (links[n]) links[n].focus(); else handled = false;
+    } else handled = false;
+    if (handled) e.preventDefault();
+  });
 })();

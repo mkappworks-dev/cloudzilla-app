@@ -57,6 +57,27 @@ func (h *Handler) UpdateEmailSettings(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/settings#email", http.StatusSeeOther)
 }
 
+func (h *Handler) UpdateKeyboardSettings(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		writeError(w, http.StatusBadRequest, "bad request")
+		return
+	}
+	if err := h.Services.User.UpdateKeyboardShortcuts(r.Context(), claims.UserID, r.FormValue("keyboard_shortcuts") == "on"); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to update preferences")
+		return
+	}
+	if r.Header.Get("HX-Request") == "true" {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	http.Redirect(w, r, "/settings#keyboard", http.StatusSeeOther)
+}
+
 func (h *Handler) UpdateAppearanceSettings(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

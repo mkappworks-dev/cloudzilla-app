@@ -15,6 +15,17 @@
 
 <div id="cz-header" data-account-tab="overview"></div>
 <script src="shell.js"></script>
+<script>
+// ?state=new: an account with no repositories gets the first-run steps in place of the list.
+document.addEventListener('DOMContentLoaded', function () {
+  if (new URLSearchParams(location.search).get('state') !== 'new') return;
+  var gs = document.querySelector('[data-get-started]');
+  Array.prototype.forEach.call(gs.parentElement.children, function (el) {
+    if (el !== gs && !el.querySelector('#repos-heading')) el.hidden = true;
+  });
+  gs.hidden = false;
+});
+</script>
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
   <div class="space-y-8">
@@ -230,6 +241,8 @@
             <span>Showing 5 of 14</span>
             <a href="my_repositories.html" class="hover:text-foreground">View all repositories<span aria-hidden="true"> →</span></a>
           </div>
+                  <!-- Mock-only state: ?state=new (pages/home.templ homeGetStarted). -->
+          <div data-get-started hidden class="rounded-md border border-border bg-card"><div class="px-5 py-4 border-b border-border"><p class="text-[14px] font-medium">Get started</p><p class="mt-1 text-[13px] text-muted-foreground">You have no repositories yet. These are the usual first steps.</p></div><ol class="divide-y divide-border"><li><a href="account_settings.html#ssh-keys" class="flex items-center gap-3 px-5 py-3 hover:bg-accent/50 group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">1</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Add an SSH key</span> <span class="block text-[12px] text-muted-foreground">Push and pull over SSH without typing a password.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li><li><a href="new_repo.html" class="flex items-center gap-3 px-5 py-3 hover:bg-accent/50 group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">2</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Create a repository</span> <span class="block text-[12px] text-muted-foreground">Start empty and push code you already have.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li><li><a href="repo_import.html" class="flex items-center gap-3 px-5 py-3 hover:bg-accent/50 group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">3</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Import a repository</span> <span class="block text-[12px] text-muted-foreground">Copy one from GitHub, GitLab or any Git URL, with its history.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li><li><a href="organizations.html" class="flex items-center gap-3 px-5 py-3 hover:bg-accent/50 group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">4</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Join or create an organization</span> <span class="block text-[12px] text-muted-foreground">Share repositories and teams with the people you work with.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li></ol></div>
         </section>
 
         <section aria-labelledby="commits-heading">

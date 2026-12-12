@@ -156,6 +156,14 @@
           </div>
         </div>
 
+        <!-- Mock-only state: ?state=empty (pages/repo.templ emptyRepoSetup). -->
+        <section data-empty-repo hidden aria-labelledby="empty-repo-heading" class="rounded-md border border-border bg-card"><header class="px-5 py-4 border-b border-border"><h2 id="empty-repo-heading" class="text-[14px] font-medium">This repository is empty</h2><p class="mt-1 text-[13px] text-muted-foreground">Push code you already have, or start with a file in the browser.</p></header><div class="px-5 py-4 flex flex-col gap-5"><div class="flex flex-wrap items-center gap-2"><div class="flex items-center gap-0.5 p-0.5 bg-muted border border-border rounded-md" role="tablist" aria-label="Clone protocol"><button type="button" role="tab" data-proto="https" aria-selected="true" class="px-2.5 py-1 rounded-sm text-[12px] bg-card text-foreground shadow-xs">HTTPS</button> <button type="button" role="tab" data-proto="ssh" aria-selected="false" class="px-2.5 py-1 rounded-sm text-[12px] text-muted-foreground hover:text-foreground">SSH</button></div><label for="empty-clone-url" class="sr-only">Clone URL</label> <input id="empty-clone-url" type="text" readonly value="https://cloudzilla.example/mkappworks/cloudzilla.git" class="flex-1 min-w-0 basis-56 h-8 px-2.5 text-[12px] font-mono bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"><button type="button" class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy clone URL" title="Copy clone URL"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg> </button></div><div><div class="flex items-center justify-between gap-2 mb-1.5"><h3 class="text-[13px] font-medium">Push an existing repository</h3><button type="button" class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg> </button></div><pre class="overflow-x-auto rounded-md border border-border bg-muted px-3 py-2.5 text-[12px] font-mono leading-relaxed">git remote add origin <span data-clone-url>https://cloudzilla.example/mkappworks/cloudzilla.git</span>
+git push -u origin main</pre></div><div><div class="flex items-center justify-between gap-2 mb-1.5"><h3 class="text-[13px] font-medium">Start a new repository on the command line</h3><button type="button" class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg> </button></div><pre class="overflow-x-auto rounded-md border border-border bg-muted px-3 py-2.5 text-[12px] font-mono leading-relaxed">echo &#39;# cloudzilla&#39; &gt; README.md
+git init -b main
+git add README.md
+git commit -m &#34;First commit&#34;
+git remote add origin <span data-clone-url>https://cloudzilla.example/mkappworks/cloudzilla.git</span>
+git push -u origin main</pre></div><p class="text-[12px] text-muted-foreground">Pushing over SSH needs a key on your account: <a href="account_settings.html#ssh-keys" class="underline underline-offset-2 hover:text-foreground">add an SSH key</a>. Over HTTPS, sign in with an <a href="account_settings.html#tokens" class="underline underline-offset-2 hover:text-foreground">access token</a> as the password.</p><div><a href="new_file.html" class="inline-flex items-center gap-1.5 h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Create your first file</a></div></div></section>
         <section data-files class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="files-heading">
           <h2 id="files-heading" class="sr-only">Files at main</h2>
           <div class="px-4 py-2.5 border-b border-border flex items-center gap-3 text-[12px] bg-muted/40">
@@ -711,6 +719,28 @@ make dev</code></pre>
 
 <div id="cz-footer"></div>
 <script src="shell.js"></script>
+<script>
+// ?state=empty: the repository has no commits, as its writer sees it.
+(function () {
+  if (new URLSearchParams(location.search).get('state') !== 'empty') return;
+  var card = document.querySelector('[data-empty-repo]');
+  card.hidden = false;
+  document.querySelectorAll('[data-files], [data-readme]').forEach(function (el) { el.hidden = true; });
+  var URLS = { https: 'https://cloudzilla.example/mkappworks/cloudzilla.git', ssh: 'ssh://git@cloudzilla.example:2222/mkappworks/cloudzilla.git' };
+  card.querySelectorAll('[data-proto]').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      card.querySelectorAll('[data-proto]').forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', on);
+        ['bg-card', 'text-foreground', 'shadow-xs'].forEach(function (c) { t.classList.toggle(c, on); });
+        ['text-muted-foreground', 'hover:text-foreground'].forEach(function (c) { t.classList.toggle(c, !on); });
+      });
+      card.querySelector('#empty-clone-url').value = URLS[tab.dataset.proto];
+      card.querySelectorAll('[data-clone-url]').forEach(function (s) { s.textContent = URLS[tab.dataset.proto]; });
+    });
+  });
+})();
+</script>
 <script>
 (function () {
   function closeAll(except) {

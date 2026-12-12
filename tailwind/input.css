@@ -6,6 +6,8 @@
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
+/* Touch screens: hover-revealed controls must be visible without a hover. */
+@custom-variant touch (@media (hover: none));
 
 /* `inline` makes utilities read the tokens where they are used, so a `.dark`
    ancestor switches them. */
@@ -260,6 +262,12 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
 #diff-root[data-view="unified"] .diff-split,
 #diff-root[data-view="split"] .diff-unified { display: none; }
 #diff-root.hide-ws .ws-only { display: none; }
+/* Split halves are too narrow to read on a phone, so it gets the unified diff whatever the toggle says. */
+@media (width < 48rem) {
+  #diff-root[data-view] .diff-split { display: none; }
+  #diff-root[data-view] .diff-unified { display: block; }
+}
+#diff-root.wrap-lines .diff-code { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ============================================================================
  * Timeline component (see internal/view/components/timeline.templ)

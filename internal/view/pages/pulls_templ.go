@@ -285,7 +285,7 @@ func Pulls(data view.PullsData) templ.Component {
 				}
 			}
 			if len(data.Rows) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<section class=\"rounded-md border border-border bg-card overflow-hidden\" aria-labelledby=\"pull-list\"><h2 id=\"pull-list\" class=\"sr-only\">Pull requests</h2><ul>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<section class=\"rounded-md border border-border bg-card overflow-hidden\" aria-labelledby=\"pull-list\"><h2 id=\"pull-list\" class=\"sr-only\">Pull requests</h2><ul data-shortcut-list>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

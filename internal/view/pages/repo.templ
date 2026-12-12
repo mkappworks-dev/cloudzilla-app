@@ -2,6 +2,7 @@ package pages
 
 import (
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -123,7 +124,6 @@ templ Repo(data view.RepoData) {
 				<div
 					class="flex flex-col gap-6 min-w-0"
 					x-data={ "{ q: '', files: " + fileListJSON(data.AllFiles) + " }" }
-					x-on:keydown.t.window="if(!/^(INPUT|TEXTAREA|SELECT)$/.test($event.target.tagName) && !$event.target.isContentEditable){ $event.preventDefault(); $refs.finder.focus() }"
 				>
 					<!-- Branch + actions row -->
 					@RepoToolbar(RepoToolbarProps{
@@ -209,14 +209,13 @@ templ Repo(data view.RepoData) {
 							</table>
 						</section>
 					} else {
-						<section x-show="!q" class="rounded-md border border-border bg-card px-6 py-12 text-center">
-							<p class="text-sm text-muted-foreground">This repository is empty.</p>
-							if data.CanWrite && !data.Repo.ContentReadOnly() {
-								<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "new", data.Repo.DefaultBranch, "")) } class="inline-flex items-center gap-1.5 mt-3 h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">
-									Create your first file
-								</a>
-							}
-						</section>
+						if data.CanWrite && !data.Repo.ContentReadOnly() {
+							@emptyRepoSetup(data)
+						} else {
+							<section x-show="!q" class="rounded-md border border-border bg-card px-6 py-12 text-center">
+								<p class="text-sm text-muted-foreground">This repository is empty.</p>
+							</section>
+						}
 					}
 
 					@FileFinderResults(data.Owner, data.RepoName, data.Repo.DefaultBranch, data.AllFiles)
@@ -632,4 +631,85 @@ templ mirrorBannerActions(m view.MirrorBanner) {
 	if m.SyncURL != "" {
 		<button type="button" hx-post={ m.SyncURL } hx-swap="none" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Sync now</button>
 	}
+}
+
+// emptyRepoSetup is what a writer sees in a repository with no commits: the clone URL and the commands that push to it.
+templ emptyRepoSetup(data view.RepoData) {
+	{{ branch := shellArg(data.Repo.DefaultBranch) }}
+	<section
+		x-show="!q"
+		x-data={ "{ proto: 'https', copied: '', urls: " + components.JSLiteral(map[string]string{"https": data.CloneHTTP, "ssh": data.CloneSSH}) + ", copy(ref) { navigator.clipboard.writeText(this.$refs[ref].innerText.trim()); this.copied = ref; setTimeout(() => this.copied = '', 1500) } }" }
+		aria-labelledby="empty-repo-heading"
+		class="rounded-md border border-border bg-card"
+	>
+		<header class="px-5 py-4 border-b border-border">
+			<h2 id="empty-repo-heading" class="text-[14px] font-medium">This repository is empty</h2>
+			<p class="mt-1 text-[13px] text-muted-foreground">Push code you already have, or start with a file in the browser.</p>
+		</header>
+		<div class="px-5 py-4 flex flex-col gap-5">
+			<div class="flex flex-wrap items-center gap-2">
+				<div class="flex items-center gap-0.5 p-0.5 bg-muted border border-border rounded-md" role="tablist" aria-label="Clone protocol">
+					<button type="button" role="tab" x-on:click="proto = 'https'" :aria-selected="proto === 'https'" :class="proto === 'https' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-2.5 py-1 rounded-sm text-[12px]">HTTPS</button>
+					<button type="button" role="tab" x-on:click="proto = 'ssh'" :aria-selected="proto === 'ssh'" :class="proto === 'ssh' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="px-2.5 py-1 rounded-sm text-[12px]">SSH</button>
+				</div>
+				<label for="empty-clone-url" class="sr-only">Clone URL</label>
+				<input id="empty-clone-url" type="text" readonly value={ data.CloneHTTP } :value="urls[proto]" class="flex-1 min-w-0 basis-56 h-8 px-2.5 text-[12px] font-mono bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+				@emptyRepoCopy("url", "Copy clone URL")
+				<span x-ref="url" class="hidden" x-text="urls[proto]">{ data.CloneHTTP }</span>
+			</div>
+			@emptyRepoCommands("push", "Push an existing repository") {
+				{ "git remote add origin " }<span x-text="urls[proto]">{ data.CloneHTTP }</span>{ "\ngit push -u origin " + branch }
+			}
+			@emptyRepoCommands("create", "Start a new repository on the command line") {
+				{ "echo " + shellArg("# "+data.RepoName) + " > README.md\ngit init -b " + branch + "\ngit add README.md\ngit commit -m \"First commit\"\ngit remote add origin " }<span x-text="urls[proto]">{ data.CloneHTTP }</span>{ "\ngit push -u origin " + branch }
+			}
+			<p class="text-[12px] text-muted-foreground">
+				Pushing over SSH needs a key on your account:
+				<a href="/settings#ssh-keys" class="underline underline-offset-2 hover:text-foreground">add an SSH key</a>.
+				Over HTTPS, sign in with an
+				<a href="/settings#tokens" class="underline underline-offset-2 hover:text-foreground">access token</a>
+				as the password.
+			</p>
+			<div>
+				<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "new", branch, "")) } class="inline-flex items-center gap-1.5 h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">
+					Create your first file
+				</a>
+			</div>
+		</div>
+	</section>
+}
+
+templ emptyRepoCommands(ref, title string) {
+	<div>
+		<div class="flex items-center justify-between gap-2 mb-1.5">
+			<h3 class="text-[13px] font-medium">{ title }</h3>
+			@emptyRepoCopy(ref, "Copy commands")
+		</div>
+		<pre x-ref={ ref } class="overflow-x-auto rounded-md border border-border bg-muted px-3 py-2.5 text-[12px] font-mono leading-relaxed">{ children... }</pre>
+	</div>
+}
+
+templ emptyRepoCopy(ref, label string) {
+	<button
+		type="button"
+		x-on:click={ "copy('" + ref + "')" }
+		class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0"
+		:class={ "copied === '" + ref + "' ? 'text-success' : 'text-muted-foreground'" }
+		aria-label={ label }
+		title={ label }
+	>
+		<svg x-show={ "copied !== '" + ref + "'" } width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
+		<svg x-show={ "copied === '" + ref + "'" } x-cloak width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+	</button>
+}
+
+var shellPlain = regexp.MustCompile(`^[A-Za-z0-9._/@+=:,-]+$`)
+
+// shellArg quotes a value for a command the reader will paste into a shell: git allows ;, $, | and backticks in branch
+// names, and a writer picks the default branch that other writers copy.
+func shellArg(s string) string {
+	if shellPlain.MatchString(s) {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }

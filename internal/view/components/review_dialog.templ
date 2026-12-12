@@ -61,18 +61,10 @@ templ ReviewDialog(d ReviewDialogData) {
 				<input type="hidden" name="head_sha" value={ d.HeadSHA }/>
 			}
 			@DialogBody() {
-				<label for="review-body" class="sr-only">Review summary</label>
-				<div class="rounded-md border border-border overflow-hidden">
-					<textarea
-						id="review-body"
-						name="body"
-						rows="4"
-						:required="state === 'changes_requested' || (state === 'commented' && pending === 0)"
-						aria-describedby="review-body-hint"
-						placeholder="Leave a summary — Markdown supported"
-						class="w-full px-3 py-3 text-[13px] font-mono leading-relaxed bg-transparent resize-none focus:outline-hidden placeholder:text-muted-foreground"
-					></textarea>
-				</div>
+				@MarkdownEditorCompact("review-body", "body", "", "Leave a summary — Markdown supported", 4, templ.Attributes{
+					":required":        "state === 'changes_requested' || (state === 'commented' && pending === 0)",
+					"aria-describedby": "review-body-hint",
+				})
 				<p id="review-body-hint" class="mt-1.5 text-[12px] text-muted-foreground">
 					<span x-show="state === 'changes_requested'" x-cloak>Request changes needs a summary of what to fix.</span>
 					<span x-show="state === 'commented' && pending === 0" x-cloak>A comment needs a summary.</span>

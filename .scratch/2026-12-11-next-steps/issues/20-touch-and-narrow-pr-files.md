@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 4: phones, touch and editors)
 
@@ -20,6 +20,15 @@ On touch devices people can't see that a line can be commented on, and reviewing
 
 ## What to build
 
-- [ ] Hover-revealed controls visible under `@media (hover: none)`, hit areas at least 24px
-- [ ] File list collapses into a disclosure below `lg`; unified forced below `md`; soft-wrap toggle
-- [ ] Screenshots at 390 and 820 in light and dark as evidence
+- [x] Hover-revealed controls visible under `@media (hover: none)`, hit areas at least 24px
+- [x] File list collapses into a disclosure below `lg`; unified forced below `md`; soft-wrap toggle
+- [x] Screenshots at 390 and 820 in light and dark as evidence
+
+## Comments
+
+2026-12-11 (Claude): confirmed on a touch context at 390 and 820: the line-comment `+` was `opacity: 0` and Tailwind's
+`group-hover` never fires without a hover. A `touch` variant (`@media (hover: none)`) now shows it, the notification row
+actions and the project card delete. The `+` keeps its 24px hit area from `before:-inset-1`, and the line-number column
+gets `min-w-14` so it no longer covers the number. Below `lg` the file list is a disclosure that folds again after a
+jump; below `md` the diff is unified and the layout toggle hidden; "Wrap lines" persists per browser. On phones the
+notification row shows its actions in place of the time, which would otherwise squeeze the title to two letters.

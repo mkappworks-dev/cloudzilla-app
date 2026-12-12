@@ -49,3 +49,7 @@ repeats it, and the "≥ 9.5 after wave 3" criterion is open.
 dimension; details and harness notes in spec.md Comments. Small findings fixed in `fix/uiux-polish-wave-3`, the rest are
 tickets 41–50. Stays `ready-for-agent`: the "≥ 9.5 after wave 3" criterion is not met, so a wave 4 re-score follows
 41–50.
+
+2026-12-12 (next-steps ticket 26): the wave 4 Accessibility checks add keyboard focus after in-place swaps. Press Enter on
+Star, Watch, an issue's Pin and Lock, and a token's Revoke; focus must land on the new control (or the Tokens heading),
+never on `<body>`. See "Focus After a Swap" in `docs/htmx-patterns.md`.

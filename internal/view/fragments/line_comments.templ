@@ -67,9 +67,10 @@ templ LineThread(data view.ThreadFragData) {
 									hx-patch={ threadURL(data) + "/line_comments/" + strconv.FormatInt(c.ID, 10) }
 									hx-target={ "#" + view.ThreadDOMID(t.ID) }
 									hx-swap="outerHTML"
+									x-on:md-draft-restored="editing = true"
 									class="flex flex-col gap-2 mt-1"
 								>
-									<textarea name="body" rows="3" required aria-label="Edit comment" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none">{ c.Body }</textarea>
+									@components.MarkdownEditorCompact("lc-edit-"+strconv.FormatInt(c.ID, 10), "body", c.Body, "Edit comment", 3, templ.Attributes{"required": true})
 									<div class="flex gap-2">
 										<button type="submit" class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Save</button>
 										<button type="button" x-on:click="editing = false" class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button>
@@ -95,11 +96,12 @@ templ LineThread(data view.ThreadFragData) {
 						hx-post={ threadURL(data) + "/line_comments" }
 						hx-target={ "#" + view.ThreadDOMID(t.ID) }
 						hx-swap="outerHTML"
+						x-on:md-draft-restored="open = true; replying = true"
 						class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30"
 					>
 						<input type="hidden" name="thread_id" value={ id }/>
 						<input type="hidden" name="pending" value="false"/>
-						<textarea name="body" rows="2" placeholder="Reply…" required aria-label="Reply" class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea>
+						@components.MarkdownEditorCompact("lc-reply-"+id, "body", "", "Reply…", 3, templ.Attributes{"required": true})
 						<div class="flex flex-wrap gap-2">
 							if data.CanReview {
 								@reviewSubmitButtons(data.PendingCount)
@@ -235,7 +237,7 @@ templ LineCommentForm(data view.LineCommentFormFragData) {
 		<input type="hidden" name="line" value={ strconv.Itoa(data.Line) }/>
 		<input type="hidden" name="diff_side" value={ key.Side }/>
 		<input type="hidden" name="pending" value="false"/>
-		<textarea name="body" rows="2" placeholder="Leave a comment..." required class="w-full border border-input rounded-sm px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus-visible:outline-ring resize-none"></textarea>
+		@components.MarkdownEditorCompact(view.LineCommentFormID(key)+"-body", "body", "", "Leave a comment…", 3, templ.Attributes{"required": true, "autofocus": true})
 		<div class="flex flex-wrap gap-2">
 			if data.CanReview {
 				@reviewSubmitButtons(data.PendingCount)

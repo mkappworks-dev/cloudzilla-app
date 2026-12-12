@@ -61,7 +61,7 @@ func AccountIssues(data view.AccountIssuesData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(data.Issues) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<section class=\"rounded-md border border-border bg-card overflow-hidden\" aria-labelledby=\"myissue-list\"><h2 id=\"myissue-list\" class=\"sr-only\">Your issues</h2><ol class=\"divide-y divide-border\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<section class=\"rounded-md border border-border bg-card overflow-hidden\" aria-labelledby=\"myissue-list\"><h2 id=\"myissue-list\" class=\"sr-only\">Your issues</h2><ol data-shortcut-list class=\"divide-y divide-border\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

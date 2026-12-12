@@ -327,8 +327,8 @@ templ notifRow(g model.NotificationGroup, filter, reason string, page int) {
 			}
 			<div class="group/right relative shrink-0 sm:w-[150px] h-7 flex items-center justify-end gap-3">
 				@components.Avatar(g.ActorName, components.AvatarSizeXS, "")
-				<time class="min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground group-hover:invisible group-has-[:focus-visible]/right:invisible" datetime={ g.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(g.CreatedAt) }</time>
-				<div class="absolute right-0 top-0 h-7 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+				<time class="min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground max-sm:touch:hidden group-hover:invisible group-has-[:focus-visible]/right:invisible" datetime={ g.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(g.CreatedAt) }</time>
+				<div class="absolute right-0 top-0 h-7 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch:static touch:opacity-100">
 					if read {
 						<button
 							type="button"
@@ -401,7 +401,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
 				<span>Notification settings</span>
 			</a>
-			<button type="button" class="mt-0.5 w-full hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent" aria-keyshortcuts="?" onclick="document.getElementById('notif-shortcuts').showModal()">
+			<button type="button" class="mt-0.5 w-full hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent" aria-keyshortcuts="?" data-shortcuts-open>
 				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
 				<span class="flex-1 text-left">Keyboard shortcuts</span>
 				<kbd class="font-mono text-[12px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground" aria-hidden="true">?</kbd>
@@ -502,41 +502,6 @@ templ NotificationsInbox(data view.NotificationsData) {
 	</div>
 }
 
-var notifShortcuts = []struct{ Keys, Action string }{
-	{"j", "Next notification"},
-	{"k", "Previous notification"},
-	{"Enter", "Open the thread"},
-	{"x", "Select or deselect"},
-	{"e", "Mark as read"},
-	{"u", "Mark as unread"},
-	{"?", "Show these shortcuts"},
-}
-
-templ notifShortcutsDialog() {
-	@components.Dialog("notif-shortcuts") {
-		@components.DialogHeader() {
-			@components.DialogTitle("notif-shortcuts") {
-				Keyboard shortcuts
-			}
-		}
-		@components.DialogBody() {
-			<dl class="flex flex-col gap-2">
-				for _, s := range notifShortcuts {
-					<div class="flex items-center justify-between gap-4">
-						<dt class="text-[13px]">{ s.Action }</dt>
-						<dd><kbd class="font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm">{ s.Keys }</kbd></dd>
-					</div>
-				}
-			</dl>
-		}
-		@components.DialogFooter() {
-			@components.DialogClose() {
-				Close
-			}
-		}
-	}
-}
-
 templ Notifications(data view.NotificationsData) {
 	@layout.Base(data.BasePage, "Notifications") {
 		// czNotifInbox drives the inbox; it lives outside #notifications-view so swaps reuse it, and
@@ -565,7 +530,7 @@ templ Notifications(data view.NotificationsData) {
 						r.scrollIntoView({ block: 'nearest' });
 					},
 					key(e) {
-						if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+						if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || (window.CzShortcuts && CzShortcuts.off())) return;
 						if (e.target.closest('input:not([type=checkbox]), textarea, select, [contenteditable]') || document.querySelector('dialog[open]')) return;
 						var i = this.current(), row = this.rows()[i];
 						switch (e.key) {
@@ -584,7 +549,6 @@ templ Notifications(data view.NotificationsData) {
 							czNotifInbox.cursor = i;
 							act.click();
 							break;
-						case '?': document.getElementById('notif-shortcuts').showModal(); break;
 						default: return;
 						}
 						e.preventDefault();
@@ -594,6 +558,5 @@ templ Notifications(data view.NotificationsData) {
 		</script>
 		<h1 class="mb-5 text-2xl font-semibold tracking-tight">Notifications</h1>
 		@NotificationsInbox(data)
-		@notifShortcutsDialog()
 	}
 }

@@ -261,3 +261,39 @@ func TestBase_AdminModeBannerShowsExpiryAndTimeLeft(t *testing.T) {
 		t.Errorf("banner lacks %q", want)
 	}
 }
+
+func TestBase_UserMenuCarriesExploreAndCreateForPhones(t *testing.T) {
+	html := renderBase(t, view.BasePage{
+		CurrentUser: &middleware.Claims{Username: "alice"},
+		RepoSubnav:  &view.RepoSubnavInfo{OwnerName: "alice", RepoName: "r", AllowIssues: true},
+	})
+	menu := html[strings.Index(html, `aria-label="User menu for alice"`):]
+	for _, want := range []string{
+		`href="/explore" role="menuitem" x-on:click="open = false" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden lg:hidden"`,
+		`<div class="sm:hidden">`,
+		`href="/alice/r/issues/new"`,
+	} {
+		if !strings.Contains(menu, want) {
+			t.Errorf("user menu lacks %q", want)
+		}
+	}
+}
+
+func TestBase_ShortcutsDialogAndSetting(t *testing.T) {
+	alice := &middleware.Claims{Username: "alice"}
+	on := renderBase(t, view.BasePage{CurrentUser: alice})
+	for _, want := range []string{`id="shortcuts-dialog"`, `data-shortcut-when="[data-shortcut-list]"`, `href="/settings#keyboard"`, "/static/shortcuts.js"} {
+		if !strings.Contains(on, want) {
+			t.Errorf("signed-in page lacks %q", want)
+		}
+	}
+	if strings.Contains(on, `data-shortcuts="off"`) {
+		t.Error("shortcuts off without the setting")
+	}
+	if off := renderBase(t, view.BasePage{CurrentUser: alice, ShortcutsOff: true}); !strings.Contains(off, `data-shortcuts="off"`) {
+		t.Error("setting off doesn't reach <html>")
+	}
+	if anon := renderBase(t, view.BasePage{}); strings.Contains(anon, `href="/settings#keyboard"`) || !strings.Contains(anon, `id="shortcuts-dialog"`) {
+		t.Error("signed-out page should list shortcuts without the settings link")
+	}
+}

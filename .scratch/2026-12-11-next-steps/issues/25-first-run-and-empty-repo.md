@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 4: phones, touch and editors)
 
@@ -19,6 +19,11 @@ The most common first step, pushing existing code, has no guidance.
 
 ## What to build
 
-- [ ] Empty repo shows HTTPS and SSH clone URLs and push commands with copy buttons
-- [ ] Home first-run lists add an SSH key, create or import a repo, join an org
-- [ ] Mocks updated
+- [x] Empty repo shows HTTPS and SSH clone URLs and push commands with copy buttons
+- [x] Home first-run lists add an SSH key, create or import a repo, join an org
+- [x] Mocks updated
+
+## Comments
+
+- Only a writer of a repository that accepts pushes gets the setup card; readers and mirrors keep the plain notice,
+  since they can't act on push commands. The HTTPS/SSH switch drives the URL in the input and in both command blocks.
