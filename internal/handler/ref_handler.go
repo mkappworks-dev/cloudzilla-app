@@ -46,8 +46,13 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 	if from == "" {
 		from = repo.DefaultBranch
 	}
-	if status, msg := h.webCommitRefusal(r.Context(), repo.ID, name); status != 0 {
-		writeError(w, status, msg)
+	if err := h.Services.BranchProtection.CheckCreate(r.Context(), repo, claims.UserID, name, from); err != nil {
+		if service.IsRuleRefusal(err) {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		slog.Error("check branch protection", "repo_id", repo.ID, "ref", name, "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
 

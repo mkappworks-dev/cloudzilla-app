@@ -503,3 +503,67 @@ func TestMergeBlocks_ViewerOffTheMergeListGetsABlock(t *testing.T) {
 		t.Errorf("listed viewer: %+v, %v", blocks, err)
 	}
 }
+
+func TestSignedCommits_CreateChecksTheCommitTheBranchStartsAt(t *testing.T) {
+	e := newRulesEnv(t)
+	e.commit(e.signing, "main", "a.txt", "a")
+	e.rule(&model.BranchProtection{Pattern: "release*", RequireSignedCommits: true})
+	e.branch("feature", "main")
+	e.commit(e.signing, "feature", "b.txt", "b")
+	e.commit(e.plain, "feature", "c.txt", "c")
+	e.branch("signed", "main")
+	svc := e.signing.BranchProtection
+
+	if err := svc.CheckCreate(e.ctx, e.repo, e.alice, "release-1", "feature"); !errors.Is(err, service.ErrUnsignedCommit) {
+		t.Errorf("create from an unsigned commit = %v, want ErrUnsignedCommit", err)
+	}
+	if err := svc.CheckCreate(e.ctx, e.repo, e.alice, "release-1", "main"); err != nil {
+		t.Errorf("create from main = %v, want nil", err)
+	}
+	if err := svc.CheckCreate(e.ctx, e.repo, e.alice, "topic", "feature"); err != nil {
+		t.Errorf("unprotected name = %v, want nil", err)
+	}
+	e.rule(&model.BranchProtection{Pattern: "locked", PushAllowances: []model.BranchAllowance{{UserID: &e.carol}}})
+	if err := svc.CheckCreate(e.ctx, e.repo, e.alice, "locked", "main"); !errors.Is(err, service.ErrPushNotAllowed) {
+		t.Errorf("create by an unlisted user = %v, want ErrPushNotAllowed", err)
+	}
+}
+
+func TestMergeRules_ReadThePinnedHeadNotTheLiveRef(t *testing.T) {
+	e := newRulesEnv(t)
+	e.commit(e.signing, "main", "CODEOWNERS", "secret/ @"+e.userName(e.alice)+"\n")
+	e.rule(&model.BranchProtection{Pattern: "main", RequireSignedCommits: true, RequireCodeOwnerReview: true})
+	e.branch("feature", "main")
+	checked := e.commit(e.signing, "feature", "b.txt", "b")
+	pr := e.pull(checked)
+
+	if err := e.checkMerge(pr, checked, e.writer, "ff"); err != nil {
+		t.Fatalf("checked head = %v, want nil", err)
+	}
+	// A push lands after the check: an unsigned commit touching an owned path.
+	e.commit(e.plain, "feature", "secret/x.txt", "x")
+	if err := e.checkMerge(pr, checked, e.writer, "ff"); err != nil {
+		t.Errorf("pinned head after a later push = %v, want the verdict for the pinned commit (nil)", err)
+	}
+	moved := plumbing.NewHash(e.signing.Code.RefHash(e.org, "app", plumbing.NewBranchReferenceName("feature")))
+	if err := e.checkMerge(pr, moved, e.writer, "ff"); !errors.Is(err, service.ErrUnsignedCommit) {
+		t.Errorf("the new head = %v, want ErrUnsignedCommit", err)
+	}
+
+	for _, rule := range []string{"signed_commits", "code_owner_review"} {
+		blocks, err := e.signing.BranchProtection.MergeBlocks(e.ctx, e.repo.ID, pr, "", "ff", e.writer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, b := range blocks {
+			found = found || string(b.Kind) == rule
+		}
+		if !found {
+			t.Errorf("no head commit: %+v lacks a %s block", blocks, rule)
+		}
+	}
+	if err := e.checkMerge(pr, plumbing.ZeroHash, e.writer, "ff"); err == nil {
+		t.Error("an unresolved head passed the signed and code-owner rules")
+	}
+}

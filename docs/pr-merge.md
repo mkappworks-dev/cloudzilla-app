@@ -226,6 +226,10 @@ A merge or squash commit is made and signed by the server, so under `require_sig
 signing key (`security.secret_key` set, key readable); without one only a fast-forward merge passes, and the blocker
 says so. The box asks about a fast-forward when one is possible and a merge commit otherwise.
 
+The signed-commit and code-owner rules read the commits and the diff between the base and the head commit the merge was
+checked at (`headSHA`), never the live head ref, and fail closed when that commit can't be resolved; the merge itself
+takes exactly that commit or fails with `ErrRefMoved`.
+
 Code owners come from CODEOWNERS on the pull request's **base** branch, so the head can't rewrite its own reviewers. The
 last matching rule owns a path, a rename counts both paths, and one approval from any owner of that rule is enough;
 approvals count the way `CheckMerge` counts them for required reviews, so `ignore_stale_approvals` applies. An owner is

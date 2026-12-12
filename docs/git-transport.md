@@ -237,6 +237,9 @@ The rest of a rule's push checks run after `require_pull_request`, in this order
   signed with the instance key, so they pass while one can be made (`security.secret_key` set and the key readable) and
   are refused otherwise.
 
+Creating a branch through the web or API (`BranchProtectionService.CheckCreate`) runs the same checks as a receive-pack
+create at the commit it starts from, so a protected name can't be made from a commit a push of it would refuse.
+
 With `allow_admin_bypass` on, a repository admin (`CanManage`) skips every check above for that rule. The bypass is
 asked for only after a check has refused, so a push that would have passed leaves no trace; each use is written to the
 audit log as `branch_protection.bypass` (actor the admin, target the repository, metadata the branch, the rule and what

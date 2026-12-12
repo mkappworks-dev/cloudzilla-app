@@ -163,7 +163,7 @@ func (s *BranchProtectionService) mergeBlocks(ctx context.Context, repoID int64,
 		blocks = append(blocks, b...)
 	}
 	if rule.RequireSignedCommits {
-		b, err := s.signedBlocks(ctx, repo, pr, strategy)
+		b, err := s.signedBlocks(ctx, repo, pr, headSHA, strategy)
 		if err != nil {
 			return nil, err
 		}
@@ -197,7 +197,7 @@ func (s *BranchProtectionService) threadBlocks(ctx context.Context, pr *model.Pu
 
 // signedBlocks holds a merge back for a pull request commit that isn't verified, and for a merge or squash made while
 // the server has no key to sign its own commit with.
-func (s *BranchProtectionService) signedBlocks(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy string) ([]MergeBlock, error) {
+func (s *BranchProtectionService) signedBlocks(ctx context.Context, repo *model.Repository, pr *model.PullRequest, headSHA, strategy string) ([]MergeBlock, error) {
 	var blocks []MergeBlock
 	if strategy == "merge" || strategy == "squash" {
 		ok, err := s.instanceCanSign(ctx)
@@ -212,7 +212,11 @@ func (s *BranchProtectionService) signedBlocks(ctx context.Context, repo *model.
 			})
 		}
 	}
-	commits, err := s.rules.code.pullCommitObjects(repo.OwnerName, repo.Name, pr.BaseBranch, pr.HeadRef())
+	if headSHA == "" {
+		return append(blocks, unknownHead(MergeBlockSigned)), nil
+	}
+	// The pinned commit, not the live ref: a push after this check must not bring commits that were never checked.
+	commits, err := s.rules.code.pullCommitObjects(repo.OwnerName, repo.Name, pr.BaseBranch, headSHA)
 	if err != nil {
 		return nil, fmt.Errorf("merge rules: read pull request commits: %w", err)
 	}
@@ -324,7 +328,10 @@ func (s *BranchProtectionService) codeOwnerBlocks(ctx context.Context, repo *mod
 	if err != nil || len(owners) == 0 {
 		return nil, err
 	}
-	diff, err := s.rules.code.GetPullDiff(repo.OwnerName, repo.Name, pr.BaseBranch, pr.HeadRef())
+	if headSHA == "" {
+		return []MergeBlock{unknownHead(MergeBlockCodeOwners)}, nil
+	}
+	diff, err := s.rules.code.GetPullDiff(repo.OwnerName, repo.Name, pr.BaseBranch, headSHA)
 	if err != nil {
 		return nil, fmt.Errorf("merge rules: diff pull request: %w", err)
 	}
@@ -371,6 +378,33 @@ func (s *BranchProtectionService) codeOwnerBlocks(ctx context.Context, repo *mod
 		Label: label,
 		Err:   fmt.Errorf("%w: %s", ErrCodeOwnerReview, joinOwners(missing, len(missing))),
 	}}, nil
+}
+
+// unknownHead fails a rule that reads the pull request's content closed when the head commit couldn't be resolved.
+func unknownHead(kind MergeBlockKind) MergeBlock {
+	return MergeBlock{
+		Kind:  kind,
+		Label: "The head commit couldn't be read",
+		Err:   fmt.Errorf("%w: the head commit couldn't be read", map[MergeBlockKind]error{MergeBlockSigned: ErrUnsignedCommit, MergeBlockCodeOwners: ErrCodeOwnerReview}[kind]),
+	}
+}
+
+// CheckCreate is CheckPushCommand for creating branch at fromRef outside receive-pack, so a branch made from a commit
+// no rule would let be pushed can't be made either. A fromRef that doesn't resolve passes: the create itself fails.
+func (s *BranchProtectionService) CheckCreate(ctx context.Context, repo *model.Repository, userID int64, branch, fromRef string) error {
+	if s.rules == nil {
+		return s.CheckWebCommit(ctx, repo.ID, userID, branch)
+	}
+	gitRepo, err := s.rules.code.openRepo(repo.OwnerName, repo.Name)
+	if err != nil {
+		return nil
+	}
+	commit, _, err := resolveRef(gitRepo, fromRef)
+	if err != nil {
+		return nil
+	}
+	cmd := &packp.Command{Name: plumbing.NewBranchReferenceName(branch), New: commit.Hash}
+	return s.CheckPushCommand(ctx, repo.ID, userID, gitRepo, cmd)
 }
 
 func joinOwners(owners []string, limit int) string {

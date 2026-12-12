@@ -54,3 +54,21 @@ func TestPushAllowlist_LetsAListedPusherThrough(t *testing.T) {
 		t.Errorf("main status = %q, want ok for the listed pusher", got)
 	}
 }
+
+func TestSignedCommits_BranchCreateFromAnUnsignedCommitIsRefused(t *testing.T) {
+	r := seedEditRepo(t)
+	testutil.Exec(t, r.db, `INSERT INTO branch_protections (repo_id, pattern, block_force_push, require_signed_commits) VALUES ($1, 'release*', FALSE, TRUE)`, r.id)
+	branches := "/api/repos/" + r.owner.name + "/" + r.name + "/branches"
+
+	rr := send(t, r.api, http.MethodPost, r.owner.token, branches, url.Values{"name": {"release-1"}, "from": {"feature"}}, false)
+	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "not verified") {
+		t.Fatalf("create from an unsigned commit = %d %.300s, want 422 naming the commit", rr.Code, rr.Body.String())
+	}
+	if h := r.code.RefHash(r.owner.name, r.name, "refs/heads/release-1"); h != "" {
+		t.Errorf("release-1 was created at %s", h)
+	}
+	rr = send(t, r.api, http.MethodPost, r.owner.token, branches, url.Values{"name": {"topic"}, "from": {"feature"}}, false)
+	if rr.Code != http.StatusCreated {
+		t.Errorf("unprotected branch = %d %.200s, want 201", rr.Code, rr.Body.String())
+	}
+}
