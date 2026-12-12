@@ -1,0 +1,160 @@
+package handler
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"strconv"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+)
+
+// headBranchRefusal turns a branch protection refusal into the 422 it is; any other error is a failed lookup.
+func headBranchRefusal(err error) error {
+	if errors.Is(err, service.ErrForcePushBlocked) {
+		return &mergeRefusal{http.StatusUnprocessableEntity, "cannot delete a branch whose protection rule blocks force pushes"}
+	}
+	if service.IsRuleRefusal(err) {
+		return &mergeRefusal{http.StatusUnprocessableEntity, err.Error()}
+	}
+	return err
+}
+
+// deletePullHead deletes the head branch of a merged pull request whose head is in its own repository. at, when
+// non-zero, is the commit the branch must still point at, so commits pushed since the merge survive.
+func (h *Handler) deletePullHead(ctx context.Context, repo *model.Repository, pr *model.PullRequest, actor service.CloseActor, at plumbing.Hash) error {
+	name := pr.HeadBranch
+	switch {
+	case pr.CrossRepo:
+		return &mergeRefusal{http.StatusUnprocessableEntity, "the head branch is in another repository"}
+	case repo.ContentReadOnly():
+		return &mergeRefusal{http.StatusUnprocessableEntity, "this repository is read-only"}
+	case name == repo.DefaultBranch || name == pr.BaseBranch:
+		return &mergeRefusal{http.StatusUnprocessableEntity, "cannot delete the default or base branch"}
+	}
+	tip := plumbing.NewHash(h.Services.Code.RefHash(repo.OwnerName, repo.Name, plumbing.NewBranchReferenceName(name)))
+	if tip.IsZero() {
+		return &mergeRefusal{http.StatusUnprocessableEntity, "the head branch no longer exists"}
+	}
+	if at.IsZero() {
+		at = tip
+	}
+	if err := h.Services.BranchProtection.CheckDelete(ctx, repo.ID, actor.UserID, name); err != nil {
+		return headBranchRefusal(err)
+	}
+	others, err := h.Services.Repo.OpenPullsFromHead(ctx, repo, name)
+	if err != nil {
+		return fmt.Errorf("list pull requests from head: %w", err)
+	}
+	if len(others) > 0 {
+		return &mergeRefusal{http.StatusUnprocessableEntity, "another open pull request uses this branch as its head"}
+	}
+	if err := h.Services.Code.DeleteBranchAt(repo.OwnerName, repo.Name, name, at); err != nil {
+		if errors.Is(err, service.ErrRefMoved) {
+			return &mergeRefusal{http.StatusConflict, branchMovedMsg}
+		}
+		return err
+	}
+	h.recordPullEvent(ctx, repo.OwnerName, repo.Name, pr, actor.UserID, actor.Username, model.PullEventHeadDeleted, name)
+	h.dispatchRefEvent(repo, actor.Username, "delete", plumbing.NewBranchReferenceName(name), at.String())
+	return nil
+}
+
+// pullHeadRequest loads what both head-branch handlers need: a merged pull request of the repository the caller can
+// write, whose head is in that repository.
+func (h *Handler) pullHeadRequest(w http.ResponseWriter, r *http.Request) (*model.Repository, *model.PullRequest, service.CloseActor, bool) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return nil, nil, service.CloseActor{}, false
+	}
+	owner, repoName := chi.URLParam(r, "owner"), chi.URLParam(r, "repo")
+	number, err := strconv.Atoi(chi.URLParam(r, "number"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid pull request number")
+		return nil, nil, service.CloseActor{}, false
+	}
+	repo, ok := h.contentWritableRepoJSON(w, r, owner, repoName, claims.UserID)
+	if !ok {
+		return nil, nil, service.CloseActor{}, false
+	}
+	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "pull request not found")
+		return nil, nil, service.CloseActor{}, false
+	}
+	if pr.State != model.PRStateMerged {
+		writeError(w, http.StatusUnprocessableEntity, "only a merged pull request's head branch can be deleted or restored here")
+		return nil, nil, service.CloseActor{}, false
+	}
+	return repo, pr, service.CloseActor{UserID: claims.UserID, Username: claims.Username, Targets: claims.Targets}, true
+}
+
+func headBranchDone(w http.ResponseWriter, r *http.Request, status int, body any) {
+	if r.Header.Get("HX-Request") == "true" {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	writeJSON(w, status, body)
+}
+
+func writeHeadBranchError(w http.ResponseWriter, err error, what string) {
+	var refusal *mergeRefusal
+	if errors.As(err, &refusal) {
+		writeError(w, refusal.status, refusal.msg)
+		return
+	}
+	slog.Error(what, "error", err)
+	writeError(w, http.StatusInternalServerError, "internal server error")
+}
+
+// DeletePullHeadBranch deletes the head branch of a merged pull request.
+func (h *Handler) DeletePullHeadBranch(w http.ResponseWriter, r *http.Request) {
+	repo, pr, actor, ok := h.pullHeadRequest(w, r)
+	if !ok {
+		return
+	}
+	if err := h.deletePullHead(r.Context(), repo, pr, actor, plumbing.ZeroHash); err != nil {
+		writeHeadBranchError(w, err, "delete pull head branch failed")
+		return
+	}
+	headBranchDone(w, r, http.StatusOK, map[string]string{"deleted": pr.HeadBranch})
+}
+
+// RestorePullHeadBranch recreates the head branch of a merged pull request at the commit it merged.
+func (h *Handler) RestorePullHeadBranch(w http.ResponseWriter, r *http.Request) {
+	repo, pr, actor, ok := h.pullHeadRequest(w, r)
+	if !ok {
+		return
+	}
+	name := pr.HeadBranch
+	switch {
+	case pr.CrossRepo:
+		writeError(w, http.StatusUnprocessableEntity, "the head branch is in another repository")
+		return
+	case pr.MergedHeadSHA == "":
+		writeError(w, http.StatusUnprocessableEntity, "the commit this pull request merged was not recorded")
+		return
+	}
+	at, err := h.Services.BranchProtection.CheckCreate(r.Context(), repo, actor.UserID, name, pr.MergedHeadSHA)
+	if err != nil {
+		writeHeadBranchError(w, headBranchRefusal(err), "check branch protection failed")
+		return
+	}
+	if at.IsZero() {
+		at = plumbing.NewHash(pr.MergedHeadSHA)
+	}
+	if err := h.Services.Code.CreateBranchAt(repo.OwnerName, repo.Name, name, at); err != nil {
+		writeError(w, createRefStatus(err), err.Error())
+		return
+	}
+	h.recordPullEvent(r.Context(), repo.OwnerName, repo.Name, pr, actor.UserID, actor.Username, model.PullEventHeadRestored, name)
+	h.dispatchRefEvent(repo, actor.Username, "create", plumbing.NewBranchReferenceName(name), at.String())
+	headBranchDone(w, r, http.StatusCreated, map[string]string{"restored": name})
+}

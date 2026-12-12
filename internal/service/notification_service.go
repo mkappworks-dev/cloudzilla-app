@@ -336,6 +336,10 @@ func (s *NotificationService) NotifyMention(ctx context.Context, repo model.Repo
 }
 
 func (s *NotificationService) NotifyPRStateChange(ctx context.Context, repo model.Repository, pr model.PullRequest, actorID int64, actorName string) {
+	// There is no reopened type for pull requests; telling subscribers "closed" on a reopen would be wrong.
+	if pr.State == model.PRStateOpen {
+		return
+	}
 	notifType := model.NotifPRClosed
 	if pr.State == model.PRStateMerged {
 		notifType = model.NotifPRMerged
@@ -411,6 +415,23 @@ func (s *NotificationService) NotifyReviewRequested(ctx context.Context, repo mo
 		ActorID:      actorID,
 		ActorName:    actorName,
 		Type:         model.NotifReviewRequested,
+		RepoID:       repo.ID,
+		RepoName:     repo.Name,
+		OwnerName:    repo.OwnerName,
+		SubjectID:    int64(pr.Number),
+		SubjectURL:   fmt.Sprintf("/%s/%s/pulls/%d", repo.OwnerName, repo.Name, pr.Number),
+		SubjectTitle: pr.Title,
+		SubjectKind:  model.ThreadKindPull,
+	})
+}
+
+// NotifyAutoMergeDisabled tells armerID that the actor's settings change turned off the auto-merge they armed on pr.
+func (s *NotificationService) NotifyAutoMergeDisabled(ctx context.Context, repo model.Repository, pr model.PullRequest, actorID int64, actorName string, armerID int64) {
+	s.notifyAddressed(ctx, &repo, &model.Notification{
+		UserID:       armerID,
+		ActorID:      actorID,
+		ActorName:    actorName,
+		Type:         model.NotifAutoMergeDisabled,
 		RepoID:       repo.ID,
 		RepoName:     repo.Name,
 		OwnerName:    repo.OwnerName,

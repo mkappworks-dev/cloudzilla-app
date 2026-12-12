@@ -1,8 +1,9 @@
 # Repository mirrors
 
 A **pull mirror** is a read-only repository that keeps its branches and tags equal to an upstream's: a copy of
-`https://github.com/go-git/go-git` that builds and browsing can use, and that survives the upstream going away. Push
-mirrors are not built yet; see the spec in `.scratch/2026-10-06-repo-mirrors/spec.md`.
+`https://github.com/go-git/go-git` that builds and browsing can use, and that survives the upstream going away. A
+[**push mirror**](#push-mirrors) goes the other way: an ordinary repository copies its branches and tags to another
+server.
 
 ## Creating one
 
@@ -129,16 +130,57 @@ Tokens are sealed by `internal/secretbox`:
 Losing or changing the key makes stored tokens unreadable. Syncs then fail with "re-enter the token in the mirror
 settings".
 
+## Push mirrors
+
+`PushMirrorService` (`internal/service/push_mirror_service.go`) copies a repository's branches and tags to a remote. Any
+repository can have up to 10, each in a `push_mirrors` row (a repository's pull mirror stays in `repo_mirrors`).
+
+- **Settings:** the **Push mirrors** card of repository settings (`CanManage`) adds, edits, syncs and removes them: URL,
+  username, token (write-only, as for a pull mirror), interval, **Sync when this repository changes** and **Keep
+  diverged refs**. Each row shows the last sync, its status and the next try. The JSON endpoints are in the
+  [API reference](./api-reference.md#push-mirrors).
+- **URL and credentials:** `http(s)` only, the same rule as an import, and the host is checked twice: at save time
+  (refused with a pointer to `mirror.allow_local_networks` when it resolves to a private address) and on every dial,
+  through the import guard that pull mirrors use. The token is sealed like a pull mirror's and sent as HTTP basic auth
+  with the username. A mirror with a token needs an `https://` URL, because the token can write to the remote; only
+  `mirror.allow_local_networks` lifts that, for lab setups without TLS.
+- **Scheduling:** the loop, lease, concurrency limit, backoff and shutdown behave as in [Scheduling](#scheduling), with
+  their own `mirror.max_concurrent` slots, and a failure sends no notification. A sync that fails records the message
+  and backs off; archived repositories still sync, so the remote ends up holding their final state.
+- **Triggers:** a mirror with **Sync when this repository changes** is made due, never pushed inline, by an HTTP or SSH
+  receive-pack and a web commit (`PushService.AfterPush`, which also covers `AfterWebCommit`: Update branch, applied
+  suggestions and fork sync), a merged pull request, and a pull-mirror sync that moved refs. Creating or deleting a
+  branch or tag in the UI or API, deleting or restoring a merged pull request's head branch (all through
+  `dispatchRefEvent`), and a release that creates its tag queue it too; a default-branch change does not, since HEAD
+  isn't copied. A change made while a sync runs leaves the mirror due when it finishes.
+- **What is copied:** branches and tags, not `refs/pull/*`, notes, LFS objects, the wiki or HEAD. A repository with no
+  branches or tags syncs nothing, so it can't empty the remote.
+- **Overwrite (default):** the remote ends up equal to the repository. Each changed branch or tag is force-pushed, and a
+  branch or tag the remote has and the repository lacks is deleted, like `git push --mirror` limited to branches and
+  tags. The refs are listed and spelled out one by one rather than pushed as `+refs/heads/*` with go-git's `Prune`,
+  which reverses the forced refspec into a destination that starts with `+` and deletes every remote ref it just pushed.
+- **Keep diverged refs:** for a remote where someone else also pushes. New refs are pushed and a branch the remote tip
+  of which is an ancestor of ours is fast-forwarded. A ref the remote has differently is left alone and counted as
+  diverged: a branch whose remote tip isn't an ancestor of ours (or isn't in our object store, which can't be proven),
+  and any tag that points elsewhere. Refs only the remote has are never deleted. The sync records
+  `N refs diverged: a, b` (five names at most) in `last_error` and counts as a success: the failure count stays 0 and
+  the interval applies.
+- **Packs:** go-git builds the whole outgoing pack in memory, with no size cap, so a very large repository needs memory
+  on the instance to push. Remote refusals (a protected branch, a size limit) show the remote's own message, cut to 200
+  characters.
+- **Audit:** `repo.push_mirror.create`, `repo.push_mirror.update` (the changed fields and URL, never the token) and
+  `repo.push_mirror.delete`.
+
 ## Configuration
 
-| Key                           | Default | Meaning                                                                          |
-| ----------------------------- | ------- | -------------------------------------------------------------------------------- |
-| `mirror.enabled`              | `true`  | Run the sync loop and offer mirroring. When off, existing mirrors stay read-only |
-| `mirror.allow_local_networks` | `false` | Let mirrors reach private-network sources                                        |
-| `mirror.min_interval`         | `10m`   | Shortest sync interval                                                           |
-| `mirror.default_interval`     | `8h`    | Interval for new mirrors                                                         |
-| `mirror.max_concurrent`       | `3`     | Syncs at once on each instance                                                   |
-| `mirror.timeout`              | `30m`   | Time limit for one sync                                                          |
-| `security.secret_key`         | `""`    | Seals stored tokens; at least 32 bytes                                           |
+| Key                           | Default | Meaning                                                                           |
+| ----------------------------- | ------- | --------------------------------------------------------------------------------- |
+| `mirror.enabled`              | `true`  | Run the sync loops and offer mirroring. When off, existing mirrors stay read-only |
+| `mirror.allow_local_networks` | `false` | Let mirrors reach private-network sources                                         |
+| `mirror.min_interval`         | `10m`   | Shortest sync interval                                                            |
+| `mirror.default_interval`     | `8h`    | Interval for new mirrors                                                          |
+| `mirror.max_concurrent`       | `3`     | Syncs at once on each instance                                                    |
+| `mirror.timeout`              | `30m`   | Time limit for one sync                                                           |
+| `security.secret_key`         | `""`    | Seals stored tokens; at least 32 bytes                                            |
 
 See [configuration](./configuration.md) for the env vars.

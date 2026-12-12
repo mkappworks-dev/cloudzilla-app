@@ -106,6 +106,16 @@ func (s *IssueService) List(ctx context.Context, owner, repoName string, visible
 	return s.issues.ListByRepo(ctx, repo.ID, nil, visibleToUserID, 1, 500)
 }
 
+// ListPage returns one page of the repo's issues the viewer can see, newest first, and the total across all pages. An
+// empty state means both open and closed.
+func (s *IssueService) ListPage(ctx context.Context, owner, repoName string, visibleToUserID *int64, state string, limit, offset int) ([]model.Issue, int, error) {
+	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
+	if err != nil {
+		return nil, 0, fmt.Errorf("repo not found: %w", err)
+	}
+	return s.issues.ListPage(ctx, repo.ID, visibleToUserID, state, limit, offset)
+}
+
 // ListFiltered returns one page of the repo's issues that f matches and the total across all pages.
 func (s *IssueService) ListFiltered(ctx context.Context, owner, repoName string, visibleToUserID *int64, f store.ListFilter) ([]model.Issue, int, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)

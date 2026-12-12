@@ -493,18 +493,27 @@ func (s *IssueStore) ListPinned(ctx context.Context, repoID int64, visibleToUser
 }
 
 func scanIssueRows(rows *sql.Rows) ([]model.Issue, error) {
+	return scanIssueRowsCounted(rows, nil)
+}
+
+// scanIssueRowsCounted also reads a trailing COUNT(*) OVER () column into total when it is non-nil.
+func scanIssueRowsCounted(rows *sql.Rows, total *int) ([]model.Issue, error) {
 	issues := []model.Issue{}
 	for rows.Next() {
 		var iss model.Issue
 		var closedAt, lockedAt sql.NullTime
 		var milestoneID sql.NullInt64
 		var priority sql.NullString
-		if err := rows.Scan(
+		dest := []any{
 			&iss.ID, &iss.RepoID, &iss.Number, &iss.AuthorID,
 			&iss.AuthorName, &iss.Title, &iss.Body, &iss.State, &priority,
 			&milestoneID, &iss.Visibility, &iss.CreatedAt, &iss.UpdatedAt, &closedAt,
 			&iss.IsPinned, &iss.IsLocked, &lockedAt,
-		); err != nil {
+		}
+		if total != nil {
+			dest = append(dest, total)
+		}
+		if err := rows.Scan(dest...); err != nil {
 			return nil, err
 		}
 		if closedAt.Valid {

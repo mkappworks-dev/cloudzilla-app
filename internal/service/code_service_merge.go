@@ -482,8 +482,11 @@ func DefaultUpdateBranchMessage(base, head string) string {
 	return "Merge branch '" + base + "' into '" + head + "'"
 }
 
+// RefCheck judges a branch update once its commits are in repo's store; its error leaves the branch where it was.
+type RefCheck func(repo *gogit.Repository, old, new plumbing.Hash) error
+
 // UpdatePullBranch merges base into head, at headHash, as a new commit on head. A conflict leaves head untouched.
-func (s *CodeService) UpdatePullBranch(owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor) (RefUpdate, error) {
+func (s *CodeService) UpdatePullBranch(owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, check RefCheck) (RefUpdate, error) {
 	repo, err := s.openRepo(owner, repoName)
 	if err != nil {
 		return RefUpdate{}, err
@@ -532,6 +535,11 @@ func (s *CodeService) UpdatePullBranch(owner, repoName, base, head string, headH
 	newHash, err := s.commits.store(repo.Storer, commit)
 	if err != nil {
 		return RefUpdate{}, err
+	}
+	if check != nil {
+		if err := check(repo, headCommit.Hash, newHash); err != nil {
+			return RefUpdate{}, err
+		}
 	}
 	if err := gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(head), headCommit.Hash, newHash); err != nil {
 		return RefUpdate{}, err
@@ -604,13 +612,13 @@ var ErrSuggestionConflict = errors.New("suggestions conflict")
 
 // ApplySuggestion replaces targetLine (1-based) in filePath on branch with the replacement
 // text and creates a new commit on that branch.
-func (s *CodeService) ApplySuggestion(owner, repoName, branch, filePath string, targetLine int, replacement string, author GitAuthor) (RefUpdate, error) {
-	return s.ApplySuggestions(owner, repoName, branch, []SuggestionEdit{{Path: filePath, Line: targetLine, Replacement: replacement}}, author)
+func (s *CodeService) ApplySuggestion(owner, repoName, branch, filePath string, targetLine int, replacement string, author GitAuthor, check RefCheck) (RefUpdate, error) {
+	return s.ApplySuggestions(owner, repoName, branch, []SuggestionEdit{{Path: filePath, Line: targetLine, Replacement: replacement}}, author, check)
 }
 
 // ApplySuggestions applies every edit in one commit on branch. Edits to a file are applied from the bottom up, so a
 // replacement that changes the line count doesn't shift the lines the next edit points at.
-func (s *CodeService) ApplySuggestions(owner, repoName, branch string, edits []SuggestionEdit, author GitAuthor) (RefUpdate, error) {
+func (s *CodeService) ApplySuggestions(owner, repoName, branch string, edits []SuggestionEdit, author GitAuthor, check RefCheck) (RefUpdate, error) {
 	if len(edits) == 0 {
 		return RefUpdate{}, errors.New("no suggestions to apply")
 	}
@@ -709,6 +717,11 @@ func (s *CodeService) ApplySuggestions(owner, repoName, branch string, edits []S
 		return RefUpdate{}, err
 	}
 
+	if check != nil {
+		if err := check(repo, headCommit.Hash, newHash); err != nil {
+			return RefUpdate{}, err
+		}
+	}
 	branchRef := plumbing.NewBranchReferenceName(branch)
 	if err := gitref.Move(repo.Storer, branchRef, headCommit.Hash, newHash); err != nil {
 		return RefUpdate{}, err

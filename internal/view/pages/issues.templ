@@ -34,6 +34,11 @@ templ Issues(data view.IssuesData) {
 				}
 			</section>
 
+			if data.Bulk != nil {
+				@components.BulkSelectScript()
+			}
+
+			<div id="bulk-view" class="space-y-6">
 			if !data.RepoEmpty {
 				<nav class="flex items-center gap-1 border-b border-border text-sm" aria-label="Issue state">
 					@components.TabLink(data.OpenTabURL, data.StateFilter == "open") {
@@ -75,22 +80,14 @@ templ Issues(data view.IssuesData) {
 			if len(data.Issues) > 0 {
 				<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="issue-list">
 					<h2 id="issue-list" class="sr-only">{ data.StateFilter } issues</h2>
-					<ol data-shortcut-list class="divide-y divide-border">
-						for _, issue := range data.Issues {
-							@components.IssueListRow(components.IssueListRowData{
-								Href:     "/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(issue.Number),
-								Number:   issue.Number,
-								Title:    issue.Title,
-								Author:   issue.AuthorName,
-								State:    string(issue.State),
-								Private:  issue.Visibility == "private",
-								Time:     timefmt.Relative(issue.CreatedAt),
-								Labels:   issueLabelChips(data.IssueLabels[issue.ID]),
-								Priority: issuePriority(issue.Priority),
-								Comments: data.CommentCounts[issue.ID],
-							})
-						}
-					</ol>
+					if data.Bulk != nil {
+						<form method="POST" action={ templ.SafeURL(data.Bulk.Action) } x-data={ "czBulkSelect(" + strconv.Itoa(len(data.Issues)) + ")" } data-bulk-select>
+							@components.BulkSelectHead(*data.Bulk)
+							@issueRows(data, true)
+						</form>
+					} else {
+						@issueRows(data, false)
+					}
 				</section>
 				@components.Pager(data.Page, data.TotalPages, data.PrevURL, data.NextURL)
 			} else if data.Filter.HasFilters {
@@ -103,7 +100,35 @@ templ Issues(data view.IssuesData) {
 			} else {
 				@components.EmptyState("No " + data.StateFilter + " issues.")
 			}
+			</div>
 
 		</div>
 	}
+}
+
+templ issueRows(data view.IssuesData, selectable bool) {
+	<ol data-shortcut-list class="divide-y divide-border">
+		for _, issue := range data.Issues {
+			@components.IssueListRow(components.IssueListRowData{
+				Href:     "/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(issue.Number),
+				Number:   issue.Number,
+				Title:    issue.Title,
+				Author:   issue.AuthorName,
+				State:    string(issue.State),
+				Private:  issue.Visibility == "private",
+				Time:     timefmt.Relative(issue.CreatedAt),
+				Labels:   issueLabelChips(data.IssueLabels[issue.ID]),
+				Priority: issuePriority(issue.Priority),
+				Comments: data.CommentCounts[issue.ID],
+				SelectID: selectID(selectable, issue.ID),
+			})
+		}
+	</ol>
+}
+
+func selectID(selectable bool, id int64) int64 {
+	if selectable {
+		return id
+	}
+	return 0
 }

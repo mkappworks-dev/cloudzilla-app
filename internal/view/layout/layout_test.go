@@ -167,6 +167,25 @@ func TestBase_SwitchersOverLimitFilterAndHideOverflow(t *testing.T) {
 	}
 }
 
+func TestBase_RepoSwitcherCountsBeyondTheLoadedNames(t *testing.T) {
+	base := view.BasePage{
+		CurrentUser:       &middleware.Claims{Username: "alice"},
+		RepoSubnav:        &view.RepoSubnavInfo{OwnerName: "alice", RepoName: "r0"},
+		RepoSwitcherTotal: 1200,
+	}
+	for i := 0; i < view.SwitcherRenderCap; i++ {
+		repo := fmt.Sprintf("r%03d", i)
+		base.RepoSwitcher = append(base.RepoSwitcher, view.RepoRef{Name: repo, Path: "/alice/" + repo})
+	}
+	var page strings.Builder
+	if err := layout.Base(base, "Home").Render(context.Background(), &page); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	if !strings.Contains(page.String(), "View all 1200 repositories") {
+		t.Errorf("switcher link does not count the repos past the loaded names")
+	}
+}
+
 func TestBase_SwitchersCapRenderedEntries(t *testing.T) {
 	html := switcherPage(t, 600)
 	if !strings.Contains(html, `href="/alice/r499"`) || strings.Contains(html, `href="/alice/r500"`) {

@@ -1,0 +1,182 @@
+package pages
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+const pushMirrorInputClass = "h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"
+
+templ pushMirrorsSection(s view.PushMirrorSettings) {
+	<section id="push-mirrors" class="scroll-mt-16 lg:scroll-mt-6">
+		@components.Card(nil) {
+			@components.CardHeader() {
+				<div class="flex items-start justify-between gap-4">
+					<div class="min-w-0">
+						<h2 class="text-base font-semibold tracking-tight">Push mirrors</h2>
+						@components.CardDescription() {
+							Copy this repository's branches and tags to another server, such as a backup or a GitHub copy.
+						}
+					</div>
+					if !s.Disabled && !s.AtLimit() {
+						@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('push-mirror-add-dialog').showModal()")}) {
+							Add push mirror
+						}
+					}
+				</div>
+			}
+			@components.CardContent() {
+				<div class="flex flex-col gap-3">
+					if s.Disabled {
+						<p class="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">Mirroring is turned off on this instance, so push mirrors don't sync.</p>
+					}
+					if len(s.Mirrors) == 0 {
+						<p class="text-sm text-muted-foreground">No push mirrors yet.</p>
+					}
+					for _, m := range s.Mirrors {
+						@pushMirrorRow(m, s.Disabled)
+					}
+					if s.AtLimit() {
+						<p class="text-xs text-muted-foreground">A repository can have at most { strconv.Itoa(s.Limit) } push mirrors.</p>
+					}
+				</div>
+			}
+		}
+		if !s.Disabled && !s.AtLimit() {
+			@pushMirrorDialog("push-mirror-add-dialog", "Add push mirror", "Add push mirror", s.APIURL, "hx-post", view.PushMirrorRow{SyncOnPush: true, Intervals: s.Intervals}, "Push mirror added")
+		}
+		for _, m := range s.Mirrors {
+			@pushMirrorDialog("push-mirror-edit-"+m.ID, "Edit push mirror", "Save changes", m.URL, "hx-patch", m, "Push mirror saved")
+		}
+	</section>
+}
+
+templ pushMirrorRow(m view.PushMirrorRow, disabled bool) {
+	<div class="rounded-md border border-border p-4 flex flex-wrap items-start justify-between gap-4" data-push-mirror={ m.ID }>
+		<div class="min-w-0 flex-1 space-y-1.5">
+			<p class="font-medium text-sm font-mono break-all text-foreground">{ m.RemoteLabel }</p>
+			<p class="text-xs text-muted-foreground">
+				if m.SyncOnPush {
+					On every push, and every { m.IntervalLabel }
+				} else {
+					Every { m.IntervalLabel }
+				}
+				if m.KeepDivergentRefs {
+					<span> · Keeps diverged refs</span>
+				}
+			</p>
+			<p class="text-xs">
+				if m.Failing {
+					<span class="font-medium text-destructive">Failing</span>
+					<span class="text-muted-foreground"> · last synced { m.LastSynced } · next try { m.NextSync }</span>
+				} else if m.Synced {
+					<span class="font-medium text-success">Up to date</span>
+					<span class="text-muted-foreground"> · last synced { m.LastSynced }</span>
+				} else {
+					<span class="font-medium text-muted-foreground">Waiting for the first sync</span>
+				}
+			</p>
+			if m.Failing {
+				<p role="alert" class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-2.5">{ m.Error }</p>
+			} else if m.Note != "" {
+				<p class="rounded-md border border-warning/30 bg-warning/10 text-warning text-xs p-2.5">{ m.Note }</p>
+			}
+		</div>
+		<div class="flex flex-wrap gap-2 shrink-0">
+			if !disabled {
+				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "hx-post": m.SyncURL, "hx-swap": "none"}) {
+					Sync now
+				}
+			}
+			@components.Button(components.ButtonGhost, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('push-mirror-edit-" + m.ID + "').showModal()")}) {
+				Edit
+			}
+			@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
+				"type":                 "button",
+				"hx-delete":            m.URL,
+				"hx-swap":              "none",
+				"hx-confirm":           "Pushes to " + m.RemoteLabel + " stop. What is already there stays.",
+				"data-confirm-title":   "Remove this push mirror?",
+				"data-confirm-label":   "Remove",
+				"data-confirm-danger":  "true",
+				"hx-on::after:request": stashToast("Push mirror removed"),
+			}) {
+				Remove
+			}
+		</div>
+	</div>
+}
+
+// pushMirrorDialog serves both adding and editing; the token field is
+// write-only, and an empty one keeps the stored token.
+templ pushMirrorDialog(id, title, submit, action, verb string, m view.PushMirrorRow, toast string) {
+	@components.Dialog(id) {
+		@components.DialogHeader() {
+			@components.DialogTitle(id) {
+				{ title }
+			}
+		}
+		@components.DialogBody() {
+			<form id={ id + "-form" } hx-swap="none" data-toast={ toast } { templ.Attributes{verb: action}... } class="space-y-4">
+				<div id={ id + "-error" } class="empty:hidden"></div>
+				<div class="space-y-1.5">
+					<label for={ id + "-url" } class="block text-xs font-medium">Remote URL</label>
+					<input id={ id + "-url" } type="url" name="remote_url" value={ m.RemoteURL } placeholder="https://github.com/acme/backup.git" required class={ pushMirrorInputClass + " font-mono" }/>
+				</div>
+				<div class="grid sm:grid-cols-2 gap-4">
+					<div class="space-y-1.5">
+						<label for={ id + "-username" } class="block text-xs font-medium">Username</label>
+						<input id={ id + "-username" } type="text" name="auth_username" value={ m.AuthUsername } autocomplete="off" spellcheck="false" class={ pushMirrorInputClass }/>
+					</div>
+					<div class="space-y-1.5">
+						<label for={ id + "-token" } class="block text-xs font-medium">Access token</label>
+						if m.HasToken {
+							<input id={ id + "-token" } type="password" name="auth_token" autocomplete="new-password" placeholder="Stored · enter a new one to replace it" class={ pushMirrorInputClass }/>
+						} else {
+							<input id={ id + "-token" } type="password" name="auth_token" autocomplete="new-password" placeholder="None stored" class={ pushMirrorInputClass }/>
+						}
+					</div>
+				</div>
+				if m.HasToken {
+					<label class="flex items-center gap-2 text-[13px] text-muted-foreground">
+						<input type="checkbox" name="clear_token" value="1" class="h-4 w-4 accent-[hsl(var(--ring))]"/>
+						Remove the stored token
+					</label>
+				}
+				<p class="text-xs text-muted-foreground -mt-2">The token is stored encrypted and never shown again. It needs permission to push.</p>
+				<div class="space-y-1.5">
+					<label for={ id + "-interval" } class="block text-xs font-medium">Also sync every</label>
+					<select id={ id + "-interval" } name="interval" class="h-9 w-full max-w-xs rounded-md border border-input bg-field px-2.5 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring">
+						for _, opt := range m.Intervals {
+							<option value={ opt.Value } selected?={ opt.Selected }>{ opt.Label }</option>
+						}
+					</select>
+				</div>
+				<label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+					<input type="checkbox" name="sync_on_push" value="1" checked?={ m.SyncOnPush } class="mt-0.5 rounded-sm border-input accent-foreground"/>
+					<span>
+						Sync when this repository changes
+						<span class="block text-xs text-muted-foreground">A push, a web commit or a merged pull request queues a sync within seconds.</span>
+					</span>
+				</label>
+				<label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+					<input type="checkbox" name="keep_divergent_refs" value="1" checked?={ m.KeepDivergentRefs } class="mt-0.5 rounded-sm border-input accent-foreground"/>
+					<span>
+						Keep diverged refs
+						<span class="block text-xs text-muted-foreground">Off, the remote is overwritten to equal this repository, and branches and tags it lacks here are deleted there. On, a remote ref that isn't an ancestor of ours is left alone and reported; use it when someone else also pushes to the remote.</span>
+					</span>
+				</label>
+			</form>
+		}
+		@components.DialogFooter() {
+			@components.DialogClose() {
+				Cancel
+			}
+			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": id + "-form"}) {
+				{ submit }
+			}
+		}
+	}
+}

@@ -112,6 +112,27 @@ handler through `templ.Attributes{…}...` instead, as `repo_transfers.templ` do
   stashed on submit, before the server answers, so a failed save still shows it on the next page: give a form whose
   handler can fail `hx-post` instead.
 
+## Bulk Selection on Lists
+
+The repo issue and pull request lists tick rows for bulk actions, for a viewer with write access (`CanWrite`, the same
+check the single-item routes make). `BulkSelectHead` draws the select-all box and, once rows are ticked, the action bar;
+`BulkRowCheckbox` is the per-row box, set on a row by `SelectID`. The `<form data-bulk-select>` carries
+`x-data="czBulkSelect(rows)"`, and `BulkSelectScript` defines that component once, outside the swapped region. `x` ticks
+the focused row (`shortcuts.js`).
+
+Each action button `hx-post`s the form to `/{owner}/{repo}/issues/bulk` or `/{owner}/{repo}/pulls/bulk`, with `action`
+(`close`, `reopen`, `add_label`, `remove_label`, `assign`, `unassign` or `milestone`), the repeated `ids`, and the
+argument that action needs (`label_id`, `username`, `milestone_id`; empty clears the milestone). The form's `return`
+field is the list address the user was on. `BulkService.Apply` takes at most 100 ids, skips any item outside the
+repository or that the action can't change (already closed, merged), and runs the rest through the same service methods
+as the single-item routes, and a close or reopen leaves its webhook, notification, activity row and PR timeline event
+through the same `StateEffects` the single-item handlers call. The toast says "N updated, M skipped". A pull request is
+never merged here.
+
+The handler answers an HTMX request by running the list page against `return`, so the filters and page survive, and the
+buttons swap only `#bulk-view` with `hx-select`. A plain POST redirects to `return`, or to the bare list when `return`
+isn't that repo's list.
+
 ## Templ Components
 
 Pages and fragments are Templ components compiled into the binary; there is no startup template parsing. A page renders

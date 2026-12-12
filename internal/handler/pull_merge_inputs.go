@@ -55,12 +55,23 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 		box.CanFastForward = !mg.HasConflicts && mg.Ahead > 0 && mg.Behind == 0
 		box.CanThreeWayMerge = !mg.HasConflicts && mg.Ahead > 0
 		box.CanSquash = !mg.HasConflicts && mg.Ahead > 0
+		box.CanRebase = !mg.HasConflicts && mg.Ahead > 0
 	}
 	box.UpdateFromFork = pull.CrossRepo && !box.Unavailable && box.Behind > 0
 	box.CanUpdateBranch = canWrite && !pull.CrossRepo && !repo.ContentReadOnly() && !pull.IsDraft && !box.Unavailable &&
 		!box.HasConflicts && box.Ahead > 0 && box.Behind > 0
 	if repo.ContentReadOnly() {
-		box.CanFastForward, box.CanThreeWayMerge, box.CanSquash = false, false, false
+		box.CanFastForward, box.CanThreeWayMerge, box.CanSquash, box.CanRebase = false, false, false, false
+	}
+	if settings, err := h.Services.Repo.PullSettings(ctx, repo.ID); err != nil {
+		warn("pull settings failed; offering every merge method", err)
+	} else {
+		fits := box.CanFastForward || box.CanThreeWayMerge || box.CanSquash || box.CanRebase
+		box.CanFastForward = box.CanFastForward && settings.AllowFastForward
+		box.CanThreeWayMerge = box.CanThreeWayMerge && settings.AllowMergeCommit
+		box.CanSquash = box.CanSquash && settings.AllowSquashMerge
+		box.CanRebase = box.CanRebase && settings.AllowRebaseMerge
+		box.NoMethodFits = fits && !box.CanFastForward && !box.CanThreeWayMerge && !box.CanSquash && !box.CanRebase
 	}
 
 	if required, passing, failing, err := h.Services.CommitStatus.RequiredCheckCounts(ctx, pull.ID); err != nil {
@@ -73,7 +84,34 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 	} else {
 		box.RequiredReviews, box.ApprovedReviews, box.StaleApprovals = required, approved, stale
 	}
+	box.RuleBlocks = h.ruleBlocks(ctx, repo, pull, box, warn)
 	return box
+}
+
+// ruleBlocks lists the branch protection rules, beyond reviews and checks, that hold the merge back. A lookup that
+// fails shows none: the merge itself checks again and refuses.
+func (h *Handler) ruleBlocks(ctx context.Context, repo *model.Repository, pull *model.PullRequest, box components.MergeabilityBoxData, warn func(string, error)) []components.RuleBlock {
+	if pull.State != model.PRStateOpen || box.Unavailable {
+		return nil
+	}
+	var headSHA string
+	if head, _, err := h.Services.Code.ResolveRef(repo.OwnerName, repo.Name, pull.HeadRef()); err == nil {
+		headSHA = head.Hash.String()
+	}
+	strategy := "merge"
+	if box.CanFastForward {
+		strategy = "ff"
+	}
+	blocks, err := h.Services.BranchProtection.MergeBlocks(ctx, repo.ID, pull, headSHA, strategy, ctxUserID(ctx))
+	if err != nil {
+		warn("branch protection rules failed; the merge box won't name them", err)
+		return nil
+	}
+	out := make([]components.RuleBlock, len(blocks))
+	for i, b := range blocks {
+		out[i] = components.RuleBlock{Kind: components.BlockerKind(b.Kind), Label: b.Label}
+	}
+	return out
 }
 
 // blockerStrip turns the merge inputs into the strip under the header; only an open pull request can merge.

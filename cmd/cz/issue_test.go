@@ -243,3 +243,28 @@ func TestIssueWriteWithoutScopeGetsScopeMessage(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestBranchAndTagListRenderTables(t *testing.T) {
+	h := newRepoHarness(t, routes{
+		"GET /api/repos/ada/demo/branches": reply(200, `[{"name":"main","sha":"0123456789abcdef","default":true,"protected":true},{"name":"topic","sha":"fedcba9876543210","default":false,"protected":false}]`),
+		"GET /api/repos/ada/demo/tags":     reply(200, `[{"name":"v1","sha":"0123456789abcdef"}]`),
+	})
+	h.app.stdoutTTY = true
+	if err := h.run("branch", "list", "-R", "ada/demo"); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"NAME", "main", "0123456", "default, protected", "topic"} {
+		if !strings.Contains(h.out.String(), want) {
+			t.Errorf("branch table lacks %q:\n%s", want, h.out.String())
+		}
+	}
+	h.out.Reset()
+	if err := h.run("tag", "list", "-R", "ada/demo"); err != nil || !strings.Contains(h.out.String(), "v1") {
+		t.Fatalf("tag table = %q, %v", h.out.String(), err)
+	}
+	h.app.stdoutTTY = false
+	h.out.Reset()
+	if err := h.run("tag", "list", "-R", "ada/demo"); err != nil || !strings.Contains(h.out.String(), `"sha":"0123456789abcdef"`) {
+		t.Fatalf("tag json = %q, %v", h.out.String(), err)
+	}
+}

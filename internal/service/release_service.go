@@ -35,10 +35,17 @@ type ReleaseService struct {
 	repos    *store.RepoStore
 	code     *CodeService
 	assets   *ReleaseAssetService
+	pushes   *PushMirrorService
 }
 
 func NewReleaseService(releases *store.ReleaseStore, repos *store.RepoStore, code *CodeService) *ReleaseService {
 	return &ReleaseService{releases: releases, repos: repos, code: code}
+}
+
+// WithPushMirrors makes a release's new tag queue the repo's push mirrors.
+func (s *ReleaseService) WithPushMirrors(p *PushMirrorService) *ReleaseService {
+	s.pushes = p
+	return s
 }
 
 // WithAssets removes a deleted release's asset objects.
@@ -82,6 +89,9 @@ func (s *ReleaseService) Create(ctx context.Context, owner, repoName, tagName, t
 		}
 		if err := s.code.CreateTag(owner, repoName, tagName, target); err != nil {
 			return nil, fmt.Errorf("could not create tag %q on %q: %w", tagName, target, err)
+		}
+		if s.pushes != nil {
+			s.pushes.OnRefsChangedAsync(repo.ID)
 		}
 	}
 

@@ -94,6 +94,13 @@ git checkout daisy/oauth-scopes</pre>
         <span class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Blocked</span>
         <a href="#merge-box" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>1 of 2 approvals</a>
       </div>
+      <div data-when="pr=open merge=rules" class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]" role="group" aria-label="Merge blockers">
+        <span class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Blocked</span>
+        <a href="#merge-box" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>You're not on this branch's merge list</a>
+        <a href="#merge-box" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>2 unresolved conversations</a>
+        <a href="#merge-box" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Commit 3f9a2c1 is not verified</a>
+        <a href="#merge-box" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Needs code owner approval: @ada, @cloudzilla/core</a>
+      </div>
       <div data-when="pr=open merge=checks-pending" class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]" role="group" aria-label="Merge blockers">
         <span class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Blocked</span>
         <a href="pr_checks.html" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Waiting on 2 checks</a>
@@ -234,6 +241,16 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
         </div>
       </li>
       <li class="text-[13px] text-muted-foreground">
+        <span class="cz-timeline-icon text-muted-foreground bg-muted" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg></span>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm text-muted-foreground">
+            <a href="profile.html" class="font-medium text-foreground hover:text-primary">malith</a>
+            turned off auto-merge because its merge method is no longer allowed
+            <time class="ml-1" datetime="2026-05-13">May 13, 2026</time>
+          </p>
+        </div>
+      </li>
+      <li class="text-[13px] text-muted-foreground">
         <span class="cz-timeline-icon text-muted-foreground bg-muted" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg></span>
         <div class="flex-1 min-w-0">
           <article class="rounded-md border border-border bg-card overflow-hidden">
@@ -318,8 +335,26 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
           </p>
         </div>
       </li>
+      <li data-when="pr=merged branch=restore" class="text-[13px] text-muted-foreground">
+        <span class="cz-timeline-icon" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></span>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm text-muted-foreground">
+            <a href="profile.html" class="font-medium text-foreground hover:text-primary">malith</a>
+            deleted the <span class="font-mono text-foreground">daisy/oauth-scopes</span> branch
+            <time class="ml-1" datetime="2026-05-14">May 14, 2026</time>
+          </p>
+        </div>
+      </li>
         </ol>
 
+      <div data-when="pr=merged viewer=reviewer,author branch=delete head=same" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <p class="text-[13px] text-muted-foreground">This pull request is merged. The <span class="font-mono text-foreground">daisy/oauth-scopes</span> branch can be deleted.</p>
+        <button type="button" data-delete-branch class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Delete branch</button>
+      </div>
+      <div data-when="pr=merged viewer=reviewer,author branch=restore head=same" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <p class="text-[13px] text-muted-foreground">The <span class="font-mono text-foreground">daisy/oauth-scopes</span> branch was deleted.</p>
+        <button type="button" data-restore-branch class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Restore branch</button>
+      </div>
       <div data-when="pr=merged,closed pending=yes viewer=reviewer,author" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
         <p class="text-[13px] text-muted-foreground">You have a pending review that only you can see. Finish it to publish your comments.</p>
         <button type="button" onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 h-9 px-4 text-sm">
@@ -387,6 +422,14 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="flex-1 min-w-0">
               <span class="block">Create merge commit</span>
               <span class="block text-[11px] text-muted-foreground">Keep every commit under a two-parent merge commit</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+          <button type="button" role="menuitemradio" data-strategy="rebase" data-label="Rebase and merge" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="6" cy="19" r="2"></circle><path d="M6 7v3M6 14v3M12 5h4a3 3 0 013 3v8M16 13l3 3 3-3"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Rebase and merge</span>
+              <span class="block text-[11px] text-muted-foreground">Replay the commits onto the base branch, one by one</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -474,6 +517,91 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
+          <button type="button" role="menuitemradio" data-strategy="rebase" data-label="Rebase and merge" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="6" cy="19" r="2"></circle><path d="M6 7v3M6 14v3M12 5h4a3 3 0 013 3v8M16 13l3 3 3-3"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Rebase and merge</span>
+              <span class="block text-[11px] text-muted-foreground">Replay the commits onto the base branch, one by one</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+          <button type="button" role="menuitemradio" data-strategy="ff" data-label="Fast-forward" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="12" x2="16" y2="12"></line><polyline points="12 6 18 12 12 18"></polyline></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Fast-forward</span>
+              <span class="block text-[11px] text-muted-foreground">Advance the base branch — no new commit</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+              </div>
+            </div>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive">Close pull request</button>
+          </footer>
+          <footer data-when="viewer=readonly" class="px-5 py-4 border-t border-border">
+            <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
+              <svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
+              Only collaborators with write access can merge or close this pull request.
+            </p>
+          </footer>
+        </section>
+        <section aria-label="Mergeability" data-when="pr=open merge=rules" class="border border-border rounded-md">
+          <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-warning/10">
+            <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-warning text-warning-foreground">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
+            </span>
+            <div class="min-w-0">
+              <h3 class="text-[14px] font-semibold text-warning">Blocked by branch protection</h3>
+              <p class="text-[12px] text-muted-foreground mt-0.5">2 unresolved conversations. The branch protection rule on main holds this back.</p>
+            </div>
+          </header>
+          <ul class="divide-y divide-border text-[13px]">
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">3 commits ahead, 0 behind the base branch</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 6 required checks passed</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg><span class="flex-1">You're not on this branch's merge list</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg><span class="flex-1">2 unresolved conversations</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg><span class="flex-1">Commit 3f9a2c1 is not verified</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg><span class="flex-1">Needs code owner approval: @ada, @cloudzilla/core</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
+          </ul>
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
+            <div class="relative inline-flex" data-merge>
+              <div class="inline-flex rounded-md overflow-hidden">
+                <button type="button" data-auto class="h-9 px-4 text-[13px] font-medium bg-success-fill text-success-fill-foreground hover:opacity-90 inline-flex items-center gap-1.5">
+                  <svg data-merge-icon width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
+                  <span>Enable auto-merge · </span>
+                  <span data-merge-label>Squash and merge</span>
+                </button>
+                <button type="button" data-merge-toggle aria-expanded="false" aria-haspopup="menu" aria-label="Choose merge strategy" title="Choose merge strategy" class="h-9 px-2.5 grid place-items-center bg-success-fill text-success-fill-foreground hover:opacity-90 border-l border-success-foreground/25">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
+                </button>
+              </div>
+              <div role="menu" aria-label="Merge strategy" class="hidden absolute left-0 top-full mt-1.5 z-50 min-w-[18rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
+                <div class="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">Merge strategy</div>
+          <button type="button" role="menuitemradio" data-strategy="squash" data-label="Squash and merge" aria-checked="true" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Squash and merge</span>
+              <span class="block text-[11px] text-muted-foreground">Collapse the commits into one new commit</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+          <button type="button" role="menuitemradio" data-strategy="merge" data-label="Create merge commit" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 9v3a9 9 0 009 9"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Create merge commit</span>
+              <span class="block text-[11px] text-muted-foreground">Keep every commit under a two-parent merge commit</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+          <button type="button" role="menuitemradio" data-strategy="rebase" data-label="Rebase and merge" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="6" cy="19" r="2"></circle><path d="M6 7v3M6 14v3M12 5h4a3 3 0 013 3v8M16 13l3 3 3-3"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Rebase and merge</span>
+              <span class="block text-[11px] text-muted-foreground">Replay the commits onto the base branch, one by one</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
           <button type="button" role="menuitemradio" data-strategy="ff" data-label="Fast-forward" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="12" x2="16" y2="12"></line><polyline points="12 6 18 12 12 18"></polyline></svg></span>
             <span class="flex-1 min-w-0">
@@ -536,6 +664,14 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="flex-1 min-w-0">
               <span class="block">Create merge commit</span>
               <span class="block text-[11px] text-muted-foreground">Keep every commit under a two-parent merge commit</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+          <button type="button" role="menuitemradio" data-strategy="rebase" data-label="Rebase and merge" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="6" cy="19" r="2"></circle><path d="M6 7v3M6 14v3M12 5h4a3 3 0 013 3v8M16 13l3 3 3-3"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Rebase and merge</span>
+              <span class="block text-[11px] text-muted-foreground">Replay the commits onto the base branch, one by one</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -772,6 +908,11 @@ git push origin daisy/oauth-scopes</code></pre>
                 <span class="flex-1 truncate">malith</span>
                 <svg class="hidden group-aria-checked:block shrink-0 text-success ml-auto" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
               </button>
+              <button type="button" role="menuitemcheckbox" data-val="acme/backend" aria-checked="false" class="group flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 text-muted-foreground" aria-hidden="true" focusable="false"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path></svg>
+                <span class="flex-1 truncate">acme/backend</span>
+                <svg class="hidden group-aria-checked:block shrink-0 text-success ml-auto" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </button>
               <div role="separator" class="my-1 h-px bg-border"></div>
               <a href="settings.html" role="menuitem" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"></path><circle cx="11" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="22" y1="11" x2="16" y2="11"></line></svg>
@@ -787,6 +928,11 @@ git push origin daisy/oauth-scopes</code></pre>
             <a href="profile.html" class="hover:underline truncate">review-bot</a>
             <span class="inline-flex items-center h-[18px] px-1.5 rounded-sm border border-border text-[10px] font-medium text-muted-foreground">bot</span>
             <span class="ml-auto"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Approved</span></span>
+          </li>
+          <li data-show-for="reviewers:acme/backend" class="flex items-center gap-2 text-[13px]">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 text-muted-foreground" aria-hidden="true" focusable="false"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path></svg>
+            <a href="org_profile.html" class="hover:underline truncate">acme/backend</a>
+            <span class="ml-auto"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-secondary text-secondary-foreground border-transparent">Awaiting review</span></span>
           </li>
           <li data-show-for="reviewers:aki" class="flex items-center gap-2 text-[13px]">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="aki">A</span>
@@ -1135,6 +1281,9 @@ git push origin daisy/oauth-scopes</code></pre>
     <p id="merge-ff-note" hidden class="text-[13px] text-muted-foreground">
       Fast-forward moves <span class="font-mono text-foreground">main</span> to the head commit. It creates no new commit, so there is no message to edit.
     </p>
+    <p id="merge-rebase-note" hidden class="text-[13px] text-muted-foreground">
+      Each commit is replayed onto <span class="font-mono text-foreground">main</span> with its author and message kept, so there is no message to edit. The commits get new hashes and are signed by the server.
+    </p>
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <form method="dialog" class="contents">
@@ -1288,10 +1437,11 @@ git push origin daisy/oauth-scopes</code></pre>
 
   document.querySelectorAll('[data-begin]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      var ff = strategy.key === 'ff';
+      var ff = strategy.key === 'ff', rebase = strategy.key === 'rebase';
       document.getElementById('merge-note').textContent = ff ? 'Fast-forward the base branch.' : strategy.label + ' into main.';
-      document.getElementById('merge-fields').hidden = ff;
+      document.getElementById('merge-fields').hidden = ff || rebase;
       document.getElementById('merge-ff-note').hidden = !ff;
+      document.getElementById('merge-rebase-note').hidden = !rebase;
       document.getElementById('merge-title').value = titles[strategy.key] || '';
       document.getElementById('merge-message').value = strategy.key === 'squash' ? '* Add scope model\n* Enforce scopes on API routes' : '';
       document.getElementById('merge-confirm-dialog').showModal();
@@ -1308,7 +1458,7 @@ git push origin daisy/oauth-scopes</code></pre>
     document.getElementById('review-dialog').close();
   });
 
-  var state = { ci: 'success', pr: 'open', merge: 'ready', viewer: 'reviewer', manage: 'no', head: 'same', pending: 'no' };
+  var state = { ci: 'success', pr: 'open', merge: 'ready', viewer: 'reviewer', manage: 'no', head: 'same', pending: 'no', branch: 'delete' };
   var headLabels = { same: 'daisy/oauth-scopes', fork: 'daisy/cloudzilla:oauth-scopes', hidden: 'a fork' };
   function readHash() {
     location.hash.slice(1).split('&').forEach(function (pair) {
@@ -1337,6 +1487,8 @@ git push origin daisy/oauth-scopes</code></pre>
     history.replaceState(null, '', '#' + Object.keys(state).map(function (k) { return k + '=' + state[k]; }).join('&'));
     applyState();
   }
+  document.querySelectorAll('[data-delete-branch]').forEach(function (b) { b.addEventListener('click', function () { state.branch = 'restore'; setPr(state.pr); }); });
+  document.querySelectorAll('[data-restore-branch]').forEach(function (b) { b.addEventListener('click', function () { state.branch = 'delete'; setPr(state.pr); }); });
   document.querySelectorAll('[data-ready]').forEach(function (b) { b.addEventListener('click', function () { setPr('open'); }); });
   document.querySelectorAll('[data-draft]').forEach(function (b) { b.addEventListener('click', function () { setPr('draft'); }); });
   window.addEventListener('hashchange', function () { readHash(); applyState(); });

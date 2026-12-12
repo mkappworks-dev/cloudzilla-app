@@ -1,11 +1,13 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -21,6 +23,7 @@ type PullService struct {
 	pulls         *store.PullStore
 	repos         *store.RepoStore
 	repoSvc       *RepoService
+	pullEvents    *PullEventService
 	code          *CodeService
 	commitStatus  *CommitStatusService
 	reviewStore   *store.PullReviewStore
@@ -34,6 +37,16 @@ type PullService struct {
 	protections   *store.BranchProtectionStore
 	threads       threadAutoSubscriber
 	runs          pullRunStarter
+	notifs        autoMergeNotifier
+}
+
+type autoMergeNotifier interface {
+	NotifyAutoMergeDisabled(ctx context.Context, repo model.Repository, pr model.PullRequest, actorID int64, actorName string, armerID int64)
+}
+
+func (s *PullService) WithAutoMergeNotifier(n autoMergeNotifier) *PullService {
+	s.notifs = n
+	return s
 }
 
 // pullRunStarter creates workflow Runs for a pull request event.
@@ -75,6 +88,12 @@ func (s *PullService) startRuns(repo *model.Repository, pr model.PullRequest, ac
 // NewPullService creates a PullService backed by the given stores.
 func NewPullService(pulls *store.PullStore, repos *store.RepoStore, repoSvc *RepoService) *PullService {
 	return &PullService{pulls: pulls, repos: repos, repoSvc: repoSvc}
+}
+
+// WithPullEvents lets auto-merge changes append to the pull request timeline; without it they leave no entry.
+func (s *PullService) WithPullEvents(e *PullEventService) *PullService {
+	s.pullEvents = e
+	return s
 }
 
 // WithBranchProtections lets the list read how many approvals each base branch requires.
@@ -408,6 +427,16 @@ func (s *PullService) List(ctx context.Context, owner, repoName string) ([]model
 	return s.pulls.List(ctx, repo.ID)
 }
 
+// ListPage returns one page of the repo's pull requests, newest first, and the total across all pages. state is "open",
+// "closed", "merged" or empty for every state.
+func (s *PullService) ListPage(ctx context.Context, owner, repoName, state string, limit, offset int) ([]model.PullRequest, int, error) {
+	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
+	if err != nil {
+		return nil, 0, fmt.Errorf("repo not found: %w", err)
+	}
+	return s.pulls.ListPage(ctx, repo.ID, state, limit, offset)
+}
+
 func (s *PullService) Get(ctx context.Context, owner, repoName string, number int) (*model.PullRequest, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
@@ -426,9 +455,9 @@ func autoMergeGuard(pr *model.PullRequest, strategy string) string {
 		return "cannot enable auto-merge on a draft pull request"
 	}
 	switch strategy {
-	case "ff", "merge", "squash":
+	case "ff", "merge", "squash", "rebase":
 	default:
-		return "strategy must be ff, merge, or squash"
+		return "strategy must be ff, merge, squash, or rebase"
 	}
 	return ""
 }
@@ -444,7 +473,9 @@ func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName strin
 	return s.pulls.SetAutoMerge(ctx, pr.ID, true, strategy, &userID)
 }
 
-func (s *PullService) DisableAutoMerge(ctx context.Context, owner, repoName string, number int, userID int64) error {
+// DisableAutoMerge records the timeline event only for a user's own disable; userID 0 is the system tidying up an
+// auto-merge whose arming user lost access.
+func (s *PullService) DisableAutoMerge(ctx context.Context, owner, repoName string, number int, userID int64, username string) error {
 	pr, err := s.Get(ctx, owner, repoName, number)
 	if err != nil {
 		return err
@@ -452,7 +483,47 @@ func (s *PullService) DisableAutoMerge(ctx context.Context, owner, repoName stri
 	if pr.State == model.PRStateMerged {
 		return fmt.Errorf("cannot change auto-merge on a merged pull request")
 	}
-	return s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil)
+	if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil); err != nil {
+		return err
+	}
+	if pr.AutoMergeEnabled && userID != 0 {
+		s.pullEvents.RecordBestEffort(ctx, pr, userID, username, model.PullEventAutoMergeDisabled, model.AutoMergeOffUser)
+	}
+	return nil
+}
+
+// DisarmDisallowedAutoMerge turns off auto-merge on repoID's open pull requests whose armed method settings no longer
+// allow, so none is left to fire and be refused. The settings editor is the actor of each timeline event.
+func (s *PullService) DisarmDisallowedAutoMerge(ctx context.Context, repoID int64, settings model.PullSettings, actorID int64, actorName string) error {
+	open, err := s.pulls.ListOpen(ctx, repoID)
+	if err != nil {
+		return err
+	}
+	var repo *model.Repository
+	for _, listed := range open {
+		if !listed.AutoMergeEnabled || settings.AllowsStrategy(listed.AutoMergeStrategy) {
+			continue
+		}
+		// ListOpen leaves out who armed it.
+		pr, err := s.pulls.GetByID(ctx, listed.ID)
+		if err != nil {
+			return err
+		}
+		if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil); err != nil {
+			return err
+		}
+		s.pullEvents.RecordBestEffort(ctx, pr, actorID, actorName, model.PullEventAutoMergeDisabled, model.AutoMergeOffMethodDisallowed)
+		if s.notifs == nil || pr.AutoMergeBy == nil {
+			continue
+		}
+		if repo == nil {
+			if repo, err = s.repos.GetByID(ctx, repoID); err != nil {
+				return err
+			}
+		}
+		s.notifs.NotifyAutoMergeDisabled(context.WithoutCancel(ctx), *repo, *pr, actorID, actorName, *pr.AutoMergeBy)
+	}
+	return nil
 }
 
 func (s *PullService) ListOpen(ctx context.Context, owner, repoName string) ([]model.PullRequest, error) {
@@ -642,37 +713,16 @@ func (s *PullService) SuggestReviewers(ctx context.Context, owner, repoName, bas
 		return nil, err
 	}
 
-	if s.code != nil {
-		// Missing CODEOWNERS is normal; error is intentionally ignored and the contributor fallback is used.
-		rules, _ := s.code.GetCodeOwners(owner, repoName, repo.DefaultBranch)
-		if len(rules) > 0 {
-			diff, diffErr := s.code.GetPullDiff(owner, repoName, base, head)
-			if diffErr != nil {
-				slog.Warn("suggest reviewers: pull diff lookup failed", "owner", owner, "repo", repoName, "error", diffErr)
+	if owners := s.codeOwnersFor(repo, base, head); len(owners) > 0 && s.userStore != nil {
+		users, usersErr := s.userStore.GetManyByUsernames(ctx, owners)
+		if usersErr != nil {
+			slog.Warn("suggest reviewers: resolve CODEOWNERS usernames failed", "owner", owner, "repo", repoName, "error", usersErr)
+		}
+		if usersErr == nil && len(users) > 0 {
+			if limit > 0 && len(users) > limit {
+				users = users[:limit]
 			}
-			if diff != nil {
-				changed := make([]string, 0, len(diff.Files))
-				for _, f := range diff.Files {
-					if f.NewPath != "" {
-						changed = append(changed, f.NewPath)
-					} else {
-						changed = append(changed, f.OldPath)
-					}
-				}
-				owners := s.code.MatchCodeOwners(rules, changed)
-				if len(owners) > 0 && s.userStore != nil {
-					users, usersErr := s.userStore.GetManyByUsernames(ctx, owners)
-					if usersErr != nil {
-						slog.Warn("suggest reviewers: resolve CODEOWNERS usernames failed", "owner", owner, "repo", repoName, "error", usersErr)
-					}
-					if usersErr == nil && len(users) > 0 {
-						if limit > 0 && len(users) > limit {
-							users = users[:limit]
-						}
-						return users, nil
-					}
-				}
-			}
+			return users, nil
 		}
 	}
 
@@ -707,6 +757,52 @@ func (s *PullService) SuggestReviewers(ctx context.Context, owner, repoName, bas
 		ids[i] = p.id
 	}
 	return s.userStore.GetManyByIDs(ctx, ids)
+}
+
+// codeOwnersFor returns the CODEOWNERS entries, read from the default branch, that own a file changed between base and
+// head. A missing CODEOWNERS or an unreadable diff yields none.
+func (s *PullService) codeOwnersFor(repo *model.Repository, base, head string) []string {
+	if s.code == nil {
+		return nil
+	}
+	rules, _ := s.code.GetCodeOwners(repo.OwnerName, repo.Name, repo.DefaultBranch)
+	if len(rules) == 0 {
+		return nil
+	}
+	diff, err := s.code.GetPullDiff(repo.OwnerName, repo.Name, base, head)
+	if err != nil {
+		slog.Warn("suggest reviewers: pull diff lookup failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
+		return nil
+	}
+	changed := make([]string, 0, len(diff.Files))
+	for _, f := range diff.Files {
+		changed = append(changed, cmp.Or(f.NewPath, f.OldPath))
+	}
+	return s.code.MatchCodeOwners(rules, changed)
+}
+
+// CodeOwnerTeamSlugs returns the slugs of the repository's organization teams that CODEOWNERS names for the files
+// changed between base and head.
+func (s *PullService) CodeOwnerTeamSlugs(ctx context.Context, owner, repoName, base, head string) ([]string, error) {
+	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
+	if err != nil {
+		return nil, err
+	}
+	return TeamSlugsOf(repo, s.codeOwnersFor(repo, base, head)), nil
+}
+
+// TeamSlugsOf picks the "org/team" entries of owners that name a team of repo's organization, as slugs.
+func TeamSlugsOf(repo *model.Repository, owners []string) []string {
+	if repo.OrgID == 0 {
+		return nil
+	}
+	var slugs []string
+	for _, o := range owners {
+		if org, slug, ok := strings.Cut(o, "/"); ok && strings.EqualFold(org, repo.OwnerName) && !slices.Contains(slugs, slug) {
+			slugs = append(slugs, slug)
+		}
+	}
+	return slugs
 }
 
 // HideUnreadableHead withholds the head repository's name from a viewer who can't read it, so a private fork isn't

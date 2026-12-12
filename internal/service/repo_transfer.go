@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"os"
 	"path/filepath"
 	"time"
@@ -224,6 +225,10 @@ func (s *RepoService) moveRepo(ctx context.Context, repo *model.Repository, newO
 	if err := update(); err != nil {
 		revertDirs(moved)
 		return repoNameErr("update repo path", err)
+	}
+	if s.afterMove != nil {
+		old := *repo
+		concurrency.Go("repo.after_move", func() { s.afterMove(old) })
 	}
 	return nil
 }

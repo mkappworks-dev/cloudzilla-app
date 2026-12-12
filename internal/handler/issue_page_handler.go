@@ -38,10 +38,11 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var callerID *int64
-	canManage := false
+	canManage, canTriage := false, false
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		callerID = &claims.UserID
 		canManage = h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
+		canTriage = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	}
 
 	allMilestones, err := h.Services.Milestone.ListByRepo(r.Context(), owner, repoName, callerID)
@@ -138,6 +139,7 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 		RepoEmpty:     countErr == nil && openCount+closedCount == 0,
 		OpenCount:     openCount,
 		ClosedCount:   closedCount,
+		Bulk:          bulkSelect(canTriage, r, base+"/bulk", "issues", map[string]string{"open": "close", "closed": "reopen"}[state], allLabels, allMilestones, people),
 	}))
 }
 
@@ -223,7 +225,7 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 		repoPulls = []model.PullRequest{}
 	}
 
-	collaborators, err := h.Services.Repo.ListCollaborators(r.Context(), repo.ID)
+	collaborators, err := h.Services.Repo.ListAssignable(r.Context(), repo)
 	if err != nil {
 		slog.Warn("issue detail: list collaborators failed", "owner", owner, "repo", repoName, "error", err)
 	}
@@ -345,7 +347,7 @@ func presetIssueMetadata(data *view.IssueNewData, t *service.IssueTemplate) {
 // picker empty rather than failing the page.
 func (h *Handler) loadIssueSidebarOptions(r *http.Request, data *view.IssueNewData, repo *model.Repository, owner, repoName string) {
 	ctx := r.Context()
-	if collabs, err := h.Services.Repo.ListCollaborators(ctx, repo.ID); err == nil {
+	if collabs, err := h.Services.Repo.ListAssignable(ctx, repo); err == nil {
 		data.Collaborators = collaboratorUsernames(collabs)
 	} else {
 		slog.Warn("new issue: list collaborators failed", "owner", owner, "repo", repoName, "error", err)

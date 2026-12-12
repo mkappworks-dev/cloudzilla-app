@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 5: scale and forge depth)
 
@@ -19,5 +19,5 @@ Orgs that grant access through teams, the recommended path, can't assign or requ
 
 ## What to build
 
-- [ ] Pickers include members who have access through a team
-- [ ] A team can be requested as reviewer, and CODEOWNERS team lines request it
+- [x] Pickers include members who have access through a team
+- [x] A team can be requested as reviewer, and CODEOWNERS team lines request it

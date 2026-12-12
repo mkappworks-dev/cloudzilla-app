@@ -44,6 +44,9 @@ templ OrgSettings(data view.OrgSettingsData) {
 						<a href="#teams" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Teams</a>
 						<a href="#repo-defaults" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Repository defaults</a>
 						<a href="#webhooks" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Webhooks</a>
+						if data.CI != nil {
+							<a href="#ci" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">CI/CD</a>
+						}
 						<a href="#audit" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Audit log</a>
 						<p class="hidden lg:block font-mono text-[10px] uppercase tracking-wider text-muted-foreground mt-4 mb-1 px-2.5">Danger zone</p>
 						<a href="#transfer" class="shrink-0 px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent">Transfer ownership</a>
@@ -309,6 +312,17 @@ templ OrgSettings(data view.OrgSettingsData) {
 						</div>
 						@fragments.WebhooksList(view.WebhooksFragData{Owner: data.Org.Name, Webhooks: data.Webhooks, CanManage: true})
 					</section>
+
+					if data.CI != nil {
+						<div id="ci" class="flex flex-col gap-6 scroll-mt-16 lg:scroll-mt-6">
+							@ciSecretDialog(data.CI.Base)
+							@fragments.CISecretsCard(*data.CI)
+							if data.Runners != nil {
+								@runnerDialog(view.RunnerDialogData{Base: data.Runners.Base, Title: "New runner"})
+								@fragments.RunnersCard(*data.Runners)
+							}
+						</div>
+					}
 
 					<section id="audit" class="rounded-md border border-border bg-card p-6">
 						<h2 class="text-base font-semibold tracking-tight mb-1">Audit log</h2>

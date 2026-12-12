@@ -59,6 +59,7 @@ type MirrorService struct {
 	wake      chan struct{}
 	scans     secretScanQueue
 	notifs    *NotificationService
+	pushes    *PushMirrorService
 
 	// Shutdown cancels stopCtx, under which syncs run, and waits on inflight.
 	stopCtx  context.Context
@@ -91,6 +92,12 @@ func (s *MirrorService) WithNotifications(n *NotificationService) *MirrorService
 	return s
 }
 
+// WithPushMirrors makes a sync that moved refs queue the repo's push mirrors.
+func (s *MirrorService) WithPushMirrors(p *PushMirrorService) *MirrorService {
+	s.pushes = p
+	return s
+}
+
 // Get wraps sql.ErrNoRows when the repo isn't a mirror.
 func (s *MirrorService) Get(ctx context.Context, repoID int64) (*model.RepoMirror, error) {
 	return s.mirrors.Get(ctx, repoID)
@@ -103,7 +110,11 @@ func (s *MirrorService) ListAll(ctx context.Context) ([]model.RepoMirror, error)
 
 // SealToken encrypts an upstream token for storage.
 func (s *MirrorService) SealToken(token string) ([]byte, error) {
-	sealed, err := s.secrets.Seal(mirrorCredentialPurpose, []byte(token))
+	return sealMirrorToken(s.secrets, token)
+}
+
+func sealMirrorToken(box *secretbox.Box, token string) ([]byte, error) {
+	sealed, err := box.Seal(mirrorCredentialPurpose, []byte(token))
 	if errors.Is(err, secretbox.ErrNoKey) {
 		return nil, ErrMirrorNoSecretKey
 	}
@@ -180,6 +191,9 @@ func (s *MirrorService) Sync(ctx context.Context, m *model.RepoMirror) error {
 	headErr := s.followHead(sideCtx, repo, local, branch)
 	changes := refChanges(before, after)
 	s.afterSync(sideCtx, repo, local, changes)
+	if len(changes) > 0 && s.pushes != nil {
+		s.pushes.OnRefsChanged(sideCtx, repo.ID)
+	}
 	if headErr != nil || s.lfs == nil {
 		return headErr
 	}
@@ -198,17 +212,21 @@ func (s *MirrorService) Sync(ctx context.Context, m *model.RepoMirror) error {
 }
 
 func (s *MirrorService) auth(m *model.RepoMirror) (transport.AuthMethod, error) {
-	if m.AuthTokenEnc == nil {
+	return openMirrorAuth(s.secrets, m.AuthUsername, m.AuthTokenEnc)
+}
+
+func openMirrorAuth(box *secretbox.Box, username string, tokenEnc []byte) (transport.AuthMethod, error) {
+	if tokenEnc == nil {
 		return nil, nil
 	}
-	token, err := s.secrets.Open(mirrorCredentialPurpose, m.AuthTokenEnc)
+	token, err := box.Open(mirrorCredentialPurpose, tokenEnc)
 	switch {
 	case errors.Is(err, secretbox.ErrNoKey):
 		return nil, &MirrorSyncError{Msg: "The stored token can't be read because security.secret_key is not set.", Err: err}
 	case err != nil:
 		return nil, &MirrorSyncError{Msg: "The stored token can't be decrypted; re-enter the token in the mirror settings.", Err: err}
 	}
-	return importAuth(m.AuthUsername, string(token)), nil
+	return importAuth(username, string(token)), nil
 }
 
 func (s *MirrorService) syncError(ctx context.Context, repo *model.Repository, guard *importGuard, err error) error {
@@ -264,7 +282,7 @@ func (s *MirrorService) afterSync(ctx context.Context, repo *model.Repository, l
 		if !cmd.Name.IsBranch() || cmd.Action() == packp.Delete {
 			continue
 		}
-		s.webhooks.Dispatch(repo.ID, "push", s.webhooks.PushPayload(*repo, "", cmd.Name.Short(), cmd.New.String()))
+		s.webhooks.Dispatch(repo.ID, "push", s.webhooks.PushPayload(*repo, "", PushRefOf(local, cmd)))
 	}
 	if err := s.repos.OnPostReceive(ctx, repo, local, cmds); err != nil {
 		slog.Error("mirror sync: post-receive failed", "repo_id", repo.ID, "error", err)
@@ -326,12 +344,16 @@ func (s *MirrorService) Enabled() bool { return s.cfg.Enabled }
 // Interval resolves a requested sync interval: zero means the default, and
 // anything outside mirror.min_interval to MaxMirrorInterval is refused.
 func (s *MirrorService) Interval(requested time.Duration) (time.Duration, error) {
+	return resolveMirrorInterval(s.cfg, requested)
+}
+
+func resolveMirrorInterval(cfg config.MirrorConfig, requested time.Duration) (time.Duration, error) {
 	if requested == 0 {
-		return s.cfg.DefaultInterval, nil
+		return cfg.DefaultInterval, nil
 	}
-	if requested < s.cfg.MinInterval || requested > config.MaxMirrorInterval {
+	if requested < cfg.MinInterval || requested > config.MaxMirrorInterval {
 		return 0, fmt.Errorf("%w: it must be between %s and %s", ErrMirrorInterval,
-			FormatMirrorInterval(s.cfg.MinInterval), FormatMirrorInterval(config.MaxMirrorInterval))
+			FormatMirrorInterval(cfg.MinInterval), FormatMirrorInterval(config.MaxMirrorInterval))
 	}
 	return requested, nil
 }
@@ -347,16 +369,20 @@ var mirrorIntervalPresets = []time.Duration{10 * time.Minute, time.Hour, 8 * tim
 
 // IntervalChoices are the presets this instance allows, plus its default.
 func (s *MirrorService) IntervalChoices() []MirrorIntervalChoice {
-	durations := []time.Duration{s.cfg.DefaultInterval}
+	return mirrorIntervalChoices(s.cfg)
+}
+
+func mirrorIntervalChoices(cfg config.MirrorConfig) []MirrorIntervalChoice {
+	durations := []time.Duration{cfg.DefaultInterval}
 	for _, d := range mirrorIntervalPresets {
-		if d >= s.cfg.MinInterval && d <= config.MaxMirrorInterval && d != s.cfg.DefaultInterval {
+		if d >= cfg.MinInterval && d <= config.MaxMirrorInterval && d != cfg.DefaultInterval {
 			durations = append(durations, d)
 		}
 	}
 	slices.Sort(durations)
 	choices := make([]MirrorIntervalChoice, len(durations))
 	for i, d := range durations {
-		choices[i] = MirrorIntervalChoice{Value: d.String(), Label: FormatMirrorInterval(d), Default: d == s.cfg.DefaultInterval}
+		choices[i] = MirrorIntervalChoice{Value: d.String(), Label: FormatMirrorInterval(d), Default: d == cfg.DefaultInterval}
 	}
 	return choices
 }

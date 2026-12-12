@@ -465,7 +465,7 @@ func TestLFS_WebShowsAndServesObjects(t *testing.T) {
 		}
 	}
 	if _, err := code.ApplySuggestion(e.owner, repo.Name, "main", "big.bin", 3, "size 1",
-		service.GitAuthor{Name: "o", Email: "o@example.test"}); !errors.Is(err, service.ErrSuggestionLFS) {
+		service.GitAuthor{Name: "o", Email: "o@example.test"}, nil); !errors.Is(err, service.ErrSuggestionLFS) {
 		t.Errorf("suggestion on a pointer: %v, want ErrSuggestionLFS", err)
 	}
 	base := "/" + e.owner + "/web"

@@ -57,9 +57,6 @@ func readWebhookInput(w http.ResponseWriter, r *http.Request) (webhookInput, boo
 	return in, true
 }
 
-// webhookEvents are the events a hook can subscribe to; a new hook gets the first three.
-var webhookEvents = []string{"push", "issues", "pull_request", "workflow_run", "release", "pull_request_review"}
-
 // readWebhookEvents reads the event filter of an update request, answering 400 itself when it is invalid.
 func readWebhookEvents(w http.ResponseWriter, r *http.Request) (string, bool) {
 	if r.Header.Get("HX-Request") == "true" {
@@ -68,7 +65,7 @@ func readWebhookEvents(w http.ResponseWriter, r *http.Request) (string, bool) {
 			return "", false
 		}
 		var parts []string
-		for _, ev := range webhookEvents {
+		for _, ev := range service.WebhookEvents {
 			if r.FormValue(ev) == "1" {
 				parts = append(parts, ev)
 			}
@@ -88,7 +85,7 @@ func readWebhookEvents(w http.ResponseWriter, r *http.Request) (string, bool) {
 	}
 	for _, ev := range strings.Split(req.Events, ",") {
 		ev = strings.TrimSpace(ev)
-		if ev != "" && !slices.Contains(webhookEvents, ev) {
+		if ev != "" && !slices.Contains(service.WebhookEvents, ev) {
 			writeError(w, http.StatusBadRequest, "invalid event: "+ev)
 			return "", false
 		}
@@ -172,6 +169,7 @@ func (h *Handler) CreateWebhook(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
+	go h.Services.Webhook.Ping(*wh, "repository", service.RepoPingScope(*repo))
 
 	if htmx {
 		hooks, _ := h.Services.Webhook.ListByRepo(r.Context(), repo.ID)

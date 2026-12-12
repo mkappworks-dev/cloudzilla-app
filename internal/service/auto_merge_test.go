@@ -44,10 +44,15 @@ func TestAutoMergeGuard(t *testing.T) {
 			wantErr:  "auto-merge requires an open pull request",
 		},
 		{
-			name:     "invalid strategy",
+			name:     "rebase accepted",
 			pr:       model.PullRequest{State: model.PRStateOpen},
 			strategy: "rebase",
-			wantErr:  "strategy must be ff, merge, or squash",
+		},
+		{
+			name:     "invalid strategy",
+			pr:       model.PullRequest{State: model.PRStateOpen},
+			strategy: "octopus",
+			wantErr:  "strategy must be ff, merge, squash, or rebase",
 		},
 	}
 	for _, tt := range tests {

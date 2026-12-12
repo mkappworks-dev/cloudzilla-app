@@ -240,6 +240,28 @@ func (s *PullReviewStore) CountApprovals(ctx context.Context, pullID int64, comm
 	return count, err
 }
 
+// ApproverIDs lists the users whose approval counts under the same commit rule as CountApprovals.
+func (s *PullReviewStore) ApproverIDs(ctx context.Context, pullID int64, commitSHA string) ([]int64, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT DISTINCT author_id FROM pull_reviews WHERE pull_id=$1 AND state='approved' AND author_id <> ghost_user_id()
+		   AND ($2 = '' OR commit_sha = $2)`,
+		pullID, commitSHA,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("pull review approvers: %w", err)
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
 func (s *PullReviewStore) HasChangesRequested(ctx context.Context, pullID int64) (bool, error) {
 	var exists bool
 	err := s.db.QueryRowContext(ctx,
@@ -251,7 +273,8 @@ func (s *PullReviewStore) HasChangesRequested(ctx context.Context, pullID int64)
 
 func (s *PullReviewStore) ListPullIDsAwaitingReviewer(ctx context.Context, reviewerID int64) ([]int64, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT DISTINCT pull_id FROM pull_reviews WHERE author_id = $1 AND state = 'requested'`,
+		`SELECT pull_id FROM pull_reviews WHERE author_id = $1 AND state = 'requested'
+		 UNION SELECT rt.pull_id`+awaitingTeamRequests,
 		reviewerID,
 	)
 	if err != nil {
@@ -272,9 +295,10 @@ func (s *PullReviewStore) ListPullIDsAwaitingReviewer(ctx context.Context, revie
 // ListReviewRequestsForReviewer maps pull_id → created_at; MIN guards against future duplicate rows.
 func (s *PullReviewStore) ListReviewRequestsForReviewer(ctx context.Context, reviewerID int64) (map[int64]time.Time, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT pull_id, MIN(created_at) FROM pull_reviews
-		 WHERE author_id = $1 AND state = 'requested'
-		 GROUP BY pull_id`,
+		`SELECT pull_id, MIN(created_at) FROM (
+		   SELECT pull_id, created_at FROM pull_reviews WHERE author_id = $1 AND state = 'requested'
+		   UNION ALL SELECT rt.pull_id, rt.created_at`+awaitingTeamRequests+`
+		 ) q GROUP BY pull_id`,
 		reviewerID,
 	)
 	if err != nil {
@@ -308,12 +332,17 @@ ON CONFLICT (pull_id, author_id) WHERE author_id <> ghost_user_id() DO NOTHING`
 	return n > 0, err
 }
 
-// A review that has already been submitted (state != 'requested') is left intact.
-func (s *PullReviewStore) RemoveReviewRequest(ctx context.Context, pullID, reviewerID int64) error {
-	_, err := s.db.ExecContext(ctx,
+// RemoveReviewRequest reports whether a request was there to remove; a review already submitted
+// (state != 'requested') is left intact.
+func (s *PullReviewStore) RemoveReviewRequest(ctx context.Context, pullID, reviewerID int64) (bool, error) {
+	res, err := s.db.ExecContext(ctx,
 		`DELETE FROM pull_reviews WHERE pull_id = $1 AND author_id = $2 AND state = 'requested'`,
 		pullID, reviewerID)
-	return err
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 // GetInPull returns sql.ErrNoRows when reviewID belongs to another pull.

@@ -12,7 +12,7 @@ Related pages: [access-control](./access-control.md#container-registry-v2) (rout
 [storage](./storage.md#registry-blobs) (object layout, orphans), [api-reference](./api-reference.md#packages) (the JSON
 and generic-file API), [configuration](./configuration.md) (every key and `CZ_*` variable), [cli](./cli.md#packages)
 (minting a token with `cz`), [ci](./ci.md#publishing-a-generic-package-from-a-job) (the secrets recipe) and
-[organizations](./organizations.md) (a rename breaks pulls).
+[organizations](./organizations.md) (rename aliases).
 
 ## Path and linking
 
@@ -113,8 +113,12 @@ needs `CanRead` on the source and counts against the target path owner's quota.
 - A **transfer** leaves the package at its path, linked to the transferred Repository, so pulls keep working; the
   package page notes the mismatch. The path owner may always delete a package under its path or re-link it to one of its
   own Repositories (never to another owner's).
-- An **owner rename breaks pulls** under the old name: the path is the owner's name and there are no owner aliases. Tell
-  consumers before renaming a user or organization that publishes images.
+- An **organization rename** keeps the old name working. The path owner resolves through `org_aliases` when no user or
+  organization holds the name, so `/v2/{old}/…` serves the renamed org's images directly (no redirect, which docker
+  clients don't follow on blobs and manifests), and permissions are checked against the resolved owner. A push under the
+  old name lands in the renamed owner. Once a user or organization takes the old name the alias is gone and that live
+  owner wins. Generic file paths are repository paths, so the old `{owner}/{repo}` redirects as in
+  [repo-rename](./repo-rename.md) (`301`, `308` for uploads). Users can't be renamed.
 - Deleting the path owner purges everything under the path; purging a Repository purges only the packages linked to it.
   Rows go at once, objects through the sweep.
 

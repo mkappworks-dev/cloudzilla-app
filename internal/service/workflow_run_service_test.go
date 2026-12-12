@@ -400,7 +400,9 @@ func TestWorkflowRun_RequiredCheckBlocksMergeUntilJobSucceeds(t *testing.T) {
 		t.Fatalf("create rule: %v", err)
 	}
 	pr := &model.PullRequest{ID: -1, BaseBranch: "main"}
-	merge := func() error { return e.svcs.BranchProtection.CheckMerge(testCtx, e.repo.ID, pr, sha.String()) }
+	merge := func() error {
+		return e.svcs.BranchProtection.CheckMerge(testCtx, e.repo.ID, pr, sha.String(), service.MergeBy{})
+	}
 
 	if err := merge(); !errors.Is(err, service.ErrStatusCheckFailed) {
 		t.Errorf("pending job: %v, want ErrStatusCheckFailed", err)
@@ -427,7 +429,7 @@ func TestWorkflowRun_BrokenWorkflowBlocksMergeToo(t *testing.T) {
 		t.Fatalf("create rule: %v", err)
 	}
 
-	err := e.svcs.BranchProtection.CheckMerge(testCtx, e.repo.ID, &model.PullRequest{ID: -1, BaseBranch: "main"}, sha.String())
+	err := e.svcs.BranchProtection.CheckMerge(testCtx, e.repo.ID, &model.PullRequest{ID: -1, BaseBranch: "main"}, sha.String(), service.MergeBy{})
 
 	if !errors.Is(err, service.ErrStatusCheckFailed) {
 		t.Errorf("merge with a failing workflow status: %v", err)
@@ -828,13 +830,13 @@ func TestWorkflowRun_ClaimWhosePrepareFailsLeavesTheJobQueued(t *testing.T) {
 	svc := e.svcs.WorkflowRun
 
 	boom := errors.New("spec failed")
-	if j, err := svc.ClaimJobFor(testCtx, []string{"linux"}, nil, nil, "hash", func(*model.WorkflowJob) error { return boom }); !errors.Is(err, boom) || j != nil {
+	if j, err := svc.ClaimJobFor(testCtx, []string{"linux"}, nil, nil, nil, "hash", func(*model.WorkflowJob) error { return boom }); !errors.Is(err, boom) || j != nil {
 		t.Fatalf("claim = %+v (%v), want the prepare error", j, err)
 	}
 	if got := e.jobs(e.onlyRun()); got["a"] != model.CIStatusQueued {
 		t.Errorf("job after the failed claim = %q, want queued", got["a"])
 	}
-	if j, err := svc.ClaimJobFor(testCtx, []string{"linux"}, nil, nil, "hash", nil); err != nil || j == nil {
+	if j, err := svc.ClaimJobFor(testCtx, []string{"linux"}, nil, nil, nil, "hash", nil); err != nil || j == nil {
 		t.Errorf("the job could not be claimed again: %+v (%v)", j, err)
 	}
 }

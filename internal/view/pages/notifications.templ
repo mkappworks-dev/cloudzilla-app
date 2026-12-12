@@ -87,6 +87,8 @@ func notifTitle(n model.Notification) string {
 		return "Run #" + strconv.FormatInt(n.SubjectID, 10) + " failed"
 	case model.NotifMirrorFailed:
 		return "Mirror sync is failing"
+	case model.NotifAutoMergeDisabled:
+		return "@" + n.ActorName + " turned off auto-merge on PR #" + strconv.FormatInt(n.SubjectID, 10)
 	default:
 		return "@" + n.ActorName + " in " + n.OwnerName + "/" + n.RepoName
 	}
@@ -98,7 +100,7 @@ templ notifTypeIcon(t model.NotificationType) {
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
 	case model.NotifMention:
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 006 0v-1a10 10 0 10-3.92 7.94"/></svg>
-	case model.NotifPRMerged:
+	case model.NotifPRMerged, model.NotifAutoMergeDisabled:
 		<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"/></svg>
 	case model.NotifDiscussionReply:
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
@@ -130,7 +132,7 @@ templ notifIconClass(t model.NotificationType, read bool) {
 			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-primary">
 				@notifTypeIcon(t)
 			</span>
-		case model.NotifMention:
+		case model.NotifMention, model.NotifAutoMergeDisabled:
 			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-warning">
 				@notifTypeIcon(t)
 			</span>

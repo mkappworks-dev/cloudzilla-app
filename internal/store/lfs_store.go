@@ -259,3 +259,51 @@ func (s *LFSStore) CopyLinks(ctx context.Context, fromRepo, toRepo int64) error 
 	}
 	return nil
 }
+
+// TouchLinked stamps repoID's links to oids as referenced now and reports which exist. Verifying and stamping in one
+// statement means a prune either sees the new stamp or has already removed the link, which the caller then sees as
+// missing.
+func (s *LFSStore) TouchLinked(ctx context.Context, repoID int64, oids []string) (map[string]bool, error) {
+	out := make(map[string]bool, len(oids))
+	for batch := range slices.Chunk(oids, lfsParamBatch) {
+		in, args := oidList([]any{repoID}, batch)
+		rows, err := s.db.QueryContext(ctx, `UPDATE lfs_objects SET last_referenced_at = NOW() WHERE repo_id = $1 AND oid IN (`+in+`) RETURNING oid`, args...)
+		if err != nil {
+			return nil, fmt.Errorf("touch lfs links: %w", err)
+		}
+		if err := scanOIDs(rows, out); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// LinkedBefore lists the oids repoID has linked, and no push has referenced since, before cutoff.
+func (s *LFSStore) LinkedBefore(ctx context.Context, repoID int64, cutoff time.Time) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT oid FROM lfs_objects WHERE repo_id = $1 AND GREATEST(created_at, last_referenced_at) < $2 ORDER BY oid`, repoID, cutoff)
+	if err != nil {
+		return nil, fmt.Errorf("list old lfs links: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []string
+	for rows.Next() {
+		var oid string
+		if err := rows.Scan(&oid); err != nil {
+			return nil, fmt.Errorf("scan lfs oid: %w", err)
+		}
+		out = append(out, oid)
+	}
+	return out, rows.Err()
+}
+
+// Unlink drops repoID's links to oids that are still older than cutoff, so one a push stamped after the caller listed
+// it survives; the sweep deletes an object once nothing links it.
+func (s *LFSStore) Unlink(ctx context.Context, repoID int64, oids []string, cutoff time.Time) error {
+	for batch := range slices.Chunk(oids, lfsParamBatch) {
+		in, args := oidList([]any{repoID, cutoff}, batch)
+		if _, err := s.db.ExecContext(ctx, `DELETE FROM lfs_objects WHERE repo_id = $1 AND GREATEST(created_at, last_referenced_at) < $2 AND oid IN (`+in+`)`, args...); err != nil {
+			return fmt.Errorf("unlink lfs objects: %w", err)
+		}
+	}
+	return nil
+}

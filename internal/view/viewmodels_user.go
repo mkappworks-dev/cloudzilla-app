@@ -120,6 +120,9 @@ type OrgSettingsData struct {
 	AuditEntries []model.AuditEntry
 	Webhooks     []model.Webhook
 	Teams        []model.Team
+	// CI and Runners are nil when ci.enabled is off.
+	CI      *CISettings
+	Runners *RunnersFragData
 	// What the viewer confirms making someone an owner with.
 	Confirm components.ConfirmFactors
 }

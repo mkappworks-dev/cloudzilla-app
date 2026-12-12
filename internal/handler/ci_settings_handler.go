@@ -25,12 +25,16 @@ func (h *Handler) settingsCI(ctx context.Context, repo *model.Repository) *view.
 	if err != nil {
 		slog.Warn("settings: secrets unavailable", "repo_id", repo.ID, "error", err)
 	}
+	inherited, err := h.Services.CISecret.ListInherited(ctx, repo.ID)
+	if err != nil {
+		slog.Warn("settings: inherited secrets unavailable", "repo_id", repo.ID, "error", err)
+	}
 	on, err := h.Services.WorkflowRun.RepoCIEnabled(ctx, repo.ID)
 	if err != nil {
 		on = true
 	}
 	return &view.CISettings{
-		Enabled: on, Secrets: secrets, HasKey: h.Services.CISecret.HasKey(),
+		Enabled: on, Secrets: secrets, Inherited: inherited, HasKey: h.Services.CISecret.HasKey(),
 		Base: "/" + repo.OwnerName + "/" + repo.Name + "/settings", ActionsURL: actionsBase(repo),
 	}
 }

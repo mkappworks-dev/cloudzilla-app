@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -30,6 +31,16 @@ func (s *PullEventService) Record(ctx context.Context, pullID, actorID int64, ac
 		return fmt.Errorf("record pull event %q: %w", eventType, err)
 	}
 	return nil
+}
+
+// RecordBestEffort logs a failed write instead of returning it: the timeline is incomplete, the action stands.
+func (s *PullEventService) RecordBestEffort(ctx context.Context, pr *model.PullRequest, actorID int64, actorName, eventType, detail string) {
+	if s == nil {
+		return
+	}
+	if err := s.Record(ctx, pr.ID, actorID, actorName, eventType, detail); err != nil {
+		slog.Warn("pull event not recorded; timeline will be incomplete", "pull_id", pr.ID, "pull_number", pr.Number, "type", eventType, "error", err)
+	}
 }
 
 func (s *PullEventService) ListByPull(ctx context.Context, pullID int64) ([]model.PullEvent, error) {

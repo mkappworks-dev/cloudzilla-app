@@ -47,6 +47,8 @@ var repoContentResources = map[string]bool{
 	"releases":    true,
 	"statuses":    true,
 	"commits":     true,
+	"contents":    true,
+	"compare":     true,
 	"branches":    true,
 	"tags":        true,
 	"comments":    true,

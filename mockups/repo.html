@@ -54,6 +54,17 @@
       </div>
     </section>
 
+    <!-- Mock-only state: ?fork=1 (pages/repo.templ forkSyncStrip). -->
+    <div hidden data-fork-sync id="fork-sync" role="status" class="flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-md border border-border bg-muted px-4 py-2.5 text-sm">
+      <p class="flex-1 min-w-0">
+        This branch is 2 commits ahead of, 3 behind
+        <a href="repo.html" class="font-mono text-[12.5px] hover:underline">mkappworks/cloudzilla:main</a>
+      </p>
+      <form method="post" action="repo.html" onsubmit="return false">
+        <button type="submit" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Sync fork</button>
+      </form>
+    </div>
+
     <div class="grid lg:grid-cols-[1fr_320px] gap-8">
 
       <div class="flex flex-col gap-6 min-w-0" data-finder-scope>
@@ -719,6 +730,13 @@ make dev</code></pre>
 
 <div id="cz-footer"></div>
 <script src="shell.js"></script>
+<script>
+// ?fork=1: a fork of its parent, behind and ahead of it, as a writer sees it.
+(function () {
+  if (new URLSearchParams(location.search).get('fork') !== '1') return;
+  document.querySelector('[data-fork-sync]').hidden = false;
+})();
+</script>
 <script>
 // ?state=empty: the repository has no commits, as its writer sees it.
 (function () {

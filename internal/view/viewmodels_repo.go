@@ -1,6 +1,7 @@
 package view
 
 import (
+	"strconv"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -29,6 +30,7 @@ type RepoData struct {
 	Topics        []model.Topic
 	IsArchived    bool
 	Mirror        *MirrorBanner
+	ForkSync      *ForkSyncStrip
 	Languages     []components.LangBarItem
 	TopContribs   []service.ContributorStat
 	Releases      []model.Release
@@ -42,6 +44,36 @@ type RepoData struct {
 	TagCount      int
 	CommitCount   int
 	AllFiles      []string
+}
+
+// ForkSyncCountCap is where a ForkSyncStrip's counts stop: a longer history is shown as "1000+".
+const ForkSyncCountCap = 1000
+
+// ForkSyncStrip is the fork home's "N commits ahead, M behind parent" line.
+type ForkSyncStrip struct {
+	ParentPath   string // owner/name
+	ParentURL    string
+	ParentBranch string
+	Branch       string
+	Ahead        int
+	Behind       int
+	SyncURL      string // empty unless the viewer may sync a branch that is behind
+}
+
+// ForkSyncCount is n for display, capped.
+func ForkSyncCount(n int) string {
+	if n >= ForkSyncCountCap {
+		return strconv.Itoa(ForkSyncCountCap) + "+"
+	}
+	return strconv.Itoa(n)
+}
+
+// ForkSyncCommits is "1 commit" or "N commits".
+func ForkSyncCommits(n int) string {
+	if n == 1 {
+		return "1 commit"
+	}
+	return ForkSyncCount(n) + " commits"
 }
 
 // NewFileData holds template data for the create-file / upload page.
@@ -219,12 +251,17 @@ type CISettings struct {
 	HasKey     bool
 	Base       string
 	ActionsURL string
+	// Inherited are the owning organization's secrets, listed read-only on a repo's page.
+	Inherited []model.CISecret
+	// OrgName is set on an organization's own CI section, which has no CI switch.
+	OrgName string
 }
 
 // RepoSettingsData holds template data for the repository settings page.
 type RepoSettingsData struct {
 	BasePage
 	Repo              model.Repository
+	PullSettings      model.PullSettings
 	Owner             string
 	RepoName          string
 	Webhooks          []model.Webhook
@@ -240,6 +277,7 @@ type RepoSettingsData struct {
 	IsOwner         bool
 	PendingTransfer *model.RepoTransfer // nil unless IsOwner and a transfer awaits its recipient
 	Mirror          *MirrorSettings     // nil unless the repo is a pull mirror
+	PushMirrors     *PushMirrorSettings // nil unless the viewer can manage the repo
 	Runners         *RunnersFragData    // nil when ci.enabled is off
 	CI              *CISettings         // nil when ci.enabled is off
 	// What the viewer confirms giving others access with.

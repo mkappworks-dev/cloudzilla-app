@@ -219,6 +219,33 @@ by merging a pull request, which doesn't go through receive-pack:
  ! [remote rejected] main -> main (pull request required by branch protection: rule "main")
 ```
 
+The rest of a rule's push checks run after `require_pull_request`, in this order, and each names the rule or commit:
+
+- **Push allowlist.** Users and teams (of the repository's organization) a rule lists under `push` are the only ones who
+  may update its branches; a rule saved with no list leaves it to anyone with write access. Saving a non-empty list sets
+  `restrict_pushes`, which stays set if deleting the listed users or teams empties the list: the branch then admits
+  nobody but an admin bypass, not everyone. `CheckPushCommand` takes the pusher's user ID from the transport (0 for a
+  deploy key, which is never on a list):
+  `you are not on the push allowlist of this branch protection rule: rule "main"`. The same check guards browser
+  commits, branch creates and branch deletes.
+- **`block_force_push`**, as above.
+- **`require_signed_commits`.** Every commit the push adds must have signature status `verified`
+  ([signed-commits](./signed-commits.md)); the status names the first unverified commit, oldest first:
+  `signed commits required by branch protection: commit <sha> is not verified`. The commits are those reachable from the
+  new value and not from the old one. A new branch is measured against the branch `HEAD` names, so a commit only another
+  branch holds counts as new; this fails closed. A delete adds no commits. Browser commits are made by the server and
+  signed with the instance key, so they pass while one can be made (`security.secret_key` set and the key readable) and
+  are refused otherwise.
+
+Creating a branch through the web or API (`BranchProtectionService.CheckCreate`) runs the same checks as a receive-pack
+create at the commit it starts from, so a protected name can't be made from a commit a push of it would refuse.
+
+With `allow_admin_bypass` on, a repository admin (`CanManage`) skips every check above for that rule. The bypass is
+asked for only after a check has refused, so a push that would have passed leaves no trace; each use is written to the
+audit log as `branch_protection.bypass` (actor the admin, target the repository, metadata the branch, the rule and what
+it had refused), and a superadmin passing through admin mode is also marked as used there. With the flag off, rules bind
+admins too.
+
 The status is sent to the pusher, so an error from the server itself goes only to the server log: a failed rule lookup
 refuses the ref with `internal error checking branch protection`, and a failed ref write (a storer error, which names
 paths on the server) with `failed to update ref`. A pack that can't be stored fails the whole push (HTTP 500, SSH error)

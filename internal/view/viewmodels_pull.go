@@ -34,6 +34,9 @@ type PullsData struct {
 	MergedCount int
 	ClosedCount int
 	Rows        []components.PRListRowData
+
+	// Bulk is set when the viewer can triage: the rows get checkboxes and the list a selection bar.
+	Bulk *components.BulkSelectData
 }
 
 // OtherRepo is "owner/repo" when the item is in a repo other than the page's
@@ -98,6 +101,8 @@ type PullDetailData struct {
 	Collaborators      []string
 	HeadStatuses       []model.CommitStatus
 	Reviews            []model.PullReview
+	TeamRequests       []model.PullTeamReview
+	RequestableTeams   []model.TeamRepoGrant
 	Comments           []RenderedComment
 	Participants       []string
 	LinkedIssues       []LinkedIssue
@@ -107,6 +112,9 @@ type PullDetailData struct {
 	AutoMergeEnabled   bool
 	AutoMergeStrategy  string
 	Mergeability       components.MergeabilityBoxData
+	// HeadBranchAction is what the merged pull request's card offers the viewer: "delete" or "restore" the head
+	// branch, or "" for neither.
+	HeadBranchAction string
 	// PendingCount is how many comments the viewer holds in their pending review.
 	PendingCount int
 	// ReviewThreads lists, per review ID, the threads that review published.

@@ -6,8 +6,10 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
@@ -44,15 +46,26 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 	if from == "" {
 		from = repo.DefaultBranch
 	}
-	if status, msg := h.webCommitRefusal(r.Context(), repo.ID, name); status != 0 {
-		writeError(w, status, msg)
+	at, err := h.Services.BranchProtection.CheckCreate(r.Context(), repo, claims.UserID, name, from)
+	if err != nil {
+		if service.IsRuleRefusal(err) {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		slog.Error("check branch protection", "repo_id", repo.ID, "ref", name, "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
 
-	if err := h.Services.Code.CreateBranch(owner, repoName, name, from); err != nil {
+	create := func() error { return h.Services.Code.CreateBranch(owner, repoName, name, from) }
+	if !at.IsZero() {
+		create = func() error { return h.Services.Code.CreateBranchAt(owner, repoName, name, at) }
+	}
+	if err := create(); err != nil {
 		writeError(w, createRefStatus(err), err.Error())
 		return
 	}
+	h.dispatchRefEvent(repo, claims.Username, "create", plumbing.NewBranchReferenceName(name), "")
 
 	result, err := h.Services.Code.ListRefs(owner, repoName, repo.DefaultBranch)
 	if err != nil {
@@ -97,12 +110,12 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "cannot delete the default branch")
 		return
 	}
-	if err := h.Services.BranchProtection.CheckDelete(r.Context(), repo.ID, name); err != nil {
+	if err := h.Services.BranchProtection.CheckDelete(r.Context(), repo.ID, claims.UserID, name); err != nil {
 		if errors.Is(err, service.ErrForcePushBlocked) {
 			writeError(w, http.StatusUnprocessableEntity, "cannot delete a branch whose protection rule blocks force pushes")
 			return
 		}
-		if errors.Is(err, service.ErrPushRequiresPR) {
+		if service.IsRuleRefusal(err) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
@@ -111,12 +124,14 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	deletedSHA := h.Services.Code.RefHash(owner, repoName, plumbing.NewBranchReferenceName(name))
 	if err := h.Services.Code.DeleteBranch(owner, repoName, name); err != nil {
 		slog.Error("operation failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
 	h.Services.Repo.CloseForkPullsOfBranch(r.Context(), repo, name)
+	h.dispatchRefEvent(repo, claims.Username, "delete", plumbing.NewBranchReferenceName(name), deletedSHA)
 
 	result, err := h.Services.Code.ListRefs(owner, repoName, repo.DefaultBranch)
 	if err != nil {
@@ -166,6 +181,7 @@ func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
 		writeError(w, createRefStatus(err), err.Error())
 		return
 	}
+	h.dispatchRefEvent(repo, claims.Username, "create", plumbing.NewTagReferenceName(name), "")
 
 	result, err := h.Services.Code.ListRefsPeeled(owner, repoName, repo.DefaultBranch)
 	if err != nil {
@@ -206,11 +222,13 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	deletedSHA := h.Services.Code.RefHash(owner, repoName, plumbing.NewTagReferenceName(name))
 	if err := h.Services.Code.DeleteTag(owner, repoName, name); err != nil {
 		slog.Error("operation failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
+	h.dispatchRefEvent(repo, claims.Username, "delete", plumbing.NewTagReferenceName(name), deletedSHA)
 
 	result, err := h.Services.Code.ListRefsPeeled(owner, repoName, repo.DefaultBranch)
 	if err != nil {
@@ -228,4 +246,18 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"deleted": name})
+}
+
+// dispatchRefEvent sends the create or delete webhook for a ref changed in the browser and queues the repository's push
+// mirrors; sha "" reads the ref's new target.
+func (h *Handler) dispatchRefEvent(repo *model.Repository, sender, event string, ref plumbing.ReferenceName, sha string) {
+	if sha == "" {
+		sha = h.Services.Code.RefHash(repo.OwnerName, repo.Name, ref)
+	}
+	refType := "branch"
+	if ref.IsTag() {
+		refType = "tag"
+	}
+	go h.Services.Webhook.Dispatch(repo.ID, event, h.Services.Webhook.RefPayload(*repo, sender, refType, ref.Short(), sha))
+	h.Services.PushMirror.OnRefsChangedAsync(repo.ID)
 }

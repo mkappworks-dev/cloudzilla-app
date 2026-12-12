@@ -59,7 +59,7 @@ or a superadmin [adds an owner](./access-control.md#adding-an-organization-owner
 | `/{org}`                   | Optional   | Org profile: header, README, most-starred and recently updated repos, people, top languages                                          |
 | `/{org}?tab=repositories`  | Optional   | Every org repo the viewer can see                                                                                                    |
 | `/{org}?tab=people`        | Optional   | Every org member with their role; the profile sidebar shows the first 12                                                             |
-| `/orgs/{org}/settings`     | Owner only | General (profile, URL slug rename), Members, Teams, Repository defaults, Webhooks, Audit log, Danger zone (transfer, delete)         |
+| `/orgs/{org}/settings`     | Owner only | General (profile, URL slug rename), Members, Teams, Repository defaults, Webhooks, CI/CD, Audit log, Danger zone (transfer, delete)  |
 | `/orgs/{org}/teams/{slug}` | Member     | A [team](#teams): its members, and for an owner the member and repository controls, rename and delete; 404 to anyone outside the org |
 | `/repos/new?owner={org}`   | Required   | New-repo form with the org preselected, if you own it, and its default visibility                                                    |
 
@@ -110,8 +110,8 @@ takes it: the owner-name triggers (migrations 080 and 129) delete the org alias,
 the same statement that creates the account. Renaming an org back to a name it had drops its own alias. Resolution is
 one lookup, so a chain of renames stays flat.
 
-A rename **breaks `docker pull` of the organization's images**: a package lives at `/v2/{org}/…` and there are no
-registry aliases, so every consumer must switch to the new name (see [package-registry](./package-registry.md)).
+The registry resolves an old org name through `org_aliases` too, so `docker pull` of `/v2/{old}/…` keeps working until
+the name is taken (see [package-registry](./package-registry.md#permissions-transfers-and-rename)).
 
 Redirects reuse the repository alias path. `RepoAliasStore.Resolve` falls back from `repo_aliases` to `org_aliases`
 joined to the org's live repo of that name, so `/old/x` redirects to `/new/x` over the web (`301`/`308`), the API, git
@@ -127,6 +127,12 @@ Owners set these on the settings page (`POST /api/orgs/{org}/repo-defaults`):
 | ------------------------- | ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `default_repo_visibility` | `public`, `private`      | `private` | Preselected on `/repos/new` when the org is chosen as owner (an explicit `?visibility=` wins); used by `POST /api/orgs/{org}/repos` when `private` is omitted |
 | `default_branch_name`     | Non-empty, no whitespace | `main`    | Initial branch of every repo created under the org                                                                                                            |
+
+## CI/CD
+
+An owner manages the organization's [CI secrets and runners](./ci.md#secrets) at `/orgs/{org}/settings#ci`; the section
+is hidden while `ci.enabled` is off. Both are POST-only forms behind the same owner check as the page (a member gets
+403): `/orgs/{org}/settings/secrets`, `/secrets/{name}/delete`, `/runners/tokens` and `/runners/{id}/revoke`.
 
 ## Transfer and delete
 
@@ -173,8 +179,18 @@ org role stays `owner` or `member`.
 - **Leaving the org.** `RepoStore.UpdateOwner` and `RepoTransferStore.Accept` delete the repo's `team_repos` in the
   transaction that moves it, so a repo transferred out of the org keeps no team access; nothing in the schema ties
   `repo_id` to `teams.org_id`. Deleting a repo cascades. Soft-deleting keeps the grants for a restore.
-- **Not covered.** Assignee, reviewer and mention pickers still list direct collaborators only, so a team-only member
-  can't be assigned.
+- **Pickers.** The assignee and reviewer pickers (issue, pull request and new-pull-request pages, and the project board)
+  list `RepoService.ListAssignable`: direct collaborators, members of a team holding `writer` or `admin` on the repo,
+  and, on an org repo, the org's owners, each user once. A member of a `reader` team isn't listed because they can't be
+  assigned work or submit a review. The @-mention autocomplete is not repo-scoped; it searches all accounts.
+- **Team reviewers.** A team that holds `writer` or `admin` on the repo can be asked to review a pull request, and the
+  reviewer picker lists it as `org/team` beside the users. `pull_review_requested_teams` stores one row per pull request
+  and team. Requesting a team subscribes and notifies each member with `review_requested`, except the requester and the
+  pull request's author, and a repeat request notifies nobody. The request counts as answered once any member submits a
+  review: the sidebar then shows "Reviewed" instead of "Awaiting review", and the pull request leaves the other members'
+  "review requested" list. It never counts toward required approvals; only the members' own approvals do. A team's
+  CODEOWNERS entry (`@org/team`) is requested when a pull request is opened through the JSON API, and preselected in the
+  new-pull-request form; a team that can't review the repo is skipped.
 
 ## Audit log
 

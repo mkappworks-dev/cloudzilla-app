@@ -22,7 +22,26 @@ var (
 	ErrStatusCheckFailed     = errors.New("required status checks have not passed")
 	ErrPushRequiresPR        = errors.New("pull request required by branch protection")
 	ErrInvalidPattern        = errors.New("invalid branch pattern")
+	ErrPushNotAllowed        = errors.New("you are not on the push allowlist of this branch protection rule")
+	ErrMergeNotAllowed       = errors.New("you are not on the merge allowlist of this branch protection rule")
+	ErrUnsignedCommit        = errors.New("signed commits required by branch protection")
+	ErrUnresolvedThreads     = errors.New("unresolved review conversations")
+	ErrCodeOwnerReview       = errors.New("code owner approval required")
 )
+
+// IsRuleRefusal reports whether err is a branch protection rule turning an action down, as opposed to the lookup
+// failing: the first is the user's to fix, the second is ours.
+func IsRuleRefusal(err error) bool {
+	for _, target := range []error{
+		ErrForcePushBlocked, ErrPushRequiresPR, ErrPushNotAllowed, ErrMergeNotAllowed, ErrUnsignedCommit,
+		ErrUnresolvedThreads, ErrCodeOwnerReview, ErrInsufficientReviews, ErrStatusCheckFailed,
+	} {
+		if errors.Is(err, target) {
+			return true
+		}
+	}
+	return false
+}
 
 // errPullRequestRequired names the rule so the pusher can tell which one
 // refused them.
@@ -35,6 +54,8 @@ type BranchProtectionService struct {
 	protections    *store.BranchProtectionStore
 	pullReviews    *store.PullReviewStore
 	commitStatuses *store.CommitStatusStore
+	// rules is nil until WithRules; a rule that needs it then fails closed.
+	rules *ruleDeps
 }
 
 // NewBranchProtectionService creates a BranchProtectionService backed by the given stores.
@@ -60,6 +81,19 @@ func (s *BranchProtectionService) Create(ctx context.Context, bp *model.BranchPr
 
 func (s *BranchProtectionService) List(ctx context.Context, repoID int64) ([]*model.BranchProtection, error) {
 	return s.protections.ListByRepo(ctx, repoID)
+}
+
+// ProtectedAmong reports which of branches some rule matches.
+func (s *BranchProtectionService) ProtectedAmong(ctx context.Context, repoID int64, branches []string) (map[string]bool, error) {
+	rules, err := s.protections.ListByRepo(ctx, repoID)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]bool, len(branches))
+	for _, b := range branches {
+		out[b] = store.MatchProtection(rules, b) != nil
+	}
+	return out, nil
 }
 
 // Update writes bp's settings to the rule with bp.ID, which must belong to repoID.
@@ -90,59 +124,84 @@ func (s *BranchProtectionService) Delete(ctx context.Context, id, repoID int64) 
 	return s.protections.Delete(ctx, id, repoID)
 }
 
-// CheckPush enforces branch protection rules for a push operation.
+// CheckPush enforces branch protection rules for a push operation by userID (0 for a deploy key).
 // isForcePush should be true when the push is non-fast-forward.
-func (s *BranchProtectionService) CheckPush(ctx context.Context, repoID int64, branchName string, isForcePush bool) error {
-	return s.checkPush(ctx, repoID, branchName, func() bool { return isForcePush })
+func (s *BranchProtectionService) CheckPush(ctx context.Context, repoID, userID int64, branchName string, isForcePush bool) error {
+	return s.checkPush(ctx, repoID, userID, branchName, func() bool { return isForcePush }, nil)
 }
 
-// checkPush is CheckPush, calling isForcePush only if a rule blocks force
-// pushes: for a receive-pack command, it walks history.
-func (s *BranchProtectionService) checkPush(ctx context.Context, repoID int64, branchName string, isForcePush func() bool) error {
+// checkPush is CheckPush, calling isForcePush only if a rule blocks force pushes: for a receive-pack command, it walks
+// history. unsigned, when set, reports the first new commit a rule that requires signatures would refuse.
+func (s *BranchProtectionService) checkPush(ctx context.Context, repoID, userID int64, branchName string, isForcePush func() bool, unsigned func(ctx context.Context) error) error {
 	rule, err := s.protections.MatchForBranch(ctx, repoID, branchName)
 	if err != nil || rule == nil {
 		return err
 	}
+	refusal, err := s.pushRefusal(ctx, rule, userID, isForcePush, unsigned)
+	if err != nil {
+		return err
+	}
+	return s.bypassed(ctx, repoID, rule, userID, "push", branchName, refusal)
+}
+
+// pushRefusal is the first rule a push breaks, nil if none; the error is a failed lookup.
+func (s *BranchProtectionService) pushRefusal(ctx context.Context, rule *model.BranchProtection, userID int64, isForcePush func() bool, unsigned func(ctx context.Context) error) (refusal, err error) {
 	if rule.RequirePullRequest {
-		return errPullRequestRequired(rule)
+		return errPullRequestRequired(rule), nil
+	}
+	allowed, err := s.allowed(ctx, rule, model.AllowancePush, userID)
+	if err != nil {
+		return nil, err
+	}
+	if !allowed {
+		return fmt.Errorf("%w: rule %q", ErrPushNotAllowed, rule.Pattern), nil
 	}
 	if rule.BlockForcePush && isForcePush() {
-		return ErrForcePushBlocked
+		return ErrForcePushBlocked, nil
 	}
-	return nil
+	if rule.RequireSignedCommits && unsigned != nil {
+		if err := unsigned(ctx); err != nil {
+			if IsRuleRefusal(err) {
+				return err, nil
+			}
+			return nil, err
+		}
+	}
+	return nil, nil
 }
 
-// CheckWebCommit refuses a commit made from the browser to a branch whose
-// rule requires a pull request. Such a commit is always a fast-forward, so
+// CheckWebCommit refuses a commit made from the browser to a branch whose rule requires a pull request, lists pushers
+// userID isn't on, or requires signatures the server can't give. Such a commit is always a fast-forward, so
 // block_force_push has nothing to say about it.
-func (s *BranchProtectionService) CheckWebCommit(ctx context.Context, repoID int64, branchName string) error {
+func (s *BranchProtectionService) CheckWebCommit(ctx context.Context, repoID, userID int64, branchName string) error {
 	rule, err := s.protections.MatchForBranch(ctx, repoID, branchName)
 	if err != nil || rule == nil {
 		return err
 	}
-	if rule.RequirePullRequest {
-		return errPullRequestRequired(rule)
+	refusal, err := s.pushRefusal(ctx, rule, userID, func() bool { return false }, s.serverSigns("browser commits"))
+	if err != nil {
+		return err
 	}
-	return nil
+	return s.bypassed(ctx, repoID, rule, userID, "web commit", branchName, refusal)
 }
 
 // CheckDelete is CheckPush for deleting a branch outside receive-pack:
 // deleting and pushing again is a force push in two steps.
-func (s *BranchProtectionService) CheckDelete(ctx context.Context, repoID int64, branchName string) error {
-	return s.CheckPush(ctx, repoID, branchName, true)
+func (s *BranchProtectionService) CheckDelete(ctx context.Context, repoID, userID int64, branchName string) error {
+	return s.CheckPush(ctx, repoID, userID, branchName, true)
 }
 
-// CheckPushCommand is CheckPush for one receive-pack command. gitRepo must
-// already hold the pushed commits. go-git reports the error's text to the
-// pusher, so any error but ErrForcePushBlocked and ErrPushRequiresPR is logged
-// and returned as ErrProtectionCheckFailed.
-func (s *BranchProtectionService) CheckPushCommand(ctx context.Context, repoID int64, gitRepo *gogit.Repository, cmd *packp.Command) error {
+// CheckPushCommand is CheckPush for one receive-pack command by userID. gitRepo must already hold the pushed commits.
+// go-git reports the error's text to the pusher, so any error but a rule's refusal is logged and returned as
+// ErrProtectionCheckFailed.
+func (s *BranchProtectionService) CheckPushCommand(ctx context.Context, repoID, userID int64, gitRepo *gogit.Repository, cmd *packp.Command) error {
 	branch, ok := strings.CutPrefix(cmd.Name.String(), "refs/heads/")
 	if !ok {
 		return nil
 	}
-	err := s.checkPush(ctx, repoID, branch, func() bool { return !isFastForward(gitRepo, cmd) })
-	if err != nil && !errors.Is(err, ErrForcePushBlocked) && !errors.Is(err, ErrPushRequiresPR) {
+	err := s.checkPush(ctx, repoID, userID, branch, func() bool { return !isFastForward(gitRepo, cmd) },
+		func(ctx context.Context) error { return s.unsignedInPush(ctx, gitRepo, cmd) })
+	if err != nil && !IsRuleRefusal(err) {
 		slog.Error("BranchProtectionService.CheckPushCommand: rule lookup failed", "repo_id", repoID, "ref", cmd.Name.String(), "error", err)
 		return ErrProtectionCheckFailed
 	}
@@ -172,29 +231,52 @@ func isFastForward(gitRepo *gogit.Repository, cmd *packp.Command) bool {
 	return err == nil && ok
 }
 
+// MergeBy is who merges a pull request, and how.
+type MergeBy struct {
+	UserID int64
+	// Strategy is "merge", "squash", "rebase" or anything else for a fast-forward.
+	Strategy string
+}
+
 // CheckMerge enforces branch protection rules before a PR merge.
 // pr.HeadBranch is used to look up the latest commit status; pr.BaseBranch is the protected target.
 // headSHA is the current HEAD commit of the PR's head branch.
-func (s *BranchProtectionService) CheckMerge(ctx context.Context, repoID int64, pr *model.PullRequest, headSHA string) error {
+func (s *BranchProtectionService) CheckMerge(ctx context.Context, repoID int64, pr *model.PullRequest, headSHA string, by MergeBy) error {
 	rule, err := s.protections.MatchForBranch(ctx, repoID, pr.BaseBranch)
 	if err != nil || rule == nil {
 		return err
+	}
+	refusal, err := s.mergeRefusal(ctx, repoID, rule, pr, headSHA, by)
+	if err != nil {
+		return err
+	}
+	return s.bypassed(ctx, repoID, rule, by.UserID, "merge", pr.BaseBranch, refusal)
+}
+
+// mergeRefusal is the first rule a merge breaks, nil if none; the error is a failed lookup.
+func (s *BranchProtectionService) mergeRefusal(ctx context.Context, repoID int64, rule *model.BranchProtection, pr *model.PullRequest, headSHA string, by MergeBy) (refusal, err error) {
+	allowed, err := s.allowed(ctx, rule, model.AllowanceMerge, by.UserID)
+	if err != nil {
+		return nil, err
+	}
+	if !allowed {
+		return fmt.Errorf("%w: rule %q", ErrMergeNotAllowed, rule.Pattern), nil
 	}
 
 	if rule.RequireReviewCount > 0 {
 		approvals, err := s.pullReviews.CountApprovals(ctx, pr.ID, approvalCommit(rule, headSHA))
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if approvals < rule.RequireReviewCount {
-			return ErrInsufficientReviews
+			return ErrInsufficientReviews, nil
 		}
 	}
 
 	if len(rule.RequireStatusChecks) > 0 && headSHA != "" {
 		statuses, err := s.commitStatuses.ListBySHA(ctx, repoID, headSHA)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		statusMap := make(map[string]model.CommitStatusState, len(statuses))
 		for _, cs := range statuses {
@@ -203,12 +285,16 @@ func (s *BranchProtectionService) CheckMerge(ctx context.Context, repoID int64, 
 		for _, required := range rule.RequireStatusChecks {
 			state, ok := statusMap[required]
 			if !ok || state != model.CommitStatusSuccess {
-				return ErrStatusCheckFailed
+				return ErrStatusCheckFailed, nil
 			}
 		}
 	}
 
-	return nil
+	blocks, err := s.mergeBlocks(ctx, repoID, rule, pr, headSHA, by.Strategy)
+	if err != nil || len(blocks) == 0 {
+		return nil, err
+	}
+	return blocks[0].Err, nil
 }
 
 // approvalCommit is the commit an approval must name to count under rule: any ("") unless the rule ignores stale

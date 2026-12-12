@@ -182,6 +182,53 @@ func (s *RepoStore) GetByOwnerNameList(ctx context.Context, ownerName string) ([
 	return scanRepoRows(rows)
 }
 
+// ListByOwnerReadableBy is GetByOwnerNameList narrowed to what RepoService.CanRead admits viewer (0 for anonymous)
+// outside admin mode, in one query however many repos the owner has.
+func (s *RepoStore) ListByOwnerReadableBy(ctx context.Context, ownerName string, viewer int64) ([]model.Repository, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT r.id, r.owner_id, r.owner_name, r.org_id, r.name, r.description, r.private, r.default_branch, r.created_at, r.updated_at,
+		        r.is_fork, r.fork_of_id, r.fork_count, r.is_archived, r.archived_at, r.is_template, r.primary_language,
+		        EXISTS (SELECT 1 FROM repo_mirrors rm WHERE rm.repo_id = r.id)
+		 FROM repositories r WHERE r.owner_name = $1 AND r.deleted_at IS NULL AND `+readableBy("r", "$2")+`
+		 ORDER BY r.created_at DESC`,
+		ownerName, viewer,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("repo list by owner readable: %w", err)
+	}
+	defer rows.Close()
+	return scanRepoRows(rows)
+}
+
+// ListNamesByOwnerReadableBy returns up to limit names of the owner's repos viewer can read, newest first, and how many
+// there are in all. unfiltered skips the read check, for a superadmin in admin mode.
+func (s *RepoStore) ListNamesByOwnerReadableBy(ctx context.Context, ownerName string, viewer int64, unfiltered bool, limit int) ([]string, int, error) {
+	filter, args := " AND "+readableBy("r", "$3"), []any{ownerName, limit, viewer}
+	if unfiltered {
+		filter, args = "", args[:2]
+	}
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT r.name, COUNT(*) OVER () FROM repositories r
+		 WHERE r.owner_name = $1 AND r.deleted_at IS NULL`+filter+`
+		 ORDER BY r.created_at DESC LIMIT $2`,
+		args...,
+	)
+	if err != nil {
+		return nil, 0, fmt.Errorf("repo names by owner readable: %w", err)
+	}
+	defer rows.Close()
+	var names []string
+	total := 0
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n, &total); err != nil {
+			return nil, 0, err
+		}
+		names = append(names, n)
+	}
+	return names, total, rows.Err()
+}
+
 func (s *RepoStore) ListPublic(ctx context.Context) ([]model.Repository, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, owner_id, owner_name, org_id, name, description, private, default_branch, created_at, updated_at,
@@ -375,6 +422,31 @@ func (s *RepoStore) UpdateFeatureToggles(ctx context.Context, repoID int64, issu
 	)
 	if err != nil {
 		return fmt.Errorf("update repo feature toggles: %w", err)
+	}
+	return nil
+}
+
+func (s *RepoStore) GetPullSettings(ctx context.Context, repoID int64) (model.PullSettings, error) {
+	var p model.PullSettings
+	err := s.db.QueryRowContext(ctx,
+		`SELECT allow_fast_forward, allow_merge_commit, allow_squash_merge, allow_rebase_merge, delete_branch_on_merge
+		 FROM repositories WHERE id = $1`, repoID,
+	).Scan(&p.AllowFastForward, &p.AllowMergeCommit, &p.AllowSquashMerge, &p.AllowRebaseMerge, &p.DeleteBranchOnMerge)
+	if err != nil {
+		return p, fmt.Errorf("get pull settings: %w", err)
+	}
+	return p, nil
+}
+
+func (s *RepoStore) UpdatePullSettings(ctx context.Context, repoID int64, p model.PullSettings) error {
+	_, err := s.db.ExecContext(ctx,
+		`UPDATE repositories SET allow_fast_forward = $1, allow_merge_commit = $2, allow_squash_merge = $3,
+		        allow_rebase_merge = $4, delete_branch_on_merge = $5, updated_at = $6 WHERE id = $7`,
+		p.AllowFastForward, p.AllowMergeCommit, p.AllowSquashMerge, p.AllowRebaseMerge, p.DeleteBranchOnMerge,
+		time.Now().UTC(), repoID,
+	)
+	if err != nil {
+		return fmt.Errorf("update pull settings: %w", err)
 	}
 	return nil
 }
@@ -1127,4 +1199,36 @@ func (s *RepoStore) ForkTree(ctx context.Context, rootID int64, limit int) ([]mo
 		out = append(out, r)
 	}
 	return out, rows.Err()
+}
+
+// ListAssignable returns the users offered in assignee and reviewer pickers: every direct collaborator, plus members
+// of a team holding write or admin on the repo and, for an organization repo, the org's owners. A user listed more
+// than once keeps their highest role.
+func (s *RepoStore) ListAssignable(ctx context.Context, repoID, orgID int64) ([]model.Permission, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT repo_id, user_id, role, username, created_at FROM (
+		   SELECT DISTINCT ON (a.user_id) $1::bigint AS repo_id, a.user_id, a.role, u.username, a.created_at
+		   FROM (
+		     SELECT user_id, role, created_at FROM permissions WHERE repo_id = $1
+		     UNION ALL
+		     SELECT tm.user_id, tr.role, tr.created_at FROM team_repos tr JOIN team_members tm ON tm.team_id = tr.team_id
+		      WHERE tr.repo_id = $1 AND tr.role IN ('writer', 'admin')
+		     UNION ALL
+		     SELECT user_id, 'admin', created_at FROM org_members WHERE org_id = $2 AND role = 'owner'
+		   ) a JOIN users u ON u.id = a.user_id
+		   ORDER BY a.user_id, CASE a.role WHEN 'admin' THEN 3 WHEN 'writer' THEN 2 ELSE 1 END DESC
+		 ) best ORDER BY created_at ASC, user_id ASC`, repoID, orgID)
+	if err != nil {
+		return nil, fmt.Errorf("list assignable: %w", err)
+	}
+	defer rows.Close()
+	var perms []model.Permission
+	for rows.Next() {
+		var p model.Permission
+		if err := rows.Scan(&p.RepoID, &p.UserID, &p.Role, &p.Username, &p.CreatedAt); err != nil {
+			return nil, err
+		}
+		perms = append(perms, p)
+	}
+	return perms, rows.Err()
 }

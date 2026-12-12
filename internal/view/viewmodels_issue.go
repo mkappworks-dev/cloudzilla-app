@@ -33,6 +33,9 @@ type IssuesData struct {
 	RepoEmpty   bool // no item in any state: the toolbar is hidden
 	OpenCount   int
 	ClosedCount int
+
+	// Bulk is set when the viewer can triage: the rows get checkboxes and the list a selection bar.
+	Bulk *components.BulkSelectData
 }
 
 // IssueDetailData holds template data for the issue detail page.

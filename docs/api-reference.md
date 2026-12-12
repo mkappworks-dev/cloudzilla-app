@@ -390,6 +390,24 @@ A repository that isn't a mirror is 404. Invalid values are 422, with the same r
 counts from the last sync. A pull mirror refuses pushes and every write to its branches, tags and default branch, and
 `POST …/pulls` into it is 422.
 
+## Push Mirrors
+
+Any repository can copy its branches and tags to up to 10 remotes. See [repo-mirrors](./repo-mirrors.md#push-mirrors).
+
+| Method | Path                                            | Auth   | Description                                                                                                                                                                                       |
+| ------ | ----------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/repos/:owner/:repo/push-mirrors`          | Manage | List: `[{id, remote_url, auth_username, has_token, keep_divergent_refs, sync_on_push, interval, next_sync_at, last_sync_at, last_success_at, last_error, consecutive_failures}]`. Never the token |
+| POST   | `/api/repos/:owner/:repo/push-mirrors`          | Manage | Add one: `remote_url`, optional `auth_username` + `auth_token`, `keep_divergent_refs` (default false), `sync_on_push` (default true), `interval`. 201 with the mirror; it syncs at once           |
+| PATCH  | `/api/repos/:owner/:repo/push-mirrors/:id`      | Manage | Change any of those fields; `clear_token: true` removes the token, an empty `auth_token` keeps it. Returns the mirror                                                                             |
+| DELETE | `/api/repos/:owner/:repo/push-mirrors/:id`      | Manage | Remove it and its token. 204. What the remote already holds stays                                                                                                                                 |
+| POST   | `/api/repos/:owner/:repo/push-mirrors/:id/sync` | Manage | Sync now. 202 `{status: "queued"}`, or 409 while mirroring is off                                                                                                                                 |
+
+A mirror that doesn't exist is 404. Invalid values are 422: a URL that isn't `http(s)`, a host on a private network
+(unless `mirror.allow_local_networks`), a token without a username, an interval outside `mirror.min_interval` to 30
+days, or an 11th mirror. POST is 409 while `mirror.enabled` is off. `last_error` holds the failure message while
+`consecutive_failures` is above 0, and otherwise the note a keep-diverged sync leaves (`2 refs diverged: main, v1`).
+Scoped tokens need `repo:admin`.
+
 ## Repository Transfers
 
 A transfer to another user moves nothing until they accept it. `POST /api/repos/:owner/:repo/transfer` answers `202`
@@ -461,7 +479,7 @@ different message, when the caller's username predates the owner-name rule and i
 
 | Method | Path                                                              | Auth     | Description                                                                               |
 | ------ | ----------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------- |
-| GET    | `/api/repos/:owner/:repo/issues/`                                 | --       | List issues                                                                               |
+| GET    | `/api/repos/:owner/:repo/issues/`                                 | --       | List issues, newest first ([list parameters](#list-parameters))                           |
 | POST   | `/api/repos/:owner/:repo/issues/`                                 | Required | Create an issue                                                                           |
 | GET    | `/api/repos/:owner/:repo/issues/:number`                          | --       | Get issue details                                                                         |
 | PATCH  | `/api/repos/:owner/:repo/issues/:number`                          | CanWrite | Update issue (open/close)                                                                 |
@@ -474,6 +492,25 @@ different message, when the caller's username predates the owner-name rule and i
 | POST   | `/api/repos/:owner/:repo/issues/:number/priority`                 | CanWrite | Set `priority` (`P0`, `P1`, `P2`, `P3`; empty or `none` clears it); 400 for anything else |
 | POST   | `/api/repos/:owner/:repo/issues/:number/linked-pulls/:pullNumber` | CanWrite | Link a pull request to the issue; 404 when either does not exist                          |
 | DELETE | `/api/repos/:owner/:repo/issues/:number/linked-pulls/:pullNumber` | CanWrite | Unlink it                                                                                 |
+
+## List parameters
+
+The issue and pull request lists, and the branch, tag and commit lists under [Reading code](#reading-code), share these
+query parameters. Each answers a JSON array.
+
+| Parameter  | Default | Meaning                                                                                                 |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `state`    | `all`   | Issues: `open`, `closed` or `all`. Pull requests: `open` (drafts included), `closed`, `merged` or `all` |
+| `page`     | `1`     | 1-based page number                                                                                     |
+| `per_page` | `30`    | Items per page, at most `100`; a larger value is capped to 100                                          |
+
+A `page`, `per_page` or `state` that isn't one of the values above is `400`. A page past the end is `200` with `[]`. A
+missing repository, and a private one the caller can't read, are both `404`; a failure inside the server is `500`.
+
+`Link` carries `rel="first"`, `"prev"`, `"next"` and `"last"` as paths with the same query, and `X-Total-Count` is the
+number of items across all pages. The commit list can't count cheaply, so it sends `next` while more commits follow and
+no `last` or `X-Total-Count`. A caller that sends no parameters gets the same order as before, now one page of 30
+instead of the first 500.
 
 ## Labels
 
@@ -557,19 +594,19 @@ the caller's own account included, gets 403 `this token isn't allowed for that r
 
 ## Pull Requests
 
-| Method | Path                                                               | Auth     | Description                                                                                                                                                                                                                                                                      |
-| ------ | ------------------------------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/repos/:owner/:repo/pulls/`                                   | --       | List pull requests                                                                                                                                                                                                                                                               |
-| POST   | `/api/repos/:owner/:repo/pulls/`                                   | Required | Create a pull request (`head_branch`, `base_branch`, `title`, optional `body`, `is_draft` and `head_repo`, the `owner/name` of a repository in the same fork network that holds `head_branch`; needs `CanWrite` on it; `422` outside the network or when the branch is missing)  |
-| GET    | `/api/repos/:owner/:repo/pulls/:number`                            | --       | Get PR details (`head_repo` is `owner/name` when the head is in another repository; `head_repo_hidden: true` replaces it when the viewer can't read that repository)                                                                                                             |
-| PATCH  | `/api/repos/:owner/:repo/pulls/:number`                            | CanWrite | Update PR state. `state=merged` merges using `merge_strategy` (`ff` default, `merge`, or `squash`), with an optional `merge_title` and `merge_message` for the commit of a `merge` or `squash` (a blank title keeps the default message); `state=closed` closes without merging. |
-| POST   | `/api/repos/:owner/:repo/pulls/:number/linked-issues/:issueNumber` | CanWrite | Link an issue the pull request closes; 404 when either does not exist                                                                                                                                                                                                            |
-| DELETE | `/api/repos/:owner/:repo/pulls/:number/linked-issues/:issueNumber` | CanWrite | Unlink it                                                                                                                                                                                                                                                                        |
-| POST   | `/api/repos/:owner/:repo/pulls/:number/reviewers`                  | CanWrite | Request a review from `username` (form); 400 when it is missing or unknown, 403 when that user cannot read the repository; 204                                                                                                                                                   |
-| DELETE | `/api/repos/:owner/:repo/pulls/:number/reviewers?username=X`       | CanWrite | Withdraw the request; 204                                                                                                                                                                                                                                                        |
-| POST   | `/api/repos/:owner/:repo/pulls/:number/comments`                   | Required | Comment on the conversation (JSON `body`; an HTMX request sends it as a form field); 400 for a blank body                                                                                                                                                                        |
-| PATCH  | `/api/repos/:owner/:repo/pulls/:number/comments/:commentID`        | Required | Edit a comment body (author only)                                                                                                                                                                                                                                                |
-| DELETE | `/api/repos/:owner/:repo/pulls/:number/comments/:commentID`        | Required | Delete a comment (author or repo writer)                                                                                                                                                                                                                                         |
+| Method | Path                                                               | Auth     | Description                                                                                                                                                                                                                                                                                                                                                                           |
+| ------ | ------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/repos/:owner/:repo/pulls/`                                   | --       | List pull requests, highest number first ([list parameters](#list-parameters))                                                                                                                                                                                                                                                                                                        |
+| POST   | `/api/repos/:owner/:repo/pulls/`                                   | Required | Create a pull request (`head_branch`, `base_branch`, `title`, optional `body`, `is_draft` and `head_repo`, the `owner/name` of a repository in the same fork network that holds `head_branch`; needs `CanWrite` on it; `422` outside the network or when the branch is missing)                                                                                                       |
+| GET    | `/api/repos/:owner/:repo/pulls/:number`                            | --       | Get PR details (`head_repo` is `owner/name` when the head is in another repository; `head_repo_hidden: true` replaces it when the viewer can't read that repository)                                                                                                                                                                                                                  |
+| PATCH  | `/api/repos/:owner/:repo/pulls/:number`                            | CanWrite | Update PR state. `state=merged` merges using `merge_strategy` (`ff` default, `merge`, `squash` or `rebase`; `422` when the repository's settings disallow it), with an optional `merge_title` and `merge_message` for the commit of a `merge` or `squash` (a blank title keeps the default message; `rebase` keeps each commit's own message); `state=closed` closes without merging. |
+| POST   | `/api/repos/:owner/:repo/pulls/:number/linked-issues/:issueNumber` | CanWrite | Link an issue the pull request closes; 404 when either does not exist                                                                                                                                                                                                                                                                                                                 |
+| DELETE | `/api/repos/:owner/:repo/pulls/:number/linked-issues/:issueNumber` | CanWrite | Unlink it                                                                                                                                                                                                                                                                                                                                                                             |
+| POST   | `/api/repos/:owner/:repo/pulls/:number/reviewers`                  | CanWrite | Request a review from `username` (form), or from the team `team` (its slug, form) of the repository's organization; 400 when both are missing or the user is unknown, 403 when that user cannot read the repository, 422 when the team has no write access to it; 204                                                                                                                 |
+| DELETE | `/api/repos/:owner/:repo/pulls/:number/reviewers?username=X`       | CanWrite | Withdraw the request, or a team's with `?team=slug`; 204                                                                                                                                                                                                                                                                                                                              |
+| POST   | `/api/repos/:owner/:repo/pulls/:number/comments`                   | Required | Comment on the conversation (JSON `body`; an HTMX request sends it as a form field); 400 for a blank body                                                                                                                                                                                                                                                                             |
+| PATCH  | `/api/repos/:owner/:repo/pulls/:number/comments/:commentID`        | Required | Edit a comment body (author only)                                                                                                                                                                                                                                                                                                                                                     |
+| DELETE | `/api/repos/:owner/:repo/pulls/:number/comments/:commentID`        | Required | Delete a comment (author or repo writer)                                                                                                                                                                                                                                                                                                                                              |
 
 ## PR Reviews
 
@@ -578,6 +615,8 @@ the caller's own account included, gets 403 `this token isn't allowed for that r
 | GET    | `/api/repos/:owner/:repo/pulls/:number/reviews`                   | Optional  | List all reviews for a pull request                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | POST   | `/api/repos/:owner/:repo/pulls/:number/reviews/:reviewID/dismiss` | CanManage | Dismiss a reviewer's standing request for changes (`reason`, required, at most 500 characters); the review becomes `dismissed` and stops blocking the merge. `409` when it is not a standing request for changes, `404` when the review belongs to another pull request; audited as `pull.review.dismiss`; 204 for HTMX                                                                                                                                                                                                                                                                                                                                                                                                     |
 | POST   | `/api/repos/:owner/:repo/pulls/:number/update-branch`             | CanWrite  | Merge the base branch into the head branch as a commit by the caller; `409` when head already has everything on base or moved meanwhile, `422` on a conflict; 204 for HTMX                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| DELETE | `/api/repos/:owner/:repo/pulls/:number/head-branch`               | CanWrite  | Delete the head branch of a merged pull request whose head is in the same repository; `422` for a protected, default or base branch, or one another open pull request uses; `409` if it moved meanwhile; 204 for HTMX                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| POST   | `/api/repos/:owner/:repo/pulls/:number/head-branch`               | CanWrite  | Recreate that branch at the commit the pull request merged (`201`); `422` when the commit was not recorded; 204 for HTMX                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | POST   | `/api/repos/:owner/:repo/pulls/:number/reviews`                   | Required  | Submit or update a review (`state` of `approved`, `changes_requested` or `commented`, `body`, required unless approving, and `head_sha`, the head commit the reviewer saw, defaulting to the current head; see [stale approvals](./pr-merge.md)); upserts per reviewer, but a `commented` review never replaces the reviewer's standing verdict (its non-empty `body` is posted as a PR comment instead); it also publishes the caller's pending line comments, and then a `commented` review needs no `body`; a closed or merged pull request takes only `commented`; the PR author may only submit `commented`; `state=changes_requested` blocks all merge buttons until the reviewer changes it or deletes their account |
 
 Valid `state` values: `approved`, `changes_requested`, `commented`, `requested`, `dismissed`. A `requested` entry is a
@@ -631,18 +670,68 @@ being committed; the push is kept and the client should reload and retry (see [p
 
 ## Branch Protections
 
-| Method | Path                                               | Auth      | Description                                                                                                                                                                                                  |
-| ------ | -------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET    | `/api/repos/:owner/:repo/branches/protections`     | CanManage | List all branch protection rules for the repository                                                                                                                                                          |
-| POST   | `/api/repos/:owner/:repo/branches/protections`     | CanManage | Create a rule (`pattern`, `require_review_count`, `require_status_checks[]`, `block_force_push`, `require_pull_request`, `ignore_stale_approvals`, default `true`); a malformed glob such as `[` returns 422 |
-| PATCH  | `/api/repos/:owner/:repo/branches/protections/:id` | CanManage | Update an existing rule (same fields as POST except `pattern`; a field left out is reset, so `require_pull_request` turns off, except `ignore_stale_approvals`, which a request without it keeps)            |
-| DELETE | `/api/repos/:owner/:repo/branches/protections/:id` | CanManage | Delete a protection rule                                                                                                                                                                                     |
+| Method | Path                                               | Auth      | Description                                                                                                                                                                                                                         |
+| ------ | -------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/repos/:owner/:repo/branches/protections`     | CanManage | List all branch protection rules for the repository                                                                                                                                                                                 |
+| POST   | `/api/repos/:owner/:repo/branches/protections`     | CanManage | Create a rule (`pattern`, `require_review_count`, `require_status_checks[]`, `block_force_push`, `require_pull_request`, `ignore_stale_approvals`, default `true`, plus the fields below); a malformed glob such as `[` returns 422 |
+| PATCH  | `/api/repos/:owner/:repo/branches/protections/:id` | CanManage | Update an existing rule (same fields as POST except `pattern`; a field left out is reset, so `require_pull_request` turns off, except `ignore_stale_approvals` and the fields below, which a request without them keeps)            |
+| DELETE | `/api/repos/:owner/:repo/branches/protections/:id` | CanManage | Delete a protection rule                                                                                                                                                                                                            |
 
-`require_pull_request` (default `false`) refuses every direct update of a matching branch, with no bypass for admins: a
-push (create, update or delete), a branch create or delete through the API, and a file created, edited, renamed or
-deleted from the browser. Changes reach the branch only by merging a pull request. The refusal is
-`422 pull request required by branch protection: rule "<pattern>"`; over git it is the per-ref status of the push
-([git-transport](./git-transport.md#concurrent-ref-updates)).
+`require_pull_request` (default `false`) refuses every direct update of a matching branch, with no bypass for admins
+unless the rule sets `allow_admin_bypass`: a push (create, update or delete), a branch create or delete through the API,
+and a file created, edited, renamed or deleted from the browser. Changes reach the branch only by merging a pull
+request. The refusal is `422 pull request required by branch protection: rule "<pattern>"`; over git it is the per-ref
+status of the push ([git-transport](./git-transport.md#concurrent-ref-updates)).
+
+Further fields on create and update, all form fields: `require_resolved_threads`, `require_signed_commits`,
+`require_code_owner_review` and `allow_admin_bypass` (each `true` or `false`, default `false`; an update that leaves one
+out keeps it), and `push_allowlist` and `merge_allowlist` (usernames and `org/team-slug` names of the repository's
+organization, separated by commas, spaces or newlines; an empty value clears the list, and an update that leaves the
+field out keeps it). A name that is no user or team returns 422 `unknown user or team: "<name>"`. The JSON of a rule
+carries the flags and the lists as `push_allowlist` and `merge_allowlist`, arrays of `{name, team}`. Saving a non-empty
+list sets `restrict_pushes` or `restrict_merges` (returned in the rule's JSON), and saving it empty clears the flag,
+which means anyone with write access; while the flag is set, deleting every listed user or team leaves the action to
+admin bypass alone; see [pr-merge](./pr-merge.md#rules-beyond-reviews-and-checks) for what each rule refuses on merge
+and [git-transport](./git-transport.md#concurrent-ref-updates) on push.
+
+## Reading code
+
+JSON reads over a repository's git data. Each needs read access (a private repository the caller can't read is `404`,
+like a missing one) and a token with `repo:read`, `repo:write`, `issues:write` or `pulls:write`. A repository with no
+commits answers `404` `repository is empty` on every endpoint that resolves a ref, and `[]` on the branch and tag lists.
+An unknown ref or path is `404`. `{ref}`, `{branch}` and a path may contain `/`.
+
+| Method | Path                                            | Auth     | Description                                                                                                                                                                         |
+| ------ | ----------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/repos/:owner/:repo/branches`              | Optional | List branches by name: `{name, sha, default, protected}`. `sha` is the full commit SHA; `protected` is whether a [branch protection rule](#branch-protections) matches              |
+| GET    | `/api/repos/:owner/:repo/branches/:branch`      | Optional | One branch, same shape. A branch named `protections` or starting with `protections/` is shadowed by the rules endpoints                                                             |
+| GET    | `/api/repos/:owner/:repo/tags`                  | Optional | List tags by name: `{name, sha}`, where `sha` is the tagged commit, peeled through an annotated tag                                                                                 |
+| GET    | `/api/repos/:owner/:repo/commits`               | Optional | Commit log, newest committer date first. `sha` is a branch, tag or full SHA (default: the default branch); `path` keeps commits that touch a file or directory                      |
+| GET    | `/api/repos/:owner/:repo/commits/:ref`          | Optional | One commit with `additions`, `deletions` and `files` (`filename`, `previous_filename`, `status`, `additions`, `deletions`, `binary`; no patch). `:ref` is a branch, tag or full SHA |
+| GET    | `/api/repos/:owner/:repo/contents/*path`        | Optional | A file or directory at `?ref=` (default: the default branch); `/contents` is the root. See below                                                                                    |
+| GET    | `/api/repos/:owner/:repo/compare/:base...:head` | Optional | What a pull request from `head` into `base` would hold. See below                                                                                                                   |
+
+A commit is `{sha, message, author, committer, parents}`, where `message` is the whole message and `author` and
+`committer` are `{name, email, date}`.
+
+`/commits` pages with `page` and `per_page` like the other lists, but each page walks the log from the start, so a deep
+page costs as much as every page before it. On a history without merges, passing the last `sha` of one page as `?sha=`
+for the next (and dropping its first commit, which repeats) reads it at constant cost per page. Across merges that
+cursor skips older commits from the merged side, which aren't ancestors of it, so page there.
+
+`/contents` answers a file as `{type, name, path, ref, sha, size, encoding: "base64", content}`, a directory as
+`{type: "dir", name, path, ref, sha, entries: [{type, name, path, sha, size}]}` (directories first, then by name), and a
+submodule as `{type: "submodule", sha}` with no content. `type` is `file`, `symlink`, `dir` or `submodule`; for a
+symlink `content` is the link target. A file over 1 MiB is answered `200` with its metadata only: `content` is empty,
+`encoding` is `"none"` and `download_url` is its raw URL (the raw view serves files up to 25 MiB).
+
+`/compare/:base...:head` answers
+`{status, ahead_by, behind_by, base_sha, head_sha, merge_base_sha, total_commits, commits, total_files, additions, deletions, files}`.
+`status` is `identical`, `ahead`, `behind` or `diverged`. `commits` are the commits `head` has that `base` lacks, newest
+first, at most 250; `files` is the diff from the merge base, at most 300 entries, with the totals counting all of them.
+A missing `...` is `400`.
+
+There is no JSON search endpoint: `/search` and `/search/code` render pages with their own rate budget.
 
 ## Branches & Tags
 

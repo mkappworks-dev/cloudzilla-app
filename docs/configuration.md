@@ -58,6 +58,9 @@ always override config file values.
 | `rate_limit.lfs.anonymous`             | `2000`                                       | `CZ_RATE_LIMIT_LFS_ANONYMOUS`             | Git LFS requests per client IP                                                                                                                             |
 | `lfs.enabled`                          | `true`                                       | `CZ_LFS_ENABLED`                          | Serve [Git LFS](./git-lfs.md); `false` makes its endpoints `404`                                                                                           |
 | `lfs.max_object_bytes`                 | `5368709120`                                 | `CZ_LFS_MAX_OBJECT_BYTES`                 | Largest LFS object (5 GiB, the most one S3 put takes)                                                                                                      |
+| `lfs.verify_pointers_on_push`          | `true`                                       | `CZ_LFS_VERIFY_POINTERS_ON_PUSH`          | Refuse a push whose new LFS pointers name objects the repository doesn't link (see [git-lfs](./git-lfs.md#push-integrity))                                 |
+| `lfs.push_check_max_blobs`             | `10000`                                      | `CZ_LFS_PUSH_CHECK_MAX_BLOBS`             | Small blobs the push check reads per push before letting the rest through unchecked; `0` reads them all (see [git-lfs](./git-lfs.md#push-integrity))       |
+| `lfs.prune_unreferenced`               | `false`                                      | `CZ_LFS_PRUNE_UNREFERENCED`               | Let the daily sweep unlink LFS objects no ref's history points to; the same as `cz-admin lfs prune`                                                        |
 | `lfs.gc_grace`                         | `24h`                                        | `CZ_LFS_GC_GRACE`                         | How long an LFS object no repository links is kept                                                                                                         |
 | `quota.user.repos`                     | `0`                                          | `CZ_QUOTA_USER_REPOS`                     | Live repositories each user may own. `0` is unlimited; see [Quotas](#quotas)                                                                               |
 | `quota.user.storage_bytes`             | `0`                                          | `CZ_QUOTA_USER_STORAGE_BYTES`             | Disk, in bytes, each user's repositories and wikis may use together                                                                                        |
@@ -76,11 +79,11 @@ always override config file values.
 | `storage.s3.secret_access_key`         | `""`                                         | `CZ_STORAGE_S3_SECRET_ACCESS_KEY`         | Static secret; set with `access_key_id` or not at all                                                                                                      |
 | `storage.s3.path_style`                | `false`                                      | `CZ_STORAGE_S3_PATH_STYLE`                | Path-style URLs, needed by most self-hosted S3 servers                                                                                                     |
 | `storage.s3.prefix`                    | `""`                                         | `CZ_STORAGE_S3_PREFIX`                    | Key prefix, so several instances can share a bucket                                                                                                        |
-| `mirror.enabled`                       | `true`                                       | `CZ_MIRROR_ENABLED`                       | Sync pull mirrors and offer mirror options. When off, existing mirrors stay read-only                                                                      |
-| `mirror.allow_local_networks`          | `false`                                      | `CZ_MIRROR_ALLOW_LOCAL_NETWORKS`          | Let pull mirrors reach loopback, private and link-local addresses                                                                                          |
+| `mirror.enabled`                       | `true`                                       | `CZ_MIRROR_ENABLED`                       | Sync pull and push mirrors and offer mirror options. When off, existing pull mirrors stay read-only                                                        |
+| `mirror.allow_local_networks`          | `false`                                      | `CZ_MIRROR_ALLOW_LOCAL_NETWORKS`          | Let pull and push mirrors reach loopback, private and link-local addresses                                                                                 |
 | `mirror.min_interval`                  | `10m`                                        | `CZ_MIRROR_MIN_INTERVAL`                  | Shortest sync interval a mirror may use                                                                                                                    |
-| `mirror.default_interval`              | `8h`                                         | `CZ_MIRROR_DEFAULT_INTERVAL`              | Sync interval for new mirrors (at most `720h`)                                                                                                             |
-| `mirror.max_concurrent`                | `3`                                          | `CZ_MIRROR_MAX_CONCURRENT`                | Syncs running at once on each server instance                                                                                                              |
+| `mirror.default_interval`              | `8h`                                         | `CZ_MIRROR_DEFAULT_INTERVAL`              | Sync interval for new mirrors, pull and push (at most `720h`)                                                                                              |
+| `mirror.max_concurrent`                | `3`                                          | `CZ_MIRROR_MAX_CONCURRENT`                | Syncs running at once on each server instance, for pull mirrors and again for push mirrors                                                                 |
 | `mirror.timeout`                       | `30m`                                        | `CZ_MIRROR_TIMEOUT`                       | Time limit for one sync                                                                                                                                    |
 | `secret_scanning.push_protection`      | `true`                                       | `CZ_SECRET_SCANNING_PUSH_PROTECTION`      | Refuse a push that adds a high-confidence secret. When off, scanning still runs and alerts after the push                                                  |
 | `secret_scanning.max_blob_bytes`       | `1048576`                                    | `CZ_SECRET_SCANNING_MAX_BLOB_BYTES`       | Blobs larger than this are not scanned                                                                                                                     |
@@ -548,6 +551,19 @@ cz-admin gc --repo alice/project --grace 336h
 | `--grace`   | `336h`  | Minimum age before an unreferenced object goes  |
 | `--dry-run` | off     | Report what would be pruned without deleting it |
 | `--repo`    | all     | Prune one repository (`owner/name`)             |
+
+### `cz-admin lfs prune`
+
+Unlink LFS objects that no ref's history points to.
+
+```bash
+cz-admin lfs prune --dry-run
+cz-admin lfs prune --repo owner/name
+```
+
+Per repository, it unlinks the objects linked longer ago than `lfs.gc_grace` that no pointer in the history of any ref
+names; the hourly sweep then deletes what nothing links. `--dry-run` reports without changing. It walks every ref's full
+history, so run it off-peak. See [git-lfs](./git-lfs.md#push-integrity).
 
 ### `cz-admin stats backfill`
 

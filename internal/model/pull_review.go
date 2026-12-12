@@ -32,3 +32,12 @@ type PullReview struct {
 	CreatedAt       time.Time  `db:"created_at"   json:"created_at"`
 	UpdatedAt       time.Time  `db:"updated_at"   json:"updated_at"`
 }
+
+// PullTeamReview is a team asked to review a pull request. Reviewed is set once any member has submitted a review.
+type PullTeamReview struct {
+	TeamID    int64     `json:"team_id"`
+	Slug      string    `json:"slug"`
+	Name      string    `json:"name"`
+	Reviewed  bool      `json:"reviewed"`
+	CreatedAt time.Time `json:"created_at"`
+}

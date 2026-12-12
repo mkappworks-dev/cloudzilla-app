@@ -24,3 +24,9 @@ transfer. Letting the label decide first (ghcr's form) lets one team claim anoth
 organization. Per-package visibility (ghcr) was rejected as a second permission model to keep in sync. Accepted costs:
 an owner rename breaks pulls under the old name, and a writer in an organization can tell a free image name from a taken
 one.
+
+## Amendment, 2026-12-12
+
+An organization rename no longer breaks pulls: the registry resolves an old organization name through `org_aliases`
+until another account takes that name ([package-registry](../package-registry.md)). Users can't be renamed, so the cost
+now remains only in theory.

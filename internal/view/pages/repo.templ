@@ -117,6 +117,10 @@ templ Repo(data view.RepoData) {
 				</div>
 			</section>
 
+			if data.ForkSync != nil {
+				@forkSyncStrip(*data.ForkSync)
+			}
+
 			<!-- Two-column layout -->
 			<div class="grid lg:grid-cols-[1fr_320px] gap-8">
 
@@ -631,6 +635,29 @@ templ mirrorBannerActions(m view.MirrorBanner) {
 	if m.SyncURL != "" {
 		<button type="button" hx-post={ m.SyncURL } hx-swap="none" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Sync now</button>
 	}
+}
+
+templ forkSyncStrip(f view.ForkSyncStrip) {
+	<div id="fork-sync" role="status" class="flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-md border border-border bg-muted px-4 py-2.5 text-sm">
+		<p class="flex-1 min-w-0">
+			switch {
+				case f.Ahead == 0 && f.Behind == 0:
+					This branch is up to date with
+				case f.Behind == 0:
+					This branch is { view.ForkSyncCommits(f.Ahead) } ahead of
+				case f.Ahead == 0:
+					This branch is { view.ForkSyncCommits(f.Behind) } behind
+				default:
+					This branch is { view.ForkSyncCommits(f.Ahead) } ahead of, { view.ForkSyncCount(f.Behind) } behind
+			}
+			<a href={ templ.SafeURL(f.ParentURL) } class="font-mono text-[12.5px] hover:underline">{ f.ParentPath }:{ f.ParentBranch }</a>
+		</p>
+		if f.SyncURL != "" {
+			<form method="post" action={ templ.SafeURL(f.SyncURL) } hx-post={ f.SyncURL } hx-swap="none" data-toast={ "Synced " + f.Branch + " with " + f.ParentPath }>
+				<button type="submit" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Sync fork</button>
+			</form>
+		}
+	</div>
 }
 
 // emptyRepoSetup is what a writer sees in a repository with no commits: the clone URL and the commands that push to it.

@@ -55,19 +55,19 @@ func TestCheckMerge_ApprovalBeforeAPushStopsCounting(t *testing.T) {
 	}
 
 	approve()
-	if err := svcs.BranchProtection.CheckMerge(ctx, repoID, pr, first); err != nil {
+	if err := svcs.BranchProtection.CheckMerge(ctx, repoID, pr, first, service.MergeBy{}); err != nil {
 		t.Fatalf("approved head: CheckMerge = %v, want nil", err)
 	}
 	counts(1, 0)
 
 	testutil.Exec(t, db, `UPDATE pull_requests SET head_sha = $2 WHERE id = $1`, prID, pushed)
-	if err := svcs.BranchProtection.CheckMerge(ctx, repoID, pr, pushed); !errors.Is(err, service.ErrInsufficientReviews) {
+	if err := svcs.BranchProtection.CheckMerge(ctx, repoID, pr, pushed, service.MergeBy{}); !errors.Is(err, service.ErrInsufficientReviews) {
 		t.Fatalf("after a push: CheckMerge = %v, want ErrInsufficientReviews", err)
 	}
 	counts(0, 1)
 
 	approve()
-	if err := svcs.BranchProtection.CheckMerge(ctx, repoID, pr, pushed); err != nil {
+	if err := svcs.BranchProtection.CheckMerge(ctx, repoID, pr, pushed, service.MergeBy{}); err != nil {
 		t.Fatalf("re-approved: CheckMerge = %v, want nil", err)
 	}
 	counts(1, 0)
@@ -76,7 +76,7 @@ func TestCheckMerge_ApprovalBeforeAPushStopsCounting(t *testing.T) {
 	if err := svcs.BranchProtection.Update(ctx, repoID, rule); err != nil {
 		t.Fatalf("update rule: %v", err)
 	}
-	if err := svcs.BranchProtection.CheckMerge(ctx, repoID, pr, strings.Repeat("c", 40)); err != nil {
+	if err := svcs.BranchProtection.CheckMerge(ctx, repoID, pr, strings.Repeat("c", 40), service.MergeBy{}); err != nil {
 		t.Errorf("rule without the flag: CheckMerge = %v, want nil", err)
 	}
 }

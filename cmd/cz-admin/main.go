@@ -33,6 +33,7 @@ func init() {
 	rootCmd.AddCommand(migrateCmd())
 	rootCmd.AddCommand(gcCmd())
 	rootCmd.AddCommand(statsCmd())
+	rootCmd.AddCommand(lfsCmd())
 	rootCmd.AddCommand(seedCmd())
 	rootCmd.AddCommand(passwordResetLinkCmd())
 	rootCmd.AddCommand(reset2FACmd())

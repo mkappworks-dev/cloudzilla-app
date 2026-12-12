@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 5: scale and forge depth)
 
@@ -19,6 +19,6 @@ Triage means opening every issue one by one.
 
 ## What to build
 
-- [ ] Selection bar reusing the notifications pattern
-- [ ] Bulk service method with a permission check per item
-- [ ] Mocks updated
+- [x] Selection bar reusing the notifications pattern (repo issue and PR lists only; ~~account-level lists~~ span many repos, so they are left out)
+- [x] Bulk service method with a permission check per item
+- [x] Mocks updated

@@ -376,6 +376,12 @@ type LFSConfig struct {
 	Enabled        bool          `mapstructure:"enabled"`
 	MaxObjectBytes int64         `mapstructure:"max_object_bytes"`
 	GCGrace        time.Duration `mapstructure:"gc_grace"`
+	// VerifyPointersOnPush refuses a push whose new LFS pointers name objects the repository doesn't link.
+	VerifyPointersOnPush bool `mapstructure:"verify_pointers_on_push"`
+	// PushCheckMaxBlobs bounds the small blobs one push's check reads; past it the rest go unchecked. 0 is no bound.
+	PushCheckMaxBlobs int `mapstructure:"push_check_max_blobs"`
+	// PruneUnreferenced lets the daily sweep unlink objects no ref's history points to.
+	PruneUnreferenced bool `mapstructure:"prune_unreferenced"`
 }
 
 func (c LFSConfig) validate() error {
@@ -386,6 +392,9 @@ func (c LFSConfig) validate() error {
 		if l.v < 1 {
 			return fmt.Errorf("%s must be at least 1, got %d", l.key, l.v)
 		}
+	}
+	if c.PushCheckMaxBlobs < 0 {
+		return fmt.Errorf("lfs.push_check_max_blobs must be 0 or more, got %d", c.PushCheckMaxBlobs)
 	}
 	return nil
 }
@@ -530,6 +539,9 @@ func Load(cfgFile string) (*Config, error) {
 	// 5 GiB is the most one S3 PutObject takes.
 	v.SetDefault("lfs.max_object_bytes", int64(5)<<30)
 	v.SetDefault("lfs.gc_grace", 24*time.Hour)
+	v.SetDefault("lfs.verify_pointers_on_push", true)
+	v.SetDefault("lfs.push_check_max_blobs", 10000)
+	v.SetDefault("lfs.prune_unreferenced", false)
 	v.SetDefault("packages.max_file_bytes", int64(512<<20))
 	v.SetDefault("release.max_asset_bytes", int64(512<<20))
 	v.SetDefault("release.max_assets", 20)

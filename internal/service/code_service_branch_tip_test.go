@@ -89,7 +89,7 @@ func TestWebCommits_PushLandsMidCommit(t *testing.T) {
 		commit func(r *tipTestRepo) error
 	}{
 		{"apply suggestion", "feature", func(r *tipTestRepo) error {
-			_, err := r.svc.ApplySuggestion(r.owner, r.name, "feature", "f.txt", 1, "uno", tipTestAuthor)
+			_, err := r.svc.ApplySuggestion(r.owner, r.name, "feature", "f.txt", 1, "uno", tipTestAuthor, nil)
 			return err
 		}},
 		{"commit file", "main", func(r *tipTestRepo) error {

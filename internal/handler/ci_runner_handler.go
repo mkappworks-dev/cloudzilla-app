@@ -220,18 +220,25 @@ func (h *Handler) registerCommand(token string, labels []string) string {
 }
 
 func (h *Handler) issueRunnerToken(w http.ResponseWriter, r *http.Request, repo *model.Repository, userID int64) {
+	h.registerRunnerToken(w, r, repo == nil, "", func() (string, error) {
+		return h.Services.CIRunner.CreateRegistrationToken(r.Context(), repo, userID)
+	})
+}
+
+// registerRunnerToken parses the labels, mints a token with create and shows it once.
+func (h *Handler) registerRunnerToken(w http.ResponseWriter, r *http.Request, instance bool, org string, create func() (string, error)) {
 	labels, err := service.ParseRunnerLabels(r.FormValue("labels"))
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	token, err := h.Services.CIRunner.CreateRegistrationToken(r.Context(), repo, userID)
+	token, err := create()
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	h.render(w, r, fragments.RunnerToken(view.RunnerTokenFragData{Token: token, Command: h.registerCommand(token, labels), Instance: repo == nil}))
+	h.render(w, r, fragments.RunnerToken(view.RunnerTokenFragData{Token: token, Command: h.registerCommand(token, labels), Instance: instance, Org: org}))
 }
 
 // CreateAdminRunnerToken handles POST /admin/runners/tokens: a one-time token for an instance runner.

@@ -19,12 +19,16 @@ func settingsNavItems(d view.RepoSettingsData) []components.SettingsSidebarItem 
 	}
 	items = append(items, []components.SettingsSidebarItem{
 		{Label: "Access", Href: "#access", Key: "access"},
+		{Label: "Pull requests", Href: "#pull-requests", Key: "pull-requests"},
 		{Label: "Collaborators", Href: "#collaborators", Key: "collaborators"},
 		{Label: "Deploy keys", Href: "#deploy-keys", Key: "deploy-keys"},
 		{Label: "Labels", Href: "#labels", Key: "labels"},
 		{Label: "Branch protection", Href: "#branches", Key: "branches"},
 		{Label: "Webhooks", Href: "#webhooks", Key: "webhooks"},
 	}...)
+	if d.PushMirrors != nil {
+		items = append(items, components.SettingsSidebarItem{Label: "Push mirrors", Href: "#push-mirrors", Key: "push-mirrors"})
+	}
 	if d.CI != nil {
 		items = append(items, components.SettingsSidebarItem{Label: "CI/CD", Href: "#ci", Key: "ci"})
 	}
@@ -261,6 +265,30 @@ templ RepoSettings(data view.RepoSettingsData) {
 									@settingsToggle("allow_discussions", "Discussions", "Enable the Discussions tab for Q&A and announcements.", data.Repo.AllowDiscussions)
 									@settingsToggle("allow_projects", "Projects", "Enable project boards for planning work.", data.Repo.AllowProjects)
 									@settingsToggle("allow_wiki", "Wiki", "Enable the wiki for long-form documentation.", data.Repo.AllowWiki)
+									<div class="flex justify-end pt-4">
+										@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+											Save changes
+										}
+									</div>
+								</form>
+							}
+						}
+					</section>
+					<section id="pull-requests" class="scroll-mt-16 lg:scroll-mt-6">
+						@components.Card(nil) {
+							@components.CardHeader() {
+								<h2 class="text-base font-semibold tracking-tight">Pull requests</h2>
+								@components.CardDescription() {
+									Choose how pull requests may be merged. At least one method must stay on.
+								}
+							}
+							@components.CardContent() {
+								<form hx-post={ "/" + data.Owner + "/" + data.RepoName + "/settings/pulls" } hx-swap="none" data-toast="Pull request settings saved">
+									@settingsToggle("allow_squash_merge", "Squash and merge", "Collapse the commits into one new commit on the base branch.", data.PullSettings.AllowSquashMerge)
+									@settingsToggle("allow_merge_commit", "Create a merge commit", "Keep every commit under a two-parent merge commit.", data.PullSettings.AllowMergeCommit)
+									@settingsToggle("allow_rebase_merge", "Rebase and merge", "Replay the commits onto the base branch for a linear history.", data.PullSettings.AllowRebaseMerge)
+									@settingsToggle("allow_fast_forward", "Fast-forward", "Advance the base branch when the head already contains it.", data.PullSettings.AllowFastForward)
+									@settingsToggle("delete_branch_on_merge", "Delete head branch after merge", "Remove the head branch once its pull request merges, unless it is protected or another open pull request uses it.", data.PullSettings.DeleteBranchOnMerge)
 									<div class="flex justify-end pt-4">
 										@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 											Save changes
@@ -525,6 +553,52 @@ templ RepoSettings(data view.RepoSettingsData) {
 											<span class="block text-xs text-muted-foreground">Refuses pushes, branch deletes and edits made in the browser; changes land only by merging a pull request.</span>
 										</span>
 									</label>
+									<label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+										<input type="checkbox" name="require_resolved_threads" value="true" class="mt-0.5 rounded-sm border-input accent-foreground"/>
+										<span>
+											Require resolved conversations
+											<span class="block text-xs text-muted-foreground">A pull request can't merge while a review conversation is open.</span>
+										</span>
+									</label>
+									<label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+										<input type="checkbox" name="require_signed_commits" value="true" class="mt-0.5 rounded-sm border-input accent-foreground"/>
+										<span>
+											Require signed commits
+											<span class="block text-xs text-muted-foreground">Every new commit must carry a verified signature. Merge and squash commits are signed by the server, so they need an instance signing key.</span>
+										</span>
+									</label>
+									<label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+										<input type="checkbox" name="require_code_owner_review" value="true" class="mt-0.5 rounded-sm border-input accent-foreground"/>
+										<span>
+											Require code owner approval
+											<span class="block text-xs text-muted-foreground">Each changed file needs an approval from an owner named in CODEOWNERS on the base branch.</span>
+										</span>
+									</label>
+									<div class="space-y-1.5">
+										<label for="bp-push-allowlist" class="block text-xs font-medium">Who can push</label>
+										@components.Textarea(templ.Attributes{
+											"id":          "bp-push-allowlist",
+											"name":        "push_allowlist",
+											"rows":        "2",
+											"placeholder": "Everyone with write access. Or list usernames and " + data.Owner + "/team-name, one per line.",
+										})
+									</div>
+									<div class="space-y-1.5">
+										<label for="bp-merge-allowlist" class="block text-xs font-medium">Who can merge</label>
+										@components.Textarea(templ.Attributes{
+											"id":          "bp-merge-allowlist",
+											"name":        "merge_allowlist",
+											"rows":        "2",
+											"placeholder": "Everyone with write access. Or list usernames and " + data.Owner + "/team-name, one per line.",
+										})
+									</div>
+									<label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+										<input type="checkbox" name="allow_admin_bypass" value="true" class="mt-0.5 rounded-sm border-input accent-foreground"/>
+										<span>
+											Let repository admins bypass these rules
+											<span class="block text-xs text-muted-foreground">An admin can push and merge past every rule on this branch. Each bypass is written to the audit log. Off, the rules bind admins too.</span>
+										</span>
+									</label>
 								</form>
 							}
 							@components.DialogFooter() {
@@ -614,6 +688,9 @@ templ RepoSettings(data view.RepoSettingsData) {
 								CanManage: data.CanManage,
 							})
 						}
+					}
+					if data.PushMirrors != nil {
+						@pushMirrorsSection(*data.PushMirrors)
 					}
 					if data.CI != nil {
 						<div id="ci" class="scroll-mt-16 lg:scroll-mt-6"></div>

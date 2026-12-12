@@ -29,37 +29,44 @@ func (s *CodeService) CopyPullHead(headOwner, headName, headBranch, baseOwner, b
 		return plumbing.ZeroHash, fmt.Errorf("head branch %q: %w", headBranch, err)
 	}
 	tip := tipRef.Hash()
+	if err := copyObjects(head, base, tip); err != nil {
+		return plumbing.ZeroHash, err
+	}
+	return tip, nil
+}
 
-	// The walk may only skip commits the head store can read; a base-only commit would fail it.
+// copyObjects copies tip and every object dst lacks beneath it from src into dst's object store.
+func copyObjects(src, dst *gogit.Repository, tip plumbing.Hash) error {
+	// The walk may only skip commits the source store can read; a dst-only commit would fail it.
 	var have []plumbing.Hash
-	branches, err := base.Branches()
+	branches, err := dst.Branches()
 	if err != nil {
-		return plumbing.ZeroHash, fmt.Errorf("list base branches: %w", err)
+		return fmt.Errorf("list base branches: %w", err)
 	}
 	_ = branches.ForEach(func(ref *plumbing.Reference) error {
-		if head.Storer.HasEncodedObject(ref.Hash()) == nil {
+		if src.Storer.HasEncodedObject(ref.Hash()) == nil {
 			have = append(have, ref.Hash())
 		}
 		return nil
 	})
 
-	hashes, err := revlist.Objects(head.Storer, []plumbing.Hash{tip}, have)
+	hashes, err := revlist.Objects(src.Storer, []plumbing.Hash{tip}, have)
 	if err != nil {
-		return plumbing.ZeroHash, fmt.Errorf("list head objects: %w", err)
+		return fmt.Errorf("list head objects: %w", err)
 	}
 	for _, h := range hashes {
-		if base.Storer.HasEncodedObject(h) == nil {
+		if dst.Storer.HasEncodedObject(h) == nil {
 			continue
 		}
-		obj, err := head.Storer.EncodedObject(plumbing.AnyObject, h)
+		obj, err := src.Storer.EncodedObject(plumbing.AnyObject, h)
 		if err != nil {
-			return plumbing.ZeroHash, fmt.Errorf("read head object %s: %w", h, err)
+			return fmt.Errorf("read head object %s: %w", h, err)
 		}
-		if _, err := base.Storer.SetEncodedObject(obj); err != nil {
-			return plumbing.ZeroHash, fmt.Errorf("write base object %s: %w", h, err)
+		if _, err := dst.Storer.SetEncodedObject(obj); err != nil {
+			return fmt.Errorf("write base object %s: %w", h, err)
 		}
 	}
-	return tip, nil
+	return nil
 }
 
 // SetPullHeadRef points a pull request's head ref in the repository at commit.

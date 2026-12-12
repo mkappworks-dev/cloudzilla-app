@@ -1,6 +1,7 @@
 # Pull Request Merge Strategies
 
-Cloudzilla supports three merge strategies selectable from the PR detail page.
+Cloudzilla supports four merge strategies selectable from the PR detail page, each of which a repository can turn off
+([Allowed methods](#allowed-methods)).
 
 **Diff view:** The PR's Files tab (`PagePullFiles`) diffs head's tip against its merge base with base, like
 `git diff base...head`, so commits that land on base after head branched off don't show up as reverted by the PR.
@@ -23,6 +24,18 @@ SHAs and its Commits and Files tabs say "unavailable after merge" instead of "No
 | Fast-forward    | "Merge (fast-forward)" | Head is a direct descendant of base  | Advances base branch ref — no new commit                |
 | Three-way merge | "Create merge commit"  | FF or clean three-way merge possible | Creates a commit with two parents (base + head)         |
 | Squash merge    | "Squash and merge"     | FF or clean three-way merge possible | Collapses head commits into a single new commit on base |
+| Rebase merge    | "Rebase and merge"     | FF or clean three-way merge possible | Replays each head commit onto base, keeping authors     |
+
+**Rebase merge** (`CodeService.RebaseMergePullRequest`) lists the commits head has over base with `commitRange`, oldest
+first, and replays each onto base's tip with the same in-memory three-way merge as above (`mergeTreesNoConflict`, with
+the commit's own parent as the merge base). Each replayed commit keeps its author, author date and message; its
+committer is the instance and it is instance-signed like a squash commit, so under `require_signed_commits` a rebase
+needs an instance signing key and treats the PR's own commits like a squash does. Base is then fast-forwarded to the
+last commit through `gitref.Move`, so the pinned head (`ErrRefMoved`) and a push to base mid-merge fail as for the other
+strategies. A conflict in any commit answers `422` ("conflicting changes in both branches") and moves no ref. A merge
+commit anywhere in the range answers `422` (`ErrRebaseMergeCommit`): replaying it onto a linear history is out of scope,
+so use a merge commit or a squash. The merge box offers Rebase whenever the PR has no whole-branch conflict, so a
+conflict that only shows up when a later commit is replayed, or a merge commit in the range, is refused when attempted.
 
 **Conflict detection:** `mergeFiles` performs a pure tree-level three-way merge in memory — if the same path (a file,
 symlink or submodule pointer) was changed on both sides relative to the merge base, in content or in mode, all merge
@@ -40,6 +53,44 @@ Ahead/Behind counts and the Commits tab come from `commitRange`, which lists wha
 order: under clock skew deeper than its slop, that can include commits base reaches. History made within one second, as
 scripts make it, can still be read to the root.
 
+## Allowed methods
+
+`repositories` has `allow_fast_forward`, `allow_merge_commit`, `allow_squash_merge` and `allow_rebase_merge` (migration
+160, all default true), edited in the settings page's **Pull requests** section (`POST /{owner}/{repo}/settings/pulls`,
+admins and owners). Saving with every method off answers `422` and changes nothing. `RepoService.PullSettings` reads
+them; `model.PullSettings.AllowsStrategy` maps a strategy name to its flag, with any unknown name counting as a
+fast-forward.
+
+- **The merge box** offers only the allowed methods that fit the PR, and the first allowed one in the order squash,
+  merge commit, rebase, fast-forward is preselected. When the PR is ready but none of its fitting methods is allowed,
+  the box says so instead of showing a button.
+- **The server refuses a disallowed method** with `422` ("this repository does not allow squash merges"), on the PR
+  page, the JSON API, the CLI and auto-merge: `mergePull` checks first, and enabling auto-merge checks the method too.
+  Saving the settings disarms auto-merge on every open PR armed with a method that is no longer allowed, so none is left
+  to fire and be refused; re-enable it with an allowed method. Each disarm, like turning auto-merge off by hand, records
+  an `auto_merge_disabled` timeline event by the acting user, with the detail `method_disallowed` or `user`. A disarm by
+  a settings change also sends the user who armed it an `auto_merge_disabled` notification, unless they made the change
+  themselves. A disarm by the system, when the arming user lost write access, leaves no event.
+
+## Deleting the head branch
+
+A merged PR whose head is a branch of its own repository (not a fork PR, whose head lives elsewhere) gets a card under
+the timeline for writers: **Delete branch** while the branch exists, **Restore branch** once it is gone and the merged
+head commit is known (`merged_head_sha`, so a PR merged before migration 120 has no restore). `DELETE` and `POST`
+`.../pulls/{n}/head-branch` do the work (`Handler.deletePullHead`). Deleting refuses with `422` for the default or base
+branch, a read-only repository, a branch a protection rule would refuse to delete (`BranchProtection.CheckDelete`, for
+the acting user) and a branch another open PR, in this repository or a fork, uses as its head; the button is hidden in
+those cases. The deletion is a compare-and-swap (`DeleteBranchAt`), so a push since the page loaded answers `409` and
+keeps its commits. Restoring runs `CheckCreate` for the acting user and recreates the branch at `merged_head_sha`.
+
+Both actions record a `head_deleted` / `head_restored` timeline event (detail: the branch name) and fire the `create`
+and `delete` webhooks as the Branches page does (`dispatchRefEvent`).
+
+**Automatic deletion.** With `repositories.delete_branch_on_merge` on, `mergePull` deletes the head branch after a
+successful merge, as the merging user and under the same checks. It is pinned to the head commit the merge took, so
+commits pushed meanwhile keep the branch. Whatever refuses it (protection, another open PR on the branch, a fork head)
+is logged and the merge still succeeds.
+
 ## Merge Flow
 
 1. `PagePullDetail` (the Conversation tab) calls `CodeService.Mergeability(base, head)` →
@@ -47,9 +98,9 @@ scripts make it, can still be read to the root.
    `CanSquash` flags from it
 2. The merge box offers only the strategies those flags allow
 3. On button click → HTMX `PATCH /api/repos/{owner}/{repo}/pulls/{number}` with `state=merged` and
-   `merge_strategy=ff|merge|squash`
+   `merge_strategy=ff|merge|squash|rebase`
 4. `UpdatePull` calls `h.mergePull`, which runs the checks and dispatches to `MergePullRequest`,
-   `ThreeWayMergePullRequest`, or `SquashMergePullRequest`
+   `ThreeWayMergePullRequest`, `SquashMergePullRequest`, or `RebaseMergePullRequest`
 5. On success → `PullService.SetState(merged)`, the `merged` timeline event, the `pull_request` webhook, the
    notification and activity event, then [closing issues](#closing-issues) → HTMX callers get `204 No Content`
 6. On failure (conflict, missing branch, etc.) → 422 → the layout shows an error toast. If a push moved the base branch
@@ -112,6 +163,29 @@ following `fork_of_id` from each reaches the same root. `pull_requests.head_repo
 - **Not offered:** allowing maintainers to push to the fork's branch, and pull requests between repositories outside one
   network.
 
+## Syncing a fork with its parent
+
+A fork's home page (`PageRepo`) shows a strip under the header, "This branch is N commits ahead of, M behind
+`owner/name:branch`", for the fork's default branch against the parent's default branch. It appears only while the
+parent exists and the viewer can read it, and the two branches share history. Counts come from
+`CodeService.ForkDivergence`: the merge-base and `commitRange` walks of "History walks" above, run on the fork's object
+store with the parent's as a read-only fallback, so viewing copies nothing. A count of 1000 or more shows as "1000+".
+
+A viewer with write access sees **Sync fork** while the fork is behind. It posts to `POST /{owner}/{repo}/sync-fork`
+(CSRF-protected form; `hx-post` when HTMX is present, which stashes the "Synced" toast for the reload; a plain POST
+redirects back to the fork). `CodeService.SyncFork` then:
+
+- fast-forwards the fork's branch to the parent's tip when the fork has no commits of its own;
+- otherwise writes a merge commit (parents: fork tip, parent tip) authored by the viewer, signed like other server-made
+  commits, through the same three-way merge as a PR;
+- refuses with `422` on a conflict, and with `409` when the fork is not behind or the branch moved mid-sync, changing no
+  ref. The parent's objects are copied into the fork (`copyObjects`, shared with `CopyPullHead`) only once the sync can
+  go ahead.
+
+The handler first runs `BranchProtection.CheckWebCommit` for the branch (a fast-forward is a push), the storage quota
+check, and the content-writable check, then `PushService.AfterWebCommit`, so webhooks, pull request head updates and CI
+fire as for any web commit. Only the default branch is synced.
+
 ## CodeService Methods
 
 - `GetPullDiff(owner, repo, base, head)` → `*PRDiffResult`
@@ -123,6 +197,10 @@ following `fork_of_id` from each reaches the same root. `pull_requests.head_repo
 - `MergePullRequest(owner, repo, base, head, headHash)` → `error` (fast-forward only)
 - `ThreeWayMergePullRequest(owner, repo, base, head, headHash, author GitAuthor, message)` → `error`
 - `SquashMergePullRequest(owner, repo, base, head, headHash, author GitAuthor, message)` → `error`
+- `RebaseMergePullRequest(owner, repo, base, head, headHash)` → `error` (`ErrRebaseMergeCommit`)
+- `DeleteBranchAt(owner, repo, name, at)` → `error` (removes the branch only while it still points at `at`)
+- `ForkDivergence(forkOwner, forkName, forkBranch, parentOwner, parentName, parentBranch)` → `(ForkDivergence, error)`
+- `SyncFork(...same..., author GitAuthor)` → `(RefUpdate, error)` (`ErrForkUpToDate`, `ErrForkSyncConflict`)
 - `checkFastForward(repo, baseCommit, headCommit)` → `bool` (private; `isAncestor`, as `git merge-base --is-ancestor`)
 - `findMergeBase(repo, a, b)` → `(*object.Commit, error)` (private; best common ancestor, as `git merge-base`)
 - `mergeTreesNoConflict(repo, mergeBase, base, head)` → `(plumbing.Hash, bool, error)` (private)
@@ -210,6 +288,38 @@ counts". New rules turn it on (the create form ticks it, and the API defaults it
 152 keep counting every approval until an admin turns it on. A review from before the migration has no commit, so it
 never counts under the flag. A `commented` review over a standing verdict keeps the verdict's commit.
 
+**Rules beyond reviews and checks:** a branch protection rule can add four more checks, all in
+`BranchProtectionService.CheckMerge`, which takes the merger (`MergeBy{UserID, Strategy}`; auto-merge merges as the user
+who armed it). Each has its own sentinel error and its own merge-box blocker, shown in the box and in the strip under
+the header (`BranchProtectionService.MergeBlocks` feeds both, so they can't disagree):
+
+| Rule                        | Refuses while                                                                                    | Error                  | Blocker                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------- | ------------------------------------------------------------ |
+| merge allowlist             | the merger is not a listed user or a member of a listed team (no list: anyone with write access) | `ErrMergeNotAllowed`   | none; the merge is refused when attempted                    |
+| `require_resolved_threads`  | a review thread with a published comment is unresolved                                           | `ErrUnresolvedThreads` | "N unresolved conversations"                                 |
+| `require_signed_commits`    | a commit the pull request brings isn't `verified`, or a merge or squash can't be instance-signed | `ErrUnsignedCommit`    | "Commit abc1234 is not verified" / "No instance signing key" |
+| `require_code_owner_review` | an owner of a changed file hasn't approved                                                       | `ErrCodeOwnerReview`   | "Needs code owner approval: @ada, @org/core"                 |
+
+A merge, squash or rebase commit is made and signed by the server, so under `require_signed_commits` it needs an
+instance signing key (`security.secret_key` set, key readable); without one only a fast-forward merge passes, and the
+blocker says so. The box asks about a fast-forward when one is possible and a merge commit otherwise.
+
+The signed-commit and code-owner rules read the commits and the diff between the base and the head commit the merge was
+checked at (`headSHA`), never the live head ref, and fail closed when that commit can't be resolved; the merge itself
+takes exactly that commit or fails with `ErrRefMoved`.
+
+Code owners come from CODEOWNERS on the pull request's **base** branch, so the head can't rewrite its own reviewers. The
+last matching rule owns a path, a rename counts both paths, and one approval from any owner of that rule is enough;
+approvals count the way `CheckMerge` counts them for required reviews, so `ignore_stale_approvals` applies. An owner is
+a username, or `org/team` for a team of the repository's organization (its members all count). An entry that names no
+one who exists is ignored rather than locking the branch. Patterns follow the common CODEOWNERS forms: a pattern without
+a slash matches a name at any depth, a leading slash anchors it, a trailing slash or `/**` covers a directory's tree,
+and a leading `**/` allows any depth.
+
+With `allow_admin_bypass` on, a repository admin skips all of these and the review and status checks, recorded as in
+[git-transport](./git-transport.md#concurrent-ref-updates): only once the ordinary check has refused, and in the audit
+log as `branch_protection.bypass`.
+
 **Confirm step:** the Merge button opens a dialog showing the strategy and, for `merge` and `squash`, an editable commit
 title and message. A merge commit defaults to `Merge branch 'head' into 'base'` (`service.DefaultMergeMessage`); a
 squash defaults to `<PR title> (#n)` with the PR's commit subjects, oldest first, as the body (`DefaultSquashMessage`,
@@ -227,7 +337,9 @@ comment. A `commented` review never replaces the reviewer's standing Approve or 
 posted to the timeline instead.
 
 **Review requests:** asking someone to review stores a `pull_reviews` row in state `requested`. Withdrawing the request
-deletes only that row, and the reviewer's submitted review replaces it.
+deletes only that row, and the reviewer's submitted review replaces it. A team is asked through
+`pull_review_requested_teams` instead, and any member's review answers it; see
+[organizations](./organizations.md#repository-grants).
 
 ## Review threads
 

@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 5: scale and forge depth)
 
@@ -19,6 +19,6 @@ Scripts, bots, IDE plugins and `cz` can't read code or list branches, and tracke
 
 ## What to build
 
-- [ ] GET endpoints over existing `CodeService` logic, honouring token scopes
-- [ ] `state`, `page`, `per_page` on issue and PR lists; real error statuses
-- [ ] `docs/api-reference.md` updated; `cz` gains the matching commands where cheap
+- [x] GET endpoints over existing `CodeService` logic, honouring token scopes (branches, tags, commits, contents, compare; a JSON search endpoint is ~~not added~~: search is page-only with its own rate budget and ranking, so it is not trivial)
+- [x] `state`, `page`, `per_page` on issue and PR lists; real error statuses
+- [x] `docs/api-reference.md` updated; `cz` gains the matching commands where cheap

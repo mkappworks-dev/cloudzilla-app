@@ -499,9 +499,9 @@ func (q workflowQ) FinishOpenSteps(ctx context.Context, jobID int64, status mode
 }
 
 // ClaimQueuedJob leases the oldest queued Job whose runs-on labels the runner has all of, limited to repoID's Jobs
-// when it is not nil. A Job of a Run that is not running yet is skipped while the repo already has maxRunning Runs
+// when it is not nil and to the Jobs of repos owned by orgID when that is not nil. A Job of a Run that is not running yet is skipped while the repo already has maxRunning Runs
 // running.
-func (q workflowQ) ClaimQueuedJob(ctx context.Context, labels []string, runnerID, repoID *int64, lease time.Duration, maxRunning int) (*model.WorkflowJob, error) {
+func (q workflowQ) ClaimQueuedJob(ctx context.Context, labels []string, runnerID, repoID, orgID *int64, lease time.Duration, maxRunning int) (*model.WorkflowJob, error) {
 	have, err := json.Marshal(nonNilSlice(labels))
 	if err != nil {
 		return nil, fmt.Errorf("encode runner labels: %w", err)
@@ -512,10 +512,11 @@ func (q workflowQ) ClaimQueuedJob(ctx context.Context, labels []string, runnerID
 		 WHERE id = (
 		     SELECT j.id FROM workflow_jobs j JOIN workflow_runs r ON r.id = j.run_id
 		     WHERE j.status = 'queued' AND j.runs_on <@ $1::jsonb AND ($5::bigint IS NULL OR r.repo_id = $5)
+		       AND ($6::bigint IS NULL OR r.repo_id IN (SELECT id FROM repositories WHERE org_id = $6))
 		       AND (r.status = 'running'
 		            OR (SELECT COUNT(*) FROM workflow_runs x WHERE x.repo_id = r.repo_id AND x.status = 'running') < $4)
 		     ORDER BY j.queued_at, j.id LIMIT 1 FOR UPDATE OF j SKIP LOCKED)
-		 RETURNING `+jobColumns, have, runnerID, lease.Seconds(), maxRunning, repoID)
+		 RETURNING `+jobColumns, have, runnerID, lease.Seconds(), maxRunning, repoID, orgID)
 	j, err := scanJob(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil

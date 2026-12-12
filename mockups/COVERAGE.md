@@ -56,13 +56,16 @@ Mocks show the happy path. These real states are not drawn:
   cannot comment on; the `pr.html` merge box's lock line ("Only collaborators with write access…") in place of Merge and
   Close.
 - **PR states.** `pr.html` opens in other states through hashes: `#pr=open|draft|merged`,
-  `#merge=ready|needs|checks-pending|failing|changes|conflicts|auto`, `#viewer=reviewer|author|readonly`,
-  `#ci=success|failure|running|none` (the title's CI status icon), `#manage=yes` (a repo admin or owner, who gets
-  Dismiss review on a blocking request for changes), `#head=fork|hidden` (a pull request from another repository's
-  branch, named `owner/name:branch` or, for a private fork the viewer can't read, "a fork"; it drops the check-out menu
-  and swaps Update branch for a note; join with `&`). The `conflicts` box carries the command-line steps, `ready` offers
-  Update branch, and `viewer=readonly` on `ready` reads "Ready, waiting for a maintainer". A dismissed review's timeline
-  entry ("Dismissed by …: reason") has no mock. `pr_files.html#merged=unavailable` is a merged PR whose diff was never
+  `#merge=ready|needs|rules|checks-pending|failing|changes|conflicts|auto`, `#viewer=reviewer|author|readonly`,
+  `#ci=success|failure|running|none` (the title's CI status icon), `#branch=delete|restore` (on a merged pull request,
+  the card that offers Delete branch or, once it is deleted, Restore branch with its timeline entry), `#manage=yes` (a
+  repo admin or owner, who gets Dismiss review on a blocking request for changes), `#head=fork|hidden` (a pull request
+  from another repository's branch, named `owner/name:branch` or, for a private fork the viewer can't read, "a fork"; it
+  drops the check-out menu and swaps Update branch for a note; join with `&`). `rules` is a merge held by branch
+  protection rules beyond reviews and checks (open conversations, an unverified commit, a missing code owner approval),
+  each its own row and strip entry. The `conflicts` box carries the command-line steps, `ready` offers Update branch,
+  and `viewer=readonly` on `ready` reads "Ready, waiting for a maintainer". A dismissed review's timeline entry
+  ("Dismissed by …: reason") has no mock. `pr_files.html#merged=unavailable` is a merged PR whose diff was never
   recorded ("Diff unavailable after merge."); the Commits tab says the same for its commits and has no mock.
 - **Review threads.** `pr_files.html` draws an open thread (a comment with a suggestion, a reply, Reply and Resolve) and
   a resolved one collapsed to a line with Show. Resolve, Unresolve, Show, Reply, deleting a comment and starting a
@@ -101,9 +104,10 @@ Mocks show the happy path. These real states are not drawn:
 - **Requests in flight and failed.** Mocks send no requests, so no button shows the busy spinner (`aria-busy`, from
   `static/htmx-busy.js`) and no failed save shows its error toast. The styles are shared: setting `aria-busy="true"` on
   a mock button draws the real busy state.
-- **Filters and navigation.** `?category=` on discussions, organization people and repository tabs, and the profile
-  README call to action. The command palette is mocked in `shell.js` (⌘K, `/` or the header button), with sample data
-  for its server modes, and so is the `?` shortcuts dialog with its `g i`/`g p`/`g n` and `j`/`k` keys.
+- **Filters and navigation.** `discussions.html?paged=1` draws the pager a list past 25 discussions gets. `?category=`
+  on discussions, organization people and repository tabs, and the profile README call to action. The command palette is
+  mocked in `shell.js` (⌘K, `/` or the header button), with sample data for its server modes, and so is the `?`
+  shortcuts dialog with its `g i`/`g p`/`g n` and `j`/`k` keys.
 - **Discovery.** `forgot_password.html?nosmtp=1` draws the reset page of an instance that can't send email, with the
   administrators it names. Explore with no match ("No public repositories match your filters."), and the default branch
   of a repository with no commits, which stays a text box because the first push creates the branch, have no mock.
@@ -139,8 +143,18 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `repo.html?state=empty` draws a repository with no commits as a writer sees it: clone URL with an
   HTTPS/SSH switch, push commands and "Create your first file". `home.html?state=new` draws the Get started steps of an
   account with no repositories.
+- **Mock-only state:** `repo.html?fork=1` draws the strip under the header of a fork that is 2 commits ahead of and 3
+  behind its parent, with the "Sync fork" button a writer sees.
+- **Mock-only state:** `settings.html` draws three push mirrors at once, which a real repository shows one at a time per
+  mirror: up to date, failing with an error, and succeeded with a "2 refs diverged" note. The Add dialog and each row's
+  Edit dialog open, but saving does nothing. The card's disabled state (`mirror.enabled` off: a notice, no Add or Sync
+  now) and the 10-mirror cap line have no mock.
 - **Mock-only state:** `admin_mirrors.html?state=off` draws the list with `mirror.enabled` off (the warning, no next
   sync); `?state=empty` draws an instance with no mirrors.
+- **Mock-only state:** `issues.html?selected=1`, `issues_closed.html?selected=1` and `pulls.html?selected=1` open with
+  the first two rows ticked, which shows the bulk selection bar (Close or Reopen, label, assignee and milestone). In the
+  real app the checkboxes and the bar are drawn only for a viewer who can write to the repository. The mock only counts
+  selections; no action does anything.
 - **Mock-only state:** `issue_new.html?chooser=1` shows the template chooser, each template's `about` under its name;
   `?template=bug_report` fills the form from that template's front matter (title, the `bug` label, an assignee) and
   body.
@@ -183,6 +197,10 @@ Some controls and forms have no behaviour. In particular:
   real pages derive both from the data and the session, and have no such bar.
 - **Repository runners.** `settings.html` carries the Runners section; `repo_settings_ci.html` draws it inside the full
   CI/CD page, as the real settings page now does, with the enable toggle and secrets above it.
+- **Organization CI/CD.** `org_settings.html` carries the secrets and runners cards of an owner's page with no mock
+  state for CI off or no secret key; the real page hides the section while `ci.enabled` is off and
+  `repo_settings_ci.html` lists inherited organization secrets always, where the real page lists them only when the
+  owning organization has any.
 - **Run page timestamps.** The log stores no per-line times, so the Timestamps toggle shows when each Step started, in
   its header. The mock shows the same. Line numbers run through the whole Job, so `#L42` is one anchor per Job.
 - **Repository settings webhooks.** `settings.html` always shows "An organization webhook also fires for this

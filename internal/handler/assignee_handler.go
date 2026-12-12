@@ -228,7 +228,7 @@ func (h *Handler) renderIssueAssigneeFragment(w http.ResponseWriter, r *http.Req
 		if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 			canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 		}
-		collaborators, _ = h.Services.Repo.ListCollaborators(r.Context(), repo.ID)
+		collaborators, _ = h.Services.Repo.ListAssignable(r.Context(), repo)
 	}
 	h.render(w, h.withAvatars(r, append(usernames(assignees), collaboratorUsernames(collaborators)...)...), fragments.IssueAssignees(view.IssueAssigneeSidebarData{
 		Owner: owner, RepoName: repoName, IssueNumber: issueNumber,
@@ -251,7 +251,7 @@ func (h *Handler) renderPullAssigneeFragment(w http.ResponseWriter, r *http.Requ
 		if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 			canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 		}
-		collaborators, _ = h.Services.Repo.ListCollaborators(r.Context(), repo.ID)
+		collaborators, _ = h.Services.Repo.ListAssignable(r.Context(), repo)
 	}
 	h.render(w, h.withAvatars(r, append(usernames(assignees), collaboratorUsernames(collaborators)...)...), fragments.PullAssignees(view.PullAssigneeSidebarData{
 		Owner: owner, RepoName: repoName, PullNumber: pullNumber,

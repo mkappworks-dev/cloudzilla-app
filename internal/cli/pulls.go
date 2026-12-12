@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -64,9 +65,10 @@ func pullPath(r Repo, number int) string {
 	return repoPath(r) + "/pulls/" + strconv.Itoa(number)
 }
 
-// ListPulls filters by state on the client: GET …/pulls/ has no state parameter and returns every state. An empty state or "all" keeps everything.
+// ListPulls pages through every pull request in state ("" and "all" mean any). It also filters on the client, because a
+// server from before the state parameter ignores it.
 func (c *Client) ListPulls(ctx context.Context, r Repo, state string) ([]Pull, error) {
-	raws, err := c.listRaw(ctx, repoPath(r)+"/pulls/")
+	raws, err := c.listAll(ctx, repoPath(r)+"/pulls/", stateQuery(state))
 	if err != nil {
 		return nil, err
 	}
@@ -137,6 +139,60 @@ func (c *Client) listRaw(ctx context.Context, path string) ([]json.RawMessage, e
 		return nil, errors.New("unexpected response; is this a Cloudzilla host?")
 	}
 	return raws, nil
+}
+
+func stateQuery(state string) url.Values {
+	q := url.Values{}
+	if state != "" && state != "all" {
+		q.Set("state", state)
+	}
+	return q
+}
+
+// maxListPages stops a server that always offers a next page.
+const maxListPages = 10000
+
+// listAll reads every page of a list endpoint, following the Link header's rel="next". A server that sends no Link
+// header, such as one from before paging, gives one page.
+func (c *Client) listAll(ctx context.Context, path string, q url.Values) ([]json.RawMessage, error) {
+	q = cloneValues(q)
+	q.Set("per_page", "100")
+	next := path + "?" + q.Encode()
+	var all []json.RawMessage
+	for range maxListPages {
+		resp, err := c.Do(ctx, "GET", next, nil, nil)
+		if err != nil {
+			return nil, err
+		}
+		var page []json.RawMessage
+		if err := json.Unmarshal(resp.Body, &page); err != nil {
+			return nil, errors.New("unexpected response; is this a Cloudzilla host?")
+		}
+		all = append(all, page...)
+		if next = nextLink(resp.Header); next == "" {
+			return all, nil
+		}
+	}
+	return nil, errors.New("the server kept offering more pages")
+}
+
+func cloneValues(q url.Values) url.Values {
+	out := url.Values{}
+	for k, v := range q {
+		out[k] = v
+	}
+	return out
+}
+
+// nextLink returns the rel="next" target of a Link header when it is a path on the same host, else "".
+func nextLink(h http.Header) string {
+	for _, part := range strings.Split(h.Get("Link"), ",") {
+		target, params, ok := strings.Cut(strings.TrimSpace(part), ">;")
+		if ok && strings.Contains(params, `rel="next"`) && strings.HasPrefix(target, "</") && !strings.HasPrefix(target, "<//") {
+			return strings.TrimPrefix(target, "<")
+		}
+	}
+	return ""
 }
 
 func (c *Client) CreatePull(ctx context.Context, r Repo, p CreatePull) (Pull, error) {

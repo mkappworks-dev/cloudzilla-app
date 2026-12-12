@@ -102,6 +102,7 @@ When the server answers `403 insufficient_scope`, `cz` prints the scope from the
 | `cz issue list`, `view`               | `repo:read`                                                                     |
 | `cz issue create`, `comment`, `close` | `issues:write` (or `repo:write`)                                                |
 | `cz pr list`, `view`                  | `repo:read`                                                                     |
+| `cz branch list`, `tag list`          | `repo:read`                                                                     |
 | `cz pr create`, `close`, `review`     | `pulls:write` (or `repo:write`)                                                 |
 | `cz pr merge`                         | `repo:write`. `pulls:write` can't merge or enable auto-merge                    |
 | `cz api <METHOD> <path>`              | whatever the request needs                                                      |
@@ -151,14 +152,20 @@ cz issue close 12
 cz pr list [--state open|closed|merged|all]
 cz pr view 7
 cz pr create -t "Fix links" [-H branch] [--head-repo owner/name] [-B main] [-b text] [--draft]
-cz pr merge 7 [--ff | --merge | --squash]
+cz pr merge 7 [--ff | --merge | --squash | --rebase]
 cz pr close 7
 cz pr review 7 --approve | --request-changes -b text | --comment -b text
+
+cz branch list [-R alice/site]
+cz tag list [-R alice/site]
 ```
 
 - `repo list --owner` filters on the client, because the API has no owner filter.
-- `issue list --state` and `pr list --state` filter on the client. The server returns every state, and at most 500
-  issues, with no paging.
+- `issue list` and `pr list` send `--state` to the server and read every page (100 at a time, following the `Link`
+  header), so a tracker of any size comes back whole. They also filter on the client, so a server from before the
+  `state` parameter still gives the right rows.
+- `branch list` and `tag list` read `GET /api/repos/{owner}/{repo}/branches` and `/tags`; `--json` prints the server's
+  objects.
 - `issue create` looks up each `--label` by name before creating anything, so an unknown label fails with no issue
   created. If a label or assignee step fails after the issue exists, the error gives its number and URL.
 - `pr create` defaults `--head` to the current branch and `--base` to the repository's default branch. It checks that

@@ -101,6 +101,21 @@ func (s *CIRunnerService) CreateRegistrationToken(ctx context.Context, repo *mod
 	return raw, nil
 }
 
+// CreateOrgRegistrationToken makes a one-time token for a runner that serves only repositories owned by orgID. The
+// caller has already checked that userID owns the organization.
+func (s *CIRunnerService) CreateOrgRegistrationToken(ctx context.Context, orgID, userID int64) (string, error) {
+	raw, hash, err := newSecret(registrationTokenPrefix)
+	if err != nil {
+		return "", err
+	}
+	t := &model.CIRegistrationToken{Scope: model.RunnerScopeOrganization, OrgID: &orgID, CreatedBy: &userID,
+		ExpiresAt: time.Now().Add(registrationTokenTTL)}
+	if err := s.runners.InsertRegistrationToken(ctx, t, hash); err != nil {
+		return "", err
+	}
+	return raw, nil
+}
+
 // Register trades a one-time registration token for a runner and its long-lived token.
 func (s *CIRunnerService) Register(ctx context.Context, regToken, name string, labels []string, version string) (*model.CIRunner, string, error) {
 	labels = slices.Compact(slices.Sorted(slices.Values(labels)))
@@ -130,7 +145,7 @@ func (s *CIRunnerService) Register(ctx context.Context, regToken, name string, l
 	if err != nil {
 		return nil, "", err
 	}
-	r := &model.CIRunner{Scope: tok.Scope, RepoID: tok.RepoID, Name: name, Labels: labels, Version: version, CreatedBy: tok.CreatedBy}
+	r := &model.CIRunner{Scope: tok.Scope, RepoID: tok.RepoID, OrgID: tok.OrgID, Name: name, Labels: labels, Version: version, CreatedBy: tok.CreatedBy}
 	if err := s.runners.InsertRunner(ctx, r, hash); err != nil {
 		return nil, "", err
 	}
@@ -167,6 +182,10 @@ func (s *CIRunnerService) ListRepoRunners(ctx context.Context, repoID int64) ([]
 	return s.runners.ListRepoRunners(ctx, repoID)
 }
 
+func (s *CIRunnerService) ListOrgRunners(ctx context.Context, orgID int64) ([]model.CIRunner, error) {
+	return s.runners.ListOrgRunners(ctx, orgID)
+}
+
 // GetRunner returns a runner by id for the management pages.
 func (s *CIRunnerService) GetRunner(ctx context.Context, id int64) (*model.CIRunner, error) {
 	return s.runners.GetRunner(ctx, id)
@@ -197,7 +216,7 @@ func (s *CIRunnerService) Claim(ctx context.Context, runner *model.CIRunner, off
 		return nil, err
 	}
 	var spec *runnerapi.JobSpec
-	job, err := s.runs.ClaimJobFor(ctx, labels, &runner.ID, runner.RepoID, hash, func(job *model.WorkflowJob) (err error) {
+	job, err := s.runs.ClaimJobFor(ctx, labels, &runner.ID, runner.RepoID, runner.OrgID, hash, func(job *model.WorkflowJob) (err error) {
 		spec, err = s.jobSpec(ctx, job, raw)
 		return err
 	})

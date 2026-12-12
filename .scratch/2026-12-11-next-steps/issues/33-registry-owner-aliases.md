@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: bug
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 5: scale and forge depth)
 
@@ -19,5 +19,5 @@ One org rename breaks every image and generic package path, and the CI pipelines
 
 ## What to build
 
-- [ ] `/v2/<old>/...` and generic-package paths resolve through the existing alias table
-- [ ] Test: rename, then pull by old and new name
+- [x] `/v2/<old>/...` and generic-package paths resolve through the existing alias table
+- [x] Test: rename, then pull by old and new name

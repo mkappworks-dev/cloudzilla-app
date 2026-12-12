@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -174,9 +175,25 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 			"owner", owner, "repo", repoName, "pull_number", number, "error", err)
 	}
 
-	collaborators, err := h.Services.Repo.ListCollaborators(r.Context(), repo.ID)
+	collaborators, err := h.Services.Repo.ListAssignable(r.Context(), repo)
 	if err != nil {
 		slog.Warn("pull detail: list collaborators failed", "owner", owner, "repo", repoName, "error", err)
+	}
+
+	teamRequests, err := h.Services.PullReview.ListTeamRequests(r.Context(), pull.ID)
+	if err != nil {
+		slog.Warn("pull detail: team review requests failed", "owner", owner, "repo", repoName, "error", err)
+	}
+	var requestableTeams []model.TeamRepoGrant
+	if canWrite2 {
+		if requestableTeams, err = h.Services.PullReview.RequestableTeams(r.Context(), repo); err != nil {
+			slog.Warn("pull detail: requestable teams failed", "owner", owner, "repo", repoName, "error", err)
+		}
+	}
+
+	var headBranchAction string
+	if canWrite2 && callerID != nil {
+		headBranchAction = h.headBranchAction(r.Context(), repo, pull, *callerID)
 	}
 
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, convBadge|checksBadge)
@@ -203,6 +220,8 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 		Collaborators:      collaboratorUsernames(collaborators),
 		HeadStatuses:       headStatuses,
 		Reviews:            reviews,
+		TeamRequests:       teamRequests,
+		RequestableTeams:   requestableTeams,
 		Comments:           comments,
 		Participants:       participants,
 		LinkedIssues:       linkedIssuesToView(owner, repoName, linkedIssueModels),
@@ -213,6 +232,7 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 		AutoMergeEnabled:   pull.AutoMergeEnabled,
 		AutoMergeStrategy:  pull.AutoMergeStrategy,
 		Mergeability:       mergeabilityBox,
+		HeadBranchAction:   headBranchAction,
 		PendingCount:       h.pendingCount(r.Context(), pull.ID, viewer),
 		ReviewThreads:      reviewThreads,
 	}))
@@ -228,4 +248,29 @@ func (h *Handler) reviewThreadItems(ctx context.Context, pullID int64, owner, re
 		return nil, err
 	}
 	return view.ReviewThreadsByReview(threads, comments), nil
+}
+
+// headBranchAction is "delete" while a merged pull request's head branch exists and the viewer may delete it,
+// "restore" once it is gone and the commit it merged is known, and "" otherwise.
+func (h *Handler) headBranchAction(ctx context.Context, repo *model.Repository, pull *model.PullRequest, userID int64) string {
+	if pull.State != model.PRStateMerged || pull.CrossRepo || repo.ContentReadOnly() {
+		return ""
+	}
+	name := pull.HeadBranch
+	if h.Services.Code.RefHash(repo.OwnerName, repo.Name, plumbing.NewBranchReferenceName(name)) == "" {
+		if pull.MergedHeadSHA != "" {
+			return "restore"
+		}
+		return ""
+	}
+	if name == repo.DefaultBranch || name == pull.BaseBranch {
+		return ""
+	}
+	if h.Services.BranchProtection.CheckDelete(ctx, repo.ID, userID, name) != nil {
+		return ""
+	}
+	if others, err := h.Services.Repo.OpenPullsFromHead(ctx, repo, name); err != nil || len(others) > 0 {
+		return ""
+	}
+	return "delete"
 }

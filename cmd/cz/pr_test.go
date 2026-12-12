@@ -243,7 +243,7 @@ func mergeHarness(t *testing.T, status int, resp string) *repoHarness {
 }
 
 func TestPRMergeStrategies(t *testing.T) {
-	for _, tc := range []struct{ flag, want string }{{"", "ff"}, {"--ff", "ff"}, {"--merge", "merge"}, {"--squash", "squash"}} {
+	for _, tc := range []struct{ flag, want string }{{"", "ff"}, {"--ff", "ff"}, {"--merge", "merge"}, {"--squash", "squash"}, {"--rebase", "rebase"}} {
 		h := mergeHarness(t, 200, strings.Replace(pullJSON, `"open"`, `"merged"`, 1))
 		args := []string{"pr", "merge", "7", "-R", "ada/demo"}
 		if tc.flag != "" {

@@ -67,6 +67,17 @@ func (s *RepoService) CanManage(ctx context.Context, repo *model.Repository, use
 	return adminmode.Override(ctx, userID)
 }
 
+// WouldManage is CanManage without recording an admin-mode use, for a page that only shows what the viewer could do.
+func (s *RepoService) WouldManage(ctx context.Context, repo *model.Repository, userID int64) bool {
+	if s.ownsOrdinarily(ctx, repo, userID) {
+		return true
+	}
+	if role, err := s.repos.EffectiveRole(ctx, repo.ID, userID); err == nil && role == string(model.RoleAdmin) {
+		return true
+	}
+	return adminmode.Active(ctx, userID)
+}
+
 // ListManagers returns the ids of the users CanManage admits on repo, except a superadmin passing only through admin mode.
 func (s *RepoService) ListManagers(ctx context.Context, repo *model.Repository) ([]int64, error) {
 	return s.repos.ListManagerIDs(ctx, repo)
@@ -96,6 +107,19 @@ func (s *RepoService) ListPermissionsByUser(ctx context.Context, userID int64) (
 
 func (s *RepoService) ListCollaborators(ctx context.Context, repoID int64) ([]model.Permission, error) {
 	perms, err := s.repos.ListPermissionsWithUsername(ctx, repoID)
+	if err != nil {
+		return nil, err
+	}
+	if perms == nil {
+		perms = []model.Permission{}
+	}
+	return perms, nil
+}
+
+// ListAssignable lists who can be assigned or asked to review on repo: direct collaborators and, through teams, the
+// members of teams that can write.
+func (s *RepoService) ListAssignable(ctx context.Context, repo *model.Repository) ([]model.Permission, error) {
+	perms, err := s.repos.ListAssignable(ctx, repo.ID, repo.OrgID)
 	if err != nil {
 		return nil, err
 	}

@@ -33,10 +33,11 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var callerID *int64
-	canManage := false
+	canManage, canTriage := false, false
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		callerID = &claims.UserID
 		canManage = h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
+		canTriage = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	}
 
 	allMilestones, err := h.Services.Milestone.ListByRepo(r.Context(), owner, repoName, callerID)
@@ -98,7 +99,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		rows = append(rows, components.PRListRowData{
+		row := components.PRListRowData{
 			OwnerName:       owner,
 			RepoName:        repoName,
 			Number:          sr.Number,
@@ -113,7 +114,11 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 			LabelChips:      labelChips,
 			ReviewerAvatars: reviewerAvatars,
 			OpenedAt:        pullFormatRelative(sr.CreatedAt),
-		})
+		}
+		if canTriage {
+			row.SelectID = sr.ID
+		}
+		rows = append(rows, row)
 	}
 
 	base := "/" + owner + "/" + repoName + "/pulls"
@@ -155,6 +160,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 		MergedCount: counts.Merged,
 		ClosedCount: counts.Closed,
 		Rows:        rows,
+		Bulk:        bulkSelect(canTriage, r, base+"/bulk", "pull requests", map[string]string{"open": "close", "draft": "close", "closed": "reopen"}[stateFilter], allLabels, allMilestones, people),
 	}))
 }
 

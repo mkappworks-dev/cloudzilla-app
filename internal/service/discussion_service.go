@@ -55,12 +55,16 @@ func (s *DiscussionService) CountByRepo(ctx context.Context, repoID int64) (int,
 	return s.discussions.CountByRepo(ctx, repoID)
 }
 
-func (s *DiscussionService) List(ctx context.Context, owner, repoName string, categoryID int64) ([]model.Discussion, error) {
-	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
-	if err != nil {
-		return nil, fmt.Errorf("repo not found: %w", err)
-	}
-	return s.discussions.List(ctx, repo.ID, categoryID)
+func (s *DiscussionService) ListPage(ctx context.Context, repoID int64, f store.DiscussionListFilter) ([]model.Discussion, int, error) {
+	return s.discussions.ListPage(ctx, repoID, f)
+}
+
+func (s *DiscussionService) Counts(ctx context.Context, repoID int64) (store.DiscussionCounts, error) {
+	return s.discussions.Counts(ctx, repoID)
+}
+
+func (s *DiscussionService) ReplyStats(ctx context.Context, discussionIDs []int64) (map[int64]int, map[int64][]string, error) {
+	return s.discussions.ReplyStats(ctx, discussionIDs)
 }
 
 func (s *DiscussionService) Get(ctx context.Context, owner, repoName string, number int) (*model.Discussion, error) {

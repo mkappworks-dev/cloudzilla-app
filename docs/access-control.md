@@ -427,9 +427,9 @@ Open routes:
 - `/api/repos` (list, create), `POST /api/repos/from-template`, `/api/repos/{owner}/{repo}` (read only — `PATCH` changes
   settings).
 - Content sub-resources of `/api/repos/{owner}/{repo}`: `issues`, `pulls`, `labels`, `milestones`, `releases`,
-  `statuses`, `commits`, `branches` (not `branches/protections`), `tags`, `comments`, `stargazers`, `star`, `watch`,
-  `fork`, `projects`, `wiki`, `discussions`, `actions`. A few of these `GET`s return HTML fragments (e.g. the watch
-  button, issue title/body sections) carrying the same data as the JSON.
+  `statuses`, `commits`, `contents`, `compare`, `branches` (not `branches/protections`), `tags`, `comments`,
+  `stargazers`, `star`, `watch`, `fork`, `projects`, `wiki`, `discussions`, `actions`. A few of these `GET`s return HTML
+  fragments (e.g. the watch button, issue title/body sections) carrying the same data as the JSON.
 - `GET /api/orgs/{org}`, `GET /api/orgs/{org}/members`, `GET /api/orgs/{org}/teams/**`, `POST /api/orgs/{org}/repos`.
 - `GET /api/user` (exactly this path: `{id, username}` of the token's owner, for any scope including `packages:*`, so
   `cz auth login` can verify a registry token; every `/api/user/*` route stays closed), `GET /api/users/{username}`,
@@ -1422,20 +1422,20 @@ verify); `/v2/token` is `core`, per PAT user.
 
 ## Security Measures
 
-| Measure            | Implementation                                                                                                                                                     |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CORS               | Origin restricted to `config.Server.BaseURL`; `localhost:3000` added when the base URL host is `localhost` or `127.0.0.1`                                          |
-| CSRF               | Double-submit cookie; the layout puts the token in `hx-headers:inherited`                                                                                          |
-| Body size limit    | 26 MB on any form body, before CSRF parses it; 1 MB on all `/api/*` routes                                                                                         |
-| JWT secret warning | Log warning at startup if default secret is still set                                                                                                              |
-| Cookie security    | `Secure` flag configurable via `config.Auth.CookieSecure`; `HttpOnly` always set                                                                                   |
-| Input validation   | All URL path params validated via `strconv`; repo/user names validated via regex                                                                                   |
-| Web commit paths   | No `.git` component (any case, NTFS or HFS+ alias); at most 4096 bytes                                                                                             |
-| SSRF protection    | Webhooks and imports dial only vetted public addresses; webhooks follow no redirects                                                                               |
-| Branch protection  | A push that violates a rule is refused per ref, before the ref is written; `require_pull_request` also refuses browser commits and branch deletes, admins included |
-| Password storage   | bcrypt hashed                                                                                                                                                      |
-| TOTP               | HMAC-SHA1 with bcrypt-hashed backup codes                                                                                                                          |
-| PAT                | `crypto/rand` generated, SHA-256-hashed for storage, limited to its scopes                                                                                         |
-| Email verification | 32 `crypto/rand` bytes, SHA-256 at rest, single use, 24 h, one link a minute                                                                                       |
-| Password reset     | 32 `crypto/rand` bytes, SHA-256 at rest, single use, 1 h, one email per 5 min                                                                                      |
-| SQL injection      | All queries use parameterized placeholders (`$1`, `$2`, ...)                                                                                                       |
+| Measure            | Implementation                                                                                                                                                                                                                                       |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CORS               | Origin restricted to `config.Server.BaseURL`; `localhost:3000` added when the base URL host is `localhost` or `127.0.0.1`                                                                                                                            |
+| CSRF               | Double-submit cookie; the layout puts the token in `hx-headers:inherited`                                                                                                                                                                            |
+| Body size limit    | 26 MB on any form body, before CSRF parses it; 1 MB on all `/api/*` routes                                                                                                                                                                           |
+| JWT secret warning | Log warning at startup if default secret is still set                                                                                                                                                                                                |
+| Cookie security    | `Secure` flag configurable via `config.Auth.CookieSecure`; `HttpOnly` always set                                                                                                                                                                     |
+| Input validation   | All URL path params validated via `strconv`; repo/user names validated via regex                                                                                                                                                                     |
+| Web commit paths   | No `.git` component (any case, NTFS or HFS+ alias); at most 4096 bytes                                                                                                                                                                               |
+| SSRF protection    | Webhooks and imports dial only vetted public addresses; webhooks follow no redirects                                                                                                                                                                 |
+| Branch protection  | A push that violates a rule is refused per ref, before the ref is written; `require_pull_request` also refuses browser commits and branch deletes, admins included unless the rule sets `allow_admin_bypass` (audited as `branch_protection.bypass`) |
+| Password storage   | bcrypt hashed                                                                                                                                                                                                                                        |
+| TOTP               | HMAC-SHA1 with bcrypt-hashed backup codes                                                                                                                                                                                                            |
+| PAT                | `crypto/rand` generated, SHA-256-hashed for storage, limited to its scopes                                                                                                                                                                           |
+| Email verification | 32 `crypto/rand` bytes, SHA-256 at rest, single use, 24 h, one link a minute                                                                                                                                                                         |
+| Password reset     | 32 `crypto/rand` bytes, SHA-256 at rest, single use, 1 h, one email per 5 min                                                                                                                                                                        |
+| SQL injection      | All queries use parameterized placeholders (`$1`, `$2`, ...)                                                                                                                                                                                         |

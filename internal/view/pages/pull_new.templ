@@ -190,7 +190,11 @@ templ pullNewReviewers(data view.PullNewData) {
 						:aria-checked={ "reviewers.includes(" + components.JSLiteral(o.Username) + ") ? 'true' : 'false'" }
 						class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground"
 					>
-						@components.Avatar(o.Username, components.AvatarSizeSM, o.Username)
+						if o.Team {
+							@components.TeamIcon()
+						} else {
+							@components.Avatar(o.Username, components.AvatarSizeSM, o.Username)
+						}
 						<span class="flex-1 truncate">{ o.Username }</span>
 						<span x-show={ "reviewers.includes(" + components.JSLiteral(o.Username) + ")" } x-cloak>
 							@issueNewCheckIcon()
@@ -210,8 +214,13 @@ templ pullNewReviewers(data view.PullNewData) {
 			<ul class="flex flex-col gap-1.5">
 				for _, o := range opts {
 					<li x-show={ "reviewers.includes(" + components.JSLiteral(o.Username) + ")" } x-cloak class="flex items-center gap-2 text-[13px]">
-						@components.Avatar(o.Username, components.AvatarSizeSM, o.Username)
-						<a href={ templ.SafeURL("/" + o.Username) } class="font-medium hover:underline truncate">{ o.Username }</a>
+						if o.Team {
+							@components.TeamIcon()
+							<span class="font-medium truncate">{ o.Username }</span>
+						} else {
+							@components.Avatar(o.Username, components.AvatarSizeSM, o.Username)
+							<a href={ templ.SafeURL("/" + o.Username) } class="font-medium hover:underline truncate">{ o.Username }</a>
+						}
 						<span class="ml-auto text-[10px] font-mono text-muted-foreground">Pending</span>
 					</li>
 				}

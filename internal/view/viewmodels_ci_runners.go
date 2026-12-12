@@ -15,10 +15,10 @@ type RunnerRow struct {
 	CurrentJobURL string
 }
 
-// RunnersFragData is the runners card, for the admin page and a repo's settings.
+// RunnersFragData is the runners card, for the admin page and a repo's or organization's settings.
 type RunnersFragData struct {
 	Rows []RunnerRow
-	// Base is the path the card's forms post to: /admin/runners or /{owner}/{repo}/settings/runners.
+	// Base is the path the card's forms post to: /admin/runners, /{owner}/{repo}/settings/runners or /orgs/{org}/settings/runners.
 	Base        string
 	Description string
 	// Fleet adds the version and current Job columns, which the repo view leaves out.
@@ -31,6 +31,8 @@ type RunnerTokenFragData struct {
 	Command string
 	// Instance says the runner will serve every repository.
 	Instance bool
+	// Org is the organization whose repositories the runner will serve; empty for any other scope.
+	Org string
 }
 
 // CILimit is one read-only ci.* setting.

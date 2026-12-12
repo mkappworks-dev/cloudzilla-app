@@ -41,6 +41,7 @@
         <a href="#teams" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Teams</a>
         <a href="#repo-defaults" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Repository defaults</a>
         <a href="#webhooks" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Webhooks</a>
+        <a href="#ci" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">CI/CD</a>
         <a href="#audit" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Audit log</a>
         <p class="hidden lg:block font-mono text-[10px] uppercase tracking-wider text-muted-foreground mt-4 mb-1 px-2.5">Danger zone</p>
         <a href="#transfer" class="shrink-0 px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent">Transfer ownership</a>
@@ -282,6 +283,10 @@
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="push" value="1" checked class="rounded-sm border-input accent-foreground" /> push</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="issues" value="1" class="rounded-sm border-input accent-foreground" /> issues</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="pull_request" value="1" checked class="rounded-sm border-input accent-foreground" /> pull_request</label>
+              <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="issue_comment" value="1" class="rounded-sm border-input accent-foreground" /> issue_comment</label>
+              <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="create" value="1" class="rounded-sm border-input accent-foreground" /> create</label>
+              <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="delete" value="1" class="rounded-sm border-input accent-foreground" /> delete</label>
+              <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="repository" value="1" class="rounded-sm border-input accent-foreground" /> repository</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="workflow_run" value="1" class="rounded-sm border-input accent-foreground" /> workflow_run</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="release" value="1" class="rounded-sm border-input accent-foreground" /> release</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="pull_request_review" value="1" class="rounded-sm border-input accent-foreground" /> pull_request_review</label>
@@ -310,6 +315,10 @@
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="push" value="1" checked class="rounded-sm border-input accent-foreground" /> push</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="issues" value="1" checked class="rounded-sm border-input accent-foreground" /> issues</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="pull_request" value="1" checked class="rounded-sm border-input accent-foreground" /> pull_request</label>
+              <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="issue_comment" value="1" class="rounded-sm border-input accent-foreground" /> issue_comment</label>
+              <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="create" value="1" class="rounded-sm border-input accent-foreground" /> create</label>
+              <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="delete" value="1" class="rounded-sm border-input accent-foreground" /> delete</label>
+              <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="repository" value="1" class="rounded-sm border-input accent-foreground" /> repository</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="workflow_run" value="1" class="rounded-sm border-input accent-foreground" /> workflow_run</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="release" value="1" class="rounded-sm border-input accent-foreground" /> release</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="pull_request_review" value="1" class="rounded-sm border-input accent-foreground" /> pull_request_review</label>
@@ -327,6 +336,105 @@
         </div>
         <p id="webhooks-empty" class="text-sm text-muted-foreground hidden">No webhooks configured.</p>
       </section>
+
+      <div id="ci" class="flex flex-col gap-6 scroll-mt-16 lg:scroll-mt-6">
+<div id="secrets-card">
+        <div class="rounded-lg border border-border bg-card text-card-foreground">
+          <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
+            <div class="flex items-start justify-between gap-4">
+              <div class="min-w-0">
+                <h2 class="text-[13px] font-semibold leading-none tracking-tight">Secrets</h2>
+                <p class="text-[12px] text-muted-foreground">Available to workflows in every repository of acme-corp as <span class="font-mono">${{ secrets.NAME }}</span>. A repository's own secret of the same name takes precedence. Values are write-only.</p>
+              </div>
+              <button type="button" data-secret-open="add" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">Add secret</button>
+            </div>
+          </div>
+          <div class="p-5 space-y-4">
+            <div data-when="no-secret-key" hidden role="status" class="rounded-md border border-warning/40 bg-warning/10 p-4 text-[13px]">
+              <p class="font-semibold text-warning">Set security.secret_key to store secrets</p>
+              <p class="text-muted-foreground mt-1">Secrets are sealed with <code class="font-mono text-foreground">security.secret_key</code> (<code class="font-mono text-foreground">CZ_SECURITY_SECRET_KEY</code>), which isn't set on this Instance. Ask an administrator to set it and restart the server.</p>
+            </div>
+            <div class="relative overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-left text-muted-foreground border-b border-border">
+                    <th scope="col" class="pb-2 font-medium">Name</th>
+                    <th scope="col" class="pb-2 font-medium">Created by</th>
+                    <th scope="col" class="pb-2 font-medium">Updated</th>
+                    <th scope="col" class="pb-2"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  <tr>
+                    <td class="py-3 font-mono font-medium text-foreground">DEPLOY_TOKEN</td>
+                    <td class="py-3 text-muted-foreground">malith</td>
+                    <td class="py-3 text-muted-foreground text-xs">Nov 2, 2026</td>
+                    <td class="py-3 text-right whitespace-nowrap">
+                      <button type="button" data-secret-open="replace" data-name="DEPLOY_TOKEN" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
+                      <button type="button" data-ci-confirm data-confirm-title="Delete DEPLOY_TOKEN?" data-confirm="Workflows that read it get an empty value from the next Run." data-confirm-label="Delete" data-confirm-danger data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 font-mono font-medium text-foreground">REGISTRY_PASSWORD</td>
+                    <td class="py-3 text-muted-foreground">daisy</td>
+                    <td class="py-3 text-muted-foreground text-xs">Oct 21, 2026</td>
+                    <td class="py-3 text-right whitespace-nowrap">
+                      <button type="button" data-secret-open="replace" data-name="REGISTRY_PASSWORD" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
+                      <button type="button" data-ci-confirm data-confirm-title="Delete REGISTRY_PASSWORD?" data-confirm="Workflows that read it get an empty value from the next Run." data-confirm-label="Delete" data-confirm-danger data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-[12px] text-muted-foreground">A writer can read a secret by pushing a workflow that prints it. Secrets are withheld from fork pull requests.</p>
+          </div>
+        </div>
+      </div>
+<div id="runners-card">
+        <div class="rounded-lg border border-border bg-card text-card-foreground">
+          <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
+            <div class="flex items-start justify-between gap-4">
+              <div class="min-w-0">
+                <h2 class="text-[13px] font-semibold leading-none tracking-tight">Runners</h2>
+                <p class="text-[12px] text-muted-foreground">Machines that run Jobs of this organization's repositories only. Instance runners and a repository's own runners also pick up its Jobs.</p>
+              </div>
+              <button type="button" data-runner-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">New runner</button>
+            </div>
+          </div>
+          <div class="p-5">
+            <div class="relative overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-left text-muted-foreground border-b border-border">
+                    <th scope="col" class="pb-2 font-medium">Name</th>
+                    <th scope="col" class="pb-2 font-medium">Labels</th>
+                    <th scope="col" class="pb-2 font-medium">Status</th>
+                    <th scope="col" class="pb-2 font-medium">Last contact</th>
+                    <th scope="col" class="pb-2"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  <tr>
+                    <td class="py-3 font-mono font-medium text-foreground">build-box-01</td>
+                    <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span></span></td>
+                    <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Online</span></td>
+                    <td class="py-3 text-muted-foreground text-xs">12 seconds ago</td>
+                    <td class="py-3 text-right"><button type="button" data-ci-confirm data-confirm-title="Revoke build-box-01?" data-confirm="Its token stops working on the next request. A Job it is running fails with runner lost." data-confirm-label="Revoke" data-confirm-danger data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 font-mono font-medium text-foreground">arm-runner</td>
+                    <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">arm64</span></span></td>
+                    <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">Offline</span></td>
+                    <td class="py-3 text-muted-foreground text-xs">3 days ago</td>
+                    <td class="py-3 text-right"><button type="button" data-ci-confirm data-confirm-title="Revoke arm-runner?" data-confirm="Its token stops working on the next request." data-confirm-label="Revoke" data-confirm-danger data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
 
       <section id="audit" class="rounded-md border border-border bg-card p-6">
         <h2 class="text-base font-semibold tracking-tight mb-1">Audit log</h2>
@@ -508,6 +616,63 @@
   </div>
 </dialog>
 
+<dialog id="secret-dialog" aria-labelledby="secret-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs">
+  <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+    <h2 id="secret-dialog-title" class="text-base font-semibold leading-tight">Add secret</h2>
+  </div>
+  <div class="p-5 text-sm">
+    <form id="secret-form" class="space-y-4" onsubmit="return false">
+      <div class="space-y-1.5">
+        <label for="secret-name" class="block text-xs font-medium">Name</label>
+        <input id="secret-name" type="text" name="name" placeholder="DEPLOY_TOKEN" required autocomplete="off" spellcheck="false" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs transition-colors placeholder:text-muted-foreground read-only:bg-muted/50 read-only:text-muted-foreground" />
+      </div>
+      <div class="space-y-1.5">
+        <label for="secret-value" class="block text-xs font-medium">Value</label>
+        <textarea id="secret-value" name="value" rows="3" required autocomplete="off" spellcheck="false" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-xs font-mono shadow-xs placeholder:text-muted-foreground"></textarea>
+        <p class="text-[12px] text-muted-foreground">Write-only. After you save it, it can't be shown again, only replaced.</p>
+      </div>
+    </form>
+  </div>
+  <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+    <button type="submit" form="secret-form" id="secret-save" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save secret</button>
+  </div>
+</dialog>
+
+<dialog id="runner-dialog" aria-labelledby="runner-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[560px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs">
+  <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+    <h2 id="runner-dialog-title" class="text-base font-semibold leading-tight">New runner</h2>
+  </div>
+  <div class="p-5 text-sm space-y-4">
+    <form id="runner-form" class="space-y-1.5" onsubmit="return false">
+      <label for="runner-labels" class="block text-xs font-medium">Labels</label>
+      <input id="runner-labels" type="text" name="labels" value="docker" autocomplete="off" spellcheck="false" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs" />
+      <p class="text-[12px] text-muted-foreground">Comma-separated. A Job's <span class="font-mono">runs-on</span> must match one of them.</p>
+    </form>
+    <div id="runner-result" hidden class="space-y-3">
+      <div role="status" class="rounded-md border border-warning/40 bg-warning/10 p-3 text-[13px]">
+        <p class="font-semibold text-warning">Copy this token now</p>
+        <p class="text-muted-foreground mt-0.5">It is shown once and registers one runner that serves the repositories of acme-corp.</p>
+      </div>
+      <div class="space-y-1.5">
+        <label for="runner-token" class="block text-xs font-medium">Registration token</label>
+        <input id="runner-token" readonly value="czreg_9fT2kLq7VbXw3NhYd0RzPs6mUe1AaCj8" class="flex h-9 w-full rounded-md border border-input bg-muted/50 px-3 py-1 text-xs font-mono" />
+      </div>
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label for="runner-command" class="block text-xs font-medium">Run this on the runner host</label>
+          <button type="button" data-copy="runner-command" class="h-7 px-2.5 text-[12px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">Copy command</button>
+        </div>
+        <textarea id="runner-command" readonly rows="4" class="flex w-full rounded-md border border-input bg-muted/50 px-3 py-2 text-xs font-mono leading-relaxed"></textarea>
+      </div>
+    </div>
+  </div>
+  <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Close</button>
+    <button type="button" id="runner-generate" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Generate token</button>
+  </div>
+</dialog>
+
 <dialog id="cz-confirm-dialog" aria-labelledby="cz-confirm-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs">
   <div class="p-5">
     <h2 id="cz-confirm-title" class="text-base font-semibold tracking-tight mb-1"></h2>
@@ -638,6 +803,60 @@
   var invRole = document.getElementById('invite-role');
   invRole.addEventListener('change', function () {
     document.getElementById('invite-owner-confirm').classList.toggle('hidden', invRole.value !== 'owner');
+  });
+})();
+</script>
+<script>
+// Mock-only: the CI/CD dialogs and confirms, wired like the repository CI page.
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var dlg = $('cz-confirm-dialog'), ok = $('cz-confirm-ok'), toast = '';
+  function command() {
+    $('runner-command').value = 'cz-runner register --server https://git.example.test --token ' + $('runner-token').value +
+      ' --labels ' + ($('runner-labels').value.trim() || 'docker');
+  }
+  $('runner-generate').addEventListener('click', function () {
+    $('runner-result').hidden = false;
+    $('runner-generate').hidden = true;
+    $('runner-labels').readOnly = true;
+    command();
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-secret-open]');
+    if (t && !t.disabled) {
+      var replace = t.dataset.secretOpen === 'replace';
+      $('secret-dialog-title').textContent = replace ? 'Replace ' + t.dataset.name : 'Add secret';
+      $('secret-name').value = replace ? t.dataset.name : '';
+      $('secret-name').readOnly = replace;
+      $('secret-value').value = '';
+      $('secret-dialog').showModal();
+      return;
+    }
+    if (e.target.closest('[data-runner-open]')) { $('runner-dialog').showModal(); return; }
+    var c = e.target.closest('[data-ci-confirm]');
+    if (c) {
+      $('cz-confirm-title').textContent = c.dataset.confirmTitle;
+      $('cz-confirm-msg').textContent = c.dataset.confirm;
+      ok.textContent = c.dataset.confirmLabel;
+      ok.className = 'inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90';
+      toast = c.dataset.toast;
+      dlg.returnValue = '';
+      dlg.addEventListener('close', function once() {
+        dlg.removeEventListener('close', once);
+        if (dlg.returnValue === 'confirm') czToast(toast);
+      });
+      dlg.showModal();
+      return;
+    }
+    var cp = e.target.closest('[data-copy]');
+    if (cp) {
+      try { navigator.clipboard.writeText($(cp.dataset.copy).value); } catch (err) {}
+      czToast('Command copied');
+    }
+  });
+  $('secret-form').addEventListener('submit', function () {
+    $('secret-dialog').close();
+    czToast('Secret saved');
   });
 })();
 </script>

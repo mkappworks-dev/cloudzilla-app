@@ -46,7 +46,8 @@ type PathOwner struct {
 	Name   string
 }
 
-// ResolveOwner finds the user or organization a path's first segment names, users first, ignoring case.
+// ResolveOwner finds the user or organization a path's first segment names, users first, ignoring case. A former
+// organization name resolves to the renamed org; a live owner always wins because taking a name drops its alias.
 func (s *PackageStore) ResolveOwner(ctx context.Context, segment string) (PathOwner, error) {
 	var o PathOwner
 	err := s.db.QueryRowContext(ctx, `SELECT id, username FROM users WHERE lower(username) = lower($1) AND `+notGhost, segment).Scan(&o.UserID, &o.Name)
@@ -56,7 +57,11 @@ func (s *PackageStore) ResolveOwner(ctx context.Context, segment string) (PathOw
 	if !errors.Is(err, sql.ErrNoRows) {
 		return PathOwner{}, fmt.Errorf("resolve path owner: %w", err)
 	}
-	err = s.db.QueryRowContext(ctx, `SELECT id, name FROM organizations WHERE lower(name) = lower($1)`, segment).Scan(&o.OrgID, &o.Name)
+	err = s.db.QueryRowContext(ctx, `
+		SELECT id, name FROM organizations WHERE lower(name) = lower($1)
+		UNION ALL
+		SELECT o.id, o.name FROM org_aliases a JOIN organizations o ON o.id = a.org_id WHERE lower(a.name) = lower($1)
+		LIMIT 1`, segment).Scan(&o.OrgID, &o.Name)
 	if err != nil {
 		return PathOwner{}, fmt.Errorf("resolve path owner: %w", err)
 	}

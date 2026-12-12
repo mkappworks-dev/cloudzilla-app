@@ -40,6 +40,8 @@ type Services struct {
 	CISecret           *CISecretService
 	WorkflowLog        *WorkflowLogService
 	Milestone          *MilestoneService
+	Bulk               *BulkService
+	StateEffects       *StateEffects
 	PullReview         *PullReviewService
 	PullLineComment    *PullLineCommentService
 	PullFileView       *PullFileViewService
@@ -90,6 +92,7 @@ type Services struct {
 	PushScan           *PushScanService
 	PushVet            *PushVetService
 	Mirror             *MirrorService
+	PushMirror         *PushMirrorService
 	Quota              *QuotaService
 	Package            *PackageService
 	Registry           *RegistryService
@@ -136,6 +139,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	quotaSvc := NewQuotaService(stores.Repo, stores.User, cfg.Quota, cfg.Git.ReposRoot).WithLFS(stores.LFS)
 	repoSvc := NewRepoService(stores.Repo, stores.User, stores.Org, contributorStatsSvc, code, cfg.Git).WithPullStore(stores.Pull).
 		WithTransferStore(stores.RepoTransfer).WithAliasStore(stores.RepoAlias).WithMirrorStore(stores.Mirror).WithNoreplyHostFrom(cfg.Server.BaseURL).WithQuota(quotaSvc).WithServerCommits(serverCommits).WithLFS(stores.LFS)
+	pushMirrorSvc := NewPushMirrorService(stores.PushMirror, stores.Repo, secrets, cfg.Git, cfg.Mirror)
 	mirrorSvc := NewMirrorService(stores.Mirror, stores.Repo, repoSvc, webhookSvc, index, depSvc, secrets, cfg.Git, cfg.Mirror)
 	orgSvc := NewOrgService(stores.Org, stores.Repo, stores.User, cfg.Git).WithStarStore(stores.Star).WithRepoService(repoSvc).WithQuota(quotaSvc).WithServerCommits(serverCommits)
 	languageSvc := NewLanguageService(code, repoSvc)
@@ -157,7 +161,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	notifSvc := NewNotificationService(stores.Notification, stores.Watch, repoSvc, emailSvc, userSvc).WithThreadSubscriptions(threadSubSvc).
 		WithUnsubscribeLinks(cfg.Auth.JWTSecret)
 	secretScanSvc := NewSecretScanService(stores.SecretScan, stores.Repo, secretAlertSvc, notifSvc, cfg.Git, cfg.SecretScanning)
-	mirrorSvc.WithSecretScans(secretScanSvc).WithNotifications(notifSvc)
+	mirrorSvc.WithSecretScans(secretScanSvc).WithNotifications(notifSvc).WithPushMirrors(pushMirrorSvc)
 	commitStatusSvc := NewCommitStatusService(stores.CommitStatus, stores.Repo, stores.Pull, stores.BranchProtection, code)
 	avatarSvc := NewAvatarService(stores.User, stores.Org, stores.Avatar, orgSvc)
 	attachmentSvc := NewAttachmentService(stores.Attachment)
@@ -168,9 +172,10 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	exportSvc := NewExportService(stores.Export, stores.User, emailSvc, cfg.Server.BaseURL)
 	userSvc.WithExports(exportSvc)
 	orgSvc.WithAvatars(avatarSvc)
-	pullSvc := NewPullService(stores.Pull, stores.Repo, repoSvc).WithCIDeps(
+	pullEventSvc := NewPullEventService(stores.PullEvent)
+	pullSvc := NewPullService(stores.Pull, stores.Repo, repoSvc).WithAutoMergeNotifier(notifSvc).WithCIDeps(
 		code, commitStatusSvc, stores.PullReview, stores.Label, stores.Assignee, stores.Comment,
-	).WithReviewerDeps(stores.ContributorStats, stores.User).WithMentionStore(stores.Mention).WithIssueStore(stores.Issue).WithBranchProtections(stores.BranchProtection).WithThreadSubscriptions(threadSubSvc)
+	).WithReviewerDeps(stores.ContributorStats, stores.User).WithMentionStore(stores.Mention).WithIssueStore(stores.Issue).WithBranchProtections(stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithPullEvents(pullEventSvc)
 	ciSecretSvc := NewCISecretService(stores.CISecret, secrets, repoSvc)
 	workflowLogSvc := NewWorkflowLogService(stores.WorkflowLog, cfg.CI).WithSecrets(ciSecretSvc)
 	repoSvc.WithWorkflowLogs(workflowLogSvc)
@@ -195,6 +200,18 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 			go notifSvc.NotifyRunFailed(context.Background(), *repo, run)
 		}
 	})
+	repoSvc.WithAfterMove(func(old model.Repository) {
+		cur, err := stores.Repo.GetByID(context.Background(), old.ID)
+		if err != nil {
+			slog.Warn("repository webhook: repo lookup failed", "repo_id", old.ID, "error", err)
+			return
+		}
+		action := "renamed"
+		if cur.OwnerName != old.OwnerName {
+			action = "transferred"
+		}
+		webhookSvc.Dispatch(cur.ID, "repository", webhookSvc.RepositoryPayload(action, *cur, old))
+	})
 	eventSvc := NewEventService(stores.Event, stores.User, stores.Repo)
 	auditSvc := NewAuditService(stores.AuditLog)
 	ipGate := NewIPAllowlistGate(stores.IPAllowlist.EnabledCIDRs)
@@ -202,7 +219,8 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	issueCloser := NewIssueCloser(stores.Issue, stores.IssueEvent, stores.Repo, repoSvc, webhookSvc, notifSvc, eventSvc)
 	passwordResetSvc := NewPasswordResetService(stores.PasswordReset, stores.User, reauthSvc, emailSvc, cfg.Server.BaseURL)
 	issueSvc := NewIssueService(stores.Issue, stores.Repo, stores.Pull, repoSvc).WithMentionStore(stores.Mention).WithEventStore(stores.IssueEvent).WithThreadSubscriptions(threadSubSvc)
-	branchProtectionSvc := NewBranchProtectionService(stores.BranchProtection, stores.PullReview, stores.CommitStatus)
+	branchProtectionSvc := NewBranchProtectionService(stores.BranchProtection, stores.PullReview, stores.CommitStatus).
+		WithRules(stores.Repo, stores.User, stores.Team, stores.PullReviewThread, code, instanceSigner, repoSvc, auditSvc)
 	tokenRevoker := NewTokenRevoker(stores.AccessToken, auditSvc, notifSvc)
 	secretScanSvc.WithTokenResolver(tokenRevoker)
 	pushScanSvc := NewPushScanService(secretAlertSvc, cfg.SecretScanning, cfg.Server.BaseURL).WithNotifier(singleAlertNotifier{notifSvc}).
@@ -214,6 +232,10 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	accessTokenSvc := NewAccessTokenService(stores.AccessToken, stores.User).WithAdminTargets(repoSvc, orgSvc)
 	lfsSvc := NewLFSService(stores.LFS, repoSvc, stores.User, stores.DeployKey, cfg.LFS, cfg.Auth.JWTSecret, cfg.Server.BaseURL).WithQuota(quotaSvc)
 	mirrorSvc.WithLFS(lfsSvc)
+	labelSvc := NewLabelService(stores.Label, stores.Repo, stores.Issue, stores.Pull, stores.Discussion)
+	assigneeSvc := NewAssigneeService(stores.Assignee, stores.Repo, stores.Issue, stores.Pull, stores.User).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc)
+	milestoneSvc := NewMilestoneService(stores.Milestone, stores.Repo)
+	stateEffects := NewStateEffects(webhookSvc, notifSvc, eventSvc, pullEventSvc)
 	return &Services{
 		User:               userSvc,
 		AdminUser:          NewAdminUserService(stores.User, userSvc, auditSvc).WithSecurityNotices(emailSvc).WithPasswordResets(passwordResetSvc),
@@ -231,21 +253,23 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		SiteSetting:        siteSettingSvc,
 		Invitation:         NewInvitationService(stores.Invitation),
 		Signup:             NewSignupService(stores.SignupToken, stores.User, emailSvc, cfg.Server.BaseURL),
-		Label:              NewLabelService(stores.Label, stores.Repo, stores.Issue, stores.Pull, stores.Discussion),
-		Assignee:           NewAssigneeService(stores.Assignee, stores.Repo, stores.Issue, stores.Pull, stores.User).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc),
+		Label:              labelSvc,
+		Assignee:           assigneeSvc,
 		Star:               NewStarService(stores.Star, stores.Repo, stores.User),
-		Release:            NewReleaseService(stores.Release, stores.Repo, code).WithAssets(releaseAssetSvc),
+		Release:            NewReleaseService(stores.Release, stores.Repo, code).WithAssets(releaseAssetSvc).WithPushMirrors(pushMirrorSvc),
 		ReleaseAsset:       releaseAssetSvc,
 		CommitStatus:       commitStatusSvc,
 		WorkflowRun:        workflowRunSvc,
 		WorkflowLog:        workflowLogSvc,
 		CIRunner:           NewCIRunnerService(stores.CIRunner, workflowRunSvc, stores.Repo, cfg.Server.BaseURL).WithSecrets(ciSecretSvc),
 		CISecret:           ciSecretSvc,
-		Milestone:          NewMilestoneService(stores.Milestone, stores.Repo),
-		PullReview:         NewPullReviewService(stores.PullReview, stores.Pull, stores.Repo, stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc, webhookSvc),
+		Milestone:          milestoneSvc,
+		StateEffects:       stateEffects,
+		Bulk:               NewBulkService(repoSvc, stores.Issue, stores.Pull, issueSvc, pullSvc, labelSvc, assigneeSvc, milestoneSvc, pullEventSvc).WithSideEffects(stateEffects),
+		PullReview:         NewPullReviewService(stores.PullReview, stores.Pull, stores.Repo, stores.BranchProtection).WithTeams(stores.Team).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc, webhookSvc),
 		PullFileView:       NewPullFileViewService(stores.PullFileView, stores.Pull, stores.Repo),
 		PullLineComment:    NewPullLineCommentService(stores.PullLineComment, stores.PullReviewThread, stores.Pull, stores.Repo, code).WithWriteAccess(repoSvc).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc),
-		PullEvent:          NewPullEventService(stores.PullEvent),
+		PullEvent:          pullEventSvc,
 		Search:             NewSearchService(stores.Search),
 		AccessToken:        accessTokenSvc,
 		DeviceGrant:        NewDeviceGrantService(stores.DeviceGrant, stores.AccessToken, stores.User).WithEmail(emailSvc),
@@ -290,15 +314,16 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		SecretAlert:        secretAlertSvc,
 		SecretScan:         secretScanSvc,
 		PushScan:           pushScanSvc,
-		PushVet:            NewPushVetService(branchProtectionSvc, pushScanSvc),
+		PushVet:            NewPushVetService(branchProtectionSvc, pushScanSvc).WithLFS(stores.LFS, cfg.LFS),
 		Mirror:             mirrorSvc,
+		PushMirror:         pushMirrorSvc,
 		Quota:              quotaSvc,
 		Package:            packageSvc,
 		Registry:           NewRegistryService(stores.Registry, packageSvc, cfg.Registry).WithAuth(accessTokenSvc, repoSvc, cfg.Auth.JWTSecret, cfg.Server.BaseURL),
 		RegistryGC:         NewRegistryGCService(stores.Registry, cfg.Registry),
-		LFSGC:              NewLFSGCService(stores.LFS, cfg.LFS),
+		LFSGC:              NewLFSGCService(stores.LFS, cfg.LFS).WithRepos(stores.Repo, cfg.Git.ReposRoot),
 		LFS:                lfsSvc,
-		Push:               NewPushService(repoSvc, code, webhookSvc, eventSvc, issueCloser, index, depSvc).WithSecretScan(pushScanSvc).WithWorkflowRuns(workflowRunSvc),
+		Push:               NewPushService(repoSvc, code, webhookSvc, eventSvc, issueCloser, index, depSvc).WithSecretScan(pushScanSvc).WithWorkflowRuns(workflowRunSvc).WithPushMirrors(pushMirrorSvc),
 		InstanceSigner:     instanceSigner,
 		Secrets:            secrets,
 	}

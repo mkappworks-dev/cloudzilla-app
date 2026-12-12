@@ -63,11 +63,12 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 			slog.Warn("new PR: suggest reviewers failed", "owner", owner, "repo", repoName, "error", err)
 		}
 	}
-	collaborators, err := h.Services.Repo.ListCollaborators(r.Context(), repo.ID)
+	collaborators, err := h.Services.Repo.ListAssignable(r.Context(), repo)
 	if err != nil {
 		slog.Warn("new PR: list collaborators failed", "owner", owner, "repo", repoName, "error", err)
 	}
 
+	teamOpts := h.reviewerTeamOptions(r.Context(), repo, nil, h.suggestedTeamSlugs(r.Context(), repo, base, head, hc.repo))
 	r = h.withAvatars(r, append(usernames(suggested), collaboratorUsernames(collaborators)...)...)
 	h.render(w, r, pages.PullNew(view.PullNewData{
 		BasePage:     h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage),
@@ -87,7 +88,7 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 		Preview:         h.comparePreview(owner, repoName, hc.repo, base, head),
 		Reviewer: components.ReviewerPickerData{
 			Suggested: toReviewerOptions(suggested, nil),
-			All:       collaboratorsToReviewerOptions(collaborators, nil),
+			All:       append(collaboratorsToReviewerOptions(collaborators, nil), teamOpts...),
 		},
 	}))
 }
@@ -195,7 +196,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("new PR: label list failed", "owner", owner, "repo", repoName, "error", err)
 	}
 
-	errCollaborators, err := h.Services.Repo.ListCollaborators(r.Context(), repo.ID)
+	errCollaborators, err := h.Services.Repo.ListAssignable(r.Context(), repo)
 	if err != nil {
 		slog.Warn("new PR: list collaborators failed", "owner", owner, "repo", repoName, "error", err)
 	}
@@ -206,9 +207,16 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	selectedReviewers := make(map[string]bool, len(r.Form["reviewers"]))
+	var reviewerNames, reviewerTeams []string
 	for _, u := range r.Form["reviewers"] {
 		selectedReviewers[u] = true
+		if _, slug, isTeam := strings.Cut(u, "/"); isTeam {
+			reviewerTeams = append(reviewerTeams, slug)
+		} else {
+			reviewerNames = append(reviewerNames, u)
+		}
 	}
+	errTeamOpts := h.reviewerTeamOptions(r.Context(), repo, selectedReviewers, nil)
 
 	renderErr := func(msg string) {
 		r := h.withAvatars(r, append(usernames(errSuggested), collaboratorUsernames(errCollaborators)...)...)
@@ -231,7 +239,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 			Preview:         h.comparePreview(owner, repoName, hc.repo, baseBranch, headBranch),
 			Reviewer: components.ReviewerPickerData{
 				Suggested: toReviewerOptions(errSuggested, selectedReviewers),
-				All:       collaboratorsToReviewerOptions(errCollaborators, selectedReviewers),
+				All:       append(collaboratorsToReviewerOptions(errCollaborators, selectedReviewers), errTeamOpts...),
 			},
 		}))
 	}
@@ -252,6 +260,9 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Dispatched in line, before the reviewer requests below, so each webhook queues opened ahead of review_requested.
+	h.Services.Webhook.Dispatch(repo.ID, "pull_request", h.Services.Webhook.PullPayload("opened", *repo, *pr))
+
 	if canWrite {
 		for _, raw := range r.Form["labels"] {
 			if id, err := strconv.ParseInt(raw, 10, 64); err == nil {
@@ -261,7 +272,12 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		if usernames := r.Form["reviewers"]; len(usernames) > 0 {
+		if len(reviewerTeams) > 0 {
+			if rerr := h.Services.PullReview.RequestTeams(r.Context(), owner, repoName, pr.Number, claims.UserID, claims.Username, reviewerTeams); rerr != nil {
+				slog.Warn("new PR: request reviewer teams failed", "error", rerr)
+			}
+		}
+		if usernames := reviewerNames; len(usernames) > 0 {
 			if reviewers, rerr := h.Services.User.GetManyByUsernames(r.Context(), usernames); rerr != nil {
 				slog.Warn("new PR: resolve reviewer usernames failed", "error", rerr)
 			} else {
@@ -282,9 +298,37 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	go h.Services.Webhook.Dispatch(repo.ID, "pull_request", h.Services.Webhook.PullPayload("opened", *repo, *pr))
-
 	http.Redirect(w, r, fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, pr.Number), http.StatusSeeOther)
+}
+
+// reviewerTeamOptions lists the teams that can be asked to review as "org/team" options; a team is selected when
+// selected names it or its slug is in suggested.
+func (h *Handler) reviewerTeamOptions(ctx context.Context, repo *model.Repository, selected map[string]bool, suggested []string) []components.ReviewerOption {
+	grants, err := h.Services.PullReview.RequestableTeams(ctx, repo)
+	if err != nil {
+		slog.Warn("new PR: list requestable teams failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
+		return nil
+	}
+	opts := make([]components.ReviewerOption, 0, len(grants))
+	for _, g := range grants {
+		name := repo.OwnerName + "/" + g.TeamSlug
+		opts = append(opts, components.ReviewerOption{
+			Username: name, Team: true,
+			Selected: selected[name] || slices.Contains(suggested, g.TeamSlug),
+		})
+	}
+	return opts
+}
+
+func (h *Handler) suggestedTeamSlugs(ctx context.Context, repo *model.Repository, base, head, headRepo string) []string {
+	if head == "" || headRepo != "" {
+		return nil
+	}
+	slugs, err := h.Services.Pull.CodeOwnerTeamSlugs(ctx, repo.OwnerName, repo.Name, base, head)
+	if err != nil {
+		slog.Warn("new PR: suggest reviewer teams failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
+	}
+	return slugs
 }
 
 func toReviewerOptions(users []model.User, selected map[string]bool) []components.ReviewerOption {

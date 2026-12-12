@@ -123,11 +123,11 @@ func TestWebhookDispatch_OrgHookReceivesEveryOrgRepo(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	f.svc.Dispatch(f.repoA.ID, "push", f.svc.PushPayload(f.repoA, "alice", "main", "abc"))
+	f.svc.Dispatch(f.repoA.ID, "push", f.svc.PushPayload(f.repoA, "alice", service.PushRef{Ref: "refs/heads/main", After: "abc"}))
 	f.svc.Dispatch(f.repoB.ID, "issues", f.svc.IssuePayload("opened", f.repoB, model.Issue{Number: 1, Title: "t"}))
 	f.svc.Dispatch(f.repoB.ID, "pull_request", f.svc.PullPayload("opened", f.repoB, model.PullRequest{Number: 2}))
 	// Neither another organization's repository nor an event the hook didn't ask for reaches it.
-	f.svc.Dispatch(f.other.ID, "push", f.svc.PushPayload(f.other, "bob", "main", "def"))
+	f.svc.Dispatch(f.other.ID, "push", f.svc.PushPayload(f.other, "bob", service.PushRef{Ref: "refs/heads/main", After: "def"}))
 	f.svc.Dispatch(f.repoA.ID, "release", map[string]any{})
 
 	rx.waitFor(t, 3)
@@ -152,18 +152,18 @@ func TestWebhookDispatch_TransferredOutRepoStopsFiring(t *testing.T) {
 	}
 	userID := testutil.SeedUser(t, f.db, testutil.UniqueSuffix(t))
 
-	f.svc.Dispatch(f.repoB.ID, "push", f.svc.PushPayload(f.repoB, "a", "main", "1"))
+	f.svc.Dispatch(f.repoB.ID, "push", f.svc.PushPayload(f.repoB, "a", service.PushRef{Ref: "refs/heads/main", After: "1"}))
 	rx.waitFor(t, 1)
 
 	testutil.Exec(t, f.db, `UPDATE repositories SET org_id = NULL, owner_id = $2 WHERE id = $1`, f.repoB.ID, userID)
-	f.svc.Dispatch(f.repoB.ID, "push", f.svc.PushPayload(f.repoB, "a", "main", "2"))
+	f.svc.Dispatch(f.repoB.ID, "push", f.svc.PushPayload(f.repoB, "a", service.PushRef{Ref: "refs/heads/main", After: "2"}))
 	time.Sleep(200 * time.Millisecond)
 	if n := len(rx.events()); n != 1 {
 		t.Errorf("deliveries after transfer out = %d; want still 1", n)
 	}
 
 	testutil.Exec(t, f.db, `UPDATE repositories SET owner_id = NULL, org_id = $2 WHERE id = $1`, f.repoB.ID, f.orgID)
-	f.svc.Dispatch(f.repoB.ID, "push", f.svc.PushPayload(f.repoB, "a", "main", "3"))
+	f.svc.Dispatch(f.repoB.ID, "push", f.svc.PushPayload(f.repoB, "a", service.PushRef{Ref: "refs/heads/main", After: "3"}))
 	rx.waitFor(t, 2)
 }
 
@@ -175,7 +175,7 @@ func TestWebhookDispatch_OrgHookFailureIsRetried(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	f.svc.Dispatch(f.repoA.ID, "push", f.svc.PushPayload(f.repoA, "a", "main", "1"))
+	f.svc.Dispatch(f.repoA.ID, "push", f.svc.PushPayload(f.repoA, "a", service.PushRef{Ref: "refs/heads/main", After: "1"}))
 	rx.waitFor(t, 1)
 
 	deadline := time.Now().Add(5 * time.Second)

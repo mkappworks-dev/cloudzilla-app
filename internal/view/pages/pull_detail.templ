@@ -130,6 +130,31 @@ templ pullDetailBody(data view.PullDetailData) {
 				</div>
 			}
 
+			if data.HeadBranchAction != "" {
+				<div class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+					if data.HeadBranchAction == "delete" {
+						<p class="text-[13px] text-muted-foreground">This pull request is merged. The <span class="font-mono text-foreground">{ data.Pull.HeadBranch }</span> branch can be deleted.</p>
+						@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
+							"type":                 "button",
+							"hx-delete":            apiBase + "/head-branch",
+							"hx-swap":              "none",
+							"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch deleted'}));location.reload();}"),
+						}) {
+							Delete branch
+						}
+					} else {
+						<p class="text-[13px] text-muted-foreground">The <span class="font-mono text-foreground">{ data.Pull.HeadBranch }</span> branch was deleted.</p>
+						@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
+							"type":                 "button",
+							"hx-post":              apiBase + "/head-branch",
+							"hx-swap":              "none",
+							"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch restored'}));location.reload();}"),
+						}) {
+							Restore branch
+						}
+					}
+				</div>
+			}
 			if data.CanWrite && data.Pull.State == model.PRStateClosed {
 				<div class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
 					<p class="text-[13px] text-muted-foreground">This pull request is closed.</p>
@@ -167,7 +192,7 @@ templ pullDetailBody(data view.PullDetailData) {
 			<section aria-labelledby="reviewers-heading">
 				<div class="flex items-center justify-between mb-2">
 					<h3 id="reviewers-heading" class="text-[12px] font-medium text-muted-foreground">Reviewers</h3>
-					if data.CanWrite && len(data.Collaborators) > 0 {
+					if data.CanWrite && (len(data.Collaborators) > 0 || len(data.RequestableTeams) > 0) {
 						<div class="relative" x-on:click.outside="open === 'reviewers' && (open = null)">
 							<button
 								type="button"
@@ -212,6 +237,30 @@ templ pullDetailBody(data view.PullDetailData) {
 										}
 									</button>
 								}
+								for _, g := range data.RequestableTeams {
+									{{ requested := teamRequested(data.TeamRequests, g.TeamSlug) }}
+									<button
+										type="button"
+										if requested {
+											hx-delete={ apiBase + "/reviewers?team=" + url.QueryEscape(g.TeamSlug) }
+											hx-on::after:request="if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Review request withdrawn'}));location.reload();}"
+										} else {
+											hx-post={ apiBase + "/reviewers" }
+											hx-vals={ components.JSLiteral(map[string]string{"team": g.TeamSlug}) }
+											hx-on::after:request="if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Review requested'}));location.reload();}"
+										}
+										hx-swap="none"
+										role="menuitemcheckbox"
+										aria-checked={ strconv.FormatBool(requested) }
+										class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground"
+									>
+										@components.TeamIcon()
+										<span class="flex-1 truncate">{ data.Owner }/{ g.TeamSlug }</span>
+										if requested {
+											<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+										}
+									</button>
+								}
 								<div role="separator" class="my-1 h-px bg-border"></div>
 								<a
 									href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/settings#collaborators") }
@@ -226,8 +275,23 @@ templ pullDetailBody(data view.PullDetailData) {
 					}
 				</div>
 				{{ reviewers := reviewersList(data.Reviews) }}
-				if len(reviewers) > 0 {
+				if len(reviewers) > 0 || len(data.TeamRequests) > 0 {
 					<ul class="space-y-1.5">
+						for _, tr := range data.TeamRequests {
+							<li class="flex items-center gap-2 text-[13px]">
+								@components.TeamIcon()
+								<a href={ templ.SafeURL("/orgs/" + data.Owner + "/teams/" + tr.Slug) } class="hover:underline truncate">{ data.Owner }/{ tr.Slug }</a>
+								<span class="ml-auto">
+									if tr.Reviewed {
+										@components.Badge(components.BadgeSuccess) {
+											Reviewed
+										}
+									} else {
+										@reviewStateBadge("requested")
+									}
+								</span>
+							</li>
+						}
 						for _, rev := range reviewers {
 							<li class="flex items-center gap-2 text-[13px]">
 								@components.Avatar(rev.AuthorName, components.AvatarSizeSM, rev.AuthorName)
@@ -402,6 +466,15 @@ templ sidebarPlusIcon() {
 	<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>
 }
 
+func teamRequested(reqs []model.PullTeamReview, slug string) bool {
+	for _, r := range reqs {
+		if r.Slug == slug {
+			return true
+		}
+	}
+	return false
+}
+
 func reviewerRequested(reviews []model.PullReview, username string) bool {
 	for _, rv := range reviews {
 		if rv.AuthorName == username && rv.State == model.PRReviewRequested {
@@ -519,8 +592,15 @@ templ pullEventEntry(ev model.PullEvent) {
 							<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-muted border border-border text-foreground">{ ev.Detail }</span>
 						case model.PullEventRenamed:
 							<span class="text-foreground font-medium">{ ev.Detail }</span>
+						case model.PullEventHeadDeleted, model.PullEventHeadRestored:
+							<span class="font-mono text-foreground">{ ev.Detail }</span>
+							{ " branch" }
 						case model.PullEventMerged:
 							<span class="text-foreground font-medium">{ mergedCommitsLabel(ev.Detail) }</span>
+						case model.PullEventAutoMergeDisabled:
+							if ev.Detail == model.AutoMergeOffMethodDisallowed {
+								{ "because its merge method is no longer allowed" }
+							}
 						default:
 							<a href={ templ.SafeURL("/" + ev.Detail) } class="text-foreground font-medium hover:underline">{ ev.Detail }</a>
 					}
@@ -533,7 +613,7 @@ templ pullEventEntry(ev model.PullEvent) {
 
 templ pullEventIcon(t string) {
 	switch t {
-		case model.PullEventMerged:
+		case model.PullEventMerged, model.PullEventAutoMergeDisabled:
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
 		case model.PullEventClosed:
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -585,6 +665,12 @@ func pullEventVerb(t string) string {
 		return "marked this ready for review"
 	case model.PullEventDrafted:
 		return "converted this to a draft"
+	case model.PullEventHeadDeleted:
+		return "deleted the"
+	case model.PullEventHeadRestored:
+		return "restored the"
+	case model.PullEventAutoMergeDisabled:
+		return "turned off auto-merge"
 	default:
 		return "updated this"
 	}

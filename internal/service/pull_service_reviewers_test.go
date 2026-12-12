@@ -210,3 +210,41 @@ func TestSuggestReviewers_PrefersCodeOwners(t *testing.T) {
 		t.Errorf("expected %q from CODEOWNERS, got %+v", bobUsername, out)
 	}
 }
+
+func TestCodeOwnerTeamSlugs_NamesTheOrgTeamsOfTheChangedFiles(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	suffix := testutil.UniqueSuffix(t)
+	ctx := context.Background()
+
+	orgName := "owners_" + suffix
+	var orgID int64
+	if err := db.QueryRow(`INSERT INTO organizations (name) VALUES ($1) RETURNING id`, orgName).Scan(&orgID); err != nil {
+		t.Fatal(err)
+	}
+	testutil.DeleteOrgOnCleanup(t, db, orgID)
+	creator := testutil.SeedUser(t, db, suffix)
+	testutil.SeedRepo(t, db, creator, orgName, suffix)
+	repoName := "testrepo_" + suffix
+	if _, err := db.Exec(`UPDATE repositories SET org_id=$1, owner_id=NULL, default_branch='main' WHERE owner_name=$2 AND name=$3`,
+		orgID, orgName, repoName); err != nil {
+		t.Fatal(err)
+	}
+
+	codeowners := "*.go @" + orgName + "/backend\n*.md @" + orgName + "/Docs @someoneelse/backend @alice\n"
+	feature := "feature-" + suffix
+	codeSvc := seedRepoWithCODEOWNERS(t, t.TempDir(), orgName, repoName, feature, codeowners)
+	repoStore := store.NewRepoStore(db)
+	userStore := store.NewUserStore(db)
+	repoSvc := service.NewRepoService(repoStore, userStore, store.NewOrgStore(db), nil, nil, czconfig.GitConfig{})
+	pullSvc := service.NewPullService(store.NewPullStore(db), repoStore, repoSvc).
+		WithCIDeps(codeSvc, nil, nil, nil, nil, nil).
+		WithReviewerDeps(store.NewContributorStatsStore(db), userStore)
+
+	got, err := pullSvc.CodeOwnerTeamSlugs(ctx, orgName, repoName, "main", feature)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0] != "backend" {
+		t.Errorf("team slugs = %v, want [backend]: the feature branch adds main.go only, and another org's team is not ours", got)
+	}
+}

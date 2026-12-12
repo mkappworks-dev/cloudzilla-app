@@ -106,7 +106,7 @@ func TestPushPayload_ContainsRequiredFields(t *testing.T) {
 		Name:      "myrepo",
 		OwnerName: "alice",
 	}
-	payload := svc.PushPayload(repo, "alice", "main", "abc123def456")
+	payload := svc.PushPayload(repo, "alice", PushRef{Ref: "refs/heads/main", After: "abc123def456"})
 
 	if payload["ref"] == nil {
 		t.Error("PushPayload must include 'ref' field")
@@ -127,7 +127,7 @@ func TestPushPayload_ContainsRequiredFields(t *testing.T) {
 func TestPushPayload_RefContainsBranch(t *testing.T) {
 	svc := &WebhookService{}
 	repo := model.Repository{Name: "testrepo", OwnerName: "bob"}
-	payload := svc.PushPayload(repo, "bob", "feature/my-branch", "deadbeef")
+	payload := svc.PushPayload(repo, "bob", PushRef{Ref: "refs/heads/feature/my-branch", After: "deadbeef"})
 
 	ref, ok := payload["ref"].(string)
 	if !ok {

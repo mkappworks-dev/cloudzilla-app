@@ -136,6 +136,37 @@ func (s *CodeService) CreateBranch(owner, repoName, name, fromRef string) error 
 	return repo.Storer.SetReference(ref)
 }
 
+// CreateBranchAt creates branch name at hash, which must name a commit already in the repository.
+func (s *CodeService) CreateBranchAt(owner, repoName, name string, hash plumbing.Hash) error {
+	if err := gitref.ValidateBranchName(name); err != nil {
+		return err
+	}
+	repo, err := s.openRepo(owner, repoName)
+	if err != nil {
+		return err
+	}
+	if _, err := repo.Reference(plumbing.NewBranchReferenceName(name), true); err == nil {
+		return errors.New("branch already exists: " + name)
+	}
+	if _, err := repo.CommitObject(hash); err != nil {
+		return fmt.Errorf("from ref not found: %w", err)
+	}
+	return repo.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName(name), hash))
+}
+
+// RefHash returns what the full ref name points at, or "" when it is missing.
+func (s *CodeService) RefHash(owner, repoName string, name plumbing.ReferenceName) string {
+	repo, err := s.openRepo(owner, repoName)
+	if err != nil {
+		return ""
+	}
+	ref, err := repo.Reference(name, true)
+	if err != nil {
+		return ""
+	}
+	return ref.Hash().String()
+}
+
 // DeleteBranch removes the named branch reference.
 func (s *CodeService) DeleteBranch(owner, repoName, name string) error {
 	repo, err := s.openRepo(owner, repoName)
@@ -143,6 +174,16 @@ func (s *CodeService) DeleteBranch(owner, repoName, name string) error {
 		return err
 	}
 	return repo.Storer.RemoveReference(plumbing.NewBranchReferenceName(name))
+}
+
+// DeleteBranchAt removes branch name only while it still points at at, so a push since the caller read it keeps its
+// commits: ErrRefMoved otherwise.
+func (s *CodeService) DeleteBranchAt(owner, repoName, name string, at plumbing.Hash) error {
+	repo, err := s.openRepo(owner, repoName)
+	if err != nil {
+		return err
+	}
+	return gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(name), at, plumbing.ZeroHash)
 }
 
 // CreateTag creates a new lightweight tag pointing to the resolved fromRef commit.
@@ -214,11 +255,7 @@ func (s *CodeService) MatchCodeOwners(rules []model.CodeOwnerRule, changedFiles 
 	var owners []string
 	for _, rule := range rules {
 		for _, file := range changedFiles {
-			matched, err := filepath.Match(rule.Pattern, file)
-			if err != nil {
-				continue
-			}
-			if matched {
+			if codeOwnerMatches(rule.Pattern, file) {
 				for _, o := range rule.Owners {
 					if !seen[o] {
 						seen[o] = true
@@ -230,4 +267,50 @@ func (s *CodeService) MatchCodeOwners(rules []model.CodeOwnerRule, changedFiles 
 		}
 	}
 	return owners
+}
+
+// codeOwnerMatches reports whether a CODEOWNERS pattern covers file: a pattern with no slash matches a name at any
+// depth, a leading slash anchors it to the root, a trailing slash or "/**" covers a directory's whole tree, and a
+// leading "**/" lets the rest sit at any depth. A malformed pattern matches nothing.
+func codeOwnerMatches(pattern, file string) bool {
+	anchored := strings.HasPrefix(pattern, "/")
+	pattern = strings.TrimPrefix(pattern, "/")
+	if rest, ok := strings.CutPrefix(pattern, "**/"); ok {
+		pattern, anchored = rest, false
+	}
+	dir, tree := strings.CutSuffix(pattern, "/")
+	if !tree {
+		// A slash inside the pattern anchors it to the root, as in .gitignore.
+		dir, tree = strings.CutSuffix(pattern, "/**")
+		anchored = anchored || tree
+	}
+	if tree {
+		anchored = anchored || strings.Contains(dir, "/")
+		for _, parent := range parentDirs(file) {
+			if parent == dir || !anchored && strings.HasSuffix(parent, "/"+dir) {
+				return true
+			}
+		}
+		return false
+	}
+	if !anchored && !strings.Contains(pattern, "/") {
+		for _, name := range strings.Split(file, "/") {
+			if ok, err := filepath.Match(pattern, name); err == nil && ok {
+				return true
+			}
+		}
+		return false
+	}
+	ok, err := filepath.Match(pattern, file)
+	return err == nil && ok
+}
+
+// parentDirs lists file's parent directories, outermost first: a/b/c.go gives a and a/b.
+func parentDirs(file string) []string {
+	parts := strings.Split(file, "/")
+	var out []string
+	for i := 1; i < len(parts); i++ {
+		out = append(out, strings.Join(parts[:i], "/"))
+	}
+	return out
 }

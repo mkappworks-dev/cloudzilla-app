@@ -415,14 +415,22 @@ func (h *Handler) storageRefusal(r *http.Request, repo *model.Repository) (int, 
 	}
 }
 
+// ctxUserID is the signed-in user of the request, 0 for none.
+func ctxUserID(ctx context.Context) int64 {
+	if claims, ok := middleware.ClaimsFromContext(ctx); ok {
+		return claims.UserID
+	}
+	return 0
+}
+
 // webCommitRefusal returns the status and message that refuse a browser commit
 // to ref under branch protection, or 0 when it may go ahead.
 func (h *Handler) webCommitRefusal(ctx context.Context, repoID int64, ref string) (int, string) {
-	err := h.Services.BranchProtection.CheckWebCommit(ctx, repoID, ref)
+	err := h.Services.BranchProtection.CheckWebCommit(ctx, repoID, ctxUserID(ctx), ref)
 	switch {
 	case err == nil:
 		return 0, ""
-	case errors.Is(err, service.ErrPushRequiresPR):
+	case service.IsRuleRefusal(err):
 		return http.StatusUnprocessableEntity, err.Error()
 	}
 	slog.Error("check branch protection", "repo_id", repoID, "ref", ref, "error", err)
@@ -687,11 +695,11 @@ func patchBranchPrefix(username string) string { return username + "-patch-" }
 // directRefusal is why a commit straight to ref is refused, "" when it isn't.
 // A failed rule lookup leaves the choice open: submit checks again.
 func (h *Handler) directRefusal(ctx context.Context, repoID int64, ref string) string {
-	err := h.Services.BranchProtection.CheckWebCommit(ctx, repoID, ref)
+	err := h.Services.BranchProtection.CheckWebCommit(ctx, repoID, ctxUserID(ctx), ref)
 	switch {
 	case err == nil:
 		return ""
-	case errors.Is(err, service.ErrPushRequiresPR):
+	case service.IsRuleRefusal(err):
 		return err.Error()
 	}
 	slog.Error("check branch protection", "repo_id", repoID, "ref", ref, "error", err)

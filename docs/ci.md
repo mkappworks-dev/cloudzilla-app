@@ -49,6 +49,7 @@ it with the same 404 as a repository that does not exist.
 | View Runs, logs and artifacts                                    | `CanRead`   |
 | Run workflow, cancel, re-run, approve a fork Run                 | `CanWrite`  |
 | Repository secrets, repository runners, the CI/CD toggle         | `CanManage` |
+| Organization secrets and organization runners                    | org owner   |
 | Instance runners and the read-only CI limits at `/admin/runners` | superadmin  |
 
 Scheduling limits (`ci.*`) are in [configuration](./configuration.md) (the `ci.*` rows). A new Run past
@@ -123,8 +124,9 @@ connects to a Runner: the runner polls over outbound HTTPS, so a runner behind N
 ### Registering a runner
 
 A superadmin creates an instance runner at `/admin/runners`; a repository admin creates one for a single repository
-under Settings, Runners. **New runner** shows a one-time registration token (`czreg_…`, valid 7 days, stored hashed) and
-the command to run on the runner host:
+under Settings, Runners; an organization owner creates one for the organization under `/orgs/{org}/settings`, CI/CD.
+**New runner** shows a one-time registration token (`czreg_…`, valid 7 days, stored hashed) and the command to run on
+the runner host:
 
 ```sh
 cz-runner register --server https://git.example.com --token czreg_… --labels linux,docker \
@@ -144,8 +146,9 @@ on its next request. A Job it is running then fails as "runner lost".
 | `allowed_images` | Images a workflow's `container:` may name; a trailing `*` matches a prefix. Empty allows any. `images` always pass |
 
 A refused image fails the Job with `image "…" is not in this runner's allowed_images`. A repository runner only claims
-that repository's Jobs; an instance runner claims any. A Job whose labels match no runner stays `queued` (and is
-cancelled as "no runner" after 24 hours).
+that repository's Jobs; an organization runner claims Jobs of repositories the organization owns (never a user's
+repository, even one the owner made); an instance runner claims any. A Job whose labels match no runner stays `queued`
+(and is cancelled as "no runner" after 24 hours).
 
 `cz-runner run` flags: `--cpus` (default 2), `--memory` (4g, also the swap limit), `--pids-limit` (512), `--user`
 (1000:1000, never root), `--docker` (the CLI to run), `--once`. A runner takes one Job at a time; run several for
@@ -187,7 +190,8 @@ timeout removes the container.
 - **Disk.** Each Job's checkout and volume are removed when it ends; `docker system prune` on the host clears images
   nobody uses.
 - **Repo runners.** A repository runner claims only that repository's Jobs, so a repository with sensitive builds can
-  have a host of its own.
+  have a host of its own. An organization runner does the same for all of one organization's repositories; deleting the
+  organization removes it.
 
 ### Runner protocol
 
@@ -229,11 +233,18 @@ starting with a digit, up to 100 characters; a value is 1 byte to 16 KiB; a repo
 `security.secret_key` (the same box and per-purpose key derivation as mirror tokens), are write-only in the UI, and
 saving one is refused while the key is not set.
 
+An organization owner stores secrets for every repository of the organization under `/orgs/{org}/settings`, CI/CD, with
+the same name rules, sealing and limits (100 per organization). A repository's own secret beats an organization secret
+of the same name, so a repository can override a shared value; the repository's settings list the inherited names
+read-only ("from organization"). The organization is read at claim time, so a repository moved to another organization
+takes that one's secrets from its next Job, and a user's repository gets none.
+
 A Job reads a secret as `${{ secrets.NAME }}`, resolved on the runner: the server sends the values with the claim, only
-for the Job's repository and never for a fork Run. The runner and then the server mask a value in the log (the exact
-text, its base64 form and its URL-encoded form). A secret that contains a newline is also masked line by line (each
-line, with its base64 and URL-encoded forms), so a log chunk that ends mid-secret cannot reveal a line; lines shorter
-than 4 characters are not masked on their own, as they would redact ordinary output.
+for the Job's repository (its own and its organization's) and never for a fork Run: an approved fork Run gets neither.
+The runner and then the server mask a value in the log (the exact text, its base64 form and its URL-encoded form). A
+secret that contains a newline is also masked line by line (each line, with its base64 and URL-encoded forms), so a log
+chunk that ends mid-secret cannot reveal a line; lines shorter than 4 characters are not masked on their own, as they
+would redact ordinary output.
 
 **A writer can read a secret.** Anyone who can push a branch or open a pull request from a branch of the same repository
 runs a workflow of their own with the repository's secrets, so they can print one in a form the masker does not know
@@ -385,7 +396,7 @@ the repo's watchers who turned on "Failed runs in watched repositories". A cance
 | Job failed as "runner lost"                        | No heartbeat for 60 s: the runner stopped, lost its network or was revoked. Start it and re-run the failed Jobs                                                                                 |
 | `image "…" is not in this runner's allowed_images` | The Workflow's `container:` is outside the runner's `allowed_images`; add it to the runner config or use an allowed image                                                                       |
 | A Step cannot reach the network or a host          | Egress is the operator's firewall, not Cloudzilla's. Check the runner host's rules                                                                                                              |
-| `secrets.NAME` is empty                            | The secret is not saved for this repository, or the Run is a fork Run, which never gets secrets                                                                                                 |
+| `secrets.NAME` is empty                            | The secret is not saved for this repository or its organization, or the Run is a fork Run, which never gets secrets                                                                             |
 | Saving a secret is refused                         | `security.secret_key` is not set on the Instance                                                                                                                                                |
 | A pull request Run says "Approval required"        | It is a fork Run; a writer approves it from the Run page or the Checks tab                                                                                                                      |
 | A log ends with `[log truncated: …]`               | The Job hit `ci.max_log_bytes`; raise it or print less                                                                                                                                          |

@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 5: scale and forge depth)
 
@@ -20,6 +20,6 @@ External CI, chat bots and ticket integrations can't react to PR updates or comm
 
 ## What to build
 
-- [ ] Events: `synchronize`, issue and PR comments, ref create/delete, ping on save, `repository` renamed/transferred
-- [ ] Push payload gains `before`, `commits` and `repository.full_name`/owner
-- [ ] `docs/webhooks.md` updated with each payload
+- [x] Events: `synchronize`, issue and PR comments, ref create/delete, ping on save, `repository` renamed/transferred
+- [x] Push payload gains `before`, `commits` and `repository.full_name`/owner
+- [x] `docs/webhooks.md` updated with each payload

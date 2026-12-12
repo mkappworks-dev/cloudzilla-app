@@ -208,3 +208,38 @@ func TestWebhookCreate_RefusesPrivateURL(t *testing.T) {
 		t.Errorf("refused webhook was stored: %+v", hooks)
 	}
 }
+
+func TestDispatch_QueuedDeliveryToADeletedHookIsDropped(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	suffix := testutil.UniqueSuffix(t)
+	ownerID := testutil.SeedUser(t, db, suffix)
+	repoID := testutil.SeedRepo(t, db, ownerID, "testuser_"+suffix, suffix)
+	release := make(chan struct{})
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if hits.Add(1) == 1 {
+			<-release
+		}
+	}))
+	t.Cleanup(srv.Close)
+	svc := service.NewWebhookService(store.NewWebhookStore(db), config.WebhookConfig{AllowLocalNetworks: true})
+	wh, err := svc.Create(context.Background(), repoID, srv.URL, "", "push")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	svc.Dispatch(repoID, "push", map[string]any{"n": 1})
+	svc.Dispatch(repoID, "push", map[string]any{"n": 2})
+	deadline := time.Now().Add(5 * time.Second)
+	for hits.Load() == 0 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if err := svc.Delete(context.Background(), wh.ID, repoID); err != nil {
+		t.Fatal(err)
+	}
+	close(release)
+	time.Sleep(300 * time.Millisecond)
+	if n := hits.Load(); n != 1 {
+		t.Errorf("%d deliveries, want 1: the one queued behind it went to a deleted hook", n)
+	}
+}
