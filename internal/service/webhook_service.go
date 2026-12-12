@@ -534,6 +534,19 @@ func (s *WebhookService) PullPayload(action string, repo model.Repository, pr mo
 	}
 }
 
+// ReviewRequestPayload is a pull_request event whose action is review_requested or review_request_removed, naming
+// either the user (requested_reviewer) or the team (requested_team) it is about.
+func (s *WebhookService) ReviewRequestPayload(action string, repo model.Repository, pr model.PullRequest, reviewer *model.User, team *model.Team) map[string]any {
+	payload := s.PullPayload(action, repo, pr)
+	if reviewer != nil {
+		payload["requested_reviewer"] = map[string]any{"id": reviewer.ID, "username": reviewer.Username}
+	}
+	if team != nil {
+		payload["requested_team"] = map[string]any{"id": team.ID, "slug": team.Slug, "name": team.Name, "org": repo.OwnerName}
+	}
+	return payload
+}
+
 // ReviewPayload is the body of a pull_request_review event. state is the one submitted, which differs from
 // review.State when a Comment left a standing verdict in place.
 func (s *WebhookService) ReviewPayload(repo model.Repository, pr model.PullRequest, review model.PullReview, state string, comments []model.PullLineComment) map[string]any {

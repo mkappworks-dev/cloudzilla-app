@@ -23,10 +23,15 @@ func (s *PullReviewStore) RequestTeam(ctx context.Context, pullID, teamID, reque
 	return n > 0, err
 }
 
-func (s *PullReviewStore) RemoveTeamRequest(ctx context.Context, pullID, teamID int64) error {
-	_, err := s.db.ExecContext(ctx,
+// RemoveTeamRequest reports whether a request was there to remove.
+func (s *PullReviewStore) RemoveTeamRequest(ctx context.Context, pullID, teamID int64) (bool, error) {
+	res, err := s.db.ExecContext(ctx,
 		`DELETE FROM pull_review_requested_teams WHERE pull_id = $1 AND team_id = $2`, pullID, teamID)
-	return err
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 func (s *PullReviewStore) ListTeamRequests(ctx context.Context, pullID int64) ([]model.PullTeamReview, error) {

@@ -83,7 +83,7 @@ func (h *Handler) SyncFork(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	upd, err := h.Services.Code.SyncFork(fork.OwnerName, fork.Name, fork.DefaultBranch, parent.OwnerName, parent.Name, parent.DefaultBranch, author, h.forkSyncCheck(r, fork, claims.UserID))
+	upd, err := h.Services.Code.SyncFork(fork.OwnerName, fork.Name, fork.DefaultBranch, parent.OwnerName, parent.Name, parent.DefaultBranch, author, h.pushCheck(r, fork.ID, fork.DefaultBranch, claims.UserID))
 	switch {
 	case service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
@@ -106,11 +106,11 @@ func (h *Handler) SyncFork(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, "/"+fork.OwnerName+"/"+fork.Name)
 }
 
-// forkSyncCheck judges the sync as the push of its result, so push lists, required pull requests and required
-// signatures apply to the parent's commits it brings in.
-func (h *Handler) forkSyncCheck(r *http.Request, fork *model.Repository, userID int64) func(*gogit.Repository, plumbing.Hash, plumbing.Hash) error {
+// pushCheck judges a web write to branch as the push of its result, so push lists, required pull requests and required
+// signatures apply to the commits it brings in.
+func (h *Handler) pushCheck(r *http.Request, repoID int64, branch string, userID int64) service.RefCheck {
 	return func(gitRepo *gogit.Repository, old, newTip plumbing.Hash) error {
-		cmd := &packp.Command{Name: plumbing.NewBranchReferenceName(fork.DefaultBranch), Old: old, New: newTip}
-		return h.Services.BranchProtection.CheckPushCommand(r.Context(), fork.ID, userID, gitRepo, cmd)
+		cmd := &packp.Command{Name: plumbing.NewBranchReferenceName(branch), Old: old, New: newTip}
+		return h.Services.BranchProtection.CheckPushCommand(r.Context(), repoID, userID, gitRepo, cmd)
 	}
 }

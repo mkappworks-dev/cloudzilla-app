@@ -248,8 +248,8 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"deleted": name})
 }
 
-// dispatchRefEvent sends the create or delete webhook for a ref changed in the browser; sha "" reads the ref's new
-// target.
+// dispatchRefEvent sends the create or delete webhook for a ref changed in the browser and queues the repository's push
+// mirrors; sha "" reads the ref's new target.
 func (h *Handler) dispatchRefEvent(repo *model.Repository, sender, event string, ref plumbing.ReferenceName, sha string) {
 	if sha == "" {
 		sha = h.Services.Code.RefHash(repo.OwnerName, repo.Name, ref)
@@ -259,4 +259,5 @@ func (h *Handler) dispatchRefEvent(repo *model.Repository, sender, event string,
 		refType = "tag"
 	}
 	go h.Services.Webhook.Dispatch(repo.ID, event, h.Services.Webhook.RefPayload(*repo, sender, refType, ref.Short(), sha))
+	h.Services.PushMirror.OnRefsChangedAsync(repo.ID)
 }

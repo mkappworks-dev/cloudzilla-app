@@ -47,3 +47,9 @@ func Override(ctx context.Context, userID int64) bool {
 	st.used.Store(true)
 	return true
 }
+
+// Active is Override without the record, for a check that only shows what admin mode would allow.
+func Active(ctx context.Context, userID int64) bool {
+	st := FromContext(ctx)
+	return st != nil && st.userID == userID
+}

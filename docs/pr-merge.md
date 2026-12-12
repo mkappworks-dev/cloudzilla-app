@@ -66,8 +66,9 @@ fast-forward.
   the box says so instead of showing a button.
 - **The server refuses a disallowed method** with `422` ("this repository does not allow squash merges"), on the PR
   page, the JSON API, the CLI and auto-merge: `mergePull` checks first, and enabling auto-merge checks the method too.
-  Auto-merge armed before a method was turned off stays armed and is refused when it fires; disable and re-enable it
-  with an allowed method.
+  Saving the settings disarms auto-merge on every open PR armed with a method that is no longer allowed, so none is left
+  to fire and be refused; re-enable it with an allowed method. The disarm is silent, like turning auto-merge off by
+  hand: it adds no timeline event and sends no notification.
 
 ## Deleting the head branch
 

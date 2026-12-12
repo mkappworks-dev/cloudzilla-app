@@ -371,9 +371,13 @@ func (h *Handler) ApplySuggestion(w http.ResponseWriter, r *http.Request) {
 	upd, err := h.Services.Code.ApplySuggestion(
 		owner, repoName, pr.HeadBranch, comment.Path,
 		comment.Line, comment.SuggestionBody,
-		author,
+		author, h.pushCheck(r, repo.ID, pr.HeadBranch, claims.UserID),
 	)
 	if err != nil {
+		if service.IsRuleRefusal(err) {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
 		if errors.Is(err, service.ErrRefMoved) {
 			writeError(w, http.StatusConflict, branchMovedMsg)
 			return
@@ -501,9 +505,11 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	upd, err := h.Services.Code.ApplySuggestions(owner, repoName, pr.HeadBranch, edits, author)
+	upd, err := h.Services.Code.ApplySuggestions(owner, repoName, pr.HeadBranch, edits, author, h.pushCheck(r, repo.ID, pr.HeadBranch, claims.UserID))
 	if err != nil {
 		switch {
+		case service.IsRuleRefusal(err):
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		case errors.Is(err, service.ErrRefMoved):
 			writeError(w, http.StatusConflict, branchMovedMsg)
 		case errors.Is(err, service.ErrSuggestionConflict), errors.Is(err, service.ErrSuggestionLFS):

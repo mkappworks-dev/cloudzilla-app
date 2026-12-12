@@ -11,11 +11,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/adminmode"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -501,6 +503,31 @@ func TestMergeBlocks_ViewerOffTheMergeListGetsABlock(t *testing.T) {
 	}
 	if blocks, err = svc.MergeBlocks(e.ctx, e.repo.ID, pr, head.String(), "ff", e.alice); err != nil || len(blocks) != 0 {
 		t.Errorf("listed viewer: %+v, %v", blocks, err)
+	}
+}
+
+func TestMergeBlocks_ViewingAsAdminModeSuperadminRecordsNoOverride(t *testing.T) {
+	e := newRulesEnv(t)
+	e.commit(e.signing, "main", "a.txt", "a")
+	e.rule(&model.BranchProtection{Pattern: "main", AllowAdminBypass: true, MergeAllowances: []model.BranchAllowance{{UserID: &e.alice}}})
+	e.branch("feature", "main")
+	head := e.commit(e.signing, "feature", "b.txt", "b")
+	pr := e.pull(head)
+	svc := e.signing.BranchProtection
+	ctx, st := adminmode.With(e.ctx, e.carol, time.Now().Add(time.Hour))
+
+	blocks, err := svc.MergeBlocks(ctx, e.repo.ID, pr, head.String(), "ff", e.carol)
+	if err != nil || len(blocks) != 0 {
+		t.Errorf("admin-mode viewer: %+v, %v; want no block since the bypass would let them merge", blocks, err)
+	}
+	if st.Used() {
+		t.Error("viewing the merge box recorded an admin-mode override")
+	}
+	if err := svc.CheckMerge(ctx, e.repo.ID, pr, head.String(), service.MergeBy{UserID: e.carol, Strategy: "ff"}); err != nil {
+		t.Fatalf("merge in admin mode = %v, want the bypass", err)
+	}
+	if !st.Used() {
+		t.Error("merging through the bypass did not record the override")
 	}
 }
 

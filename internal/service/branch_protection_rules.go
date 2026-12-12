@@ -44,6 +44,7 @@ type MergeBlock struct {
 
 type repoManagers interface {
 	CanManage(ctx context.Context, repo *model.Repository, userID int64) bool
+	WouldManage(ctx context.Context, repo *model.Repository, userID int64) bool
 }
 
 type ruleDeps struct {
@@ -140,7 +141,7 @@ func (s *BranchProtectionService) canBypass(ctx context.Context, repoID int64, r
 		return false
 	}
 	repo, err := s.rules.repos.GetByID(ctx, repoID)
-	return err == nil && s.rules.access.CanManage(ctx, repo, userID)
+	return err == nil && s.rules.access.WouldManage(ctx, repo, userID)
 }
 
 func (s *BranchProtectionService) mergeBlocks(ctx context.Context, repoID int64, rule *model.BranchProtection, pr *model.PullRequest, headSHA, strategy string) ([]MergeBlock, error) {

@@ -14,7 +14,7 @@ func TestApplySuggestions_OneCommitForEveryEditBottomUp(t *testing.T) {
 		{Path: "f.txt", Line: 1, Replacement: "uno\nuno-bis"},
 		{Path: "a.txt", Line: 1, Replacement: "A"},
 		{Path: "f.txt", Line: 2, Replacement: "dos"},
-	}, tipTestAuthor)
+	}, tipTestAuthor, nil)
 	if err != nil {
 		t.Fatalf("ApplySuggestions: %v", err)
 	}
@@ -40,7 +40,7 @@ func TestApplySuggestions_TwoEditsOnOneLineChangeNothing(t *testing.T) {
 	_, err := r.svc.ApplySuggestions(r.owner, r.name, "feature", []SuggestionEdit{
 		{Path: "f.txt", Line: 1, Replacement: "uno"},
 		{Path: "f.txt", Line: 1, Replacement: "eins"},
-	}, tipTestAuthor)
+	}, tipTestAuthor, nil)
 	if !errors.Is(err, ErrSuggestionConflict) {
 		t.Fatalf("want ErrSuggestionConflict, got %v", err)
 	}

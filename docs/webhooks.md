@@ -9,10 +9,12 @@ them for every repository the organization owns.
   the browser (new file, edit, rename, delete, profile README, applied suggestion). See [below](#push)
 - `issues` — fired on issue create, close, reopen, including closes by a closing keyword in a merged PR or a pushed
   commit (see [pr-merge](./pr-merge.md#closing-issues)), which fire on the issue's repo
-- `pull_request` — fired on PR create, close, merge, and `synchronize` when a push moves its head branch (see
-  [below](#pull_request-synchronize)). The payload's `pull_request` has `head_branch`, `base_branch` and `head_sha`, and
-  `head_repo` (`id`, `full_name`, `fork: true`) when the head branch is in another repository. A fork pull request fires
-  the base repository's hooks only; a push to the fork fires the fork's own `push` hooks
+- `pull_request` — fired on PR create, close, merge, `synchronize` when a push moves its head branch (see
+  [below](#pull_request-synchronize)), and `review_requested` or `review_request_removed` (see
+  [below](#pull_request-review_requested-and-review_request_removed)). The payload's `pull_request` has `head_branch`,
+  `base_branch` and `head_sha`, and `head_repo` (`id`, `full_name`, `fork: true`) when the head branch is in another
+  repository. A fork pull request fires the base repository's hooks only; a push to the fork fires the fork's own `push`
+  hooks
 - `issue_comment` — fired when a comment is posted on an issue's or a pull request's conversation (see
   [below](#issue_comment)). Off unless selected
 - `create` and `delete` — fired when a branch or tag is created or deleted, by a push or on the branches and tags pages
@@ -92,6 +94,27 @@ the new head reaches the base, and adds `before` and `after`:
   "repository": { "id": 12, "full_name": "alice/app", "…": "…" }
 }
 ```
+
+## pull_request review_requested and review_request_removed
+
+Sent with `action: "review_requested"` when a user or a team is asked to review a pull request, and
+`action: "review_request_removed"` when that request is withdrawn. They cover the reviewer picker, `POST` and
+`DELETE .../pulls/{n}/reviewers`, reviewers chosen on the new pull request form and the teams a CODEOWNERS line requests
+when the pull request opens. There is one delivery per user or team; asking again for someone already requested, or
+withdrawing a request that isn't there, sends nothing. The payload is the `pull_request` event's, plus the one the
+request names:
+
+```json
+{
+  "action": "review_requested",
+  "requested_reviewer": { "id": 7, "username": "bob" },
+  "pull_request": { "number": 3, "head_branch": "cache", "base_branch": "main", "head_sha": "0cfa3e4…", "…": "…" },
+  "repository": { "id": 12, "full_name": "acme/app", "…": "…" }
+}
+```
+
+A team request carries `"requested_team": { "id": 4, "slug": "core", "name": "Core Team", "org": "acme" }` instead of
+`requested_reviewer`.
 
 ## issue_comment
 

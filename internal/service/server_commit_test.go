@@ -54,7 +54,7 @@ var serverCommitSites = []serverCommitSite{
 		return r.gitDir, branchTip(t, r.repo, "main")
 	}},
 	{"update branch", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		upd, err := r.svc.UpdatePullBranch(r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor)
+		upd, err := r.svc.UpdatePullBranch(r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -73,7 +73,7 @@ var serverCommitSites = []serverCommitSite{
 		return r.gitDir, branchTip(t, r.repo, "main")
 	}},
 	{"apply suggestions", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		upd, err := r.svc.ApplySuggestions(r.owner, r.name, "feature", []SuggestionEdit{{Path: "f.txt", Line: 1, Replacement: "uno"}}, tipTestAuthor)
+		upd, err := r.svc.ApplySuggestions(r.owner, r.name, "feature", []SuggestionEdit{{Path: "f.txt", Line: 1, Replacement: "uno"}}, tipTestAuthor, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

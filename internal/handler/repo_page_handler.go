@@ -413,13 +413,19 @@ func (h *Handler) UpdateRepoPulls(w http.ResponseWriter, r *http.Request) {
 		settingsError(w, r, http.StatusBadRequest, "bad request")
 		return
 	}
-	err := h.Services.Repo.UpdatePullSettings(r.Context(), repo.ID, claims.UserID, model.PullSettings{
+	settings := model.PullSettings{
 		AllowFastForward:    r.FormValue("allow_fast_forward") == "on",
 		AllowMergeCommit:    r.FormValue("allow_merge_commit") == "on",
 		AllowSquashMerge:    r.FormValue("allow_squash_merge") == "on",
 		AllowRebaseMerge:    r.FormValue("allow_rebase_merge") == "on",
 		DeleteBranchOnMerge: r.FormValue("delete_branch_on_merge") == "on",
-	})
+	}
+	err := h.Services.Repo.UpdatePullSettings(r.Context(), repo.ID, claims.UserID, settings)
+	if err == nil {
+		if derr := h.Services.Pull.DisarmDisallowedAutoMerge(r.Context(), repo.ID, settings); derr != nil {
+			slog.Error("settings: disarm auto-merge failed", "owner", owner, "repo", repoName, "error", derr)
+		}
+	}
 	switch {
 	case errors.Is(err, service.ErrForbidden):
 		settingsError(w, r, http.StatusForbidden, "you do not have permission to change these settings")

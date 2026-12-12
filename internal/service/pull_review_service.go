@@ -220,8 +220,17 @@ func (s *PullReviewService) RequestReviewers(ctx context.Context, owner, repoNam
 		if added && s.notifs != nil {
 			s.notifs.NotifyReviewRequested(context.WithoutCancel(ctx), *repo, *pr, actorID, actorName, u.ID)
 		}
+		if added {
+			s.dispatchReviewRequest("review_requested", repo, pr, &u, nil)
+		}
 	}
 	return nil
+}
+
+func (s *PullReviewService) dispatchReviewRequest(action string, repo *model.Repository, pr *model.PullRequest, reviewer *model.User, team *model.Team) {
+	if s.webhooks != nil {
+		go s.webhooks.Dispatch(repo.ID, "pull_request", s.webhooks.ReviewRequestPayload(action, *repo, *pr, reviewer, team))
+	}
 }
 
 // A review that has already been submitted is left untouched.
@@ -234,7 +243,11 @@ func (s *PullReviewService) WithdrawReviewer(ctx context.Context, owner, repoNam
 	if err != nil {
 		return fmt.Errorf("pull request not found: %w", err)
 	}
-	return s.reviews.RemoveReviewRequest(ctx, pr.ID, reviewer.ID)
+	removed, err := s.reviews.RemoveReviewRequest(ctx, pr.ID, reviewer.ID)
+	if removed {
+		s.dispatchReviewRequest("review_request_removed", repo, pr, &reviewer, nil)
+	}
+	return err
 }
 
 func (s *PullReviewService) ListByPull(ctx context.Context, owner, repoName string, pullNumber int) ([]model.PullReview, error) {
@@ -334,6 +347,7 @@ func (s *PullReviewService) RequestTeams(ctx context.Context, owner, repoName st
 		if !added {
 			continue
 		}
+		s.dispatchReviewRequest("review_requested", repo, pr, nil, &model.Team{ID: g.TeamID, Slug: g.TeamSlug, Name: g.TeamName})
 		members, err := s.teams.ListMembers(ctx, g.TeamID)
 		if err != nil {
 			return fmt.Errorf("list team members: %w", err)
@@ -383,7 +397,11 @@ func (s *PullReviewService) WithdrawTeam(ctx context.Context, owner, repoName st
 	if err != nil {
 		return ErrTeamNotRequestable
 	}
-	return s.reviews.RemoveTeamRequest(ctx, pr.ID, team.ID)
+	removed, err := s.reviews.RemoveTeamRequest(ctx, pr.ID, team.ID)
+	if removed {
+		s.dispatchReviewRequest("review_request_removed", repo, pr, nil, team)
+	}
+	return err
 }
 
 func (s *PullReviewService) ListTeamRequests(ctx context.Context, pullID int64) ([]model.PullTeamReview, error) {

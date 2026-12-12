@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"database/sql"
 	"net/http"
 	"net/url"
 	"strings"
@@ -288,4 +289,36 @@ func TestMergePull_AutoDeleteLeavesAnUnsetSettingAlone(t *testing.T) {
 		t.Fatalf("merge = %d %s", code, body)
 	}
 	assertRef(t, r.raceRepo, "feature", r.featureTip)
+}
+
+func TestUpdateRepoPulls_DisarmsAutoMergeWhoseMethodIsNoLongerAllowed(t *testing.T) {
+	r := seedEditRepo(t)
+	rebasePull := seedOpenPull(t, r.db, r.seededRepo)
+	var squashPull int64
+	if err := r.db.QueryRow(
+		`INSERT INTO pull_requests (repo_id, number, author_id, title, state, head_branch, base_branch, auto_merge_enabled, auto_merge_strategy, auto_merge_by)
+		 VALUES ($1, 2, $2, 'other', 'open', 'feature', 'main', TRUE, 'squash', $2) RETURNING id`, r.id, r.owner.id,
+	).Scan(&squashPull); err != nil {
+		t.Fatal(err)
+	}
+	testutil.Exec(t, r.db, `UPDATE repositories SET allow_rebase_merge = TRUE WHERE id = $1`, r.id)
+	testutil.Exec(t, r.db, `UPDATE pull_requests SET auto_merge_enabled = TRUE, auto_merge_strategy = 'rebase', auto_merge_by = $2 WHERE id = $1`, rebasePull, r.owner.id)
+	armed := func(id int64) (on bool, by sql.NullInt64) {
+		if err := r.db.QueryRow(`SELECT auto_merge_enabled, auto_merge_by FROM pull_requests WHERE id = $1`, id).Scan(&on, &by); err != nil {
+			t.Fatal(err)
+		}
+		return on, by
+	}
+
+	rr := send(t, r.api, http.MethodPost, r.owner.token, r.path+"/settings/pulls",
+		url.Values{"allow_fast_forward": {"on"}, "allow_squash_merge": {"on"}}, false)
+	if rr.Code >= 400 {
+		t.Fatalf("save settings = %d %s", rr.Code, rr.Body.String())
+	}
+	if on, by := armed(rebasePull); on || by.Valid {
+		t.Errorf("rebase auto-merge still armed (by %v) after rebase was disallowed", by)
+	}
+	if on, _ := armed(squashPull); !on {
+		t.Error("an auto-merge whose method is still allowed was disarmed")
+	}
 }

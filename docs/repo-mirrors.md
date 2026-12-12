@@ -148,9 +148,11 @@ repository can have up to 10, each in a `push_mirrors` row (a repository's pull 
   their own `mirror.max_concurrent` slots, and a failure sends no notification. A sync that fails records the message
   and backs off; archived repositories still sync, so the remote ends up holding their final state.
 - **Triggers:** a mirror with **Sync when this repository changes** is made due, never pushed inline, by an HTTP or SSH
-  receive-pack and a web commit (`PushService.AfterPush`, which also covers `AfterWebCommit`), a merged pull request,
-  and a pull-mirror sync that moved refs. A change made while a sync runs leaves the mirror due when it finishes. Other
-  ref changes (deleting a branch or tag in the UI, creating a release tag) wait for the interval.
+  receive-pack and a web commit (`PushService.AfterPush`, which also covers `AfterWebCommit`: Update branch, applied
+  suggestions and fork sync), a merged pull request, and a pull-mirror sync that moved refs. Creating or deleting a
+  branch or tag in the UI or API, deleting or restoring a merged pull request's head branch (all through
+  `dispatchRefEvent`), and a release that creates its tag queue it too; a default-branch change does not, since HEAD
+  isn't copied. A change made while a sync runs leaves the mirror due when it finishes.
 - **What is copied:** branches and tags, not `refs/pull/*`, notes, LFS objects, the wiki or HEAD. A repository with no
   branches or tags syncs nothing, so it can't empty the remote.
 - **Overwrite (default):** the remote ends up equal to the repository. Each changed branch or tag is force-pushed, and a

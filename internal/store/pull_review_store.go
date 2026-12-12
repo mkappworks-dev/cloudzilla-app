@@ -332,12 +332,17 @@ ON CONFLICT (pull_id, author_id) WHERE author_id <> ghost_user_id() DO NOTHING`
 	return n > 0, err
 }
 
-// A review that has already been submitted (state != 'requested') is left intact.
-func (s *PullReviewStore) RemoveReviewRequest(ctx context.Context, pullID, reviewerID int64) error {
-	_, err := s.db.ExecContext(ctx,
+// RemoveReviewRequest reports whether a request was there to remove; a review already submitted
+// (state != 'requested') is left intact.
+func (s *PullReviewStore) RemoveReviewRequest(ctx context.Context, pullID, reviewerID int64) (bool, error) {
+	res, err := s.db.ExecContext(ctx,
 		`DELETE FROM pull_reviews WHERE pull_id = $1 AND author_id = $2 AND state = 'requested'`,
 		pullID, reviewerID)
-	return err
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 // GetInPull returns sql.ErrNoRows when reviewID belongs to another pull.

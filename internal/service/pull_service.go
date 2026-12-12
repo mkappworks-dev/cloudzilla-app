@@ -467,6 +467,24 @@ func (s *PullService) DisableAutoMerge(ctx context.Context, owner, repoName stri
 	return s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil)
 }
 
+// DisarmDisallowedAutoMerge turns off auto-merge on repoID's open pull requests whose armed method settings no longer
+// allow, so none is left to fire and be refused.
+func (s *PullService) DisarmDisallowedAutoMerge(ctx context.Context, repoID int64, settings model.PullSettings) error {
+	open, err := s.pulls.ListOpen(ctx, repoID)
+	if err != nil {
+		return err
+	}
+	for _, pr := range open {
+		if !pr.AutoMergeEnabled || settings.AllowsStrategy(pr.AutoMergeStrategy) {
+			continue
+		}
+		if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (s *PullService) ListOpen(ctx context.Context, owner, repoName string) ([]model.PullRequest, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {

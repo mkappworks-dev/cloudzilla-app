@@ -445,8 +445,11 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	upd, err := h.Services.Code.UpdatePullBranch(owner, repoName, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author)
+	upd, err := h.Services.Code.UpdatePullBranch(owner, repoName, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author, h.pushCheck(r, repo.ID, pr.HeadBranch, claims.UserID))
 	switch {
+	case service.IsRuleRefusal(err):
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
 	case errors.Is(err, service.ErrRefMoved):
 		writeError(w, http.StatusConflict, branchMovedMsg)
 		return
