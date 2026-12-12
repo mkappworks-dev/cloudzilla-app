@@ -166,7 +166,8 @@ func (s *CodeService) cacheTreeEntries(key treeCacheKey, entries []TreeEntryWith
 	}
 }
 
-// LastCommitForPath returns the most recent commit that touched path reachable from ref.
+// LastCommitForPath returns the most recent commit that touched path reachable from ref; for the root ("") that is
+// ref's own commit.
 func (s *CodeService) LastCommitForPath(ctx context.Context, owner, repoName, ref, path string) (*object.Commit, error) {
 	if ref == "HEAD" {
 		ref = ""
@@ -181,6 +182,9 @@ func (s *CodeService) LastCommitForPath(ctx context.Context, owner, repoName, re
 	}
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
+	}
+	if path == "" {
+		return commit, nil
 	}
 	return s.lastCommitTouching(ctx, repo, commit, path)
 }

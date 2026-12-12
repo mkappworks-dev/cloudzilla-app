@@ -103,3 +103,28 @@ func TestHeatmap_CellIntensityScale(t *testing.T) {
 		}
 	}
 }
+
+func TestHeatmapWeekMonthLabels_NamesTheColumnHoldingEachFirst(t *testing.T) {
+	days := heatmapDays(time.Date(2026, time.March, 18, 0, 0, 0, 0, time.UTC), 13)
+	labels := heatmapWeekMonthLabels(days)
+	if len(labels) != 13 {
+		t.Fatalf("got %d columns, want 13", len(labels))
+	}
+	var got []string
+	for w, l := range labels {
+		if l == "" {
+			continue
+		}
+		got = append(got, l)
+		found := false
+		for _, d := range days[w*7 : w*7+7] {
+			found = found || (d.Day() == 1 && d.Format("Jan") == l)
+		}
+		if !found {
+			t.Errorf("column %d labelled %q holds no 1st of that month", w, l)
+		}
+	}
+	if strings.Join(got, ",") != "Jan,Feb,Mar" {
+		t.Errorf("labels = %v, want Jan,Feb,Mar", got)
+	}
+}

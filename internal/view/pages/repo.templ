@@ -202,7 +202,7 @@ templ Repo(data view.RepoData) {
 												}
 											</th>
 											<td class="max-sm:hidden px-4 py-2 text-[12px] text-muted-foreground truncate">{ entry.LastCommit.Message }</td>
-											<td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono">
+											<td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono whitespace-nowrap">
 												if !entry.LastCommit.Timestamp.IsZero() {
 													<time datetime={ entry.LastCommit.Timestamp.Format(time.RFC3339) }>{ timefmt.Relative(entry.LastCommit.Timestamp) }</time>
 												}

@@ -69,13 +69,13 @@
   var ICON = {
     draft: '<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>',
     open: '<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"></path></svg>',
-    merged: '<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"></path></svg>',
+    merged: '<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"></path></svg>',
     closed: '<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-0.5 text-destructive" aria-hidden="true"><path d="M3.25 1A2.25 2.25 0 014 5.372v5.256a2.251 2.251 0 11-1.5 0V5.372A2.251 2.251 0 013.25 1zm9.5 14a2.25 2.25 0 110-4.5 2.25 2.25 0 010 4.5zM2.5 3.25a.75.75 0 101.5 0 .75.75 0 00-1.5 0zM3.25 12a.75.75 0 100 1.5.75.75 0 000-1.5zm9.5 0a.75.75 0 100 1.5.75.75 0 000-1.5zm1.28-9.53a.75.75 0 010 1.06l-1.97 1.97 1.97 1.97a.75.75 0 11-1.06 1.06l-1.97-1.97-1.97 1.97a.75.75 0 01-1.06-1.06l1.97-1.97-1.97-1.97a.75.75 0 011.06-1.06l1.97 1.97 1.97-1.97a.75.75 0 011.06 0z"></path></svg>'
   };
   var BADGE = {
     open: ['bg-success/15 text-success border-success/30', 'Open'],
     draft: ['bg-muted text-muted-foreground border-transparent', 'Draft'],
-    merged: ['bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]', 'Merged'],
+    merged: ['bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]', 'Merged'],
     closed: ['bg-destructive/15 text-destructive border-destructive/30', 'Closed']
   };
   function row(p) {
@@ -112,12 +112,12 @@
   function chip(label, key) {
     return '<a href="#" data-remove="' + key + '" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" aria-label="Remove filter ' + label + '">' + label + ' ' + X + '</a>';
   }
-  function menu(title, key, opts, cur) {
+  function menu(title, key, opts, cur, note) {
     var items = opts.map(function (o) {
       return '<li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="' + key + '" data-key="' + key + '" value="' + o[0] + '"' + (o[0] === cur ? ' checked' : '') + ' class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">' + o[1] + '</span></span></label></li>';
     }).join('');
     return '<details class="sm:relative"><summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">' + title + ' ' + CARET + '</summary>' +
-      '<form onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md"><fieldset class="m-0 min-w-0 border-0 p-0"><legend class="sr-only">Filter by ' + title + '</legend><ul class="max-h-64 overflow-y-auto p-1">' + items + '</ul></fieldset></form></details>';
+      '<form onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md"><fieldset class="m-0 min-w-0 border-0 p-0"><legend class="sr-only">Filter by ' + title + '</legend><ul class="max-h-64 overflow-y-auto p-1">' + items + '</ul>' + (note ? '<p class="border-t border-border px-3 py-2 text-[11px] text-muted-foreground">' + note + '</p>' : '') + '</fieldset></form></details>';
   }
   function isCurrent(key) { return st.scope === key ? key : ''; }
   function renderBar(count) {
@@ -129,7 +129,7 @@
     if (st.review) chips.push(chip('review:' + st.review, 'review'));
     if (st.sort !== 'newest') chips.push(chip('sort:' + st.sort, 'sort'));
     var filtered = chips.length || st.text;
-    var menus = menu('Author', 'author', [['@me', '@me']].concat(AUTHORS), st.scope === 'author' ? '@me' : st.author) +
+    var menus = menu('Author', 'author', [['@me', '@me']].concat(AUTHORS), st.scope === 'author' ? '@me' : st.author, 'Authors on this page. Type author:name in the search to find anyone else.') +
       menu('Assignee', 'scope', [['assignee', '@me']], isCurrent('assignee')) +
       menu('Repository', 'repo', REPOS.map(function (r) { return [r, r]; }), st.repo) +
       menu('Review', 'review', [['approved', 'Approved'], ['changes_requested', 'Changes requested'], ['none', 'No reviews']], st.review) +

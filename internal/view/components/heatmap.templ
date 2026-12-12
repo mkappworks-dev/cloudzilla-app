@@ -28,6 +28,11 @@ templ Heatmap(counts map[time.Time]int, year int) {
 // sidebar's bordered Activity card.
 templ HeatmapLarge(counts map[time.Time]int, today time.Time, weeks int) {
 	<div class="w-full">
+		<div class="grid w-full grid-flow-col gap-[3px] mb-1 text-[10px] leading-none text-muted-foreground" style="grid-auto-columns: minmax(0, 1fr);" aria-hidden="true">
+			for _, label := range heatmapWeekMonthLabels(heatmapDays(today, weeks)) {
+				<div class="whitespace-nowrap">{ label }</div>
+			}
+		</div>
 		<div class="grid w-full grid-flow-col gap-[3px]" style="grid-template-rows: repeat(7, 1fr); grid-auto-columns: minmax(0, 1fr); height: 150px;" aria-hidden="true">
 			for _, day := range heatmapDays(today, weeks) {
 				<div class={ "rounded-[2px] " + heatmapCellClass(counts[day]) } title={ heatmapTitle(day, counts[day]) }></div>
@@ -123,6 +128,22 @@ func heatmapMonthLabels(year int) []string {
 	names := [12]string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
 	for m := 0; m < 12; m++ {
 		labels[(m*weeks+6)/12] = names[m]
+	}
+	return labels
+}
+
+// heatmapWeekMonthLabels names a month above the week column holding its 1st, "" for every other column. A month
+// whose 1st falls within two columns of the previous label is skipped so names don't overlap.
+func heatmapWeekMonthLabels(days []time.Time) []string {
+	labels := make([]string, len(days)/7)
+	last := -3
+	for w := range labels {
+		for _, d := range days[w*7 : w*7+7] {
+			if d.Day() == 1 && w-last > 2 {
+				labels[w] = d.Format("Jan")
+				last = w
+			}
+		}
 	}
 	return labels
 }

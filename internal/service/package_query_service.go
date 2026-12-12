@@ -300,7 +300,7 @@ func (s *PackageService) UsageSummary(ctx context.Context, o QuotaOwner) (string
 		return "", err
 	}
 	if limit <= 0 {
-		return "Packages " + FormatBytes(used), nil
+		return "Package storage: " + FormatBytes(used) + " used", nil
 	}
-	return "Packages " + FormatBytes(used) + " of " + FormatBytes(limit), nil
+	return "Package storage: " + FormatBytes(used) + " of " + FormatBytes(limit) + " used", nil
 }

@@ -274,8 +274,8 @@ func TestSettings_ShowPackageStorageWithTheQuotaOnlyWhenOneIsSet(t *testing.T) {
 		quota    int64
 		wantLine string
 	}{
-		{"no quota shows usage alone", 0, "Packages 0 B"},
-		{"a quota shows usage against it", 10 << 20, "Packages 0 B of 10 MiB"},
+		{"no quota shows usage alone", 0, "Package storage: 0 B used"},
+		{"a quota shows usage against it", 10 << 20, "Package storage: 0 B of 10 MiB used"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

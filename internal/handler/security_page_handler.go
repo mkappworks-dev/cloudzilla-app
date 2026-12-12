@@ -255,7 +255,6 @@ func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 		Incomplete:    alert.Incomplete,
 		CanAllow:      alert.SecretType != model.SecretTypeCloudzillaToken,
 		DetectedAt:    alert.CreatedAt,
-		HowToFix:      view.SecretHowToFix(alert.SecretType),
 		DefaultBranch: repo.DefaultBranch,
 	}
 	if data.Closed {
@@ -307,6 +306,7 @@ func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 	} else {
 		data.Snippet.Gone = true
 	}
+	data.HowToFix = view.SecretHowToFix(alert.SecretType, !data.Snippet.NoCommit)
 	h.render(w, r, pages.SecurityAlert(data))
 }
 

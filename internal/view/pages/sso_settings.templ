@@ -43,7 +43,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 					</div>
 				}
 				@components.CardContent() {
-					<form id="sso-ldap-form" hx-post="/admin/sso" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#sso-ldap-form-error').textContent=''" data-toast="LDAP settings saved" data-confirm-identity="Save LDAP Settings" class="space-y-4">
+					<form id="sso-ldap-form" hx-post="/admin/sso" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#sso-ldap-form-error').textContent=''" data-toast="LDAP settings saved" data-confirm-identity="Save LDAP settings" class="space-y-4">
 						<input type="hidden" name="provider" value="ldap"/>
 						<div id="sso-ldap-form-error" class="empty:hidden"></div>
 						<div class="grid grid-cols-2 gap-4">
@@ -162,7 +162,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 							Test connection
 						}
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "sso-ldap-form", "data-sso-save": true}) {
-							Save LDAP Settings
+							Save LDAP settings
 						}
 					</div>
 				}
@@ -183,7 +183,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 					</div>
 				}
 				@components.CardContent() {
-					<form id="sso-saml-form" hx-post="/admin/sso" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#sso-saml-form-error').textContent=''" data-toast="SAML settings saved" data-confirm-identity="Save SAML Settings" class="space-y-4">
+					<form id="sso-saml-form" hx-post="/admin/sso" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#sso-saml-form-error').textContent=''" data-toast="SAML settings saved" data-confirm-identity="Save SAML settings" class="space-y-4">
 						<input type="hidden" name="provider" value="saml"/>
 						<div id="sso-saml-form-error" class="empty:hidden"></div>
 						<div class="space-y-1.5">
@@ -271,7 +271,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 							Test connection
 						}
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "sso-saml-form", "data-sso-save": true}) {
-							Save SAML Settings
+							Save SAML settings
 						}
 					</div>
 				}

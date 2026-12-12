@@ -235,7 +235,7 @@
   function stateBadge(card) {
     var s = card.state;
     var cls = s === 'open' ? 'bg-success/15 text-success border-success/30'
-      : s === 'merged' ? 'bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]'
+      : s === 'merged' ? 'bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]'
       : 'bg-destructive/15 text-destructive border-destructive/30';
     var text = card.kind === 'pull' ? s.charAt(0).toUpperCase() + s.slice(1) : s;
     return '<span class="' + BADGE + cls + '">' + text + '</span>';

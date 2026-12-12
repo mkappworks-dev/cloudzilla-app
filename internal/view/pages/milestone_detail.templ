@@ -20,7 +20,7 @@ templ MilestoneDetail(data view.MilestoneDetailData) {
 				<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
 				<span aria-hidden="true">·</span>
 				<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/milestones") } class="hover:underline">Milestones</a>
-				<span aria-hidden="true">·</span>
+				<span aria-hidden="true">·</span>{ " " }
 				@fragments.MilestoneBreadcrumbTitle(data.Milestone.Title, false)
 			</p>
 			@milestoneDetailHeader(data)
@@ -172,11 +172,7 @@ templ milestoneIssueRow(owner, repoName string, iss model.Issue) {
 				<time datetime={ iss.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(iss.CreatedAt) }</time>
 			</div>
 		</div>
-		if open {
-			<span class="inline-flex items-center h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/10 text-success border-success/30 shrink-0">open</span>
-		} else {
-			<span class="inline-flex items-center h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-border shrink-0">closed</span>
-		}
+		@components.IssueStateBadge(string(iss.State))
 	</li>
 }
 
@@ -184,7 +180,7 @@ templ milestonePullRow(owner, repoName string, pr model.PullRequest) {
 	{{ open := pr.State == model.PRStateOpen }}
 	{{ merged := pr.State == model.PRStateMerged }}
 	<li class="relative flex items-start gap-3 px-4 py-3 transition-[padding] before:content-[''] before:absolute before:left-0 before:inset-y-2 before:w-0.5 before:rounded-xs before:bg-foreground before:opacity-0 hover:before:opacity-100 hover:pl-[18px] hover:bg-muted/50">
-		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class={ "shrink-0 mt-1", templ.KV("text-success", open), templ.KV("text-violet-400", merged), templ.KV("text-muted-foreground", !open && !merged) } aria-hidden="true">
+		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class={ "shrink-0 mt-1", templ.KV("text-success", open), templ.KV("text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]", merged), templ.KV("text-muted-foreground", !open && !merged) } aria-hidden="true">
 			<line x1="6" y1="3" x2="6" y2="15"></line>
 			<circle cx="18" cy="6" r="3"></circle>
 			<circle cx="6" cy="18" r="3"></circle>
@@ -200,13 +196,7 @@ templ milestonePullRow(owner, repoName string, pr model.PullRequest) {
 				<time datetime={ pr.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(pr.CreatedAt) }</time>
 			</div>
 		</div>
-		if open {
-			<span class="inline-flex items-center h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/10 text-success border-success/30 shrink-0">open</span>
-		} else if merged {
-			<span class="inline-flex items-center h-[22px] px-2 rounded-full border text-[11px] font-medium bg-violet-400/10 text-violet-400 border-violet-400/30 shrink-0">merged</span>
-		} else {
-			<span class="inline-flex items-center h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-border shrink-0">closed</span>
-		}
+		@components.PRStateBadge(string(pr.State))
 	</li>
 }
 

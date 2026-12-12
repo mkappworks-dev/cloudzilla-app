@@ -290,7 +290,7 @@ func Pulse(data view.PulseData) templ.Component {
 					strconv.Itoa(data.PullsMerged), "merged",
 					data.PullsLast30,
 					"Pull requests opened",
-					"", "text-[hsl(270_70%_70%)]",
+					"", "text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]",
 				).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

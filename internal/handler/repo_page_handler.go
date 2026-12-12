@@ -140,26 +140,7 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 	var repoLatestCommit view.TreeLatestCommit
 	if entries, lcErr := h.Services.Code.ListEntriesWithLastCommit(r.Context(), repo, repo.DefaultBranch, ""); lcErr == nil {
 		repoEntries = entries
-		var newest service.TreeEntryWithLastCommit
-		for _, e := range entries {
-			if e.LastCommit.Timestamp.After(newest.LastCommit.Timestamp) {
-				newest = e
-			}
-		}
-		if newest.LastCommit.SHA != "" {
-			short := newest.LastCommit.SHA
-			if len(short) > 7 {
-				short = short[:7]
-			}
-			repoLatestCommit = view.TreeLatestCommit{
-				SHA:       short,
-				Message:   newest.LastCommit.Message,
-				Author:    newest.LastCommit.Author,
-				AuthorURL: "/" + newest.LastCommit.Author,
-				CommitURL: "/" + owner + "/" + repoName + "/commit/" + newest.LastCommit.SHA,
-				Timestamp: newest.LastCommit.Timestamp,
-			}
-		}
+		repoLatestCommit = h.treeLatestCommit(r, repo, repo.DefaultBranch, "", false)
 	} else if !errors.Is(lcErr, service.ErrEmptyRepo) {
 		slog.Warn("repo: entries lookup failed", "owner", owner, "repo", repoName, "error", lcErr)
 	}
@@ -565,30 +546,9 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Latest commit summary across entries in the current dir.
-	var newest service.TreeEntryWithLastCommit
-	for _, e := range entries {
-		if e.LastCommit.Timestamp.After(newest.LastCommit.Timestamp) {
-			newest = e
-		}
-	}
 	var latestCommit view.TreeLatestCommit
-	if newest.LastCommit.SHA != "" {
-		short := newest.LastCommit.SHA
-		if len(short) > 7 {
-			short = short[:7]
-		}
-		latestCommit = view.TreeLatestCommit{
-			SHA:       short,
-			Message:   newest.LastCommit.Message,
-			Author:    newest.LastCommit.Author,
-			AuthorURL: "/" + newest.LastCommit.Author,
-			CommitURL: "/" + owner + "/" + repoName + "/commit/" + newest.LastCommit.SHA,
-			Timestamp: newest.LastCommit.Timestamp,
-			// Outside the entries cache so a key added later takes effect on the next view.
-			Signature: h.Services.Code.SignatureForCommit(owner, repoName, newest.LastCommit.SHA),
-			CI:        h.ciBadge(r.Context(), repo, newest.LastCommit.SHA),
-		}
+	if len(entries) > 0 {
+		latestCommit = h.treeLatestCommit(r, repo, result.Ref, result.Path, true)
 	}
 
 	canManage := userID != nil && h.Services.Repo.CanManage(r.Context(), repo, *userID)
@@ -1006,4 +966,32 @@ func (h *Handler) PageNewRepo(w http.ResponseWriter, r *http.Request) {
 		DefaultInitReadme:  initReadme,
 		DefaultOwner:       defaultOwner,
 	}))
+}
+
+// treeLatestCommit is the header commit of a tree listing: ref's commit at the root, else the last commit touching
+// dir. Taking the newest entry instead picks arbitrarily among commits made in the same second.
+func (h *Handler) treeLatestCommit(r *http.Request, repo *model.Repository, ref, dir string, withStatus bool) view.TreeLatestCommit {
+	owner, repoName := repo.OwnerName, repo.Name
+	c, err := h.Services.Code.LastCommitForPath(r.Context(), owner, repoName, ref, dir)
+	if err != nil || c == nil {
+		if err != nil && !errors.Is(err, service.ErrEmptyRepo) {
+			slog.Warn("tree: LastCommitForPath failed", "owner", owner, "repo", repoName, "ref", ref, "path", dir, "error", err)
+		}
+		return view.TreeLatestCommit{}
+	}
+	full := c.Hash.String()
+	lc := view.TreeLatestCommit{
+		SHA:       full[:7],
+		Message:   service.FirstLine(c.Message),
+		Author:    c.Author.Name,
+		AuthorURL: "/" + c.Author.Name,
+		CommitURL: "/" + owner + "/" + repoName + "/commit/" + full,
+		Timestamp: c.Author.When,
+	}
+	if withStatus {
+		// Outside the entries cache so a key added later takes effect on the next view.
+		lc.Signature = h.Services.Code.SignatureForCommit(owner, repoName, full)
+		lc.CI = h.ciBadge(r.Context(), repo, full)
+	}
+	return lc
 }
