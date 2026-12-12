@@ -178,7 +178,14 @@ type SecretAlertData struct {
 }
 
 // SecretHowToFix is the numbered list on the alert page. A token is revoked by the instance itself, so its steps differ.
-func SecretHowToFix(secretType string) []string {
+// An edit refused before it was committed left nothing in history, so its steps don't warn about clones.
+func SecretHowToFix(secretType string, committed bool) []string {
+	stays := func(what string) string {
+		if committed {
+			return "Deleting the file doesn't help: the " + what + " stays in history and in every clone."
+		}
+		return "The edit was refused, so the " + what + " never reached the repository, but it may be saved wherever it was copied from."
+	}
 	switch secretType {
 	case "cloudzilla_token":
 		return []string{
@@ -187,19 +194,19 @@ func SecretHowToFix(secretType string) []string {
 		}
 	case "private_key":
 		return []string{
-			"Remove the key from every server and account that trusts it, and generate a new pair. Deleting the file doesn't help: the key stays in history and in every clone.",
+			"Remove the key from every server and account that trusts it, and generate a new pair. " + stays("key"),
 			"Keep the new private key out of the repository.",
 			"Close this alert as Revoked.",
 		}
 	case "aws_access_key_id":
 		return []string{
-			"Deactivate the key in AWS IAM and issue a new one. Deleting the file doesn't help: the key stays in history and in every clone.",
+			"Deactivate the key in AWS IAM and issue a new one. " + stays("key"),
 			"Move the new key out of the repository, for example into a pipeline secret.",
 			"Close this alert as Revoked.",
 		}
 	}
 	return []string{
-		"Rotate the secret with whatever issued it. Deleting the file doesn't help: the value stays in history and in every clone.",
+		"Rotate the secret with whatever issued it. " + stays("value"),
 		"Move the new value out of the repository, for example into a pipeline secret.",
 		"Close this alert as Revoked.",
 	}

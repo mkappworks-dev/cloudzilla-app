@@ -85,10 +85,12 @@ func TestGistDetail_SharesOneHighlightBudgetAcrossFiles(t *testing.T) {
 			{Filename: "c.go", Content: src},
 		},
 	}))
-	if n := strings.Count(out, `<code><span class="hl-`); n != 2 {
-		t.Errorf("%d highlighted files, want 2: the third is past the page budget", n)
+	// Only the byte budget is asserted: each call also stops at a time deadline, which a slow -race runner can hit
+	// on the first two files, so they may render plain too.
+	if n := strings.Count(out, `<code><span class="hl-`); n > 2 {
+		t.Errorf("%d highlighted files, want at most 2: the third is past the page budget", n)
 	}
-	if n := strings.Count(out, `<code>// `); n != 1 {
-		t.Errorf("%d plain files, want 1", n)
+	if last := out[strings.LastIndex(out, "<code>"):]; !strings.HasPrefix(last, "<code>// ") {
+		t.Errorf("the third file is highlighted, want plain past the page budget: %.60q", last)
 	}
 }

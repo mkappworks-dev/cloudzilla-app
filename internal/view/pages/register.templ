@@ -49,7 +49,7 @@ templ Register(data view.RegisterData) {
 						"class":            authPasswordClass,
 						"aria-describedby": "password-hint",
 					}, "password", data.FieldErrors["password"]))
-					<p id="password-hint" class="text-xs text-muted-foreground">At least 8 characters.</p>
+					<p id="password-hint" data-field-hint class="text-xs text-muted-foreground">At least 8 characters.</p>
 					@components.FieldError("password", data.FieldErrors["password"])
 				</div>
 				@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "w-full"}) {

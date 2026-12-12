@@ -19,6 +19,8 @@ type ListFilterMenu struct {
 	Base     string
 	Selected int
 	Options  []ListFilterOption
+	// Note says where the options come from when that isn't every possible value.
+	Note string
 }
 
 type ListFilterChip struct {
@@ -139,6 +141,9 @@ templ listFilterMenu(action string, m ListFilterMenu) {
 						</li>
 					}
 				</ul>
+				if m.Note != "" {
+					<p class="border-t border-border px-3 py-2 text-[11px] text-muted-foreground">{ m.Note }</p>
+				}
 			</fieldset>
 			<div class="flex justify-end border-t border-border p-1.5" x-bind:hidden="true">
 				<button type="submit" class="h-7 rounded-md border border-input bg-accent px-3 text-[12px] text-accent-foreground hover:bg-accent/80">Apply</button>

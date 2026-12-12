@@ -37,7 +37,7 @@ func badgeVariantClass(v BadgeVariant) string {
 		return "bg-destructive/15 text-destructive border-destructive/30"
 	case BadgeMerged:
 		// Purple — distinct from the success green so merged PRs read differently from open ones.
-		return "bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]"
+		return "bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]"
 	case BadgeDraft:
 		return "bg-muted text-muted-foreground border-transparent"
 	default:

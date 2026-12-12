@@ -69,7 +69,7 @@ func redirectAccountList(w http.ResponseWriter, r *http.Request, base string, sc
 		}
 		q = withScope(q, scopes, key)
 	}
-	http.Redirect(w, r, listURL(base, q, 1), http.StatusSeeOther)
+	http.Redirect(w, r, listURL(base, q, listPage(r)), http.StatusSeeOther)
 	return true
 }
 
@@ -138,6 +138,8 @@ func accountFilterData(base, noun string, withReview bool, q listquery.Query, to
 		switch m.Title {
 		case "Label", "Milestone":
 			continue
+		case "Author":
+			m.Note = "Authors on this page. Type author:name in the search to find anyone else."
 		case "Review":
 			// "Review required" depends on each repository's branch rules, which a cross-repository list doesn't load.
 			m.Options = slices.DeleteFunc(slices.Clone(m.Options), func(o components.ListFilterOption) bool {

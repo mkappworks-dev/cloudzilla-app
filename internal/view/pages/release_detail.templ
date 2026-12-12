@@ -135,14 +135,8 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 									}
 								</li>
 							}
-							if len(data.Assets) == 0 {
-								<li class="px-5 py-3 text-[13px] text-muted-foreground">
-									if data.CanWrite {
-										No files attached yet. Add a binary, installer or checksum file.
-									} else {
-										No files attached.
-									}
-								</li>
+							if len(data.Assets) == 0 && data.CanWrite {
+								<li class="px-5 py-3 text-[13px] text-muted-foreground">No files attached yet. Add a binary, installer or checksum file.</li>
 							}
 						</ul>
 						if data.CanWrite {

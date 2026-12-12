@@ -116,7 +116,7 @@ templ Home(data view.HomeData) {
 					<!-- Repositories -->
 					<section aria-labelledby="repos-heading">
 						<div class="flex items-center justify-between mb-4">
-							<h2 id="repos-heading" class="text-[13px] font-medium">Repositories</h2>
+							<h2 id="repos-heading" class="text-[13px] font-medium">Your repositories</h2>
 							if data.BasePage.CurrentUser != nil {
 								<div class="flex items-center gap-1.5" x-data="{ openMenu: null }">
 									<!-- Filter dropdown -->
@@ -262,11 +262,11 @@ templ Home(data view.HomeData) {
 							</div>
 							<div class="mt-3 flex justify-between text-[12px] text-muted-foreground">
 								if data.TotalRepos > 0 {
-									<span>Showing { strconv.Itoa(len(data.Repos)) } of { strconv.Itoa(data.TotalRepos) }</span>
+									<span>Showing { strconv.Itoa(len(data.Repos)) } of { strconv.Itoa(data.TotalRepos) } owned</span>
 								} else {
 									<span>{ strconv.Itoa(len(data.Repos)) } { components.Pluralize(len(data.Repos), "repository", "repositories") }</span>
 								}
-								<a href="/repos" class="hover:text-foreground">View all repositories<span aria-hidden="true"> →</span></a>
+								<a href="/repos" class="hover:text-foreground">All repositories<span aria-hidden="true"> →</span></a>
 							</div>
 						} else if homeFirstRun(data) {
 							@homeGetStarted()

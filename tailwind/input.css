@@ -201,9 +201,10 @@
     --success-fill: 142 71% 26%;
     --success-fill-foreground: 0 0% 98%;
 
-    --heat-1: 0.25;
-    --heat-2: 0.5;
-    --heat-3: 0.75;
+    /* Level 1 reaches 3:1 against an empty (muted) cell. */
+    --heat-1: 0.55;
+    --heat-2: 0.7;
+    --heat-3: 0.85;
 
     --warning: 48 96% 60%;
     --warning-foreground: 0 0% 0%;
@@ -229,6 +230,14 @@
   }
   input:focus-visible, textarea:focus-visible, select:focus-visible, [contenteditable]:focus-visible {
     outline-offset: 0;
+  }
+  /* An error restates the hint's rule, so the hint steps aside. */
+  [data-field]:has([data-field-error]) [data-field-hint] {
+    display: none;
+  }
+  /* Segmented groups (Star | count, Unified | Split) clip an outside ring to one edge. */
+  :where(.overflow-hidden) > :focus-visible {
+    outline-offset: -2px;
   }
 
   /* Skip link — visible only when focused. */

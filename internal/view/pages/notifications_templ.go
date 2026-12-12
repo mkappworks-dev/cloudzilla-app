@@ -240,7 +240,7 @@ func notifIconClass(t model.NotificationType, read bool) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			case model.NotifPRMerged:
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<span class=\"shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-[hsl(270_70%_70%)]\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<span class=\"shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1520,7 +1520,7 @@ func NotificationsInbox(data view.NotificationsData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if data.Filter == "read" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 116, "<p class=\"text-[12.5px] text-muted-foreground max-w-sm\">Threads you open or mark as done move here, so you can find them again.</p><a href=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 116, "<p class=\"text-[12.5px] text-muted-foreground max-w-sm\">Threads you open or mark as read move here, so you can find them again.</p><a href=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

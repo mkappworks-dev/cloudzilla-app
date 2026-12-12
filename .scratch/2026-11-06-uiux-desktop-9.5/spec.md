@@ -48,9 +48,9 @@ reviewers' estimates, not measurements.
 Mocks score 7.0; mock↔real fidelity 7.6 (Claude 7.0, Codex 8.2). The mocks track (ticket 20; 21 was dropped) targets 9.5 for both.
 
 Measured so far (mean of both reviewers; details under Comments): 7.0 baseline, **7.63** after wave 1, **7.42** after
-wave 2, **8.20** after wave 3 (Claude 7.88, Codex 8.53). The wave 2 and 3 passes used full-page shots of every state and
-both reviewers saw all of them, so they are stricter than wave 1's. No dimension reached 9.5 with either reviewer; the
-wave 3 findings are tickets 41–50.
+wave 2, **8.20** after wave 3 (Claude 7.88, Codex 8.53), **8.67** after wave 4 (Claude 8.41, Codex 8.94). The wave 2–4
+passes used full-page shots of every state and both reviewers saw all of them, so they are stricter than wave 1's. No
+dimension reached 9.5 with either reviewer; the wave 4 findings are tickets 53–61.
 
 ## Run order
 
@@ -64,7 +64,9 @@ The current order, updated after each re-score. Rows in one step run as parallel
 | ✅    | 16, 17, 18, 19             | spec sessions any time; builds here             | merged (#327, #330, #331, #333) |
 | ✅    | 22 (wave 3)                | after 19                                        | re-scored at 8.20; polish in `fix/uiux-polish-wave-3` |
 | ✅    | 41–50 (wave 4 polish)      | 42 and 46 built from their specs                | merged (41, 43–45, 48–50: #354; 46: #355; 42: #356); 47 in `fix/search-and-filter-feedback` |
-| 10   | 22 (wave 4)                | after step 9                                    | re-score |
+| ✅    | 22 (wave 4)                | after step 9                                    | re-scored at 8.67; polish in `fix/uiux-polish-wave-4` |
+| 11   | 53–61 (wave 5 polish)      | 60 needs a spec first                           | needs-triage |
+| 12   | 22 (wave 5)                | after step 11                                   | re-score |
 | —    | 21 mock generator          | —                                               | wontfix: mocks stay hand-written            |
 
 Polish tickets update the hand mocks in `mockups/` in the same PR as the page (ticket 21, the generator, is `wontfix`).
@@ -169,6 +171,20 @@ Opened by the wave 3 re-score.
 | 9    | 48  | Visible labels, status names, chart alternatives          | `fix/a11y-labels-status-charts`     | —          | A11y +0.6, Content +0.1                |
 | 9    | 49  | Visual consistency and dark-mode tokens                   | `fix/visual-and-dark-tokens`        | —          | Dark +0.4, Visual +0.3                 |
 | 9    | 50  | Recovery contact, overdue milestones, empty states, counts | `fix/edge-and-content-followups`   | —          | Edge +0.4, Content +0.2, Interaction +0.1 |
+
+Opened by the wave 4 re-score. All `needs-triage`.
+
+| Step | #   | Ticket                                                    | Branch                                  | Depends on | Gain                                   |
+| ---- | --- | --------------------------------------------------------- | --------------------------------------- | ---------- | -------------------------------------- |
+| 11   | 53  | Pull request compare gate, conflicting paths, closed states | `fix/pull-request-state-boxes`        | —          | Interaction +0.2, Edge +0.2, Features +0.2 |
+| 11   | 54  | One timestamp style and time zone                         | `fix/one-timestamp-style`               | —          | Content +0.2, Visual +0.1              |
+| 11   | 55  | Repository rows, avatar stacks, primary actions           | `fix/list-rows-and-controls`            | —          | Visual +0.4                            |
+| 11   | 56  | Bulk actions toolbar                                      | `fix/bulk-actions-toolbar`              | —          | Interaction +0.2                       |
+| 11   | 57  | Activity grouping and notification indicators             | `fix/activity-and-notification-noise`   | —          | IA +0.2, Dark +0.1                     |
+| 11   | 58  | Secret alert counts and the allow actions                 | `fix/secret-alert-counts-and-allow`     | —          | Interaction +0.1, Content +0.1         |
+| 11   | 59  | Password recovery without email or a contact              | `fix/recovery-contact-warning`          | —          | Edge +0.2                              |
+| 11   | 60  | Code editor for web edits                                 | `feat/web-code-editor`                  | —          | Features +0.2, Interaction +0.1        |
+| 11   | 61  | Names for icon-only controls, status text for CI icons    | `fix/icon-control-names`                | —          | A11y +0.4                              |
 
 ### Mocks track
 
@@ -364,3 +380,62 @@ notifications showed the raw type id (`generic_api_key`); notification times wra
 said "This change needs your password" when entering admin mode. Opened as tickets: 41–50. Not a bug: the
 `sort:comments-desc` warning (the harness probes an invalid sort value on purpose). Reopened for triage in 47: wave 2's
 decision to keep unknown qualifier keys silent, which both reviewers flagged again.
+
+2026-12-12 (wave 4 re-score, ticket 22): real app, desktop, 1440 light and dark, at origin/main b35364d4 (tickets 41–50,
+#354–#357 and the next-steps streams #367–#371 merged), seeded throwaway server. Same brief as wave 3, extended to the
+states shipped since: bulk selection, the account Author menu, out-of-range pages, @mention suggestions and the
+saved-reply picker, the compare preview, a fork with Sync, an empty repository, the Files tab's Wrap lines, an invalid
+unsubscribe link, the tokens section and a keyboard-focused Star. 148 states per theme, 170 slices; both reviewers
+viewed all 340. Claude (Sonnet 5.5, medium) and Codex (GPT-6.1 Sol, high), neither told the baseline, target or
+earlier scores.
+
+| Dimension                | Baseline | Wave 1   | Wave 2   | Wave 3   | Target  | Claude   | Codex    | Mean of both |
+| ------------------------ | -------- | -------- | -------- | -------- | ------- | -------- | -------- | ------------ |
+| Visual design            | 7.9      | 8.0      | 7.75     | 8.38     | 9.5     | 8.5      | 9.0      | 8.75         |
+| Information architecture | 7.75     | 7.88     | 7.5      | 8.13     | 9.5     | 8.25     | 9.0      | 8.63         |
+| Interaction & feedback   | 6.0      | 7.38     | 7.13     | 8.13     | 9.5     | 8.25     | 9.0      | 8.63         |
+| Empty / error / edge     | 6.2      | 7.25     | 7.0      | 8.13     | 9.5     | 8.5      | 9.0      | 8.75         |
+| Accessibility            | 6.6      | 7.5      | 6.88     | 7.75     | 9.5     | 7.75     | 8.75     | 8.25         |
+| Content & microcopy      | 6.85     | 7.5      | 7.5      | 8.25     | 9.5     | 8.5      | 8.75     | 8.63         |
+| Dark mode                | 8.25     | 8.25     | 8.25     | 8.75     | 9.5     | 9.0      | 9.0      | 9.0          |
+| Feature completeness     | 6.2      | 7.25     | 7.38     | 8.13     | 9.5     | 8.5      | 9.0      | 8.75         |
+| **Overall**              | **7.0**  | **7.63** | **7.42** | **8.20** | **9.5** | **8.41** | **8.94** | **8.67**     |
+
+Wave 4 rose 0.47 over wave 3 and every dimension rose or held, but it did **not** reach 9.5: no dimension got 9.5 from
+either reviewer. Accessibility is still lowest (8.25), Dark mode highest (9.0). Claude scored lower than Codex on every
+dimension except Dark mode (equal). Claude's 30 findings lean to visual consistency and edge states; Codex's 12 to
+contradictory copy and missing recovery paths.
+
+Keyboard focus after a swap (ticket 26's check), measured in a real browser: Enter on Star, Watch, an issue's Pin and
+Lock (twice each, so both directions) leaves focus on the new control, and Revoke, after its confirm dialog, on
+`#tokens-heading`. None lands on `<body>`. Both reviewers then flagged the ring itself: in the Star | count group only a
+2px sliver of it showed (fixed, below).
+
+The two deliberate trade-offs from ticket 47, judged: neither reviewer objected to showing the last page with a notice,
+though Claude found it missing on the account pull request list (a bug, fixed below) and small elsewhere. Claude called
+the page-only Author menu acceptable but invisible, so the menu now says so (below). Codex raised neither.
+
+Harness notes:
+
+- The seed generator changed since wave 3: the same flags build a different world, so the harness was remapped to
+  equivalent states (`siteadmin/plain-widget` for the busy owner repo, `uma-varga/plain-forge#1` for changes requested,
+  which another seeded user's review now gives). The data the seed lacks was added over the API as in wave 3, plus a
+  fork, an empty repository and two tokens.
+- Light and dark were first captured in parallel: the identity dialog's lockout from the two wrong-password states made
+  admin mode fail in one theme. Capture the themes one after the other.
+- The focus check toggles Star, so the activity feeds show repeated "starred" rows; Claude's grouping finding (ticket
+  57) stands, but the sample is the harness's.
+- `review-dialog-files` showed no dialog: the Files tab's review entry is a split button the harness didn't open
+  (Claude flagged it unverified). `account-pulls-out-of-range` showed page 1 with no notice: a real bug (fixed, below).
+- Claude's report that the invalid `sort:` warning doesn't list valid values does not reproduce: it does.
+
+Fixed in the polish PR: the saved-reply picker was clipped by the editor toolbar's horizontal scroll; the focus ring in
+segmented groups (Star | count, Unified | Split) showed as a sliver; the merged purple and Python/Ruby gist chips were
+about 2.3:1 in light; the repository header named an older commit than the branch head when commits share a second;
+a refused web edit's secret alert said the key stays in history; `/pulls?page=N` without a query lost the page on its
+redirect, so the out-of-range notice never showed; home's "Repositories 14" against the subnav's 21 (now "14 owned");
+the stray "Packages 195.3 KiB" line (now "Package storage: … used"); the dark heatmap's first step at about 1.5:1; no
+month labels on the profile and repository calendars; repository home dates wrapping; the milestone breadcrumb's
+missing space and lowercase pills; a reader's release saying "No files attached." under its source archives; the
+register form showing hint and error for one rule; Title Case SSO buttons; the Read tab's "mark as done". Opened as
+tickets: 53–61.

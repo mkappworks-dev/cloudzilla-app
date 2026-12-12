@@ -143,6 +143,7 @@ func TestAccountLists_LegacyURLsRedirectToTheQualifierBar(t *testing.T) {
 	for _, tc := range []struct{ from, to string }{
 		{"/issues", "/issues?q=assignee%3A%40me"},
 		{"/pulls", "/pulls?q=author%3A%40me"},
+		{"/pulls?page=99", "/pulls?page=99&q=author%3A%40me"},
 		{"/issues?filter=created&state=closed&sort=oldest", "/issues?q=is%3Aclosed+author%3A%40me+sort%3Aoldest"},
 		{"/issues?filter=mentioned", "/issues?q=mentions%3A%40me"},
 		{"/issues?state=closed", "/issues?q=is%3Aclosed+assignee%3A%40me"},

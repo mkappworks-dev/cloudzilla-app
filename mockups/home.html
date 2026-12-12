@@ -51,7 +51,7 @@ document.addEventListener('DOMContentLoaded', function () {
       <dl class="grid grid-cols-2 md:grid-cols-4 border border-border rounded-md">
         <div class="p-5">
           <dt class="text-[12px] font-mono text-muted-foreground uppercase tracking-wider mb-2">Repositories</dt>
-          <dd class="text-2xl font-medium tracking-tight">14</dd>
+          <dd class="text-2xl font-medium tracking-tight">14 <span class="text-muted-foreground text-lg font-normal">owned</span></dd>
           <dd class="text-[12px] text-muted-foreground mt-1">3 private, 11 public</dd>
         </div>
         <div class="p-5 border-l border-border">
@@ -114,7 +114,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         <section aria-labelledby="repos-heading">
           <div class="flex items-center justify-between mb-4">
-            <h2 id="repos-heading" class="text-[13px] font-medium">Repositories</h2>
+            <h2 id="repos-heading" class="text-[13px] font-medium">Your repositories</h2>
             <div class="flex items-center gap-1.5">
               <div class="relative" data-dropdown>
                 <button type="button" aria-haspopup="menu" aria-expanded="false" class="h-7 px-2.5 text-[12px] border border-input rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">
@@ -238,8 +238,8 @@ document.addEventListener('DOMContentLoaded', function () {
             </table>
           </div>
           <div class="mt-3 flex justify-between text-[12px] text-muted-foreground">
-            <span>Showing 5 of 14</span>
-            <a href="my_repositories.html" class="hover:text-foreground">View all repositories<span aria-hidden="true"> →</span></a>
+            <span>Showing 5 of 14 owned</span>
+            <a href="my_repositories.html" class="hover:text-foreground">All repositories<span aria-hidden="true"> →</span></a>
           </div>
                   <!-- Mock-only state: ?state=new (pages/home.templ homeGetStarted). -->
           <div data-get-started hidden class="rounded-md border border-border bg-card"><div class="px-5 py-4 border-b border-border"><p class="text-[14px] font-medium">Get started</p><p class="mt-1 text-[13px] text-muted-foreground">You have no repositories yet. These are the usual first steps.</p></div><ol class="divide-y divide-border"><li><a href="account_settings.html#ssh-keys" class="flex items-center gap-3 px-5 py-3 hover:bg-accent/50 group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">1</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Add an SSH key</span> <span class="block text-[12px] text-muted-foreground">Push and pull over SSH without typing a password.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li><li><a href="new_repo.html" class="flex items-center gap-3 px-5 py-3 hover:bg-accent/50 group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">2</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Create a repository</span> <span class="block text-[12px] text-muted-foreground">Start empty and push code you already have.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li><li><a href="repo_import.html" class="flex items-center gap-3 px-5 py-3 hover:bg-accent/50 group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">3</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Import a repository</span> <span class="block text-[12px] text-muted-foreground">Copy one from GitHub, GitLab or any Git URL, with its history.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li><li><a href="organizations.html" class="flex items-center gap-3 px-5 py-3 hover:bg-accent/50 group"><span class="grid place-items-center h-7 w-7 shrink-0 rounded-full border border-border bg-muted font-mono text-[12px] text-muted-foreground" aria-hidden="true">4</span> <span class="min-w-0 flex-1"><span class="block text-[13px] font-medium group-hover:underline underline-offset-2">Join or create an organization</span> <span class="block text-[12px] text-muted-foreground">Share repositories and teams with the people you work with.</span></span> <svg class="shrink-0 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a></li></ol></div>

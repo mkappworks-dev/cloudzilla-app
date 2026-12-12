@@ -99,12 +99,12 @@
   function chip(label, key) {
     return '<a href="#" data-remove="' + key + '" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" aria-label="Remove filter ' + label + '">' + label + ' ' + X + '</a>';
   }
-  function menu(title, key, opts, cur) {
+  function menu(title, key, opts, cur, note) {
     var items = opts.map(function (o) {
       return '<li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="' + key + '" data-key="' + key + '" value="' + o[0] + '"' + (o[0] === cur ? ' checked' : '') + ' class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">' + o[1] + '</span></span></label></li>';
     }).join('');
     return '<details class="sm:relative"><summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">' + title + ' ' + CARET + '</summary>' +
-      '<form onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md"><fieldset class="m-0 min-w-0 border-0 p-0"><legend class="sr-only">Filter by ' + title + '</legend><ul class="max-h-64 overflow-y-auto p-1">' + items + '</ul></fieldset></form></details>';
+      '<form onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md"><fieldset class="m-0 min-w-0 border-0 p-0"><legend class="sr-only">Filter by ' + title + '</legend><ul class="max-h-64 overflow-y-auto p-1">' + items + '</ul>' + (note ? '<p class="border-t border-border px-3 py-2 text-[11px] text-muted-foreground">' + note + '</p>' : '') + '</fieldset></form></details>';
   }
   function isCurrent(key) { return st.scope === key ? key : ''; }
   function renderBar(count) {
@@ -115,7 +115,7 @@
     if (st.review) chips.push(chip('review:' + st.review, 'review'));
     if (st.sort !== 'newest') chips.push(chip('sort:' + st.sort, 'sort'));
     var filtered = chips.length || st.text;
-    var menus = menu('Author', 'scope', [['author', '@me']], isCurrent('author')) +
+    var menus = menu('Author', 'scope', [['author', '@me']], isCurrent('author'), 'Authors on this page. Type author:name in the search to find anyone else.') +
       menu('Assignee', 'scope', [['assignee', '@me']], isCurrent('assignee')) +
       menu('Repository', 'repo', REPOS.map(function (r) { return [r, r]; }), st.repo) +
       

@@ -188,7 +188,7 @@ func (h *Handler) PageHome(w http.ResponseWriter, r *http.Request) {
 		}
 		data.TotalRepos = countRepos
 		data.Stats = []components.StatItem{
-			{Label: "Repositories", Value: countRepos, Detail: reposDetail, Unavailable: reposFailed},
+			{Label: "Repositories", Value: countRepos, Subtitle: "owned", Detail: reposDetail, Unavailable: reposFailed},
 			{Label: "Pull requests", Value: countOpenPulls, Subtitle: "open", Detail: pullsDetail, Unavailable: pullsFailed},
 			{Label: "Issues", Value: countOpenIssues, Subtitle: "assigned", Detail: issuesDetail, Unavailable: issuesFailed},
 			{Label: "Commits, last 7 days", Value: commitsLast7, Detail: commitsDetail, Unavailable: commitsFailed},

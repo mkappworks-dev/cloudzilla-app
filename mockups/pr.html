@@ -53,7 +53,7 @@ git checkout daisy/oauth-scopes</pre>
       <div class="flex flex-wrap items-center gap-3">
         <span data-when="pr=open" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Open</span>
         <span data-when="pr=draft" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">Draft</span>
-        <span data-when="pr=merged" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Merged</span>
+        <span data-when="pr=merged" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Merged</span>
         <p data-when="pr=open,draft" class="text-[13px] text-muted-foreground">
           <a href="profile.html" class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">@daisy</a>
           wants to merge
@@ -325,7 +325,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
         </div>
       </li>
       <li data-when="pr=merged" class="text-[13px] text-muted-foreground">
-        <span class="cz-timeline-icon text-[hsl(270_70%_70%)] bg-[hsl(270_70%_50%/0.15)]" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg></span>
+        <span class="cz-timeline-icon text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] bg-[hsl(270_70%_50%/0.15)]" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg></span>
         <div class="flex-1 min-w-0">
           <p class="text-sm text-muted-foreground">
             <a href="profile.html" class="font-medium text-foreground hover:text-primary">malith</a>

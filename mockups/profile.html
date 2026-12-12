@@ -169,6 +169,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
         <section aria-labelledby="contrib-heading">
           <h2 id="contrib-heading" class="text-sm font-semibold tracking-tight mb-3">1,284 contributions in the last year</h2>
           <div class="rounded-md border border-border bg-card p-5 overflow-x-auto">
+            <div id="heatmap-months" aria-hidden="true" class="grid w-full grid-flow-col gap-[3px] mb-1 text-[10px] leading-none text-muted-foreground" style="grid-auto-columns: minmax(0, 1fr);"></div>
             <div id="heatmap" aria-hidden="true" class="grid w-full grid-flow-col gap-[3px]" style="grid-template-rows: repeat(7, 1fr); grid-auto-columns: minmax(0, 1fr); height: 150px;"></div>
             <div class="sr-only"><table><caption>Commit heatmap: 1284 commits in the last 52 weeks</caption><thead><tr><th scope="col">Day</th><th scope="col">Commits</th></tr></thead><tbody id="heatmap-days"></tbody></table></div>
             <div class="mt-3 flex justify-end">
@@ -187,7 +188,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
                 <p class="mt-0.5 text-[12.5px] text-muted-foreground truncate">Cache avatar lookups per request</p>
                 <p class="mt-1 text-[11px] text-muted-foreground"><time>12 minutes ago</time></p>
               </div>
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-1 text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"></path></svg>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" class="shrink-0 mt-1 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"></path></svg>
             </li>
             <li class="px-4 py-3 flex items-start gap-3 hover:bg-accent">
               <span class="flex shrink-0 mt-0.5 select-none"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-[11px]" aria-hidden="true">M</span></span>
@@ -318,7 +319,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
   var SMALL = 'inline-flex items-center text-[10px] px-1.5 py-0.5 rounded-full border ';
   var NEUTRAL = SMALL + 'border-border bg-accent text-muted-foreground';
   var BLUE = SMALL + 'bg-blue-500/15 text-blue-400 border-blue-500/30';
-  var PURPLE = SMALL + 'bg-[hsl(270_70%_70%)]/15 text-[hsl(270_70%_70%)] border-[hsl(270_70%_70%)]/30';
+  var PURPLE = SMALL + 'bg-[hsl(270_70%_70%)]/15 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_70%)]/30';
   var WARN = 'bg-warning/15 text-warning border-warning/30', OK = 'bg-success/15 text-success border-success/30';
   var LANG = { Go: '#00ADD8', TypeScript: '#3178C6', Rust: '#DEA584', Shell: '#89E051', Lua: '#000080' };
   var STAR_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
@@ -457,6 +458,15 @@ I build developer tooling and self-hosted infrastructure.</textarea>
     c.title = d.toUTCString().slice(0, 16) + ' — ' + n + (n === 1 ? ' commit' : ' commits');
     if (n > 0) days.insertAdjacentHTML('beforeend', '<tr><th scope="row">' + d.toUTCString().slice(0, 16) + '</th><td>' + n + '</td></tr>');
     heat.appendChild(c);
+  }
+  var months = document.getElementById('heatmap-months'), lastLabel = -3;
+  for (var w = 0; w < 52; w++) {
+    var label = '';
+    for (var k = 0; k < 7; k++) {
+      var day = new Date(Date.UTC(2025, 10, 16 + w * 7 + k));
+      if (day.getUTCDate() === 1 && w - lastLabel > 2) { label = day.toUTCString().slice(8, 11); lastLabel = w; }
+    }
+    months.insertAdjacentHTML('beforeend', '<div class="whitespace-nowrap">' + label + '</div>');
   }
 })();
 </script>

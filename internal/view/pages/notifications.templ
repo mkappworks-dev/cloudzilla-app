@@ -137,7 +137,7 @@ templ notifIconClass(t model.NotificationType, read bool) {
 				@notifTypeIcon(t)
 			</span>
 		case model.NotifPRMerged:
-			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-[hsl(270_70%_70%)]">
+			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]">
 				@notifTypeIcon(t)
 			</span>
 		case model.NotifDiscussionReply, model.NotifRepoTransfer:
@@ -494,7 +494,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 					<div class="px-4 py-16 text-center flex flex-col items-center gap-2">
 						<p class="text-[13px] text-muted-foreground">{ notifEmpty(data.Filter, data.Reason) }</p>
 						if data.Filter == "read" {
-							<p class="text-[12.5px] text-muted-foreground max-w-sm">Threads you open or mark as done move here, so you can find them again.</p>
+							<p class="text-[12.5px] text-muted-foreground max-w-sm">Threads you open or mark as read move here, so you can find them again.</p>
 							<a href={ templ.SafeURL(notifURL("inbox", data.Reason, 1)) } class="mt-1 text-[13px] font-medium text-foreground underline underline-offset-2">Back to the inbox</a>
 						}
 					</div>

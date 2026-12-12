@@ -18,6 +18,10 @@
     var menu = root.querySelector('[data-saved-replies-menu]');
     var toggle = root.querySelector('[data-saved-replies-toggle]');
     toggle.setAttribute('aria-expanded', 'true');
+    // The toolbar scrolls sideways (overflow-x-auto), which clips an absolute child, so the menu is pinned to the
+    // viewport at the toggle's corner and the picker hangs off it.
+    var r = toggle.getBoundingClientRect();
+    menu.style.cssText = 'position:fixed;z-index:50;width:0;height:0;top:' + r.bottom + 'px;left:' + r.right + 'px';
     menu.hidden = false;
     fetch('/api/user/replies', { headers: { 'HX-Request': 'true' }, credentials: 'same-origin' })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
@@ -49,6 +53,8 @@
       if (root.querySelector('[data-saved-replies-menu]').hidden) open(root); else close(root, true);
     }
   });
+  window.addEventListener('scroll', function () { closeAll(null); });
+  window.addEventListener('resize', function () { closeAll(null); });
   document.addEventListener('keydown', function (e) {
     var root = e.target.closest && e.target.closest('[data-saved-replies]');
     if (!root || root.querySelector('[data-saved-replies-menu]').hidden) return;
