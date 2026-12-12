@@ -22,6 +22,7 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 		HeadBranch: pull.HeadBranch,
 		HeadLabel:  view.PullHeadLabel(pull),
 		ChecksURL:  fmt.Sprintf("/%s/%s/pulls/%d/checks", owner, repoName, pull.Number),
+		FilesURL:   fmt.Sprintf("/%s/%s/pulls/%d/files", owner, repoName, pull.Number),
 		CanWrite:   canWrite,
 		CanManage:  canManage,
 		Draft:      pull.IsDraft,
@@ -50,6 +51,7 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 		box.Ahead = mg.Ahead
 		box.Behind = mg.Behind
 		box.HasConflicts = mg.HasConflicts
+		box.ConflictPaths = mg.ConflictPaths
 		box.UpToDate = !mg.HasConflicts && mg.Ahead == 0
 		box.Mergeable = !mg.HasConflicts && mg.Ahead > 0
 		box.CanFastForward = !mg.HasConflicts && mg.Ahead > 0 && mg.Behind == 0

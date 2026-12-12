@@ -8,9 +8,11 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/format/packfile"
+	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp/capability"
 	"github.com/go-git/go-git/v5/storage/memory"
@@ -59,6 +61,28 @@ func (e orgRepoEnv) pushBranch(t *testing.T, token, branch string) *httptest.Res
 	rr := httptest.NewRecorder()
 	e.router.ServeHTTP(rr, req)
 	return rr
+}
+
+// commitOnTopic gives the topic branch a commit main lacks: a pull request with nothing new is refused.
+func (e orgRepoEnv) commitOnTopic(t *testing.T) {
+	t.Helper()
+	parent, err := e.gitRepo.CommitObject(plumbing.NewHash(e.head))
+	if err != nil {
+		t.Fatalf("read head commit: %v", err)
+	}
+	sig := object.Signature{Name: "t", Email: "t@example.test", When: time.Now()}
+	c := &object.Commit{Author: sig, Committer: sig, Message: "topic", TreeHash: parent.TreeHash, ParentHashes: []plumbing.Hash{parent.Hash}}
+	obj := e.gitRepo.Storer.NewEncodedObject()
+	if err := c.Encode(obj); err != nil {
+		t.Fatalf("encode commit: %v", err)
+	}
+	hash, err := e.gitRepo.Storer.SetEncodedObject(obj)
+	if err != nil {
+		t.Fatalf("store commit: %v", err)
+	}
+	if err := e.gitRepo.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName("topic"), hash)); err != nil {
+		t.Fatalf("move topic: %v", err)
+	}
 }
 
 func (e orgRepoEnv) branchExists(t *testing.T, branch string) bool {
@@ -125,6 +149,7 @@ func TestTeamGrants_PullRequestsAndPrivateIssues(t *testing.T) {
 	if rr := e.pushBranch(t, writer.token, "topic"); rr.Code != http.StatusOK {
 		t.Fatalf("push topic: %d", rr.Code)
 	}
+	e.commitOnTopic(t)
 	api := "/api/repos" + e.repoPath
 
 	rr := requestAPIBody(e.router, http.MethodPost, api+"/pulls", writer.token, `{"title":"from a team","head_branch":"topic","base_branch":"main"}`)

@@ -1,0 +1,76 @@
+package components
+
+import "github.com/mkappworks-dev/cloudzilla-app/internal/model"
+
+// PullStateCardData is what a merged or closed pull request ends with. BranchAction is "delete" or "restore" for a
+// merged pull request's head branch and "" for neither; the handler leaves it empty for viewers who can't write.
+type PullStateCardData struct {
+	State        model.PRState
+	CanWrite     bool
+	HeadBranch   string
+	BranchAction string
+	// CommitURL and CommitSHA name the commit a merge left on base; empty for a pull request merged before it was recorded.
+	CommitURL string
+	CommitSHA string
+	// APIBase is the pull request's API path, which the buttons call.
+	APIBase string
+}
+
+// PullStateCard is the closing card on a merged or closed pull request. Buttons are gated on CanWrite; every viewer
+// sees the text and the merge commit link.
+templ PullStateCard(d PullStateCardData) {
+	<div id="pull-state-card" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+		<p class="text-[13px] text-muted-foreground">
+			switch {
+				case d.State == model.PRStateClosed:
+					This pull request is closed.
+				case d.BranchAction == "restore":
+					This pull request is merged. The <span class="font-mono text-foreground">{ d.HeadBranch }</span> branch was deleted.
+				case d.BranchAction == "delete":
+					This pull request is merged. The <span class="font-mono text-foreground">{ d.HeadBranch }</span> branch can be deleted.
+				default:
+					This pull request is merged.
+			}
+			if d.CommitSHA != "" {
+				<a href={ templ.SafeURL(d.CommitURL) } class="font-mono text-foreground hover:underline">{ shortSHA(d.CommitSHA) }</a>
+			}
+		</p>
+		switch {
+			case d.State == model.PRStateClosed && d.CanWrite:
+				@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{
+					"type":                 "button",
+					"hx-patch":             d.APIBase,
+					"hx-vals":              `{"state":"open"}`,
+					"hx-swap":              "none",
+					"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Pull request reopened'}));location.reload();}"),
+				}) {
+					Reopen pull request
+				}
+			case d.BranchAction == "delete":
+				@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{
+					"type":                 "button",
+					"hx-delete":            d.APIBase + "/head-branch",
+					"hx-swap":              "none",
+					"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch deleted'}));location.reload();}"),
+				}) {
+					Delete branch
+				}
+			case d.BranchAction == "restore":
+				@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{
+					"type":                 "button",
+					"hx-post":              d.APIBase + "/head-branch",
+					"hx-swap":              "none",
+					"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch restored'}));location.reload();}"),
+				}) {
+					Restore branch
+				}
+		}
+	</div>
+}
+
+func shortSHA(sha string) string {
+	if len(sha) > 7 {
+		return sha[:7]
+	}
+	return sha
+}

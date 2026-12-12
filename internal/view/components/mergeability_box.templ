@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"net/url"
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -27,6 +28,9 @@ type MergeabilityBoxData struct {
 	Ahead            int
 	Behind           int
 	HasConflicts     bool
+	// ConflictPaths are the paths both branches changed, sorted; FilesURL is the Files tab they link into.
+	ConflictPaths []string
+	FilesURL      string
 	RequiredChecks   int
 	PassingChecks    int
 	RequiredReviews  int
@@ -187,7 +191,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 				</li>
 			</ul>
 		}
-		if st == mergeConflicts {
+		if st == mergeConflicts || st == mergeDraft && d.HasConflicts {
 			@conflictGuidance(d)
 		}
 		if d.CanWrite {
@@ -275,11 +279,39 @@ templ conflictGuidance(d MergeabilityBoxData) {
 		<p class="text-[12px] text-muted-foreground">
 			Merge <span class="font-mono text-foreground">{ mergeBase(d) }</span> into <span class="font-mono text-foreground">{ d.HeadBranch }</span> locally, fix the conflicted files and push. If this page doesn't update, check again.
 		</p>
+		if shown, more := conflictPathsShown(d.ConflictPaths); len(shown) > 0 {
+			<div class="flex flex-col gap-1">
+				<p class="text-[12px] font-medium">{ Count(len(d.ConflictPaths), "conflicting file", "conflicting files") }</p>
+				<ul class="text-[12px] font-mono flex flex-col gap-0.5">
+					for _, p := range shown {
+						<li class="truncate"><a href={ templ.SafeURL(d.FilesURL + "#" + FileAnchorID(p)) } class="hover:underline">{ p }</a></li>
+					}
+				</ul>
+				if more > 0 {
+					<p class="text-[12px] text-muted-foreground">and { strconv.Itoa(more) } more</p>
+				}
+			</div>
+		}
 		<pre class="rounded-md border border-border bg-muted/40 px-3 py-2.5 text-[12px] font-mono leading-relaxed overflow-x-auto"><code>{ conflictCommands(d) }</code></pre>
 		<div>
 			<button type="button" onclick="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Check again</button>
 		</div>
 	</div>
+}
+
+const maxConflictPathsShown = 10
+
+// conflictPathsShown caps the list so a wide conflict doesn't push the resolve steps off the screen.
+func conflictPathsShown(paths []string) (shown []string, more int) {
+	if len(paths) <= maxConflictPathsShown {
+		return paths, 0
+	}
+	return paths[:maxConflictPathsShown], len(paths) - maxConflictPathsShown
+}
+
+// FileAnchorID is the id of a file's header on the Files tab, so another page can link to the file.
+func FileAnchorID(path string) string {
+	return "file-" + url.PathEscape(path)
 }
 
 func conflictCommands(d MergeabilityBoxData) string {

@@ -297,6 +297,8 @@ var (
 	ErrPullHeadNotInTree = errors.New("the head repository must be in the same fork network as the base")
 	// ErrPullHeadBranchMissing is returned when the head branch can't be read from the head repository.
 	ErrPullHeadBranchMissing = errors.New("the head branch can't be read from the head repository")
+	// ErrPullNoChanges refuses a pull request whose head has no commit the base lacks.
+	ErrPullNoChanges = errors.New("the base branch already has everything on the head branch")
 )
 
 // targets are the repos and orgs the author's token is limited to, if any.
@@ -331,6 +333,19 @@ func (s *PullService) CreateFromHead(ctx context.Context, owner, repoName, headR
 		}
 		if copied, err = s.code.CopyPullHead(headSrc.OwnerName, headSrc.Name, head, owner, repoName); err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrPullHeadBranchMissing, err)
+		}
+	}
+	if s.code != nil {
+		headTip := copied
+		if headSrc == nil {
+			if c, _, err := s.code.ResolveRef(owner, repoName, head); err == nil {
+				headTip = c.Hash
+			}
+		}
+		if !headTip.IsZero() {
+			if adds, err := s.code.HeadAddsCommits(owner, repoName, base, headTip); err == nil && !adds {
+				return nil, ErrPullNoChanges
+			}
 		}
 	}
 	pr := &model.PullRequest{

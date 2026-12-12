@@ -74,9 +74,12 @@ fast-forward.
 
 ## Deleting the head branch
 
-A merged PR whose head is a branch of its own repository (not a fork PR, whose head lives elsewhere) gets a card under
-the timeline for writers: **Delete branch** while the branch exists, **Restore branch** once it is gone and the merged
-head commit is known (`merged_head_sha`, so a PR merged before migration 120 has no restore). `DELETE` and `POST`
+Every merged or closed PR ends with one state card (`components.PullStateCard`) under the timeline: merged links the
+commit the merge left on base (`merged_commit_sha`, read from base's tip right after the merge, so a PR merged before
+migration 164 shows no link), closed offers **Reopen pull request** to writers. Readers see the text and the link. On a
+merged PR whose head is a branch of its own repository (not a fork PR, whose head lives elsewhere) the card offers
+writers **Delete branch** while the branch exists, **Restore branch** once it is gone and the merged head commit is
+known (`merged_head_sha`, so a PR merged before migration 120 has no restore). `DELETE` and `POST`
 `.../pulls/{n}/head-branch` do the work (`Handler.deletePullHead`). Deleting refuses with `422` for the default or base
 branch, a read-only repository, a branch a protection rule would refuse to delete (`BranchProtection.CheckDelete`, for
 the acting user) and a branch another open PR, in this repository or a fork, uses as its head; the button is hidden in
@@ -259,8 +262,16 @@ per (repository, base tip, head tip), so the extra tabs pay for the merge check 
 merge", and a lock line in place of the buttons. Their other states read the same, since those say what blocks the
 merge.
 
-**Conflicts:** the box lists the commands for merging base into head locally (`git fetch`, `git switch`, `git merge`,
-`git push`) and a Check again button. There is no in-browser conflict editor.
+**Conflicts:** the box lists up to 10 conflicting paths, each linked to its file on the Files tab, then "and N more"
+(`Mergeability.ConflictPaths`, from the same in-memory merge as the check, so there is no second merge). It then lists
+the commands for merging base into head locally (`git fetch`, `git switch`, `git merge`, `git push`) and a Check again
+button. A draft with conflicts shows the same paths and steps beneath its Draft header. There is no in-browser conflict
+editor.
+
+**Empty comparison:** `PullService.CreateFromHead` returns `ErrPullNoChanges` when head has no commit base lacks. The
+JSON API answers `422` and the form re-renders with the compare page's sentence. On the new pull request form, a compare
+summary with no commits disables Create pull request and Save as draft and focuses the head selector; picking another
+branch re-enables them and keeps the typed text.
 
 **Update branch:** a writer sees it beside Merge whenever head is behind base without conflicts
 (`MergeabilityBoxData.CanUpdateBranch`). `POST …/pulls/{n}/update-branch` calls `CodeService.UpdatePullBranch`, which
@@ -482,8 +493,9 @@ A draft PR signals that the work is still in progress and is not yet ready for m
 
 ### State
 
-A draft PR has `state = "open"` and `is_draft = true`. It is separate from closed/merged PRs. Converting to ready
-changes `is_draft` to `false` without touching `state`.
+A draft PR has `state = "open"` and `is_draft = true`. It shows as a Draft badge in the header and a Draft merge box;
+there is no separate banner. It is separate from closed/merged PRs. Converting to ready changes `is_draft` to `false`
+without touching `state`.
 
 `draft_at` records when the PR was first marked as a draft. It is never cleared when converting to ready.
 

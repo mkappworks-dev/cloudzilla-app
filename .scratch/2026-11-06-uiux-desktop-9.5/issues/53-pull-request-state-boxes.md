@@ -40,10 +40,10 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] `CreateFromHead` returns `ErrPullNoChanges` when head has no commits base lacks; the handler maps it to 422 with the compare page's sentence, with a handler test
-- [ ] One state card component for merged, merged-with-branch-gone and closed, with the merge commit link; buttons stay gated on `CanWrite`, readers see the text and link
-- [ ] The conflict box lists up to 10 conflicting paths linked to the Files tab, then "and N more"; a draft with conflicts shows the same resolve steps
+- [x] Each item in Scope done
+- [x] `CreateFromHead` returns `ErrPullNoChanges` when head has no commits base lacks; the handler maps it to 422 with the compare page's sentence, with a handler test
+- [x] One state card component for merged, merged-with-branch-gone and closed, with the merge commit link; buttons stay gated on `CanWrite`, readers see the text and link
+- [x] The conflict box lists up to 10 conflicting paths linked to the Files tab, then "and N more"; a draft with conflicts shows the same resolve steps
 - [ ] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification

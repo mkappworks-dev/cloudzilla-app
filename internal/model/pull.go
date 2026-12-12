@@ -48,6 +48,8 @@ type PullRequest struct {
 	// only. Both are empty for a PR merged before they were recorded and not rebuilt since.
 	MergedBaseSHA string `db:"-" json:"-"`
 	MergedHeadSHA string `db:"-" json:"-"`
+	// MergedCommitSHA is base's tip right after the merge, empty for a PR merged before it was recorded.
+	MergedCommitSHA string `db:"-" json:"-"`
 
 	// Set only by queries that can return another repo's pull requests.
 	RepoOwner string `db:"-" json:"repo_owner,omitempty"`

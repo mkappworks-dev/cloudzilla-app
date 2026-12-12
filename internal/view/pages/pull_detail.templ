@@ -44,12 +44,6 @@ templ pullDetailBody(data view.PullDetailData) {
 	{{ apiBase := "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) }}
 	<div class="grid lg:grid-cols-[1fr_280px] gap-8">
 		<div class="min-w-0">
-			if data.Pull.State == model.PRStateOpen && data.Pull.IsDraft {
-				<div role="status" class="mb-6 px-4 py-3 rounded-md border border-warning/40 bg-warning/10 flex items-center justify-between gap-4">
-					<p class="text-sm text-warning">This pull request is still a work in progress. Merge is blocked until it is marked ready for review.</p>
-				</div>
-			}
-
 			<article id="pr-description" class="rounded-md border border-border bg-card overflow-hidden mb-6" aria-label="Pull request description">
 				<header class="px-4 py-2.5 border-b border-border bg-blue-500/10 flex items-center gap-2 flex-wrap">
 					@components.Avatar(prAuthor(data), components.AvatarSizeSM, prAuthor(data))
@@ -130,44 +124,16 @@ templ pullDetailBody(data view.PullDetailData) {
 				</div>
 			}
 
-			if data.HeadBranchAction != "" {
-				<div class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
-					if data.HeadBranchAction == "delete" {
-						<p class="text-[13px] text-muted-foreground">This pull request is merged. The <span class="font-mono text-foreground">{ data.Pull.HeadBranch }</span> branch can be deleted.</p>
-						@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
-							"type":                 "button",
-							"hx-delete":            apiBase + "/head-branch",
-							"hx-swap":              "none",
-							"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch deleted'}));location.reload();}"),
-						}) {
-							Delete branch
-						}
-					} else {
-						<p class="text-[13px] text-muted-foreground">The <span class="font-mono text-foreground">{ data.Pull.HeadBranch }</span> branch was deleted.</p>
-						@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
-							"type":                 "button",
-							"hx-post":              apiBase + "/head-branch",
-							"hx-swap":              "none",
-							"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch restored'}));location.reload();}"),
-						}) {
-							Restore branch
-						}
-					}
-				</div>
-			}
-			if data.CanWrite && data.Pull.State == model.PRStateClosed {
-				<div class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
-					<p class="text-[13px] text-muted-foreground">This pull request is closed.</p>
-					@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
-						"type":                 "button",
-						"hx-patch":             apiBase,
-						"hx-vals":              `{"state":"open"}`,
-						"hx-swap":              "none",
-						"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Pull request reopened'}));location.reload();}"),
-					}) {
-						Reopen pull request
-					}
-				</div>
+			if data.Pull.State != model.PRStateOpen {
+				@components.PullStateCard(components.PullStateCardData{
+					State:        data.Pull.State,
+					CanWrite:     data.CanWrite,
+					HeadBranch:   data.Pull.HeadBranch,
+					BranchAction: data.HeadBranchAction,
+					CommitURL:    "/" + data.Owner + "/" + data.RepoName + "/commit/" + data.Pull.MergedCommitSHA,
+					CommitSHA:    data.Pull.MergedCommitSHA,
+					APIBase:      apiBase,
+				})
 			}
 			if data.BasePage.CurrentUser != nil {
 				@components.CommentEditor(templ.Attributes{

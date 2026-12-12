@@ -33,6 +33,7 @@ type orgRepoEnv struct {
 	repo     *model.Repository
 	repoPath string
 	head     string
+	gitRepo  *gogit.Repository
 }
 
 // newOrgRepoEnv has creator make a private org repo with one commit.
@@ -76,7 +77,7 @@ func newOrgRepoEnv(t *testing.T) orgRepoEnv {
 	return orgRepoEnv{
 		db: db, router: h, svc: svc, org: org,
 		owner: owner, creator: creator, repo: repo,
-		repoPath: "/" + org.Name + "/vault", head: head.Hash().String(),
+		repoPath: "/" + org.Name + "/vault", head: head.Hash().String(), gitRepo: gitRepo,
 	}
 }
 

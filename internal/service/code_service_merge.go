@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -320,40 +322,51 @@ func changedPaths(from, to map[string]mergeFile) map[string]bool {
 // mergeFiles performs a three-way merge of the file trees in memory.
 // Returns the merged files, true if no conflicts, and any error.
 func mergeFiles(mergeBase, base, head *object.Commit) (map[string]mergeFile, bool, error) {
+	merged, conflicts, err := mergeFilesDetailed(mergeBase, base, head)
+	return merged, len(conflicts) == 0 && err == nil, err
+}
+
+// mergeFilesDetailed is mergeFiles naming every conflicting path, sorted. The merged files are nil when any conflict.
+func mergeFilesDetailed(mergeBase, base, head *object.Commit) (map[string]mergeFile, []string, error) {
 	mbTree, err := mergeBase.Tree()
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 	baseTree, err := base.Tree()
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 	headTree, err := head.Tree()
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 
 	mbFiles, err := flattenTree(mbTree)
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 	baseFiles, err := flattenTree(baseTree)
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 	headFiles, err := flattenTree(headTree)
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 
 	headChanges := changedPaths(mbFiles, headFiles)
 	baseChanges := changedPaths(mbFiles, baseFiles)
 
 	// Conflict: same path modified in both sides.
+	var conflicts []string
 	for p := range headChanges {
 		if baseChanges[p] {
-			return nil, false, nil
+			conflicts = append(conflicts, p)
 		}
+	}
+	if len(conflicts) > 0 {
+		slices.Sort(conflicts)
+		return nil, conflicts, nil
 	}
 
 	// Apply head changes onto base file set.
@@ -370,25 +383,26 @@ func mergeFiles(mergeBase, base, head *object.Commit) (map[string]mergeFile, boo
 	}
 
 	// Conflict: a non-directory entry on one side where the other side has a directory.
-	if hasPathUnderFile(merged) {
-		return nil, false, nil
+	if conflicts := pathsUnderFile(merged); len(conflicts) > 0 {
+		return nil, conflicts, nil
 	}
-	return merged, true, nil
+	return merged, nil, nil
 }
 
-// hasPathUnderFile reports whether a path in files lies below another, as
-// lib/x below lib. A tree can't hold both: it would need two entries named lib.
-func hasPathUnderFile(files map[string]mergeFile) bool {
+// pathsUnderFile returns the sorted paths in files that have another path below them, as lib when lib/x exists. A tree
+// can't hold both: it would need two entries named lib.
+func pathsUnderFile(files map[string]mergeFile) []string {
+	set := map[string]bool{}
 	for p := range files {
 		for i := range len(p) {
 			if p[i] == '/' {
 				if _, ok := files[p[:i]]; ok {
-					return true
+					set[p[:i]] = true
 				}
 			}
 		}
 	}
-	return false
+	return slices.Sorted(maps.Keys(set))
 }
 
 // mergeTreesNoConflict writes mergeFiles' result into repo as a tree.

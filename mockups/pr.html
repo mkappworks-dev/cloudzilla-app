@@ -54,9 +54,10 @@ git checkout daisy/oauth-scopes</pre>
         <span data-when="pr=open" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Open</span>
         <span data-when="pr=draft" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">Draft</span>
         <span data-when="pr=merged" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Merged</span>
-        <p data-when="pr=open,draft" class="text-[13px] text-muted-foreground">
+        <span data-when="pr=closed" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-destructive/15 text-destructive border-destructive/30">Closed</span>
+        <p data-when="pr=open,draft,closed" class="text-[13px] text-muted-foreground">
           <a href="profile.html" class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">@daisy</a>
-          wants to merge
+          <span data-when="pr=open,draft">wants to merge</span><span data-when="pr=closed">wanted to merge</span>
           <strong class="text-foreground font-medium">3 commits</strong>
           into
           <span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">main</span>
@@ -132,10 +133,6 @@ git checkout daisy/oauth-scopes</pre>
     </nav>
     <div class="grid lg:grid-cols-[1fr_280px] gap-8">
       <div class="min-w-0">
-        <div data-when="pr=draft" role="status" class="mb-6 px-4 py-3 rounded-md border border-warning/40 bg-warning/10 flex items-center justify-between gap-4">
-          <p class="text-sm text-warning">This pull request is still a work in progress. Merge is blocked until it is marked ready for review.</p>
-        </div>
-
         <article id="pr-description" class="rounded-md border border-border bg-card overflow-hidden mb-6" aria-label="Pull request description">
           <header class="px-4 py-2.5 border-b border-border bg-blue-500/10 flex items-center gap-2 flex-wrap">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="daisy">D</span>
@@ -348,12 +345,25 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
         </ol>
 
       <div data-when="pr=merged viewer=reviewer,author branch=delete head=same" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
-        <p class="text-[13px] text-muted-foreground">This pull request is merged. The <span class="font-mono text-foreground">daisy/oauth-scopes</span> branch can be deleted.</p>
+        <p class="text-[13px] text-muted-foreground">This pull request is merged. The <span class="font-mono text-foreground">daisy/oauth-scopes</span> branch can be deleted. <a href="commit.html" class="font-mono text-foreground hover:underline">3f9a1c2</a></p>
         <button type="button" data-delete-branch class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Delete branch</button>
       </div>
       <div data-when="pr=merged viewer=reviewer,author branch=restore head=same" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
-        <p class="text-[13px] text-muted-foreground">The <span class="font-mono text-foreground">daisy/oauth-scopes</span> branch was deleted.</p>
+        <p class="text-[13px] text-muted-foreground">This pull request is merged. The <span class="font-mono text-foreground">daisy/oauth-scopes</span> branch was deleted. <a href="commit.html" class="font-mono text-foreground hover:underline">3f9a1c2</a></p>
         <button type="button" data-restore-branch class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Restore branch</button>
+      </div>
+      <div data-when="pr=merged viewer=readonly head=same" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <p class="text-[13px] text-muted-foreground">This pull request is merged. <a href="commit.html" class="font-mono text-foreground hover:underline">3f9a1c2</a></p>
+      </div>
+      <div data-when="pr=merged head=fork,hidden" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <p class="text-[13px] text-muted-foreground">This pull request is merged. <a href="commit.html" class="font-mono text-foreground hover:underline">3f9a1c2</a></p>
+      </div>
+      <div data-when="pr=closed viewer=reviewer,author" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <p class="text-[13px] text-muted-foreground">This pull request is closed.</p>
+        <button type="button" data-reopen class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Reopen pull request</button>
+      </div>
+      <div data-when="pr=closed viewer=readonly" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <p class="text-[13px] text-muted-foreground">This pull request is closed.</p>
       </div>
       <div data-when="pr=merged,closed pending=yes viewer=reviewer,author" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
         <p class="text-[13px] text-muted-foreground">You have a pending review that only you can see. Finish it to publish your comments.</p>
@@ -768,6 +778,22 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
           <div class="px-5 py-4 border-t border-border flex flex-col gap-2.5">
             <h4 class="text-[13px] font-medium">Resolve the conflicts on your machine</h4>
             <p class="text-[12px] text-muted-foreground">Merge <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span> locally, fix the conflicted files and push. If this page doesn't update, check again.</p>
+            <div class="flex flex-col gap-1">
+              <p class="text-[12px] font-medium">13 conflicting files</p>
+              <ul class="text-[12px] font-mono flex flex-col gap-0.5">
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/scopes.go</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/token.go</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/handler/token_handler.go</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/middleware/scope.go</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/model/token.go</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/service/token_service.go</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/store/token_store.go</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/api-reference.md</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/access-control.md</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/router/router.go</a></li>
+              </ul>
+              <p class="text-[12px] text-muted-foreground">and 3 more</p>
+            </div>
             <pre class="rounded-md border border-border bg-muted/40 px-3 py-2.5 text-[12px] font-mono leading-relaxed overflow-x-auto"><code>git fetch origin
 git switch daisy/oauth-scopes
 git merge origin/main
@@ -820,7 +846,7 @@ git push origin daisy/oauth-scopes</code></pre>
             </p>
           </footer>
         </section>
-        <section aria-label="Mergeability" data-when="pr=draft" class="border border-border rounded-md">
+        <section aria-label="Mergeability" data-when="pr=draft merge=ready,needs,rules,checks-pending,failing,changes,auto" class="border border-border rounded-md">
           <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-muted/40">
             <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-muted text-muted-foreground">
               <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
@@ -836,6 +862,63 @@ git push origin daisy/oauth-scopes</code></pre>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
           </ul>
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
+            <button type="button" data-ready class="h-9 px-4 text-[13px] font-medium rounded-md bg-success-fill text-success-fill-foreground hover:bg-success-fill/90">Ready for review</button>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive">Close pull request</button>
+          </footer>
+          <footer data-when="viewer=readonly" class="px-5 py-4 border-t border-border">
+            <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
+              <svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
+              Only collaborators with write access can merge or close this pull request.
+            </p>
+          </footer>
+        </section>
+        <section aria-label="Mergeability" data-when="pr=draft merge=conflicts" class="border border-border rounded-md">
+          <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-muted/40">
+            <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-muted text-muted-foreground">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
+            </span>
+            <div class="min-w-0">
+              <h3 class="text-[14px] font-semibold text-muted-foreground">Draft</h3>
+              <p class="text-[12px] text-muted-foreground mt-0.5">Mark this ready for review to notify reviewers and allow merging.</p>
+            </div>
+          </header>
+          <ul class="divide-y divide-border text-[13px]">
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">3 commits ahead, 0 behind the base branch</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 6 required checks passed</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg><span class="flex-1">This branch has conflicts with <span class="font-mono">main</span></span></li>
+          </ul>
+          <div class="px-5 py-4 border-t border-border flex flex-col gap-2.5">
+            <h4 class="text-[13px] font-medium">Resolve the conflicts on your machine</h4>
+            <p class="text-[12px] text-muted-foreground">Merge <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span> locally, fix the conflicted files and push. If this page doesn't update, check again.</p>
+            <div class="flex flex-col gap-1">
+              <p class="text-[12px] font-medium">13 conflicting files</p>
+              <ul class="text-[12px] font-mono flex flex-col gap-0.5">
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/scopes.go</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/auth/token.go</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/handler/token_handler.go</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/middleware/scope.go</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/model/token.go</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/service/token_service.go</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/store/token_store.go</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/api-reference.md</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">docs/access-control.md</a></li>
+              <li class="truncate"><a href="pr_files.html" class="hover:underline">internal/router/router.go</a></li>
+              </ul>
+              <p class="text-[12px] text-muted-foreground">and 3 more</p>
+            </div>
+            <pre class="rounded-md border border-border bg-muted/40 px-3 py-2.5 text-[12px] font-mono leading-relaxed overflow-x-auto"><code>git fetch origin
+git switch daisy/oauth-scopes
+git merge origin/main
+# fix the conflicted files, then
+git add &lt;files&gt;
+git commit
+git push origin daisy/oauth-scopes</code></pre>
+            <div>
+              <button type="button" onclick="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Check again</button>
+            </div>
+          </div>
           <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
             <button type="button" data-ready class="h-9 px-4 text-[13px] font-medium rounded-md bg-success-fill text-success-fill-foreground hover:bg-success-fill/90">Ready for review</button>
             <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive">Close pull request</button>
@@ -1187,7 +1270,7 @@ git push origin daisy/oauth-scopes</code></pre>
     <form method="dialog" class="contents">
       <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
     </form>
-    <button type="button" onclick="document.getElementById('close-pull-dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Close pull request</button>
+    <button type="button" data-close-pull onclick="document.getElementById('close-pull-dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Close pull request</button>
   </div>
 </dialog>
 
@@ -1490,6 +1573,8 @@ git push origin daisy/oauth-scopes</code></pre>
   document.querySelectorAll('[data-delete-branch]').forEach(function (b) { b.addEventListener('click', function () { state.branch = 'restore'; setPr(state.pr); }); });
   document.querySelectorAll('[data-restore-branch]').forEach(function (b) { b.addEventListener('click', function () { state.branch = 'delete'; setPr(state.pr); }); });
   document.querySelectorAll('[data-ready]').forEach(function (b) { b.addEventListener('click', function () { setPr('open'); }); });
+  document.querySelectorAll('[data-reopen]').forEach(function (b) { b.addEventListener('click', function () { setPr('open'); }); });
+  document.querySelectorAll('[data-close-pull]').forEach(function (b) { b.addEventListener('click', function () { setPr('closed'); }); });
   document.querySelectorAll('[data-draft]').forEach(function (b) { b.addEventListener('click', function () { setPr('draft'); }); });
   window.addEventListener('hashchange', function () { readHash(); applyState(); });
   readHash();

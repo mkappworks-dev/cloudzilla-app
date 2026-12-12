@@ -120,6 +120,10 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, pullIntoMirrorMessage)
 			return
 		}
+		if errors.Is(err, service.ErrPullNoChanges) {
+			writeError(w, http.StatusUnprocessableEntity, pullNoChangesMessage(req.BaseBranch))
+			return
+		}
 		if errors.Is(err, service.ErrPullHeadNotInTree) || errors.Is(err, service.ErrPullHeadBranchMissing) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
@@ -591,6 +595,14 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	if baseSHA != "" && headSHA != "" {
 		if err := h.Services.Pull.RecordMergedRange(ctx, merged.ID, baseSHA, headSHA); err != nil {
 			slog.Warn("merge pull: recording the merged range failed; its commits and diff will be unavailable",
+				"owner", owner, "repo", repoName, "pull_number", merged.Number, "error", err)
+		}
+	}
+	// Read after the merge, so a push to base in between would be named instead; accepted rather than threading the
+	// new commit out of four merge methods.
+	if tip, _, err := h.Services.Code.ResolveRef(owner, repoName, pr.BaseBranch); err == nil {
+		if err := h.Services.Pull.RecordMergedCommit(ctx, merged.ID, tip.Hash.String()); err != nil {
+			slog.Warn("merge pull: recording the merge commit failed; the state card won't link it",
 				"owner", owner, "repo", repoName, "pull_number", merged.Number, "error", err)
 		}
 	}

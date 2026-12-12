@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	gogit "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 )
 
@@ -16,7 +17,9 @@ type Mergeability struct {
 	Ahead        int // commits in head not in base (excludes merge base)
 	Behind       int // commits in base not in head (excludes merge base)
 	HasConflicts bool
-	MergeBase    string // SHA, empty if no common ancestor
+	// ConflictPaths names the paths that conflict, sorted; empty for unrelated histories, which conflict wholesale.
+	ConflictPaths []string
+	MergeBase     string // SHA, empty if no common ancestor
 }
 
 func (s *CodeService) Mergeability(ctx context.Context, owner, repoName, base, head string) (Mergeability, error) {
@@ -42,6 +45,21 @@ func (s *CodeService) Mergeability(ctx context.Context, owner, repoName, base, h
 		mergeabilityCache.put(key, m)
 	}
 	return m, err
+}
+
+// HeadAddsCommits reports whether head has a commit base lacks, the condition for a pull request to have anything to
+// merge. An unresolvable base counts as true: the caller has no better answer than to let the request proceed.
+func (s *CodeService) HeadAddsCommits(owner, repoName, base string, head plumbing.Hash) (bool, error) {
+	repo, err := s.openRepo(owner, repoName)
+	if err != nil {
+		return false, err
+	}
+	baseCommit, _, err := resolveRef(repo, base)
+	if err != nil {
+		return true, nil
+	}
+	commits, err := commitRange(repo, baseCommit.Hash, head)
+	return len(commits) > 0, err
 }
 
 type mergeabilityKey struct{ owner, repo, base, head string }
@@ -90,17 +108,18 @@ func mergeabilityOf(repo *gogit.Repository, base, head string, baseCommit, headC
 		return Mergeability{}, err
 	}
 	// Not mergeTreesNoConflict: checking mergeability must not write the merged tree into the repo.
-	_, ok, err := mergeFiles(mb, baseCommit, headCommit)
+	_, conflicts, err := mergeFilesDetailed(mb, baseCommit, headCommit)
 	if err != nil {
 		return Mergeability{}, err
 	}
 	return Mergeability{
-		BaseRef:      base,
-		HeadRef:      head,
-		Ahead:        ahead,
-		Behind:       behind,
-		HasConflicts: !ok,
-		MergeBase:    mb.Hash.String(),
+		BaseRef:       base,
+		HeadRef:       head,
+		Ahead:         ahead,
+		Behind:        behind,
+		HasConflicts:  len(conflicts) > 0,
+		ConflictPaths: conflicts,
+		MergeBase:     mb.Hash.String(),
 	}, nil
 }
 
