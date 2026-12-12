@@ -303,3 +303,38 @@ func (s *RepoService) CloseForkPullsOfBranch(ctx context.Context, repo *model.Re
 		slog.Warn("close fork pull requests of a deleted branch failed", "repo_id", repo.ID, "branch", branch, "error", err)
 	}
 }
+
+// PullAtBase is an open pull request with the repository it merges into.
+type PullAtBase struct {
+	Pull model.PullRequest
+	Base model.Repository
+}
+
+// OpenPullsFromHead lists the open pull requests whose head is branch of repo, in repo itself or in another
+// repository.
+func (s *RepoService) OpenPullsFromHead(ctx context.Context, repo *model.Repository, branch string) ([]PullAtBase, error) {
+	if s.pulls == nil {
+		return nil, nil
+	}
+	own, err := s.pulls.ListOpenByHeadBranch(ctx, repo.ID, branch)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]PullAtBase, 0, len(own))
+	for _, p := range own {
+		out = append(out, PullAtBase{Pull: p, Base: *repo})
+	}
+	forks, err := s.pulls.ListOpenFromHead(ctx, repo.ID, branch)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range forks {
+		base, err := s.repos.GetByOwnerName(ctx, p.RepoOwner, p.RepoName)
+		if err != nil {
+			slog.Warn("pull requests from head: base lookup failed", "pull_id", p.ID, "error", err)
+			continue
+		}
+		out = append(out, PullAtBase{Pull: p, Base: *base})
+	}
+	return out, nil
+}

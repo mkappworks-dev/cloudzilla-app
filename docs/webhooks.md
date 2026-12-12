@@ -5,21 +5,164 @@ them for every repository the organization owns.
 
 ## Supported Events
 
-- `push` — fired when commits are pushed (HTTP or SSH receive-pack) or committed in the browser (new file, edit, rename,
-  delete, profile README, applied suggestion)
+- `push` — fired when commits are pushed to a branch (HTTP or SSH receive-pack, or a pull mirror's sync) or committed in
+  the browser (new file, edit, rename, delete, profile README, applied suggestion). See [below](#push)
 - `issues` — fired on issue create, close, reopen, including closes by a closing keyword in a merged PR or a pushed
   commit (see [pr-merge](./pr-merge.md#closing-issues)), which fire on the issue's repo
-- `pull_request` — fired on PR create, close, merge. The payload's `pull_request` has `head_branch` and `base_branch`,
-  and `head_repo` (`id`, `full_name`, `fork: true`) when the head branch is in another repository. A fork pull request
-  fires the base repository's hooks only; a push to the fork fires the fork's own `push` hooks
+- `pull_request` — fired on PR create, close, merge, and `synchronize` when a push moves its head branch (see
+  [below](#pull_request-synchronize)). The payload's `pull_request` has `head_branch`, `base_branch` and `head_sha`, and
+  `head_repo` (`id`, `full_name`, `fork: true`) when the head branch is in another repository. A fork pull request fires
+  the base repository's hooks only; a push to the fork fires the fork's own `push` hooks
+- `issue_comment` — fired when a comment is posted on an issue's or a pull request's conversation (see
+  [below](#issue_comment)). Off unless selected
+- `create` and `delete` — fired when a branch or tag is created or deleted, by a push or on the branches and tags pages
+  (see [below](#create-and-delete)). Off unless selected
+- `repository` — fired when the repository is renamed or transferred (see [below](#repository)). Off unless selected
 - `workflow_run` — fired once when a CI Run reaches a final status: success, failure or cancelled (see
   [below](#workflow_run))
 - `release` — fired when a release is published, with `action: "published"` and the release's `id`, `tag_name`, `name`,
   `is_prerelease` and `is_draft`. Off unless selected, like `workflow_run`
 - `pull_request_review` — fired when a review is submitted (see [below](#pull_request_review)). Off unless selected
+- `ping` — sent once to a hook when it is created, whatever its events (see [below](#ping))
 
 There is no event for secret scanning: alerts reach admins as [notifications](./notifications.md), not webhooks (see
 [secret-scanning](./secret-scanning.md#notifications-and-audit)).
+
+## The repository object
+
+Every payload built from a repository carries the same `repository` object:
+
+```json
+{
+  "id": 12,
+  "name": "app",
+  "full_name": "acme/app",
+  "owner": { "name": "acme", "type": "Organization" },
+  "private": false,
+  "default_branch": "main"
+}
+```
+
+`owner.type` is `User` or `Organization`. `full_name` and `owner` change on a rename or transfer; `id` never does, so a
+receiver should key on it. A `release` payload's `repository` has `id`, `name`, `full_name` and `owner.name` only.
+
+## push
+
+One delivery per branch the push updated or created; a branch deletion sends `delete` instead, and a tag push sends only
+`create` or `delete`.
+
+```json
+{
+  "ref": "refs/heads/main",
+  "before": "9c2e1d0…",
+  "after": "0cfa3e4…",
+  "created": false,
+  "commits": [
+    {
+      "id": "5b1a7c2…",
+      "message": "Add cache\n\nLong description.",
+      "timestamp": "2026-12-11T09:30:00Z",
+      "author": { "name": "Alice", "email": "alice@example.com" }
+    }
+  ],
+  "total_commits": 1,
+  "head_commit": { "id": "0cfa3e4…", "…": "…" },
+  "pusher": { "name": "alice" },
+  "repository": { "id": 12, "name": "app", "full_name": "alice/app", "…": "…" }
+}
+```
+
+`before` is forty zeros when `created` is true. `commits` lists, oldest first, at most 20 of the commits the update
+added; `total_commits` counts them all, up to 2048 (a new branch counts its history). `head_commit` is the last of
+`commits`, and is absent when the update added none (a branch moved back). A pull mirror's sync has an empty
+`pusher.name`.
+
+## pull_request synchronize
+
+Sent to the hooks of a pull request's base repository, with `action: "synchronize"`, when a push moves the PR's head
+branch: in the same repository, or in a fork the PR comes from. It goes to hooks that subscribe to `pull_request`, after
+the new head reaches the base, and adds `before` and `after`:
+
+```json
+{
+  "action": "synchronize",
+  "before": "9c2e1d0…",
+  "after": "0cfa3e4…",
+  "pull_request": { "number": 3, "head_branch": "cache", "base_branch": "main", "head_sha": "0cfa3e4…", "…": "…" },
+  "repository": { "id": 12, "full_name": "alice/app", "…": "…" }
+}
+```
+
+## issue_comment
+
+Sent with `action: "created"` when a comment is posted on an issue's or a pull request's conversation, through the page
+or `POST /api/repos/{owner}/{repo}/{issues,pulls}/{n}/comments`. The payload has `issue` or `pull_request`, never both;
+each is the object of the `issues` or `pull_request` event. Review comments on diff lines arrive with their review in
+`pull_request_review`, and editing or deleting a comment sends nothing.
+
+```json
+{
+  "action": "created",
+  "comment": {
+    "id": 88,
+    "body": "Reproduced on main.",
+    "author": { "id": 2, "name": "bob" },
+    "created_at": "2026-12-11T09:30:00Z"
+  },
+  "issue": { "id": 40, "number": 7, "title": "Crash on start", "state": "open" },
+  "repository": { "id": 12, "full_name": "alice/app", "…": "…" }
+}
+```
+
+## create and delete
+
+`create` when a branch or tag appears, by a push or on the branches and tags pages; `delete` when one is removed. `ref`
+is the short name and `sha` the commit it pointed at (the new target for `create`, the last one for `delete`):
+
+```json
+{
+  "ref": "v1.0",
+  "ref_type": "tag",
+  "sha": "0cfa3e4…",
+  "sender": { "name": "alice" },
+  "repository": { "id": 12, "full_name": "alice/app", "…": "…" }
+}
+```
+
+`ref_type` is `branch` or `tag`. A new branch pushed with commits also sends its `push`.
+
+## repository
+
+Sent after a rename (`action: "renamed"`) or a transfer (`action: "transferred"`), to the hooks the repository has once
+it has moved: an organization hook of the old owner hears nothing, one of the new owner hears the transfer. `changes`
+names what was before; the `repository` object is the current one.
+
+```json
+{
+  "action": "transferred",
+  "changes": { "owner": { "from": { "name": "alice" } } },
+  "repository": { "id": 12, "name": "app", "full_name": "acme/app", "…": "…" }
+}
+```
+
+A rename has `changes.repository.name.from`. Renaming an organization sends nothing, though its repositories' later
+payloads carry the new `full_name`.
+
+## ping
+
+Sent once to a hook right after it is created on the settings page or through the API, whether or not it subscribes to
+anything else, so the endpoint and the secret can be checked. It is signed, recorded and retried like any delivery.
+
+```json
+{
+  "zen": "Keep it logically awesome.",
+  "hook_id": 31,
+  "hook": { "id": 31, "events": ["push", "issues", "pull_request"], "active": true },
+  "repository": { "id": 12, "full_name": "alice/app", "…": "…" }
+}
+```
+
+An organization hook's ping has `organization` (`id`, `name`) in place of `repository`.
 
 ## workflow_run
 
@@ -92,11 +235,10 @@ Webhooks are dispatched fire-and-forget (`go s.Dispatch(...)`). Each delivery is
 the event name, payload, response code, and any error.
 
 **Renames:** a webhook belongs to the repository id, so it survives a [rename or transfer](./repo-rename.md) and keeps
-firing. Payloads sent afterwards carry the current `repository.name`; `repository.id` never changes, so a receiver
-should key on it. Only release payloads add `full_name` (`owner/name`), and push, issue and pull request payloads carry
-no owner at all. Deliveries already recorded keep the text they were sent with, and there is no `renamed` event yet. An
-organization hook follows the repository's current `org_id`, so a repo transferred in or out starts or stops reaching it
-from the next event.
+firing, and the move itself sends a [`repository`](#repository) event. Payloads sent afterwards carry the current
+`repository.name`, `full_name` and `owner`; `repository.id` never changes, so a receiver should key on it. Deliveries
+already recorded keep the text they were sent with. An organization hook follows the repository's current `org_id`, so a
+repo transferred in or out starts or stops reaching it from the next event.
 
 **HMAC signing:** if a secret is configured, requests include `X-Hub-Signature-256: sha256=<HMAC-SHA256>`
 (GitHub-compatible).
@@ -155,7 +297,8 @@ as a repository webhook.
 HTMX requests for create/delete swap `fragment-webhooks-list` into `#webhooks-list`.
 
 Default events when `events` is omitted: `push,issues,pull_request`. A `PATCH` accepts `push`, `issues`, `pull_request`,
-`workflow_run`, `release` and `pull_request_review`.
+`issue_comment`, `create`, `delete`, `repository`, `workflow_run`, `release` and `pull_request_review`
+(`service.WebhookEvents`).
 
 ## WebhookService (`internal/service/webhook_service.go`)
 
@@ -169,7 +312,9 @@ Default events when `events` is omitted: `push,issues,pull_request`. A `PATCH` a
   `*WebhookURLError` are the same
 - `Dispatch(repoID, event, payload)` — fire-and-forget; call as `go s.Webhook.Dispatch(...)`; also reaches the hooks of
   the repository's organization
-- `PushPayload(repo, pusher, branch, headSHA)` → `map[string]any`
+- `PushPayload(repo, pusher, PushRef)` → `map[string]any`; `PushRefOf(gitRepo, cmd)` builds the `PushRef`
+- `RefPayload`, `CommentPayload`, `SynchronizePayload`, `RepositoryPayload` → `map[string]any`
+- `Ping(hook, key, scope)` — delivers `ping` to one hook; the create handlers call it
 - `IssuePayload(action, repo, issue)` → `map[string]any`
 - `PullPayload(action, repo, pr)` → `map[string]any`
 - `WorkflowRunPayload(repo, run, runURL)` → `map[string]any`; sent by the callback `WorkflowRunService.WithCompleted`

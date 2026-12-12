@@ -80,7 +80,14 @@ type RepoService struct {
 	releaseAssets    *ReleaseAssetService
 	packages         *PackageService
 	workflowLogs     *WorkflowLogService
+	afterMove        func(old model.Repository)
 	cfg              config.GitConfig
+}
+
+// WithAfterMove calls f in the background with the repository as it was before each rename or transfer.
+func (s *RepoService) WithAfterMove(f func(old model.Repository)) *RepoService {
+	s.afterMove = f
+	return s
 }
 
 // The code service may be nil in tests that do not exercise contributor queries.

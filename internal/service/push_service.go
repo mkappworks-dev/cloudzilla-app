@@ -3,12 +3,14 @@ package service
 import (
 	"context"
 	"log/slog"
-	"strings"
+	"slices"
 	"time"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
+	"github.com/go-git/go-git/v5/plumbing/storer"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -60,17 +62,7 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 		})
 	}
 
-	for _, cmd := range commands {
-		if !strings.HasPrefix(cmd.Name.String(), "refs/heads/") || cmd.Action() == packp.Delete {
-			continue
-		}
-		branch := strings.TrimPrefix(cmd.Name.String(), "refs/heads/")
-		payload := s.webhook.PushPayload(*repo, actor.Username, branch, cmd.New.String())
-		repoID := repo.ID
-		concurrency.Go("webhook.dispatch.push", func() {
-			s.webhook.Dispatch(repoID, "push", payload)
-		})
-	}
+	s.dispatchRefWebhooks(*repo, gitRepo, actor.Username, commands)
 
 	if actor.Username != "" {
 		repoID := repo.ID
@@ -102,6 +94,8 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 			slog.Error("post-receive: commit stats ingest failed",
 				"repo_id", repo.ID, "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 		}
+		// After OnPostReceive, so a fork PR's base already holds the new head when its hooks hear of it.
+		s.dispatchSynchronize(ctx, repo, commands)
 	})
 
 	concurrency.Go("index.index_repo", func() {
@@ -140,4 +134,90 @@ func (s *PushService) AfterWebCommit(repo *model.Repository, actor CloseActor, u
 		Old:  upd.Old,
 		New:  upd.New,
 	}}, scan)
+}
+
+const (
+	pushPayloadCommitCap = 20
+	pushPayloadWalkCap   = 2048
+)
+
+// dispatchRefWebhooks sends a push event per updated branch, and a create or delete event per branch or tag the
+// push made or removed.
+func (s *PushService) dispatchRefWebhooks(repo model.Repository, gitRepo *gogit.Repository, pusher string, commands []*packp.Command) {
+	for _, cmd := range commands {
+		refType := ""
+		switch {
+		case cmd.Name.IsBranch():
+			refType = "branch"
+		case cmd.Name.IsTag():
+			refType = "tag"
+		default:
+			continue
+		}
+		var events []func()
+		switch cmd.Action() {
+		case packp.Create:
+			payload := s.webhook.RefPayload(repo, pusher, refType, cmd.Name.Short(), cmd.New.String())
+			events = append(events, func() { s.webhook.Dispatch(repo.ID, "create", payload) })
+		case packp.Delete:
+			payload := s.webhook.RefPayload(repo, pusher, refType, cmd.Name.Short(), cmd.Old.String())
+			events = append(events, func() { s.webhook.Dispatch(repo.ID, "delete", payload) })
+		}
+		if refType == "branch" && cmd.Action() != packp.Delete {
+			payload := s.webhook.PushPayload(repo, pusher, PushRefOf(gitRepo, cmd))
+			events = append(events, func() { s.webhook.Dispatch(repo.ID, "push", payload) })
+		}
+		concurrency.Go("webhook.dispatch.push", func() {
+			for _, send := range events {
+				send()
+			}
+		})
+	}
+}
+
+// PushRefOf describes cmd for a push payload, walking at most pushPayloadWalkCap of the commits it added.
+func PushRefOf(gitRepo *gogit.Repository, cmd *packp.Command) PushRef {
+	ref := PushRef{Ref: cmd.Name.String(), Before: cmd.Old.String(), After: cmd.New.String(), Created: cmd.Action() == packp.Create}
+	if gitRepo == nil {
+		return ref
+	}
+	var newestFirst []PushCommit
+	err := forEachPushedCommit(gitRepo, cmd, func(c *object.Commit) error {
+		if ref.TotalCommits >= pushPayloadWalkCap {
+			return storer.ErrStop
+		}
+		ref.TotalCommits++
+		if len(newestFirst) < pushPayloadCommitCap {
+			newestFirst = append(newestFirst, PushCommit{
+				ID: c.Hash.String(), Message: c.Message, Timestamp: c.Author.When,
+				AuthorName: c.Author.Name, AuthorEmail: c.Author.Email,
+			})
+		}
+		return nil
+	})
+	if err != nil {
+		slog.Warn("push payload: commit walk failed", "ref", cmd.Name.String(), "error", err)
+	}
+	slices.Reverse(newestFirst)
+	ref.Commits = newestFirst
+	return ref
+}
+
+// dispatchSynchronize sends pull_request synchronize to the base repository of every open pull request whose head
+// branch the push moved, in this repository or in another one it is a fork of.
+func (s *PushService) dispatchSynchronize(ctx context.Context, repo *model.Repository, commands []*packp.Command) {
+	for _, cmd := range commands {
+		if !cmd.Name.IsBranch() || cmd.Action() == packp.Delete {
+			continue
+		}
+		pulls, err := s.repos.OpenPullsFromHead(ctx, repo, cmd.Name.Short())
+		if err != nil {
+			slog.Warn("webhook: list pull requests to synchronize failed", "repo_id", repo.ID, "branch", cmd.Name.Short(), "error", err)
+			continue
+		}
+		for _, p := range pulls {
+			p.Pull.HeadSHA = cmd.New.String()
+			s.webhook.Dispatch(p.Base.ID, "pull_request", s.webhook.SynchronizePayload(p.Base, p.Pull, cmd.Old.String(), cmd.New.String()))
+		}
+	}
 }

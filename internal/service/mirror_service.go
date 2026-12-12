@@ -264,7 +264,7 @@ func (s *MirrorService) afterSync(ctx context.Context, repo *model.Repository, l
 		if !cmd.Name.IsBranch() || cmd.Action() == packp.Delete {
 			continue
 		}
-		s.webhooks.Dispatch(repo.ID, "push", s.webhooks.PushPayload(*repo, "", cmd.Name.Short(), cmd.New.String()))
+		s.webhooks.Dispatch(repo.ID, "push", s.webhooks.PushPayload(*repo, "", PushRefOf(local, cmd)))
 	}
 	if err := s.repos.OnPostReceive(ctx, repo, local, cmds); err != nil {
 		slog.Error("mirror sync: post-receive failed", "repo_id", repo.ID, "error", err)

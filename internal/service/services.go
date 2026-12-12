@@ -195,6 +195,18 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 			go notifSvc.NotifyRunFailed(context.Background(), *repo, run)
 		}
 	})
+	repoSvc.WithAfterMove(func(old model.Repository) {
+		cur, err := stores.Repo.GetByID(context.Background(), old.ID)
+		if err != nil {
+			slog.Warn("repository webhook: repo lookup failed", "repo_id", old.ID, "error", err)
+			return
+		}
+		action := "renamed"
+		if cur.OwnerName != old.OwnerName {
+			action = "transferred"
+		}
+		webhookSvc.Dispatch(cur.ID, "repository", webhookSvc.RepositoryPayload(action, *cur, old))
+	})
 	eventSvc := NewEventService(stores.Event, stores.User, stores.Repo)
 	auditSvc := NewAuditService(stores.AuditLog)
 	ipGate := NewIPAllowlistGate(stores.IPAllowlist.EnabledCIDRs)

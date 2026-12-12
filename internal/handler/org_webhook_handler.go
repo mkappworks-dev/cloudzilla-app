@@ -99,6 +99,7 @@ func (h *Handler) CreateOrgWebhook(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
+	go h.Services.Webhook.Ping(*wh, "organization", service.OrgPingScope(*org))
 
 	if in.htmx {
 		h.renderOrgWebhooks(w, r, org)

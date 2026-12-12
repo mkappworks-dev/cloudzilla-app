@@ -126,6 +126,7 @@ func (h *Handler) CreateIssueComment(w http.ResponseWriter, r *http.Request) {
 	concurrency.Go("notify.issue_comment", func() {
 		h.Services.Notification.NotifyIssueComment(context.WithoutCancel(r.Context()), *repo, *issue, claims.UserID, claims.Username)
 	})
+	go h.Services.Webhook.Dispatch(repo.ID, "issue_comment", h.Services.Webhook.CommentPayload("created", *repo, *comment, issue, nil))
 
 	repoID := repo.ID
 	concurrency.Go("event.record.issue_comment", func() {
@@ -202,6 +203,7 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 	concurrency.Go("notify.pr_comment", func() {
 		h.Services.Notification.NotifyPRComment(context.WithoutCancel(r.Context()), *repo, *pull, claims.UserID, claims.Username)
 	})
+	go h.Services.Webhook.Dispatch(repo.ID, "issue_comment", h.Services.Webhook.CommentPayload("created", *repo, *comment, nil, pull))
 
 	repoID := repo.ID
 	concurrency.Go("event.record.pr_comment", func() {

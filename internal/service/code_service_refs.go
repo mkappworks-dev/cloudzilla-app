@@ -136,6 +136,19 @@ func (s *CodeService) CreateBranch(owner, repoName, name, fromRef string) error 
 	return repo.Storer.SetReference(ref)
 }
 
+// RefHash returns what the full ref name points at, or "" when it is missing.
+func (s *CodeService) RefHash(owner, repoName string, name plumbing.ReferenceName) string {
+	repo, err := s.openRepo(owner, repoName)
+	if err != nil {
+		return ""
+	}
+	ref, err := repo.Reference(name, true)
+	if err != nil {
+		return ""
+	}
+	return ref.Hash().String()
+}
+
 // DeleteBranch removes the named branch reference.
 func (s *CodeService) DeleteBranch(owner, repoName, name string) error {
 	repo, err := s.openRepo(owner, repoName)
