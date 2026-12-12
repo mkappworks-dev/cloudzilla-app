@@ -259,3 +259,32 @@ func (s *LFSStore) CopyLinks(ctx context.Context, fromRepo, toRepo int64) error 
 	}
 	return nil
 }
+
+// LinkedBefore lists the oids repoID has linked since before cutoff.
+func (s *LFSStore) LinkedBefore(ctx context.Context, repoID int64, cutoff time.Time) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT oid FROM lfs_objects WHERE repo_id = $1 AND created_at < $2 ORDER BY oid`, repoID, cutoff)
+	if err != nil {
+		return nil, fmt.Errorf("list old lfs links: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []string
+	for rows.Next() {
+		var oid string
+		if err := rows.Scan(&oid); err != nil {
+			return nil, fmt.Errorf("scan lfs oid: %w", err)
+		}
+		out = append(out, oid)
+	}
+	return out, rows.Err()
+}
+
+// Unlink drops repoID's links to oids; the sweep deletes an object once nothing links it.
+func (s *LFSStore) Unlink(ctx context.Context, repoID int64, oids []string) error {
+	for batch := range slices.Chunk(oids, lfsParamBatch) {
+		in, args := oidList([]any{repoID}, batch)
+		if _, err := s.db.ExecContext(ctx, `DELETE FROM lfs_objects WHERE repo_id = $1 AND oid IN (`+in+`)`, args...); err != nil {
+			return fmt.Errorf("unlink lfs objects: %w", err)
+		}
+	}
+	return nil
+}

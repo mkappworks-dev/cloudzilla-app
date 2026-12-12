@@ -61,7 +61,23 @@ refused too. A transfer moves usage to the new owner without a check. Concurrent
 ## Garbage collection
 
 An hourly sweep deletes objects that no Repository has linked for `lfs.gc_grace` (24 hours). Removing a file from
-history frees nothing; deleting the Repository, or its owner, does.
+history frees nothing until [a prune](#push-integrity); deleting the Repository, or its owner, does.
+
+## Push integrity
+
+A push is refused when a pointer file in its new commits names an object the Repository doesn't link, with the path and
+oid of the first one. A `git lfs` client uploads before it pushes refs, which links the object, so only a push made
+without `git lfs push` is caught. Only blobs under 1024 bytes that parse as a pointer count, and only those a new commit
+adds or changes. A ref delete is not checked. `lfs.enabled: false` or `lfs.verify_pointers_on_push: false` turns the
+check off.
+
+At most 10000 small blobs are read per push; past that the check logs a warning and lets the rest through.
+
+`cz-admin lfs prune [--repo owner/name] [--dry-run]` unlinks the objects a Repository linked more than `lfs.gc_grace`
+ago and that no ref's history points to, which is how a deleted branch's files stop counting against quota; the sweep
+then deletes objects nothing links. `lfs.prune_unreferenced: true` runs the same prune daily from the sweep job. It
+walks the full history of every ref, so it is off by default, and a Repository whose history can't be read is skipped. A
+push that adds a pointer to an object linked long ago, at the moment a prune runs, can lose the link; upload again.
 
 ## Web
 
@@ -71,8 +87,8 @@ scanning sees only the pointers.
 
 ## Configuration
 
-`lfs.enabled`, `lfs.max_object_bytes`, `lfs.gc_grace`, the two quota keys and `rate_limit.lfs.*`: see
-[configuration](./configuration.md).
+`lfs.enabled`, `lfs.max_object_bytes`, `lfs.gc_grace`, `lfs.verify_pointers_on_push`, `lfs.prune_unreferenced`, the two
+quota keys and `rate_limit.lfs.*`: see [configuration](./configuration.md).
 
 ## Operating it
 
@@ -85,5 +101,5 @@ scanning sees only the pointers.
 
 ## Not implemented
 
-File locking, `git-lfs-transfer`, presigned transfers, a per-Repository switch, rejecting pushes whose pointers name
-missing objects, LFS checkout in Workflows, and custom upstream endpoints from `.lfsconfig`.
+File locking, `git-lfs-transfer`, presigned transfers, a per-Repository switch, LFS checkout in Workflows, and custom
+upstream endpoints from `.lfsconfig`.

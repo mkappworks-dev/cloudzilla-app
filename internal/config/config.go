@@ -376,6 +376,10 @@ type LFSConfig struct {
 	Enabled        bool          `mapstructure:"enabled"`
 	MaxObjectBytes int64         `mapstructure:"max_object_bytes"`
 	GCGrace        time.Duration `mapstructure:"gc_grace"`
+	// VerifyPointersOnPush refuses a push whose new LFS pointers name objects the repository doesn't link.
+	VerifyPointersOnPush bool `mapstructure:"verify_pointers_on_push"`
+	// PruneUnreferenced lets the daily sweep unlink objects no ref's history points to.
+	PruneUnreferenced bool `mapstructure:"prune_unreferenced"`
 }
 
 func (c LFSConfig) validate() error {
@@ -530,6 +534,8 @@ func Load(cfgFile string) (*Config, error) {
 	// 5 GiB is the most one S3 PutObject takes.
 	v.SetDefault("lfs.max_object_bytes", int64(5)<<30)
 	v.SetDefault("lfs.gc_grace", 24*time.Hour)
+	v.SetDefault("lfs.verify_pointers_on_push", true)
+	v.SetDefault("lfs.prune_unreferenced", false)
 	v.SetDefault("packages.max_file_bytes", int64(512<<20))
 	v.SetDefault("release.max_asset_bytes", int64(512<<20))
 	v.SetDefault("release.max_assets", 20)

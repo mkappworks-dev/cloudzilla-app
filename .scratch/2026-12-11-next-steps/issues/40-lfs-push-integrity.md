@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 5: scale and forge depth)
 
@@ -18,5 +18,5 @@ A broken push leaves pointer files that clone with no content, and owners at quo
 
 ## What to build
 
-- [ ] Receive-pack checks pointers in pushed commits against stored objects
-- [ ] A follow-up prune of unreferenced objects (may split out)
+- [x] Receive-pack checks pointers in pushed commits against stored objects
+- [x] A follow-up prune of unreferenced objects (may split out)

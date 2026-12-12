@@ -58,6 +58,8 @@ always override config file values.
 | `rate_limit.lfs.anonymous`             | `2000`                                       | `CZ_RATE_LIMIT_LFS_ANONYMOUS`             | Git LFS requests per client IP                                                                                                                             |
 | `lfs.enabled`                          | `true`                                       | `CZ_LFS_ENABLED`                          | Serve [Git LFS](./git-lfs.md); `false` makes its endpoints `404`                                                                                           |
 | `lfs.max_object_bytes`                 | `5368709120`                                 | `CZ_LFS_MAX_OBJECT_BYTES`                 | Largest LFS object (5 GiB, the most one S3 put takes)                                                                                                      |
+| `lfs.verify_pointers_on_push`          | `true`                                       | `CZ_LFS_VERIFY_POINTERS_ON_PUSH`          | Refuse a push whose new LFS pointers name objects the repository doesn't link (see [git-lfs](./git-lfs.md#push-integrity))                                 |
+| `lfs.prune_unreferenced`               | `false`                                      | `CZ_LFS_PRUNE_UNREFERENCED`               | Let the daily sweep unlink LFS objects no ref's history points to; the same as `cz-admin lfs prune`                                                        |
 | `lfs.gc_grace`                         | `24h`                                        | `CZ_LFS_GC_GRACE`                         | How long an LFS object no repository links is kept                                                                                                         |
 | `quota.user.repos`                     | `0`                                          | `CZ_QUOTA_USER_REPOS`                     | Live repositories each user may own. `0` is unlimited; see [Quotas](#quotas)                                                                               |
 | `quota.user.storage_bytes`             | `0`                                          | `CZ_QUOTA_USER_STORAGE_BYTES`             | Disk, in bytes, each user's repositories and wikis may use together                                                                                        |
@@ -548,6 +550,19 @@ cz-admin gc --repo alice/project --grace 336h
 | `--grace`   | `336h`  | Minimum age before an unreferenced object goes  |
 | `--dry-run` | off     | Report what would be pruned without deleting it |
 | `--repo`    | all     | Prune one repository (`owner/name`)             |
+
+### `cz-admin lfs prune`
+
+Unlink LFS objects that no ref's history points to.
+
+```bash
+cz-admin lfs prune --dry-run
+cz-admin lfs prune --repo owner/name
+```
+
+Per repository, it unlinks the objects linked longer ago than `lfs.gc_grace` that no pointer in the history of any ref
+names; the hourly sweep then deletes what nothing links. `--dry-run` reports without changing. It walks every ref's full
+history, so run it off-peak. See [git-lfs](./git-lfs.md#push-integrity).
 
 ### `cz-admin stats backfill`
 
