@@ -1,5 +1,44 @@
 # Changelog
 
+## [0.9.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.8.0...v0.9.0) (2026-12-12)
+
+
+### Features
+
+* **lfs:** Git LFS server over HTTPS and SSH ([#338](https://github.com/mkappworks-dev/cloudzilla-app/issues/338)) ([ac8a537](https://github.com/mkappworks-dev/cloudzilla-app/commit/ac8a5378b294b6ddcdd78c0af21fafabe242da5e))
+* **lfs:** imports and pull mirrors fetch LFS objects ([#339](https://github.com/mkappworks-dev/cloudzilla-app/issues/339)) ([5ec0ae5](https://github.com/mkappworks-dev/cloudzilla-app/commit/5ec0ae57f59f7cba5990bb21e5850b1ecda7a42d))
+* **notifications:** tell the right people (Stream 3 tickets 14–18) ([#369](https://github.com/mkappworks-dev/cloudzilla-app/issues/369)) ([af49886](https://github.com/mkappworks-dev/cloudzilla-app/commit/af4988681b830e83e807c7e37076140465475c29))
+* **ops:** self-hoster operations (stream 2 tickets 09–13) ([#368](https://github.com/mkappworks-dev/cloudzilla-app/issues/368)) ([8920f2a](https://github.com/mkappworks-dev/cloudzilla-app/commit/8920f2adc34ccdf3527c349fcdbfe4b7eaa24c74))
+* **pulls:** review threads, viewed files and a blocker summary on every tab ([#356](https://github.com/mkappworks-dev/cloudzilla-app/issues/356)) ([ceb8759](https://github.com/mkappworks-dev/cloudzilla-app/commit/ceb875994c5ee06922f565b09dd270a7ea380631))
+* **releases:** asset download counts and latest-release redirect — Phase 16.3 ([#337](https://github.com/mkappworks-dev/cloudzilla-app/issues/337)) ([e35be07](https://github.com/mkappworks-dev/cloudzilla-app/commit/e35be074fd89a3955ef720d60c22c750f3cabd8b))
+* **search:** cmdK palette, switcher filter and create menu ([#351](https://github.com/mkappworks-dev/cloudzilla-app/issues/351)) ([09a7a92](https://github.com/mkappworks-dev/cloudzilla-app/commit/09a7a92e4f7524718e3ffa5828635c831b9c377c))
+* **security:** IP allowlist for HTTP and SSH, /admin/access-policies and cz-admin ([#345](https://github.com/mkappworks-dev/cloudzilla-app/issues/345)) ([b67dcdd](https://github.com/mkappworks-dev/cloudzilla-app/commit/b67dcdd2b91bc11cdd1b993dae39965408ec7f3c))
+* **sso:** IdP-initiated sign-in, NameID format and encrypted SAML assertions ([#344](https://github.com/mkappworks-dev/cloudzilla-app/issues/344)) ([706a5af](https://github.com/mkappworks-dev/cloudzilla-app/commit/706a5af7ae9b706b56aefb2959aceb2c75e0e3f8))
+* **sso:** LDAP group mapping, periodic role sync and test connection ([#347](https://github.com/mkappworks-dev/cloudzilla-app/issues/347)) ([8ea6495](https://github.com/mkappworks-dev/cloudzilla-app/commit/8ea6495a798b89a5e818566215715a159c0905f3))
+* **storage:** cz-admin migrate-storage, S3-only object storage, close Phase 20.1 ([#349](https://github.com/mkappworks-dev/cloudzilla-app/issues/349)) ([6dc478f](https://github.com/mkappworks-dev/cloudzilla-app/commit/6dc478f2d7bd2a9f8b5b2be8d38158243f8c8ae4))
+* **ui:** phones, touch and editors (Stream 4 tickets 19–27) ([#370](https://github.com/mkappworks-dev/cloudzilla-app/issues/370)) ([4abd034](https://github.com/mkappworks-dev/cloudzilla-app/commit/4abd034fbc99d83f13d3fe80b845877998987fd9))
+
+
+### Bug Fixes
+
+* apply token targets to git and package routes ([#343](https://github.com/mkappworks-dev/cloudzilla-app/issues/343)) ([a761396](https://github.com/mkappworks-dev/cloudzilla-app/commit/a7613969d48846de66496f262cb5274c7f728ead))
+* keep target-limited tokens from creating or moving repositories outside their targets ([#346](https://github.com/mkappworks-dev/cloudzilla-app/issues/346)) ([784166a](https://github.com/mkappworks-dev/cloudzilla-app/commit/784166a682707874507b150eec5185d486549090))
+* **releases:** hide draft releases from non-writers, add latest-download alias ([#341](https://github.com/mkappworks-dev/cloudzilla-app/issues/341)) ([dafd90e](https://github.com/mkappworks-dev/cloudzilla-app/commit/dafd90e45815411666754b365fa4011209722e15))
+* **search:** palette word matching, real authors and list notices ([#357](https://github.com/mkappworks-dev/cloudzilla-app/issues/357)) ([be98f5c](https://github.com/mkappworks-dev/cloudzilla-app/commit/be98f5c3bbc02fcdc1402a43c0c679174a938d30))
+* **security:** lock the doors (Stream 1 tickets 01–08) ([#367](https://github.com/mkappworks-dev/cloudzilla-app/issues/367)) ([4a35d9d](https://github.com/mkappworks-dev/cloudzilla-app/commit/4a35d9df3044990980d47d3d171eb769b61ffe69))
+* **sso:** make SAML sign-in work cross-site and close replay and unsolicited-response holes ([#336](https://github.com/mkappworks-dev/cloudzilla-app/issues/336)) ([47eb2df](https://github.com/mkappworks-dev/cloudzilla-app/commit/47eb2df2ddc58810edd0b3cadbf2dfbb5a68b37e))
+* stop a token target from covering whoever reuses its name ([#348](https://github.com/mkappworks-dev/cloudzilla-app/issues/348)) ([88cf1c2](https://github.com/mkappworks-dev/cloudzilla-app/commit/88cf1c2e4ba60c7515910585c2946972c2695675))
+* **ui:** one account tab bar, org tabs, Insights nav and one pager ([#355](https://github.com/mkappworks-dev/cloudzilla-app/issues/355)) ([3e1a52a](https://github.com/mkappworks-dev/cloudzilla-app/commit/3e1a52a726cb8d5b75606e87992bb04d8da7a4c5))
+* **ui:** polish findings from wave 3 re-score ([#353](https://github.com/mkappworks-dev/cloudzilla-app/issues/353)) ([4153c77](https://github.com/mkappworks-dev/cloudzilla-app/commit/4153c77caa9c9b038704b4ffc92a021f5ea46abc))
+* **ui:** wave 4 polish for gists, PR compare, new files, Markdown, a11y, dark tokens and edge states ([#354](https://github.com/mkappworks-dev/cloudzilla-app/issues/354)) ([1545a64](https://github.com/mkappworks-dev/cloudzilla-app/commit/1545a64e3d7673528b2471dabfe8adf9c29a7bf2))
+
+
+### Documentation
+
+* **dev:** drop the stale caveat about new Tailwind classes under make dev ([#352](https://github.com/mkappworks-dev/cloudzilla-app/issues/352)) ([bec0247](https://github.com/mkappworks-dev/cloudzilla-app/commit/bec02475aa066ce6db520b1ac3c929acad2c29eb))
+* remove ROADMAP.md and bring the docs up to date ([#350](https://github.com/mkappworks-dev/cloudzilla-app/issues/350)) ([1d9de27](https://github.com/mkappworks-dev/cloudzilla-app/commit/1d9de27c463ae45142bf26f7e187b7bcd25eeedb))
+* **scratch:** next-steps spec and 40 triage tickets ([#358](https://github.com/mkappworks-dev/cloudzilla-app/issues/358)) ([2ad040a](https://github.com/mkappworks-dev/cloudzilla-app/commit/2ad040a5e312dba697d1b29d2d87a7ef89448a77))
+
 ## [0.8.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.7.0...v0.8.0) (2026-12-02)
 
 
