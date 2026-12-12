@@ -618,6 +618,7 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	go h.Services.Event.Record(bg, actor.UserID, actor.Username, &repoID, repoName, owner, model.EventPRMerged, map[string]any{"number": merged.Number})
 	h.Services.IssueCloser.CloseForPull(bg, actor, repo, merged, commitRefs)
 	h.runPushWorkflows(bg, repo, actor.UserID, pr.BaseBranch, baseSHA)
+	h.Services.PushMirror.OnRefsChangedAsync(repo.ID)
 	if settings.DeleteBranchOnMerge && !pr.CrossRepo && !headHash.IsZero() {
 		if err := h.deletePullHead(bg, repo, pr, actor, headHash); err != nil {
 			slog.Info("merge pull: head branch kept",

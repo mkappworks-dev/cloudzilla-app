@@ -14,8 +14,8 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/transport/server"
 )
 
-// GitHTTPHandler serves the bare repo at gitDir read-only over smart HTTP at
-// any path. A non-empty user requires those basic-auth credentials.
+// GitHTTPHandler serves the bare repo at gitDir over smart HTTP at any path,
+// for fetches and pushes. A non-empty user requires those basic-auth credentials.
 func GitHTTPHandler(t *testing.T, gitDir, user, pass string) http.Handler {
 	t.Helper()
 	repo, err := gogit.PlainOpen(gitDir)
@@ -36,6 +36,10 @@ func GitHTTPHandler(t *testing.T, gitDir, user, pass string) http.Handler {
 				http.Error(w, "unauthorized", http.StatusUnauthorized)
 				return
 			}
+		}
+		if strings.HasSuffix(r.URL.Path, "/git-receive-pack") || r.URL.Query().Get("service") == "git-receive-pack" {
+			serveReceivePack(w, r, srv, ep)
+			return
 		}
 		sess, err := srv.NewUploadPackSession(ep, nil)
 		if err != nil {
@@ -114,4 +118,42 @@ func SeedSourceRepo(t *testing.T) SourceRepo {
 		t.Fatalf("set HEAD: %v", err)
 	}
 	return SourceRepo{Dir: dir, First: first, Second: second}
+}
+
+func serveReceivePack(w http.ResponseWriter, r *http.Request, srv transport.Transport, ep *transport.Endpoint) {
+	sess, err := srv.NewReceivePackSession(ep, nil)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	switch {
+	case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/info/refs"):
+		ar, err := sess.AdvertisedReferencesContext(r.Context())
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/x-git-receive-pack-advertisement")
+		pe := pktline.NewEncoder(w)
+		_ = pe.Encodef("# service=git-receive-pack\n")
+		_ = pe.Flush()
+		_ = ar.Encode(w)
+	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/git-receive-pack"):
+		req := packp.NewReferenceUpdateRequest()
+		if err := req.Decode(r.Body); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		status, err := sess.ReceivePack(r.Context(), req)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/x-git-receive-pack-result")
+		if status != nil {
+			_ = status.Encode(w)
+		}
+	default:
+		http.NotFound(w, r)
+	}
 }

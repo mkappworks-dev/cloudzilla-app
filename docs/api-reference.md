@@ -390,6 +390,24 @@ A repository that isn't a mirror is 404. Invalid values are 422, with the same r
 counts from the last sync. A pull mirror refuses pushes and every write to its branches, tags and default branch, and
 `POST …/pulls` into it is 422.
 
+## Push Mirrors
+
+Any repository can copy its branches and tags to up to 10 remotes. See [repo-mirrors](./repo-mirrors.md#push-mirrors).
+
+| Method | Path                                            | Auth   | Description                                                                                                                                                                                       |
+| ------ | ----------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/repos/:owner/:repo/push-mirrors`          | Manage | List: `[{id, remote_url, auth_username, has_token, keep_divergent_refs, sync_on_push, interval, next_sync_at, last_sync_at, last_success_at, last_error, consecutive_failures}]`. Never the token |
+| POST   | `/api/repos/:owner/:repo/push-mirrors`          | Manage | Add one: `remote_url`, optional `auth_username` + `auth_token`, `keep_divergent_refs` (default false), `sync_on_push` (default true), `interval`. 201 with the mirror; it syncs at once           |
+| PATCH  | `/api/repos/:owner/:repo/push-mirrors/:id`      | Manage | Change any of those fields; `clear_token: true` removes the token, an empty `auth_token` keeps it. Returns the mirror                                                                             |
+| DELETE | `/api/repos/:owner/:repo/push-mirrors/:id`      | Manage | Remove it and its token. 204. What the remote already holds stays                                                                                                                                 |
+| POST   | `/api/repos/:owner/:repo/push-mirrors/:id/sync` | Manage | Sync now. 202 `{status: "queued"}`, or 409 while mirroring is off                                                                                                                                 |
+
+A mirror that doesn't exist is 404. Invalid values are 422: a URL that isn't `http(s)`, a host on a private network
+(unless `mirror.allow_local_networks`), a token without a username, an interval outside `mirror.min_interval` to 30
+days, or an 11th mirror. POST is 409 while `mirror.enabled` is off. `last_error` holds the failure message while
+`consecutive_failures` is above 0, and otherwise the note a keep-diverged sync leaves (`2 refs diverged: main, v1`).
+Scoped tokens need `repo:admin`.
+
 ## Repository Transfers
 
 A transfer to another user moves nothing until they accept it. `POST /api/repos/:owner/:repo/transfer` answers `202`

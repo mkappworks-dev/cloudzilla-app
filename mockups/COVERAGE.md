@@ -145,6 +145,10 @@ Some controls and forms have no behaviour. In particular:
   account with no repositories.
 - **Mock-only state:** `repo.html?fork=1` draws the strip under the header of a fork that is 2 commits ahead of and 3
   behind its parent, with the "Sync fork" button a writer sees.
+- **Mock-only state:** `settings.html` draws three push mirrors at once, which a real repository shows one at a time per
+  mirror: up to date, failing with an error, and succeeded with a "2 refs diverged" note. The Add dialog and each row's
+  Edit dialog open, but saving does nothing. The card's disabled state (`mirror.enabled` off: a notice, no Add or Sync
+  now) and the 10-mirror cap line have no mock.
 - **Mock-only state:** `admin_mirrors.html?state=off` draws the list with `mirror.enabled` off (the warning, no next
   sync); `?state=empty` draws an instance with no mirrors.
 - **Mock-only state:** `issues.html?selected=1`, `issues_closed.html?selected=1` and `pulls.html?selected=1` open with

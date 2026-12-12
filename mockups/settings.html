@@ -37,6 +37,7 @@
 <li class="shrink-0"><a href="#labels" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Labels</a></li>
 <li class="shrink-0"><a href="#branches" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Branch protection</a></li>
 <li class="shrink-0"><a href="#webhooks" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Webhooks</a></li>
+<li class="shrink-0"><a href="#push-mirrors" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Push mirrors</a></li>
 <li class="shrink-0"><a href="#runners" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Runners</a></li>
 <li class="shrink-0"><a href="#template" class="block px-3 py-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Template</a></li>
 <li role="presentation" aria-hidden="true" class="hidden lg:block"><p class="font-mono text-[12px] uppercase tracking-wider mt-4 mb-1 px-2.5 text-destructive">Danger zone</p></li>
@@ -509,6 +510,60 @@
     </div>
   </div>
 </div>
+<div id="push-mirrors" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div class="rounded-lg border border-border bg-card text-card-foreground">
+  <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
+    <div class="flex items-start justify-between gap-4">
+      <div class="min-w-0">
+        <h2 class="text-base font-semibold tracking-tight">Push mirrors</h2>
+        <p class="text-[12px] text-muted-foreground">Copy this repository's branches and tags to another server, such as a backup or a GitHub copy.</p>
+      </div>
+      <button type="button" onclick="document.getElementById('push-mirror-add-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add push mirror</button>
+    </div>
+  </div>
+  <div class="p-5">
+    <div class="flex flex-col gap-3">
+        <div class="rounded-md border border-border p-4 flex flex-wrap items-start justify-between gap-4">
+          <div class="min-w-0 flex-1 space-y-1.5">
+            <p class="font-medium text-sm font-mono break-all text-foreground">github.com/acme/cloudzilla-backup</p>
+            <p class="text-xs text-muted-foreground">On every push, and every 8 hours</p>
+            <p class="text-xs"><span class="font-medium text-success">Up to date</span> <span class="text-muted-foreground"> · last synced 3 minutes ago</span></p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button type="button" data-toast="Sync queued. It starts within a few seconds." class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Sync now</button>
+            <button type="button" onclick="document.getElementById('push-mirror-edit-1').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</button>
+            <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this push mirror?" data-confirm="Pushes to github.com/acme/cloudzilla-backup stop. What is already there stays." data-confirm-label="Remove" data-confirm-danger data-toast="Push mirror removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+          </div>
+        </div>
+        <div class="rounded-md border border-border p-4 flex flex-wrap items-start justify-between gap-4">
+          <div class="min-w-0 flex-1 space-y-1.5">
+            <p class="font-medium text-sm font-mono break-all text-foreground">git.offsite.example.net/backups/cloudzilla</p>
+            <p class="text-xs text-muted-foreground">Every 1 day</p>
+            <p class="text-xs"><span class="font-medium text-destructive">Failing</span> <span class="text-muted-foreground"> · last synced 2 hours ago · next try in 22 hours</span></p>
+            <p role="alert" class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-2.5">The remote repository was not found, or the stored credentials were rejected.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button type="button" data-toast="Sync queued. It starts within a few seconds." class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Sync now</button>
+            <button type="button" onclick="document.getElementById('push-mirror-edit-2').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</button>
+            <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this push mirror?" data-confirm="Pushes to git.offsite.example.net/backups/cloudzilla stop. What is already there stays." data-confirm-label="Remove" data-confirm-danger data-toast="Push mirror removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+          </div>
+        </div>
+        <div class="rounded-md border border-border p-4 flex flex-wrap items-start justify-between gap-4">
+          <div class="min-w-0 flex-1 space-y-1.5">
+            <p class="font-medium text-sm font-mono break-all text-foreground">gitlab.example.com/team/cloudzilla</p>
+            <p class="text-xs text-muted-foreground">On every push, and every 1 hour <span> · Keeps diverged refs</span></p>
+            <p class="text-xs"><span class="font-medium text-success">Up to date</span> <span class="text-muted-foreground"> · last synced 12 minutes ago</span></p>
+            <p class="rounded-md border border-warning/30 bg-warning/10 text-warning text-xs p-2.5">2 refs diverged: main, v1</p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button type="button" data-toast="Sync queued. It starts within a few seconds." class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Sync now</button>
+            <button type="button" onclick="document.getElementById('push-mirror-edit-3').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</button>
+            <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this push mirror?" data-confirm="Pushes to gitlab.example.com/team/cloudzilla stop. What is already there stays." data-confirm-label="Remove" data-confirm-danger data-toast="Push mirror removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+          </div>
+        </div>
+    </div>
+  </div>
+</div>
 <div id="runners" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div id="runners-card">
 <div class="rounded-lg border border-border bg-card text-card-foreground">
@@ -780,6 +835,206 @@
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
     <button type="submit" form="webhook-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add webhook</button>
+  </div>
+</dialog>
+
+<dialog id="push-mirror-add-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="push-mirror-add-dialog-title">
+  <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+    <h2 id="push-mirror-add-dialog-title" class="text-base font-semibold leading-tight">Add push mirror</h2>
+  </div>
+  <div class="p-5 text-sm">
+    <form id="push-mirror-add-dialog-form" class="space-y-4" onsubmit="return false">
+      <div id="push-mirror-add-dialog-error" class="empty:hidden"></div>
+      <div class="space-y-1.5">
+        <label for="push-mirror-add-dialog-url" class="block text-xs font-medium">Remote URL</label>
+        <input id="push-mirror-add-dialog-url" type="url" name="remote_url" value="" placeholder="https://github.com/acme/backup.git" required class="h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring font-mono" />
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <label for="push-mirror-add-dialog-username" class="block text-xs font-medium">Username</label>
+          <input id="push-mirror-add-dialog-username" type="text" name="auth_username" value="" autocomplete="off" spellcheck="false" class="h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" />
+        </div>
+        <div class="space-y-1.5">
+          <label for="push-mirror-add-dialog-token" class="block text-xs font-medium">Access token</label>
+          <input id="push-mirror-add-dialog-token" type="password" name="auth_token" autocomplete="new-password" placeholder="None stored" class="h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" />
+        </div>
+      </div>
+      <p class="text-xs text-muted-foreground -mt-2">The token is stored encrypted and never shown again. It needs permission to push.</p>
+      <div class="space-y-1.5">
+        <label for="push-mirror-add-dialog-interval" class="block text-xs font-medium">Also sync every</label>
+        <select id="push-mirror-add-dialog-interval" name="interval" class="h-9 w-full max-w-xs rounded-md border border-input bg-field px-2.5 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"><option>10 minutes</option><option>1 hour</option><option selected>8 hours</option><option>1 day</option><option>1 week</option></select>
+      </div>
+      <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="checkbox" name="sync_on_push" value="1" checked class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Sync when this repository changes
+          <span class="block text-xs text-muted-foreground">A push, a web commit or a merged pull request queues a sync within seconds.</span>
+        </span>
+      </label>
+      <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="checkbox" name="keep_divergent_refs" value="1" class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Keep diverged refs
+          <span class="block text-xs text-muted-foreground">Off, the remote is overwritten to equal this repository, and branches and tags it lacks here are deleted there. On, a remote ref that isn't an ancestor of ours is left alone and reported; use it when someone else also pushes to the remote.</span>
+        </span>
+      </label>
+    </form>
+  </div>
+  <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+    <button type="submit" form="push-mirror-add-dialog-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add push mirror</button>
+  </div>
+</dialog>
+
+<dialog id="push-mirror-edit-1" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="push-mirror-edit-1-title">
+  <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+    <h2 id="push-mirror-edit-1-title" class="text-base font-semibold leading-tight">Edit push mirror</h2>
+  </div>
+  <div class="p-5 text-sm">
+    <form id="push-mirror-edit-1-form" class="space-y-4" onsubmit="return false">
+      <div id="push-mirror-edit-1-error" class="empty:hidden"></div>
+      <div class="space-y-1.5">
+        <label for="push-mirror-edit-1-url" class="block text-xs font-medium">Remote URL</label>
+        <input id="push-mirror-edit-1-url" type="url" name="remote_url" value="https://github.com/acme/cloudzilla-backup.git" placeholder="https://github.com/acme/backup.git" required class="h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring font-mono" />
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <label for="push-mirror-edit-1-username" class="block text-xs font-medium">Username</label>
+          <input id="push-mirror-edit-1-username" type="text" name="auth_username" value="acme-bot" autocomplete="off" spellcheck="false" class="h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" />
+        </div>
+        <div class="space-y-1.5">
+          <label for="push-mirror-edit-1-token" class="block text-xs font-medium">Access token</label>
+          <input id="push-mirror-edit-1-token" type="password" name="auth_token" autocomplete="new-password" placeholder="Stored · enter a new one to replace it" class="h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" />
+        </div>
+      </div>
+        <label class="flex items-center gap-2 text-[13px] text-muted-foreground">
+          <input type="checkbox" name="clear_token" value="1" class="h-4 w-4 accent-[hsl(var(--ring))]" />
+          Remove the stored token
+        </label>
+      <p class="text-xs text-muted-foreground -mt-2">The token is stored encrypted and never shown again. It needs permission to push.</p>
+      <div class="space-y-1.5">
+        <label for="push-mirror-edit-1-interval" class="block text-xs font-medium">Also sync every</label>
+        <select id="push-mirror-edit-1-interval" name="interval" class="h-9 w-full max-w-xs rounded-md border border-input bg-field px-2.5 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"><option>10 minutes</option><option>1 hour</option><option selected>8 hours</option><option>1 day</option><option>1 week</option></select>
+      </div>
+      <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="checkbox" name="sync_on_push" value="1" checked class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Sync when this repository changes
+          <span class="block text-xs text-muted-foreground">A push, a web commit or a merged pull request queues a sync within seconds.</span>
+        </span>
+      </label>
+      <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="checkbox" name="keep_divergent_refs" value="1" class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Keep diverged refs
+          <span class="block text-xs text-muted-foreground">Off, the remote is overwritten to equal this repository, and branches and tags it lacks here are deleted there. On, a remote ref that isn't an ancestor of ours is left alone and reported; use it when someone else also pushes to the remote.</span>
+        </span>
+      </label>
+    </form>
+  </div>
+  <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+    <button type="submit" form="push-mirror-edit-1-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+  </div>
+</dialog>
+
+<dialog id="push-mirror-edit-2" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="push-mirror-edit-2-title">
+  <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+    <h2 id="push-mirror-edit-2-title" class="text-base font-semibold leading-tight">Edit push mirror</h2>
+  </div>
+  <div class="p-5 text-sm">
+    <form id="push-mirror-edit-2-form" class="space-y-4" onsubmit="return false">
+      <div id="push-mirror-edit-2-error" class="empty:hidden"></div>
+      <div class="space-y-1.5">
+        <label for="push-mirror-edit-2-url" class="block text-xs font-medium">Remote URL</label>
+        <input id="push-mirror-edit-2-url" type="url" name="remote_url" value="https://git.offsite.example.net/backups/cloudzilla.git" placeholder="https://github.com/acme/backup.git" required class="h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring font-mono" />
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <label for="push-mirror-edit-2-username" class="block text-xs font-medium">Username</label>
+          <input id="push-mirror-edit-2-username" type="text" name="auth_username" value="backup" autocomplete="off" spellcheck="false" class="h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" />
+        </div>
+        <div class="space-y-1.5">
+          <label for="push-mirror-edit-2-token" class="block text-xs font-medium">Access token</label>
+          <input id="push-mirror-edit-2-token" type="password" name="auth_token" autocomplete="new-password" placeholder="Stored · enter a new one to replace it" class="h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" />
+        </div>
+      </div>
+        <label class="flex items-center gap-2 text-[13px] text-muted-foreground">
+          <input type="checkbox" name="clear_token" value="1" class="h-4 w-4 accent-[hsl(var(--ring))]" />
+          Remove the stored token
+        </label>
+      <p class="text-xs text-muted-foreground -mt-2">The token is stored encrypted and never shown again. It needs permission to push.</p>
+      <div class="space-y-1.5">
+        <label for="push-mirror-edit-2-interval" class="block text-xs font-medium">Also sync every</label>
+        <select id="push-mirror-edit-2-interval" name="interval" class="h-9 w-full max-w-xs rounded-md border border-input bg-field px-2.5 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"><option>10 minutes</option><option>1 hour</option><option>8 hours</option><option selected>1 day</option><option>1 week</option></select>
+      </div>
+      <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="checkbox" name="sync_on_push" value="1" class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Sync when this repository changes
+          <span class="block text-xs text-muted-foreground">A push, a web commit or a merged pull request queues a sync within seconds.</span>
+        </span>
+      </label>
+      <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="checkbox" name="keep_divergent_refs" value="1" class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Keep diverged refs
+          <span class="block text-xs text-muted-foreground">Off, the remote is overwritten to equal this repository, and branches and tags it lacks here are deleted there. On, a remote ref that isn't an ancestor of ours is left alone and reported; use it when someone else also pushes to the remote.</span>
+        </span>
+      </label>
+    </form>
+  </div>
+  <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+    <button type="submit" form="push-mirror-edit-2-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+  </div>
+</dialog>
+
+<dialog id="push-mirror-edit-3" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="push-mirror-edit-3-title">
+  <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+    <h2 id="push-mirror-edit-3-title" class="text-base font-semibold leading-tight">Edit push mirror</h2>
+  </div>
+  <div class="p-5 text-sm">
+    <form id="push-mirror-edit-3-form" class="space-y-4" onsubmit="return false">
+      <div id="push-mirror-edit-3-error" class="empty:hidden"></div>
+      <div class="space-y-1.5">
+        <label for="push-mirror-edit-3-url" class="block text-xs font-medium">Remote URL</label>
+        <input id="push-mirror-edit-3-url" type="url" name="remote_url" value="https://gitlab.example.com/team/cloudzilla.git" placeholder="https://github.com/acme/backup.git" required class="h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring font-mono" />
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="space-y-1.5">
+          <label for="push-mirror-edit-3-username" class="block text-xs font-medium">Username</label>
+          <input id="push-mirror-edit-3-username" type="text" name="auth_username" value="" autocomplete="off" spellcheck="false" class="h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" />
+        </div>
+        <div class="space-y-1.5">
+          <label for="push-mirror-edit-3-token" class="block text-xs font-medium">Access token</label>
+          <input id="push-mirror-edit-3-token" type="password" name="auth_token" autocomplete="new-password" placeholder="None stored" class="h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" />
+        </div>
+      </div>
+      <p class="text-xs text-muted-foreground -mt-2">The token is stored encrypted and never shown again. It needs permission to push.</p>
+      <div class="space-y-1.5">
+        <label for="push-mirror-edit-3-interval" class="block text-xs font-medium">Also sync every</label>
+        <select id="push-mirror-edit-3-interval" name="interval" class="h-9 w-full max-w-xs rounded-md border border-input bg-field px-2.5 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"><option>10 minutes</option><option selected>1 hour</option><option>8 hours</option><option>1 day</option><option>1 week</option></select>
+      </div>
+      <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="checkbox" name="sync_on_push" value="1" checked class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Sync when this repository changes
+          <span class="block text-xs text-muted-foreground">A push, a web commit or a merged pull request queues a sync within seconds.</span>
+        </span>
+      </label>
+      <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="checkbox" name="keep_divergent_refs" value="1" checked class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Keep diverged refs
+          <span class="block text-xs text-muted-foreground">Off, the remote is overwritten to equal this repository, and branches and tags it lacks here are deleted there. On, a remote ref that isn't an ancestor of ours is left alone and reported; use it when someone else also pushes to the remote.</span>
+        </span>
+      </label>
+    </form>
+  </div>
+  <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+    <button type="submit" form="push-mirror-edit-3-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
   </div>
 </dialog>
 

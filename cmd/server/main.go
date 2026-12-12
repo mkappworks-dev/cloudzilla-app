@@ -137,6 +137,7 @@ func main() {
 
 	if cfg.Mirror.Enabled {
 		concurrency.Go("mirror.run", func() { services.Mirror.Run(workerCtx) })
+		concurrency.Go("push_mirror.run", func() { services.PushMirror.Run(workerCtx) })
 	}
 
 	// Outside the ci.enabled check: turning CI off must not stop old logs and artifacts from expiring.
@@ -236,6 +237,7 @@ func main() {
 	mirrorCtx, mirrorCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer mirrorCancel()
 	services.Mirror.Shutdown(mirrorCtx)
+	services.PushMirror.Shutdown(mirrorCtx)
 
 	// Workers still running when the database closes would fail mid-write.
 	workersCtx, workersCancel := context.WithTimeout(context.Background(), 15*time.Second)

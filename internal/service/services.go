@@ -91,6 +91,7 @@ type Services struct {
 	PushScan           *PushScanService
 	PushVet            *PushVetService
 	Mirror             *MirrorService
+	PushMirror         *PushMirrorService
 	Quota              *QuotaService
 	Package            *PackageService
 	Registry           *RegistryService
@@ -137,6 +138,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	quotaSvc := NewQuotaService(stores.Repo, stores.User, cfg.Quota, cfg.Git.ReposRoot).WithLFS(stores.LFS)
 	repoSvc := NewRepoService(stores.Repo, stores.User, stores.Org, contributorStatsSvc, code, cfg.Git).WithPullStore(stores.Pull).
 		WithTransferStore(stores.RepoTransfer).WithAliasStore(stores.RepoAlias).WithMirrorStore(stores.Mirror).WithNoreplyHostFrom(cfg.Server.BaseURL).WithQuota(quotaSvc).WithServerCommits(serverCommits).WithLFS(stores.LFS)
+	pushMirrorSvc := NewPushMirrorService(stores.PushMirror, stores.Repo, secrets, cfg.Git, cfg.Mirror)
 	mirrorSvc := NewMirrorService(stores.Mirror, stores.Repo, repoSvc, webhookSvc, index, depSvc, secrets, cfg.Git, cfg.Mirror)
 	orgSvc := NewOrgService(stores.Org, stores.Repo, stores.User, cfg.Git).WithStarStore(stores.Star).WithRepoService(repoSvc).WithQuota(quotaSvc).WithServerCommits(serverCommits)
 	languageSvc := NewLanguageService(code, repoSvc)
@@ -158,7 +160,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	notifSvc := NewNotificationService(stores.Notification, stores.Watch, repoSvc, emailSvc, userSvc).WithThreadSubscriptions(threadSubSvc).
 		WithUnsubscribeLinks(cfg.Auth.JWTSecret)
 	secretScanSvc := NewSecretScanService(stores.SecretScan, stores.Repo, secretAlertSvc, notifSvc, cfg.Git, cfg.SecretScanning)
-	mirrorSvc.WithSecretScans(secretScanSvc).WithNotifications(notifSvc)
+	mirrorSvc.WithSecretScans(secretScanSvc).WithNotifications(notifSvc).WithPushMirrors(pushMirrorSvc)
 	commitStatusSvc := NewCommitStatusService(stores.CommitStatus, stores.Repo, stores.Pull, stores.BranchProtection, code)
 	avatarSvc := NewAvatarService(stores.User, stores.Org, stores.Avatar, orgSvc)
 	attachmentSvc := NewAttachmentService(stores.Attachment)
@@ -311,13 +313,14 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		PushScan:           pushScanSvc,
 		PushVet:            NewPushVetService(branchProtectionSvc, pushScanSvc),
 		Mirror:             mirrorSvc,
+		PushMirror:         pushMirrorSvc,
 		Quota:              quotaSvc,
 		Package:            packageSvc,
 		Registry:           NewRegistryService(stores.Registry, packageSvc, cfg.Registry).WithAuth(accessTokenSvc, repoSvc, cfg.Auth.JWTSecret, cfg.Server.BaseURL),
 		RegistryGC:         NewRegistryGCService(stores.Registry, cfg.Registry),
 		LFSGC:              NewLFSGCService(stores.LFS, cfg.LFS),
 		LFS:                lfsSvc,
-		Push:               NewPushService(repoSvc, code, webhookSvc, eventSvc, issueCloser, index, depSvc).WithSecretScan(pushScanSvc).WithWorkflowRuns(workflowRunSvc),
+		Push:               NewPushService(repoSvc, code, webhookSvc, eventSvc, issueCloser, index, depSvc).WithSecretScan(pushScanSvc).WithWorkflowRuns(workflowRunSvc).WithPushMirrors(pushMirrorSvc),
 		InstanceSigner:     instanceSigner,
 		Secrets:            secrets,
 	}

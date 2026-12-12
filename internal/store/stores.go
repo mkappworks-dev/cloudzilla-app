@@ -76,6 +76,7 @@ type Stores struct {
 	PasswordReset      *PasswordResetStore
 	Health             *HealthStore
 	Mirror             *MirrorStore
+	PushMirror         *PushMirrorStore
 	Avatar             *AvatarStore
 	Attachment         *AttachmentStore
 	Export             *ExportStore
@@ -154,6 +155,7 @@ func New(database *sql.DB) *Stores {
 		EmailVerification:  NewEmailVerificationStore(database),
 		UserEmail:          NewUserEmailStore(database),
 		Mirror:             NewMirrorStore(database),
+		PushMirror:         NewPushMirrorStore(database),
 		PasswordReset:      NewPasswordResetStore(database),
 		Health:             NewHealthStore(database),
 		Avatar:             NewAvatarStore(database),

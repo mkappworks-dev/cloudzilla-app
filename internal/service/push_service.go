@@ -30,11 +30,18 @@ type PushService struct {
 	deps    *DependencyService
 	secrets *PushScanService
 	runs    *WorkflowRunService
+	pushes  *PushMirrorService
 }
 
 // WithWorkflowRuns makes a push create workflow Runs.
 func (s *PushService) WithWorkflowRuns(r *WorkflowRunService) *PushService {
 	s.runs = r
+	return s
+}
+
+// WithPushMirrors makes a push queue the repo's push mirrors.
+func (s *PushService) WithPushMirrors(p *PushMirrorService) *PushService {
+	s.pushes = p
 	return s
 }
 
@@ -63,6 +70,9 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 	}
 
 	s.dispatchRefWebhooks(*repo, gitRepo, actor.Username, commands)
+	if s.pushes != nil {
+		s.pushes.OnRefsChangedAsync(repo.ID)
+	}
 
 	if actor.Username != "" {
 		repoID := repo.ID
