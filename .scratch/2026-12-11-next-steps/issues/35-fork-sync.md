@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 5: scale and forge depth)
 
@@ -18,5 +18,5 @@ Fork contributors must add a remote and push by hand to catch up with upstream.
 
 ## What to build
 
-- [ ] Ahead/behind on the fork's home
-- [ ] Sync fast-forwards, or merges with the existing merge code, and refuses on conflict
+- [x] Ahead/behind on the fork's home
+- [x] Sync fast-forwards, or merges with the existing merge code, and refuses on conflict

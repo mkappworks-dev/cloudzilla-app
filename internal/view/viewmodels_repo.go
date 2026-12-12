@@ -1,6 +1,7 @@
 package view
 
 import (
+	"strconv"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -29,6 +30,7 @@ type RepoData struct {
 	Topics        []model.Topic
 	IsArchived    bool
 	Mirror        *MirrorBanner
+	ForkSync      *ForkSyncStrip
 	Languages     []components.LangBarItem
 	TopContribs   []service.ContributorStat
 	Releases      []model.Release
@@ -42,6 +44,36 @@ type RepoData struct {
 	TagCount      int
 	CommitCount   int
 	AllFiles      []string
+}
+
+// ForkSyncCountCap is where a ForkSyncStrip's counts stop: a longer history is shown as "1000+".
+const ForkSyncCountCap = 1000
+
+// ForkSyncStrip is the fork home's "N commits ahead, M behind parent" line.
+type ForkSyncStrip struct {
+	ParentPath   string // owner/name
+	ParentURL    string
+	ParentBranch string
+	Branch       string
+	Ahead        int
+	Behind       int
+	SyncURL      string // empty unless the viewer may sync a branch that is behind
+}
+
+// ForkSyncCount is n for display, capped.
+func ForkSyncCount(n int) string {
+	if n >= ForkSyncCountCap {
+		return strconv.Itoa(ForkSyncCountCap) + "+"
+	}
+	return strconv.Itoa(n)
+}
+
+// ForkSyncCommits is "1 commit" or "N commits".
+func ForkSyncCommits(n int) string {
+	if n == 1 {
+		return "1 commit"
+	}
+	return ForkSyncCount(n) + " commits"
 }
 
 // NewFileData holds template data for the create-file / upload page.

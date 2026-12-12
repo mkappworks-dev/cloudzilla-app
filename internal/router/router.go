@@ -266,6 +266,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/{owner}/{repo}", h.PageRepo)
 	r.With(authMW).Get("/{owner}/{repo}/settings", h.PageRepoSettings)
 	r.With(authMW).Get("/{owner}/{repo}/fork", h.PageForkRepo)
+	r.With(authMW).Post("/{owner}/{repo}/sync-fork", h.SyncFork)
 	r.With(authMW).Post("/{owner}/{repo}/settings/ci", h.UpdateRepoCI)
 	r.With(authMW).Post("/{owner}/{repo}/settings/secrets", h.SaveCISecret)
 	r.With(authMW).Post("/{owner}/{repo}/settings/secrets/{name}/delete", h.DeleteCISecret)

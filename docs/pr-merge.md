@@ -112,6 +112,29 @@ following `fork_of_id` from each reaches the same root. `pull_requests.head_repo
 - **Not offered:** allowing maintainers to push to the fork's branch, and pull requests between repositories outside one
   network.
 
+## Syncing a fork with its parent
+
+A fork's home page (`PageRepo`) shows a strip under the header, "This branch is N commits ahead of, M behind
+`owner/name:branch`", for the fork's default branch against the parent's default branch. It appears only while the
+parent exists and the viewer can read it, and the two branches share history. Counts come from
+`CodeService.ForkDivergence`: the merge-base and `commitRange` walks of "History walks" above, run on the fork's object
+store with the parent's as a read-only fallback, so viewing copies nothing. A count of 1000 or more shows as "1000+".
+
+A viewer with write access sees **Sync fork** while the fork is behind. It posts to `POST /{owner}/{repo}/sync-fork`
+(CSRF-protected form; `hx-post` when HTMX is present, which stashes the "Synced" toast for the reload; a plain POST
+redirects back to the fork). `CodeService.SyncFork` then:
+
+- fast-forwards the fork's branch to the parent's tip when the fork has no commits of its own;
+- otherwise writes a merge commit (parents: fork tip, parent tip) authored by the viewer, signed like other server-made
+  commits, through the same three-way merge as a PR;
+- refuses with `422` on a conflict, and with `409` when the fork is not behind or the branch moved mid-sync, changing no
+  ref. The parent's objects are copied into the fork (`copyObjects`, shared with `CopyPullHead`) only once the sync can
+  go ahead.
+
+The handler first runs `BranchProtection.CheckWebCommit` for the branch (a fast-forward is a push), the storage quota
+check, and the content-writable check, then `PushService.AfterWebCommit`, so webhooks, pull request head updates and CI
+fire as for any web commit. Only the default branch is synced.
+
 ## CodeService Methods
 
 - `GetPullDiff(owner, repo, base, head)` → `*PRDiffResult`
@@ -123,6 +146,8 @@ following `fork_of_id` from each reaches the same root. `pull_requests.head_repo
 - `MergePullRequest(owner, repo, base, head, headHash)` → `error` (fast-forward only)
 - `ThreeWayMergePullRequest(owner, repo, base, head, headHash, author GitAuthor, message)` → `error`
 - `SquashMergePullRequest(owner, repo, base, head, headHash, author GitAuthor, message)` → `error`
+- `ForkDivergence(forkOwner, forkName, forkBranch, parentOwner, parentName, parentBranch)` → `(ForkDivergence, error)`
+- `SyncFork(...same..., author GitAuthor)` → `(RefUpdate, error)` (`ErrForkUpToDate`, `ErrForkSyncConflict`)
 - `checkFastForward(repo, baseCommit, headCommit)` → `bool` (private; `isAncestor`, as `git merge-base --is-ancestor`)
 - `findMergeBase(repo, a, b)` → `(*object.Commit, error)` (private; best common ancestor, as `git merge-base`)
 - `mergeTreesNoConflict(repo, mergeBase, base, head)` → `(plumbing.Hash, bool, error)` (private)

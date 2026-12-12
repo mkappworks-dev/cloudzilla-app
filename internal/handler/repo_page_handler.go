@@ -200,6 +200,7 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 		Topics:        topics,
 		IsArchived:    repo.IsArchived,
 		Mirror:        h.mirrorBanner(r.Context(), repo, canWrite, canManage),
+		ForkSync:      h.forkSyncStrip(r, repo, viewerID, canWrite),
 		Languages:     languages,
 		TopContribs:   topContribs,
 		Releases:      releases,
