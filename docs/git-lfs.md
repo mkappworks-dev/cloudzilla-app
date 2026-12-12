@@ -77,7 +77,8 @@ At most 10000 small blobs are read per push; past that the check logs a warning 
 ago and that no ref's history points to, which is how a deleted branch's files stop counting against quota; the sweep
 then deletes objects nothing links. `lfs.prune_unreferenced: true` runs the same prune daily from the sweep job. It
 walks the full history of every ref, so it is off by default, and a Repository whose history can't be read is skipped. A
-push that adds a pointer to an object linked long ago, at the moment a prune runs, can lose the link; upload again.
+push stamps each link it verifies (`last_referenced_at`), and the grace runs from the later of that and the link's
+creation, so a prune that races the push leaves the link alone.
 
 ## Web
 

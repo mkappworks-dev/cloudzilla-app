@@ -169,7 +169,8 @@ func (s *LFSGCService) Prune(ctx context.Context, only string, dryRun bool) ([]L
 }
 
 func (s *LFSGCService) pruneRepo(ctx context.Context, r model.Repository, dryRun bool) (linked int, unreferenced []string, err error) {
-	old, err := s.lfs.LinkedBefore(ctx, r.ID, s.now().Add(-s.cfg.GCGrace))
+	cutoff := s.now().Add(-s.cfg.GCGrace)
+	old, err := s.lfs.LinkedBefore(ctx, r.ID, cutoff)
 	if err != nil || len(old) == 0 {
 		return 0, nil, err
 	}
@@ -189,7 +190,7 @@ func (s *LFSGCService) pruneRepo(ctx context.Context, r model.Repository, dryRun
 	if dryRun || len(unreferenced) == 0 {
 		return len(old), unreferenced, nil
 	}
-	return len(old), unreferenced, s.lfs.Unlink(ctx, r.ID, unreferenced)
+	return len(old), unreferenced, s.lfs.Unlink(ctx, r.ID, unreferenced, cutoff)
 }
 
 // referencedLFSOIDs is the oids of every pointer in the history of any ref of the repository at gitDir.

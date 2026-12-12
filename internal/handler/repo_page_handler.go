@@ -422,7 +422,7 @@ func (h *Handler) UpdateRepoPulls(w http.ResponseWriter, r *http.Request) {
 	}
 	err := h.Services.Repo.UpdatePullSettings(r.Context(), repo.ID, claims.UserID, settings)
 	if err == nil {
-		if derr := h.Services.Pull.DisarmDisallowedAutoMerge(r.Context(), repo.ID, settings); derr != nil {
+		if derr := h.Services.Pull.DisarmDisallowedAutoMerge(r.Context(), repo.ID, settings, claims.UserID, claims.Username); derr != nil {
 			slog.Error("settings: disarm auto-merge failed", "owner", owner, "repo", repoName, "error", derr)
 		}
 	}

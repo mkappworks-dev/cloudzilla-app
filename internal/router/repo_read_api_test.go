@@ -237,6 +237,36 @@ func TestRepoReadAPI_Contents(t *testing.T) {
 	wantStatus(t, e.get(t, e.repoAPI("/contents/docs/../README.md"), ""), http.StatusNotFound)
 }
 
+func TestRepoReadAPI_ContentsOmitsAFileOverTheInlineCap(t *testing.T) {
+	e := newGitMetaEnv(t)
+	def := e.defaultBranch(t)
+	const cap = 1 << 20
+	e.commit(t, def, "data/at cap.bin", strings.Repeat("x", cap), "At the cap")
+	e.commit(t, def, "data/over.bin", strings.Repeat("x", cap+1), "Over the cap")
+
+	type contents struct {
+		Type, Name, Path, SHA, Encoding, Content string
+		Size                                     int
+		DownloadURL                              string `json:"download_url"`
+	}
+	rr := e.get(t, e.repoAPI("/contents/data/at%20cap.bin"), "")
+	wantStatus(t, rr, http.StatusOK)
+	if f := decodeBody[contents](t, rr); f.Encoding != "base64" || len(f.Content) == 0 || f.DownloadURL != "" {
+		t.Errorf("file at the cap = %q, %d bytes of content, download_url %q", f.Encoding, len(f.Content), f.DownloadURL)
+	}
+
+	rr = e.get(t, e.repoAPI("/contents/data/over.bin"), "")
+	wantStatus(t, rr, http.StatusOK)
+	f := decodeBody[contents](t, rr)
+	wantURL := "/" + e.owner.name + "/" + e.repoName + "/raw/" + def + "/data/over.bin"
+	if f.Type != "file" || f.Name != "over.bin" || f.Path != "data/over.bin" || len(f.SHA) != 40 || f.Size != cap+1 {
+		t.Errorf("metadata = %+v", f)
+	}
+	if f.Encoding != "none" || f.Content != "" || !strings.HasSuffix(f.DownloadURL, wantURL) {
+		t.Errorf("encoding %q, content %d bytes, download_url %q; want none, empty, ...%s", f.Encoding, len(f.Content), f.DownloadURL, wantURL)
+	}
+}
+
 func TestRepoReadAPI_Compare(t *testing.T) {
 	e := newGitMetaEnv(t)
 	def := e.defaultBranch(t)

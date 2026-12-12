@@ -597,6 +597,10 @@ templ pullEventEntry(ev model.PullEvent) {
 							{ " branch" }
 						case model.PullEventMerged:
 							<span class="text-foreground font-medium">{ mergedCommitsLabel(ev.Detail) }</span>
+						case model.PullEventAutoMergeDisabled:
+							if ev.Detail == model.AutoMergeOffMethodDisallowed {
+								{ "because its merge method is no longer allowed" }
+							}
 						default:
 							<a href={ templ.SafeURL("/" + ev.Detail) } class="text-foreground font-medium hover:underline">{ ev.Detail }</a>
 					}
@@ -609,7 +613,7 @@ templ pullEventEntry(ev model.PullEvent) {
 
 templ pullEventIcon(t string) {
 	switch t {
-		case model.PullEventMerged:
+		case model.PullEventMerged, model.PullEventAutoMergeDisabled:
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
 		case model.PullEventClosed:
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -665,6 +669,8 @@ func pullEventVerb(t string) string {
 		return "deleted the"
 	case model.PullEventHeadRestored:
 		return "restored the"
+	case model.PullEventAutoMergeDisabled:
+		return "turned off auto-merge"
 	default:
 		return "updated this"
 	}

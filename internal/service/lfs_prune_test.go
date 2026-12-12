@@ -100,3 +100,90 @@ func TestLFSGCService_Prune(t *testing.T) {
 		t.Fatalf("unlinked object still stored: rows=%d err=%v", rows, err)
 	}
 }
+
+func TestLFSGCService_PruneSparesALinkAPushJustVerified(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.OpenFreshTestDB(t)
+	suffix := testutil.UniqueSuffix(t)
+	ownerID := testutil.SeedUser(t, db, suffix)
+	ownerName := "owner" + suffix
+	repoID := testutil.SeedRepo(t, db, ownerID, ownerName, suffix)
+	stores := store.New(db)
+	repo, err := stores.Repo.GetByID(ctx, repoID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	root := t.TempDir()
+	gitDir := filepath.Join(root, ownerName, repo.Name+".git")
+	if err := os.MkdirAll(filepath.Dir(gitDir), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	gitRepo, err := gogit.PlainInit(gitDir, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	setRef(t, gitRepo.Storer, "refs/heads/main", commitFiles(t, gitRepo.Storer, map[string]string{"README": "hi\n"}))
+
+	touched, untouched := strings.Repeat("d", 64), strings.Repeat("e", 64)
+	for _, o := range []string{touched, untouched} {
+		if err := stores.LFS.InsertAndLink(ctx, repoID, o, 100); err != nil {
+			t.Fatal(err)
+		}
+	}
+	testutil.Exec(t, db, `UPDATE lfs_objects SET created_at = NOW() - INTERVAL '3 days' WHERE repo_id = $1`, repoID)
+
+	// The push's commit isn't reachable from any ref yet: the ref update that would make it so comes after the check.
+	tip := commitFiles(t, gitRepo.Storer, map[string]string{"big.bin": pushLFSPointer(touched)})
+	if err := newLFSPushCheck(stores.LFS, repo, gitRepo.Storer).check(ctx, tip); err != nil {
+		t.Fatal(err)
+	}
+
+	backend, err := storage.NewLocal(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	gc := NewLFSGCService(stores.LFS, config.LFSConfig{Enabled: true, GCGrace: 24 * time.Hour}).WithRepos(stores.Repo, root).WithBackend(backend)
+	if _, err := gc.Prune(ctx, "", false); err != nil {
+		t.Fatal(err)
+	}
+	got, err := stores.LFS.AllLinked(ctx, repoID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := got[touched]; !ok || len(got) != 1 {
+		t.Errorf("links after prune = %v; want only the one the push verified", got)
+	}
+}
+
+func TestLFSStore_UnlinkSkipsALinkTouchedSinceTheCutoffWasRead(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.OpenFreshTestDB(t)
+	suffix := testutil.UniqueSuffix(t)
+	ownerID := testutil.SeedUser(t, db, suffix)
+	repoID := testutil.SeedRepo(t, db, ownerID, "owner"+suffix, suffix)
+	lfs := store.New(db).LFS
+	oid := strings.Repeat("f", 64)
+	if err := lfs.InsertAndLink(ctx, repoID, oid, 10); err != nil {
+		t.Fatal(err)
+	}
+	testutil.Exec(t, db, `UPDATE lfs_objects SET created_at = NOW() - INTERVAL '3 days' WHERE repo_id = $1`, repoID)
+	cutoff := time.Now().Add(-24 * time.Hour)
+
+	old, err := lfs.LinkedBefore(ctx, repoID, cutoff)
+	if err != nil || len(old) != 1 {
+		t.Fatalf("old links = %v, %v", old, err)
+	}
+	if _, err := lfs.TouchLinked(ctx, repoID, old); err != nil {
+		t.Fatal(err)
+	}
+	if err := lfs.Unlink(ctx, repoID, old, cutoff); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := lfs.AllLinked(ctx, repoID); len(got) != 1 {
+		t.Errorf("a touched link was unlinked: %v", got)
+	}
+	if later, _ := lfs.LinkedBefore(ctx, repoID, cutoff); len(later) != 0 {
+		t.Errorf("a touched link still listed as old: %v", later)
+	}
+}

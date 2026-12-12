@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-git/go-git/v5/plumbing"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -321,4 +322,58 @@ func TestUpdateRepoPulls_DisarmsAutoMergeWhoseMethodIsNoLongerAllowed(t *testing
 	if on, _ := armed(squashPull); !on {
 		t.Error("an auto-merge whose method is still allowed was disarmed")
 	}
+	if got := r.autoMergeEvents(t, rebasePull); len(got) != 1 || got[0].Detail != model.AutoMergeOffMethodDisallowed || got[0].ActorID != r.owner.id {
+		t.Errorf("disarmed pull's events = %+v, want one %s by the settings editor", got, model.AutoMergeOffMethodDisallowed)
+	}
+	if got := r.autoMergeEvents(t, squashPull); len(got) != 0 {
+		t.Errorf("a pull that stayed armed got events: %+v", got)
+	}
+	assertContains(t, r.pullPage(t, r.owner.token), "its merge method is no longer allowed")
+}
+
+func (r editRepo) autoMergeEvents(t *testing.T, pullID int64) []model.PullEvent {
+	t.Helper()
+	rows, err := r.db.Query(`SELECT actor_id, actor_name, detail FROM pull_events WHERE pull_id = $1 AND event_type = $2 ORDER BY id`, pullID, model.PullEventAutoMergeDisabled)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []model.PullEvent
+	for rows.Next() {
+		var e model.PullEvent
+		if err := rows.Scan(&e.ActorID, &e.ActorName, &e.Detail); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, e)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func TestUpdatePull_DisablingAutoMergeRecordsATimelineEvent(t *testing.T) {
+	r := seedEditRepo(t)
+	pullID := seedOpenPull(t, r.db, r.seededRepo)
+	testutil.Exec(t, r.db, `UPDATE pull_requests SET auto_merge_enabled = TRUE, auto_merge_strategy = 'squash', auto_merge_by = $2 WHERE id = $1`, pullID, r.owner.id)
+	patch := func(body string) {
+		t.Helper()
+		if rr := requestAPIBody(r.api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token, body); rr.Code >= 400 {
+			t.Fatalf("PATCH %s = %d %s", body, rr.Code, rr.Body.String())
+		}
+	}
+
+	patch(`{"auto_merge":"disable"}`)
+	got := r.autoMergeEvents(t, pullID)
+	if len(got) != 1 || got[0].Detail != model.AutoMergeOffUser || got[0].ActorID != r.owner.id || got[0].ActorName == "" {
+		t.Fatalf("events = %+v, want one %s by the owner", got, model.AutoMergeOffUser)
+	}
+
+	patch(`{"auto_merge":"disable"}`)
+	if got := r.autoMergeEvents(t, pullID); len(got) != 1 {
+		t.Errorf("disabling an unarmed auto-merge added an event: %+v", got)
+	}
+
+	page := r.pullPage(t, r.owner.token)
+	assertContains(t, page, "turned off auto-merge")
 }

@@ -23,6 +23,7 @@ type PullService struct {
 	pulls         *store.PullStore
 	repos         *store.RepoStore
 	repoSvc       *RepoService
+	pullEvents    *PullEventService
 	code          *CodeService
 	commitStatus  *CommitStatusService
 	reviewStore   *store.PullReviewStore
@@ -77,6 +78,12 @@ func (s *PullService) startRuns(repo *model.Repository, pr model.PullRequest, ac
 // NewPullService creates a PullService backed by the given stores.
 func NewPullService(pulls *store.PullStore, repos *store.RepoStore, repoSvc *RepoService) *PullService {
 	return &PullService{pulls: pulls, repos: repos, repoSvc: repoSvc}
+}
+
+// WithPullEvents lets auto-merge changes append to the pull request timeline; without it they leave no entry.
+func (s *PullService) WithPullEvents(e *PullEventService) *PullService {
+	s.pullEvents = e
+	return s
 }
 
 // WithBranchProtections lets the list read how many approvals each base branch requires.
@@ -456,7 +463,9 @@ func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName strin
 	return s.pulls.SetAutoMerge(ctx, pr.ID, true, strategy, &userID)
 }
 
-func (s *PullService) DisableAutoMerge(ctx context.Context, owner, repoName string, number int, userID int64) error {
+// DisableAutoMerge records the timeline event only for a user's own disable; userID 0 is the system tidying up an
+// auto-merge whose arming user lost access.
+func (s *PullService) DisableAutoMerge(ctx context.Context, owner, repoName string, number int, userID int64, username string) error {
 	pr, err := s.Get(ctx, owner, repoName, number)
 	if err != nil {
 		return err
@@ -464,12 +473,18 @@ func (s *PullService) DisableAutoMerge(ctx context.Context, owner, repoName stri
 	if pr.State == model.PRStateMerged {
 		return fmt.Errorf("cannot change auto-merge on a merged pull request")
 	}
-	return s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil)
+	if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil); err != nil {
+		return err
+	}
+	if pr.AutoMergeEnabled && userID != 0 {
+		s.pullEvents.RecordBestEffort(ctx, pr, userID, username, model.PullEventAutoMergeDisabled, model.AutoMergeOffUser)
+	}
+	return nil
 }
 
 // DisarmDisallowedAutoMerge turns off auto-merge on repoID's open pull requests whose armed method settings no longer
-// allow, so none is left to fire and be refused.
-func (s *PullService) DisarmDisallowedAutoMerge(ctx context.Context, repoID int64, settings model.PullSettings) error {
+// allow, so none is left to fire and be refused. The settings editor is the actor of each timeline event.
+func (s *PullService) DisarmDisallowedAutoMerge(ctx context.Context, repoID int64, settings model.PullSettings, actorID int64, actorName string) error {
 	open, err := s.pulls.ListOpen(ctx, repoID)
 	if err != nil {
 		return err
@@ -481,6 +496,7 @@ func (s *PullService) DisarmDisallowedAutoMerge(ctx context.Context, repoID int6
 		if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil); err != nil {
 			return err
 		}
+		s.pullEvents.RecordBestEffort(ctx, &pr, actorID, actorName, model.PullEventAutoMergeDisabled, model.AutoMergeOffMethodDisallowed)
 	}
 	return nil
 }

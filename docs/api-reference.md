@@ -717,7 +717,8 @@ A commit is `{sha, message, author, committer, parents}`, where `message` is the
 `/contents` answers a file as `{type, name, path, ref, sha, size, encoding: "base64", content}`, a directory as
 `{type: "dir", name, path, ref, sha, entries: [{type, name, path, sha, size}]}` (directories first, then by name), and a
 submodule as `{type: "submodule", sha}` with no content. `type` is `file`, `symlink`, `dir` or `submodule`; for a
-symlink `content` is the link target. A file over 25 MiB is `413`; fetch it from the raw URL instead.
+symlink `content` is the link target. A file over 1 MiB is answered `200` with its metadata only: `content` is empty,
+`encoding` is `"none"` and `download_url` is its raw URL (the raw view serves files up to 25 MiB).
 
 `/compare/:base...:head` answers
 `{status, ahead_by, behind_by, base_sha, head_sha, merge_base_sha, total_commits, commits, total_files, additions, deletions, files}`.

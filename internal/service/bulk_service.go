@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -74,29 +73,26 @@ type BulkActor struct {
 }
 
 // BulkService applies one action to many issues or pull requests of a repository by calling the same service methods
-// the single-item routes call, plus the webhook, notification, audit and timeline steps their handlers add.
+// the single-item routes call, then the shared StateEffects.
 type BulkService struct {
-	repos       *RepoService
-	issueStore  *store.IssueStore
-	pullStore   *store.PullStore
-	issues      *IssueService
-	pulls       *PullService
-	labels      *LabelService
-	assignees   *AssigneeService
-	milestones  *MilestoneService
-	pullEvents  *PullEventService
-	webhooks    *WebhookService
-	notifs      *NotificationService
-	activityLog *EventService
+	repos      *RepoService
+	issueStore *store.IssueStore
+	pullStore  *store.PullStore
+	issues     *IssueService
+	pulls      *PullService
+	labels     *LabelService
+	assignees  *AssigneeService
+	milestones *MilestoneService
+	effects    *StateEffects
 }
 
 func NewBulkService(repos *RepoService, issueStore *store.IssueStore, pullStore *store.PullStore, issues *IssueService, pulls *PullService, labels *LabelService, assignees *AssigneeService, milestones *MilestoneService, pullEvents *PullEventService) *BulkService {
-	return &BulkService{repos: repos, issueStore: issueStore, pullStore: pullStore, issues: issues, pulls: pulls, labels: labels, assignees: assignees, milestones: milestones, pullEvents: pullEvents}
+	return &BulkService{repos: repos, issueStore: issueStore, pullStore: pullStore, issues: issues, pulls: pulls, labels: labels, assignees: assignees, milestones: milestones, effects: NewStateEffects(nil, nil, nil, pullEvents)}
 }
 
-// WithSideEffects sets the fan-out a state change triggers; any may be nil.
-func (s *BulkService) WithSideEffects(webhooks *WebhookService, notifs *NotificationService, activityLog *EventService) *BulkService {
-	s.webhooks, s.notifs, s.activityLog = webhooks, notifs, activityLog
+// WithSideEffects replaces the timeline-only fan-out the constructor starts with.
+func (s *BulkService) WithSideEffects(effects *StateEffects) *BulkService {
+	s.effects = effects
 	return s
 }
 
@@ -194,7 +190,7 @@ func (s *BulkService) applyIssue(ctx context.Context, repo *model.Repository, ac
 			out.Err = err
 			return out
 		}
-		s.issueStateChanged(ctx, repo, actor, updated)
+		s.effects.IssueStateChanged(ctx, repo, actor.UserID, actor.Username, updated)
 	case BulkAddLabel:
 		out.Err = s.labels.AddToIssue(ctx, owner, name, n, req.LabelID)
 	case BulkRemoveLabel:
@@ -218,9 +214,9 @@ func (s *BulkService) applyPull(ctx context.Context, repo *model.Repository, act
 	owner, name, n := repo.OwnerName, repo.Name, pr.Number
 	switch req.Action {
 	case BulkClose, BulkReopen:
-		want, event := model.PRStateClosed, model.PullEventClosed
+		want := model.PRStateClosed
 		if req.Action == BulkReopen {
-			want, event = model.PRStateOpen, model.PullEventReopened
+			want = model.PRStateOpen
 		}
 		if pr.State == want {
 			out.Err = fmt.Errorf("already %s", want)
@@ -231,58 +227,25 @@ func (s *BulkService) applyPull(ctx context.Context, repo *model.Repository, act
 			out.Err = err
 			return out
 		}
-		s.recordPullEvent(ctx, updated, actor, event, "")
-		s.pullStateChanged(ctx, repo, actor, updated, string(want))
+		s.effects.PullStateChanged(ctx, repo, actor.UserID, actor.Username, updated)
 	case BulkAddLabel:
 		if out.Err = s.labels.AddToPull(ctx, owner, name, n, req.LabelID); out.Err == nil {
-			s.recordPullEvent(ctx, pr, actor, model.PullEventLabeled, labelName)
+			s.effects.RecordPullEvent(ctx, pr, actor.UserID, actor.Username, model.PullEventLabeled, labelName)
 		}
 	case BulkRemoveLabel:
 		if out.Err = s.labels.RemoveFromPull(ctx, owner, name, n, req.LabelID); out.Err == nil {
-			s.recordPullEvent(ctx, pr, actor, model.PullEventUnlabeled, labelName)
+			s.effects.RecordPullEvent(ctx, pr, actor.UserID, actor.Username, model.PullEventUnlabeled, labelName)
 		}
 	case BulkAssign:
 		if out.Err = s.assignees.AddToPull(ctx, owner, name, n, req.Username, actor.UserID, actor.Username); out.Err == nil {
-			s.recordPullEvent(ctx, pr, actor, model.PullEventAssigned, req.Username)
+			s.effects.RecordPullEvent(ctx, pr, actor.UserID, actor.Username, model.PullEventAssigned, req.Username)
 		}
 	case BulkUnassign:
 		if out.Err = s.assignees.RemoveFromPull(ctx, owner, name, n, req.Username); out.Err == nil {
-			s.recordPullEvent(ctx, pr, actor, model.PullEventUnassigned, req.Username)
+			s.effects.RecordPullEvent(ctx, pr, actor.UserID, actor.Username, model.PullEventUnassigned, req.Username)
 		}
 	case BulkMilestone:
 		out.Err = s.milestones.SetPull(ctx, pr.ID, req.MilestoneID)
 	}
 	return out
-}
-
-func (s *BulkService) recordPullEvent(ctx context.Context, pr *model.PullRequest, actor BulkActor, eventType, detail string) {
-	if err := s.pullEvents.Record(ctx, pr.ID, actor.UserID, actor.Username, eventType, detail); err != nil {
-		slog.Warn("bulk: pull event not recorded; timeline will be incomplete", "pull_id", pr.ID, "type", eventType, "error", err)
-	}
-}
-
-func (s *BulkService) issueStateChanged(ctx context.Context, repo *model.Repository, actor BulkActor, issue *model.Issue) {
-	if s.webhooks != nil {
-		go s.webhooks.Dispatch(repo.ID, "issues", s.webhooks.IssuePayload(string(issue.State), *repo, *issue))
-	}
-	if s.notifs != nil {
-		go s.notifs.NotifyIssueStateChange(context.WithoutCancel(ctx), *repo, *issue, actor.UserID, actor.Username)
-	}
-	if s.activityLog != nil && issue.State == model.IssueStateClosed {
-		repoID := repo.ID
-		go s.activityLog.Record(context.Background(), actor.UserID, actor.Username, &repoID, repo.Name, repo.OwnerName, model.EventIssueClosed, map[string]any{"number": issue.Number})
-	}
-}
-
-func (s *BulkService) pullStateChanged(ctx context.Context, repo *model.Repository, actor BulkActor, pr *model.PullRequest, action string) {
-	if s.webhooks != nil {
-		go s.webhooks.Dispatch(repo.ID, "pull_request", s.webhooks.PullPayload(action, *repo, *pr))
-	}
-	if s.notifs != nil {
-		go s.notifs.NotifyPRStateChange(context.WithoutCancel(ctx), *repo, *pr, actor.UserID, actor.Username)
-	}
-	if s.activityLog != nil && pr.State == model.PRStateClosed {
-		repoID := repo.ID
-		go s.activityLog.Record(context.Background(), actor.UserID, actor.Username, &repoID, repo.Name, repo.OwnerName, model.EventPRClosed, map[string]any{"number": pr.Number})
-	}
 }

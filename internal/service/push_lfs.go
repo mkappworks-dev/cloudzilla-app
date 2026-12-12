@@ -51,7 +51,8 @@ func newLFSPushCheck(links *store.LFSStore, repo *model.Repository, st storer.St
 		byCommit: make(map[plumbing.Hash][]pointerAt), blobs: make(map[plumbing.Hash]*LFSObject)}
 }
 
-// check must run before the refs move, so the commits no ref reaches are the push's own.
+// check must run before the refs move, so the commits no ref reaches are the push's own. It stamps each link it
+// verifies so a concurrent prune can't unlink it before the refs move.
 func (c *lfsPushCheck) check(ctx context.Context, newTip plumbing.Hash) error {
 	commits, err := gittransport.AddedCommits(c.store, []plumbing.Hash{newTip})
 	if err != nil {
@@ -75,12 +76,12 @@ func (c *lfsPushCheck) check(ctx context.Context, newTip plumbing.Hash) error {
 	for i, p := range pointers {
 		oids[i] = p.obj.OID
 	}
-	linked, err := c.links.LinkedSizes(ctx, c.repo.ID, oids)
+	linked, err := c.links.TouchLinked(ctx, c.repo.ID, oids)
 	if err != nil {
 		return fmt.Errorf("check lfs pointers: %w", err)
 	}
 	for _, p := range pointers {
-		if _, ok := linked[p.obj.OID]; !ok {
+		if !linked[p.obj.OID] {
 			return &MissingLFSObjectError{Path: p.path, OID: p.obj.OID}
 		}
 	}

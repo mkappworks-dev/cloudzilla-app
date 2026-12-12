@@ -204,14 +204,7 @@ func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	go h.Services.Webhook.Dispatch(repo.ID, "issues", h.Services.Webhook.IssuePayload(state, *repo, *issue))
-	go func() {
-		h.Services.Notification.NotifyIssueStateChange(context.WithoutCancel(r.Context()), *repo, *issue, claims.UserID, claims.Username)
-	}()
-	if state == "closed" {
-		repoID := repo.ID
-		go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventIssueClosed, map[string]any{"number": issue.Number})
-	}
+	h.Services.StateEffects.IssueStateChanged(r.Context(), repo, claims.UserID, claims.Username, issue)
 
 	if r.Header.Get("HX-Request") == "true" {
 		h.render(w, r, fragments.IssueDetail(view.IssueDetailFragData{

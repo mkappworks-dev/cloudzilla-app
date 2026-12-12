@@ -316,7 +316,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 			}
 			svcErr = h.Services.Pull.EnableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, autoMergeStrategy)
 		} else {
-			svcErr = h.Services.Pull.DisableAutoMerge(r.Context(), owner, repoName, number, claims.UserID)
+			svcErr = h.Services.Pull.DisableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, claims.Username)
 		}
 		if svcErr != nil {
 			writeError(w, http.StatusUnprocessableEntity, svcErr.Error())
@@ -381,21 +381,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if state != "" {
-		switch pr.State {
-		case model.PRStateClosed:
-			h.recordPullEvent(r.Context(), owner, repoName, pr, claims.UserID, claims.Username, model.PullEventClosed, "")
-		case model.PRStateOpen:
-			h.recordPullEvent(r.Context(), owner, repoName, pr, claims.UserID, claims.Username, model.PullEventReopened, "")
-		}
-	}
-
-	go h.Services.Webhook.Dispatch(repo.ID, "pull_request", h.Services.Webhook.PullPayload(state, *repo, *pr))
-	go func() {
-		h.Services.Notification.NotifyPRStateChange(context.WithoutCancel(r.Context()), *repo, *pr, claims.UserID, claims.Username)
-	}()
-	repoID := repo.ID
-	go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventPRClosed, map[string]any{"number": pr.Number})
+	h.Services.StateEffects.PullStateChanged(r.Context(), repo, claims.UserID, claims.Username, pr)
 
 	if r.Header.Get("HX-Request") == "true" {
 		w.WriteHeader(http.StatusNoContent)
@@ -469,13 +455,8 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"head_sha": upd.New.String()})
 }
 
-// recordPullEvent appends a timeline event best-effort: a failed write is logged
-// with request context but never fails the action that triggered it.
-func (h *Handler) recordPullEvent(ctx context.Context, owner, repoName string, pr *model.PullRequest, actorID int64, actorName, eventType, detail string) {
-	if err := h.Services.PullEvent.Record(ctx, pr.ID, actorID, actorName, eventType, detail); err != nil {
-		slog.Warn("pull event not recorded; timeline will be incomplete",
-			"owner", owner, "repo", repoName, "pull_number", pr.Number, "type", eventType, "error", err)
-	}
+func (h *Handler) recordPullEvent(ctx context.Context, _, _ string, pr *model.PullRequest, actorID int64, actorName, eventType, detail string) {
+	h.Services.PullEvent.RecordBestEffort(ctx, pr, actorID, actorName, eventType, detail)
 }
 
 type mergeRefusal struct {
@@ -705,7 +686,7 @@ func (h *Handler) tryAutoMerge(owner, repoName string, pullID int64) {
 		}
 	}
 	if user == nil {
-		if err := h.Services.Pull.DisableAutoMerge(ctx, owner, repoName, pr.Number, 0); err != nil {
+		if err := h.Services.Pull.DisableAutoMerge(ctx, owner, repoName, pr.Number, 0, ""); err != nil {
 			slog.Warn("auto-merge: disarm failed", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
 		}
 		return

@@ -125,7 +125,9 @@ Each action button `hx-post`s the form to `/{owner}/{repo}/issues/bulk` or `/{ow
 argument that action needs (`label_id`, `username`, `milestone_id`; empty clears the milestone). The form's `return`
 field is the list address the user was on. `BulkService.Apply` takes at most 100 ids, skips any item outside the
 repository or that the action can't change (already closed, merged), and runs the rest through the same service methods
-as the single-item routes. The toast says "N updated, M skipped". A pull request is never merged here.
+as the single-item routes, and a close or reopen leaves its webhook, notification, activity row and PR timeline event
+through the same `StateEffects` the single-item handlers call. The toast says "N updated, M skipped". A pull request is
+never merged here.
 
 The handler answers an HTMX request by running the list page against `return`, so the filters and page survive, and the
 buttons swap only `#bulk-view` with `hx-select`. A plain POST redirects to `return`, or to the bare list when `return`

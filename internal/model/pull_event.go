@@ -17,6 +17,13 @@ const (
 	// The detail of both head events is the branch name.
 	PullEventHeadDeleted  = "head_deleted"
 	PullEventHeadRestored = "head_restored"
+	// The detail of PullEventAutoMergeDisabled is one of the AutoMergeOff* reasons.
+	PullEventAutoMergeDisabled = "auto_merge_disabled"
+)
+
+const (
+	AutoMergeOffUser             = "user"
+	AutoMergeOffMethodDisallowed = "method_disallowed"
 )
 
 type PullEvent struct {

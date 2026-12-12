@@ -48,6 +48,12 @@ func (c *hookCatcher) count() int {
 	return len(c.hits)
 }
 
+func (c *hookCatcher) all() []caughtHook {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]caughtHook(nil), c.hits...)
+}
+
 func (c *hookCatcher) first() caughtHook {
 	c.mu.Lock()
 	defer c.mu.Unlock()

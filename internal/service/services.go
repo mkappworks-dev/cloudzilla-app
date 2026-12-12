@@ -41,6 +41,7 @@ type Services struct {
 	WorkflowLog        *WorkflowLogService
 	Milestone          *MilestoneService
 	Bulk               *BulkService
+	StateEffects       *StateEffects
 	PullReview         *PullReviewService
 	PullLineComment    *PullLineCommentService
 	PullFileView       *PullFileViewService
@@ -171,9 +172,10 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	exportSvc := NewExportService(stores.Export, stores.User, emailSvc, cfg.Server.BaseURL)
 	userSvc.WithExports(exportSvc)
 	orgSvc.WithAvatars(avatarSvc)
+	pullEventSvc := NewPullEventService(stores.PullEvent)
 	pullSvc := NewPullService(stores.Pull, stores.Repo, repoSvc).WithCIDeps(
 		code, commitStatusSvc, stores.PullReview, stores.Label, stores.Assignee, stores.Comment,
-	).WithReviewerDeps(stores.ContributorStats, stores.User).WithMentionStore(stores.Mention).WithIssueStore(stores.Issue).WithBranchProtections(stores.BranchProtection).WithThreadSubscriptions(threadSubSvc)
+	).WithReviewerDeps(stores.ContributorStats, stores.User).WithMentionStore(stores.Mention).WithIssueStore(stores.Issue).WithBranchProtections(stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithPullEvents(pullEventSvc)
 	ciSecretSvc := NewCISecretService(stores.CISecret, secrets, repoSvc)
 	workflowLogSvc := NewWorkflowLogService(stores.WorkflowLog, cfg.CI).WithSecrets(ciSecretSvc)
 	repoSvc.WithWorkflowLogs(workflowLogSvc)
@@ -233,7 +235,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	labelSvc := NewLabelService(stores.Label, stores.Repo, stores.Issue, stores.Pull, stores.Discussion)
 	assigneeSvc := NewAssigneeService(stores.Assignee, stores.Repo, stores.Issue, stores.Pull, stores.User).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc)
 	milestoneSvc := NewMilestoneService(stores.Milestone, stores.Repo)
-	pullEventSvc := NewPullEventService(stores.PullEvent)
+	stateEffects := NewStateEffects(webhookSvc, notifSvc, eventSvc, pullEventSvc)
 	return &Services{
 		User:               userSvc,
 		AdminUser:          NewAdminUserService(stores.User, userSvc, auditSvc).WithSecurityNotices(emailSvc).WithPasswordResets(passwordResetSvc),
@@ -262,7 +264,8 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		CIRunner:           NewCIRunnerService(stores.CIRunner, workflowRunSvc, stores.Repo, cfg.Server.BaseURL).WithSecrets(ciSecretSvc),
 		CISecret:           ciSecretSvc,
 		Milestone:          milestoneSvc,
-		Bulk:               NewBulkService(repoSvc, stores.Issue, stores.Pull, issueSvc, pullSvc, labelSvc, assigneeSvc, milestoneSvc, pullEventSvc).WithSideEffects(webhookSvc, notifSvc, eventSvc),
+		StateEffects:       stateEffects,
+		Bulk:               NewBulkService(repoSvc, stores.Issue, stores.Pull, issueSvc, pullSvc, labelSvc, assigneeSvc, milestoneSvc, pullEventSvc).WithSideEffects(stateEffects),
 		PullReview:         NewPullReviewService(stores.PullReview, stores.Pull, stores.Repo, stores.BranchProtection).WithTeams(stores.Team).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc, webhookSvc),
 		PullFileView:       NewPullFileViewService(stores.PullFileView, stores.Pull, stores.Repo),
 		PullLineComment:    NewPullLineCommentService(stores.PullLineComment, stores.PullReviewThread, stores.Pull, stores.Repo, code).WithWriteAccess(repoSvc).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc),

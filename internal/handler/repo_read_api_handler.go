@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -13,8 +14,9 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// maxContentsBytes is the raw view's cap; the JSON body base64-encodes the file, so it runs a third larger.
-const maxContentsBytes = maxRawBlobBytes
+// maxContentsInlineBytes bounds the JSON body, which base64-encodes the file in memory; a larger file is answered with
+// its metadata and a download_url.
+const maxContentsInlineBytes = 1 << 20
 
 // codeReadError answers a failed git read: a missing repository directory, empty repository, ref or path is a 404.
 func codeReadError(w http.ResponseWriter, r *http.Request, err error) {
@@ -25,8 +27,6 @@ func codeReadError(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(w, http.StatusNotFound, "ref not found")
 	case errors.Is(err, service.ErrPathNotFound):
 		writeError(w, http.StatusNotFound, "path not found")
-	case errors.Is(err, service.ErrBlobTooLarge):
-		writeError(w, http.StatusRequestEntityTooLarge, "file too large for the contents API; use the raw URL")
 	default:
 		slog.Error("repo read API failed", "path", r.URL.Path, "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
@@ -156,7 +156,7 @@ func (h *Handler) GetCommit(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, commit)
 }
 
-// GetContents serves a file as base64 JSON or a directory as its entries.
+// GetContents serves a file as base64 JSON (metadata only over maxContentsInlineBytes) or a directory as its entries.
 func (h *Handler) GetContents(w http.ResponseWriter, r *http.Request) {
 	owner, repoName := chi.URLParam(r, "owner"), chi.URLParam(r, "repo")
 	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
@@ -167,15 +167,29 @@ func (h *Handler) GetContents(w http.ResponseWriter, r *http.Request) {
 	if ref == "" {
 		ref = repo.DefaultBranch
 	}
-	file, dir, err := h.Services.Code.APIContents(owner, repoName, ref, unescapeRouted(r, chi.URLParam(r, "*")), maxContentsBytes)
+	file, dir, err := h.Services.Code.APIContents(owner, repoName, ref, unescapeRouted(r, chi.URLParam(r, "*")), maxContentsInlineBytes)
 	switch {
 	case err != nil:
 		codeReadError(w, r, err)
 	case dir != nil:
 		writeJSON(w, http.StatusOK, dir)
 	default:
+		if file.Encoding == "none" {
+			file.DownloadURL = h.rawURL(owner, repoName, file.Ref, file.Path)
+		}
 		writeJSON(w, http.StatusOK, file)
 	}
+}
+
+func (h *Handler) rawURL(owner, repoName, ref, path string) string {
+	segments := func(p string) string {
+		parts := strings.Split(p, "/")
+		for i, s := range parts {
+			parts[i] = url.PathEscape(s)
+		}
+		return strings.Join(parts, "/")
+	}
+	return strings.TrimRight(h.Cfg.Server.BaseURL, "/") + "/" + url.PathEscape(owner) + "/" + url.PathEscape(repoName) + "/raw/" + segments(ref) + "/" + segments(path)
 }
 
 // Compare takes "{base}...{head}" as one wildcard because refs may contain "/".

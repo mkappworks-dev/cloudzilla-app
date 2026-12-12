@@ -91,7 +91,7 @@ type APIContentEntry struct {
 	Size int64  `json:"size"`
 }
 
-// APIFile is a file, symlink or submodule at a path. Content is base64 of the blob; a submodule has none.
+// APIFile is a file, symlink or submodule at a path. Content is base64 of the blob; a submodule has none, and neither has a file over the inline cap.
 type APIFile struct {
 	Type     string `json:"type"`
 	Name     string `json:"name"`
@@ -101,6 +101,8 @@ type APIFile struct {
 	Size     int64  `json:"size"`
 	Encoding string `json:"encoding,omitempty"`
 	Content  string `json:"content,omitempty"`
+	// DownloadURL is set by the handler on a file whose content was left out.
+	DownloadURL string `json:"download_url,omitempty"`
 }
 
 type APIDir struct {
@@ -317,9 +319,9 @@ func (s *CodeService) APICompare(owner, repoName, base, head string) (*APICompar
 	return out, nil
 }
 
-// APIContents reads path at ref: an *APIFile or an *APIDir. A file over maxBytes fails with ErrBlobTooLarge before its
-// content is read.
-func (s *CodeService) APIContents(owner, repoName, ref, path string, maxBytes int64) (file *APIFile, dir *APIDir, err error) {
+// APIContents reads path at ref: an *APIFile or an *APIDir. A file over maxInline comes back with its metadata only
+// (Encoding "none", no Content) and is never read.
+func (s *CodeService) APIContents(owner, repoName, ref, path string, maxInline int64) (file *APIFile, dir *APIDir, err error) {
 	repo, err := s.openRepo(owner, repoName)
 	if err != nil {
 		return nil, nil, err
@@ -360,8 +362,12 @@ func (s *CodeService) APIContents(owner, repoName, ref, path string, maxBytes in
 	if err != nil {
 		return nil, nil, err
 	}
-	if f.Size > maxBytes {
-		return nil, nil, ErrBlobTooLarge
+	typ := "file"
+	if entry.Mode == filemode.Symlink {
+		typ = "symlink"
+	}
+	if f.Size > maxInline {
+		return &APIFile{Type: typ, Name: name, Path: path, Ref: resolved, SHA: entry.Hash.String(), Size: f.Size, Encoding: "none"}, nil, nil
 	}
 	r, err := f.Reader()
 	if err != nil {
@@ -371,10 +377,6 @@ func (s *CodeService) APIContents(owner, repoName, ref, path string, maxBytes in
 	data, err := io.ReadAll(r)
 	if err != nil {
 		return nil, nil, err
-	}
-	typ := "file"
-	if entry.Mode == filemode.Symlink {
-		typ = "symlink"
 	}
 	return &APIFile{
 		Type: typ, Name: name, Path: path, Ref: resolved, SHA: entry.Hash.String(), Size: f.Size,

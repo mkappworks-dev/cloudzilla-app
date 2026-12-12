@@ -336,6 +336,10 @@ func (s *NotificationService) NotifyMention(ctx context.Context, repo model.Repo
 }
 
 func (s *NotificationService) NotifyPRStateChange(ctx context.Context, repo model.Repository, pr model.PullRequest, actorID int64, actorName string) {
+	// There is no reopened type for pull requests; telling subscribers "closed" on a reopen would be wrong.
+	if pr.State == model.PRStateOpen {
+		return
+	}
 	notifType := model.NotifPRClosed
 	if pr.State == model.PRStateMerged {
 		notifType = model.NotifPRMerged
