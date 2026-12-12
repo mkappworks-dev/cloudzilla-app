@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: done
 
 Research only: no app code changed. Checked at `be98f5c3` (#357 merged). Every finding below was confirmed in code or
 docs unless marked **unverified**. Each has a ticket under [issues/](./issues/), all `needs-triage` so the maintainer
@@ -121,3 +121,18 @@ and `docs/api-reference.md` match the code, except two undocumented routes: `POS
 ## Out of Scope
 
 Implementing any of the above. This spec and its tickets exist for triage.
+
+## Comments
+
+**Claude, 2026-12-12:** All five streams shipped: #367 (01–08), #368 (09–13), #369 (14–18), #370 (19–27) and #371
+(28–40). 39 tickets are `done`. Two decisions stand as made:
+
+- **06 is `wontfix`.** The per-account login throttle was built and then reverted, because anyone who knows an
+  account's email could keep its password sign-in locked by failing once an hour. Only the per-IP limit applies, so
+  credential stuffing spread across many IPs still has no per-account ceiling. Revisit with a design that slows guesses
+  without locking out the owner (a CAPTCHA step-up, or lockouts that spare a known device).
+- **12 shipped without the nightly backup job.** The maintainer dropped it. The real `pg_dump`/`pg_restore` round trips
+  run locally only, as `docs/testing.md` says.
+
+Follow-up: ticket 23 left team mentions in the `@` autocomplete waiting on ticket 37, which has since shipped. That
+work runs as its own ticket. Ticket 22 of the desktop 9.5 spec (wave 4 re-score) is still open and outside this spec.
