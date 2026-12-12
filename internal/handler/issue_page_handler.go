@@ -38,10 +38,11 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var callerID *int64
-	canManage := false
+	canManage, canTriage := false, false
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		callerID = &claims.UserID
 		canManage = h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
+		canTriage = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	}
 
 	allMilestones, err := h.Services.Milestone.ListByRepo(r.Context(), owner, repoName, callerID)
@@ -138,6 +139,7 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 		RepoEmpty:     countErr == nil && openCount+closedCount == 0,
 		OpenCount:     openCount,
 		ClosedCount:   closedCount,
+		Bulk:          bulkSelect(canTriage, r, base+"/bulk", "issues", map[string]string{"open": "close", "closed": "reopen"}[state], allLabels, allMilestones, people),
 	}))
 }
 

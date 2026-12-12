@@ -316,6 +316,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	// Issue and PR creation pages
 	r.With(authMW).Get("/{owner}/{repo}/issues/new", h.PageNewIssue)
 	r.With(authMW).Post("/{owner}/{repo}/issues/new", h.PageNewIssueSubmit)
+	r.With(authMW).Post("/{owner}/{repo}/issues/bulk", h.BulkIssues)
+	r.With(authMW).Post("/{owner}/{repo}/pulls/bulk", h.BulkPulls)
 	r.With(optAuthMW).Get("/{owner}/{repo}/issues/{number}", h.PageIssueDetail)
 	r.With(optAuthMW).Get("/{owner}/{repo}/pulls", h.PagePulls)
 	r.With(authMW).Get("/{owner}/{repo}/pulls/new", h.PageNewPull)

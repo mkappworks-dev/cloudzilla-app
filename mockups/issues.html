@@ -162,9 +162,34 @@
 
     <section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="issue-list">
       <h2 id="issue-list" class="sr-only">open issues</h2>
+      <form method="post" action="#" data-bulk-select>
+      <div data-bulk-idle class="flex items-center gap-3 px-4 min-h-[45px] border-b border-border bg-muted/40 text-[12px] text-muted-foreground">
+        <input type="checkbox" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label="Select all issues on this page" data-bulk-all/>
+        <span>Select to triage issues in bulk</span>
+      </div>
+      <div data-bulk-bar hidden class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 min-h-[45px] border-b border-border bg-muted/40 text-[13px]" role="group" aria-label="Bulk actions for selected issues">
+        <input type="checkbox" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label="Select all issues on this page" data-bulk-all/>
+        <span class="font-semibold" role="status" aria-live="polite"><span data-bulk-n>0</span> selected</span>
+        <span class="flex-1"></span>
+        <button type="button" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">Close</button>
+        <span class="inline-flex items-center gap-1">
+          <select class="h-7 max-w-40 text-[12px] bg-field border border-input rounded-md px-2 focus:outline-hidden focus:ring-2 focus:ring-ring" aria-label="Label"><option>bug</option><option>db</option><option>docs</option><option>enhancement</option><option>performance</option><option>ui</option></select>
+          <button type="button" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">Add</button><button type="button" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">Remove</button>
+        </span>
+        <span class="inline-flex items-center gap-1">
+          <input type="text" list="bulk-people" autocomplete="off" placeholder="username" class="h-7 max-w-40 text-[12px] bg-field border border-input rounded-md px-2 focus:outline-hidden focus:ring-2 focus:ring-ring" aria-label="Assignee username"/>
+          <datalist id="bulk-people"><option value="alan-kowalski"></option><option value="amara-silva"></option><option value="daisy"></option><option value="malith"></option><option value="priya"></option><option value="yumi"></option></datalist>
+          <button type="button" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">Assign</button><button type="button" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">Unassign</button>
+        </span>
+        <span class="inline-flex items-center gap-1">
+          <select class="h-7 max-w-40 text-[12px] bg-field border border-input rounded-md px-2 focus:outline-hidden focus:ring-2 focus:ring-ring" aria-label="Milestone"><option>No milestone</option><option>v0.4 — Mirrors &amp; imports</option><option>v0.3 — UI overhaul</option></select>
+          <button type="button" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">Set milestone</button>
+        </span>
+      </div>
       <ol data-shortcut-list class="divide-y divide-border">
-        <li>
-          <a href="issue_detail.html" class="group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+        <li class="flex has-[:checked]:bg-primary/10">
+          <span class="shrink-0 pl-4 pt-[14px]"><input type="checkbox" name="ids" value="1" class="size-[15px] accent-primary cursor-pointer" aria-label="Select item 1"/></span>
+          <a href="issue_detail.html" class="min-w-0 flex-1 group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
             <div class="flex items-start gap-3 mb-1.5">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
               <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
@@ -186,8 +211,9 @@
             </div>
           </a>
         </li>
-        <li>
-          <a href="issue_detail.html" class="group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+        <li class="flex has-[:checked]:bg-primary/10">
+          <span class="shrink-0 pl-4 pt-[14px]"><input type="checkbox" name="ids" value="2" class="size-[15px] accent-primary cursor-pointer" aria-label="Select item 2"/></span>
+          <a href="issue_detail.html" class="min-w-0 flex-1 group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
             <div class="flex items-start gap-3 mb-1.5">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
               <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
@@ -210,8 +236,9 @@
             </div>
           </a>
         </li>
-        <li>
-          <a href="issue_detail.html" class="group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+        <li class="flex has-[:checked]:bg-primary/10">
+          <span class="shrink-0 pl-4 pt-[14px]"><input type="checkbox" name="ids" value="3" class="size-[15px] accent-primary cursor-pointer" aria-label="Select item 3"/></span>
+          <a href="issue_detail.html" class="min-w-0 flex-1 group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
             <div class="flex items-start gap-3 mb-1.5">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
               <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
@@ -233,8 +260,9 @@
             </div>
           </a>
         </li>
-        <li>
-          <a href="issue_detail.html" class="group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+        <li class="flex has-[:checked]:bg-primary/10">
+          <span class="shrink-0 pl-4 pt-[14px]"><input type="checkbox" name="ids" value="4" class="size-[15px] accent-primary cursor-pointer" aria-label="Select item 4"/></span>
+          <a href="issue_detail.html" class="min-w-0 flex-1 group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
             <div class="flex items-start gap-3 mb-1.5">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
               <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
@@ -256,8 +284,9 @@
             </div>
           </a>
         </li>
-        <li>
-          <a href="issue_detail.html" class="group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+        <li class="flex has-[:checked]:bg-primary/10">
+          <span class="shrink-0 pl-4 pt-[14px]"><input type="checkbox" name="ids" value="5" class="size-[15px] accent-primary cursor-pointer" aria-label="Select item 5"/></span>
+          <a href="issue_detail.html" class="min-w-0 flex-1 group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
             <div class="flex items-start gap-3 mb-1.5">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-0.5 text-success" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
               <div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
@@ -280,6 +309,7 @@
           </a>
         </li>
       </ol>
+      </form>
     </section>
 
     <nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination">
@@ -293,5 +323,29 @@
 
 <div id="cz-footer"></div>
 <script src="shell.js"></script>
+<script>
+  (function () {
+    var form = document.querySelector('[data-bulk-select]');
+    if (!form) return;
+    var boxes = form.querySelectorAll('input[name=ids]');
+    function vis() { return Array.prototype.filter.call(boxes, function (c) { return !c.closest('li').hidden; }); }
+    var idle = form.querySelector('[data-bulk-idle]'), bar = form.querySelector('[data-bulk-bar]');
+    function count() {
+      var n = vis().filter(function (c) { return c.checked; }).length;
+      form.querySelector('[data-bulk-n]').textContent = n;
+      idle.hidden = n > 0; bar.hidden = n === 0;
+      form.querySelectorAll('[data-bulk-all]').forEach(function (a) { a.checked = n === vis().length; });
+    }
+    boxes.forEach(function (c) { c.addEventListener('change', count); });
+    form.querySelectorAll('[data-bulk-all]').forEach(function (a) {
+      a.addEventListener('change', function () { vis().forEach(function (c) { c.checked = a.checked; }); count(); });
+    });
+    form.addEventListener('submit', function (e) { e.preventDefault(); });
+    // Mock-only: ?selected=1 opens with the first two rows ticked.
+    if (new URLSearchParams(location.search).get('selected') === '1') {
+      boxes.forEach(function (c, i) { c.checked = i < 2; }); count();
+    }
+  })();
+</script>
 </body>
 </html>

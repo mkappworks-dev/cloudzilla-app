@@ -40,6 +40,7 @@ type Services struct {
 	CISecret           *CISecretService
 	WorkflowLog        *WorkflowLogService
 	Milestone          *MilestoneService
+	Bulk               *BulkService
 	PullReview         *PullReviewService
 	PullLineComment    *PullLineCommentService
 	PullFileView       *PullFileViewService
@@ -227,6 +228,10 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	accessTokenSvc := NewAccessTokenService(stores.AccessToken, stores.User).WithAdminTargets(repoSvc, orgSvc)
 	lfsSvc := NewLFSService(stores.LFS, repoSvc, stores.User, stores.DeployKey, cfg.LFS, cfg.Auth.JWTSecret, cfg.Server.BaseURL).WithQuota(quotaSvc)
 	mirrorSvc.WithLFS(lfsSvc)
+	labelSvc := NewLabelService(stores.Label, stores.Repo, stores.Issue, stores.Pull, stores.Discussion)
+	assigneeSvc := NewAssigneeService(stores.Assignee, stores.Repo, stores.Issue, stores.Pull, stores.User).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc)
+	milestoneSvc := NewMilestoneService(stores.Milestone, stores.Repo)
+	pullEventSvc := NewPullEventService(stores.PullEvent)
 	return &Services{
 		User:               userSvc,
 		AdminUser:          NewAdminUserService(stores.User, userSvc, auditSvc).WithSecurityNotices(emailSvc).WithPasswordResets(passwordResetSvc),
@@ -244,8 +249,8 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		SiteSetting:        siteSettingSvc,
 		Invitation:         NewInvitationService(stores.Invitation),
 		Signup:             NewSignupService(stores.SignupToken, stores.User, emailSvc, cfg.Server.BaseURL),
-		Label:              NewLabelService(stores.Label, stores.Repo, stores.Issue, stores.Pull, stores.Discussion),
-		Assignee:           NewAssigneeService(stores.Assignee, stores.Repo, stores.Issue, stores.Pull, stores.User).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc),
+		Label:              labelSvc,
+		Assignee:           assigneeSvc,
 		Star:               NewStarService(stores.Star, stores.Repo, stores.User),
 		Release:            NewReleaseService(stores.Release, stores.Repo, code).WithAssets(releaseAssetSvc),
 		ReleaseAsset:       releaseAssetSvc,
@@ -254,11 +259,12 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		WorkflowLog:        workflowLogSvc,
 		CIRunner:           NewCIRunnerService(stores.CIRunner, workflowRunSvc, stores.Repo, cfg.Server.BaseURL).WithSecrets(ciSecretSvc),
 		CISecret:           ciSecretSvc,
-		Milestone:          NewMilestoneService(stores.Milestone, stores.Repo),
+		Milestone:          milestoneSvc,
+		Bulk:               NewBulkService(repoSvc, stores.Issue, stores.Pull, issueSvc, pullSvc, labelSvc, assigneeSvc, milestoneSvc, pullEventSvc).WithSideEffects(webhookSvc, notifSvc, eventSvc),
 		PullReview:         NewPullReviewService(stores.PullReview, stores.Pull, stores.Repo, stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc, webhookSvc),
 		PullFileView:       NewPullFileViewService(stores.PullFileView, stores.Pull, stores.Repo),
 		PullLineComment:    NewPullLineCommentService(stores.PullLineComment, stores.PullReviewThread, stores.Pull, stores.Repo, code).WithWriteAccess(repoSvc).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc),
-		PullEvent:          NewPullEventService(stores.PullEvent),
+		PullEvent:          pullEventSvc,
 		Search:             NewSearchService(stores.Search),
 		AccessToken:        accessTokenSvc,
 		DeviceGrant:        NewDeviceGrantService(stores.DeviceGrant, stores.AccessToken, stores.User).WithEmail(emailSvc),

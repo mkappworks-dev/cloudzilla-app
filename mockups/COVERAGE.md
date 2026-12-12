@@ -144,6 +144,10 @@ Some controls and forms have no behaviour. In particular:
   account with no repositories.
 - **Mock-only state:** `admin_mirrors.html?state=off` draws the list with `mirror.enabled` off (the warning, no next
   sync); `?state=empty` draws an instance with no mirrors.
+- **Mock-only state:** `issues.html?selected=1`, `issues_closed.html?selected=1` and `pulls.html?selected=1` open with
+  the first two rows ticked, which shows the bulk selection bar (Close or Reopen, label, assignee and milestone). In the
+  real app the checkboxes and the bar are drawn only for a viewer who can write to the repository. The mock only counts
+  selections; no action does anything.
 - **Mock-only state:** `issue_new.html?chooser=1` shows the template chooser, each template's `about` under its name;
   `?template=bug_report` fills the form from that template's front matter (title, the `bug` label, an assignee) and
   body.

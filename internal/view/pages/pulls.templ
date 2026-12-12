@@ -26,6 +26,11 @@ templ Pulls(data view.PullsData) {
 				}
 			</section>
 
+			if data.Bulk != nil {
+				@components.BulkSelectScript()
+			}
+
+			<div id="bulk-view" class="space-y-6">
 			if !data.RepoEmpty {
 				<nav class="flex items-center gap-1 border-b border-border text-sm" aria-label="Pull request state">
 					@components.TabLink(data.OpenURL, data.StateFilter == "open") {
@@ -51,11 +56,14 @@ templ Pulls(data view.PullsData) {
 			if len(data.Rows) > 0 {
 				<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="pull-list">
 					<h2 id="pull-list" class="sr-only">Pull requests</h2>
-					<ul data-shortcut-list>
-						for _, row := range data.Rows {
-							@components.PRListRow(row)
-						}
-					</ul>
+					if data.Bulk != nil {
+						<form method="POST" action={ templ.SafeURL(data.Bulk.Action) } x-data={ "czBulkSelect(" + strconv.Itoa(len(data.Rows)) + ")" } data-bulk-select>
+							@components.BulkSelectHead(*data.Bulk)
+							@pullRows(data.Rows)
+						</form>
+					} else {
+						@pullRows(data.Rows)
+					}
 				</section>
 				@components.Pager(data.Page, data.TotalPages, data.PrevURL, data.NextURL)
 			} else if data.Filter.HasFilters {
@@ -68,7 +76,16 @@ templ Pulls(data view.PullsData) {
 			} else {
 				@components.EmptyState("No " + data.StateFilter + " pull requests.")
 			}
+			</div>
 
 		</div>
 	}
+}
+
+templ pullRows(rows []components.PRListRowData) {
+	<ul data-shortcut-list>
+		for _, row := range rows {
+			@components.PRListRow(row)
+		}
+	</ul>
 }

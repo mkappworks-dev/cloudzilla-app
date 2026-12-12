@@ -34,6 +34,9 @@ type PullsData struct {
 	MergedCount int
 	ClosedCount int
 	Rows        []components.PRListRowData
+
+	// Bulk is set when the viewer can triage: the rows get checkboxes and the list a selection bar.
+	Bulk *components.BulkSelectData
 }
 
 // OtherRepo is "owner/repo" when the item is in a repo other than the page's

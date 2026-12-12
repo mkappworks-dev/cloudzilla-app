@@ -43,6 +43,16 @@
     return true;
   }
 
+  // x ticks the focused row's selection box, which czBulkSelect counts through the change event.
+  function toggleRow() {
+    var li = document.activeElement && document.activeElement.closest('[data-shortcut-list] > li');
+    var box = li && li.querySelector('input[name=ids]');
+    if (!box) return false;
+    box.checked = !box.checked;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+
   function findFile() {
     var finder = document.getElementById('file-finder');
     if (finder) { finder.focus(); return true; }
@@ -67,6 +77,8 @@
       handled = true;
     } else if (e.key === 't') {
       handled = findFile();
+    } else if (e.key === 'x' && !document.getElementById('notifications-view')) {
+      handled = toggleRow();
     } else if ((e.key === 'j' || e.key === 'k') && !document.getElementById('notifications-view')) {
       handled = moveInList(e.key === 'j' ? 1 : -1);
     }
