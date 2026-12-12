@@ -180,7 +180,7 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	rendered := make([]RenderedComment, len(rawComments))
 	for i, c := range rawComments {
-		rendered[i] = RenderedComment{Comment: c, BodyHTML: renderMentionsHTML(markdown.RenderCtx(r.Context(), c.Body))}
+		rendered[i] = RenderedComment{Comment: c, BodyHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), c.Body))}
 	}
 
 	issueLabels, _ := h.Services.Label.GetForIssue(r.Context(), issue.ID)

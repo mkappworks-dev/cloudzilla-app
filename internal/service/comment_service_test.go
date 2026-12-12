@@ -231,3 +231,83 @@ func TestCommentService_CreateForIssue_MentionsNotifyOnlyUsersWhoCanReadRepo(t *
 		t.Errorf("outsider mention rows = %v (err %v), want none", ids, err)
 	}
 }
+
+func TestCommentService_TeamMentionNotifiesReadableMembersOnce(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	suffix := testutil.UniqueSuffix(t)
+	ctx := context.Background()
+	authorID := testutil.SeedUser(t, db, "author_"+suffix)
+	authorName := "testuser_author_" + suffix
+	coreID := testutil.SeedUser(t, db, "core_"+suffix)
+	opsID := testutil.SeedUser(t, db, "ops_"+suffix)
+	strangerID := testutil.SeedUser(t, db, "stranger_"+suffix)
+
+	org := "org" + suffix
+	var orgID, coreTeam, opsTeam int64
+	if err := db.QueryRow(`INSERT INTO organizations (name) VALUES ($1) RETURNING id`, org).Scan(&orgID); err != nil {
+		t.Fatal(err)
+	}
+	testutil.DeleteOrgOnCleanup(t, db, orgID)
+	testutil.Exec(t, db, `INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'owner'), ($1, $3, 'member'), ($1, $4, 'member')`, orgID, authorID, coreID, opsID)
+	repoID := testutil.SeedRepo(t, db, authorID, authorName, suffix)
+	testutil.Exec(t, db, `UPDATE repositories SET org_id = $1, owner_id = NULL, owner_name = $2, private = true WHERE id = $3`, orgID, org, repoID)
+	if err := db.QueryRow(`INSERT INTO teams (org_id, name, slug) VALUES ($1, 'Core', 'core') RETURNING id`, orgID).Scan(&coreTeam); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`INSERT INTO teams (org_id, name, slug) VALUES ($1, 'Ops', 'ops') RETURNING id`, orgID).Scan(&opsTeam); err != nil {
+		t.Fatal(err)
+	}
+	testutil.Exec(t, db, `INSERT INTO team_members (team_id, user_id) VALUES ($1, $2), ($1, $3), ($4, $5)`, coreTeam, authorID, coreID, opsTeam, opsID)
+	testutil.Exec(t, db, `INSERT INTO team_repos (team_id, repo_id, role) VALUES ($1, $2, 'reader')`, coreTeam, repoID)
+
+	userSvc := service.NewUserService(store.NewUserStore(db), config.AuthConfig{JWTSecret: "test-secret-32bytes-minimum-len!"})
+	repoSvc := service.NewRepoService(store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db), nil, nil, config.GitConfig{})
+	orgSvc := service.NewOrgService(store.NewOrgStore(db), store.NewRepoStore(db), store.NewUserStore(db), config.GitConfig{})
+	notifSvc := service.NewNotificationService(store.NewNotificationStore(db), store.NewWatchStore(db), repoSvc, service.NewEmailService(config.SMTPConfig{}), userSvc)
+	svc := service.NewCommentService(store.NewCommentStore(db), store.NewMentionStore(db), userSvc, notifSvc, repoSvc).
+		WithTeamMentions(service.NewTeamService(store.NewTeamStore(db), orgSvc))
+
+	issue := &model.Issue{RepoID: repoID, AuthorID: authorID, Title: "Team mention", State: model.IssueStateOpen, Visibility: "public"}
+	if err := store.NewIssueStore(db).Create(ctx, issue); err != nil {
+		t.Fatal(err)
+	}
+	repo := model.Repository{ID: repoID, OrgID: orgID, Name: "testrepo_" + suffix, OwnerName: org, Private: true}
+	mentions := func(userID int64) int {
+		ns, err := notifSvc.List(ctx, userID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := 0
+		for _, x := range ns {
+			if x.Type == model.NotifMention {
+				n++
+			}
+		}
+		return n
+	}
+
+	body := "cc @" + org + "/Core and @testuser_core_" + suffix + ", also @" + org + "/ops"
+	if _, err := svc.CreateForIssue(ctx, repo, issue.ID, issue.Number, authorID, authorName, body); err != nil {
+		t.Fatal(err)
+	}
+	if n := mentions(coreID); n != 1 {
+		t.Errorf("core member got %d mentions, want 1 for the team and the name together", n)
+	}
+	if n := mentions(opsID); n != 0 {
+		t.Errorf("ops member, who can't read the repo, got %d mentions", n)
+	}
+	if n := mentions(authorID); n != 0 {
+		t.Errorf("author got %d mentions of their own team", n)
+	}
+	if ids, err := store.NewMentionStore(db).ListIssueIDsMentioning(ctx, coreID); err != nil || len(ids) != 1 {
+		t.Errorf("core member mention rows = %v (err %v), want the issue", ids, err)
+	}
+
+	testutil.Exec(t, db, `INSERT INTO permissions (user_id, repo_id, role) VALUES ($1, $2, 'reader')`, strangerID, repoID)
+	if _, err := svc.CreateForIssue(ctx, repo, issue.ID, issue.Number, strangerID, "testuser_stranger_"+suffix, "@"+org+"/core"); err != nil {
+		t.Fatal(err)
+	}
+	if n := mentions(coreID); n != 1 {
+		t.Errorf("an author outside the org reached the team: core member has %d mentions", n)
+	}
+}

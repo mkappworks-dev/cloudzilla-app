@@ -152,7 +152,7 @@ func (h *Handler) PageGistDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	names := []string{g.OwnerName}
 	for _, c := range comments {
-		data.Comments = append(data.Comments, renderGistComment(r, c))
+		data.Comments = append(data.Comments, h.renderGistComment(r, c))
 		names = append(names, c.AuthorName)
 	}
 	if data.IsOwner {

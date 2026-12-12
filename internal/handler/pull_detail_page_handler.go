@@ -103,7 +103,7 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 	for _, c := range rawComments {
 		comments = append(comments, view.RenderedComment{
 			Comment:  c,
-			BodyHTML: renderMentionsHTML(markdown.RenderCtx(r.Context(), c.Body)),
+			BodyHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), c.Body)),
 		})
 	}
 
