@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -43,7 +44,11 @@ type WebhookService struct {
 	queues  map[int64][]queuedDelivery
 }
 
+// webhookQueueMax bounds one webhook's backlog; past it a delivery goes out unordered rather than wait or be dropped.
+const webhookQueueMax = 1000
+
 type queuedDelivery struct {
+	hook    model.Webhook
 	event   string
 	payload []byte
 }
@@ -196,28 +201,47 @@ func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event st
 	if s.queues == nil {
 		s.queues = map[int64][]queuedDelivery{}
 	}
-	s.queues[wh.ID] = append(s.queues[wh.ID], queuedDelivery{event, payload})
+	if len(s.queues[wh.ID]) >= webhookQueueMax {
+		go s.deliver(ctx, wh, event, payload)
+		return
+	}
+	s.queues[wh.ID] = append(s.queues[wh.ID], queuedDelivery{wh, event, payload})
 	if len(s.queues[wh.ID]) == 1 {
-		go s.drain(ctx, wh)
+		go s.drain(ctx, wh.ID)
 	}
 }
 
-func (s *WebhookService) drain(ctx context.Context, wh model.Webhook) {
+// stillActive re-reads a queued delivery's webhook, which may have been deleted, disabled or repointed while it
+// waited. A failed read falls back to the webhook as Dispatch saw it.
+func (s *WebhookService) stillActive(ctx context.Context, queued model.Webhook) (model.Webhook, bool) {
+	current, err := s.webhooks.GetByID(ctx, queued.ID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return queued, false
+	}
+	if err != nil {
+		return queued, true
+	}
+	return *current, current.Active
+}
+
+func (s *WebhookService) drain(ctx context.Context, hookID int64) {
 	for {
 		s.queueMu.Lock()
-		next := s.queues[wh.ID][0]
+		next := s.queues[hookID][0]
 		s.queueMu.Unlock()
 
-		s.deliver(ctx, wh, next.event, next.payload)
+		if hook, ok := s.stillActive(ctx, next.hook); ok {
+			s.deliver(ctx, hook, next.event, next.payload)
+		}
 
 		s.queueMu.Lock()
-		rest := s.queues[wh.ID][1:]
+		rest := s.queues[hookID][1:]
 		if len(rest) == 0 {
-			delete(s.queues, wh.ID)
+			delete(s.queues, hookID)
 			s.queueMu.Unlock()
 			return
 		}
-		s.queues[wh.ID] = rest
+		s.queues[hookID] = rest
 		s.queueMu.Unlock()
 	}
 }
