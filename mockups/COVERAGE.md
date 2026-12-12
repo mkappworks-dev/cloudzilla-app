@@ -192,6 +192,10 @@ Some controls and forms have no behaviour. In particular:
   real pages derive both from the data and the session, and have no such bar.
 - **Repository runners.** `settings.html` carries the Runners section; `repo_settings_ci.html` draws it inside the full
   CI/CD page, as the real settings page now does, with the enable toggle and secrets above it.
+- **Organization CI/CD.** `org_settings.html` carries the secrets and runners cards of an owner's page with no mock
+  state for CI off or no secret key; the real page hides the section while `ci.enabled` is off and
+  `repo_settings_ci.html` lists inherited organization secrets always, where the real page lists them only when the
+  owning organization has any.
 - **Run page timestamps.** The log stores no per-line times, so the Timestamps toggle shows when each Step started, in
   its header. The mock shows the same. Line numbers run through the whole Job, so `#L42` is one anchor per Job.
 - **Repository settings webhooks.** `settings.html` always shows "An organization webhook also fires for this

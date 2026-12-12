@@ -17,12 +17,12 @@ type CIRunnerStore struct{ db *sql.DB }
 
 func NewCIRunnerStore(db *sql.DB) *CIRunnerStore { return &CIRunnerStore{db: db} }
 
-const runnerColumns = `id, scope, repo_id, name, labels, version, last_contact_at, revoked_at, created_by, created_at`
+const runnerColumns = `id, scope, repo_id, org_id, name, labels, version, last_contact_at, revoked_at, created_by, created_at`
 
 func scanRunner(sc interface{ Scan(...any) error }) (*model.CIRunner, error) {
 	var r model.CIRunner
 	var labels []byte
-	if err := sc.Scan(&r.ID, &r.Scope, &r.RepoID, &r.Name, &labels, &r.Version, &r.LastContactAt, &r.RevokedAt,
+	if err := sc.Scan(&r.ID, &r.Scope, &r.RepoID, &r.OrgID, &r.Name, &labels, &r.Version, &r.LastContactAt, &r.RevokedAt,
 		&r.CreatedBy, &r.CreatedAt); err != nil {
 		return nil, err
 	}
@@ -34,9 +34,9 @@ func scanRunner(sc interface{ Scan(...any) error }) (*model.CIRunner, error) {
 
 func (s *CIRunnerStore) InsertRegistrationToken(ctx context.Context, t *model.CIRegistrationToken, hash string) error {
 	err := s.db.QueryRowContext(ctx,
-		`INSERT INTO ci_runner_registration_tokens (scope, repo_id, token_hash, created_by, expires_at)
-		 VALUES ($1, $2, $3, $4, $5) RETURNING id, created_at`,
-		t.Scope, t.RepoID, hash, t.CreatedBy, t.ExpiresAt).Scan(&t.ID, &t.CreatedAt)
+		`INSERT INTO ci_runner_registration_tokens (scope, repo_id, org_id, token_hash, created_by, expires_at)
+		 VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`,
+		t.Scope, t.RepoID, t.OrgID, hash, t.CreatedBy, t.ExpiresAt).Scan(&t.ID, &t.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("insert runner registration token: %w", err)
 	}
@@ -50,8 +50,8 @@ func (s *CIRunnerStore) ConsumeRegistrationToken(ctx context.Context, hash strin
 	err := s.db.QueryRowContext(ctx,
 		`UPDATE ci_runner_registration_tokens SET used_at = NOW()
 		 WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()
-		 RETURNING id, scope, repo_id, created_by, created_at, expires_at, used_at`, hash).
-		Scan(&t.ID, &t.Scope, &t.RepoID, &t.CreatedBy, &t.CreatedAt, &t.ExpiresAt, &t.UsedAt)
+		 RETURNING id, scope, repo_id, org_id, created_by, created_at, expires_at, used_at`, hash).
+		Scan(&t.ID, &t.Scope, &t.RepoID, &t.OrgID, &t.CreatedBy, &t.CreatedAt, &t.ExpiresAt, &t.UsedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -67,9 +67,9 @@ func (s *CIRunnerStore) InsertRunner(ctx context.Context, r *model.CIRunner, tok
 		return fmt.Errorf("encode runner labels: %w", err)
 	}
 	err = s.db.QueryRowContext(ctx,
-		`INSERT INTO ci_runners (scope, repo_id, name, labels, token_hash, version, created_by, last_contact_at)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) RETURNING id, created_at`,
-		r.Scope, r.RepoID, r.Name, labels, tokenHash, r.Version, r.CreatedBy).Scan(&r.ID, &r.CreatedAt)
+		`INSERT INTO ci_runners (scope, repo_id, org_id, name, labels, token_hash, version, created_by, last_contact_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) RETURNING id, created_at`,
+		r.Scope, r.RepoID, r.OrgID, r.Name, labels, tokenHash, r.Version, r.CreatedBy).Scan(&r.ID, &r.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("insert runner: %w", err)
 	}
@@ -119,6 +119,10 @@ func (s *CIRunnerStore) ListInstanceRunners(ctx context.Context) ([]model.CIRunn
 
 func (s *CIRunnerStore) ListRepoRunners(ctx context.Context, repoID int64) ([]model.CIRunner, error) {
 	return s.listRunners(ctx, `WHERE repo_id = $1`, repoID)
+}
+
+func (s *CIRunnerStore) ListOrgRunners(ctx context.Context, orgID int64) ([]model.CIRunner, error) {
+	return s.listRunners(ctx, `WHERE org_id = $1`, orgID)
 }
 
 // Revoke marks the runner revoked; its token stops authenticating on the next request.

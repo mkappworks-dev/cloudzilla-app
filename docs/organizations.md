@@ -59,7 +59,7 @@ or a superadmin [adds an owner](./access-control.md#adding-an-organization-owner
 | `/{org}`                   | Optional   | Org profile: header, README, most-starred and recently updated repos, people, top languages                                          |
 | `/{org}?tab=repositories`  | Optional   | Every org repo the viewer can see                                                                                                    |
 | `/{org}?tab=people`        | Optional   | Every org member with their role; the profile sidebar shows the first 12                                                             |
-| `/orgs/{org}/settings`     | Owner only | General (profile, URL slug rename), Members, Teams, Repository defaults, Webhooks, Audit log, Danger zone (transfer, delete)         |
+| `/orgs/{org}/settings`     | Owner only | General (profile, URL slug rename), Members, Teams, Repository defaults, Webhooks, CI/CD, Audit log, Danger zone (transfer, delete)  |
 | `/orgs/{org}/teams/{slug}` | Member     | A [team](#teams): its members, and for an owner the member and repository controls, rename and delete; 404 to anyone outside the org |
 | `/repos/new?owner={org}`   | Required   | New-repo form with the org preselected, if you own it, and its default visibility                                                    |
 
@@ -127,6 +127,12 @@ Owners set these on the settings page (`POST /api/orgs/{org}/repo-defaults`):
 | ------------------------- | ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `default_repo_visibility` | `public`, `private`      | `private` | Preselected on `/repos/new` when the org is chosen as owner (an explicit `?visibility=` wins); used by `POST /api/orgs/{org}/repos` when `private` is omitted |
 | `default_branch_name`     | Non-empty, no whitespace | `main`    | Initial branch of every repo created under the org                                                                                                            |
+
+## CI/CD
+
+An owner manages the organization's [CI secrets and runners](./ci.md#secrets) at `/orgs/{org}/settings#ci`; the section
+is hidden while `ci.enabled` is off. Both are POST-only forms behind the same owner check as the page (a member gets
+403): `/orgs/{org}/settings/secrets`, `/secrets/{name}/delete`, `/runners/tokens` and `/runners/{id}/revoke`.
 
 ## Transfer and delete
 

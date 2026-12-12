@@ -163,6 +163,8 @@ templ RunnerToken(data view.RunnerTokenFragData) {
 			<p class="text-muted-foreground mt-0.5">
 				if data.Instance {
 					It is shown once and registers one runner that serves every repository.
+				} else if data.Org != "" {
+					It is shown once and registers one runner that serves the repositories of { data.Org }.
 				} else {
 					It is shown once and registers one runner.
 				}

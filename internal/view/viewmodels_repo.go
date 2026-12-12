@@ -251,6 +251,10 @@ type CISettings struct {
 	HasKey     bool
 	Base       string
 	ActionsURL string
+	// Inherited are the owning organization's secrets, listed read-only on a repo's page.
+	Inherited []model.CISecret
+	// OrgName is set on an organization's own CI section, which has no CI switch.
+	OrgName string
 }
 
 // RepoSettingsData holds template data for the repository settings page.

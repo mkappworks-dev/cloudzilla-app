@@ -258,6 +258,10 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	// Outside /api/orgs, whose 1 MB body limit is smaller than an avatar.
 	r.With(authMW, middleware.MaxBodySize(handler.AvatarBodyBytes)).Post("/orgs/{org}/settings/avatar", h.UploadOrgAvatar)
 	r.With(authMW).Post("/orgs/{org}/settings/avatar/delete", h.RemoveOrgAvatar)
+	r.With(authMW).Post("/orgs/{org}/settings/secrets", h.SaveOrgCISecret)
+	r.With(authMW).Post("/orgs/{org}/settings/secrets/{name}/delete", h.DeleteOrgCISecret)
+	r.With(authMW).Post("/orgs/{org}/settings/runners/tokens", h.CreateOrgRunnerToken)
+	r.With(authMW).Post("/orgs/{org}/settings/runners/{id}/revoke", h.RevokeOrgRunner)
 	r.Get("/avatars/*", h.ServeAvatar)
 	r.Head("/avatars/*", h.ServeAvatar)
 	r.With(optAuthMW).Get("/attachments/{name}", h.ServeAttachment)

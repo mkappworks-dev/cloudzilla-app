@@ -129,6 +129,19 @@
                 </tbody>
               </table>
             </div>
+            <div class="flex flex-col gap-2">
+              <p class="text-xs font-medium">Inherited from the organization</p>
+              <ul class="flex flex-col divide-y divide-border rounded-md border border-border" aria-label="Inherited organization secrets">
+                <li class="flex items-center justify-between gap-3 px-3 py-2">
+                  <span class="font-mono text-[13px] text-foreground">NPM_TOKEN</span>
+                  <span class="flex items-center gap-2 text-xs text-muted-foreground"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">from organization</span></span>
+                </li>
+                <li class="flex items-center justify-between gap-3 px-3 py-2">
+                  <span class="font-mono text-[13px] text-foreground">REGISTRY_PASSWORD</span>
+                  <span class="flex items-center gap-2 text-xs text-muted-foreground"><span>Overridden here</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">from organization</span></span>
+                </li>
+              </ul>
+            </div>
             <p class="text-[12px] text-muted-foreground">A writer can read a secret by pushing a workflow that prints it. Secrets are withheld from fork pull requests.</p>
           </div>
         </div>

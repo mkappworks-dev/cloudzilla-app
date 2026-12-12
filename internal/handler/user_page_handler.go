@@ -694,6 +694,8 @@ func (h *Handler) PageOrgSettings(w http.ResponseWriter, r *http.Request) {
 		AuditEntries: auditEntries,
 		Webhooks:     webhooks,
 		Teams:        teams,
+		CI:           h.orgSettingsCI(r.Context(), org),
+		Runners:      h.orgSettingsRunners(r.Context(), org),
 		Confirm:      h.confirmFactors(r, claims.UserID),
 	}))
 }

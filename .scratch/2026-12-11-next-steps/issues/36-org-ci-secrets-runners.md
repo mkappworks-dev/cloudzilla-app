@@ -2,7 +2,7 @@
 
 Created: 2026-12-11
 Category: enhancement
-Status: needs-triage
+Status: done
 
 Spec: [spec.md](../spec.md) (Stream 5: scale and forge depth)
 
@@ -19,6 +19,6 @@ An org with many repos pastes the same secret into each, and rotation is one edi
 
 ## What to build
 
-- [ ] Org scope in both tables with repo > org precedence
-- [ ] Org settings UI and `docs/ci.md`
-- [ ] Fork-approval rules unchanged
+- [x] Org scope in both tables with repo > org precedence
+- [x] Org settings UI and `docs/ci.md`
+- [x] Fork-approval rules unchanged

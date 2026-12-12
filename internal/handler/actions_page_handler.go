@@ -99,6 +99,11 @@ func (h *Handler) onlineRunnerLabels(ctx context.Context, repoID int64) (sets []
 	if own, err := h.Services.CIRunner.ListRepoRunners(ctx, repoID); err == nil {
 		all = append(all, own...)
 	}
+	if repo, err := h.Services.Repo.GetByID(ctx, repoID); err == nil && repo.OrgID != 0 {
+		if org, err := h.Services.CIRunner.ListOrgRunners(ctx, repo.OrgID); err == nil {
+			all = append(all, org...)
+		}
+	}
 	now := time.Now()
 	for _, r := range all {
 		if r.RevokedAt != nil {
