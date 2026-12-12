@@ -46,7 +46,8 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 	if from == "" {
 		from = repo.DefaultBranch
 	}
-	if err := h.Services.BranchProtection.CheckCreate(r.Context(), repo, claims.UserID, name, from); err != nil {
+	at, err := h.Services.BranchProtection.CheckCreate(r.Context(), repo, claims.UserID, name, from)
+	if err != nil {
 		if service.IsRuleRefusal(err) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
@@ -56,7 +57,11 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.Services.Code.CreateBranch(owner, repoName, name, from); err != nil {
+	create := func() error { return h.Services.Code.CreateBranch(owner, repoName, name, from) }
+	if !at.IsZero() {
+		create = func() error { return h.Services.Code.CreateBranchAt(owner, repoName, name, at) }
+	}
+	if err := create(); err != nil {
 		writeError(w, createRefStatus(err), err.Error())
 		return
 	}

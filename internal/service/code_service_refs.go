@@ -136,6 +136,24 @@ func (s *CodeService) CreateBranch(owner, repoName, name, fromRef string) error 
 	return repo.Storer.SetReference(ref)
 }
 
+// CreateBranchAt creates branch name at hash, which must name a commit already in the repository.
+func (s *CodeService) CreateBranchAt(owner, repoName, name string, hash plumbing.Hash) error {
+	if err := gitref.ValidateBranchName(name); err != nil {
+		return err
+	}
+	repo, err := s.openRepo(owner, repoName)
+	if err != nil {
+		return err
+	}
+	if _, err := repo.Reference(plumbing.NewBranchReferenceName(name), true); err == nil {
+		return errors.New("branch already exists: " + name)
+	}
+	if _, err := repo.CommitObject(hash); err != nil {
+		return fmt.Errorf("from ref not found: %w", err)
+	}
+	return repo.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName(name), hash))
+}
+
 // RefHash returns what the full ref name points at, or "" when it is missing.
 func (s *CodeService) RefHash(owner, repoName string, name plumbing.ReferenceName) string {
 	repo, err := s.openRepo(owner, repoName)

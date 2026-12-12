@@ -514,17 +514,21 @@ func TestSignedCommits_CreateChecksTheCommitTheBranchStartsAt(t *testing.T) {
 	e.branch("signed", "main")
 	svc := e.signing.BranchProtection
 
-	if err := svc.CheckCreate(e.ctx, e.repo, e.alice, "release-1", "feature"); !errors.Is(err, service.ErrUnsignedCommit) {
+	if _, err := svc.CheckCreate(e.ctx, e.repo, e.alice, "release-1", "feature"); !errors.Is(err, service.ErrUnsignedCommit) {
 		t.Errorf("create from an unsigned commit = %v, want ErrUnsignedCommit", err)
 	}
-	if err := svc.CheckCreate(e.ctx, e.repo, e.alice, "release-1", "main"); err != nil {
+	at, err := svc.CheckCreate(e.ctx, e.repo, e.alice, "release-1", "main")
+	if err != nil {
 		t.Errorf("create from main = %v, want nil", err)
 	}
-	if err := svc.CheckCreate(e.ctx, e.repo, e.alice, "topic", "feature"); err != nil {
+	if want := e.signing.Code.RefHash(e.repo.OwnerName, e.repo.Name, plumbing.NewBranchReferenceName("main")); at.String() != want {
+		t.Errorf("judged commit = %s, want main's head %s", at, want)
+	}
+	if _, err := svc.CheckCreate(e.ctx, e.repo, e.alice, "topic", "feature"); err != nil {
 		t.Errorf("unprotected name = %v, want nil", err)
 	}
 	e.rule(&model.BranchProtection{Pattern: "locked", PushAllowances: []model.BranchAllowance{{UserID: &e.carol}}})
-	if err := svc.CheckCreate(e.ctx, e.repo, e.alice, "locked", "main"); !errors.Is(err, service.ErrPushNotAllowed) {
+	if _, err := svc.CheckCreate(e.ctx, e.repo, e.alice, "locked", "main"); !errors.Is(err, service.ErrPushNotAllowed) {
 		t.Errorf("create by an unlisted user = %v, want ErrPushNotAllowed", err)
 	}
 }

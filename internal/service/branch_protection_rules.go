@@ -390,21 +390,23 @@ func unknownHead(kind MergeBlockKind) MergeBlock {
 }
 
 // CheckCreate is CheckPushCommand for creating branch at fromRef outside receive-pack, so a branch made from a commit
-// no rule would let be pushed can't be made either. A fromRef that doesn't resolve passes: the create itself fails.
-func (s *BranchProtectionService) CheckCreate(ctx context.Context, repo *model.Repository, userID int64, branch, fromRef string) error {
+// no rule would let be pushed can't be made either. It returns the commit it judged, which the caller must create the
+// branch at: re-resolving fromRef could land on a commit pushed after the check. A fromRef that doesn't resolve passes
+// with a zero hash, and the create itself fails.
+func (s *BranchProtectionService) CheckCreate(ctx context.Context, repo *model.Repository, userID int64, branch, fromRef string) (plumbing.Hash, error) {
 	if s.rules == nil {
-		return s.CheckWebCommit(ctx, repo.ID, userID, branch)
+		return plumbing.ZeroHash, s.CheckWebCommit(ctx, repo.ID, userID, branch)
 	}
 	gitRepo, err := s.rules.code.openRepo(repo.OwnerName, repo.Name)
 	if err != nil {
-		return nil
+		return plumbing.ZeroHash, nil
 	}
 	commit, _, err := resolveRef(gitRepo, fromRef)
 	if err != nil {
-		return nil
+		return plumbing.ZeroHash, nil
 	}
 	cmd := &packp.Command{Name: plumbing.NewBranchReferenceName(branch), New: commit.Hash}
-	return s.CheckPushCommand(ctx, repo.ID, userID, gitRepo, cmd)
+	return commit.Hash, s.CheckPushCommand(ctx, repo.ID, userID, gitRepo, cmd)
 }
 
 func joinOwners(owners []string, limit int) string {
