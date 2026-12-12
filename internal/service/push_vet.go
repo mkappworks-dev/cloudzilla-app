@@ -27,16 +27,17 @@ func NewPushVetService(protection *BranchProtectionService, scan *PushScanServic
 
 // PushVet vets the refs of one push: branch protection first, then the secret check.
 type PushVet struct {
-	ctx     context.Context
-	repo    *model.Repository
-	gitRepo *gogit.Repository
-	svc     *PushVetService
-	scan    *PushScan
+	ctx      context.Context
+	pusherID int64
+	repo     *model.Repository
+	gitRepo  *gogit.Repository
+	svc      *PushVetService
+	scan     *PushScan
 }
 
 // Begin starts the vet of one push by pusherID (0 for a deploy key).
 func (s *PushVetService) Begin(ctx context.Context, repo *model.Repository, gitRepo *gogit.Repository, pusherID int64) *PushVet {
-	return &PushVet{ctx: ctx, repo: repo, gitRepo: gitRepo, svc: s, scan: s.scan.Begin(repo, gitRepo, pusherID)}
+	return &PushVet{ctx: ctx, pusherID: pusherID, repo: repo, gitRepo: gitRepo, svc: s, scan: s.scan.Begin(repo, gitRepo, pusherID)}
 }
 
 // Expect names the push's commands, once decoded, so one scan covers every ref.
@@ -47,7 +48,7 @@ func (v *PushVet) Check(cmd *packp.Command) error {
 	if strings.HasPrefix(cmd.Name.String(), "refs/pull/") {
 		return ErrPullRefPush
 	}
-	if err := v.svc.protection.CheckPushCommand(v.ctx, v.repo.ID, v.gitRepo, cmd); err != nil {
+	if err := v.svc.protection.CheckPushCommand(v.ctx, v.repo.ID, v.pusherID, v.gitRepo, cmd); err != nil {
 		return err
 	}
 	return v.scan.Check(v.ctx, cmd)

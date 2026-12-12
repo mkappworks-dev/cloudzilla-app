@@ -210,6 +210,34 @@ counts". New rules turn it on (the create form ticks it, and the API defaults it
 152 keep counting every approval until an admin turns it on. A review from before the migration has no commit, so it
 never counts under the flag. A `commented` review over a standing verdict keeps the verdict's commit.
 
+**Rules beyond reviews and checks:** a branch protection rule can add four more checks, all in
+`BranchProtectionService.CheckMerge`, which takes the merger (`MergeBy{UserID, Strategy}`; auto-merge merges as the user
+who armed it). Each has its own sentinel error and its own merge-box blocker, shown in the box and in the strip under
+the header (`BranchProtectionService.MergeBlocks` feeds both, so they can't disagree):
+
+| Rule                        | Refuses while                                                                                    | Error                  | Blocker                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------- | ------------------------------------------------------------ |
+| merge allowlist             | the merger is not a listed user or a member of a listed team (no list: anyone with write access) | `ErrMergeNotAllowed`   | none; the merge is refused when attempted                    |
+| `require_resolved_threads`  | a review thread with a published comment is unresolved                                           | `ErrUnresolvedThreads` | "N unresolved conversations"                                 |
+| `require_signed_commits`    | a commit the pull request brings isn't `verified`, or a merge or squash can't be instance-signed | `ErrUnsignedCommit`    | "Commit abc1234 is not verified" / "No instance signing key" |
+| `require_code_owner_review` | an owner of a changed file hasn't approved                                                       | `ErrCodeOwnerReview`   | "Needs code owner approval: @ada, @org/core"                 |
+
+A merge or squash commit is made and signed by the server, so under `require_signed_commits` it needs an instance
+signing key (`security.secret_key` set, key readable); without one only a fast-forward merge passes, and the blocker
+says so. The box asks about a fast-forward when one is possible and a merge commit otherwise.
+
+Code owners come from CODEOWNERS on the pull request's **base** branch, so the head can't rewrite its own reviewers. The
+last matching rule owns a path, a rename counts both paths, and one approval from any owner of that rule is enough;
+approvals count the way `CheckMerge` counts them for required reviews, so `ignore_stale_approvals` applies. An owner is
+a username, or `org/team` for a team of the repository's organization (its members all count). An entry that names no
+one who exists is ignored rather than locking the branch. Patterns follow the common CODEOWNERS forms: a pattern without
+a slash matches a name at any depth, a leading slash anchors it, a trailing slash or `/**` covers a directory's tree,
+and a leading `**/` allows any depth.
+
+With `allow_admin_bypass` on, a repository admin skips all of these and the review and status checks, recorded as in
+[git-transport](./git-transport.md#concurrent-ref-updates): only once the ordinary check has refused, and in the audit
+log as `branch_protection.bypass`.
+
 **Confirm step:** the Merge button opens a dialog showing the strategy and, for `merge` and `squash`, an editable commit
 title and message. A merge commit defaults to `Merge branch 'head' into 'base'` (`service.DefaultMergeMessage`); a
 squash defaults to `<PR title> (#n)` with the PR's commit subjects, oldest first, as the body (`DefaultSquashMessage`,

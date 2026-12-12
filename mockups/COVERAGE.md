@@ -56,14 +56,16 @@ Mocks show the happy path. These real states are not drawn:
   cannot comment on; the `pr.html` merge box's lock line ("Only collaborators with write access…") in place of Merge and
   Close.
 - **PR states.** `pr.html` opens in other states through hashes: `#pr=open|draft|merged`,
-  `#merge=ready|needs|checks-pending|failing|changes|conflicts|auto`, `#viewer=reviewer|author|readonly`,
+  `#merge=ready|needs|rules|checks-pending|failing|changes|conflicts|auto`, `#viewer=reviewer|author|readonly`,
   `#ci=success|failure|running|none` (the title's CI status icon), `#manage=yes` (a repo admin or owner, who gets
   Dismiss review on a blocking request for changes), `#head=fork|hidden` (a pull request from another repository's
   branch, named `owner/name:branch` or, for a private fork the viewer can't read, "a fork"; it drops the check-out menu
-  and swaps Update branch for a note; join with `&`). The `conflicts` box carries the command-line steps, `ready` offers
-  Update branch, and `viewer=readonly` on `ready` reads "Ready, waiting for a maintainer". A dismissed review's timeline
-  entry ("Dismissed by …: reason") has no mock. `pr_files.html#merged=unavailable` is a merged PR whose diff was never
-  recorded ("Diff unavailable after merge."); the Commits tab says the same for its commits and has no mock.
+  and swaps Update branch for a note; join with `&`). `rules` is a merge held by branch protection rules beyond reviews
+  and checks (open conversations, an unverified commit, a missing code owner approval), each its own row and strip
+  entry. The `conflicts` box carries the command-line steps, `ready` offers Update branch, and `viewer=readonly` on
+  `ready` reads "Ready, waiting for a maintainer". A dismissed review's timeline entry ("Dismissed by …: reason") has no
+  mock. `pr_files.html#merged=unavailable` is a merged PR whose diff was never recorded ("Diff unavailable after
+  merge."); the Commits tab says the same for its commits and has no mock.
 - **Review threads.** `pr_files.html` draws an open thread (a comment with a suggestion, a reply, Reply and Resolve) and
   a resolved one collapsed to a line with Show. Resolve, Unresolve, Show, Reply, deleting a comment and starting a
   thread with "+" all work and keep the file list's unresolved count and the summary's "N unresolved" in step. Each

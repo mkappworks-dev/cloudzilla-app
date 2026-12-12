@@ -51,7 +51,7 @@ func seedBranchProtection(t *testing.T, svc *service.BranchProtectionService, bp
 // protection rule matches the target branch (pushes are unrestricted by default).
 func TestCheckPush_NoRule_Passes(t *testing.T) {
 	svc, repoID := newBPSvc(t)
-	err := svc.CheckPush(context.Background(), repoID, "main", false)
+	err := svc.CheckPush(context.Background(), repoID, 0, "main", false)
 	if err != nil {
 		t.Errorf("CheckPush with no rule must return nil, got %v", err)
 	}
@@ -69,7 +69,7 @@ func TestCheckPush_ForcePushBlocked_ReturnsError(t *testing.T) {
 	}
 	seedBranchProtection(t, svc, bp)
 
-	err := svc.CheckPush(context.Background(), repoID, "main", true)
+	err := svc.CheckPush(context.Background(), repoID, 0, "main", true)
 	if !errors.Is(err, service.ErrForcePushBlocked) {
 		t.Errorf("want ErrForcePushBlocked, got %v", err)
 	}
@@ -86,7 +86,7 @@ func TestCheckPush_ForcePushAllowed_Passes(t *testing.T) {
 	}
 	seedBranchProtection(t, svc, bp)
 
-	err := svc.CheckPush(context.Background(), repoID, "main", true)
+	err := svc.CheckPush(context.Background(), repoID, 0, "main", true)
 	if err != nil {
 		t.Errorf("CheckPush must pass when BlockForcePush=false, got %v", err)
 	}
@@ -103,7 +103,7 @@ func TestCheckPush_NormalPush_Passes(t *testing.T) {
 	}
 	seedBranchProtection(t, svc, bp)
 
-	err := svc.CheckPush(context.Background(), repoID, "main", false)
+	err := svc.CheckPush(context.Background(), repoID, 0, "main", false)
 	if err != nil {
 		t.Errorf("normal push must pass even with BlockForcePush=true, got %v", err)
 	}
@@ -121,7 +121,7 @@ func TestCheckPush_UnmatchedBranch_Passes(t *testing.T) {
 	}
 	seedBranchProtection(t, svc, bp)
 
-	err := svc.CheckPush(context.Background(), repoID, "feature/my-branch", true)
+	err := svc.CheckPush(context.Background(), repoID, 0, "feature/my-branch", true)
 	if err != nil {
 		t.Errorf("push to unmatched branch must pass, got %v", err)
 	}
@@ -170,7 +170,7 @@ func TestCheckPushCommand_ReadsHistoryOnlyForARuleThatBlocksForcePushes(t *testi
 			}
 			cmd := &packp.Command{Name: plumbing.NewBranchReferenceName(tc.branch), Old: draft, New: amended}
 
-			if err := svc.CheckPushCommand(context.Background(), repoID, repo, cmd); !errors.Is(err, tc.want) {
+			if err := svc.CheckPushCommand(context.Background(), repoID, 0, repo, cmd); !errors.Is(err, tc.want) {
 				t.Errorf("CheckPushCommand = %v, want %v", err, tc.want)
 			}
 			if got := counter.reads > 0; got != tc.readsHistory {
@@ -190,7 +190,7 @@ func TestCheckMerge_NoRule_Passes(t *testing.T) {
 		ID:         -1, // non-existent PR — no reviews will be found
 		BaseBranch: "main",
 	}
-	err := svc.CheckMerge(context.Background(), repoID, pr, "")
+	err := svc.CheckMerge(context.Background(), repoID, pr, "", service.MergeBy{})
 	if err != nil {
 		t.Errorf("CheckMerge with no rule must return nil, got %v", err)
 	}
@@ -226,7 +226,7 @@ func TestCheckMerge_InsufficientReviews_ReturnsError(t *testing.T) {
 		ID:         -999, // no reviews seeded
 		BaseBranch: "main",
 	}
-	err := svc.CheckMerge(context.Background(), repoID, pr, "")
+	err := svc.CheckMerge(context.Background(), repoID, pr, "", service.MergeBy{})
 	if !errors.Is(err, service.ErrInsufficientReviews) {
 		t.Errorf("want ErrInsufficientReviews, got %v", err)
 	}
@@ -281,7 +281,7 @@ func TestCheckMerge_SufficientReviews_Passes(t *testing.T) {
 	}
 
 	pr := &model.PullRequest{ID: prID, BaseBranch: "main"}
-	err := svc.CheckMerge(context.Background(), repoID, pr, "")
+	err := svc.CheckMerge(context.Background(), repoID, pr, "", service.MergeBy{})
 	if err != nil {
 		t.Errorf("CheckMerge must pass with sufficient approvals, got %v", err)
 	}
@@ -314,7 +314,7 @@ func TestCheckMerge_StatusCheckMissing_ReturnsError(t *testing.T) {
 
 	// No commit status seeded for this SHA.
 	pr := &model.PullRequest{ID: -1, BaseBranch: "main"}
-	err := svc.CheckMerge(context.Background(), repoID, pr, "deadbeef00000000000000000000000000000000")
+	err := svc.CheckMerge(context.Background(), repoID, pr, "deadbeef00000000000000000000000000000000", service.MergeBy{})
 	if !errors.Is(err, service.ErrStatusCheckFailed) {
 		t.Errorf("want ErrStatusCheckFailed for missing status, got %v", err)
 	}
@@ -359,7 +359,7 @@ func TestCheckMerge_StatusCheckFailed_ReturnsError(t *testing.T) {
 	})
 
 	pr := &model.PullRequest{ID: -1, BaseBranch: "main"}
-	err := svc.CheckMerge(context.Background(), repoID, pr, headSHA)
+	err := svc.CheckMerge(context.Background(), repoID, pr, headSHA, service.MergeBy{})
 	if !errors.Is(err, service.ErrStatusCheckFailed) {
 		t.Errorf("want ErrStatusCheckFailed for failed status, got %v", err)
 	}
@@ -406,7 +406,7 @@ func TestCheckMerge_AllStatusChecksPassing_Passes(t *testing.T) {
 	})
 
 	pr := &model.PullRequest{ID: -1, BaseBranch: "main"}
-	err := svc.CheckMerge(context.Background(), repoID, pr, headSHA)
+	err := svc.CheckMerge(context.Background(), repoID, pr, headSHA, service.MergeBy{})
 	if err != nil {
 		t.Errorf("CheckMerge must pass when all status checks succeed, got %v", err)
 	}

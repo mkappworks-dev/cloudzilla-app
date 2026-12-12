@@ -167,3 +167,50 @@ func TestBranchProtectionRoutes_IgnoreStaleApprovalsDefaults(t *testing.T) {
 		t.Errorf("an update without the field should keep it off; got %+v, %v", bp, err)
 	}
 }
+
+func TestBranchProtectionRoutes_NewRulesAndAllowlists(t *testing.T) {
+	e := newR2Env(t)
+	tok := e.owner.token
+
+	rr := e.form(t, http.MethodPost, e.api("/branches/protections/"), tok, url.Values{
+		"pattern":                   {"main"},
+		"require_resolved_threads":  {"true"},
+		"require_signed_commits":    {"true"},
+		"require_code_owner_review": {"true"},
+		"allow_admin_bypass":        {"true"},
+		"push_allowlist":            {e.writer.name + ",\n @" + e.admin.name},
+		"merge_allowlist":           {e.writer.name},
+	}, false)
+	wantStatus(t, rr, http.StatusCreated)
+	created := r2DecodeJSON[model.BranchProtection](t, rr)
+	if !created.RequireResolvedThreads || !created.RequireSignedCommits || !created.RequireCodeOwnerReview || !created.AllowAdminBypass {
+		t.Errorf("created = %+v, want the four new rules on", created)
+	}
+	rules, _ := e.svc.BranchProtection.List(t.Context(), e.repo.ID)
+	if len(rules) != 1 || len(rules[0].PushAllowances) != 2 || len(rules[0].MergeAllowances) != 1 ||
+		rules[0].PushAllowances[0].Name != e.writer.name || rules[0].MergeAllowances[0].Name != e.writer.name {
+		t.Fatalf("stored allowlists = %+v", rules)
+	}
+	id := strconv.FormatInt(created.ID, 10)
+
+	wantStatus(t, e.form(t, http.MethodPatch, e.api("/branches/protections/"+id), tok, url.Values{"require_review_count": {"1"}}, false), http.StatusNoContent)
+	rules, _ = e.svc.BranchProtection.List(t.Context(), e.repo.ID)
+	if !rules[0].RequireSignedCommits || !rules[0].AllowAdminBypass || len(rules[0].PushAllowances) != 2 {
+		t.Errorf("an update that omits the fields lost them: %+v", rules[0])
+	}
+
+	wantStatus(t, e.form(t, http.MethodPatch, e.api("/branches/protections/"+id), tok, url.Values{
+		"require_signed_commits": {"false"}, "allow_admin_bypass": {"false"}, "push_allowlist": {""},
+	}, false), http.StatusNoContent)
+	rules, _ = e.svc.BranchProtection.List(t.Context(), e.repo.ID)
+	if rules[0].RequireSignedCommits || rules[0].AllowAdminBypass || len(rules[0].PushAllowances) != 0 || len(rules[0].MergeAllowances) != 1 {
+		t.Errorf("after update = %+v; the flags clear, the push list empties, the merge list stays", rules[0])
+	}
+
+	rr = e.form(t, http.MethodPatch, e.api("/branches/protections/"+id), tok, url.Values{"merge_allowlist": {"no-such-user"}}, false)
+	wantStatus(t, rr, http.StatusUnprocessableEntity)
+	if msg := r2ErrorMessage(t, rr); !strings.Contains(msg, "no-such-user") {
+		t.Errorf("error = %q, want it to name the unknown user", msg)
+	}
+	wantStatus(t, e.form(t, http.MethodPost, e.api("/branches/protections/"), tok, url.Values{"pattern": {"dev"}, "push_allowlist": {"org/ghost-team"}}, false), http.StatusUnprocessableEntity)
+}

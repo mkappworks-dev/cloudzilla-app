@@ -85,7 +85,7 @@ func TestRequirePullRequest_RefusesEveryDirectUpdate(t *testing.T) {
 			}
 			cmd := &packp.Command{Name: plumbing.ReferenceName(tc.ref), Old: tc.old, New: tc.new}
 
-			err = svc.CheckPushCommand(context.Background(), repoID, repo, cmd)
+			err = svc.CheckPushCommand(context.Background(), repoID, 0, repo, cmd)
 			if !tc.deny {
 				if err != nil {
 					t.Fatalf("CheckPushCommand = %v, want nil", err)
@@ -109,10 +109,10 @@ func TestRequirePullRequest_RefusesBranchDeletes(t *testing.T) {
 	svc, repoID := newBPSvc(t)
 	seedBranchProtection(t, svc, &model.BranchProtection{RepoID: repoID, Pattern: "main", RequirePullRequest: true})
 
-	if err := svc.CheckDelete(context.Background(), repoID, "main"); !errors.Is(err, service.ErrPushRequiresPR) {
+	if err := svc.CheckDelete(context.Background(), repoID, 0, "main"); !errors.Is(err, service.ErrPushRequiresPR) {
 		t.Errorf("CheckDelete(main) = %v, want ErrPushRequiresPR", err)
 	}
-	if err := svc.CheckDelete(context.Background(), repoID, "topic"); err != nil {
+	if err := svc.CheckDelete(context.Background(), repoID, 0, "topic"); err != nil {
 		t.Errorf("CheckDelete(topic) = %v, want nil", err)
 	}
 }
@@ -123,7 +123,7 @@ func TestRequirePullRequest_MergesStillPass(t *testing.T) {
 	seedBranchProtection(t, svc, &model.BranchProtection{RepoID: repoID, Pattern: "main", RequirePullRequest: true})
 
 	pr := &model.PullRequest{ID: -1, BaseBranch: "main"}
-	if err := svc.CheckMerge(context.Background(), repoID, pr, ""); err != nil {
+	if err := svc.CheckMerge(context.Background(), repoID, pr, "", service.MergeBy{}); err != nil {
 		t.Errorf("CheckMerge = %v, want nil", err)
 	}
 }
@@ -133,12 +133,12 @@ func TestCheckWebCommit(t *testing.T) {
 	seedBranchProtection(t, svc, &model.BranchProtection{RepoID: repoID, Pattern: "main", RequirePullRequest: true})
 	seedBranchProtection(t, svc, &model.BranchProtection{RepoID: repoID, Pattern: "release", BlockForcePush: true, RequireReviewCount: 2})
 
-	err := svc.CheckWebCommit(context.Background(), repoID, "main")
+	err := svc.CheckWebCommit(context.Background(), repoID, 0, "main")
 	if !errors.Is(err, service.ErrPushRequiresPR) || !strings.Contains(err.Error(), `"main"`) {
 		t.Errorf("CheckWebCommit(main) = %v, want ErrPushRequiresPR naming the rule", err)
 	}
 	for _, branch := range []string{"release", "topic"} {
-		if err := svc.CheckWebCommit(context.Background(), repoID, branch); err != nil {
+		if err := svc.CheckWebCommit(context.Background(), repoID, 0, branch); err != nil {
 			t.Errorf("CheckWebCommit(%s) = %v, want nil", branch, err)
 		}
 	}

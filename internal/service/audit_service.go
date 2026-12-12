@@ -85,6 +85,19 @@ func requestAuditEntry(r *http.Request, actorID int64, actorName, action, target
 	}
 }
 
+// RecordAs writes an audit entry for actorID's action taken where no HTTP request is at hand, such as a git push.
+// It waits for the write.
+func (s *AuditService) RecordAs(ctx context.Context, actorID int64, actorName, action, targetType string, targetID int64, targetName string, metadata map[string]any) error {
+	e := &model.AuditEntry{ActorName: actorName, Action: action, TargetType: targetType, TargetName: targetName, Metadata: metadata}
+	if actorID != 0 {
+		e.ActorID = &actorID
+	}
+	if targetID != 0 {
+		e.TargetID = &targetID
+	}
+	return s.store.Create(ctx, e)
+}
+
 // RecordOffline writes an audit entry for an action with no HTTP request or
 // signed-in actor, such as a CLI command. Unlike Record it waits for the write,
 // because the process may exit right after.

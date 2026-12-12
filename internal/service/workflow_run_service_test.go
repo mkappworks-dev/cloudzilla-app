@@ -400,7 +400,9 @@ func TestWorkflowRun_RequiredCheckBlocksMergeUntilJobSucceeds(t *testing.T) {
 		t.Fatalf("create rule: %v", err)
 	}
 	pr := &model.PullRequest{ID: -1, BaseBranch: "main"}
-	merge := func() error { return e.svcs.BranchProtection.CheckMerge(testCtx, e.repo.ID, pr, sha.String()) }
+	merge := func() error {
+		return e.svcs.BranchProtection.CheckMerge(testCtx, e.repo.ID, pr, sha.String(), service.MergeBy{})
+	}
 
 	if err := merge(); !errors.Is(err, service.ErrStatusCheckFailed) {
 		t.Errorf("pending job: %v, want ErrStatusCheckFailed", err)
@@ -427,7 +429,7 @@ func TestWorkflowRun_BrokenWorkflowBlocksMergeToo(t *testing.T) {
 		t.Fatalf("create rule: %v", err)
 	}
 
-	err := e.svcs.BranchProtection.CheckMerge(testCtx, e.repo.ID, &model.PullRequest{ID: -1, BaseBranch: "main"}, sha.String())
+	err := e.svcs.BranchProtection.CheckMerge(testCtx, e.repo.ID, &model.PullRequest{ID: -1, BaseBranch: "main"}, sha.String(), service.MergeBy{})
 
 	if !errors.Is(err, service.ErrStatusCheckFailed) {
 		t.Errorf("merge with a failing workflow status: %v", err)

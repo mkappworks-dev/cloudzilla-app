@@ -33,6 +33,8 @@ type MergeabilityBoxData struct {
 	ApprovedReviews  int
 	// StaleApprovals were given before the latest push, under a rule that counts only the head commit's.
 	StaleApprovals   int
+	// RuleBlocks are the branch protection rules, beyond reviews and checks, that hold the merge back.
+	RuleBlocks       []RuleBlock
 	CanFastForward   bool
 	CanThreeWayMerge bool
 	CanSquash        bool
@@ -66,6 +68,15 @@ type MergeabilityBoxData struct {
 	AutoMergeByName string
 }
 
+func (d MergeabilityBoxData) notOnMergeList() bool {
+	for _, b := range d.RuleBlocks {
+		if b.Kind == BlockerMergeList {
+			return true
+		}
+	}
+	return false
+}
+
 type mergeState int
 
 const (
@@ -78,6 +89,7 @@ const (
 	mergeChecksFailing
 	mergeNeedsReview
 	mergeChecksPending
+	mergeRuleBlocked
 	mergeDraft
 	mergeWaitingMaintainer
 )
@@ -100,6 +112,8 @@ func mergeStateOf(d MergeabilityBoxData) mergeState {
 		return mergeNeedsReview
 	case d.RequiredChecks > d.PassingChecks:
 		return mergeChecksPending
+	case len(d.RuleBlocks) > 0 && d.Mergeable:
+		return mergeRuleBlocked
 	case d.Mergeable && !d.CanWrite:
 		return mergeWaitingMaintainer
 	case d.Mergeable:
@@ -137,6 +151,12 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 					<li class="px-5 py-3 flex items-center gap-3">
 						@mergeRowIcon(d.ApprovedReviews >= d.RequiredReviews)
 						<span class="flex-1">{ reviewsDescription(d.ApprovedReviews, d.RequiredReviews, d.StaleApprovals) }</span>
+					</li>
+				}
+				for _, b := range d.RuleBlocks {
+					<li class="px-5 py-3 flex items-center gap-3">
+						@mergeRowIcon(false)
+						<span class="flex-1">{ b.Label }</span>
 					</li>
 				}
 				if d.ChangesRequested && len(d.Blockers) == 0 {
@@ -198,7 +218,9 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 						</button>
 					case st == mergeReady:
 						@mergeSplitButton(d, false)
-					case st == mergeNeedsReview || st == mergeChecksPending:
+					case st == mergeRuleBlocked && d.notOnMergeList():
+						<button type="button" disabled class="h-9 px-4 text-[13px] font-medium rounded-md bg-muted text-muted-foreground cursor-not-allowed">Merge</button>
+					case st == mergeNeedsReview || st == mergeChecksPending || st == mergeRuleBlocked:
 						if !d.HasConflicts {
 							@mergeSplitButton(d, true)
 						}
@@ -526,7 +548,7 @@ func mergeHeaderClass(st mergeState) string {
 		return "bg-success/10"
 	case mergeConflicts, mergeChangesRequested, mergeChecksFailing:
 		return "bg-destructive/10"
-	case mergeChecking, mergeNeedsReview, mergeChecksPending:
+	case mergeChecking, mergeNeedsReview, mergeChecksPending, mergeRuleBlocked:
 		return "bg-warning/10"
 	default:
 		return "bg-muted/40"
@@ -539,7 +561,7 @@ func mergeIconClass(st mergeState) string {
 		return "bg-success-fill text-success-fill-foreground"
 	case mergeConflicts, mergeChangesRequested, mergeChecksFailing:
 		return "bg-destructive-fill text-destructive-fill-foreground"
-	case mergeChecking, mergeNeedsReview, mergeChecksPending:
+	case mergeChecking, mergeNeedsReview, mergeChecksPending, mergeRuleBlocked:
 		return "bg-warning text-warning-foreground"
 	default:
 		return "bg-muted text-muted-foreground"
@@ -552,7 +574,7 @@ func mergeTitleClass(st mergeState) string {
 		return "text-success"
 	case mergeConflicts, mergeChangesRequested, mergeChecksFailing:
 		return "text-destructive"
-	case mergeChecking, mergeNeedsReview, mergeChecksPending:
+	case mergeChecking, mergeNeedsReview, mergeChecksPending, mergeRuleBlocked:
 		return "text-warning"
 	default:
 		return "text-muted-foreground"
@@ -579,6 +601,8 @@ func mergeTitle(st mergeState) string {
 		return "Review required"
 	case mergeChecksPending:
 		return "Waiting on checks"
+	case mergeRuleBlocked:
+		return "Blocked by branch protection"
 	case mergeChecking:
 		return "Checking mergeability…"
 	default:
@@ -606,6 +630,8 @@ func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 		return reviewsDescription(d.ApprovedReviews, d.RequiredReviews, d.StaleApprovals) + "."
 	case mergeChecksPending:
 		return checksDescription(d.PassingChecks, d.RequiredChecks) + "."
+	case mergeRuleBlocked:
+		return d.RuleBlocks[0].Label + ". The branch protection rule on " + mergeBase(d) + " holds this back."
 	case mergeChecking:
 		return "Mergeability is still being computed — refresh in a moment."
 	default:

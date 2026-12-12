@@ -498,7 +498,7 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		headHash = headCommit.Hash
 		headSHA = headHash.String()
 	}
-	if err := h.Services.BranchProtection.CheckMerge(ctx, repo.ID, pr, headSHA); err != nil {
+	if err := h.Services.BranchProtection.CheckMerge(ctx, repo.ID, pr, headSHA, service.MergeBy{UserID: actor.UserID, Strategy: strategy}); err != nil {
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "merge blocked: " + err.Error()}
 	}
 	if author == nil {

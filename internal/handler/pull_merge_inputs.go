@@ -73,7 +73,34 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 	} else {
 		box.RequiredReviews, box.ApprovedReviews, box.StaleApprovals = required, approved, stale
 	}
+	box.RuleBlocks = h.ruleBlocks(ctx, repo, pull, box, warn)
 	return box
+}
+
+// ruleBlocks lists the branch protection rules, beyond reviews and checks, that hold the merge back. A lookup that
+// fails shows none: the merge itself checks again and refuses.
+func (h *Handler) ruleBlocks(ctx context.Context, repo *model.Repository, pull *model.PullRequest, box components.MergeabilityBoxData, warn func(string, error)) []components.RuleBlock {
+	if pull.State != model.PRStateOpen || box.Unavailable {
+		return nil
+	}
+	var headSHA string
+	if head, _, err := h.Services.Code.ResolveRef(repo.OwnerName, repo.Name, pull.HeadRef()); err == nil {
+		headSHA = head.Hash.String()
+	}
+	strategy := "merge"
+	if box.CanFastForward {
+		strategy = "ff"
+	}
+	blocks, err := h.Services.BranchProtection.MergeBlocks(ctx, repo.ID, pull, headSHA, strategy, ctxUserID(ctx))
+	if err != nil {
+		warn("branch protection rules failed; the merge box won't name them", err)
+		return nil
+	}
+	out := make([]components.RuleBlock, len(blocks))
+	for i, b := range blocks {
+		out[i] = components.RuleBlock{Kind: components.BlockerKind(b.Kind), Label: b.Label}
+	}
+	return out
 }
 
 // blockerStrip turns the merge inputs into the strip under the header; only an open pull request can merge.

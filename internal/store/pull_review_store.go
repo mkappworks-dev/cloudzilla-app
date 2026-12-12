@@ -240,6 +240,28 @@ func (s *PullReviewStore) CountApprovals(ctx context.Context, pullID int64, comm
 	return count, err
 }
 
+// ApproverIDs lists the users whose approval counts under the same commit rule as CountApprovals.
+func (s *PullReviewStore) ApproverIDs(ctx context.Context, pullID int64, commitSHA string) ([]int64, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT DISTINCT author_id FROM pull_reviews WHERE pull_id=$1 AND state='approved' AND author_id <> ghost_user_id()
+		   AND ($2 = '' OR commit_sha = $2)`,
+		pullID, commitSHA,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("pull review approvers: %w", err)
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
 func (s *PullReviewStore) HasChangesRequested(ctx context.Context, pullID int64) (bool, error) {
 	var exists bool
 	err := s.db.QueryRowContext(ctx,

@@ -70,6 +70,20 @@ func (s *PullReviewThreadStore) list(ctx context.Context, pullID int64, q string
 	return threads, rows.Err()
 }
 
+// CountUnresolved counts the threads of pullID that are open and hold a published comment; a thread of someone's
+// pending comments alone is not yet part of the conversation.
+func (s *PullReviewThreadStore) CountUnresolved(ctx context.Context, pullID int64) (int, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM pull_review_threads t WHERE t.pull_id=$1 AND t.resolved_at IS NULL
+		   AND EXISTS (SELECT 1 FROM pull_line_comments c WHERE c.thread_id = t.id AND c.pending_review_id IS NULL)`,
+		pullID).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("pull review threads count unresolved: %w", err)
+	}
+	return n, nil
+}
+
 // HasPublishedComment reports whether the thread holds a comment every viewer can see; a thread of pending comments
 // alone is not resolvable.
 func (s *PullReviewThreadStore) HasPublishedComment(ctx context.Context, id int64) (bool, error) {

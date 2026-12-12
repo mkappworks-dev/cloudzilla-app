@@ -100,12 +100,12 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "cannot delete the default branch")
 		return
 	}
-	if err := h.Services.BranchProtection.CheckDelete(r.Context(), repo.ID, name); err != nil {
+	if err := h.Services.BranchProtection.CheckDelete(r.Context(), repo.ID, claims.UserID, name); err != nil {
 		if errors.Is(err, service.ErrForcePushBlocked) {
 			writeError(w, http.StatusUnprocessableEntity, "cannot delete a branch whose protection rule blocks force pushes")
 			return
 		}
-		if errors.Is(err, service.ErrPushRequiresPR) {
+		if service.IsRuleRefusal(err) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}

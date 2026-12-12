@@ -1,7 +1,9 @@
 package components
 
 import (
+	"context"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -13,10 +15,14 @@ var wantState = map[BlockerKind]mergeState{
 	BlockerFailingChecks:    mergeChecksFailing,
 	BlockerReviewRequired:   mergeNeedsReview,
 	BlockerWaitingOnChecks:  mergeChecksPending,
+	BlockerResolvedThreads:  mergeRuleBlocked,
+	BlockerSignedCommits:    mergeRuleBlocked,
+	BlockerCodeOwners:       mergeRuleBlocked,
+	BlockerMergeList:        mergeRuleBlocked,
 }
 
 func TestMergeBlockers_FirstItemMatchesMergeBoxState(t *testing.T) {
-	for bits := 0; bits < 1<<9; bits++ {
+	for bits := 0; bits < 1<<10; bits++ {
 		on := func(i int) bool { return bits&(1<<i) != 0 }
 		d := MergeabilityBoxData{
 			BaseBranch:   "main",
@@ -32,6 +38,9 @@ func TestMergeBlockers_FirstItemMatchesMergeBoxState(t *testing.T) {
 		}
 		if d.Unavailable && (d.HasConflicts || d.UpToDate) || d.HasConflicts && d.UpToDate {
 			continue
+		}
+		if on(9) {
+			d.RuleBlocks = []RuleBlock{{BlockerCodeOwners, "Needs code owner approval: @ada"}}
 		}
 		d.ChangesRequested = on(4)
 		if on(5) {
@@ -122,5 +131,48 @@ func TestMergeBlockers_ChangesRequestedNames(t *testing.T) {
 		if got := changesRequestedLabel(tc.by); got != tc.want {
 			t.Errorf("%v: got %q, want %q", tc.by, got, tc.want)
 		}
+	}
+}
+
+func TestMergeBlockers_RuleBlocksComeLastWithTheirOwnLabel(t *testing.T) {
+	d := MergeabilityBoxData{
+		BaseBranch: "main", Mergeable: true, CanWrite: true, RequiredReviews: 1, ApprovedReviews: 0,
+		RuleBlocks: []RuleBlock{{BlockerResolvedThreads, "2 unresolved conversations"}, {BlockerSignedCommits, "Commit abc1234 is not verified"}},
+	}
+	got := MergeBlockers(d, "/o/r/pulls/1")
+	want := []Blocker{
+		{BlockerReviewRequired, "0 of 1 approvals", "/o/r/pulls/1#merge-box"},
+		{BlockerResolvedThreads, "2 unresolved conversations", "/o/r/pulls/1#merge-box"},
+		{BlockerSignedCommits, "Commit abc1234 is not verified", "/o/r/pulls/1#merge-box"},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("item %d = %+v, want %+v", i, got[i], want[i])
+		}
+	}
+	d.RequiredReviews = 0
+	if st := mergeStateOf(d); st != mergeRuleBlocked {
+		t.Errorf("state = %d, want mergeRuleBlocked", st)
+	}
+}
+
+func TestMergeabilityBox_NotOnTheMergeListDisablesMerge(t *testing.T) {
+	d := MergeabilityBoxData{
+		BaseBranch: "main", Mergeable: true, CanWrite: true, CanFastForward: true,
+		RuleBlocks: []RuleBlock{{BlockerMergeList, "You're not on this branch's merge list"}},
+	}
+	var sb strings.Builder
+	if err := MergeabilityBox(d).Render(context.Background(), &sb); err != nil {
+		t.Fatal(err)
+	}
+	html := sb.String()
+	if !strings.Contains(html, "You&#39;re not on this branch&#39;s merge list") || !strings.Contains(html, `disabled class="h-9 px-4`) {
+		t.Errorf("box lacks the merge-list blocker or a disabled Merge button: %s", html)
+	}
+	if strings.Contains(html, "data-merge-toggle") {
+		t.Error("box still offers the merge strategy menu")
 	}
 }

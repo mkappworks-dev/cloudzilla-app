@@ -14,7 +14,18 @@ const (
 	BlockerFailingChecks    BlockerKind = "failing_checks"
 	BlockerReviewRequired   BlockerKind = "review_required"
 	BlockerWaitingOnChecks  BlockerKind = "waiting_on_checks"
+	// The next three are branch protection rules beyond reviews and checks.
+	BlockerResolvedThreads BlockerKind = "resolved_threads"
+	BlockerSignedCommits   BlockerKind = "signed_commits"
+	BlockerCodeOwners      BlockerKind = "code_owner_review"
+	BlockerMergeList       BlockerKind = "merge_list"
 )
+
+// RuleBlock is a branch protection rule holding the merge back, with the sentence the merge box and strip show for it.
+type RuleBlock struct {
+	Kind  BlockerKind
+	Label string
+}
 
 type Blocker struct {
 	Kind  BlockerKind
@@ -52,6 +63,9 @@ func MergeBlockers(d MergeabilityBoxData, pullURL string) []Blocker {
 	}
 	if waiting := d.RequiredChecks - d.PassingChecks - d.FailingChecks; waiting > 0 {
 		out = append(out, Blocker{BlockerWaitingOnChecks, "Waiting on " + countLabel(waiting, "check", "checks"), d.ChecksURL})
+	}
+	for _, b := range d.RuleBlocks {
+		out = append(out, Blocker{b.Kind, b.Label, box})
 	}
 	return out
 }

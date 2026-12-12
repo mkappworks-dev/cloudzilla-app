@@ -85,7 +85,14 @@ func (h *Handler) CreateBranchProtection(w http.ResponseWriter, r *http.Request)
 		BlockForcePush:      blockForcePush,
 		RequirePullRequest:  r.FormValue("require_pull_request") == "true",
 		// On unless the request turns it off, so a rule made without the field still protects reviews.
-		IgnoreStaleApprovals: formFlag(r, "ignore_stale_approvals", true),
+		IgnoreStaleApprovals:   formFlag(r, "ignore_stale_approvals", true),
+		RequireResolvedThreads: formFlag(r, "require_resolved_threads", false),
+		RequireSignedCommits:   formFlag(r, "require_signed_commits", false),
+		RequireCodeOwnerReview: formFlag(r, "require_code_owner_review", false),
+		AllowAdminBypass:       formFlag(r, "allow_admin_bypass", false),
+	}
+	if !h.resolveAllowlists(w, r, repo, bp) {
+		return
 	}
 	if err := h.Services.BranchProtection.Create(r.Context(), bp); err != nil {
 		if errors.Is(err, service.ErrInvalidPattern) {
@@ -161,6 +168,14 @@ func (h *Handler) UpdateBranchProtection(w http.ResponseWriter, r *http.Request)
 	existing.BlockForcePush = blockForcePush
 	existing.RequirePullRequest = r.FormValue("require_pull_request") == "true"
 	existing.IgnoreStaleApprovals = formFlag(r, "ignore_stale_approvals", existing.IgnoreStaleApprovals)
+	existing.RequireResolvedThreads = formFlag(r, "require_resolved_threads", existing.RequireResolvedThreads)
+	existing.RequireSignedCommits = formFlag(r, "require_signed_commits", existing.RequireSignedCommits)
+	existing.RequireCodeOwnerReview = formFlag(r, "require_code_owner_review", existing.RequireCodeOwnerReview)
+	existing.AllowAdminBypass = formFlag(r, "allow_admin_bypass", existing.AllowAdminBypass)
+	existing.PushAllowances, existing.MergeAllowances = nil, nil
+	if !h.resolveAllowlists(w, r, repo, existing) {
+		return
+	}
 	if err := h.Services.BranchProtection.Update(r.Context(), repo.ID, existing); err != nil {
 		writeError(w, http.StatusUnprocessableEntity, "failed to update branch protection")
 		return
@@ -228,4 +243,32 @@ func formFlag(r *http.Request, name string, def bool) bool {
 		return def
 	}
 	return vs[len(vs)-1] == "true"
+}
+
+// resolveAllowlists reads the push and merge allowlists a request carries into bp, answering 422 and returning false
+// for a name that is no user or team. A list the request leaves out stays nil: unchanged on update, empty on create.
+func (h *Handler) resolveAllowlists(w http.ResponseWriter, r *http.Request, repo *model.Repository, bp *model.BranchProtection) bool {
+	for _, f := range []struct {
+		field string
+		into  *[]model.BranchAllowance
+	}{{"push_allowlist", &bp.PushAllowances}, {"merge_allowlist", &bp.MergeAllowances}} {
+		if _, sent := r.Form[f.field]; !sent {
+			continue
+		}
+		names := strings.FieldsFunc(strings.Join(r.Form[f.field], ","), func(c rune) bool { return c == ',' || c == '\n' || c == '\r' || c == ' ' })
+		list, err := h.Services.BranchProtection.ResolveAllowances(r.Context(), repo, names)
+		if errors.Is(err, service.ErrUnknownAllowee) {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return false
+		}
+		if err != nil {
+			writeError(w, http.StatusUnprocessableEntity, "failed to update branch protection")
+			return false
+		}
+		if list == nil {
+			list = []model.BranchAllowance{}
+		}
+		*f.into = list
+	}
+	return true
 }

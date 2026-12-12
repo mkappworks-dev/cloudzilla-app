@@ -525,6 +525,52 @@ templ RepoSettings(data view.RepoSettingsData) {
 											<span class="block text-xs text-muted-foreground">Refuses pushes, branch deletes and edits made in the browser; changes land only by merging a pull request.</span>
 										</span>
 									</label>
+									<label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+										<input type="checkbox" name="require_resolved_threads" value="true" class="mt-0.5 rounded-sm border-input accent-foreground"/>
+										<span>
+											Require resolved conversations
+											<span class="block text-xs text-muted-foreground">A pull request can't merge while a review conversation is open.</span>
+										</span>
+									</label>
+									<label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+										<input type="checkbox" name="require_signed_commits" value="true" class="mt-0.5 rounded-sm border-input accent-foreground"/>
+										<span>
+											Require signed commits
+											<span class="block text-xs text-muted-foreground">Every new commit must carry a verified signature. Merge and squash commits are signed by the server, so they need an instance signing key.</span>
+										</span>
+									</label>
+									<label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+										<input type="checkbox" name="require_code_owner_review" value="true" class="mt-0.5 rounded-sm border-input accent-foreground"/>
+										<span>
+											Require code owner approval
+											<span class="block text-xs text-muted-foreground">Each changed file needs an approval from an owner named in CODEOWNERS on the base branch.</span>
+										</span>
+									</label>
+									<div class="space-y-1.5">
+										<label for="bp-push-allowlist" class="block text-xs font-medium">Who can push</label>
+										@components.Textarea(templ.Attributes{
+											"id":          "bp-push-allowlist",
+											"name":        "push_allowlist",
+											"rows":        "2",
+											"placeholder": "Everyone with write access. Or list usernames and " + data.Owner + "/team-name, one per line.",
+										})
+									</div>
+									<div class="space-y-1.5">
+										<label for="bp-merge-allowlist" class="block text-xs font-medium">Who can merge</label>
+										@components.Textarea(templ.Attributes{
+											"id":          "bp-merge-allowlist",
+											"name":        "merge_allowlist",
+											"rows":        "2",
+											"placeholder": "Everyone with write access. Or list usernames and " + data.Owner + "/team-name, one per line.",
+										})
+									</div>
+									<label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+										<input type="checkbox" name="allow_admin_bypass" value="true" class="mt-0.5 rounded-sm border-input accent-foreground"/>
+										<span>
+											Let repository admins bypass these rules
+											<span class="block text-xs text-muted-foreground">An admin can push and merge past every rule on this branch. Each bypass is written to the audit log. Off, the rules bind admins too.</span>
+										</span>
+									</label>
 								</form>
 							}
 							@components.DialogFooter() {

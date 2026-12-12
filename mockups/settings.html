@@ -348,9 +348,9 @@
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-mono text-sm font-medium text-foreground">release/*</span>
-              <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[12px] font-medium bg-destructive/15 text-destructive border-destructive/30">Force push blocked</span>
+              <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[12px] font-medium bg-destructive/15 text-destructive border-destructive/30">Force push blocked</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[12px] font-medium bg-secondary text-secondary-foreground border-transparent">Resolved conversations</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[12px] font-medium bg-secondary text-secondary-foreground border-transparent">Signed commits</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[12px] font-medium bg-secondary text-secondary-foreground border-transparent">Code owner approval</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[12px] font-medium bg-secondary text-secondary-foreground border-transparent">Admins bypass</span>
             </div>
-            <p class="text-xs text-muted-foreground mt-1">2 required reviews </p>
+            <p class="text-xs text-muted-foreground mt-1">2 required reviews <span aria-hidden="true"> · </span>Push: ada, cloudzilla/release-managers <span aria-hidden="true"> · </span>Merge: cloudzilla/core</p>
           </div>
           <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this protection rule?" data-confirm="The release/* branch will no longer require pull requests or reviews, or block force pushes." data-confirm-label="Remove" data-confirm-danger data-toast="Branch protection removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
         </div>
@@ -636,6 +636,42 @@
         <span>
           Require a pull request
           <span class="block text-xs text-muted-foreground">Refuses pushes, branch deletes and edits made in the browser; changes land only by merging a pull request.</span>
+        </span>
+      </label>
+      <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="checkbox" name="require_resolved_threads" value="true" class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Require resolved conversations
+          <span class="block text-xs text-muted-foreground">A pull request can't merge while a review conversation is open.</span>
+        </span>
+      </label>
+      <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="checkbox" name="require_signed_commits" value="true" class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Require signed commits
+          <span class="block text-xs text-muted-foreground">Every new commit must carry a verified signature. Merge and squash commits are signed by the server, so they need an instance signing key.</span>
+        </span>
+      </label>
+      <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="checkbox" name="require_code_owner_review" value="true" class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Require code owner approval
+          <span class="block text-xs text-muted-foreground">Each changed file needs an approval from an owner named in CODEOWNERS on the base branch.</span>
+        </span>
+      </label>
+      <div class="space-y-1.5">
+        <label for="bp-push-allowlist" class="block text-xs font-medium">Who can push</label>
+        <textarea id="bp-push-allowlist" name="push_allowlist" rows="2" placeholder="Everyone with write access. Or list usernames and cloudzilla/team-name, one per line." class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"></textarea>
+      </div>
+      <div class="space-y-1.5">
+        <label for="bp-merge-allowlist" class="block text-xs font-medium">Who can merge</label>
+        <textarea id="bp-merge-allowlist" name="merge_allowlist" rows="2" placeholder="Everyone with write access. Or list usernames and cloudzilla/team-name, one per line." class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"></textarea>
+      </div>
+      <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="checkbox" name="allow_admin_bypass" value="true" class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Let repository admins bypass these rules
+          <span class="block text-xs text-muted-foreground">An admin can push and merge past every rule on this branch. Each bypass is written to the audit log. Off, the rules bind admins too.</span>
         </span>
       </label>
     </form>

@@ -631,18 +631,29 @@ being committed; the push is kept and the client should reload and retry (see [p
 
 ## Branch Protections
 
-| Method | Path                                               | Auth      | Description                                                                                                                                                                                                  |
-| ------ | -------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET    | `/api/repos/:owner/:repo/branches/protections`     | CanManage | List all branch protection rules for the repository                                                                                                                                                          |
-| POST   | `/api/repos/:owner/:repo/branches/protections`     | CanManage | Create a rule (`pattern`, `require_review_count`, `require_status_checks[]`, `block_force_push`, `require_pull_request`, `ignore_stale_approvals`, default `true`); a malformed glob such as `[` returns 422 |
-| PATCH  | `/api/repos/:owner/:repo/branches/protections/:id` | CanManage | Update an existing rule (same fields as POST except `pattern`; a field left out is reset, so `require_pull_request` turns off, except `ignore_stale_approvals`, which a request without it keeps)            |
-| DELETE | `/api/repos/:owner/:repo/branches/protections/:id` | CanManage | Delete a protection rule                                                                                                                                                                                     |
+| Method | Path                                               | Auth      | Description                                                                                                                                                                                                                         |
+| ------ | -------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/repos/:owner/:repo/branches/protections`     | CanManage | List all branch protection rules for the repository                                                                                                                                                                                 |
+| POST   | `/api/repos/:owner/:repo/branches/protections`     | CanManage | Create a rule (`pattern`, `require_review_count`, `require_status_checks[]`, `block_force_push`, `require_pull_request`, `ignore_stale_approvals`, default `true`, plus the fields below); a malformed glob such as `[` returns 422 |
+| PATCH  | `/api/repos/:owner/:repo/branches/protections/:id` | CanManage | Update an existing rule (same fields as POST except `pattern`; a field left out is reset, so `require_pull_request` turns off, except `ignore_stale_approvals` and the fields below, which a request without them keeps)            |
+| DELETE | `/api/repos/:owner/:repo/branches/protections/:id` | CanManage | Delete a protection rule                                                                                                                                                                                                            |
 
-`require_pull_request` (default `false`) refuses every direct update of a matching branch, with no bypass for admins: a
-push (create, update or delete), a branch create or delete through the API, and a file created, edited, renamed or
-deleted from the browser. Changes reach the branch only by merging a pull request. The refusal is
-`422 pull request required by branch protection: rule "<pattern>"`; over git it is the per-ref status of the push
-([git-transport](./git-transport.md#concurrent-ref-updates)).
+`require_pull_request` (default `false`) refuses every direct update of a matching branch, with no bypass for admins
+unless the rule sets `allow_admin_bypass`: a push (create, update or delete), a branch create or delete through the API,
+and a file created, edited, renamed or deleted from the browser. Changes reach the branch only by merging a pull
+request. The refusal is `422 pull request required by branch protection: rule "<pattern>"`; over git it is the per-ref
+status of the push ([git-transport](./git-transport.md#concurrent-ref-updates)).
+
+Further fields on create and update, all form fields: `require_resolved_threads`, `require_signed_commits`,
+`require_code_owner_review` and `allow_admin_bypass` (each `true` or `false`, default `false`; an update that leaves one
+out keeps it), and `push_allowlist` and `merge_allowlist` (usernames and `org/team-slug` names of the repository's
+organization, separated by commas, spaces or newlines; an empty value clears the list, and an update that leaves the
+field out keeps it). A name that is no user or team returns 422 `unknown user or team: "<name>"`. The JSON of a rule
+carries the flags and the lists as `push_allowlist` and `merge_allowlist`, arrays of `{name, team}`. Saving a non-empty
+list sets `restrict_pushes` or `restrict_merges` (returned in the rule's JSON), and saving it empty clears the flag,
+which means anyone with write access; while the flag is set, deleting every listed user or team leaves the action to
+admin bypass alone; see [pr-merge](./pr-merge.md#rules-beyond-reviews-and-checks) for what each rule refuses on merge
+and [git-transport](./git-transport.md#concurrent-ref-updates) on push.
 
 ## Branches & Tags
 
