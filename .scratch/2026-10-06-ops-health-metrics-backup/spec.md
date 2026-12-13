@@ -164,11 +164,11 @@ Then it:
 
 The issues carry the full lists. In summary:
 
-- [ ] `/healthz` answers 200 with the database stopped. `/readyz` answers 503 with the database stopped, with a migration pending, or with `git.repos_root` read-only, and 200 once each is fixed.
-- [ ] Neither endpoint sets a cookie, logs a request line, redirects to `/setup`, needs auth or counts against any rate limit.
-- [ ] The Docker image reports `healthy` on its own `HEALTHCHECK`.
-- [ ] With `metrics.listen_addr` set, `/metrics` on that address serves the starting set. The main port doesn't serve metrics: there, `/metrics` is an ordinary `/{owner}` path.
-- [ ] `cz-admin backup` then `cz-admin restore` into an empty database and repos root gives the same rows in every table and the same refs in every repository. An integration test proves it.
+- [x] `/healthz` answers 200 with the database stopped. `/readyz` answers 503 with the database stopped, with a migration pending, or with `git.repos_root` read-only, and 200 once each is fixed.
+- [x] Neither endpoint sets a cookie, logs a request line, redirects to `/setup`, needs auth or counts against any rate limit.
+- [x] The Docker image reports `healthy` on its own `HEALTHCHECK`.
+- [x] With `metrics.listen_addr` set, `/metrics` on that address serves the starting set. The main port doesn't serve metrics: there, `/metrics` is an ordinary `/{owner}` path.
+- [x] `cz-admin backup` then `cz-admin restore` into an empty database and repos root gives the same rows in every table and the same refs in every repository. An integration test proves it.
 
 ## Relevant files
 
@@ -213,3 +213,8 @@ The issues are independent, except that 03 reuses `db.Pending` from 01.
 ## Comments
 
 **Claude, 2026-10-06:** Triaged with the user. The open questions are resolved as listed under Decisions, and the status is now `ready-for-agent`.
+
+**Claude, 2026-12-13:** Checked the `HEALTHCHECK` at `5fd34b62`: `docker build`, `cz-admin migrate`, then `docker run` with
+the env `docs/deployment.md` sets (`CZ_GIT_REPOS_ROOT` and `CZ_GIT_SSH_HOST_KEY` under `/data`) reached `healthy` on the
+first probe. Without those two variables the server panics writing `./cloudzilla_host_key` (`/app` isn't writable by
+the unprivileged user), so a bare `docker run` of the image never gets healthy.

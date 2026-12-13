@@ -35,7 +35,7 @@ The checks live behind a service, so the handler only calls services.
 - [x] Neither endpoint sets a `csrf_token` cookie or writes a `request` log line, and neither is counted by `middleware.RateLimit`.
 - [x] `POST /healthz` returns 405, and `GET /healthz/anything` reaches the router.
 - [x] Creating a user or organization named `healthz` or `readyz` (any case) fails with the reserved-name error.
-- [ ] `docker build` then `docker run` reaches `healthy` on the image's own `HEALTHCHECK`.
+- [x] `docker build` then `docker run` reaches `healthy` on the image's own `HEALTHCHECK`.
 
 ## Tests
 
@@ -64,3 +64,8 @@ The checks live behind a service, so the handler only calls services.
 ## Comments
 
 **Claude, 2026-10-06:** Implemented. Unit and integration tests pass against Postgres 16, and the built server was probed by hand. The `docker build` / `HEALTHCHECK` criterion is unticked: the session had no Docker, so it needs a check on a machine that has it.
+
+**Claude, 2026-12-13:** Checked the `HEALTHCHECK` at `5fd34b62`: `docker build`, `cz-admin migrate`, then `docker run` with
+the env `docs/deployment.md` sets (`CZ_GIT_REPOS_ROOT` and `CZ_GIT_SSH_HOST_KEY` under `/data`) reached `healthy` on the
+first probe. Without those two variables the server panics writing `./cloudzilla_host_key` (`/app` isn't writable by
+the unprivileged user), so a bare `docker run` of the image never gets healthy.
