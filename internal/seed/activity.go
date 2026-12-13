@@ -204,7 +204,13 @@ func (s *seeder) seedPull(r *seedRepo, f featureResult) error {
 		closes = pick(s.rng, r.issues)
 	}
 
-	pr, err := s.svcs.Pull.Create(s.ctx, r.OwnerName, r.Name, author.ID, f.Title, pullBody(f, closes), f.Branch, "main", draft, nil)
+	var pr *model.PullRequest
+	var err error
+	if outcome == model.PRStateMerged {
+		pr, err = s.svcs.Pull.CreateLanded(s.ctx, r.OwnerName, r.Name, author.ID, f.Title, pullBody(f, closes), f.Branch, "main")
+	} else {
+		pr, err = s.svcs.Pull.Create(s.ctx, r.OwnerName, r.Name, author.ID, f.Title, pullBody(f, closes), f.Branch, "main", draft, nil)
+	}
 	if err != nil {
 		return err
 	}
