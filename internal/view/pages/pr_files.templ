@@ -898,7 +898,7 @@ templ FilesReviewControls(base view.BasePage, owner, repo string, pull model.Pul
 templ FilesReviewButton(base view.BasePage, pull model.PullRequest, canWrite bool, pending int) {
 	<span id="files-review-button" class="contents">
 		if canReviewPull(base, canWrite, pull) || pending > 0 {
-			@components.ReviewButton(components.ButtonSuccess, components.ButtonSizeSM) {
+			@components.ReviewButton(components.ButtonDefault, components.ButtonSizeSM) {
 				{ components.ReviewButtonLabel(pending) }
 				@components.ReviewCount(pending)
 				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>

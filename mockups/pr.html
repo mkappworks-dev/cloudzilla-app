@@ -367,19 +367,19 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
       </div>
       <div data-when="pr=merged,closed pending=yes viewer=reviewer,author" class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
         <p class="text-[13px] text-muted-foreground">You have a pending review that only you can see. Finish it to publish your comments.</p>
-        <button type="button" onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 h-9 px-4 text-sm">
+        <button type="button" onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
           Finish review
-          <span class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-success-fill-foreground/20 font-mono text-[11px]">3</span>
+          <span class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-[11px]">3</span>
         </button>
       </div>
       <div id="merge-box" data-when="pr=open,draft" class="mt-8 flex flex-col gap-3">
         <div data-when="pr=open,draft pending=yes viewer=reviewer,author" class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
           <p class="text-[13px] text-muted-foreground">You have a pending review that only you can see. Finish it to publish your comments.</p>
-          <button type="button" onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 h-9 px-4 text-sm">
+          <button type="button" onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
             Finish review
-            <span class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-success-fill-foreground/20 font-mono text-[11px]">3</span>
+            <span class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-[11px]">3</span>
           </button>
         </div>
         <div data-when="pr=open pending=no viewer=reviewer,author" class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
@@ -1321,7 +1321,7 @@ git push origin daisy/oauth-scopes</code></pre>
     <form method="dialog" class="contents">
       <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
     </form>
-    <button type="submit" form="review-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 h-9 px-4 text-sm">Submit review</button>
+    <button type="submit" form="review-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Submit review</button>
   </div>
 </dialog>
 
