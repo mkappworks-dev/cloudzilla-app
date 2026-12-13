@@ -2,7 +2,7 @@
 
 Created: 2026-12-12
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 54
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
