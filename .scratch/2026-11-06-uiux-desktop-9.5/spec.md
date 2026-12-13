@@ -48,9 +48,10 @@ reviewers' estimates, not measurements.
 Mocks score 7.0; mock↔real fidelity 7.6 (Claude 7.0, Codex 8.2). The mocks track (ticket 20; 21 was dropped) targets 9.5 for both.
 
 Measured so far (mean of both reviewers; details under Comments): 7.0 baseline, **7.63** after wave 1, **7.42** after
-wave 2, **8.20** after wave 3 (Claude 7.88, Codex 8.53), **8.67** after wave 4 (Claude 8.41, Codex 8.94). The wave 2–4
-passes used full-page shots of every state and both reviewers saw all of them, so they are stricter than wave 1's. No
-dimension reached 9.5 with either reviewer; the wave 4 findings are tickets 53–61.
+wave 2, **8.20** after wave 3 (Claude 7.88, Codex 8.53), **8.67** after wave 4 (Claude 8.41, Codex 8.94), **8.70**
+after wave 5 (Claude 8.44, Codex 8.97). The wave 2–5 passes used full-page shots of every state and both reviewers saw
+all of them, so they are stricter than wave 1's. No dimension reached 9.5 with either reviewer; the wave 5 findings
+are tickets 63–70.
 
 ## Run order
 
@@ -66,7 +67,8 @@ The current order, updated after each re-score. Rows in one step run as parallel
 | ✅    | 41–50 (wave 4 polish)      | 42 and 46 built from their specs                | merged (41, 43–45, 48–50: #354; 46: #355; 42: #356); 47 in `fix/search-and-filter-feedback` |
 | ✅    | 22 (wave 4)                | after step 9                                    | re-scored at 8.67; polish in `fix/uiux-polish-wave-4` |
 | 11   | 53–61 (wave 5 polish)      | one branch and PR, `fix/uiux-polish-wave-5`, a commit per ticket: 53 → 61 in number order | done in `fix/uiux-polish-wave-5`, ticket 62 (VoiceOver pass) included |
-| 12   | 22 (wave 5)                | after step 11                                   | re-score |
+| ✅    | 22 (wave 5)                | after step 11                                   | re-scored at 8.70 in `tech/uiux-rescore-wave-5` |
+| 13   | 63–70 (wave 6 polish)      | triage first; 63–67 and 69 as one branch and PR, `fix/uiux-polish-wave-6`; 68 and 70 on their own | needs-triage |
 | —    | 21 mock generator          | —                                               | wontfix: mocks stay hand-written            |
 
 Polish tickets update the hand mocks in `mockups/` in the same PR as the page (ticket 21, the generator, is `wontfix`).
@@ -187,6 +189,19 @@ commit per ticket; Depends on is the commit order.
 | 11   | 60  | Code editor for web edits                                 | `fix/uiux-polish-wave-5` | —          | Features +0.2, Interaction +0.1        |
 | 11   | 61  | Names for icon-only controls, status text for CI icons    | `fix/uiux-polish-wave-5` | 55, 56     | A11y +0.4                              |
 | —    | 62  | VoiceOver pass over repo home, a pull request, an Actions run | —                     | 61         | A11y +0.1                              |
+
+Opened by the wave 5 re-score, all `needs-triage`.
+
+| Step | #   | Ticket                                                    | Branch                     | Depends on | Gain                                   |
+| ---- | --- | --------------------------------------------------------- | -------------------------- | ---------- | -------------------------------------- |
+| 13   | 63  | Merge box and header name every blocker                   | `fix/uiux-polish-wave-6`   | —          | Interaction +0.2, IA +0.1              |
+| 13   | 64  | Repository heatmap prints its month labels twice          | `fix/uiux-polish-wave-6`   | —          | Visual +0.1                            |
+| 13   | 65  | Contrast on label chips, disabled buttons and small badges | `fix/uiux-polish-wave-6`  | —          | A11y +0.3, Dark +0.1                   |
+| 13   | 66  | Admin pages: copy that matches the instance, safer controls | `fix/uiux-polish-wave-6` | —          | Content +0.1, Features +0.1, Edge +0.1 |
+| 13   | 67  | Consistent form markers, selection, menus and row chrome  | `fix/uiux-polish-wave-6`   | —          | Visual +0.2, Interaction +0.2          |
+| 13   | 68  | Dependency graph: Ruby manifests and an honest empty state | `feat/dependencies-ruby`  | —          | Features +0.1, Content +0.1            |
+| 13   | 69  | A blocked secret alert says Blocked, and its activity folds | `fix/uiux-polish-wave-6` | —          | Edge +0.1, Content +0.1                |
+| 13   | 70  | Wayfinding gaps and thin search results                   | triage decides             | —          | IA +0.2, Features +0.1                 |
 
 ### Mocks track
 
@@ -441,3 +456,49 @@ month labels on the profile and repository calendars; repository home dates wrap
 missing space and lowercase pills; a reader's release saying "No files attached." under its source archives; the
 register form showing hint and error for one rule; Title Case SSO buttons; the Read tab's "mark as done". Opened as
 tickets: 53–61.
+
+2026-12-13 (wave 5 re-score, ticket 22): real app, desktop, 1440 light and dark, at origin/main 5fd34b62 (tickets 53–62,
+#375, and the wave 4 polish #374 merged), seeded throwaway server. Same brief as wave 4, extended to the states shipped
+since: an empty comparison on the new pull request form, state cards on merged pull requests (one the signed-in user
+merged in their own repository, `pull-merged-owner`), conflicting paths, the bulk Label and Assignee menus, the
+secret alerts' Blocked pushes tab with the Allow… menu and its confirm dialog, the code editor on the new-file page,
+and the admin recovery-contact warning. 156 states per theme, 177 slices; both reviewers viewed all 354. Claude
+(Sonnet 5.5, medium) and Codex (GPT-6.1 Sol, high), neither told the baseline, target or earlier scores.
+
+| Dimension                | Baseline | Wave 1   | Wave 2   | Wave 3   | Wave 4   | Target  | Claude   | Codex    | Mean of both |
+| ------------------------ | -------- | -------- | -------- | -------- | -------- | ------- | -------- | -------- | ------------ |
+| Visual design            | 7.9      | 8.0      | 7.75     | 8.38     | 8.75     | 9.5     | 8.5      | 9.25     | 8.88         |
+| Information architecture | 7.75     | 7.88     | 7.5      | 8.13     | 8.63     | 9.5     | 8.25     | 9.0      | 8.63         |
+| Interaction & feedback   | 6.0      | 7.38     | 7.13     | 8.13     | 8.63     | 9.5     | 8.5      | 9.0      | 8.75         |
+| Empty / error / edge     | 6.2      | 7.25     | 7.0      | 8.13     | 8.75     | 9.5     | 8.5      | 8.75     | 8.63         |
+| Accessibility            | 6.6      | 7.5      | 6.88     | 7.75     | 8.25     | 9.5     | 7.75     | 8.75     | 8.25         |
+| Content & microcopy      | 6.85     | 7.5      | 7.5      | 8.25     | 8.63     | 9.5     | 8.5      | 9.0      | 8.75         |
+| Dark mode                | 8.25     | 8.25     | 8.25     | 8.75     | 9.0      | 9.5     | 9.0      | 9.0      | 9.0          |
+| Feature completeness     | 6.2      | 7.25     | 7.38     | 8.13     | 8.75     | 9.5     | 8.5      | 9.0      | 8.75         |
+| **Overall**              | **7.0**  | **7.63** | **7.42** | **8.20** | **8.67** | **9.5** | **8.44** | **8.97** | **8.70**     |
+
+Wave 5 moved the mean only 0.03 over wave 4, and did **not** reach 9.5: no dimension got 9.5 from either reviewer.
+Visual design rose most (8.88; Codex 9.25, the first dimension score above 9 in any wave). Edge states
+fell 0.12 and Accessibility held at 8.25, still lowest. Claude scored lower than Codex on every dimension except Dark
+mode (equal). Claude's 24 findings lean to consistency and admin gaps; Codex's 10 to the merge box and copy that
+contradicts the instance. Keyboard focus after a swap passed again (Star, Watch, Pin, Lock and Revoke).
+
+Harness notes:
+
+- The first capture was thrown away: the server binary embedded a stale `static/main.css` (Nov 5), because the file is
+  gitignored and a plain `go build` doesn't regenerate it. Both reviewers scored that stylesheet (Claude 8.13, Codex
+  8.59), with findings that were stale CSS (an unstyled "Confirm merge", white native checkboxes in dark, the code
+  search highlight). Build with `make download-mermaid download-htmx build-css` first and check the served stylesheet.
+- The seed world changed again: remapped to `siteadmin/frosty-sentry` for the busy owner repo. The merged and closed
+  pull requests are seeded ones in another user's repository, merged without a recorded merge commit, so a reader sees
+  only the state line; `pull-merged-owner` shows the full card. The seed now records merges the way the app does.
+- Not bugs: the `sort:comments-desc` and `sort:updated-desc` warnings (the harness URLs use values the app never writes;
+  the Sort menu writes `comments` and `updated`); "17:05 GMT+1" on replies (ticket 54 shows time of day in the viewer's
+  zone); the dd.mm.yyyy milestone date picker (the browser's native control follows the OS locale); `127.0.0.1` in
+  clone and install URLs (the harness base URL); the forgot-password page naming the admin when no contact is set
+  (ticket 59 kept that fallback on purpose).
+- Harness gaps Claude flagged: `review-dialog-files` again shows no dialog (the Files tab's review entry is a split
+  button the harness doesn't open); `issue-new-saved-replies` shows the restored-draft notice from the previous
+  mention state instead of the picker; `issue-new-mention` typed "@ama", so no org or team suggestions appear.
+
+Opened as tickets: 63–70. A browser conflict resolver (Codex, unverified) is a feature, not polish, and has no ticket.
