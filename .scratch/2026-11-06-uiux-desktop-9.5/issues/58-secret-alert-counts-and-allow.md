@@ -29,9 +29,9 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] `docs/secret-scanning.md` updated: Open counts what the subnav counts, Blocked pushes is its own tab and count, and the reconciling note is gone
-- [ ] The confirm dialog uses one text for a blocked alert (the push goes through next time) and one for an alert already in history (closes it, nothing is removed from history), and says reopening undoes it
+- [x] Each item in Scope done
+- [x] `docs/secret-scanning.md` updated: Open counts what the subnav counts, Blocked pushes is its own tab and count, and the reconciling note is gone
+- [x] The confirm dialog uses one text for a blocked alert (the push goes through next time) and one for an alert already in history (closes it, nothing is removed from history), and says reopening undoes it
 - [ ] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification

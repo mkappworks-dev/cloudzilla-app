@@ -71,7 +71,6 @@ type SecretAlertRow struct {
 	TypeLabel       string
 	Hint            string
 	Closed          bool
-	Blocked         bool
 	AutoRevoked     bool
 	Incomplete      bool
 	ResolutionLabel string
@@ -89,9 +88,9 @@ type SecretAlertsData struct {
 	Owner, RepoName string
 	State           string
 	Type            string
-	OpenCount       int
-	// BlockedCount is how many of the open alerts are blocked pushes, which the repository's Security tab leaves out.
-	// It is 0 under a type filter.
+	// OpenCount is the open alerts a ref reaches, the number the repository's Security tab shows; BlockedCount is the
+	// open ones no ref reaches yet.
+	OpenCount    int
 	BlockedCount int
 	ClosedCount  int
 	// HistoryScanning is true until the one-time scan of existing commits has finished; HistoryIncomplete, once it
@@ -103,6 +102,7 @@ type SecretAlertsData struct {
 	TypeOptions    []SecretTypeOption
 	Rows           []SecretAlertRow
 	OpenTabURL     string
+	BlockedTabURL  string
 	ClosedTabURL   string
 	Page           int
 	PrevURL        string

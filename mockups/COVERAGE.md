@@ -48,7 +48,7 @@ Mocks show the happy path. These real states are not drawn:
   ("This wiki has no Home page yet."), empty discussion and PR lists, no checks (the curl example).
 - **Security tab states.** `security_secrets.html` and `security_secret_alert.html` switch states with `?state=` but not
   the type filter's narrowing, a filtered empty list ("No open alerts of type …"), a second page of alerts, or the alert
-  page of a Cloudzilla token (no Allow buttons).
+  page of a Cloudzilla token (no Allow menu).
 - **List notices.** Lines under a list's search field (`ListFilterBar`'s `Notices`): a token such as
   `sort:comments-desc` was searched as text; an unknown key such as `bogus:value` was searched as text, shown only when
   nothing matched; a page past the end (`?page=2` on a one-page list) shows the last page and says so.

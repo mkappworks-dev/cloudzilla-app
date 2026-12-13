@@ -171,9 +171,19 @@ func (s *SecretAlertStore) IsClosed(ctx context.Context, repoID int64, hash stri
 	return closed, err
 }
 
-// List is newest first; an empty state or secretType matches all.
+const secretReachedRef = `EXISTS (SELECT 1 FROM secret_scan_locations l WHERE l.alert_id = a.id AND l.reached_ref)`
+
+// List is newest first; an empty state or secretType matches all. State "open" is the open alerts a ref reaches (what
+// OpenCount counts) and "blocked" the open ones none reaches.
 func (s *SecretAlertStore) List(ctx context.Context, repoID int64, state, secretType string, page, perPage int) ([]model.SecretScanAlert, int, error) {
 	where := `a.repo_id = $1 AND ($2 = '' OR a.state = $2) AND ($3 = '' OR a.secret_type = $3)`
+	switch state {
+	case model.SecretAlertOpen:
+		where += ` AND ` + secretReachedRef
+	case model.SecretAlertBlocked:
+		state = model.SecretAlertOpen
+		where += ` AND NOT ` + secretReachedRef
+	}
 	var total int
 	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM secret_scan_alerts a WHERE `+where, repoID, state, secretType).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("secret alert count: %w", err)

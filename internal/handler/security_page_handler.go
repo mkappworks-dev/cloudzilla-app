@@ -56,8 +56,9 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	state := model.SecretAlertOpen
-	if r.URL.Query().Get("state") == model.SecretAlertClosed {
-		state = model.SecretAlertClosed
+	switch q := r.URL.Query().Get("state"); q {
+	case model.SecretAlertClosed, model.SecretAlertBlocked:
+		state = q
 	}
 	typeID := r.URL.Query().Get("type")
 	if view.SecretTypeLabel(typeID) == typeID {
@@ -74,15 +75,17 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 		h.ServerError(w, r)
 		return
 	}
-	otherState := model.SecretAlertClosed
-	if state == model.SecretAlertClosed {
-		otherState = model.SecretAlertOpen
-	}
-	_, otherTotal, err := h.Services.SecretAlert.List(ctx, repo.ID, otherState, typeID, 1)
-	if err != nil {
-		slog.Error("security: count alerts failed", "repo_id", repo.ID, "error", err)
-		h.ServerError(w, r)
-		return
+	counts := map[string]int{state: total}
+	for _, st := range []string{model.SecretAlertOpen, model.SecretAlertBlocked, model.SecretAlertClosed} {
+		if st == state {
+			continue
+		}
+		_, counts[st], err = h.Services.SecretAlert.List(ctx, repo.ID, st, typeID, 1)
+		if err != nil {
+			slog.Error("security: count alerts failed", "repo_id", repo.ID, "error", err)
+			h.ServerError(w, r)
+			return
+		}
 	}
 
 	base := "/" + repo.OwnerName + "/" + repo.Name + "/security/secrets"
@@ -90,20 +93,12 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 		BasePage: h.withRepoSubnav(ctx, basePage(r, h.Services), repo, "security", h.canManageRepo(r, repo)),
 		Owner:    repo.OwnerName, RepoName: repo.Name,
 		State: state, Type: typeID, Page: page, PushProtection: h.Cfg.SecretScanning.PushProtection,
-		OpenTabURL:   securityListURL(base, model.SecretAlertOpen, typeID, 1),
-		ClosedTabURL: securityListURL(base, model.SecretAlertClosed, typeID, 1),
-	}
-	if state == model.SecretAlertOpen {
-		data.OpenCount, data.ClosedCount = total, otherTotal
-	} else {
-		data.OpenCount, data.ClosedCount = otherTotal, total
-	}
-	if typeID == "" {
-		if tabCount, err := h.Services.SecretAlert.OpenCount(ctx, repo.ID); err == nil {
-			data.BlockedCount = max(data.OpenCount-tabCount, 0)
-		} else {
-			slog.Warn("security: tab count failed; not explaining the difference", "repo_id", repo.ID, "error", err)
-		}
+		OpenTabURL:    securityListURL(base, model.SecretAlertOpen, typeID, 1),
+		BlockedTabURL: securityListURL(base, model.SecretAlertBlocked, typeID, 1),
+		ClosedTabURL:  securityListURL(base, model.SecretAlertClosed, typeID, 1),
+		OpenCount:     counts[model.SecretAlertOpen],
+		BlockedCount:  counts[model.SecretAlertBlocked],
+		ClosedCount:   counts[model.SecretAlertClosed],
 	}
 	for _, t := range view.SecretTypes {
 		data.TypeOptions = append(data.TypeOptions, view.SecretTypeOption{Value: t.ID, Label: t.Label, Selected: t.ID == typeID})
@@ -154,7 +149,6 @@ func (h *Handler) securityRow(ctx context.Context, repo *model.Repository, a mod
 		TypeLabel:   view.SecretTypeLabel(a.SecretType),
 		Hint:        view.SecretHintDisplay(a.SecretType, a.SecretHint),
 		Closed:      a.State == model.SecretAlertClosed,
-		Blocked:     a.Blocked && a.State == model.SecretAlertOpen,
 		AutoRevoked: a.AutoRevoked,
 		Incomplete:  a.Incomplete,
 		DetectedAt:  a.CreatedAt,

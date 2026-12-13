@@ -40,10 +40,10 @@ for every new repository); migration 134 widens `notifications_type_check`.
 An alert is `open` or `closed`. A closed alert carries a resolution: `revoked`, `false_positive` or `used_in_tests`.
 Number, resolver and time are stored with it; `auto_revoked` marks the instance's own revoke and `incomplete` a finding
 from a scan that ran out of budget. A **blocked** alert is derived, not stored: every location sits on a commit no ref
-reaches yet (`reached_ref = false`). It lists under Open with a "Blocked push" badge and is not counted in the tab
-badge; the Security page says how many of its open alerts are blocked pushes so the two numbers reconcile.
-`SecretAlertService.SweepBlocked` deletes blocked-only alerts older than 7 days; once a ref reaches the value, it is an
-ordinary open alert.
+reaches yet (`reached_ref = false`). The list splits the open alerts in two tabs: **Open** is the alerts a ref reaches,
+the number the Security tab's badge shows, and **Blocked pushes** (`?state=blocked`) is the blocked ones, with their own
+count. Closed alerts are in neither. `SecretAlertService.SweepBlocked` deletes blocked-only alerts older than 7 days;
+once a ref reaches the value, it is an ordinary open alert.
 
 An alert's snippet is read from the stored commit at display time and masked server-side for everyone; there is no
 reveal. If the commit is gone (a force push and `cz-admin gc`) the page says "commit no longer available" and the alert
@@ -51,11 +51,14 @@ and hint remain.
 
 ### Allow means close
 
-A writer allows a blocked value by closing its alert as `false_positive` or `used_in_tests` (the **Allow** buttons on
-the alert page; **Close as** also offers `revoked`). A value whose alert is closed, under any resolution, is never
-blocked or re-alerted in that repository until the alert is reopened. There is no timer. A live Cloudzilla token cannot
-be allowed: `allow` on it is `422`. Reopening blocks the value again only for commits not yet on the server: a commit a
-ref already holds is not "added" by a later push, so it is not scanned.
+A writer allows a value by closing its alert as `false_positive` or `used_in_tests` (the **Allow…** menu on the alert
+page, for a blocked alert and for one already in history; **Close as** also offers `revoked`). Choosing a reason opens a
+confirm dialog titled with it and ending in **Allow value**: for a blocked alert it says the push goes through next
+time, for one in history that nothing is removed from history, and both say that reopening undoes it. The dialog submits
+the same `POST …/allow` with `resolution`. A value whose alert is closed, under any resolution, is never blocked or
+re-alerted in that repository until the alert is reopened. There is no timer. A live Cloudzilla token cannot be allowed:
+`allow` on it is `422`. Reopening blocks the value again only for commits not yet on the server: a commit a ref already
+holds is not "added" by a later push, so it is not scanned.
 
 ## Push protection
 
