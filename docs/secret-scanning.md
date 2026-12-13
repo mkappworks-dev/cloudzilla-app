@@ -51,14 +51,15 @@ and hint remain.
 
 ### Allow means close
 
-A writer allows a value by closing its alert as `false_positive` or `used_in_tests` (the **Allow…** menu on the alert
-page, for a blocked alert and for one already in history; **Close as** also offers `revoked`). Choosing a reason opens a
-confirm dialog titled with it and ending in **Allow value**: for a blocked alert it says the push goes through next
-time, for one in history that nothing is removed from history, and both say that reopening undoes it. The dialog submits
-the same `POST …/allow` with `resolution`. A value whose alert is closed, under any resolution, is never blocked or
-re-alerted in that repository until the alert is reopened. There is no timer. A live Cloudzilla token cannot be allowed:
-`allow` on it is `422`. Reopening blocks the value again only for commits not yet on the server: a commit a ref already
-holds is not "added" by a later push, so it is not scanned.
+A writer allows a value by closing its alert as `false_positive` or `used_in_tests`. On a blocked alert these two are
+the **Allow…** menu, and **Close as** offers only `revoked`; on an alert already in history they sit in **Close as**
+beside `revoked`, so no reason appears in two menus. Choosing either reason opens a confirm dialog titled with it:
+**Allow value** for a blocked alert, saying the push goes through next time, and **Close alert** for one in history,
+saying nothing is removed from history. Both say that reopening undoes it. The blocked-alert dialog submits
+`POST …/allow` and the other `POST …/close`, both with `resolution`. A value whose alert is closed, under any
+resolution, is never blocked or re-alerted in that repository until the alert is reopened. There is no timer. A live
+Cloudzilla token cannot be allowed: `allow` on it is `422`. Reopening blocks the value again only for commits not yet on
+the server: a commit a ref already holds is not "added" by a later push, so it is not scanned.
 
 ## Push protection
 

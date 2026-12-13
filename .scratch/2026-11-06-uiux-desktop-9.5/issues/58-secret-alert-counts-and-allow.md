@@ -54,3 +54,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
   already in history.
 
 2026-12-13 (triage): all of 53–61 ship as one branch and one PR, `fix/uiux-polish-wave-5`, a commit per ticket in the order 53, 54, 55, 56, 57, 58, 59, 60, 61. `Blocked by` is that commit order. 60 stays its own commit so the vendored bundle can be reverted alone.
+
+2026-12-13 (implementation): Allow… shows on blocked alerts only. On an alert already in history, False positive and Used in tests stay in Close as and open the in-history confirm ("Close alert"), so no reason sits in two menus.
