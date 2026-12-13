@@ -223,11 +223,13 @@ templ bulkTriItem(d BulkSelectData, kind, action, field, value, label, color str
 			value={ action }
 			data-kind={ kind }
 			data-value={ value }
+			data-field={ field }
 			x-bind:value="act($el.dataset.kind, $el.dataset.value)"
+			x-bind:hx-vals="JSON.stringify({ [$el.dataset.field]: $el.dataset.value, action: act($el.dataset.kind, $el.dataset.value) })"
 			x-bind:aria-checked="{ all: 'true', some: 'mixed', none: 'false' }[state($el.dataset.kind, $el.dataset.value)]"
 			class={ bulkMenuItem }
 			hx-post={ d.Action }
-			hx-vals={ bulkVals(field, value) }
+			hx-vals={ bulkVals(action, field, value) }
 			hx-target="#bulk-view"
 			hx-select="#bulk-view"
 			hx-swap="outerHTML"
@@ -261,7 +263,7 @@ templ bulkMilestoneItem(d BulkSelectData, value, label string) {
 			value="milestone"
 			class={ bulkMenuItem }
 			hx-post={ d.Action }
-			hx-vals={ bulkVals("milestone_id", value) }
+			hx-vals={ bulkVals("milestone", "milestone_id", value) }
 			hx-target="#bulk-view"
 			hx-select="#bulk-view"
 			hx-swap="outerHTML"
@@ -271,7 +273,8 @@ templ bulkMilestoneItem(d BulkSelectData, value, label string) {
 	</li>
 }
 
-func bulkVals(field, value string) string {
-	b, _ := json.Marshal(map[string]string{field: value})
+// bulkVals carries the action in hx-vals: htmx does not send a clicked button's own name and value.
+func bulkVals(action, field, value string) string {
+	b, _ := json.Marshal(map[string]string{"action": action, field: value})
 	return string(b)
 }
