@@ -30,9 +30,9 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Setup shows the recovery contact field only when email isn't configured, prefilled with the admin's email, skippable
-- [ ] `docs/access-control.md` and `docs/configuration.md` updated
+- [x] Each item in Scope done
+- [x] Setup shows the recovery contact field only when email isn't configured, prefilled with the admin's email, skippable
+- [x] `docs/access-control.md` and `docs/configuration.md` updated
 - [ ] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification

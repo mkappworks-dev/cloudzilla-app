@@ -40,9 +40,15 @@ func (h *Handler) PageAdminSettings(w http.ResponseWriter, r *http.Request) {
 		Invitations:     invitations,
 		Terms:           h.Services.SiteSetting.Terms(r.Context()),
 		RecoveryContact: h.Services.SiteSetting.RecoveryContact(r.Context()),
+		RecoveryGap:     h.recoveryGap(r.Context()),
 		Confirm:         h.confirmFactors(r, claims.UserID),
 		SigningKey:      signingKey,
 	}))
+}
+
+// recoveryGap reports that a locked-out user has no way to reach anyone: email is off and no contact is set.
+func (h *Handler) recoveryGap(ctx context.Context) bool {
+	return !h.Services.PasswordReset.Available() && h.Services.SiteSetting.RecoveryContact(ctx) == ""
 }
 
 // signingKeyData reads the instance signing key for the admin page. On a failed read the section still renders, as

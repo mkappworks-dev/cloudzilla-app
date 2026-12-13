@@ -32,6 +32,8 @@ type RegisterData struct {
 type SetupData struct {
 	BasePage
 	Error string
+	// AskContact shows the optional recovery contact field, which only matters when the instance can't send email.
+	AskContact bool
 }
 
 // InviteData holds template data for the invitation acceptance page.

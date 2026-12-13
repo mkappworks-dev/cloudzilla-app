@@ -112,8 +112,11 @@ Mocks show the happy path. These real states are not drawn:
   mocked in `shell.js` (⌘K, `/` or the header button), with sample data for its server modes, and so is the `?`
   shortcuts dialog with its `g i`/`g p`/`g n` and `j`/`k` keys.
 - **Discovery.** `forgot_password.html?nosmtp=1` draws the reset page of an instance that can't send email, with the
-  administrators it names. Explore with no match ("No public repositories match your filters."), and the default branch
-  of a repository with no commits, which stays a text box because the first push creates the branch, have no mock.
+  administrators it names, or the recovery contact button when one is set. `admin_settings.html?state=nocontact` and
+  `admin_users.html?state=nocontact` draw the warning shown while email is off and no contact is set. `/setup`'s
+  optional recovery contact field has no mock. Explore with no match ("No public repositories match your filters."), and
+  the default branch of a repository with no commits, which stays a text box because the first push creates the branch,
+  have no mock.
 - **Other workflows.** Pull-mirror settings, a pending transfer, home load warnings, the issue template picker, and PR
   diff error states.
 - **Admin mode.** `admin_mode.html` draws the page in both states (add `?admin_mode=1` for the running one), and any
