@@ -222,7 +222,7 @@
     link('profile.html?tab=stars', svg('star', 13, ' class="text-muted-foreground"') + 'Your stars') +
     '<a href="explore.html" role="menuitem" class="lg:hidden ' + ITEM + '">' + svg('compass', 13, ' class="text-muted-foreground"') + 'Explore</a>' +
     // Phones hide the + menu, so its items move here.
-    '<div class="sm:hidden">' + DIVIDER + (CREATE_GROUPS[0][0] ? '' : label('Create new')) + createItems() + '</div>' + DIVIDER +
+    '<div class="sm:hidden">' + DIVIDER + (CREATE_GROUPS.length && !CREATE_GROUPS[0][0] ? label('Create new') : '') + createItems() + '</div>' + DIVIDER +
     link('account_settings.html', svg('settings', 13, ' class="text-muted-foreground"') + 'Settings') +
     (adminMode ? '' : link('admin_mode.html', svg('lock', 13, ' class="text-muted-foreground"') + 'Enter admin mode')) +
     link('admin_settings.html', svg('shield', 13, ' class="text-muted-foreground"') + 'Admin') +
