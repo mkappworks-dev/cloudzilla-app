@@ -85,16 +85,16 @@
 (function () {
   var ME = 'mkappworks';
   var REPOS = [
-    { o: ME, n: 'cloudzilla', priv: false, lang: 'Go', time: '2h ago', stars: 128, forks: 14, commits: 1842, topics: ['git', 'htmx', 'self-hosted'] },
-    { o: ME, n: 'ingest-pipeline', priv: true, lang: 'Rust', time: '1d ago', stars: 41, forks: 3, commits: 612, topics: ['kafka', 'clickhouse'] },
-    { o: 'acme-corp', n: 'api', priv: true, lang: 'Go', time: '2d ago', stars: 12, forks: 1, commits: 3104, topics: [] },
-    { o: ME, n: 'benchlabs-site', priv: false, lang: 'TypeScript', time: '3d ago', stars: 9, forks: 0, commits: 227, topics: ['astro'] },
-    { o: 'openforge', n: 'runner', priv: false, lang: 'Go', time: '5d ago', stars: 230, forks: 31, commits: 940, topics: [], fork: true },
-    { o: ME, n: 'dotfiles', priv: false, lang: 'Lua', time: '1w ago', stars: 3, forks: 0, commits: 388, topics: [] },
-    { o: ME, n: 'go-service-starter', priv: false, lang: 'Go', time: '2w ago', stars: 18, forks: 4, commits: 74, topics: ['template'], tmpl: true },
-    { o: 'stitch-labs', n: 'loom', priv: false, lang: 'TypeScript', time: '3w ago', stars: 87, forks: 9, commits: 502, topics: [] },
-    { o: ME, n: 'old-notes', priv: true, lang: '', time: '5mo ago', stars: 0, forks: 0, commits: 12, topics: [], archived: true },
-    { o: ME, n: 'cloudzilla-docs', priv: false, lang: 'Shell', time: '2mo ago', stars: 1, forks: 0, commits: 96, topics: [], fork: true }
+    { o: ME, n: 'cloudzilla', priv: false, lang: 'Go', time: '2 hours ago', stars: 128, forks: 14, commits: 1842, topics: ['git', 'htmx', 'self-hosted'] },
+    { o: ME, n: 'ingest-pipeline', priv: true, lang: 'Rust', time: 'yesterday', stars: 41, forks: 3, commits: 612, topics: ['kafka', 'clickhouse'] },
+    { o: 'acme-corp', n: 'api', priv: true, lang: 'Go', time: '2 days ago', stars: 12, forks: 1, commits: 3104, topics: [] },
+    { o: ME, n: 'benchlabs-site', priv: false, lang: 'TypeScript', time: '3 days ago', stars: 9, forks: 0, commits: 227, topics: ['astro'] },
+    { o: 'openforge', n: 'runner', priv: false, lang: 'Go', time: '5 days ago', stars: 230, forks: 31, commits: 940, topics: [], fork: true },
+    { o: ME, n: 'dotfiles', priv: false, lang: 'Lua', time: 'Dec 7, 2026', stars: 3, forks: 0, commits: 388, topics: [] },
+    { o: ME, n: 'go-service-starter', priv: false, lang: 'Go', time: 'Nov 30, 2026', stars: 18, forks: 4, commits: 74, topics: ['template'], tmpl: true },
+    { o: 'stitch-labs', n: 'loom', priv: false, lang: 'TypeScript', time: 'Nov 23, 2026', stars: 87, forks: 9, commits: 502, topics: [] },
+    { o: ME, n: 'old-notes', priv: true, lang: '', time: 'Jul 15, 2026', stars: 0, forks: 0, commits: 12, topics: [], archived: true },
+    { o: ME, n: 'cloudzilla-docs', priv: false, lang: 'Shell', time: 'Oct 12, 2026', stars: 1, forks: 0, commits: 96, topics: [], fork: true }
   ];
   var DOT = { Go: 'bg-[#00ADD8]', TypeScript: 'bg-[#3178C6]', Rust: 'bg-[#DEA584]', Lua: 'bg-[#000080]', Shell: 'bg-[#89E051]' };
   var LABEL = 'inline-flex items-center text-[10px] leading-[1.4] px-[7px] py-px rounded-full border whitespace-nowrap ';

@@ -233,7 +233,7 @@
   function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
   var RUNS = {
-    queued: { crumb: '#147', title: 'docs: document the runner sandbox', trigger: 'Pull request <a href="#" class="hover:text-foreground hover:underline">#352</a> by kiyo', branch: 'kiyo/runner-docs', sha: 'e41b0c9', timing: 'queued 40s ago', run: 'queued', label: 'Queued' },
+    queued: { crumb: '#147', title: 'docs: document the runner sandbox', trigger: 'Pull request <a href="#" class="hover:text-foreground hover:underline">#352</a> by kiyo', branch: 'kiyo/runner-docs', sha: 'e41b0c9', timing: 'queued just now', run: 'queued', label: 'Queued' },
     running: { crumb: '#146', title: 'feat(ci): cache Go modules between runs', trigger: 'Push by malith', branch: 'main', sha: '7d1e0a2', timing: 'running for <span data-elapsed class="font-mono">1m 12s</span>', run: 'running', label: 'Running' },
     failed: { crumb: '#145', title: 'fix: retry webhook deliveries with backoff', trigger: 'Pull request <a href="#" class="hover:text-foreground hover:underline">#349</a> by daisy', branch: 'daisy/webhook-retry', sha: '0cfa3e4', timing: '3m 02s · finished 3 hours ago', run: 'failure', label: 'Failed' },
     success: { crumb: '#144', title: 'Add OAuth scopes to access tokens', trigger: 'Pull request <a href="#" class="hover:text-foreground hover:underline">#341</a> by daisy', branch: 'daisy/oauth-scopes', sha: '9c8e2a4', timing: '2m 14s · finished 5 hours ago', run: 'success', label: 'Succeeded' },

@@ -74,7 +74,7 @@
           <p class="text-sm font-medium text-foreground">hana@example.test</p>
           <p class="text-xs text-muted-foreground font-mono break-all">/invite/k3Vt9mQx7LpB2wRd</p>
           <div class="flex gap-3 text-xs text-muted-foreground">
-            <span>Expires: <time datetime="2026-11-13T00:00:00Z">2026-11-13</time></span>
+            <span>Expires: <time datetime="2026-11-13T00:00:00Z">Nov 13, 2026</time></span>
             <span class="text-warning">Pending</span>
           </div>
         </div>
@@ -85,7 +85,7 @@
           <p class="text-sm font-medium text-foreground">contractor@example.test</p>
           <p class="text-xs text-muted-foreground font-mono break-all">/invite/Zr8nYc4HgF1sJe6u</p>
           <div class="flex gap-3 text-xs text-muted-foreground">
-            <span>Expires: <time datetime="2026-11-02T00:00:00Z">2026-11-02</time></span>
+            <span>Expires: <time datetime="2026-11-02T00:00:00Z">Nov 2, 2026</time></span>
             <span class="text-success">Accepted</span>
           </div>
         </div>
@@ -117,7 +117,7 @@ You are responsible for activity under your account and for keeping your credent
 <div id="recovery-contact" class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-[13px] font-semibold leading-none tracking-tight">Account recovery contact</h2>
-    <p class="text-[12px] text-muted-foreground">Without email, the password recovery page can only name administrators, whom a signed-out user can't message. An email address or URL here is shown there instead. Leave it empty to keep listing administrators.</p>
+    <p class="text-[12px] text-muted-foreground">Without email, the password recovery page can only name administrators, whom a signed-out user can't message. An email address or URL here is shown there with a button. Leave it empty to keep listing administrators.</p>
   </div>
   <div class="p-5">
     <form class="flex flex-col gap-3" onsubmit="return false">
@@ -159,7 +159,7 @@ You are responsible for activity under your account and for keeping your credent
         </div>
         <div class="space-y-1">
           <dt class="text-xs font-medium text-muted-foreground">Created</dt>
-          <dd><time datetime="2026-11-13T09:12:00Z">2026-11-13</time></dd>
+          <dd><time datetime="2026-11-13T09:12:00Z">Nov 13, 2026</time></dd>
         </div>
         <div class="space-y-1.5">
           <dt class="text-xs font-medium text-muted-foreground">Public key</dt>
@@ -281,7 +281,7 @@ You are responsible for activity under your account and for keeping your credent
     link.textContent = '/invite/Qw5eT2yUiO9pAs3d';
     var meta = document.createElement('div');
     meta.className = 'flex gap-3 text-xs text-muted-foreground';
-    meta.innerHTML = '<span>Expires: <time datetime="2026-11-13T00:00:00Z">2026-11-13</time></span> <span class="text-warning">Pending</span>';
+    meta.innerHTML = '<span>Expires: <time datetime="2026-11-13T00:00:00Z">Nov 13, 2026</time></span> <span class="text-warning">Pending</span>';
     info.append(name, link, meta);
     var del = document.createElement('button');
     del.type = 'button';
