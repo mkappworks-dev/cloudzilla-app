@@ -105,3 +105,19 @@ func TestAccountLists_FilteredEmptyOffersClear(t *testing.T) {
 		})
 	}
 }
+
+func TestRepoLists_ShareRowAndSortControl(t *testing.T) {
+	repo := model.Repository{ID: 1, OwnerName: "alice", Name: "demo"}
+	out := renderPage(t, pages.Topic(view.TopicData{
+		TopicName: "go", Sort: "name", Total: 1,
+		Repos: []model.RepositoryWithStats{{Repository: repo, StarCount: 3}},
+	}))
+	if strings.Contains(out, "<select") {
+		t.Error("topic sort must use the shared menu, not a native select")
+	}
+	for _, want := range []string{`aria-label="Sort repositories"`, "group-hover:underline"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("topic page missing %q", want)
+		}
+	}
+}

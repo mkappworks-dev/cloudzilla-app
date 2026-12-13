@@ -30,80 +30,23 @@
 
   <div class="mb-3 flex items-center justify-between gap-4">
     <p class="text-[13px] text-muted-foreground"><span class="font-medium">5</span> repositories</p>
-    <form method="get" class="inline-flex items-center gap-2">
-      <label for="topic-sort" class="text-[12px] text-muted-foreground">Sort</label>
-      <select id="topic-sort" name="sort" aria-label="Sort repositories" class="h-7 text-[12px] bg-field border border-input rounded-md px-2 text-muted-foreground">
-        <option value="stars" selected>Most stars</option>
-        <option value="updated">Recently updated</option>
-        <option value="name">Name</option>
-      </select>
-    </form>
+    <div class="relative" data-dropdown>
+      <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Sort repositories" class="h-9 px-2.5 text-[13px] bg-background border border-input rounded-md text-foreground inline-flex items-center gap-1.5">
+        <span>Sort: most stars</span>
+        <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+      </button>
+      <div role="menu" aria-label="Sort repositories" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[200px] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
+        <div class="px-2 pt-1 pb-0.5 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Sort by</div>
+        <a href="?sort=stars" role="menuitem" class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent hover:text-foreground text-foreground font-medium">Sort: most stars<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></a>
+        <a href="?sort=updated" role="menuitem" class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent hover:text-foreground text-muted-foreground">Recently updated</a>
+        <a href="?sort=name" role="menuitem" class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent hover:text-foreground text-muted-foreground">Name</a>
+      </div>
+    </div>
   </div>
 
   <section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="repos">
     <h2 id="repos" class="sr-only">Repositories tagged with git-forge</h2>
-    <ol class="divide-y divide-border">
-        <li class="group relative px-4 py-4 hover:bg-muted/50 transition-[padding-left] duration-[120ms] hover:pl-[18px]">
-          <span class="absolute left-0 top-2 bottom-2 w-0.5 bg-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-[120ms] rounded-xs" aria-hidden="true"></span>
-          <a href="repo.html" class="text-[14px] font-medium hover:underline">mkappworks/cloudzilla</a>
-          <p class="mt-1 text-[13px] text-muted-foreground">Self-hosted git forge written in Go with a server-rendered UI.</p>
-          <div class="mt-2 flex items-center gap-4 text-[11px] text-muted-foreground font-mono">
-            <span class="inline-flex items-center gap-1" aria-label="1284 stars">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-              1284
-            </span>
-            <span>Updated <time datetime="2026-11-03T09:12:00Z">Nov 3, 2026</time></span>
-          </div>
-        </li>
-        <li class="group relative px-4 py-4 hover:bg-muted/50 transition-[padding-left] duration-[120ms] hover:pl-[18px]">
-          <span class="absolute left-0 top-2 bottom-2 w-0.5 bg-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-[120ms] rounded-xs" aria-hidden="true"></span>
-          <a href="repo.html" class="text-[14px] font-medium hover:underline">acme-corp/forge-cli</a>
-          <p class="mt-1 text-[13px] text-muted-foreground">Command-line client for the Acme build platform.</p>
-          <div class="mt-2 flex items-center gap-4 text-[11px] text-muted-foreground font-mono">
-            <span class="inline-flex items-center gap-1" aria-label="412 stars">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-              412
-            </span>
-            <span>Updated <time datetime="2026-10-29T14:40:00Z">Oct 29, 2026</time></span>
-          </div>
-        </li>
-        <li class="group relative px-4 py-4 hover:bg-muted/50 transition-[padding-left] duration-[120ms] hover:pl-[18px]">
-          <span class="absolute left-0 top-2 bottom-2 w-0.5 bg-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-[120ms] rounded-xs" aria-hidden="true"></span>
-          <a href="repo.html" class="text-[14px] font-medium hover:underline">stitch-labs/go-service-starter</a>
-          <p class="mt-1 text-[13px] text-muted-foreground">Opinionated starter for small Go HTTP services.</p>
-          <div class="mt-2 flex items-center gap-4 text-[11px] text-muted-foreground font-mono">
-            <span class="inline-flex items-center gap-1" aria-label="238 stars">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-              238
-            </span>
-            <span>Updated <time datetime="2026-10-18T08:05:00Z">Oct 18, 2026</time></span>
-          </div>
-        </li>
-        <li class="group relative px-4 py-4 hover:bg-muted/50 transition-[padding-left] duration-[120ms] hover:pl-[18px]">
-          <span class="absolute left-0 top-2 bottom-2 w-0.5 bg-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-[120ms] rounded-xs" aria-hidden="true"></span>
-          <a href="repo.html" class="text-[14px] font-medium hover:underline">daisy/tinyforge</a>
-          <p class="mt-1 text-[13px] text-muted-foreground">A weekend-sized git server, one binary.</p>
-          <div class="mt-2 flex items-center gap-4 text-[11px] text-muted-foreground font-mono">
-            <span class="inline-flex items-center gap-1" aria-label="96 stars">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-              96
-            </span>
-            <span>Updated <time datetime="2026-09-30T19:22:00Z">Sep 30, 2026</time></span>
-          </div>
-        </li>
-        <li class="group relative px-4 py-4 hover:bg-muted/50 transition-[padding-left] duration-[120ms] hover:pl-[18px]">
-          <span class="absolute left-0 top-2 bottom-2 w-0.5 bg-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-[120ms] rounded-xs" aria-hidden="true"></span>
-          <a href="repo.html" class="text-[14px] font-medium hover:underline">openforge/gitkit</a>
-          <p class="mt-1 text-[13px] text-muted-foreground">Pure-Go building blocks for git transport.</p>
-          <div class="mt-2 flex items-center gap-4 text-[11px] text-muted-foreground font-mono">
-            <span class="inline-flex items-center gap-1" aria-label="41 stars">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-              41
-            </span>
-            <span>Updated <time datetime="2026-09-11T12:00:00Z">Sep 11, 2026</time></span>
-          </div>
-        </li>
-    </ol>
+    <ol class="divide-y divide-border" id="rows"></ol>
   </section>
 
   <nav class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination">
@@ -115,5 +58,42 @@
 </main>
 
 <div id="cz-footer"></div>
+
+<script>
+(function () {
+  var RL = {
+    li: 'group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[\'\'] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 motion-reduce:transition-none motion-reduce:hover:pl-4',
+    lang: { Go: '#00ADD8', TypeScript: '#3178C6', Rust: '#DEA584', Shell: '#89E051', Lua: '#000080' },
+    label: 'inline-flex items-center text-[10px] leading-[1.4] px-[7px] py-px rounded-full border whitespace-nowrap ',
+    star: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>',
+    fork: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="21" r="3"></circle><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"></path></svg>'
+  };
+  function rlRow(r) {
+    var warn = 'bg-warning/15 text-warning border-warning/30', ok = 'bg-success/15 text-success border-success/30', plain = 'bg-muted text-muted-foreground border-border';
+    var stat = 'inline-flex items-center gap-1';
+    return '<li><a href="repo.html" class="' + RL.li + '"><div class="flex items-start gap-3 mb-1.5"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>' +
+      '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + r.n + '</p>' +
+      '<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-[10px] font-medium ' + (r.priv ? warn : ok) + '">' + (r.priv ? 'Private' : 'Public') + '</span>' +
+      (r.tmpl ? '<span class="' + RL.label + warn + '">Template</span>' : '') +
+      (r.archived ? '<span class="' + RL.label + plain + '">Archived</span>' : '') +
+      (r.fork ? '<span class="' + RL.label + plain + '">Fork</span>' : '') +
+      '</div></div>' + (r.d ? '<p class="pl-[27px] mb-1.5 text-[12.5px] text-muted-foreground truncate">' + r.d + '</p>' : '') +
+      '<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">' +
+      (r.role ? '<span class="' + r.role[1] + ' font-medium">' + r.role[0] + '</span><span class="opacity-50" aria-hidden="true">·</span>' : '') +
+      (r.lang ? '<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background-color: ' + RL.lang[r.lang] + '" aria-hidden="true"></span>' + r.lang + '</span><span class="opacity-50" aria-hidden="true">·</span>' : '') +
+      '<time>Updated ' + r.when + '</time></div>' +
+      (r.stars != null ? '<div class="flex items-center gap-3 text-[12px] shrink-0 text-muted-foreground"><span class="' + stat + '">' + RL.star + r.stars + '</span>' + (r.forks != null ? '<span class="' + stat + '">' + RL.fork + r.forks + '</span>' : '') + '</div>' : '') +
+      '</div></a></li>';
+  }
+  var REPOS = [
+      { n: 'mkappworks/cloudzilla', d: 'Self-hosted git forge written in Go with a server-rendered UI.', stars: 1284, when: 'Nov 3, 2026' },
+      { n: 'acme-corp/forge-cli', d: 'Command-line client for the Acme build platform.', stars: 412, when: 'Oct 29, 2026' },
+      { n: 'stitch-labs/go-service-starter', d: 'Opinionated starter for small Go HTTP services.', stars: 238, when: 'Oct 18, 2026' },
+      { n: 'daisy/tinyforge', d: 'A weekend-sized git server, one binary.', stars: 96, when: 'Sep 30, 2026' },
+      { n: 'openforge/gitkit', d: 'Pure-Go building blocks for git transport.', stars: 41, when: 'Sep 11, 2026' }
+  ];
+  document.getElementById('rows').innerHTML = REPOS.map(function (r) { return rlRow({ n: r.n, d: r.d, stars: r.stars, forks: 0, when: r.when }); }).join('');
+})();
+</script>
 </body>
 </html>

@@ -8,6 +8,7 @@ type RepoListRowData struct {
 	Private     bool
 	Template    bool
 	Archived    bool
+	Fork        bool
 	Role        string // "Owner", "Collaborator"; empty omits it
 	RoleClass   string
 	Language    string
@@ -25,7 +26,7 @@ type RepoListRowData struct {
 
 templ RepoListRow(d RepoListRowData) {
 	<li { d.LiAttrs... }>
-		<a href={ templ.SafeURL("/" + d.Owner + "/" + d.Name) } class="group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100">
+		<a href={ templ.SafeURL("/" + d.Owner + "/" + d.Name) } class="group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 motion-reduce:transition-none motion-reduce:hover:pl-4">
 			<div class="flex items-start gap-3 mb-1.5">
 				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" focusable="false">
 					<path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path>
@@ -39,6 +40,9 @@ templ RepoListRow(d RepoListRowData) {
 					}
 					if d.Archived {
 						@RepoLabel("plain", "Archived")
+					}
+					if d.Fork {
+						@RepoLabel("plain", "Fork")
 					}
 				</div>
 			</div>

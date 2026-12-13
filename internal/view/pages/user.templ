@@ -361,9 +361,7 @@ templ userReposTab(data view.UserData) {
 			<section class="border border-border rounded-md bg-card overflow-hidden" aria-label="Repository list">
 				<ol class="divide-y divide-border">
 					for _, repo := range data.RepoTabRepos {
-						<li>
-							@userRepoRow(data, repo)
-						</li>
+						@userRepoRow(data, repo)
 					}
 				</ol>
 			</section>
@@ -388,9 +386,7 @@ templ userStarsTab(data view.UserData) {
 			<section class="border border-border rounded-md bg-card overflow-hidden" aria-label="Starred repositories">
 				<ol class="divide-y divide-border">
 					for _, repo := range data.StarredRepos {
-						<li>
-							@userStarRow(data, repo)
-						</li>
+						@userStarRow(data, repo)
 					}
 				</ol>
 			</section>
@@ -407,46 +403,22 @@ const rowCardClass = "group relative block px-4 py-3 hover:bg-accent hover:pl-[1
 
 templ userStarRow(data view.UserData, repo model.Repository) {
 	{{ stars := data.RepoTabStars[repo.ID] }}
-	<a href={ templ.SafeURL("/" + repo.OwnerName + "/" + repo.Name) } class={ rowCardClass }>
-		<div class="flex items-start gap-3 mb-1.5">
-			<span class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true">
-				@repoIcon()
-			</span>
-			<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-				<p class="text-[13.5px] font-medium leading-snug group-hover:underline">
-					{ repo.OwnerName }/{ repo.Name }
-				</p>
-				if repo.Private {
-					<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-[10px] font-medium bg-warning/15 text-warning border-warning/30 shrink-0">Private</span>
-				} else {
-					<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-[10px] font-medium bg-success/15 text-success border-success/30 shrink-0">Public</span>
-				}
-			</div>
-		</div>
-		if repo.Description != "" {
-			<p class="pl-[27px] text-[12.5px] text-muted-foreground line-clamp-2">{ repo.Description }</p>
-		}
-		<div class="pl-[27px] mt-1.5 flex items-center justify-between gap-3">
-			<div class="flex items-center gap-1.5 text-[12px] text-muted-foreground flex-wrap min-w-0">
-				if repo.PrimaryLanguage != nil && *repo.PrimaryLanguage != "" {
-					<span class="inline-flex items-center gap-1">
-						<span class="w-2 h-2 rounded-full" style={ "background:" + components.LangColor(*repo.PrimaryLanguage) } aria-hidden="true"></span>
-						{ *repo.PrimaryLanguage }
-					</span>
-					<span class="opacity-50" aria-hidden="true">·</span>
-				}
-				<span>Updated <time datetime={ timefmt.ISO(repo.UpdatedAt) }>{ timefmt.Relative(repo.UpdatedAt) }</time></span>
-			</div>
-			if stars > 0 {
-				<div class="flex items-center gap-3 text-[12px] text-muted-foreground shrink-0">
-					<span class="inline-flex items-center gap-1" title={ components.Count(stars, "star", "stars") }>
-						<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-						{ strconv.Itoa(stars) }
-					</span>
-				</div>
-			}
-		</div>
-	</a>
+	@components.RepoListRow(components.RepoListRowData{
+		Owner:       repo.OwnerName,
+		Name:        repo.Name,
+		Description: repo.Description,
+		Private:     repo.Private,
+		Template:    repo.IsTemplate,
+		Archived:    repo.IsArchived,
+		Fork:        repo.IsFork,
+		Language:    repoLanguage(repo),
+		LangColor:   components.LangColor(repoLanguage(repo)),
+		Time:        "Updated " + timefmt.Relative(repo.UpdatedAt),
+		TimeISO:     timefmt.ISO(repo.UpdatedAt),
+		ShowStats:   stars > 0,
+		Stars:       stars,
+		Forks:       repo.ForkCount,
+	})
 }
 
 templ userGistsTab(data view.UserData) {
@@ -535,63 +507,37 @@ templ profilePagination(page, totalPages int, baseURL string) {
 }
 
 templ userRepoRow(data view.UserData, repo model.Repository) {
-	{{ role := data.RepoTabRoles[repo.ID] }}
-	{{ stars := data.RepoTabStars[repo.ID] }}
-	<a href={ templ.SafeURL("/" + repo.OwnerName + "/" + repo.Name) } class={ rowCardClass }>
-		<div class="flex items-start gap-3 mb-1.5">
-			<span class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true">
-				@repoIcon()
-			</span>
-			<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-				<p class="text-[13.5px] font-medium leading-snug group-hover:underline">
-					{ repo.OwnerName }/{ repo.Name }
-				</p>
-				if repo.Private {
-					<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-[10px] font-medium bg-warning/15 text-warning border-warning/30 shrink-0">Private</span>
-				} else {
-					<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-[10px] font-medium bg-success/15 text-success border-success/30 shrink-0">Public</span>
-				}
-				if repo.IsArchived {
-					<span class="inline-flex items-center text-[10px] px-1.5 py-0.5 rounded-full border border-border bg-accent text-muted-foreground">Archived</span>
-				}
-				if repo.IsTemplate {
-					<span class="inline-flex items-center text-[10px] px-1.5 py-0.5 rounded-full border bg-warning/15 text-warning border-warning/30">Template</span>
-				}
-				if repo.IsFork {
-					<span class="inline-flex items-center text-[10px] px-1.5 py-0.5 rounded-full border border-border bg-accent text-muted-foreground">Fork</span>
-				}
-				if role == "owner" {
-					<span class="inline-flex items-center text-[10px] px-1.5 py-0.5 rounded-full border bg-blue-500/15 text-blue-400 border-blue-500/30">Owner</span>
-				} else if role == "admin" || role == "writer" {
-					<span class="inline-flex items-center text-[10px] px-1.5 py-0.5 rounded-full border bg-blue-500/15 text-blue-400 border-blue-500/30">Maintainer</span>
-				} else if role == "reader" {
-					<span class="inline-flex items-center text-[10px] px-1.5 py-0.5 rounded-full border bg-[hsl(270_70%_70%)]/15 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_70%)]/30">Contributor</span>
-				}
-			</div>
-		</div>
-		<div class="pl-[27px] flex items-center justify-between gap-3">
-			<div class="flex items-center gap-1.5 text-[12px] text-muted-foreground flex-wrap min-w-0">
-				if repo.PrimaryLanguage != nil && *repo.PrimaryLanguage != "" {
-					<span class="inline-flex items-center gap-1">
-						<span class="w-2 h-2 rounded-full" style={ "background:" + components.LangColor(*repo.PrimaryLanguage) } aria-hidden="true"></span>
-						{ *repo.PrimaryLanguage }
-					</span>
-					<span class="opacity-50" aria-hidden="true">·</span>
-				}
-				<span>Updated <time datetime={ timefmt.ISO(repo.UpdatedAt) }>{ timefmt.Relative(repo.UpdatedAt) }</time></span>
-			</div>
-			<div class="flex items-center gap-3 text-[12px] text-muted-foreground shrink-0">
-				<span class="inline-flex items-center gap-1" title={ components.Count(stars, "star", "stars") }>
-					<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-					{ strconv.Itoa(stars) }
-				</span>
-				<span class="inline-flex items-center gap-1" title={ components.Count(repo.ForkCount, "fork", "forks") }>
-					<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="21" r="3"/><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"/></svg>
-					{ strconv.Itoa(repo.ForkCount) }
-				</span>
-			</div>
-		</div>
-	</a>
+	{{ role, roleClass := profileRepoRole(data.RepoTabRoles[repo.ID]) }}
+	@components.RepoListRow(components.RepoListRowData{
+		Owner:       repo.OwnerName,
+		Name:        repo.Name,
+		Description: repo.Description,
+		Private:     repo.Private,
+		Template:    repo.IsTemplate,
+		Archived:    repo.IsArchived,
+		Fork:        repo.IsFork,
+		Role:        role,
+		RoleClass:   roleClass,
+		Language:    repoLanguage(repo),
+		LangColor:   components.LangColor(repoLanguage(repo)),
+		Time:        "Updated " + timefmt.Relative(repo.UpdatedAt),
+		TimeISO:     timefmt.ISO(repo.UpdatedAt),
+		ShowStats:   true,
+		Stars:       data.RepoTabStars[repo.ID],
+		Forks:       repo.ForkCount,
+	})
+}
+
+func profileRepoRole(role string) (label, class string) {
+	switch role {
+	case "owner":
+		return "Owner", "text-blue-700 dark:text-[#93c5fd] font-medium"
+	case "admin", "writer":
+		return "Maintainer", "text-blue-700 dark:text-[#93c5fd] font-medium"
+	case "reader":
+		return "Contributor", "text-purple-700 dark:text-[#c084fc] font-medium"
+	}
+	return "", ""
 }
 
 func pluralRepo(n int) string {

@@ -11,7 +11,7 @@ import (
 
 templ Topic(data view.TopicData) {
 	@layout.Base(data.BasePage, "Topic: "+data.TopicName) {
-		<div>
+		<div x-data="{ openMenu: null }">
 
 			<section class="mb-8" aria-labelledby="topic-title">
 				<h1 id="topic-title" class="text-3xl font-semibold tracking-tight inline-flex items-center gap-3">
@@ -25,32 +25,7 @@ templ Topic(data view.TopicData) {
 
 			<div class="mb-3 flex items-center justify-between gap-4">
 				<p class="text-[13px] text-muted-foreground"><span class="font-medium">{ strconv.Itoa(data.Total) }</span> { components.Pluralize(data.Total, "repository", "repositories") }</p>
-				<form method="get" class="inline-flex items-center gap-2">
-					<label for="topic-sort" class="text-[12px] text-muted-foreground">Sort</label>
-					<select
-						id="topic-sort"
-						name="sort"
-						aria-label="Sort repositories"
-						class="h-7 text-[12px] bg-field border border-input rounded-md px-2 text-muted-foreground"
-						onchange="this.form.submit()"
-					>
-						if data.Sort == "stars" {
-							<option value="stars" selected>Most stars</option>
-						} else {
-							<option value="stars">Most stars</option>
-						}
-						if data.Sort == "updated" {
-							<option value="updated" selected>Recently updated</option>
-						} else {
-							<option value="updated">Recently updated</option>
-						}
-						if data.Sort == "name" {
-							<option value="name" selected>Name</option>
-						} else {
-							<option value="name">Name</option>
-						}
-					</select>
-				</form>
+				@repoFilterMenu("sort", topicSortLabel(data.Sort), "Sort repositories", "Sort by", topicSortMenu(data))
 			</div>
 
 			if len(data.Repos) > 0 {
@@ -58,20 +33,22 @@ templ Topic(data view.TopicData) {
 					<h2 id="repos" class="sr-only">Repositories tagged with { data.TopicName }</h2>
 					<ol class="divide-y divide-border">
 						for _, repo := range data.Repos {
-							<li class="group relative px-4 py-4 hover:bg-muted/50 transition-[padding-left] duration-[120ms] hover:pl-[18px]">
-								<span class="absolute left-0 top-2 bottom-2 w-0.5 bg-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-[120ms] rounded-xs" aria-hidden="true"></span>
-								<a href={ templ.SafeURL("/" + repo.OwnerName + "/" + repo.Name) } class="text-[14px] font-medium hover:underline">{ repo.OwnerName }/{ repo.Name }</a>
-								if repo.Description != "" {
-									<p class="mt-1 text-[13px] text-muted-foreground">{ repo.Description }</p>
-								}
-								<div class="mt-2 flex items-center gap-4 text-[11px] text-muted-foreground font-mono">
-									<span class="inline-flex items-center gap-1" aria-label={ components.Count(repo.StarCount, "star", "stars") }>
-										<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-										{ strconv.Itoa(repo.StarCount) }
-									</span>
-									<span>Updated <time datetime={ timefmt.ISO(repo.UpdatedAt) }>{ timefmt.Date(repo.UpdatedAt) }</time></span>
-								</div>
-							</li>
+							@components.RepoListRow(components.RepoListRowData{
+								Owner:       repo.OwnerName,
+								Name:        repo.Name,
+								Description: repo.Description,
+								Private:     repo.Private,
+								Template:    repo.IsTemplate,
+								Archived:    repo.IsArchived,
+								Fork:        repo.IsFork,
+								Language:    repoLanguage(repo.Repository),
+								LangColor:   components.LangColor(repoLanguage(repo.Repository)),
+								Time:        "Updated " + timefmt.Relative(repo.UpdatedAt),
+								TimeISO:     timefmt.ISO(repo.UpdatedAt),
+								ShowStats:   true,
+								Stars:       repo.StarCount,
+								Forks:       repo.ForkCount,
+							})
 						}
 					</ol>
 				</section>
@@ -89,4 +66,29 @@ templ Topic(data view.TopicData) {
 			}
 		</div>
 	}
+}
+
+func topicSortOptions() []repoDropdownOption {
+	return []repoDropdownOption{
+		{"stars", "Sort: most stars"},
+		{"updated", "Recently updated"},
+		{"name", "Name"},
+	}
+}
+
+func topicSortLabel(sortBy string) string {
+	for _, o := range topicSortOptions() {
+		if o.Value == sortBy {
+			return o.Label
+		}
+	}
+	return topicSortOptions()[0].Label
+}
+
+func topicSortMenu(data view.TopicData) []repoMenuItem {
+	items := make([]repoMenuItem, 0, 3)
+	for _, o := range topicSortOptions() {
+		items = append(items, repoMenuItem{Label: o.Label, URL: "?sort=" + o.Value, Active: data.Sort == o.Value})
+	}
+	return items
 }
