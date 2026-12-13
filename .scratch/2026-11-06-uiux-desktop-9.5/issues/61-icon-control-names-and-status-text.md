@@ -2,7 +2,7 @@
 
 Created: 2026-12-12
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 55, 56
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
@@ -32,7 +32,7 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
+- [x] Each item in Scope done (the VoiceOver pass moved to ticket 62)
 - [x] `tests/a11y/allowlist.js` entries for the routes this ticket names are removed (the `.-ml-1` `label-content-name-mismatch` first, then `color-contrast`); any entry left has a one-line reason, and the gate fails if the list grows
 - [x] A component test checks `status_icon`, `run_status_icon` and `ci_badge` for text, and `LabelChip` for 4.5:1 across a spread of label colours in both themes
 - [x] Routes the gate lacks (`repo-checks`, the Actions run page, the filter menus) are added to `routes.js`
@@ -58,3 +58,6 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
   passes about 40 entries, split the VoiceOver and chip items into a follow-up ticket.
 
 2026-12-13 (triage): all of 53–61 ship as one branch and one PR, `fix/uiux-polish-wave-5`, a commit per ticket in the order 53, 54, 55, 56, 57, 58, 59, 60, 61. `Blocked by` is that commit order. 60 stays its own commit so the vendored bundle can be reverted alone.
+
+2026-12-13 (maintainer): done. The automated scope is complete (allowlist 308 → 8 entries, CI status text, label chip
+contrast, new gate routes); the manual VoiceOver pass moved to ticket 62 (`ready-for-human`).

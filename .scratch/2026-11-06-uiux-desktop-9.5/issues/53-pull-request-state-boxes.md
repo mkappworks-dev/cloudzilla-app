@@ -69,3 +69,7 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 Order: first in the wave. 54, 55 and the other pull request template edits wait for it.
 
 2026-12-13 (triage): all of 53–61 ship as one branch and one PR, `fix/uiux-polish-wave-5`, a commit per ticket in the order 53, 54, 55, 56, 57, 58, 59, 60, 61. `Blocked by` is that commit order. 60 stays its own commit so the vendored bundle can be reverted alone.
+
+2026-12-13 (implementation): the merge methods return the commit they moved base to, and the handler records that as
+the merge commit, so a push to base right after a merge can't be named instead. Pull requests merged before migration
+164 show no merge commit link.
