@@ -211,8 +211,8 @@ templ User(data view.UserData) {
 							<section aria-labelledby="activity-heading">
 								<h2 id="activity-heading" class="text-sm font-semibold tracking-tight mb-3">Recent activity</h2>
 								<ul class="divide-y divide-border rounded-md border border-border bg-card overflow-hidden">
-									for _, ev := range data.RecentActivity {
-										@components.ActivityRow(eventToActivityRow(ev))
+									for _, row := range groupActivityRows(data.RecentActivity) {
+										@components.ActivityRow(row)
 									}
 								</ul>
 							</section>

@@ -32,9 +32,9 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] The collapse is a pure function over a fetched page, unit-tested for a run split by another event, a run of one, and two actors
-- [ ] `FeedCounts` and the contribution heatmap still count rows
+- [x] Each item in Scope done
+- [x] The collapse is a pure function over a fetched page, unit-tested for a run split by another event, a run of one, and two actors
+- [x] `FeedCounts` and the contribution heatmap still count rows
 - [ ] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification

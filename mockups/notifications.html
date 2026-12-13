@@ -135,8 +135,8 @@
     var mute = n.thread
       ? '<button type="button" class="' + BTN + '" aria-label="Unsubscribe: mute this thread" title="Unsubscribe: mute this thread. Repo watch unchanged." data-mute="' + n.id + '">' + MUTE + '</button>'
       : '<button type="button" class="' + BTN + ' opacity-40 cursor-not-allowed hover:bg-card hover:text-muted-foreground" aria-label="Unsubscribe: mute this thread" title="' + (n.type === 'transfer' ? 'A repository transfer has no thread to unsubscribe from' : 'This notification has no thread to unsubscribe from') + '" disabled>' + MUTE + '</button>';
-    return '<li class="group border-b border-border last:border-b-0"><div class="flex items-center gap-3 pl-[13px] pr-4 py-2 min-h-[46px] border-l-[3px] hover:bg-accent transition-colors has-[:checked]:bg-primary/10 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-primary/50 ' + (n.read ? 'border-l-transparent' : 'border-l-primary') + '">' +
-      (n.read ? '<span class="shrink-0 w-[7px] h-[7px] rounded-full border border-border" aria-hidden="true"></span>' : '<span class="shrink-0 w-[7px] h-[7px] rounded-full bg-primary" aria-label="Unread"></span>') +
+    return '<li class="group border-b border-border last:border-b-0"><div class="flex items-center gap-3 px-4 py-2 min-h-[46px] hover:bg-accent transition-colors has-[:checked]:bg-ring/10">' +
+      (n.read ? '<span class="shrink-0 w-[7px] h-[7px]" aria-hidden="true"></span>' : '<span class="shrink-0 w-[7px] h-[7px] rounded-full bg-ring" aria-label="Unread"></span>') +
       '<input type="checkbox" name="ids" value="' + n.id + '" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label="Select notification"' + (selected[n.id] ? ' checked' : '') + '/>' + box +
       '<a href="' + (n.type === 'review' || n.type === 'merged' || n.type === 'automerge' ? 'pr.html' : n.type === 'run' ? 'actions_run.html' : n.type === 'mirror' ? 'settings.html#mirror' : 'issue_detail.html') + '" class="min-w-0 flex-1 truncate">' + title + '</a>' +
       (n.count > 1 ? '<span class="max-sm:hidden shrink-0 h-5 px-2 grid place-items-center rounded-full border border-border bg-muted text-[12px] text-muted-foreground" title="' + n.count + ' notifications on this thread">' + n.count + ' updates</span>' : '') + '<div class="group/right relative shrink-0 sm:w-[150px] h-7 flex items-center justify-end gap-3"><span class="relative inline-grid place-items-center h-5 w-5 shrink-0 overflow-hidden rounded-sm bg-accent border border-border text-[12px] font-medium" aria-hidden="true">' + n.by[0].toUpperCase() + '</span>' +
@@ -162,7 +162,7 @@
     document.getElementById('range').innerHTML = rows.length ? '<span class="font-mono">1–' + rows.length + '</span> of <span class="font-mono">' + (rows.length + OTHER_PAGES) + '</span> threads' : '';
     document.getElementById('filters').innerHTML = [['Inbox', 'inbox'], ['Unread', 'unread'], ['Read', 'read']].map(function (f) {
       var on = f[1] === filter;
-      return '<a href="#" data-filter="' + f[1] + '" class="' + NAV + (on ? ' bg-accent font-semibold' : '') + '"' + (on ? ' aria-current="page"' : '') + '><span>' + f[0] + '</span><span class="font-mono text-[12px] text-muted-foreground">' + count(f[1]) + '</span></a>';
+      return '<a href="#" data-filter="' + f[1] + '" class="' + NAV + (on ? ' bg-accent font-semibold' : '') + '"' + (on ? ' aria-current="page"' : '') + '><span>' + f[0] + '</span>' + (f[1] === 'inbox' && count('inbox') === count('unread') ? '' : '<span class="font-mono text-[12px] text-muted-foreground">' + count(f[1]) + '</span>') + '</a>';
     }).join('');
     syncBar();
   }

@@ -1,5 +1,7 @@
 package components
 
+import "strconv"
+
 // CommitLine is one commit shown in a push activity row.
 type CommitLine struct {
 	SHA     string
@@ -20,6 +22,9 @@ type ActivityRowData struct {
 	Quote       string       // comment: body snippet
 	Grouped     bool         // push: several pushes folded into one row
 	Compact     bool         // narrow rail: no card padding, hover or trailing icon
+	Count       int          // identical adjacent events folded into this row; 0 or 1 shows no count
+	WhenISO     string       // machine-readable newest time for <time datetime>
+	WhenTitle   string       // tooltip: the oldest time of a folded run
 }
 
 templ ActivityRow(a ActivityRowData) {
@@ -45,6 +50,9 @@ templ ActivityRow(a ActivityRowData) {
 				if a.RepoName != "" {
 					<span class="text-muted-foreground">{ activityRepoJoin(a.Kind) }</span><a href={ templ.SafeURL("/" + a.RepoName) } class="font-mono text-muted-foreground hover:underline">{ a.RepoName }</a>
 				}
+				if a.Kind != "push" && a.Count > 1 {
+					<span class="text-muted-foreground">{ " " + strconv.Itoa(a.Count) + " times" }</span>
+				}
 			</p>
 			if a.Kind == "push" && len(a.Commits) > 0 {
 				<ul class="mt-1 text-[12.5px] text-muted-foreground space-y-0.5">
@@ -60,7 +68,7 @@ templ ActivityRow(a ActivityRowData) {
 			} else if a.Title != "" {
 				<p class="mt-0.5 text-[12.5px] text-muted-foreground truncate">{ a.Title }</p>
 			}
-			<p class="mt-1 text-[11px] text-muted-foreground"><time>{ a.When }</time></p>
+			<p class="mt-1 text-[11px] text-muted-foreground"><time datetime={ a.WhenISO } title={ a.WhenTitle }>{ a.When }</time></p>
 		</div>
 		if !a.Compact {
 			@activityIcon(a.Kind)
