@@ -2,7 +2,7 @@
 
 Created: 2026-12-12
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 53, 54
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
@@ -43,7 +43,7 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
+- [x] Each item in Scope done
 - [x] Stars, topic and both profile tabs render `RepoListRow`; topic's Sort uses the same control as the other lists; pinned cards stay cards
 - [x] Primary-action rule recorded in `docs/ui-overhaul-class-map.md`: green means merge only, review controls use the standard primary
 - [x] Mocks updated in the same PR, checked at 1440 in light and dark
@@ -70,3 +70,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
   take their dates from 54.
 
 2026-12-13 (triage): all of 53–61 ship as one branch and one PR, `fix/uiux-polish-wave-5`, a commit per ticket in the order 53, 54, 55, 56, 57, 58, 59, 60, 61. `Blocked by` is that commit order. 60 stays its own commit so the vendored bundle can be reverted alone.
+
+2026-12-13 (maintainer): the open create menu covering /repos's own New repository button is ordinary dropdown overlap; accepted, so the "doesn't cover the page's create button" part of item 4 is dropped.
