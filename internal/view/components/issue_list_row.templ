@@ -18,12 +18,13 @@ type IssueListRowData struct {
 	LiAttrs  templ.Attributes
 	// SelectID, when set, adds a selection checkbox for the bulk actions.
 	SelectID int64
+	Bulk     BulkRowState
 }
 
 templ IssueListRow(d IssueListRowData) {
 	<li { d.LiAttrs... } class={ templ.KV("flex has-[:checked]:bg-primary/10", d.SelectID != 0) }>
 		if d.SelectID != 0 {
-			@BulkRowCheckbox(d.SelectID, "Select issue #"+strconv.Itoa(d.Number)+" "+d.Title)
+			@BulkRowCheckbox(d.SelectID, "Select issue #"+strconv.Itoa(d.Number)+" "+d.Title, d.Bulk)
 		}
 		<a href={ templ.SafeURL(d.Href) } class={ "group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", templ.KV("min-w-0 flex-1", d.SelectID != 0) }>
 			<div class="flex items-start gap-3 mb-1.5">

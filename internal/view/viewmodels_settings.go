@@ -88,8 +88,10 @@ type AdminSettingsData struct {
 	Terms       string
 	// RecoveryContact is the email address or URL the password recovery page offers.
 	RecoveryContact string
-	Confirm         components.ConfirmFactors
-	SigningKey      AdminSigningKeyFragData
+	// RecoveryGap is set while email is off and no recovery contact exists.
+	RecoveryGap bool
+	Confirm     components.ConfirmFactors
+	SigningKey  AdminSigningKeyFragData
 }
 
 // AdminSigningKeyFragData holds template data for the admin "Commit signing" section.

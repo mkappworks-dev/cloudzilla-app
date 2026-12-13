@@ -87,3 +87,23 @@ func TestForgotPassword_WithoutEmailLinksAdministrators(t *testing.T) {
 		t.Error("with no administrator to name, the page should point at the command line")
 	}
 }
+
+func TestForgotPassword_ContactGetsAnActionButton(t *testing.T) {
+	out := render(t, pages.ForgotPassword(view.ForgotPasswordData{Contact: "it@example.com", ContactHref: "mailto:it@example.com"}))
+	if !strings.Contains(out, `href="mailto:it@example.com"`) || !strings.Contains(out, "Email the administrator") {
+		t.Errorf("contact button missing:\n%s", out)
+	}
+	none := render(t, pages.ForgotPassword(view.ForgotPasswordData{Admins: []string{"root"}}))
+	if strings.Contains(none, "mailto:") || strings.Contains(none, "Email the administrator") {
+		t.Error("button shown without a contact")
+	}
+}
+
+func TestAdminSettings_RecoveryGapWarning(t *testing.T) {
+	if out := render(t, pages.AdminSettings(view.AdminSettingsData{RecoveryGap: true})); !strings.Contains(out, `href="#recovery-contact"`) {
+		t.Error("warning missing")
+	}
+	if out := render(t, pages.AdminSettings(view.AdminSettingsData{})); strings.Contains(out, "Set a recovery contact") {
+		t.Error("warning shown without a gap")
+	}
+}

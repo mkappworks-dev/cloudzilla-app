@@ -46,13 +46,14 @@
             <dd>Joined <time datetime="2025-08-01T00:00:00Z">Aug 2025</time></dd>
           </div>
           <div>
-            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium border-border text-foreground">Superadmin</span>
+            <dt class="sr-only">Role</dt>
+            <dd><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium border-border text-foreground">Superadmin</span></dd>
           </div>
         </dl>
       </div>
       <div class="shrink-0 flex items-center gap-2">
         <a href="account_settings.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit profile</a>
-        <button type="button" id="share-btn" aria-label="Copy profile URL to clipboard" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
+        <button type="button" id="share-btn" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"></path></svg>
           <span>Share</span>
         </button>
@@ -314,6 +315,30 @@ I build developer tooling and self-hosted infrastructure.</textarea>
 
 <script>
 (function () {
+  var RL = {
+    li: 'group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[\'\'] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 motion-reduce:transition-none motion-reduce:hover:pl-4',
+    lang: { Go: '#00ADD8', TypeScript: '#3178C6', Rust: '#DEA584', Shell: '#89E051', Lua: '#000080' },
+    label: 'inline-flex items-center text-[10px] leading-[1.4] px-[7px] py-px rounded-full border whitespace-nowrap ',
+    star: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>',
+    fork: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="21" r="3"></circle><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"></path></svg>'
+  };
+  function rlRow(r) {
+    var warn = 'bg-warning/15 text-warning border-warning/30', ok = 'bg-success/15 text-success border-success/30', plain = 'bg-muted text-muted-foreground border-border';
+    var stat = 'inline-flex items-center gap-1';
+    return '<li><a href="repo.html" class="' + RL.li + '"><div class="flex items-start gap-3 mb-1.5"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>' +
+      '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + r.n + '</p>' +
+      '<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-[10px] font-medium ' + (r.priv ? warn : ok) + '">' + (r.priv ? 'Private' : 'Public') + '</span>' +
+      (r.tmpl ? '<span class="' + RL.label + warn + '">Template</span>' : '') +
+      (r.archived ? '<span class="' + RL.label + plain + '">Archived</span>' : '') +
+      (r.fork ? '<span class="' + RL.label + plain + '">Fork</span>' : '') +
+      '</div></div>' + (r.d ? '<p class="pl-[27px] mb-1.5 text-[12.5px] text-muted-foreground truncate">' + r.d + '</p>' : '') +
+      '<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">' +
+      (r.role ? '<span class="' + r.role[1] + ' font-medium">' + r.role[0] + '</span><span class="opacity-50" aria-hidden="true">·</span>' : '') +
+      (r.lang ? '<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background-color: ' + RL.lang[r.lang] + '" aria-hidden="true"></span>' + r.lang + '</span><span class="opacity-50" aria-hidden="true">·</span>' : '') +
+      '<time>Updated ' + r.when + '</time></div>' +
+      (r.stars != null ? '<div class="flex items-center gap-3 text-[12px] shrink-0 text-muted-foreground"><span class="' + stat + '">' + RL.star + r.stars + '</span>' + (r.forks != null ? '<span class="' + stat + '">' + RL.fork + r.forks + '</span>' : '') + '</div>' : '') +
+      '</div></a></li>';
+  }
   var ROW = 'group relative block px-4 py-3 hover:bg-accent hover:pl-[18px] transition-[padding-left] duration-[120ms] before:absolute before:left-0 before:inset-y-2 before:w-0.5 before:rounded-[2px] before:bg-foreground before:opacity-0 before:transition-opacity before:duration-[120ms] hover:before:opacity-100 motion-reduce:transition-none motion-reduce:hover:pl-4 motion-reduce:before:transition-none';
   var PILL = 'inline-flex items-center h-[20px] px-2 rounded-full border text-[10px] font-medium shrink-0 ';
   var SMALL = 'inline-flex items-center text-[10px] px-1.5 py-0.5 rounded-full border ';
@@ -340,17 +365,10 @@ I build developer tooling and self-hosted infrastructure.</textarea>
     { n: 'mkappworks/go-service-starter', lang: 'Go', role: 'owner', template: true, stars: 18, forks: 4, when: 'Apr 29, 2026' },
     { n: 'mkappworks/cloudzilla-docs', lang: 'Shell', role: 'owner', fork: true, stars: 1, forks: 0, when: 'Apr 12, 2026' }
   ];
-  var ROLE = { owner: ['Owner', BLUE], admin: ['Maintainer', BLUE], reader: ['Contributor', PURPLE] };
+  var ROLE = { owner: ['Owner', 'text-blue-700 dark:text-[#93c5fd]'], admin: ['Maintainer', 'text-blue-700 dark:text-[#93c5fd]'], reader: ['Contributor', 'text-purple-700 dark:text-[#c084fc]'] };
 
   function repoRow(r) {
-    var badges = '<span class="' + PILL + (r.priv ? WARN : OK) + '">' + (r.priv ? 'Private' : 'Public') + '</span>' +
-      (r.template ? '<span class="' + SMALL + WARN + '">Template</span>' : '') +
-      (r.fork ? '<span class="' + NEUTRAL + '">Fork</span>' : '') +
-      '<span class="' + ROLE[r.role][1] + '">' + ROLE[r.role][0] + '</span>';
-    return '<li><a href="repo.html" class="' + ROW + '"><div class="flex items-start gap-3 mb-1.5"><span class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true">' + REPO_SVG +
-      '</span><div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + r.n + '</p>' + badges +
-      '</div></div><div class="pl-[27px] flex items-center justify-between gap-3"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground flex-wrap min-w-0">' + langLine(r.lang, r.when) +
-      '</div><div class="flex items-center gap-3 text-[12px] text-muted-foreground shrink-0"><span class="inline-flex items-center gap-1">' + STAR_SVG + r.stars + '</span><span class="inline-flex items-center gap-1">' + FORK_SVG + r.forks + '</span></div></div></a></li>';
+    return rlRow({ n: r.n, d: r.d, priv: r.priv, tmpl: r.template, archived: r.archived, fork: r.fork, role: [ROLE[r.role][0], ROLE[r.role][1]], lang: r.lang, when: r.when, stars: r.stars, forks: r.forks });
   }
   var repoList = document.getElementById('repo-list');
   var chips = document.getElementById('lang-chips');
@@ -390,10 +408,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
     { n: 'stitch-labs/loom', d: 'Tiny HTMX component toolkit', lang: 'TypeScript', stars: 87, when: '2 weeks ago' }
   ];
   document.getElementById('star-list').innerHTML = STARS.map(function (r) {
-    return '<li><a href="repo.html" class="' + ROW + '"><div class="flex items-start gap-3 mb-1.5"><span class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true">' + REPO_SVG +
-      '</span><div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + r.n + '</p><span class="' + PILL + (r.priv ? WARN : OK) + '">' + (r.priv ? 'Private' : 'Public') +
-      '</span></div></div><p class="pl-[27px] text-[12.5px] text-muted-foreground line-clamp-2">' + r.d + '</p><div class="pl-[27px] mt-1.5 flex items-center justify-between gap-3"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground flex-wrap min-w-0">' +
-      langLine(r.lang, r.when) + '</div><div class="flex items-center gap-3 text-[12px] text-muted-foreground shrink-0"><span class="inline-flex items-center gap-1">' + STAR_SVG + r.stars + '</span></div></div></a></li>';
+    return rlRow({ n: r.n, d: r.d, priv: r.priv, lang: r.lang, when: r.when, stars: r.stars });
   }).join('');
 
   var GISTS = [

@@ -308,9 +308,12 @@ password gets a link (verified address or not), and an account without one gets 
 or single sign-on), never a link. Neither the response nor its timing shows whether an account exists. An account is
 mailed at most once per 5 minutes, enforced in the store's upsert so it holds across instances. The note counts too, and
 so does a failed delivery. While a link an admin issued is still usable, the form sends nothing, so it can't cancel that
-link. Without SMTP, `/login` still shows **Forgot password?**, and both forgot routes name up to five active superadmins
-as links to their profiles (`PasswordResetService.AdminContacts`), or point at `cz-admin password-reset-link` when none
-can be read.
+link. Without SMTP, `/login` still shows **Forgot password?**, and both forgot routes say the instance can't send email.
+When the superadmin has set a recovery contact (`site_settings.recovery_contact`, from `/setup` or the **Account
+recovery contact** card on `/admin/settings`), they show it with an **Email the administrator** or **Open the help
+page** button; otherwise they name up to five active superadmins as links to their profiles
+(`PasswordResetService.AdminContacts`), or point at `cz-admin password-reset-link` when none can be read. While email is
+off and no contact is set, `/admin/settings` and `/admin/users` show a warning linking to the contact card.
 
 **Links.** `<server.base_url>/auth/password/reset/<token>`, where the token is 32 `crypto/rand` bytes,
 base64url-encoded. `password_reset_tokens` (migration 105) keeps one row per account, so only the newest link works. The
@@ -671,6 +674,11 @@ read a repo gets exactly the response a missing repo gets, and only readers ever
 
 When no users exist, **all routes redirect to `/setup`**. The first person to submit the form becomes superadmin. After
 any user exists, `/setup` permanently redirects to `/`.
+
+When the instance can't send email (no `smtp.host`), the form also asks for an optional **recovery contact**, prefilled
+as you type the admin's email until you edit it. A value is checked like the admin form's (an email address or an
+http(s) URL, `RecoveryContactHref`) before the account is created, and is saved to `site_settings` after it. Leaving it
+empty is fine: the admin pages warn until one is set. With email on, the field isn't shown.
 
 `RequireSetup` middleware runs globally. Always passes `/setup`, `/static/`, `/invite/`, `/htmx.min.js`, and
 `/alpine.min.js` through unconditionally.

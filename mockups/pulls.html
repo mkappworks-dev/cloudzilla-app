@@ -85,7 +85,7 @@
                 <li data-name="enhancement"><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="checkbox" name="v" value="label:enhancement" class="h-4 w-4 shrink-0 rounded-sm border-input"><span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style="background-color: #a2eeef;" aria-hidden="true"></span><span class="min-w-0 flex-1"><span class="block truncate">enhancement</span></span></label></li>
                 <li data-name="performance"><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="checkbox" name="v" value="label:performance" class="h-4 w-4 shrink-0 rounded-sm border-input"><span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style="background-color: #3b82f6;" aria-hidden="true"></span><span class="min-w-0 flex-1"><span class="block truncate">performance</span></span></label></li>
                 <li data-name="ui"><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="checkbox" name="v" value="label:ui" class="h-4 w-4 shrink-0 rounded-sm border-input"><span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style="background-color: #06b6d4;" aria-hidden="true"></span><span class="min-w-0 flex-1"><span class="block truncate">ui</span></span></label></li>
-                <li role="separator" class="my-1 h-px bg-border"></li>
+                <li role="presentation" aria-hidden="true" class="my-1 h-px bg-border"></li>
                 <li data-name="No label"><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="checkbox" name="v" value="no:label" class="h-4 w-4 shrink-0 rounded-sm border-input"><span class="min-w-0 flex-1"><span class="block truncate">No label</span></span></label></li>
               </ul>
             </fieldset>
@@ -100,7 +100,7 @@
               <ul class="max-h-64 overflow-y-auto p-1">
                 <li data-name="v0.4 — Mirrors &amp; imports"><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="milestone:v0.4" class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">v0.4 — Mirrors &amp; imports</span></span></label></li>
                 <li data-name="v0.3 — UI overhaul"><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="milestone:v0.3" class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">v0.3 — UI overhaul</span></span></label></li>
-                <li role="separator" class="my-1 h-px bg-border"></li>
+                <li role="presentation" aria-hidden="true" class="my-1 h-px bg-border"></li>
                 <li data-name="No milestone"><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="no:milestone" class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">No milestone</span></span></label></li>
               </ul>
             </fieldset>
@@ -120,7 +120,7 @@
                 <li data-name="malith"><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="assignee:malith" class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">malith</span></span></label></li>
                 <li data-name="priya"><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="assignee:priya" class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">priya</span></span></label></li>
                 <li data-name="yumi"><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="assignee:yumi" class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">yumi</span></span></label></li>
-                <li role="separator" class="my-1 h-px bg-border"></li>
+                <li role="presentation" aria-hidden="true" class="my-1 h-px bg-border"></li>
                 <li data-name="No assignee"><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="no:assignee" class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">No assignee</span></span></label></li>
               </ul>
             </fieldset>
@@ -172,19 +172,42 @@
         <span class="font-semibold" role="status" aria-live="polite"><span data-bulk-n>0</span> selected</span>
         <span class="flex-1"></span>
         <button type="button" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">Close</button>
-        <span class="inline-flex items-center gap-1">
-          <select class="h-7 max-w-40 text-[12px] bg-field border border-input rounded-md px-2 focus:outline-hidden focus:ring-2 focus:ring-ring" aria-label="Label"><option>bug</option><option>db</option><option>docs</option><option>enhancement</option><option>performance</option><option>ui</option></select>
-          <button type="button" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">Add</button><button type="button" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">Remove</button>
-        </span>
-        <span class="inline-flex items-center gap-1">
-          <input type="text" list="bulk-people" autocomplete="off" placeholder="username" class="h-7 max-w-40 text-[12px] bg-field border border-input rounded-md px-2 focus:outline-hidden focus:ring-2 focus:ring-ring" aria-label="Assignee username"/>
-          <datalist id="bulk-people"><option value="alan-kowalski"></option><option value="amara-silva"></option><option value="daisy"></option><option value="malith"></option><option value="priya"></option><option value="yumi"></option></datalist>
-          <button type="button" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">Assign</button><button type="button" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">Unassign</button>
-        </span>
-        <span class="inline-flex items-center gap-1">
-          <select class="h-7 max-w-40 text-[12px] bg-field border border-input rounded-md px-2 focus:outline-hidden focus:ring-2 focus:ring-ring" aria-label="Milestone"><option>No milestone</option><option>v0.4 — Mirrors &amp; imports</option><option>v0.3 — UI overhaul</option></select>
-          <button type="button" class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5">Set milestone</button>
-        </span>
+        <div class="relative" data-bulk-menu>
+          <button type="button" data-trigger class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5" aria-haspopup="menu" aria-expanded="false">Label <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></button>
+          <div hidden data-pop class="fixed z-50 rounded-md border border-border bg-popover text-popover-foreground shadow-md" style="width:256px">
+            <ul role="menu" aria-label="Label" class="max-h-64 overflow-y-auto p-1">
+              <li role="none" data-name="bug"><button type="button" role="menuitemcheckbox" aria-checked="false" data-kind="label" data-value="bug" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"><span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center rounded border border-input" data-box><svg hidden data-all width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5 9-10"></path></svg><svg hidden data-some width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" focusable="false"><path d="M6 12h12"></path></svg></span><span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-muted" aria-hidden="true" style="background-color:var(--primary)"></span><span class="min-w-0 flex-1 truncate">bug</span></button></li>
+              <li role="none" data-name="db"><button type="button" role="menuitemcheckbox" aria-checked="false" data-kind="label" data-value="db" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"><span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center rounded border border-input" data-box><svg hidden data-all width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5 9-10"></path></svg><svg hidden data-some width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" focusable="false"><path d="M6 12h12"></path></svg></span><span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-muted" aria-hidden="true" style="background-color:var(--primary)"></span><span class="min-w-0 flex-1 truncate">db</span></button></li>
+              <li role="none" data-name="docs"><button type="button" role="menuitemcheckbox" aria-checked="false" data-kind="label" data-value="docs" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"><span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center rounded border border-input" data-box><svg hidden data-all width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5 9-10"></path></svg><svg hidden data-some width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" focusable="false"><path d="M6 12h12"></path></svg></span><span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-muted" aria-hidden="true" style="background-color:var(--primary)"></span><span class="min-w-0 flex-1 truncate">docs</span></button></li>
+              <li role="none" data-name="enhancement"><button type="button" role="menuitemcheckbox" aria-checked="false" data-kind="label" data-value="enhancement" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"><span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center rounded border border-input" data-box><svg hidden data-all width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5 9-10"></path></svg><svg hidden data-some width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" focusable="false"><path d="M6 12h12"></path></svg></span><span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-muted" aria-hidden="true" style="background-color:var(--primary)"></span><span class="min-w-0 flex-1 truncate">enhancement</span></button></li>
+              <li role="none" data-name="performance"><button type="button" role="menuitemcheckbox" aria-checked="false" data-kind="label" data-value="performance" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"><span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center rounded border border-input" data-box><svg hidden data-all width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5 9-10"></path></svg><svg hidden data-some width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" focusable="false"><path d="M6 12h12"></path></svg></span><span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-muted" aria-hidden="true" style="background-color:var(--primary)"></span><span class="min-w-0 flex-1 truncate">performance</span></button></li>
+              <li role="none" data-name="ui"><button type="button" role="menuitemcheckbox" aria-checked="false" data-kind="label" data-value="ui" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"><span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center rounded border border-input" data-box><svg hidden data-all width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5 9-10"></path></svg><svg hidden data-some width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" focusable="false"><path d="M6 12h12"></path></svg></span><span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-muted" aria-hidden="true" style="background-color:var(--primary)"></span><span class="min-w-0 flex-1 truncate">ui</span></button></li>
+            </ul>
+          </div>
+        </div>
+        <div class="relative" data-bulk-menu>
+          <button type="button" data-trigger class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5" aria-haspopup="menu" aria-expanded="false">Assignee <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></button>
+          <div hidden data-pop class="fixed z-50 rounded-md border border-border bg-popover text-popover-foreground shadow-md" style="width:256px">
+            <div class="border-b border-border p-1.5"><input type="text" data-filter aria-label="Filter Assignee" autocomplete="off" placeholder="Filter Assignee" class="h-8 w-full rounded border border-input bg-field px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/></div><ul role="menu" aria-label="Assignee" class="max-h-64 overflow-y-auto p-1">
+              <li role="none" data-name="alan-kowalski"><button type="button" role="menuitemcheckbox" aria-checked="false" data-kind="assignee" data-value="alan-kowalski" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"><span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center rounded border border-input" data-box><svg hidden data-all width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5 9-10"></path></svg><svg hidden data-some width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" focusable="false"><path d="M6 12h12"></path></svg></span><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">A</span><span class="min-w-0 flex-1 truncate">alan-kowalski</span></button></li>
+              <li role="none" data-name="amara-silva"><button type="button" role="menuitemcheckbox" aria-checked="false" data-kind="assignee" data-value="amara-silva" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"><span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center rounded border border-input" data-box><svg hidden data-all width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5 9-10"></path></svg><svg hidden data-some width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" focusable="false"><path d="M6 12h12"></path></svg></span><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">A</span><span class="min-w-0 flex-1 truncate">amara-silva</span></button></li>
+              <li role="none" data-name="daisy"><button type="button" role="menuitemcheckbox" aria-checked="false" data-kind="assignee" data-value="daisy" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"><span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center rounded border border-input" data-box><svg hidden data-all width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5 9-10"></path></svg><svg hidden data-some width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" focusable="false"><path d="M6 12h12"></path></svg></span><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">D</span><span class="min-w-0 flex-1 truncate">daisy</span></button></li>
+              <li role="none" data-name="malith"><button type="button" role="menuitemcheckbox" aria-checked="false" data-kind="assignee" data-value="malith" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"><span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center rounded border border-input" data-box><svg hidden data-all width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5 9-10"></path></svg><svg hidden data-some width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" focusable="false"><path d="M6 12h12"></path></svg></span><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">M</span><span class="min-w-0 flex-1 truncate">malith</span></button></li>
+              <li role="none" data-name="priya"><button type="button" role="menuitemcheckbox" aria-checked="false" data-kind="assignee" data-value="priya" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"><span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center rounded border border-input" data-box><svg hidden data-all width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5 9-10"></path></svg><svg hidden data-some width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" focusable="false"><path d="M6 12h12"></path></svg></span><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">P</span><span class="min-w-0 flex-1 truncate">priya</span></button></li>
+              <li role="none" data-name="yumi"><button type="button" role="menuitemcheckbox" aria-checked="false" data-kind="assignee" data-value="yumi" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"><span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center rounded border border-input" data-box><svg hidden data-all width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5 9-10"></path></svg><svg hidden data-some width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" focusable="false"><path d="M6 12h12"></path></svg></span><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">Y</span><span class="min-w-0 flex-1 truncate">yumi</span></button></li>
+            </ul>
+          </div>
+        </div>
+        <div class="relative" data-bulk-menu>
+          <button type="button" data-trigger class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5" aria-haspopup="menu" aria-expanded="false">Milestone <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></button>
+          <div hidden data-pop class="fixed z-50 rounded-md border border-border bg-popover text-popover-foreground shadow-md" style="width:256px">
+            <ul role="menu" aria-label="Milestone" class="max-h-64 overflow-y-auto p-1">
+              <li role="none" data-name="No milestone"><button type="button" role="menuitem" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"><span class="min-w-0 flex-1 truncate">No milestone</span></button></li>
+              <li role="none" data-name="v0.4 — Mirrors &amp; imports"><button type="button" role="menuitem" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"><span class="min-w-0 flex-1 truncate">v0.4 — Mirrors &amp; imports</span></button></li>
+              <li role="none" data-name="v0.3 — UI overhaul"><button type="button" role="menuitem" class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"><span class="min-w-0 flex-1 truncate">v0.3 — UI overhaul</span></button></li>
+            </ul>
+          </div>
+        </div>
       </div>
       <ul data-shortcut-list>
         <li data-state="open" class="flex has-[:checked]:bg-primary/10 border-b border-border last:border-0">
@@ -210,7 +233,7 @@
               <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#4588f6;--label-fg:#1f2328;--label-border:#3d78d8;--label-dark-bg:#3b82f62e;--label-dark-border:#3b82f666;--label-dark-fg:#5895f7">auth</span>
               </div>
               <div class="flex items-center gap-3 text-xs shrink-0">
-                <div class="flex -space-x-1.5" aria-label="2 reviewers"><span class="h-5 w-5 rounded-full bg-muted ring-2 ring-background grid place-items-center text-[9px] font-medium text-muted-foreground">Y</span><span class="h-5 w-5 rounded-full bg-muted ring-2 ring-background grid place-items-center text-[9px] font-medium text-muted-foreground">A</span></div>
+                <span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="2 reviewers: yuki, ada"><span class="rounded-full ring-2 ring-card" title="yuki"><span class="inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">Y</span></span><span class="rounded-full ring-2 ring-card" title="ada"><span class="inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">A</span></span></span>
                 <span class="text-success inline-flex items-center gap-1" title="Approved" aria-label="Review approved"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="text-[11px]">Approved</span></span>
                 <span class="text-success inline-flex items-center gap-1" title="All checks passing" aria-label="CI passing"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="font-mono text-[11px]">6/6</span></span>
                 <span class="text-muted-foreground inline-flex items-center gap-1" title="6 comments"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg> 6</span>
@@ -241,7 +264,7 @@
               <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#b166f8;--label-fg:#1f2328;--label-border:#9c5ada;--label-dark-bg:#a855f72e;--label-dark-border:#a855f766;--label-dark-fg:#b977f9">search</span>
               </div>
               <div class="flex items-center gap-3 text-xs shrink-0">
-                <div class="flex -space-x-1.5" aria-label="1 reviewer"><span class="h-5 w-5 rounded-full bg-muted ring-2 ring-background grid place-items-center text-[9px] font-medium text-muted-foreground">N</span></div>
+                <span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="1 reviewer: nora"><span class="rounded-full ring-2 ring-card" title="nora"><span class="inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">N</span></span></span>
                 <span class="text-warning inline-flex items-center gap-1" title="Review required" aria-label="Review required"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg><span class="text-[11px]">Review required</span></span>
                 <span class="text-warning inline-flex items-center gap-1" title="Checks in progress" aria-label="CI pending"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg><span class="font-mono text-[11px]">3/6</span></span>
                 <span class="text-muted-foreground inline-flex items-center gap-1" title="3 comments"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg> 3</span>
@@ -332,7 +355,7 @@
               <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#4588f6;--label-fg:#1f2328;--label-border:#3d78d8;--label-dark-bg:#3b82f62e;--label-dark-border:#3b82f666;--label-dark-fg:#5895f7">backend</span>
               </div>
               <div class="flex items-center gap-3 text-xs shrink-0">
-                <div class="flex -space-x-1.5" aria-label="2 reviewers"><span class="h-5 w-5 rounded-full bg-muted ring-2 ring-background grid place-items-center text-[9px] font-medium text-muted-foreground">Y</span><span class="h-5 w-5 rounded-full bg-muted ring-2 ring-background grid place-items-center text-[9px] font-medium text-muted-foreground">M</span></div>
+                <span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="2 reviewers: yuki, mkappworks"><span class="rounded-full ring-2 ring-card" title="yuki"><span class="inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">Y</span></span><span class="rounded-full ring-2 ring-card" title="mkappworks"><span class="inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">M</span></span></span>
                 <span class="text-success inline-flex items-center gap-1" title="Approved" aria-label="Review approved"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="text-[11px]">Approved</span></span>
                 <span class="text-success inline-flex items-center gap-1" title="All checks passing" aria-label="CI passing"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="font-mono text-[11px]">6/6</span></span>
                 <span class="text-muted-foreground inline-flex items-center gap-1" title="8 comments"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg> 8</span>
@@ -390,7 +413,7 @@
                 <span>closed 2 weeks ago</span>
               </div>
               <div class="flex items-center gap-3 text-xs shrink-0">
-                <div class="flex -space-x-1.5" aria-label="1 reviewer"><span class="h-5 w-5 rounded-full bg-muted ring-2 ring-background grid place-items-center text-[9px] font-medium text-muted-foreground">M</span></div>
+                <span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="1 reviewer: mkappworks"><span class="rounded-full ring-2 ring-card" title="mkappworks"><span class="inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">M</span></span></span>
                 <span class="text-destructive inline-flex items-center gap-1" title="Changes requested" aria-label="Review changes requested"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg><span class="text-[11px]">Changes requested</span></span>
                 <span class="text-destructive inline-flex items-center gap-1" title="Some checks failing" aria-label="CI failing"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg><span class="font-mono text-[11px]">2/6</span></span>
                 <span class="text-muted-foreground inline-flex items-center gap-1" title="4 comments"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg> 4</span>
@@ -417,18 +440,78 @@
     var form = document.querySelector('[data-bulk-select]');
     if (!form) return;
     var boxes = form.querySelectorAll('input[name=ids]');
+    // Mock-only: what the first rows already have, so the menus show all, some and none.
+    var HAVE = [{ l: ['bug', 'db'], a: ['daisy'] }, { l: ['db'], a: [] }];
+    boxes.forEach(function (c, i) { var h = HAVE[i] || { l: [], a: [] }; c.dataset.labels = h.l.join('|'); c.dataset.assignees = h.a.join('|'); });
     function vis() { return Array.prototype.filter.call(boxes, function (c) { return !c.closest('li').hidden; }); }
     var idle = form.querySelector('[data-bulk-idle]'), bar = form.querySelector('[data-bulk-bar]');
+    function picked() { return vis().filter(function (c) { return c.checked; }); }
+    function has(c, kind, v) { return (c.dataset[kind === 'label' ? 'labels' : 'assignees'] || '').split('|').indexOf(v) !== -1; }
+    function state(kind, v) {
+      var p = picked(), k = p.filter(function (c) { return has(c, kind, v); }).length;
+      return k === 0 ? 'none' : k === p.length ? 'all' : 'some';
+    }
+    function paint() {
+      form.querySelectorAll('[data-kind]').forEach(function (b) {
+        var st = state(b.dataset.kind, b.dataset.value);
+        b.setAttribute('aria-checked', { all: 'true', some: 'mixed', none: 'false' }[st]);
+        var box = b.querySelector('[data-box]');
+        box.className = 'flex size-4 shrink-0 items-center justify-center rounded border ' + (st === 'none' ? 'border-input' : 'border-primary bg-primary text-primary-foreground');
+        box.querySelector('[data-all]').hidden = st !== 'all';
+        box.querySelector('[data-some]').hidden = st !== 'some';
+      });
+    }
     function count() {
-      var n = vis().filter(function (c) { return c.checked; }).length;
+      var n = picked().length, total = vis().length;
       form.querySelector('[data-bulk-n]').textContent = n;
       idle.hidden = n > 0; bar.hidden = n === 0;
-      form.querySelectorAll('[data-bulk-all]').forEach(function (a) { a.checked = n === vis().length; });
+      form.querySelectorAll('[data-bulk-all]').forEach(function (a) {
+        a.checked = n === total; a.indeterminate = n > 0 && n < total;
+      });
+      bar.querySelector('[data-bulk-all]').setAttribute('aria-label', 'Select all pull requests on this page (' + n + ' of ' + total + ' selected)');
+      paint();
     }
     boxes.forEach(function (c) { c.addEventListener('change', count); });
     form.querySelectorAll('[data-bulk-all]').forEach(function (a) {
       a.addEventListener('change', function () { vis().forEach(function (c) { c.checked = a.checked; }); count(); });
     });
+    function closeMenus() {
+      form.querySelectorAll('[data-bulk-menu]').forEach(function (m) {
+        m.querySelector('[data-pop]').hidden = true; m.querySelector('[data-trigger]').setAttribute('aria-expanded', 'false');
+      });
+    }
+    form.querySelectorAll('[data-bulk-menu]').forEach(function (m) {
+      var trig = m.querySelector('[data-trigger]'), pop = m.querySelector('[data-pop]'), f = m.querySelector('[data-filter]');
+      trig.addEventListener('click', function () {
+        var open = pop.hidden; closeMenus();
+        if (!open) return;
+        var r = trig.getBoundingClientRect();
+        pop.style.top = (r.bottom + 6) + 'px';
+        pop.style.left = Math.max(8, Math.min(r.left, innerWidth - 264)) + 'px';
+        pop.hidden = false; trig.setAttribute('aria-expanded', 'true');
+        if (f) { f.value = ''; f.dispatchEvent(new Event('input')); f.focus(); }
+      });
+      if (f) {
+        f.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+        f.addEventListener('input', function () {
+          pop.querySelectorAll('li').forEach(function (li) { li.hidden = f.value && li.dataset.name.toLowerCase().indexOf(f.value.toLowerCase()) === -1; });
+        });
+      }
+      pop.querySelectorAll('[data-kind]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var add = state(b.dataset.kind, b.dataset.value) === 'none', attr = b.dataset.kind === 'label' ? 'labels' : 'assignees';
+          picked().forEach(function (c) {
+            var list = (c.dataset[attr] || '').split('|').filter(Boolean).filter(function (x) { return x !== b.dataset.value; });
+            if (add) list.push(b.dataset.value);
+            c.dataset[attr] = list.join('|');
+          });
+          paint();
+        });
+      });
+      pop.querySelectorAll('[role=menuitem]').forEach(function (b) { b.addEventListener('click', closeMenus); });
+    });
+    document.addEventListener('click', function (e) { if (!e.target.closest('[data-bulk-menu]')) closeMenus(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(); });
     form.addEventListener('submit', function (e) { e.preventDefault(); });
     // Mock-only: ?selected=1 opens with the first two rows ticked.
     if (new URLSearchParams(location.search).get('selected') === '1') {

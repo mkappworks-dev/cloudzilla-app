@@ -3,6 +3,7 @@
 (function () {
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DATETIME = /^[A-Z][a-z]{2} \d{1,2}, \d{4} \d{2}:\d{2} UTC$/;
+  var CLOCK = /^\d{2}:\d{2} UTC$/;
   var PAST = /^(.*?)(just now|yesterday|\d+ (?:minute|hour|day)s? ago)$/;
   var FUTURE = /^(.*?)(in a moment|in \d+ (?:minute|hour|day)s?)$/;
   var MINUTE = 60e3, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
@@ -15,6 +16,8 @@
 
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function clock(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()) + (zone ? ' ' + zone : ''); }
+  // Mirrors timefmt.DateTime: the tooltip is always the server-comparable instant.
+  function utcDateTime(d) { return utcDate(d) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ' UTC'; }
   function localDateTime(d) { return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear() + ' ' + clock(d); }
   // Mirrors timefmt.Date: a calendar day is the UTC one, so a due date doesn't move with the viewer.
   function utcDate(d) { return MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear(); }
@@ -51,15 +54,16 @@
     if (!el.dataset.localTime) {
       var text = el.textContent.trim(), m;
       if (DATETIME.test(text)) el.dataset.localTime = 'datetime';
+      else if (CLOCK.test(text)) el.dataset.localTime = 'clock';
       else if ((m = text.match(PAST))) { el.dataset.localTime = 'past'; el.dataset.localPrefix = m[1]; }
       else if ((m = text.match(FUTURE))) { el.dataset.localTime = 'future'; el.dataset.localPrefix = m[1]; }
-      // A clock under a day heading ("17:55 UTC") keeps its text: a local clock could fall on another day.
       else el.dataset.localTime = 'fixed';
-      if (!el.title || DATETIME.test(el.title)) el.title = localDateTime(d);
+      if (!el.title) el.title = utcDateTime(d);
     }
     var now = Date.now();
     switch (el.dataset.localTime) {
       case 'datetime': el.textContent = localDateTime(d); break;
+      case 'clock': el.textContent = clock(d); break;
       case 'past': el.textContent = el.dataset.localPrefix + past(d, now); break;
       case 'future': el.textContent = el.dataset.localPrefix + future(d, now); break;
     }

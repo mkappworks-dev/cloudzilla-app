@@ -3,7 +3,6 @@ package pages
 import (
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -43,7 +42,7 @@ templ PackageDetail(data view.PackageDetailData) {
 					</span>
 					if data.Pkg.LatestVersion != "" {
 						<span aria-hidden="true" class="text-muted-foreground/50">·</span>
-						<span>latest <span class="font-mono text-foreground">{ data.Pkg.LatestVersion }</span> published <time datetime={ data.Pkg.UpdatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(data.Pkg.UpdatedAt) }</time></span>
+						<span>latest <span class="font-mono text-foreground">{ data.Pkg.LatestVersion }</span> published <time datetime={ timefmt.ISO(data.Pkg.UpdatedAt) }>{ timefmt.Relative(data.Pkg.UpdatedAt) }</time></span>
 					}
 					if data.Pkg.Type == model.PackageTypeContainer {
 						<span aria-hidden="true" class="text-muted-foreground/50">·</span>
@@ -246,7 +245,7 @@ templ packageTagsCard(data view.PackageDetailData) {
 									if t.Publisher != "" {
 										{ t.Publisher } ·
 									}
-									<time datetime={ t.UpdatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(t.UpdatedAt) }</time>
+									<time datetime={ timefmt.ISO(t.UpdatedAt) }>{ timefmt.Relative(t.UpdatedAt) }</time>
 								</td>
 								<td class="p-4 align-middle text-right">
 									if data.CanWrite {
@@ -261,7 +260,7 @@ templ packageTagsCard(data view.PackageDetailData) {
 								<td class="p-4 align-middle"><span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap" title={ m.Digest }>{ packageShortDigest(m.Digest) }</span></td>
 								<td class="p-4 align-middle text-right font-mono text-[12px] whitespace-nowrap">{ service.FormatBytes(m.Size) }</td>
 								<td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">{ strconv.FormatInt(m.PullCount, 10) }</td>
-								<td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap"><time datetime={ m.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(m.CreatedAt) }</time></td>
+								<td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap"><time datetime={ timefmt.ISO(m.CreatedAt) }>{ timefmt.Relative(m.CreatedAt) }</time></td>
 								<td class="p-4 align-middle text-right">
 									if data.CanWrite {
 										@packageDeleteRow(data, "delete-tag", "ref", m.Digest, "Delete untagged manifest "+packageShortDigest(m.Digest), "The manifest is removed. Layers other manifests share stay.", "Manifest deleted")
@@ -331,7 +330,7 @@ templ packageVersionsCard(data view.PackageDetailData) {
 								</div>
 							</th>
 							<td class="p-4 align-middle text-right font-mono text-[12px]">{ strconv.Itoa(len(v.Files)) } · { service.FormatBytes(packageFilesSize(v.Files)) }</td>
-							<td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap"><time datetime={ v.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(v.CreatedAt) }</time></td>
+							<td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap"><time datetime={ timefmt.ISO(v.CreatedAt) }>{ timefmt.Relative(v.CreatedAt) }</time></td>
 							<td class="p-4 align-middle text-right">
 								if data.CanWrite {
 									@packageDeleteRow(data, "delete-version", "version", v.Version, "Delete version "+v.Version, "All files of this version are removed. Download links to them return 404. Other versions are kept.", "Version deleted")

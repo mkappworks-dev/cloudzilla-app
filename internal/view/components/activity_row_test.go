@@ -186,3 +186,13 @@ func TestActivityRow_SinglePushSingular(t *testing.T) {
 		t.Errorf("want singular, got %s", s)
 	}
 }
+
+func TestActivityRow_CountShownForFoldedRun(t *testing.T) {
+	var buf bytes.Buffer
+	if err := ActivityRow(ActivityRowData{Kind: "star", Actor: "mk", RepoName: "acme/w", Count: 9, WhenTitle: "Since 1 Jan"}).Render(context.Background(), &buf); err != nil {
+		t.Fatal(err)
+	}
+	if out := buf.String(); !strings.Contains(out, "9 times") || !strings.Contains(out, `title="Since 1 Jan"`) {
+		t.Errorf("missing count or tooltip:\n%s", out)
+	}
+}

@@ -30,7 +30,7 @@ templ AdminMode(data view.AdminModeData) {
 					<input type="hidden" name="next" value={ data.Next }/>
 					<p class="text-sm mb-3">
 						You are in admin mode until
-						<time datetime={ data.AdminMode.ISO() } class="font-medium">{ data.AdminMode.Clock() } UTC</time>.
+						<time datetime={ data.AdminMode.ISO() } class="font-medium">{ data.AdminMode.Clock() }</time>.
 					</p>
 					@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 						Leave admin mode

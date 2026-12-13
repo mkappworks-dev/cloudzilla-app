@@ -5,37 +5,50 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-// groupActivityRows maps newest-first events to rows, folding adjacent pushes by one actor to one repository and
-// branch into a single row. It never looks past the slice, so a group cannot span pages.
+// groupActivityRows maps newest-first events to rows, folding adjacent identical events by one actor into a single row
+// with a count; pushes to one branch also sum their commits. It never looks past the slice, so a group cannot span
+// pages, and it works on a fetched page so row-based counts and the heatmap stay untouched.
 func groupActivityRows(events []model.Event) []components.ActivityRowData {
 	rows := make([]components.ActivityRowData, 0, len(events))
 	var prevKey string
 	for _, e := range events {
 		row := eventToActivityRow(e)
-		key := pushGroupKey(e)
+		row.WhenISO = timefmt.ISO(e.CreatedAt)
+		key := activityGroupKey(e)
 		if key != "" && key == prevKey {
 			last := &rows[len(rows)-1]
-			last.CommitTotal += row.CommitTotal
-			last.Grouped = true
-			last.Commits = last.Commits[:min(len(last.Commits), 1)]
+			last.Count++
+			last.WhenTitle = "Since " + timefmt.DateTime(e.CreatedAt)
+			if e.EventType == model.EventPush {
+				last.CommitTotal += row.CommitTotal
+				last.Grouped = true
+				last.Commits = last.Commits[:min(len(last.Commits), 1)]
+			}
 			continue
 		}
+		row.Count = 1
 		rows = append(rows, row)
 		prevKey = key
 	}
 	return rows
 }
 
-// pushGroupKey is empty for anything that must stay its own row.
-func pushGroupKey(e model.Event) string {
-	if e.EventType != model.EventPush {
-		return ""
+// activityGroupKey is empty for anything that must stay its own row. Other types key on the full payload so distinct
+// issues, pull requests and comments never merge.
+func activityGroupKey(e model.Event) string {
+	id := string(e.Payload)
+	switch e.EventType {
+	case model.EventStar, model.EventFork:
+		id = ""
+	case model.EventPush:
+		var p model.PushSummary
+		if err := json.Unmarshal(e.Payload, &p); err != nil || p.Branch == "" {
+			return ""
+		}
+		id = p.Branch
 	}
-	var p model.PushSummary
-	if err := json.Unmarshal(e.Payload, &p); err != nil || p.Branch == "" {
-		return ""
-	}
-	return e.ActorName + "\x00" + e.OwnerName + "/" + e.RepoName + "\x00" + p.Branch
+	return e.EventType + "\x00" + e.ActorName + "\x00" + e.OwnerName + "/" + e.RepoName + "\x00" + id
 }

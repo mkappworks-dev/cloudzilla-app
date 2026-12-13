@@ -297,6 +297,8 @@ var (
 	ErrPullHeadNotInTree = errors.New("the head repository must be in the same fork network as the base")
 	// ErrPullHeadBranchMissing is returned when the head branch can't be read from the head repository.
 	ErrPullHeadBranchMissing = errors.New("the head branch can't be read from the head repository")
+	// ErrPullNoChanges refuses a pull request whose head has no commit the base lacks.
+	ErrPullNoChanges = errors.New("the base branch already has everything on the head branch")
 )
 
 // targets are the repos and orgs the author's token is limited to, if any.
@@ -307,6 +309,16 @@ func (s *PullService) Create(ctx context.Context, owner, repoName string, author
 // CreateFromHead opens a pull request whose head branch is in headRepo ("owner/name"), a repository in the base's
 // fork tree. An empty headRepo, or the base itself, is a same-repository pull request.
 func (s *PullService) CreateFromHead(ctx context.Context, owner, repoName, headRepo string, authorID int64, title, body, head, base string, isDraft bool, targets []string) (*model.PullRequest, error) {
+	return s.create(ctx, owner, repoName, headRepo, authorID, title, body, head, base, isDraft, targets, true)
+}
+
+// CreateLanded opens a same-repository pull request whose head may already be in base, as the seed's merged features
+// are: their history is written before the pull request that merges them, so ErrPullNoChanges would refuse them.
+func (s *PullService) CreateLanded(ctx context.Context, owner, repoName string, authorID int64, title, body, head, base string) (*model.PullRequest, error) {
+	return s.create(ctx, owner, repoName, "", authorID, title, body, head, base, false, nil, false)
+}
+
+func (s *PullService) create(ctx context.Context, owner, repoName, headRepo string, authorID int64, title, body, head, base string, isDraft bool, targets []string, requireChanges bool) (*model.PullRequest, error) {
 	if len(title) > MaxTitleLen {
 		return nil, ErrTitleTooLong
 	}
@@ -331,6 +343,19 @@ func (s *PullService) CreateFromHead(ctx context.Context, owner, repoName, headR
 		}
 		if copied, err = s.code.CopyPullHead(headSrc.OwnerName, headSrc.Name, head, owner, repoName); err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrPullHeadBranchMissing, err)
+		}
+	}
+	if requireChanges && s.code != nil {
+		headTip := copied
+		if headSrc == nil {
+			if c, _, err := s.code.ResolveRef(owner, repoName, head); err == nil {
+				headTip = c.Hash
+			}
+		}
+		if !headTip.IsZero() {
+			if adds, err := s.code.HeadAddsCommits(owner, repoName, base, headTip); err == nil && !adds {
+				return nil, ErrPullNoChanges
+			}
 		}
 	}
 	pr := &model.PullRequest{

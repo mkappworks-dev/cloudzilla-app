@@ -3,7 +3,6 @@ package pages
 import (
 	"net/url"
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -47,7 +46,7 @@ templ Releases(data view.ReleasesData) {
 									if release.PublishedAt != nil {
 										<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Published</p>
 										<p class="mt-1 text-[13px] text-muted-foreground">
-											<time datetime={ release.PublishedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(*release.PublishedAt) }</time>
+											<time datetime={ timefmt.ISO(*release.PublishedAt) }>{ timefmt.Date(*release.PublishedAt) }</time>
 										</p>
 									} else {
 										<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Status</p>

@@ -16,3 +16,6 @@ internal/service/testdata/
 tests/a11y/.cache/
 tests/a11y/test-results/
 tests/a11y/playwright-report/
+
+# npm writes the lockfile; reformatting it only makes the next install dirty.
+tools/codemirror/package-lock.json

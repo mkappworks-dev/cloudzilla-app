@@ -112,7 +112,7 @@ func RegisterEmail(data view.RegisterEmailData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</form><p class=\"mt-5 text-center text-[12px] text-muted-foreground\">Already have an account? <a href=\"/login\" class=\"text-foreground hover:underline\">Sign in</a></p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</form><p class=\"mt-5 text-center text-[12px] text-muted-foreground\">Already have an account? <a href=\"/login\" class=\"text-foreground underline underline-offset-2 hover:no-underline\">Sign in</a></p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -215,7 +215,7 @@ func RegisterComplete(data view.RegisterCompleteData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<p class=\"text-center text-[12px] text-muted-foreground\"><a href=\"/register\" class=\"text-foreground hover:underline\">Sign up</a> or <a href=\"/login\" class=\"text-foreground hover:underline\">sign in</a></p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<p class=\"text-center text-[12px] text-muted-foreground\"><a href=\"/register\" class=\"text-foreground underline underline-offset-2 hover:no-underline\">Sign up</a> or <a href=\"/login\" class=\"text-foreground underline underline-offset-2 hover:no-underline\">sign in</a></p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

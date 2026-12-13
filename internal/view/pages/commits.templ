@@ -2,7 +2,6 @@ package pages
 
 import (
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -36,9 +35,9 @@ templ Commits(data view.CommitsData) {
 			if len(data.Log.Commits) > 0 {
 				<div class="rounded-md border border-border bg-card overflow-hidden" aria-label="Commit history grouped by date">
 					for i, day := range commitDays(data.Log.Commits) {
-						<section aria-labelledby={ "commits-" + day.Date.Format("2006-01-02") }>
-							<h2 id={ "commits-" + day.Date.Format("2006-01-02") } class={ "px-4 py-2 border-b border-border bg-muted/40 text-[11.5px] font-mono text-muted-foreground uppercase tracking-wider", templ.KV("border-t", i > 0) }>
-								Commits on <time datetime={ day.Date.Format("2006-01-02") }>{ timefmt.Date(day.Date) }</time>
+						<section aria-labelledby={ "commits-" + timefmt.DayISO(day.Date) }>
+							<h2 id={ "commits-" + timefmt.DayISO(day.Date) } class={ "px-4 py-2 border-b border-border bg-muted/40 text-[11.5px] font-mono text-muted-foreground uppercase tracking-wider", templ.KV("border-t", i > 0) }>
+								Commits on <time datetime={ timefmt.DayISO(day.Date) }>{ timefmt.Date(day.Date) }</time>
 							</h2>
 							<ol class="divide-y divide-border">
 								for _, c := range day.Commits {
@@ -50,7 +49,7 @@ templ Commits(data view.CommitsData) {
 											<p class="text-[12px] text-muted-foreground">
 												<span class="font-medium">{ c.Author }</span>
 												committed at
-												<time datetime={ c.AuthorTime.UTC().Format(time.RFC3339) } title={ timefmt.DateTime(c.AuthorTime) }>{ timefmt.Clock(c.AuthorTime) }</time>
+												<time datetime={ timefmt.ISO(c.AuthorTime) } title={ timefmt.DateTime(c.AuthorTime) }>{ timefmt.Clock(c.AuthorTime) }</time>
 											</p>
 										</div>
 										@components.CommitCIBadge(data.CI[c.FullHash], 14)

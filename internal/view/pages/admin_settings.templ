@@ -17,6 +17,9 @@ templ AdminSettings(data view.AdminSettingsData) {
 			<div class="flex justify-between items-center">
 				<h1 class="text-2xl font-semibold tracking-tight">Admin settings</h1>
 			</div>
+			if data.RecoveryGap {
+				@recoveryGapAlert("#recovery-contact")
+			}
 			<!-- Instance Settings -->
 			@components.Card(nil) {
 				@components.CardHeader() {
@@ -93,7 +96,7 @@ templ AdminSettings(data view.AdminSettingsData) {
 						Account recovery contact
 					}
 					@components.CardDescription() {
-						Without email, the password recovery page can only name administrators, whom a signed-out user can't message. An email address or URL here is shown there instead. Leave it empty to keep listing administrators.
+						Without email, the password recovery page can only name administrators, whom a signed-out user can't message. An email address or URL here is shown there with a button. Leave it empty to keep listing administrators.
 					}
 				}
 				@components.CardContent() {

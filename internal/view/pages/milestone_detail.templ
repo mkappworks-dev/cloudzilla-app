@@ -2,7 +2,6 @@ package pages
 
 import (
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -169,7 +168,7 @@ templ milestoneIssueRow(owner, repoName string, iss model.Issue) {
 				<span aria-hidden="true">·</span>
 				<span>by { milestoneAuthor(iss.AuthorName) }</span>
 				<span aria-hidden="true">·</span>
-				<time datetime={ iss.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(iss.CreatedAt) }</time>
+				<time datetime={ timefmt.ISO(iss.CreatedAt) }>{ timefmt.Date(iss.CreatedAt) }</time>
 			</div>
 		</div>
 		@components.IssueStateBadge(string(iss.State))
@@ -193,7 +192,7 @@ templ milestonePullRow(owner, repoName string, pr model.PullRequest) {
 				<span aria-hidden="true">·</span>
 				<span>by { milestoneAuthor(pr.AuthorName) }</span>
 				<span aria-hidden="true">·</span>
-				<time datetime={ pr.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(pr.CreatedAt) }</time>
+				<time datetime={ timefmt.ISO(pr.CreatedAt) }>{ timefmt.Date(pr.CreatedAt) }</time>
 			</div>
 		</div>
 		@components.PRStateBadge(string(pr.State))

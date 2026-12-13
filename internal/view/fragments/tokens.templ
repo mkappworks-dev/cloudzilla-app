@@ -3,7 +3,6 @@ package fragments
 import (
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
@@ -37,7 +36,7 @@ templ TokensList(data view.TokensListFragData) {
 							}
 							if t.ExpiresAt != nil {
 								{ " · expires " }
-								<time datetime={ t.ExpiresAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(*t.ExpiresAt) }</time>
+								<time datetime={ timefmt.ISO(*t.ExpiresAt) }>{ timefmt.Date(*t.ExpiresAt) }</time>
 							} else {
 								{ " · no expiry" }
 							}

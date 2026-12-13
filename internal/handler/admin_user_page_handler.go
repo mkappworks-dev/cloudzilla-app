@@ -39,12 +39,13 @@ func (h *Handler) PageAdminUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.render(w, r, pages.AdminUsers(view.AdminUsersData{
-		BasePage:   basePage(r, h.Services),
-		Users:      users,
-		Filter:     f,
-		TotalCount: total,
-		Page:       page,
-		PerPage:    adminUsersPerPage,
+		BasePage:    basePage(r, h.Services),
+		RecoveryGap: h.recoveryGap(r.Context()),
+		Users:       users,
+		Filter:      f,
+		TotalCount:  total,
+		Page:        page,
+		PerPage:     adminUsersPerPage,
 	}))
 }
 

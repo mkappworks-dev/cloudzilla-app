@@ -2,7 +2,6 @@ package pages
 
 import (
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -87,7 +86,7 @@ templ OwnerPackagesTab(data view.OwnerPackagesData) {
 										<span class="text-[12px] text-muted-foreground">—</span>
 									}
 								</td>
-								<td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime={ p.UpdatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(p.UpdatedAt) }</time></td>
+								<td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime={ timefmt.ISO(p.UpdatedAt) }>{ timefmt.Relative(p.UpdatedAt) }</time></td>
 								if data.CanManage {
 									<td class="p-4 align-middle text-right whitespace-nowrap">
 										if len(ownerRelinkTargets(data, p)) > 0 {

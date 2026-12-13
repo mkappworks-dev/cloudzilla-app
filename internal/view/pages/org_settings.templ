@@ -2,7 +2,6 @@ package pages
 
 import (
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -332,7 +331,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 							<ul class="divide-y divide-border border border-border rounded-md font-mono text-[12px]">
 								for _, e := range data.AuditEntries {
 									<li class="py-2.5 px-4 flex items-center gap-3">
-										<time datetime={ e.CreatedAt.UTC().Format(time.RFC3339) } class="text-muted-foreground shrink-0 w-32">
+										<time datetime={ timefmt.ISO(e.CreatedAt) } class="text-muted-foreground shrink-0 w-32">
 											{ timefmt.DateTime(e.CreatedAt) }
 										</time>
 										<span class={ "shrink-0 px-2 py-0.5 rounded-full text-[10px] border " + auditActionClass(e.Action) }>{ e.Action }</span>

@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 import { routes, resolve } from './routes.js';
 import { unallowed } from './gate.js';
+import { allowlist, MAX_ALLOWED } from './allowlist.js';
 
 const fixtures = () => JSON.parse(fs.readFileSync('.cache/fixtures.json', 'utf8'));
 
@@ -21,6 +22,7 @@ for (const route of routes) {
       expect(new URL(page.url()).search, `${url} final query`).toBe(expectedURL.search);
       await expect(page.locator('main')).toBeVisible();
       await page.waitForLoadState('networkidle');
+      if (route.open) await route.open(page);
 
       const { violations } = await new AxeBuilder({ page }).analyze();
       const failures = unallowed(route.name, theme, violations);
@@ -29,6 +31,10 @@ for (const route of routes) {
   });
 }
 
+
+test('allowlist has not grown', () => {
+  expect(allowlist.length).toBeLessThanOrEqual(MAX_ALLOWED);
+});
 
 test('gate rejects an injected serious violation', async ({ page }, info) => {
   await page.goto('/');

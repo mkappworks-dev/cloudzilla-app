@@ -65,7 +65,11 @@ CZ_A11Y_BASE_URL=http://127.0.0.1:18631 npm test
 ```
 
 Use a throwaway instance: setup creates wiki pages and a gist. When fixing an allow-listed finding, remove its entry;
-new exceptions should identify the affected node and explain why the issue remains.
+new exceptions should identify the affected node and explain why the issue remains. `MAX_ALLOWED` in the allowlist caps
+its length and `axe.spec.js` fails above it, so the list only shrinks; lower the cap with each removal.
+
+A route may carry an `open(page)` hook that runs before axe, for markup that exists only while a menu is open (the issue
+and pull request filter menus).
 
 For the spec's visual harness, run `npm run screenshots` from `tests/a11y` against the same disposable server. It starts
 the standing-mock server, builds its Tailwind CSS, and captures every listed real route and standing mock in both themes

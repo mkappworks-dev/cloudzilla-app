@@ -1,6 +1,7 @@
 package view
 
 import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/highlight"
@@ -99,9 +100,9 @@ type AdminModeInfo struct {
 	ExpiresAt time.Time
 }
 
-// ISO and Clock are in UTC because the server doesn't know the viewer's zone.
-func (i AdminModeInfo) ISO() string   { return i.ExpiresAt.UTC().Format("2006-01-02T15:04:05Z") }
-func (i AdminModeInfo) Clock() string { return i.ExpiresAt.UTC().Format("15:04") }
+// Both are UTC because the server doesn't know the viewer's zone; local-time.js converts the clock.
+func (i AdminModeInfo) ISO() string   { return timefmt.ISO(i.ExpiresAt) }
+func (i AdminModeInfo) Clock() string { return timefmt.Clock(i.ExpiresAt) }
 
 // CodeThemeLight falls back to the default for pages built without basePage(), such as setup and error pages.
 func (b BasePage) CodeThemeLight() string {

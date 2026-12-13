@@ -41,6 +41,9 @@
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     logout: '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    file: '<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+    repo: '<path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/>',
+    import: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
     org: '<path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"/>',
     compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
   };
@@ -75,8 +78,8 @@
   // title is the tooltip of an icon-only trigger; menus with a visible name pass none.
   function menu(trigger, triggerCls, aria, align, body, title) {
     return '<div class="relative inline-block" data-shell-menu>' +
-      '<button type="button" class="' + triggerCls + '" aria-haspopup="menu" aria-expanded="false" ' +
-      'aria-label="' + aria + '"' + (title ? ' title="' + title + '"' : '') + '>' + trigger + '</button>' +
+      '<button type="button" class="' + triggerCls + '" aria-haspopup="menu" aria-expanded="false"' +
+      (aria ? ' aria-label="' + aria + '"' : '') + (title ? ' title="' + title + '"' : '') + '>' + trigger + '</button>' +
       '<div role="menu" class="' + PANEL + ' ' + (align === 'end' ? 'right-0' : 'left-0') + '">' + body + '</div></div>';
   }
 
@@ -117,9 +120,9 @@
   var workspaceBlock = '';
   if (!anon) {
     workspaceBlock = '<div class="' + (repoTab ? 'hidden sm:contents' : 'contents') + '">' + SEP + menu(
-      chip(owner.charAt(0).toUpperCase()) + '<span class="font-medium whitespace-nowrap truncate max-w-28 lg:max-w-64">' + owner + '</span>' + CHEVRON,
+      chip(owner.charAt(0).toUpperCase()) + '<span class="sr-only">Switch account or organization, current: </span><span class="font-medium whitespace-nowrap truncate max-w-28 lg:max-w-64">' + owner + '</span>' + CHEVRON,
       'flex items-center gap-2 -ml-1 px-2 h-7 min-w-0 rounded-md hover:bg-accent text-sm font-medium',
-      'Switch account or organization, current: ' + owner, 'start',
+      '', 'start',
       label('Account / orgs') +
       switcher('organizations', 'Find an organization…', [[me, 'Personal', 'profile.html']].concat(
         ['acme-corp', 'stitch-labs', 'northwind', 'globex', 'initech', 'umbrella-labs', 'hooli', 'pied-piper', 'wayne-ent']
@@ -151,7 +154,7 @@
   // The header has no search field of its own: this opens the ⌘K palette, which also searches.
   var apple = /Mac|iPhone|iPad/.test(navigator.platform);
   var search =
-    '<button type="button" data-palette-open aria-label="Search or jump to" aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + ' /" ' +
+    '<button type="button" data-palette-open aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + ' /" ' +
     'class="hidden md:flex items-center gap-2 w-48 lg:w-72 h-7 pl-2 pr-1 text-[13px] bg-muted border border-transparent hover:border-input rounded-md text-muted-foreground">' +
     '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
     '<span class="flex-1 text-left truncate">Search or jump to…</span>' +
@@ -182,12 +185,12 @@
       ['wiki_new.html', 'New wiki page', 'wiki'],
     ]]);
   } else if (!anon && ORGS[owner]) {
-    CREATE_GROUPS.push([owner, [['new_repo.html?owner=' + owner, 'New repository in ' + owner, 'code']]]);
+    CREATE_GROUPS.push([owner, [['new_repo.html?owner=' + owner, 'New repository in ' + owner, 'repo']]]);
   }
   if (!anon) {
     CREATE_GROUPS.push(['', [
-      ['new_repo.html', 'New repository', 'code'], ['repo_import.html', 'Import repository', 'plus'],
-      ['gist_new.html', 'New gist', 'plus'], ['new_organization.html', 'New organization', 'org'],
+      ['new_repo.html', 'New repository', 'repo'], ['repo_import.html', 'Import repository', 'import'],
+      ['gist_new.html', 'New gist', 'file'], ['new_organization.html', 'New organization', 'org'],
     ]]);
   }
   function createItems() {
@@ -219,7 +222,7 @@
     link('profile.html?tab=stars', svg('star', 13, ' class="text-muted-foreground"') + 'Your stars') +
     '<a href="explore.html" role="menuitem" class="lg:hidden ' + ITEM + '">' + svg('compass', 13, ' class="text-muted-foreground"') + 'Explore</a>' +
     // Phones hide the + menu, so its items move here.
-    '<div class="sm:hidden">' + DIVIDER + (CREATE_GROUPS[0][0] ? '' : label('Create new')) + createItems() + '</div>' + DIVIDER +
+    '<div class="sm:hidden">' + DIVIDER + (CREATE_GROUPS.length && !CREATE_GROUPS[0][0] ? label('Create new') : '') + createItems() + '</div>' + DIVIDER +
     link('account_settings.html', svg('settings', 13, ' class="text-muted-foreground"') + 'Settings') +
     (adminMode ? '' : link('admin_mode.html', svg('lock', 13, ' class="text-muted-foreground"') + 'Enter admin mode')) +
     link('admin_settings.html', svg('shield', 13, ' class="text-muted-foreground"') + 'Admin') +

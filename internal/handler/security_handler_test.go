@@ -241,6 +241,34 @@ func TestSecurity_ListCountsAndTypeFilterAgree(t *testing.T) {
 	assertContains(t, closedTab, "closed by "+f.repo.owner.name)
 }
 
+func TestSecurity_BlockedPushesHaveTheirOwnTab(t *testing.T) {
+	f := newSecurityFixture(t, false)
+	reached := f.record(t, "aws_access_key_id", securityTestKey, model.SecretEventFound, 2)
+	realHead := f.headSHA
+	f.headSHA = strings.Repeat("cd", 20)
+	blocked := f.record(t, "jwt_secret", "JWT_SECRET=aaaaaaaaaaaaaaaaaaaa", model.SecretEventBlocked, 3)
+	f.headSHA = realHead
+	owner := f.repo.owner.token
+
+	open := f.get(f.repo.path+"/security/secrets", owner).Body.String()
+	assertContains(t, open, f.alertPath(reached))
+	if strings.Contains(open, f.alertPath(blocked)) || strings.Contains(open, "reconcile") {
+		t.Error("the open tab lists a blocked push or the old note")
+	}
+	assertContains(t, open, "Blocked pushes")
+
+	tab := f.get(f.repo.path+"/security/secrets?state=blocked", owner).Body.String()
+	assertContains(t, tab, f.alertPath(blocked))
+	if strings.Contains(tab, f.alertPath(reached)) {
+		t.Error("the blocked tab lists an alert a ref reaches")
+	}
+	body := f.get(f.repo.path+"/checks", owner).Body.String()
+	assertContains(t, body, `aria-label="1 Security"`)
+
+	history := f.get(f.alertPath(f.record(t, "generic_api_key", "api_key = 'k8s9fjw02nd8sk1pq7xz'", model.SecretEventFound, 1)), owner).Body.String()
+	assertContains(t, history, "Nothing is removed from history.")
+}
+
 func TestSecurity_EmptyState(t *testing.T) {
 	f := newSecurityFixture(t, false)
 	body := f.get(f.repo.path+"/security/secrets", f.repo.owner.token).Body.String()
@@ -392,8 +420,10 @@ func TestSecurity_BlockedAlertShowsBannerAndDefaultBranchStatus(t *testing.T) {
 
 	page := f.get(f.alertPath(a), f.repo.owner.token).Body.String()
 	assertContains(t, page, "This secret blocked a push")
-	assertContains(t, page, "Allow as used in tests")
-	assertContains(t, page, "Allow as false positive")
+	assertContains(t, page, "Allow…")
+	assertContains(t, page, "Allow value")
+	assertContains(t, page, "The push goes through next time")
+	assertContains(t, page, "Reopening the alert undoes it.")
 	assertContains(t, page, "Blocked push")
 	assertContains(t, page, `<p class="text-[13px]">No</p>`)
 
@@ -434,7 +464,7 @@ func TestSecurity_WebEditorAlertHasNoCommitToLinkTo(t *testing.T) {
 	a := f.record(t, "aws_access_key_id", securityTestKey, model.SecretEventBlocked, 2)
 
 	for name, page := range map[string]string{
-		"list":  f.get(f.repo.path+"/security/secrets", f.repo.owner.token).Body.String(),
+		"list":  f.get(f.repo.path+"/security/secrets?state=blocked", f.repo.owner.token).Body.String(),
 		"alert": f.get(f.alertPath(a), f.repo.owner.token).Body.String(),
 	} {
 		if strings.Contains(page, "/commit/"+f.headSHA) || strings.Contains(page, "0000000") {

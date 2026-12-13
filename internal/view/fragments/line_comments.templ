@@ -144,7 +144,7 @@ templ LineThread(data view.ThreadFragData) {
 
 // reviewSubmitButtons are the two ways to post a comment for someone who may review: into a pending review, or at once.
 templ reviewSubmitButtons(pendingCount int) {
-	<button type="submit" x-on:click="$el.form.elements.pending.value = 'true'" class="px-3 py-1 min-h-8 bg-success-fill text-success-fill-foreground rounded-sm text-xs font-medium hover:bg-success-fill/90">
+	<button type="submit" x-on:click="$el.form.elements.pending.value = 'true'" class="px-3 py-1 min-h-8 bg-primary text-primary-foreground rounded-sm text-xs font-medium hover:bg-primary/90">
 		if pendingCount > 0 {
 			Add review comment
 		} else {
@@ -293,7 +293,7 @@ templ suggestionBlock(data view.ThreadFragData, c view.RenderedLineComment) {
 					hx-post={ threadURL(data) + "/line_comments/" + strconv.FormatInt(c.ID, 10) + "/apply" }
 					hx-swap="none"
 					hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Suggestion applied'}));location.reload();}"
-					class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 h-8 px-3 text-[13px]"
+					class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]"
 				>
 					Apply suggestion
 				</button>

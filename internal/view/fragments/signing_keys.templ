@@ -206,12 +206,12 @@ templ gpgKeyRow(k model.GPGKey, data view.SigningKeysFragData) {
 				if sub := gpgSigningSubkey(k); sub != "" {
 					Signing subkey <span class="font-mono">{ sub }</span> ·
 				}
-				Added <time datetime={ k.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(k.CreatedAt) }</time>
+				Added <time datetime={ timefmt.ISO(k.CreatedAt) }>{ timefmt.Date(k.CreatedAt) }</time>
 				if k.ExpiresAt != nil {
 					if gpgExpired(k) {
-						· expired <time datetime={ k.ExpiresAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(*k.ExpiresAt) }</time>. Commits signed before then stay Verified.
+						· expired <time datetime={ timefmt.ISO(*k.ExpiresAt) }>{ timefmt.Date(*k.ExpiresAt) }</time>. Commits signed before then stay Verified.
 					} else {
-						· expires <time datetime={ k.ExpiresAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(*k.ExpiresAt) }</time>
+						· expires <time datetime={ timefmt.ISO(*k.ExpiresAt) }>{ timefmt.Date(*k.ExpiresAt) }</time>
 					}
 				}
 			</p>
@@ -237,7 +237,7 @@ templ sshSigningKeyRow(k model.SSHSigningKey, data view.SigningKeysFragData) {
 			</div>
 			<p class="text-[11.5px] text-muted-foreground font-mono break-all">{ k.Fingerprint }</p>
 			<p class="text-[11.5px] text-muted-foreground mt-0.5">
-				Added <time datetime={ k.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(k.CreatedAt) }</time>
+				Added <time datetime={ timefmt.ISO(k.CreatedAt) }>{ timefmt.Date(k.CreatedAt) }</time>
 				if data.AuthFingerprints[k.Fingerprint] {
 					· also an auth key
 				}
@@ -259,7 +259,7 @@ templ removedGPGKeyRow(k model.GPGKey) {
 			<p class="text-[13.5px] font-medium">Key ID <span class="font-mono">{ k.KeyID }</span></p>
 			<p class="text-[11.5px] text-muted-foreground font-mono break-all">{ gpgFingerprint(k.Fingerprint) }</p>
 			if k.RemovedAt != nil {
-				<p class="text-[11.5px] text-muted-foreground mt-0.5">Removed <time datetime={ k.RemovedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(*k.RemovedAt) }</time></p>
+				<p class="text-[11.5px] text-muted-foreground mt-0.5">Removed <time datetime={ timefmt.ISO(*k.RemovedAt) }>{ timefmt.Date(*k.RemovedAt) }</time></p>
 			}
 		</div>
 		<div class="flex items-center gap-2 shrink-0">
@@ -276,7 +276,7 @@ templ removedSSHKeyRow(k model.SSHSigningKey) {
 			<p class="text-[13.5px] font-medium">{ k.Title }</p>
 			<p class="text-[11.5px] text-muted-foreground font-mono break-all">{ k.Fingerprint }</p>
 			if k.RemovedAt != nil {
-				<p class="text-[11.5px] text-muted-foreground mt-0.5">Removed <time datetime={ k.RemovedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(*k.RemovedAt) }</time></p>
+				<p class="text-[11.5px] text-muted-foreground mt-0.5">Removed <time datetime={ timefmt.ISO(*k.RemovedAt) }>{ timefmt.Date(*k.RemovedAt) }</time></p>
 			}
 		</div>
 		<div class="flex items-center gap-2 shrink-0">

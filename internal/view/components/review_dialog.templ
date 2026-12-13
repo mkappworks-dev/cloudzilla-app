@@ -107,7 +107,7 @@ templ ReviewDialog(d ReviewDialogData) {
 			@DialogClose() {
 				Cancel
 			}
-			@Button(ButtonSuccess, ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "review-form"}) {
+			@Button(ButtonDefault, ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "review-form"}) {
 				Submit review
 			}
 		}
@@ -149,7 +149,7 @@ templ reviewRadio(value, title, desc string, disabled bool) {
 // ReviewCount is the pending-comment badge on the Finish review button.
 templ ReviewCount(n int) {
 	if n > 0 {
-		<span class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-success-fill-foreground/20 font-mono text-[11px]">{ strconv.Itoa(n) }</span>
+		<span class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-[11px]">{ strconv.Itoa(n) }</span>
 	}
 }
 

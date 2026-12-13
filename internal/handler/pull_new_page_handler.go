@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -255,6 +256,10 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	pr, err := h.Services.Pull.CreateFromHead(r.Context(), owner, repoName, hc.repo, claims.UserID, title, body, headBranch, baseBranch, isDraft, claims.Targets)
+	if errors.Is(err, service.ErrPullNoChanges) {
+		renderErr(pullNoChangesMessage(baseBranch))
+		return
+	}
 	if err != nil {
 		renderErr(createFailedMessage(err, "pull request", "owner", owner, "repo", repoName))
 		return

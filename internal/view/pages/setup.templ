@@ -14,7 +14,7 @@ templ Setup(data view.SetupData) {
 			if data.Error != "" {
 				<div class="mb-4 p-3 rounded-md border border-destructive/40 bg-destructive/10 text-destructive text-sm" role="alert">{ data.Error }</div>
 			}
-			<form method="POST" action="/setup" class="space-y-4">
+			<form method="POST" action="/setup" class="space-y-4" x-data="{ contact: '', edited: false }">
 				<div class="space-y-1.5">
 					<label for="setup-username" class="block text-sm font-medium">Username</label>
 					@components.Input(templ.Attributes{
@@ -32,6 +32,7 @@ templ Setup(data view.SetupData) {
 						"id":       "setup-email",
 						"name":     "email",
 						"required": "required",
+						"x-on:input": "if (!edited) contact = $event.target.value",
 					})
 				</div>
 				<div class="space-y-1.5">
@@ -43,6 +44,21 @@ templ Setup(data view.SetupData) {
 						"class":    authPasswordClass,
 					})
 				</div>
+				if data.AskContact {
+					<div class="space-y-1.5">
+						<label for="setup-contact" class="block text-sm font-medium">Recovery contact <span class="font-normal text-muted-foreground">(optional)</span></label>
+						@components.Input(templ.Attributes{
+							"type":        "text",
+							"id":          "setup-contact",
+							"name":        "recovery_contact",
+							"maxlength":   "254",
+							"placeholder": "it-help@example.com or https://help.example.com",
+							"x-model":     "contact",
+							"x-on:input":  "edited = true",
+						})
+						<p class="text-xs text-muted-foreground">This instance can't send email. A user who forgets their password is shown this address or link to ask for a reset. Change it in admin settings later.</p>
+					</div>
+				}
 				@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "w-full"}) {
 					Create superadmin account
 				}

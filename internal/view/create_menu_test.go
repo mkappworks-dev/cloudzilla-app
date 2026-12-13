@@ -102,3 +102,14 @@ func TestCreateMenu_OrgPage(t *testing.T) {
 		t.Errorf("href = %q", href)
 	}
 }
+
+func TestCreateMenu_AlwaysGroupHasDistinctIcons(t *testing.T) {
+	groups := BasePage{CurrentUser: &middleware.Claims{}}.CreateMenu()
+	seen := map[string]string{}
+	for _, it := range groups[len(groups)-1].Items {
+		if prev, dup := seen[it.Icon]; dup {
+			t.Errorf("%q and %q share the %q icon", prev, it.Label, it.Icon)
+		}
+		seen[it.Icon] = it.Label
+	}
+}

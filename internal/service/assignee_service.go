@@ -83,6 +83,11 @@ func (s *AssigneeService) RemoveFromIssue(ctx context.Context, owner, repoName s
 	return s.assignees.RemoveFromIssue(ctx, issue.ID, user.ID)
 }
 
+// BatchForIssues returns each issue's assignees by issue ID.
+func (s *AssigneeService) BatchForIssues(ctx context.Context, issueIDs []int64) (map[int64][]model.User, error) {
+	return s.assignees.ListByIssueIDs(ctx, issueIDs)
+}
+
 func (s *AssigneeService) GetForIssue(ctx context.Context, issueID int64) ([]model.User, error) {
 	return s.assignees.ListByIssue(ctx, issueID)
 }

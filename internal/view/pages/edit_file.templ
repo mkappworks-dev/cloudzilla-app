@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -121,6 +122,8 @@ templ EditFile(data view.EditFileData) {
 								id="ef-content"
 								name="content"
 								rows="24"
+								data-code-editor
+								data-code-path-input="ef-path"
 								spellcheck="false"
 								class="w-full px-3 py-2 text-[13px] font-mono bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring resize-y aria-invalid:border-destructive"
 								{ components.Invalid(templ.Attributes{}, "ef-content", data.ContentError)... }
@@ -154,6 +157,8 @@ templ EditFile(data view.EditFileData) {
 				</div>
 			</form>
 		</div>
+		<script src={ assets.URL("/static/vendor/codemirror.min.js") } defer></script>
+		<script src={ assets.URL("/static/code-editor.js") } defer></script>
 	}
 }
 

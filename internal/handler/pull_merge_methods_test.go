@@ -78,7 +78,7 @@ func TestMergePull_RebaseConflictIsRefusedAndWritesNothing(t *testing.T) {
 func TestMergePull_RebaseOfAMergeCommitIsRefused(t *testing.T) {
 	r := seedEditRepo(t)
 	seedOpenPull(t, r.db, r.seededRepo)
-	if err := r.code.ThreeWayMergePullRequest(r.owner.name, r.name, "feature", "main", branchHash(t, r.git, "main"), raceAuthor, ""); err != nil {
+	if _, err := r.code.ThreeWayMergePullRequest(r.owner.name, r.name, "feature", "main", branchHash(t, r.git, "main"), raceAuthor, ""); err != nil {
 		t.Fatal(err)
 	}
 	before := branchHash(t, r.git, "main")

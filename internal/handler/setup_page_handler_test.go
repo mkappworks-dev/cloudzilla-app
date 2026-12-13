@@ -3,6 +3,7 @@ package handler_test
 // Integration tests for setup handler. All tests require TEST_DATABASE_DSN and skip otherwise.
 
 import (
+	"context"
 	"database/sql"
 	"net/http"
 	"net/http/httptest"
@@ -38,6 +39,7 @@ func newSetupHandlerWithDB(db *sql.DB) *handler.Handler {
 		SiteSetting: service.NewSiteSettingService(stores.SiteSetting, stores.User),
 		AuditLog:    service.NewAuditService(stores.AuditLog),
 	}
+	svc.PasswordReset = service.NewPasswordResetService(nil, nil, nil, service.NewEmailService(config.SMTPConfig{}), "")
 	return handler.New(svc, cfg)
 }
 
@@ -113,5 +115,36 @@ func TestPageSetupSubmit_DBFailure_GenericError(t *testing.T) {
 	}
 	if got := loggedLevel(t, logs, "setup: create superadmin failed"); got != "ERROR" {
 		t.Errorf("want ERROR, got %s", got)
+	}
+}
+
+func postSetup(t *testing.T, db *sql.DB, form url.Values) (*httptest.ResponseRecorder, *service.SiteSettingService) {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/setup", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rr := httptest.NewRecorder()
+	newSetupHandlerWithDB(db).PageSetupSubmit(rr, req)
+	return rr, service.NewSiteSettingService(store.NewSiteSettingStore(db), store.NewUserStore(db))
+}
+
+func TestPageSetupSubmit_SavesRecoveryContact(t *testing.T) {
+	db := testutil.OpenFreshTestDB(t)
+	rr, settings := postSetup(t, db, url.Values{"username": {"siteadmin"}, "email": {"a@test.invalid"}, "password": {"password123"}, "recovery_contact": {" a@test.invalid "}})
+	if rr.Code != http.StatusSeeOther {
+		t.Fatalf("want 303, got %d", rr.Code)
+	}
+	if got := settings.RecoveryContact(context.Background()); got != "a@test.invalid" {
+		t.Errorf("contact = %q", got)
+	}
+}
+
+func TestPageSetupSubmit_InvalidRecoveryContact_CreatesNothing(t *testing.T) {
+	db := testutil.OpenFreshTestDB(t)
+	rr, settings := postSetup(t, db, url.Values{"username": {"siteadmin"}, "email": {"a@test.invalid"}, "password": {"password123"}, "recovery_contact": {"not a contact"}})
+	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), "recovery contact") {
+		t.Errorf("want the form back with an error, got %d", rr.Code)
+	}
+	if settings.IsSetupComplete(context.Background()) {
+		t.Error("account created despite the invalid contact")
 	}
 }

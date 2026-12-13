@@ -22,7 +22,7 @@ func bulkSelect(canTriage bool, r *http.Request, action, noun, stateAction strin
 	}
 	d := &components.BulkSelectData{Action: action, ReturnURL: r.URL.RequestURI(), Noun: noun, StateAction: stateAction, People: people}
 	for _, l := range labels {
-		d.Labels = append(d.Labels, components.BulkOption{Value: strconv.FormatInt(l.ID, 10), Label: l.Name})
+		d.Labels = append(d.Labels, components.BulkOption{Value: strconv.FormatInt(l.ID, 10), Label: l.Name, Color: l.Color})
 	}
 	for _, m := range milestones {
 		if m.State == "open" {

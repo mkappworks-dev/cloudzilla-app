@@ -2,7 +2,6 @@ package pages
 
 import (
 	"net/url"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -33,25 +32,19 @@ templ AccountStars(data view.AccountStarsData) {
 			if len(data.Stars) > 0 {
 				<ol class="rounded-md border border-border bg-card divide-y divide-border overflow-hidden">
 					for _, repo := range data.Stars {
-						<li>
-							<a href={ templ.SafeURL("/" + repo.OwnerName + "/" + repo.Name) } class="block px-4 py-3 hover:bg-muted/50">
-								<div class="text-[13px] font-medium">
-									<span class="text-muted-foreground">{ repo.OwnerName }/</span><span class="hover:underline">{ repo.Name }</span>
-									if repo.Private {
-										<span class="ml-1.5 text-[11px] text-muted-foreground">Private</span>
-									}
-								</div>
-								if repo.Description != "" {
-									<div class="mt-1 text-[12px] text-muted-foreground">{ repo.Description }</div>
-								}
-								<div class="mt-1.5 flex items-center gap-3 text-[12px] text-muted-foreground">
-									if repo.PrimaryLanguage != nil && *repo.PrimaryLanguage != "" {
-										<span>{ *repo.PrimaryLanguage }</span>
-									}
-									<time class="font-mono text-xs text-muted-foreground" datetime={ repo.UpdatedAt.UTC().Format(time.RFC3339) }>Updated { timefmt.Relative(repo.UpdatedAt) }</time>
-								</div>
-							</a>
-						</li>
+						@components.RepoListRow(components.RepoListRowData{
+							Owner:       repo.OwnerName,
+							Name:        repo.Name,
+							Description: repo.Description,
+							Private:     repo.Private,
+							Template:    repo.IsTemplate,
+							Archived:    repo.IsArchived,
+							Fork:        repo.IsFork,
+							Language:    repoLanguage(repo),
+							LangColor:   components.LangColor(repoLanguage(repo)),
+							Time:        "Updated " + timefmt.Relative(repo.UpdatedAt),
+							TimeISO:     timefmt.ISO(repo.UpdatedAt),
+						})
 					}
 				</ol>
 			} else {

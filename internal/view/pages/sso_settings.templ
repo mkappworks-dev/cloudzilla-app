@@ -75,6 +75,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 										"name":        "ldap_port",
 										"value":       data.LDAPConfig.Config["port"],
 										"placeholder": "389",
+										"class": ssoExampleClass,
 									})
 								} else {
 									@components.Input(templ.Attributes{
@@ -82,6 +83,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 										"type":        "text",
 										"name":        "ldap_port",
 										"placeholder": "389",
+										"class": ssoExampleClass,
 									})
 								}
 							</div>
@@ -95,6 +97,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 									"name":        "ldap_base_dn",
 									"value":       data.LDAPConfig.Config["base_dn"],
 									"placeholder": "dc=example,dc=com",
+									"class": ssoExampleClass,
 								})
 							} else {
 								@components.Input(templ.Attributes{
@@ -102,6 +105,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 									"type":        "text",
 									"name":        "ldap_base_dn",
 									"placeholder": "dc=example,dc=com",
+									"class": ssoExampleClass,
 								})
 							}
 						</div>
@@ -114,6 +118,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 									"name":              "ldap_bind_dn_tmpl",
 									"value":             data.LDAPConfig.Config["bind_dn_tmpl"],
 									"placeholder":       "uid=%s,ou=people,dc=example,dc=com",
+									"class": ssoExampleClass,
 									"data-sso-required": ssoFieldLabels[model.LDAPKeyBindDNTmpl],
 								})
 							} else {
@@ -122,6 +127,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 									"type":              "text",
 									"name":              "ldap_bind_dn_tmpl",
 									"placeholder":       "uid=%s,ou=people,dc=example,dc=com",
+									"class": ssoExampleClass,
 									"data-sso-required": ssoFieldLabels[model.LDAPKeyBindDNTmpl],
 								})
 							}
@@ -224,6 +230,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 									"name":              "saml_acs_url",
 									"value":             data.SAMLConfig.Config["acs_url"],
 									"placeholder":       "https://yourdomain/auth/saml/callback",
+									"class": ssoExampleClass,
 									"data-sso-required": ssoFieldLabels[model.SAMLKeyACSURL],
 								})
 							} else {
@@ -232,6 +239,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 									"type":              "text",
 									"name":              "saml_acs_url",
 									"placeholder":       "https://yourdomain/auth/saml/callback",
+									"class": ssoExampleClass,
 									"data-sso-required": ssoFieldLabels[model.SAMLKeyACSURL],
 								})
 							}
@@ -360,7 +368,7 @@ templ ldapGroupOptions(data view.SSOSettingsData) {
 	<div class="border-t border-border pt-4 flex flex-col gap-4">
 		<div class="space-y-1.5">
 			<label for="ldap_group_map" class="block text-sm font-medium text-foreground">Group mapping</label>
-			<textarea id="ldap_group_map" name="ldap_group_map" rows="3" aria-describedby="ldap_group_map-help" placeholder="superadmin: cn=cloudzilla-admins,ou=groups,dc=example,dc=com" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground">{ ldapSetting(data.LDAPConfig, model.LDAPKeyGroupMap) }</textarea>
+			<textarea id="ldap_group_map" name="ldap_group_map" rows="3" aria-describedby="ldap_group_map-help" placeholder="superadmin: cn=cloudzilla-admins,ou=groups,dc=example,dc=com" class="placeholder:text-muted-foreground/55 flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground">{ ldapSetting(data.LDAPConfig, model.LDAPKeyGroupMap) }</textarea>
 			<p id="ldap_group_map-help" class="text-xs text-muted-foreground">One per line: <code class="font-mono">superadmin</code> or <code class="font-mono">user</code>, a colon, then the group's DN. Groups are read from the account's own <code class="font-mono">memberOf</code>, so only direct membership counts.</p>
 			if ldapSetting(data.LDAPConfig, model.LDAPKeyGroupMap) != "" {
 				<p class="text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2">
@@ -377,6 +385,7 @@ templ ldapGroupOptions(data view.SSOSettingsData) {
 					"name":        "ldap_sync_bind_dn",
 					"value":       ldapSetting(data.LDAPConfig, model.LDAPKeySyncBindDN),
 					"placeholder": "cn=cloudzilla-sync,ou=services,dc=example,dc=com",
+					"class": ssoExampleClass,
 				})
 			</div>
 			<div class="space-y-1.5">
@@ -387,6 +396,7 @@ templ ldapGroupOptions(data view.SSOSettingsData) {
 					"name":         "ldap_sync_password",
 					"autocomplete": "new-password",
 					"placeholder":  ldapSyncPasswordPlaceholder(data.LDAPConfig),
+					"class": ssoExampleClass,
 				})
 			</div>
 		</div>
@@ -399,7 +409,7 @@ templ ldapGroupOptions(data view.SSOSettingsData) {
 				"min":              "0",
 				"value":            ldapSetting(data.LDAPConfig, model.LDAPKeySyncInterval),
 				"placeholder":      "0",
-				"class":            "max-w-40",
+				"class":            "max-w-40 " + ssoExampleClass,
 				"aria-describedby": "ldap_sync_interval_minutes-help",
 			})
 			<p id="ldap_sync_interval_minutes-help" class="text-xs text-muted-foreground">0 is off; otherwise at least { strconv.Itoa(model.LDAPMinSyncInterval) }. Sync reads every LDAP account as the sync account and applies the mapping without a sign-in. An account the Directory no longer has, or Active Directory marks disabled, is demoted, not suspended. Without a sync account, roles change at sign-in only.</p>
@@ -475,6 +485,15 @@ func samlEncryptionCert(cfg *model.SSOConfig) string {
 	return cfg.Config[model.SAMLKeyEncCert]
 }
 
+// ssoExampleClass keeps an example value from reading as a saved one.
+const ssoExampleClass = "placeholder:text-muted-foreground/55"
+
+// ssoSwitchState is the visible On/Off beside a switch; the checkbox state drives it, so it follows a toggle at once.
+templ ssoSwitchState() {
+	<span aria-hidden="true" class="w-6 text-[12px] font-medium text-muted-foreground group-has-checked:hidden">Off</span>
+	<span aria-hidden="true" class="hidden w-6 text-[12px] font-medium text-foreground group-has-checked:inline">On</span>
+}
+
 // ssoSwitch turns a provider on or off by itself, confirmed like the settings.
 // It can't turn on until cfg is Ready, but a provider that's on can always go off.
 templ ssoSwitch(provider, name string, cfg *model.SSOConfig) {
@@ -498,19 +517,21 @@ templ ssoSwitch(provider, name string, cfg *model.SSOConfig) {
 				data-confirm-reset
 			>
 				<input type="hidden" name="enabled" value={ strconv.FormatBool(!cfg.Enabled) }/>
-				<label class="flex items-center cursor-pointer">
+				<label class="group flex items-center gap-2 cursor-pointer">
 					<span class="sr-only">{ "Enable " + name + " authentication" }</span>
 					@components.Switch(ssoSwitchAttrs(provider, cfg))
+					@ssoSwitchState()
 				</label>
 			</form>
 		} else {
-			<label class="flex items-center">
+			<label class="group flex items-center gap-2">
 				<span class="sr-only">{ "Enable " + name + " authentication" }</span>
 				@components.Switch(templ.Attributes{
 					"id":               provider + "_enabled",
 					"disabled":         true,
 					"aria-describedby": provider + "-switch-needs",
 				})
+				@ssoSwitchState()
 			</label>
 		}
 	</div>

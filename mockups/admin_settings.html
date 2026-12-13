@@ -28,6 +28,10 @@
   <h1 class="text-2xl font-semibold tracking-tight">Admin settings</h1>
 </div>
 
+<div id="recovery-gap" hidden role="alert" class="relative w-full rounded-md border p-4 [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg+div]:pl-7 [&>svg~*]:pl-7 border-warning/40 bg-warning/10 text-warning">
+  <div class="text-sm [&_p]:leading-relaxed opacity-90">This instance can't send email and has no recovery contact, so a user who forgets their password can't reach anyone. <a href="#recovery-contact" class="font-medium underline underline-offset-2">Set a recovery contact</a></div>
+</div>
+
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-[13px] font-semibold leading-none tracking-tight">Instance settings</h2>
@@ -336,6 +340,13 @@ You are responsible for activity under your account and for keeping your credent
     });
     show('key');
   })();
+</script>
+<script>
+// Mock only: ?state=nocontact draws an instance with email off and no recovery contact.
+if (new URLSearchParams(location.search).get('state') === 'nocontact') {
+  document.getElementById('recovery-gap').hidden = false;
+  document.getElementById('recovery-contact-input').value = '';
+}
 </script>
 <script src="shell.js"></script>
 </body>

@@ -14,6 +14,11 @@ func (s *PullService) RecordMergedRange(ctx context.Context, pullID int64, baseS
 	return s.pulls.SetMergedRange(ctx, pullID, baseSHA, headSHA)
 }
 
+// RecordMergedCommit stores base's tip right after the merge as the commit the pull request landed as.
+func (s *PullService) RecordMergedCommit(ctx context.Context, pullID int64, sha string) error {
+	return s.pulls.SetMergedCommit(ctx, pullID, sha)
+}
+
 // BackfillMergedRanges rebuilds the range of PRs merged before it was recorded. One that can't be rebuilt is stored
 // empty, so it isn't retried on every start and its pages say the diff is unavailable.
 func (s *PullService) BackfillMergedRanges(ctx context.Context, events *PullEventService) {

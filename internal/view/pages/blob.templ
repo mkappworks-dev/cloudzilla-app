@@ -2,7 +2,6 @@ package pages
 
 import (
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -36,7 +35,6 @@ templ Blob(data view.BlobData) {
 						Href:     codeRefHref(data.Owner, data.RepoName, "blob", data.Path),
 						RefsURL:  "/" + data.Owner + "/" + data.RepoName + "/refs",
 					})
-					<span class="text-[12px] text-muted-foreground">·</span>
 					if data.LFSOID != "" {
 						<span class="font-mono text-[11px] text-muted-foreground">LFS · { humanBytes(data.Size) }</span>
 					} else if !data.IsBinary {
@@ -103,19 +101,21 @@ templ Blob(data view.BlobData) {
 									}
 								}
 								if data.CanDelete {
-									@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-										"type":          "button",
-										"aria-haspopup": "dialog",
-										"onclick":       templ.JSUnsafeFuncCall("document.getElementById('blob-delete-dialog').showModal()"),
-									}) {
-										<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
-											<polyline points="3 6 5 6 21 6"></polyline>
-											<path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"></path>
-											<path d="M10 11v6"></path>
-											<path d="M14 11v6"></path>
-										</svg>
-										Delete
-									}
+									<span class="ml-1 pl-2.5 border-l border-border inline-flex">
+										@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
+											"type":          "button",
+											"aria-haspopup": "dialog",
+											"onclick":       templ.JSUnsafeFuncCall("document.getElementById('blob-delete-dialog').showModal()"),
+										}) {
+											<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
+												<polyline points="3 6 5 6 21 6"></polyline>
+												<path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"></path>
+												<path d="M10 11v6"></path>
+												<path d="M14 11v6"></path>
+											</svg>
+											Delete
+										}
+									</span>
 								}
 							</div>
 						</header>
@@ -126,7 +126,7 @@ templ Blob(data view.BlobData) {
 								<a href={ templ.SafeURL(data.LatestCommit.CommitURL) } class="text-muted-foreground hover:underline truncate flex-1 min-w-0">{ data.LatestCommit.Message }</a>
 								<a href={ templ.SafeURL(data.LatestCommit.CommitURL) } class="font-mono text-muted-foreground hover:underline shrink-0">{ data.LatestCommit.SHA }</a>
 								<span class="text-muted-foreground shrink-0">
-									<time datetime={ data.LatestCommit.Timestamp.Format(time.RFC3339) }>{ timefmt.Relative(data.LatestCommit.Timestamp) }</time>
+									<time datetime={ timefmt.ISO(data.LatestCommit.Timestamp) }>{ timefmt.Relative(data.LatestCommit.Timestamp) }</time>
 								</span>
 							</div>
 						}

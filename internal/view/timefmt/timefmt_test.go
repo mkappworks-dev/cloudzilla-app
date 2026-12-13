@@ -47,3 +47,13 @@ func TestAbsoluteIsUTC(t *testing.T) {
 		t.Errorf("MonthYear = %q, want %q", got, want)
 	}
 }
+
+func TestISOAndDayISOAreUTC(t *testing.T) {
+	ts := time.Date(2026, 11, 6, 23, 55, 0, 0, time.FixedZone("x", 3600))
+	if got := ISO(ts); got != "2026-11-06T22:55:00Z" {
+		t.Errorf("ISO = %q", got)
+	}
+	if got := DayISO(ts); got != "2026-11-06" {
+		t.Errorf("DayISO = %q", got)
+	}
+}

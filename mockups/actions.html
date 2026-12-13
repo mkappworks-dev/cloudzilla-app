@@ -145,7 +145,7 @@
 
     <div data-when="no-runner" data-needs="admin" class="bg-background border border-border rounded-lg p-6 text-center">
       <p class="text-muted-foreground">No runners registered.</p>
-      <p class="text-sm text-muted-foreground mt-2">Register one in <a href="repo_settings_ci.html" class="text-foreground hover:underline">Settings → CI/CD</a>, or add an instance runner under <a href="admin_runners.html" class="text-foreground hover:underline">Admin → Runners</a>.</p>
+      <p class="text-sm text-muted-foreground mt-2">Register one in <a href="repo_settings_ci.html" class="text-foreground underline underline-offset-2 hover:no-underline">Settings → CI/CD</a>, or add an instance runner under <a href="admin_runners.html" class="text-foreground underline underline-offset-2 hover:no-underline">Admin → Runners</a>.</p>
     </div>
 
     <section data-when="runs waiting no-runner yaml-error dispatch" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Workflow runs">
@@ -179,7 +179,7 @@ jobs:
     steps:
       - name: Test
         run: go test ./...</pre>
-      <p class="mt-4 text-center text-sm text-muted-foreground">Statuses that external CI posts still show under the <a href="#" class="text-foreground hover:underline">Commit statuses</a> filter. CI can be turned off in <a href="repo_settings_ci.html" class="text-foreground hover:underline">Settings → CI/CD</a>.</p>
+      <p class="mt-4 text-center text-sm text-muted-foreground">Statuses that external CI posts still show under the <a href="#" class="text-foreground underline underline-offset-2 hover:no-underline">Commit statuses</a> filter. CI can be turned off in <a href="repo_settings_ci.html" class="text-foreground underline underline-offset-2 hover:no-underline">Settings → CI/CD</a>.</p>
     </section>
 
   </div>

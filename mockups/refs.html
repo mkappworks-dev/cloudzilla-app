@@ -105,7 +105,7 @@
       '<span class="text-xs text-muted-foreground font-mono shrink-0">' + r.hash + '</span></div>' +
       '<div class="flex items-center gap-3 ml-4 shrink-0">' +
       '<a href="commits.html" class="text-xs text-muted-foreground hover:text-foreground">commits</a>' +
-      (r.def ? '' : '<button type="button" data-delete="' + esc(r.name) + '" aria-label="Delete ' + kind + ' ' + esc(r.name) + '" title="Delete ' + kind + '" class="' + DELETE_CLASS + '">' + TRASH + '</button>') +
+      (r.def ? '<span class="h-8 w-8 shrink-0" aria-hidden="true"></span>' : '<button type="button" data-delete="' + esc(r.name) + '" aria-label="Delete ' + kind + ' ' + esc(r.name) + '" title="Delete ' + kind + '" class="' + DELETE_CLASS + '">' + TRASH + '</button>') +
       '</div></div>';
   }
   var PLURAL = { branch: 'branches', tag: 'tags' };

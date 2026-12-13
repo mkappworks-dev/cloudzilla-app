@@ -85,6 +85,39 @@ func (s *AssigneeStore) ListByPull(ctx context.Context, pullID int64) ([]model.U
 	return scanUsers(rows)
 }
 
+func (s *AssigneeStore) ListByIssueIDs(ctx context.Context, issueIDs []int64) (map[int64][]model.User, error) {
+	if len(issueIDs) == 0 {
+		return map[int64][]model.User{}, nil
+	}
+	placeholders := make([]string, len(issueIDs))
+	args := make([]any, len(issueIDs))
+	for i, id := range issueIDs {
+		placeholders[i] = fmt.Sprintf("$%d", i+1)
+		args[i] = id
+	}
+	q := fmt.Sprintf(
+		`SELECT ia.issue_id, u.id, u.username, u.email, u.bio, u.avatar_url, u.avatar_key, u.is_superadmin, u.is_invited, u.created_at, u.updated_at
+		 FROM users u JOIN issue_assignees ia ON u.id = ia.user_id
+		 WHERE ia.issue_id IN (%s) ORDER BY u.username`,
+		strings.Join(placeholders, ","),
+	)
+	rows, err := s.db.QueryContext(ctx, q, args...)
+	if err != nil {
+		return nil, fmt.Errorf("assignee list by issue ids: %w", err)
+	}
+	defer rows.Close()
+	result := make(map[int64][]model.User)
+	for rows.Next() {
+		var issueID int64
+		var u model.User
+		if err := rows.Scan(&issueID, &u.ID, &u.Username, &u.Email, &u.Bio, &u.AvatarURL, &u.AvatarKey, &u.IsSuperadmin, &u.IsInvited, &u.CreatedAt, &u.UpdatedAt); err != nil {
+			return nil, err
+		}
+		result[issueID] = append(result[issueID], u)
+	}
+	return result, rows.Err()
+}
+
 func (s *AssigneeStore) ListByPullIDs(ctx context.Context, pullIDs []int64) (map[int64][]model.User, error) {
 	if len(pullIDs) == 0 {
 		return map[int64][]model.User{}, nil

@@ -2,7 +2,6 @@ package pages
 
 import (
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -93,7 +92,7 @@ templ Gists(data view.GistsData) {
 											@components.Avatar(g.OwnerName, components.AvatarSizeXS, "")
 											<span class="hover:text-foreground">{ g.OwnerName }</span>
 											<span class="opacity-50" aria-hidden="true">·</span>
-											<time datetime={ g.UpdatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(g.UpdatedAt) }</time>
+											<time datetime={ timefmt.ISO(g.UpdatedAt) }>{ timefmt.Date(g.UpdatedAt) }</time>
 											if g.LanguageLabel != "" {
 												<span class="opacity-50 mx-0.5" aria-hidden="true">·</span>
 												<span class={ g.LanguageClass }>{ g.LanguageLabel }</span>

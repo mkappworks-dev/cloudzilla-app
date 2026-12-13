@@ -91,3 +91,38 @@ func TestGroupActivityRows_PageEdge(t *testing.T) {
 		t.Fatalf("rows across pages = %d, want 2", n)
 	}
 }
+
+func starEvent(actor, repo string) model.Event {
+	return model.Event{ActorName: actor, OwnerName: "acme", RepoName: repo, EventType: model.EventStar, CreatedAt: time.Now()}
+}
+
+func TestGroupActivityRows_IdenticalStarsCount(t *testing.T) {
+	rows := groupActivityRows([]model.Event{starEvent("mk", "w"), starEvent("mk", "w"), starEvent("mk", "w")})
+	if len(rows) != 1 || rows[0].Count != 3 || rows[0].WhenTitle == "" {
+		t.Fatalf("rows = %+v", rows)
+	}
+}
+
+func TestGroupActivityRows_RunSplitByOtherEvent(t *testing.T) {
+	rows := groupActivityRows([]model.Event{starEvent("mk", "w"), starEvent("mk", "other"), starEvent("mk", "w")})
+	if len(rows) != 3 {
+		t.Fatalf("rows = %d, want 3", len(rows))
+	}
+}
+
+func TestGroupActivityRows_TwoActorsAndRunOfOne(t *testing.T) {
+	rows := groupActivityRows([]model.Event{starEvent("mk", "w"), starEvent("ab", "w")})
+	if len(rows) != 2 || rows[0].Count != 1 || rows[1].Count != 1 {
+		t.Fatalf("rows = %+v", rows)
+	}
+}
+
+func TestGroupActivityRows_DistinctIssuesStaySeparate(t *testing.T) {
+	mk := func(n string) model.Event {
+		return model.Event{ActorName: "mk", OwnerName: "acme", RepoName: "w", EventType: model.EventIssueOpened,
+			Payload: []byte(`{"number":` + n + `}`), CreatedAt: time.Now()}
+	}
+	if rows := groupActivityRows([]model.Event{mk("1"), mk("2")}); len(rows) != 2 {
+		t.Fatalf("rows = %d, want 2", len(rows))
+	}
+}

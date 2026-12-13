@@ -161,7 +161,7 @@ templ Repo(data view.RepoData) {
 									<a href={ templ.SafeURL(data.LatestCommit.CommitURL) } class="text-muted-foreground hover:underline truncate flex-1 min-w-0">{ data.LatestCommit.Message }</a>
 									<a href={ templ.SafeURL(data.LatestCommit.CommitURL) } class="font-mono text-muted-foreground hover:underline shrink-0">{ data.LatestCommit.SHA }</a>
 									<span class="text-muted-foreground shrink-0">
-										<time datetime={ data.LatestCommit.Timestamp.Format(time.RFC3339) }>{ timefmt.Relative(data.LatestCommit.Timestamp) }</time>
+										<time datetime={ timefmt.ISO(data.LatestCommit.Timestamp) }>{ timefmt.Relative(data.LatestCommit.Timestamp) }</time>
 									</span>
 									if data.CommitCount > 0 {
 										<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "commits", data.Repo.DefaultBranch, "")) } class="font-mono text-[12px] text-muted-foreground hover:underline shrink-0">{ strconv.Itoa(data.CommitCount) } commits</a>
@@ -204,7 +204,7 @@ templ Repo(data view.RepoData) {
 											<td class="max-sm:hidden px-4 py-2 text-[12px] text-muted-foreground truncate">{ entry.LastCommit.Message }</td>
 											<td class="px-4 py-2 text-[12px] text-muted-foreground text-right font-mono whitespace-nowrap">
 												if !entry.LastCommit.Timestamp.IsZero() {
-													<time datetime={ entry.LastCommit.Timestamp.Format(time.RFC3339) }>{ timefmt.Relative(entry.LastCommit.Timestamp) }</time>
+													<time datetime={ timefmt.ISO(entry.LastCommit.Timestamp) }>{ timefmt.Relative(entry.LastCommit.Timestamp) }</time>
 												}
 											</td>
 										</tr>
@@ -277,7 +277,7 @@ templ Repo(data view.RepoData) {
 									<svg class="text-muted-foreground shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
 									<dd class="text-muted-foreground">
 										Last commit
-										<time datetime={ data.LatestCommit.Timestamp.Format(time.RFC3339) }>{ timefmt.Relative(data.LatestCommit.Timestamp) }</time>
+										<time datetime={ timefmt.ISO(data.LatestCommit.Timestamp) }>{ timefmt.Relative(data.LatestCommit.Timestamp) }</time>
 									</dd>
 								</div>
 							}
@@ -470,7 +470,7 @@ templ releaseCard(data view.RepoData, rel model.Release) {
 		<p class="text-[12px] text-muted-foreground mt-0.5 font-mono">{ rel.TagName }</p>
 		<p class="text-[11px] text-muted-foreground mt-1">
 			Released
-			<time datetime={ releaseDisplayTime(rel).UTC().Format(time.RFC3339) }>{ timefmt.Relative(releaseDisplayTime(rel)) }</time>
+			<time datetime={ timefmt.ISO(releaseDisplayTime(rel)) }>{ timefmt.Relative(releaseDisplayTime(rel)) }</time>
 		</p>
 	</a>
 }

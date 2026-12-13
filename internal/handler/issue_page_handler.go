@@ -94,6 +94,12 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 	if issueLabels == nil {
 		issueLabels = map[int64][]model.Label{}
 	}
+	var issueAssignees map[int64][]model.User
+	if canTriage {
+		if issueAssignees, err = h.Services.Assignee.BatchForIssues(r.Context(), issueIDs); err != nil {
+			slog.Warn("issues: assignee batch failed", "owner", owner, "repo", repoName, "error", err)
+		}
+	}
 	commentCounts, err := h.Services.Comment.CountByIssueIDs(r.Context(), issueIDs)
 	if err != nil {
 		slog.Warn("issues: comment counts failed", "owner", owner, "repo", repoName, "error", err)
@@ -119,27 +125,28 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 	_, signedIn := middleware.ClaimsFromContext(r.Context())
 
 	h.render(w, r, pages.Issues(view.IssuesData{
-		BasePage:      h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage),
-		Repo:          *repo,
-		Issues:        issues,
-		PinnedIssues:  pinnedIssues,
-		Owner:         owner,
-		RepoName:      repoName,
-		IssueLabels:   issueLabels,
-		CommentCounts: commentCounts,
-		StateFilter:   state,
-		OpenTabURL:    listURL(base, q.Without(listquery.KeyIs, ""), 1),
-		ClosedTabURL:  listURL(base, q.With(listquery.KeyIs, "closed"), 1),
-		Filter:        withPageNotice(listFilterData(base, "issue", false, q, total, people, signedIn, allLabels, allMilestones), asked, page),
-		ClearURL:      listURL(base, listquery.Query{State: q.State}, 1),
-		Page:          page,
-		TotalPages:    totalPages,
-		PrevURL:       prevURL,
-		NextURL:       nextURL,
-		RepoEmpty:     countErr == nil && openCount+closedCount == 0,
-		OpenCount:     openCount,
-		ClosedCount:   closedCount,
-		Bulk:          bulkSelect(canTriage, r, base+"/bulk", "issues", map[string]string{"open": "close", "closed": "reopen"}[state], allLabels, allMilestones, people),
+		BasePage:       h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage),
+		Repo:           *repo,
+		Issues:         issues,
+		PinnedIssues:   pinnedIssues,
+		Owner:          owner,
+		RepoName:       repoName,
+		IssueLabels:    issueLabels,
+		IssueAssignees: issueAssignees,
+		CommentCounts:  commentCounts,
+		StateFilter:    state,
+		OpenTabURL:     listURL(base, q.Without(listquery.KeyIs, ""), 1),
+		ClosedTabURL:   listURL(base, q.With(listquery.KeyIs, "closed"), 1),
+		Filter:         withPageNotice(listFilterData(base, "issue", false, q, total, people, signedIn, allLabels, allMilestones), asked, page),
+		ClearURL:       listURL(base, listquery.Query{State: q.State}, 1),
+		Page:           page,
+		TotalPages:     totalPages,
+		PrevURL:        prevURL,
+		NextURL:        nextURL,
+		RepoEmpty:      countErr == nil && openCount+closedCount == 0,
+		OpenCount:      openCount,
+		ClosedCount:    closedCount,
+		Bulk:           bulkSelect(canTriage, r, base+"/bulk", "issues", map[string]string{"open": "close", "closed": "reopen"}[state], allLabels, allMilestones, people),
 	}))
 }
 

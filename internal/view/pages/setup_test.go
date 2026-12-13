@@ -43,3 +43,15 @@ func TestBase_RendersSiteNav(t *testing.T) {
 		}
 	}
 }
+
+func TestSetup_RecoveryContactOnlyWithoutEmail(t *testing.T) {
+	for _, ask := range []bool{false, true} {
+		var sb strings.Builder
+		if err := pages.Setup(view.SetupData{AskContact: ask}).Render(context.Background(), &sb); err != nil {
+			t.Fatalf("render: %v", err)
+		}
+		if got := strings.Contains(sb.String(), `name="recovery_contact"`); got != ask {
+			t.Errorf("AskContact=%v: field present = %v", ask, got)
+		}
+	}
+}

@@ -196,6 +196,9 @@ func TestMergeability_Conflicts(t *testing.T) {
 	if m.MergeBase == "" {
 		t.Errorf("expected non-empty MergeBase even on conflict")
 	}
+	if len(m.ConflictPaths) != 1 || m.ConflictPaths[0] != "conflict.txt" {
+		t.Errorf("ConflictPaths = %v, want [conflict.txt]", m.ConflictPaths)
+	}
 }
 
 func TestMergeability_NoCommonAncestor(t *testing.T) {
@@ -209,8 +212,8 @@ func TestMergeability_NoCommonAncestor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Mergeability: %v", err)
 	}
-	if want := (Mergeability{BaseRef: "main", HeadRef: "orphan", HasConflicts: true}); m != want {
-		t.Errorf("Mergeability = %+v, want %+v", m, want)
+	if m.BaseRef != "main" || m.HeadRef != "orphan" || !m.HasConflicts || len(m.ConflictPaths) != 0 || m.MergeBase != "" {
+		t.Errorf("Mergeability = %+v, want a bare conflict", m)
 	}
 }
 
@@ -255,5 +258,14 @@ func TestMergeability_ReadsOnlyTheHistorySinceTheFork(t *testing.T) {
 	// Ahead: feature's commit and its merge. Behind: main's second change.
 	if m.MergeBase != merged.String() || m.Ahead != 2 || m.Behind != 1 || m.HasConflicts {
 		t.Errorf("Mergeability = %+v, want MergeBase %s, Ahead 2, Behind 1, no conflicts", m, merged)
+	}
+}
+
+func TestPathsUnderFile_NamesTheFileThatHasChildren(t *testing.T) {
+	t.Parallel()
+	files := map[string]mergeFile{"lib": {}, "lib/x": {}, "lib/y": {}, "a/b": {}, "z": {}, "z/q": {}}
+	got := pathsUnderFile(files)
+	if len(got) != 2 || got[0] != "lib" || got[1] != "z" {
+		t.Errorf("pathsUnderFile = %v, want [lib z]", got)
 	}
 }

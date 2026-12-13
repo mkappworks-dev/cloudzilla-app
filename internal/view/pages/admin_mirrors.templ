@@ -2,7 +2,6 @@ package pages
 
 import (
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -49,14 +48,14 @@ templ AdminMirrors(data view.AdminMirrorsData) {
 									</td>
 									<td class="px-4 py-3 text-muted-foreground whitespace-nowrap">
 										if m.LastSyncAt != nil {
-											<time datetime={ m.LastSyncAt.UTC().Format(time.RFC3339) } title={ timefmt.DateTime(*m.LastSyncAt) }>{ timefmt.Relative(*m.LastSyncAt) }</time>
+											<time datetime={ timefmt.ISO(*m.LastSyncAt) } title={ timefmt.DateTime(*m.LastSyncAt) }>{ timefmt.Relative(*m.LastSyncAt) }</time>
 										} else {
 											—
 										}
 									</td>
 									<td class="px-4 py-3 text-muted-foreground whitespace-nowrap">
 										if data.SyncEnabled {
-											<time datetime={ m.NextSyncAt.UTC().Format(time.RFC3339) }>{ timefmt.DateTime(m.NextSyncAt) }</time>
+											<time datetime={ timefmt.ISO(m.NextSyncAt) }>{ timefmt.DateTime(m.NextSyncAt) }</time>
 										} else {
 											—
 										}

@@ -2,12 +2,12 @@
 
 Created: 2026-12-12
 Category: enhancement
-Status: needs-triage
-Blocked by: —
+Status: done
+Blocked by: 54
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
-| `fix/activity-and-notification-noise` | `.worktrees/fix+activity-and-notification-noise` | — | polish (wave 4 findings) | M | IA +0.2, Dark +0.1 |
+| `fix/uiux-polish-wave-5` | `.worktrees/fix+uiux-polish-wave-5` | — | polish (wave 4 findings) | M | IA +0.2, Dark +0.1 |
 
 ## Problem
 
@@ -32,8 +32,10 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] The collapse is a pure function over a fetched page, unit-tested for a run split by another event, a run of one, and two actors
+- [x] `FeedCounts` and the contribution heatmap still count rows
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -42,3 +44,17 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-12 (wave 4 re-score): opened by ticket 22.
+
+2026-12-13 (triage): ready-for-agent. Decisions:
+
+- Collapse at render time, not write time. `Record` is fire-and-forget from unordered goroutines, so a write-time
+  merge would race and would throw away history (and shrink the row counts that `FeedCounts` and the heatmap use).
+- A function in `service/activity*` folds adjacent events on a fetched page with the same actor, type, repo and
+  identifying payload (the pushed branch; none for star or fork) into one row with `Count`, the newest time shown and
+  the oldest in the tooltip. A run split across a page boundary shows as two rows; accepted, pagination stays
+  row-based.
+- Notifications: one unread indicator, an accent-toned dot, in both themes; the same selected-row fill in light and
+  dark. Inbox drops its count when it equals Unread.
+- `Blocked by: 54`: both edit the time markup in `activity_row.templ`.
+
+2026-12-13 (triage): all of 53–61 ship as one branch and one PR, `fix/uiux-polish-wave-5`, a commit per ticket in the order 53, 54, 55, 56, 57, 58, 59, 60, 61. `Blocked by` is that commit order. 60 stays its own commit so the vendored bundle can be reverted alone.

@@ -56,6 +56,16 @@ func DateTime(t time.Time) string {
 	return t.UTC().Format(dateTimeLayout)
 }
 
+// ISO is the machine-readable instant for a <time datetime> attribute, never for visible text.
+func ISO(t time.Time) string {
+	return t.UTC().Format(time.RFC3339)
+}
+
+// DayISO is the machine-readable calendar day for a <time datetime> attribute or an anchor id: "2026-11-06".
+func DayISO(t time.Time) string {
+	return t.UTC().Format(time.DateOnly)
+}
+
 // Clock is the time of day under a heading that already names the date: "17:55 UTC".
 func Clock(t time.Time) string {
 	if t.IsZero() {

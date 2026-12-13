@@ -120,14 +120,14 @@ func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (
 	var mergedAt, closedAt, draftAt sql.NullTime
 	var autoMergeStrategy, headSHA sql.NullString
 	var autoMergeBy sql.NullInt64
-	var mergedBaseSHA, mergedHeadSHA sql.NullString
+	var mergedBaseSHA, mergedHeadSHA, mergedCommitSHA sql.NullString
 	var headRepo sql.NullInt64
 	var headRepoLabel string
 	err := s.db.QueryRowContext(ctx,
 		`SELECT id, repo_id, number, author_id, title, body, state, head_branch, base_branch,
 		        created_at, updated_at, merged_at, closed_at, is_draft, draft_at,
 		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by,
-		        merged_base_sha, merged_head_sha, head_repo_id,
+		        merged_base_sha, merged_head_sha, merged_commit_sha, head_repo_id,
 		        COALESCE((SELECT owner_name || '/' || name FROM repositories WHERE id = pull_requests.head_repo_id), head_repo_label)
 		 FROM pull_requests WHERE repo_id = $1 AND number = $2`,
 		repoID, number,
@@ -135,7 +135,7 @@ func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (
 		&pr.State, &pr.HeadBranch, &pr.BaseBranch,
 		&pr.CreatedAt, &pr.UpdatedAt, &mergedAt, &closedAt,
 		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy,
-		&mergedBaseSHA, &mergedHeadSHA, &headRepo, &headRepoLabel)
+		&mergedBaseSHA, &mergedHeadSHA, &mergedCommitSHA, &headRepo, &headRepoLabel)
 	if err != nil {
 		return nil, fmt.Errorf("pr get: %w", err)
 	}
@@ -156,6 +156,7 @@ func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (
 	}
 	pr.MergedBaseSHA = mergedBaseSHA.String
 	pr.MergedHeadSHA = mergedHeadSHA.String
+	pr.MergedCommitSHA = mergedCommitSHA.String
 	if autoMergeBy.Valid {
 		pr.AutoMergeBy = &autoMergeBy.Int64
 	}
@@ -194,6 +195,13 @@ func (s *PullStore) SetMergedRange(ctx context.Context, id int64, baseSHA, headS
 		 WHERE id = $1 AND state = 'merged' AND COALESCE(merged_head_sha, '') = ''`,
 		id, baseSHA, headSHA,
 	)
+	return err
+}
+
+// SetMergedCommit records the commit a merge left at the tip of base.
+func (s *PullStore) SetMergedCommit(ctx context.Context, id int64, sha string) error {
+	_, err := s.db.ExecContext(ctx,
+		`UPDATE pull_requests SET merged_commit_sha = $2 WHERE id = $1 AND state = 'merged'`, id, sha)
 	return err
 }
 
@@ -314,14 +322,14 @@ func (s *PullStore) GetByID(ctx context.Context, id int64) (*model.PullRequest, 
 	var mergedAt, closedAt, draftAt sql.NullTime
 	var autoMergeStrategy, headSHA sql.NullString
 	var autoMergeBy sql.NullInt64
-	var mergedBaseSHA, mergedHeadSHA sql.NullString
+	var mergedBaseSHA, mergedHeadSHA, mergedCommitSHA sql.NullString
 	var headRepo sql.NullInt64
 	var headRepoLabel string
 	err := s.db.QueryRowContext(ctx,
 		`SELECT id, repo_id, number, author_id, title, body, state, head_branch, base_branch,
 		        created_at, updated_at, merged_at, closed_at, is_draft, draft_at,
 		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by,
-		        merged_base_sha, merged_head_sha, head_repo_id,
+		        merged_base_sha, merged_head_sha, merged_commit_sha, head_repo_id,
 		        COALESCE((SELECT owner_name || '/' || name FROM repositories WHERE id = pull_requests.head_repo_id), head_repo_label)
 		 FROM pull_requests WHERE id = $1`,
 		id,
@@ -329,7 +337,7 @@ func (s *PullStore) GetByID(ctx context.Context, id int64) (*model.PullRequest, 
 		&pr.State, &pr.HeadBranch, &pr.BaseBranch,
 		&pr.CreatedAt, &pr.UpdatedAt, &mergedAt, &closedAt,
 		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy,
-		&mergedBaseSHA, &mergedHeadSHA, &headRepo, &headRepoLabel)
+		&mergedBaseSHA, &mergedHeadSHA, &mergedCommitSHA, &headRepo, &headRepoLabel)
 	if err != nil {
 		return nil, fmt.Errorf("pr get by id: %w", err)
 	}
@@ -350,6 +358,7 @@ func (s *PullStore) GetByID(ctx context.Context, id int64) (*model.PullRequest, 
 	}
 	pr.MergedBaseSHA = mergedBaseSHA.String
 	pr.MergedHeadSHA = mergedHeadSHA.String
+	pr.MergedCommitSHA = mergedCommitSHA.String
 	if autoMergeBy.Valid {
 		pr.AutoMergeBy = &autoMergeBy.Int64
 	}

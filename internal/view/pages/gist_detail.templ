@@ -42,7 +42,7 @@ templ GistDetail(data view.GistDetailData) {
 						@components.Avatar(data.Gist.OwnerName, components.AvatarSizeSM, data.Gist.OwnerName)
 						<a href={ templ.SafeURL("/" + data.Gist.OwnerName) } class="hover:text-foreground font-medium">{ data.Gist.OwnerName }</a>
 						<span aria-hidden="true">·</span>
-						<time datetime={ data.Gist.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(data.Gist.CreatedAt) }</time>
+						<time datetime={ timefmt.ISO(data.Gist.CreatedAt) }>{ timefmt.Date(data.Gist.CreatedAt) }</time>
 						<span aria-hidden="true">·</span>
 						if data.Gist.Public {
 							@components.Badge(components.BadgeSuccess) {

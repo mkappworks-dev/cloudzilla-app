@@ -4,7 +4,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -90,7 +89,7 @@ templ Search(data view.SearchData) {
 									Description: repo.Description,
 									Private:     repo.Private,
 									Time:        "Updated " + timefmt.Relative(repo.UpdatedAt),
-									TimeISO:     repo.UpdatedAt.UTC().Format(time.RFC3339),
+									TimeISO:     timefmt.ISO(repo.UpdatedAt),
 									Query:       data.Query,
 								})
 							}

@@ -5,6 +5,8 @@ import "time"
 const (
 	SecretAlertOpen   = "open"
 	SecretAlertClosed = "closed"
+	// SecretAlertBlocked is a list filter, not a stored state: open alerts no ref reaches yet.
+	SecretAlertBlocked = "blocked"
 
 	SecretResolutionRevoked       = "revoked"
 	SecretResolutionFalsePositive = "false_positive"

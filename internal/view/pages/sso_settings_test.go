@@ -119,3 +119,18 @@ func TestSSOSettings_SAMLFieldPostsTheSSOURL(t *testing.T) {
 		}
 	}
 }
+
+func TestSSOSettings_SwitchesSayOnOffAndExamplesAreFaint(t *testing.T) {
+	var sb strings.Builder
+	if err := pages.SSOSettings(view.SSOSettingsData{}).Render(context.Background(), &sb); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	out := sb.String()
+	if got := strings.Count(out, "group-has-checked:hidden"); got != 2 {
+		t.Errorf("want an Off label on each of the two switches, got %d", got)
+	}
+	base := regexp.MustCompile(`<input[^>]*id="ldap_base_dn"[^>]*>`).FindString(out)
+	if !strings.Contains(base, "placeholder:text-muted-foreground/55") || strings.Contains(base, "placeholder:text-muted-foreground ") {
+		t.Errorf("Base DN example should be fainter than a value: %q", base)
+	}
+}

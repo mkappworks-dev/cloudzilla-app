@@ -328,11 +328,10 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 			data-card-json={ cardEditorJSON(card, column) }
 			tabindex="0"
 			role="button"
-			aria-label={ "Open card: " + card.Title }
 		}
 	>
 		if opensEditor(card) {
-			<p class="text-[13px] font-medium line-clamp-3 break-words">{ card.Title }</p>
+			<p class="text-[13px] font-medium line-clamp-3 break-words"><span class="sr-only">Open card: </span>{ card.Title }</p>
 		} else if card.Kind == "hidden" {
 			<p class="text-[13px] italic text-muted-foreground">Private issue</p>
 			<p class="mt-1.5 font-mono text-[11px] text-muted-foreground">Hidden</p>
@@ -386,13 +385,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 					<span></span>
 				}
 				if len(card.Assignees) > 0 {
-					<div class="flex -space-x-1.5" data-card-assignees>
-						for _, a := range card.Assignees {
-							<span class="rounded-full ring-2 ring-card" title={ a.Username }>
-								@components.Avatar(a.Username, components.AvatarSizeXS, a.Username)
-							</span>
-						}
-					</div>
+					@components.AvatarStack(cardAssigneeNames(card), "assignee", "assignees")
 				}
 			</div>
 		}
@@ -902,4 +895,12 @@ script setProjectClosedJS(owner, repoName string, projectID int64, closed bool) 
 	}, function(){
 		document.dispatchEvent(new CustomEvent('toast', {detail: {type: 'error', message: 'The project could not be updated. Check your connection and try again.'}}));
 	});
+}
+
+func cardAssigneeNames(card service.KanbanCardView) []string {
+	names := make([]string, len(card.Assignees))
+	for i, a := range card.Assignees {
+		names[i] = a.Username
+	}
+	return names
 }

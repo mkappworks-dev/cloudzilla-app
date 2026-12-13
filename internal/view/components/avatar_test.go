@@ -64,3 +64,21 @@ func TestInitials_Rule(t *testing.T) {
 		}
 	}
 }
+
+func TestAvatarStack_TwoAvatarsThenOverflowChip(t *testing.T) {
+	out := renderString(t, context.Background(), AvatarStack([]string{"alice", "bob", "carol", "dave"}, "reviewer", "reviewers"))
+	if got := strings.Count(out, "h-6 w-6"); got != 2 {
+		t.Errorf("want 2 avatars at 24px, got %d in %s", got, out)
+	}
+	for _, want := range []string{">+2<", `title="carol, dave"`, `aria-label="4 reviewers: alice, bob, carol, dave"`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("want %q in %s", want, out)
+		}
+	}
+	if out := renderString(t, context.Background(), AvatarStack([]string{"alice", "bob"}, "reviewer", "reviewers")); strings.Contains(out, ">+") {
+		t.Errorf("two people need no chip: %s", out)
+	}
+	if out := renderString(t, context.Background(), AvatarStack(nil, "reviewer", "reviewers")); out != "" {
+		t.Errorf("empty stack should render nothing: %s", out)
+	}
+}

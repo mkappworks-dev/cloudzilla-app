@@ -1,7 +1,7 @@
 package fragments
 
 import (
-	"time"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -33,7 +33,7 @@ templ AdminSigningKey(data view.AdminSigningKeyFragData) {
 				</div>
 				<div class="space-y-1">
 					<dt class="text-xs font-medium text-muted-foreground">Created</dt>
-					<dd><time datetime={ data.CreatedAt.UTC().Format(time.RFC3339) }>{ data.CreatedAt.Format("2006-01-02") }</time></dd>
+					<dd><time datetime={ timefmt.ISO(data.CreatedAt) }>{ timefmt.Date(data.CreatedAt) }</time></dd>
 				</div>
 				<div class="space-y-1.5" x-data="{ copied: false }">
 					<dt class="text-xs font-medium text-muted-foreground">Public key</dt>

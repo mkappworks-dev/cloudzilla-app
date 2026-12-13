@@ -11,11 +11,13 @@ import (
 // AdminUsersData is the view model for GET /admin/users.
 type AdminUsersData struct {
 	BasePage
-	Users      []model.AdminUserRow
-	Filter     model.AdminUserFilter
-	TotalCount int
-	Page       int
-	PerPage    int
+	// RecoveryGap is set while email is off and no recovery contact exists.
+	RecoveryGap bool
+	Users       []model.AdminUserRow
+	Filter      model.AdminUserFilter
+	TotalCount  int
+	Page        int
+	PerPage     int
 }
 
 // AdminUserData is the view model for GET /admin/users/{username}.

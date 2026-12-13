@@ -76,12 +76,15 @@
           <p class="mt-3 text-[12px] text-muted-foreground">
             Comparing <span class="font-mono text-foreground">daisy/cloudzilla:daisy/oauth-scopes</span> → <span class="font-mono text-foreground">main</span>.
           </p>
-          <div class="mt-1.5 space-y-1.5 text-[12px] text-muted-foreground" role="status">
+          <div data-compare="commits" class="mt-1.5 space-y-1.5 text-[12px] text-muted-foreground" role="status">
             <p><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Able to merge</span></p>
             <p>
               <a href="#compare-changes" class="hover:underline"><strong class="text-foreground">2 commits</strong>, <strong class="text-foreground">2 changed files</strong></a>
               <span class="font-mono text-success">+6</span> <span class="font-mono text-destructive">−1</span>
             </p>
+          </div>
+          <div data-compare="empty" hidden class="mt-1.5 space-y-1.5 text-[12px] text-muted-foreground" role="status">
+            <p><span class="font-mono text-foreground">main</span> already has everything on this branch. Pick a different head branch.</p>
           </div>
         </fieldset>
 
@@ -125,8 +128,8 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3 pt-2">
-          <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create pull request</button>
-          <button type="submit" name="draft" value="1" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Save as draft</button>
+          <button type="submit" data-needs-commits class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create pull request</button>
+          <button type="submit" name="draft" value="1" data-needs-commits class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Save as draft</button>
           <a href="pulls.html" class="text-sm text-muted-foreground hover:underline ml-auto">Cancel</a>
         </div>
       </section>
@@ -283,6 +286,19 @@
 <div id="cz-footer"></div>
 <script src="shell.js"></script>
 <script>
+  // Choosing the base as the head (or opening with #empty) is the comparison with no commits.
+  (function () {
+    var head = document.getElementById('head_branch');
+    function sync() {
+      var empty = head.value === 'main';
+      document.querySelector('[data-compare=commits]').hidden = empty;
+      document.querySelector('[data-compare=empty]').hidden = !empty;
+      document.querySelectorAll('[data-needs-commits]').forEach(function (b) { b.disabled = empty; });
+      if (empty) head.focus();
+    }
+    head.addEventListener('change', sync);
+    if (location.hash === '#empty') { head.value = 'main'; sync(); }
+  })();
   document.querySelectorAll('[data-md-editor]').forEach(function (ed) {
     var tabs = ed.querySelectorAll('[data-md-tab]');
     var write = ed.querySelector('[data-md-pane=write]');

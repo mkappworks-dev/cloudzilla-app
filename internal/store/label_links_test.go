@@ -286,3 +286,28 @@ func TestLabelStore_ListByPullIDs(t *testing.T) {
 		}
 	})
 }
+
+func TestAssigneeStore_ListByIssueIDs(t *testing.T) {
+	f := newLabelFixture(t)
+	ctx := context.Background()
+	as := store.NewAssigneeStore(f.db)
+	issue1 := seedIssueRow(t, f.db, f.repoID, f.ownerID, 1, "open")
+	unassigned := seedIssueRow(t, f.db, f.repoID, f.ownerID, 2, "open")
+	if _, err := as.AddToIssue(ctx, issue1, f.ownerID); err != nil {
+		t.Fatalf("AddToIssue: %v", err)
+	}
+
+	got, err := as.ListByIssueIDs(ctx, []int64{issue1, unassigned})
+	if err != nil {
+		t.Fatalf("ListByIssueIDs: %v", err)
+	}
+	if len(got[issue1]) != 1 || got[issue1][0].ID != f.ownerID {
+		t.Errorf("issue1 = %+v, want the owner", got[issue1])
+	}
+	if _, ok := got[unassigned]; ok {
+		t.Error("unassigned issue must not appear in the map")
+	}
+	if empty, err := as.ListByIssueIDs(ctx, nil); err != nil || empty == nil || len(empty) != 0 {
+		t.Errorf("empty input: got %v, %v; want empty non-nil map", empty, err)
+	}
+}
