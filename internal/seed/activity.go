@@ -2,6 +2,7 @@ package seed
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -277,11 +278,17 @@ func (s *seeder) seedPull(r *seedRepo, f featureResult) error {
 	if err != nil {
 		return err
 	}
-	pullEvent, feedEvent := model.PullEventClosed, model.EventPRClosed
+	pullEvent, feedEvent, detail := model.PullEventClosed, model.EventPRClosed, ""
 	if outcome == model.PRStateMerged {
-		pullEvent, feedEvent = model.PullEventMerged, model.EventPRMerged
+		pullEvent, feedEvent, detail = model.PullEventMerged, model.EventPRMerged, strconv.Itoa(max(f.Commits, 1))
+		if err := s.svcs.Pull.RecordMergedRange(s.ctx, done.ID, f.MergeBase.String(), f.Tip.String()); err != nil {
+			return err
+		}
+		if err := s.svcs.Pull.RecordMergedCommit(s.ctx, done.ID, f.MergeCommit.String()); err != nil {
+			return err
+		}
 	}
-	if err := s.svcs.PullEvent.Record(s.ctx, pr.ID, actor.ID, actor.Username, pullEvent, ""); err != nil {
+	if err := s.svcs.PullEvent.Record(s.ctx, pr.ID, actor.ID, actor.Username, pullEvent, detail); err != nil {
 		return err
 	}
 	s.svcs.Notification.NotifyPRStateChange(s.ctx, *r.Repository, *done, actor.ID, actor.Username)
