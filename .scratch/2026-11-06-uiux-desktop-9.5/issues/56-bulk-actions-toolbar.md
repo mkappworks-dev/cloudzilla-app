@@ -32,7 +32,7 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 - [x] Each item in Scope done
 - [x] Label and Assignee menus are tri-state (all, some or none of the selection) and submit at once; Milestone is a single-choice menu with "No milestone"
 - [x] No change to `BulkService` or its action names
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 

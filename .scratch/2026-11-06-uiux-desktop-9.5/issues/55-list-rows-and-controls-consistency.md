@@ -46,7 +46,7 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 - [ ] Each item in Scope done
 - [x] Stars, topic and both profile tabs render `RepoListRow`; topic's Sort uses the same control as the other lists; pinned cards stay cards
 - [x] Primary-action rule recorded in `docs/ui-overhaul-class-map.md`: green means merge only, review controls use the standard primary
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 

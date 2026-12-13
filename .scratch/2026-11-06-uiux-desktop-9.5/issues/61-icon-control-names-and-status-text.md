@@ -36,7 +36,7 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 - [x] `tests/a11y/allowlist.js` entries for the routes this ticket names are removed (the `.-ml-1` `label-content-name-mismatch` first, then `color-contrast`); any entry left has a one-line reason, and the gate fails if the list grows
 - [x] A component test checks `status_icon`, `run_status_icon` and `ci_badge` for text, and `LabelChip` for 4.5:1 across a spread of label colours in both themes
 - [x] Routes the gate lacks (`repo-checks`, the Actions run page, the filter menus) are added to `routes.js`
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 

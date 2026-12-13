@@ -33,7 +33,7 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 - [x] Gzipped bundle (core plus the language set) at most 400 KB; the textarea stays as the no-JS fallback and the editor writes back to it on submit
 - [x] Keyboard: Escape then Tab leaves the editor; its accessible name is the file path
 - [x] ADR 0011 written
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
