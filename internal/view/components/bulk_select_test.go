@@ -14,6 +14,7 @@ func TestBulkSelectHead_MenusAndHeaderCheckbox(t *testing.T) {
 		`value="close"`, `aria-label="Label"`, `aria-label="Assignee"`, `aria-label="Milestone"`,
 		`role="menuitemcheckbox"`, `name="action"`, `value="add_label"`, `value="assign"`, `value="milestone"`,
 		`&#34;label_id&#34;:&#34;5&#34;`, `&#34;username&#34;:&#34;alice&#34;`, `&#34;milestone_id&#34;:&#34;&#34;`, "No milestone",
+		`&#34;action&#34;:&#34;add_label&#34;`, `&#34;action&#34;:&#34;assign&#34;`, `&#34;action&#34;:&#34;milestone&#34;`,
 		`x-effect="$el.indeterminate = n > 0 && n < total"`, "on this page (")
 	assertLacks(t, out, `list="bulk-people"`)
 
