@@ -28,13 +28,13 @@ func (b BasePage) CreateMenu() []CreateGroup {
 		}
 	} else if org := b.ownedOrgContext(); org != "" {
 		groups = append(groups, CreateGroup{Label: org, Items: []CreateItem{
-			{Label: "New repository in " + org, Href: "/repos/new?owner=" + url.QueryEscape(org), Icon: "code"},
+			{Label: "New repository in " + org, Href: "/repos/new?owner=" + url.QueryEscape(org), Icon: "repo"},
 		}})
 	}
 	return append(groups, CreateGroup{Items: []CreateItem{
-		{Label: "New repository", Href: "/repos/new", Icon: "code"},
-		{Label: "Import repository", Href: "/repos/import", Icon: "plus"},
-		{Label: "New gist", Href: "/gists/new", Icon: "plus"},
+		{Label: "New repository", Href: "/repos/new", Icon: "repo"},
+		{Label: "Import repository", Href: "/repos/import", Icon: "import"},
+		{Label: "New gist", Href: "/gists/new", Icon: "file"},
 		{Label: "New organization", Href: "/organizations/new", Icon: "org"},
 	}})
 }

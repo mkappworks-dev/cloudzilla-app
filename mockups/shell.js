@@ -41,6 +41,9 @@
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     logout: '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    file: '<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+    repo: '<path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/>',
+    import: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
     org: '<path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"/>',
     compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
   };
@@ -182,12 +185,12 @@
       ['wiki_new.html', 'New wiki page', 'wiki'],
     ]]);
   } else if (!anon && ORGS[owner]) {
-    CREATE_GROUPS.push([owner, [['new_repo.html?owner=' + owner, 'New repository in ' + owner, 'code']]]);
+    CREATE_GROUPS.push([owner, [['new_repo.html?owner=' + owner, 'New repository in ' + owner, 'repo']]]);
   }
   if (!anon) {
     CREATE_GROUPS.push(['', [
-      ['new_repo.html', 'New repository', 'code'], ['repo_import.html', 'Import repository', 'plus'],
-      ['gist_new.html', 'New gist', 'plus'], ['new_organization.html', 'New organization', 'org'],
+      ['new_repo.html', 'New repository', 'repo'], ['repo_import.html', 'Import repository', 'import'],
+      ['gist_new.html', 'New gist', 'file'], ['new_organization.html', 'New organization', 'org'],
     ]]);
   }
   function createItems() {
