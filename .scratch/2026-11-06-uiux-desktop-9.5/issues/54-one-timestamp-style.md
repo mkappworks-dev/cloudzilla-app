@@ -30,9 +30,9 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] `local-time.js` also upgrades `timefmt.Clock` text and the admin mode banner; every upgraded time has the UTC instant in its tooltip
-- [ ] A Go test fails on `.Format(` in `internal/view/**/*.templ` outside an allowlist (heatmap, date picker), so stragglers can't return
+- [x] Each item in Scope done
+- [x] `local-time.js` also upgrades `timefmt.Clock` text and the admin mode banner; every upgraded time has the UTC instant in its tooltip
+- [x] A Go test fails on `.Format(` in `internal/view/**/*.templ` outside an allowlist (heatmap, date picker), so stragglers can't return
 - [ ] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification

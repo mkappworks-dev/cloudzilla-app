@@ -3,7 +3,6 @@ package pages
 import (
 	"encoding/json"
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
@@ -37,7 +36,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 					}
 					<span>
 						if data.Release.PublishedAt != nil {
-							published <time datetime={ data.Release.PublishedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(*data.Release.PublishedAt) }</time>
+							published <time datetime={ timefmt.ISO(*data.Release.PublishedAt) }>{ timefmt.Date(*data.Release.PublishedAt) }</time>
 						} else {
 							not yet published
 						}
@@ -102,7 +101,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 										<p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
 											<span>{ humanBytes(a.Size) }</span>
 											<span aria-hidden="true">·</span>
-											<time datetime={ a.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(a.CreatedAt) }</time>
+											<time datetime={ timefmt.ISO(a.CreatedAt) }>{ timefmt.Date(a.CreatedAt) }</time>
 											<span aria-hidden="true">·</span>
 											<span>{ downloadCountLabel(a.DownloadCount) }</span>
 											<span aria-hidden="true">·</span>

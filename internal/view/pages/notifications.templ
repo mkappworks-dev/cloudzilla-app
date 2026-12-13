@@ -4,7 +4,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -329,7 +328,7 @@ templ notifRow(g model.NotificationGroup, filter, reason string, page int) {
 			}
 			<div class="group/right relative shrink-0 sm:w-[150px] h-7 flex items-center justify-end gap-3">
 				@components.Avatar(g.ActorName, components.AvatarSizeXS, "")
-				<time class="min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground max-sm:touch:hidden group-hover:invisible group-has-[:focus-visible]/right:invisible" datetime={ g.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(g.CreatedAt) }</time>
+				<time class="min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground max-sm:touch:hidden group-hover:invisible group-has-[:focus-visible]/right:invisible" datetime={ timefmt.ISO(g.CreatedAt) }>{ timefmt.Relative(g.CreatedAt) }</time>
 				<div class="absolute right-0 top-0 h-7 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch:static touch:opacity-100">
 					if read {
 						<button

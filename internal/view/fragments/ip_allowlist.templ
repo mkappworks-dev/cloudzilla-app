@@ -1,8 +1,8 @@
 package fragments
 
 import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -149,7 +149,7 @@ templ IPAllowlist(data view.IPAllowlistFragData) {
 									}
 								}
 								@components.TableCell(templ.Attributes{"class": "text-xs text-muted-foreground whitespace-nowrap"}) {
-									<time datetime={ row.CreatedAt.UTC().Format(time.RFC3339) }>{ row.CreatedAt.Format("2006-01-02") }</time>
+									<time datetime={ timefmt.ISO(row.CreatedAt) }>{ timefmt.Date(row.CreatedAt) }</time>
 								}
 								@components.TableCell(templ.Attributes{"class": "text-right"}) {
 									<div class="inline-flex gap-2">

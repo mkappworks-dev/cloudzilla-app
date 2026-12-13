@@ -2,7 +2,6 @@ package pages
 
 import (
 	"net/url"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -48,7 +47,7 @@ templ AccountStars(data view.AccountStarsData) {
 									if repo.PrimaryLanguage != nil && *repo.PrimaryLanguage != "" {
 										<span>{ *repo.PrimaryLanguage }</span>
 									}
-									<time class="font-mono text-xs text-muted-foreground" datetime={ repo.UpdatedAt.UTC().Format(time.RFC3339) }>Updated { timefmt.Relative(repo.UpdatedAt) }</time>
+									<time class="font-mono text-xs text-muted-foreground" datetime={ timefmt.ISO(repo.UpdatedAt) }>Updated { timefmt.Relative(repo.UpdatedAt) }</time>
 								</div>
 							</a>
 						</li>

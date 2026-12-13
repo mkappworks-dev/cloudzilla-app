@@ -2,7 +2,6 @@ package pages
 
 import (
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -84,7 +83,7 @@ templ pullCompareChanges(data *view.PullCompareData, oob bool) {
 						<li class="px-4 py-2 flex items-center gap-3 text-[13px]">
 							<span class="min-w-0 flex-1 truncate">{ commitSubject(commit.Message) }</span>
 							<span class="max-sm:hidden text-[12px] text-muted-foreground">{ commit.Author }</span>
-							<time class="max-sm:hidden text-[12px] text-muted-foreground" datetime={ commit.AuthorTime.UTC().Format(time.RFC3339) }>{ timefmt.Date(commit.AuthorTime) }</time>
+							<time class="max-sm:hidden text-[12px] text-muted-foreground" datetime={ timefmt.ISO(commit.AuthorTime) }>{ timefmt.Date(commit.AuthorTime) }</time>
 							<code class="font-mono text-[11px] text-muted-foreground">{ commit.Hash }</code>
 						</li>
 					}

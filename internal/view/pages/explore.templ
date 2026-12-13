@@ -3,7 +3,6 @@ package pages
 import (
 	"net/url"
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -92,7 +91,7 @@ templ Explore(data view.ExploreData) {
 							Description: repo.Description,
 							Private:     repo.Private,
 							Time:        "Created " + timefmt.Date(repo.CreatedAt),
-							TimeISO:     repo.CreatedAt.UTC().Format(time.RFC3339),
+							TimeISO:     timefmt.ISO(repo.CreatedAt),
 							ShowStats:   true,
 							Stars:       repo.StarCount,
 							Forks:       repo.ForkCount,

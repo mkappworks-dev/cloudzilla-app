@@ -21,7 +21,7 @@ templ Contributors(data view.ContributorsData) {
 				<p class="mt-1 text-[13px] text-muted-foreground max-w-2xl">
 					Aggregated by author across all branches, sorted by total commits.
 					if len(data.Rows) > 0 && !data.Rows[0].FirstWeek.IsZero() {
-						Activity counts commits per week since <time datetime={ data.Rows[0].FirstWeek.Format("2006-01-02") }>{ timefmt.Date(data.Rows[0].FirstWeek) }</time>.
+						Activity counts commits per week since <time datetime={ timefmt.DayISO(data.Rows[0].FirstWeek) }>{ timefmt.Date(data.Rows[0].FirstWeek) }</time>.
 					}
 				</p>
 			</section>

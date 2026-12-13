@@ -20,7 +20,7 @@ templ AttentionRow(item service.AttentionItem) {
 				<span aria-hidden="true"> · </span>
 				<span class="font-mono">{ "#" + strconv.Itoa(item.Number) }</span>
 				<span aria-hidden="true"> · </span>
-				<time datetime={ item.WaitingSince.UTC().Format(time.RFC3339) }>{ attentionWaitingLabel(item.Kind, item.WaitingSince) }</time>
+				<time datetime={ timefmt.ISO(item.WaitingSince) }>{ attentionWaitingLabel(item.Kind, item.WaitingSince) }</time>
 			</p>
 		</div>
 	</a>

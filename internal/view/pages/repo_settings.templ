@@ -1,8 +1,8 @@
 package pages
 
 import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -796,7 +796,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 										<p class="text-[13px]">
 											Waiting for <span class="font-mono">{ "@" + data.PendingTransfer.RecipientName }</span> to accept.
 											<span class="text-muted-foreground">
-												<time datetime={ data.PendingTransfer.ExpiresAt.UTC().Format(time.RFC3339) }>{ transferExpiry(data.PendingTransfer.ExpiresAt) }</time>
+												<time datetime={ timefmt.ISO(data.PendingTransfer.ExpiresAt) }>{ transferExpiry(data.PendingTransfer.ExpiresAt) }</time>
 											</span>
 										</p>
 										@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{

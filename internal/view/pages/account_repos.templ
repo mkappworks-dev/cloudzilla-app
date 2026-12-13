@@ -4,7 +4,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -73,7 +72,7 @@ templ AccountRepos(data view.AccountReposData) {
 								Language:  repoLanguage(repo),
 								LangColor: components.LangColor(repoLanguage(repo)),
 								Time:      "Updated " + timefmt.Relative(repo.UpdatedAt),
-								TimeISO:   repo.UpdatedAt.UTC().Format(time.RFC3339),
+								TimeISO:   timefmt.ISO(repo.UpdatedAt),
 								Topics:    repoTopicNames(data.Topics[repo.ID]),
 								ShowStats: true,
 								Stars:     data.StarCounts[repo.ID],

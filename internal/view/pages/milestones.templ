@@ -76,12 +76,12 @@ templ milestoneCard(owner, repoName string, m model.Milestone) {
 				<a href={ templ.SafeURL("/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(m.Number)) } class={ "font-semibold hover:underline after:absolute after:inset-0", templ.KV("line-through", closed) }>{ m.Title }</a>
 				<p class="text-xs text-muted-foreground mt-0.5">
 					if closed && m.ClosedAt != nil {
-						Closed <time datetime={ m.ClosedAt.UTC().Format(time.RFC3339) }>{ timefmt.Date(*m.ClosedAt) }</time>
+						Closed <time datetime={ timefmt.ISO(*m.ClosedAt) }>{ timefmt.Date(*m.ClosedAt) }</time>
 					} else if m.Overdue(time.Now()) {
 						<span class="font-medium text-destructive">Overdue</span>
-						· was due by <time datetime={ m.DueDate.UTC().Format(time.RFC3339) }>{ timefmt.Date(*m.DueDate) }</time>
+						· was due by <time datetime={ timefmt.ISO(*m.DueDate) }>{ timefmt.Date(*m.DueDate) }</time>
 					} else if m.DueDate != nil {
-						Due by <time datetime={ m.DueDate.UTC().Format(time.RFC3339) }>{ timefmt.Date(*m.DueDate) }</time>
+						Due by <time datetime={ timefmt.ISO(*m.DueDate) }>{ timefmt.Date(*m.DueDate) }</time>
 					} else {
 						No due date
 					}

@@ -77,9 +77,9 @@ templ MilestoneHeaderDue(m model.Milestone, oob bool) {
 	<p id="milestone-header-due" class="text-[13px] text-muted-foreground flex flex-wrap items-center gap-2" if oob { hx-swap-oob="true" }>
 		if m.Overdue(time.Now()) {
 			<span class="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[12px] font-medium bg-destructive/15 text-destructive border border-destructive/30">Overdue</span>
-			<span>Was due by <strong class="text-foreground"><time datetime={ due.UTC().Format(time.RFC3339) }>{ timefmt.Date(*due) }</time></strong></span>
+			<span>Was due by <strong class="text-foreground"><time datetime={ timefmt.ISO(*due) }>{ timefmt.Date(*due) }</time></strong></span>
 		} else if due != nil {
-			<span>Due by <strong class="text-foreground"><time datetime={ due.UTC().Format(time.RFC3339) }>{ timefmt.Date(*due) }</time></strong></span>
+			<span>Due by <strong class="text-foreground"><time datetime={ timefmt.ISO(*due) }>{ timefmt.Date(*due) }</time></strong></span>
 		} else {
 			No due date
 		}
@@ -173,7 +173,7 @@ templ MilestoneDueSection(owner, repoName string, number int, due *time.Time, ca
 			</form>
 		} else {
 			if due != nil {
-				<p class="text-[13px]"><time datetime={ due.UTC().Format(time.RFC3339) }>{ timefmt.Date(*due) }</time></p>
+				<p class="text-[13px]"><time datetime={ timefmt.ISO(*due) }>{ timefmt.Date(*due) }</time></p>
 			} else {
 				<p class="text-[13px] text-muted-foreground">No due date</p>
 			}

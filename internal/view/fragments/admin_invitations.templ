@@ -1,8 +1,8 @@
 package fragments
 
 import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -17,7 +17,7 @@ templ AdminInvitations(data view.AdminInvitationsFragData) {
 						<p class="text-sm font-medium text-foreground">{ inv.Email }</p>
 						<p class="text-xs text-muted-foreground font-mono break-all">/invite/{ inv.Token }</p>
 						<div class="flex gap-3 text-xs text-muted-foreground">
-							<span>Expires: <time datetime={ inv.ExpiresAt.UTC().Format(time.RFC3339) }>{ inv.ExpiresAt.Format("2006-01-02") }</time></span>
+							<span>Expires: <time datetime={ timefmt.ISO(inv.ExpiresAt) }>{ timefmt.Date(inv.ExpiresAt) }</time></span>
 							if inv.AcceptedAt != nil {
 								<span class="text-success">Accepted</span>
 							} else {

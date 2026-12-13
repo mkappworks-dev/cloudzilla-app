@@ -2,7 +2,6 @@ package pages
 
 import (
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -37,7 +36,7 @@ templ Commit(data view.CommitData) {
 						<span title={ data.Commit.AuthorEmail } class="font-medium text-foreground">{ data.Commit.Author }</span>
 					}
 					<span aria-hidden="true">·</span>
-					<time datetime={ data.Commit.AuthorTime.UTC().Format(time.RFC3339) }>{ timefmt.DateTime(data.Commit.AuthorTime) }</time>
+					<time datetime={ timefmt.ISO(data.Commit.AuthorTime) }>{ timefmt.DateTime(data.Commit.AuthorTime) }</time>
 					<span aria-hidden="true">·</span>
 					<code class="font-mono px-2 py-0.5 rounded-sm text-[12px] bg-muted text-foreground border border-border break-all">{ data.Commit.FullHash }</code>
 					@components.SignatureBadge(data.Commit.Signature)

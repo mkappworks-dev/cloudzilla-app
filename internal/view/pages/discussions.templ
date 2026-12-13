@@ -2,7 +2,6 @@ package pages
 
 import (
 	"strconv"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -155,9 +154,9 @@ templ discussionRow(data view.DiscussionsData, d model.Discussion) {
 					<span>{ d.AuthorName }</span>
 					<span aria-hidden="true">·</span>
 					if d.IsAnswered {
-						<span>answered <time datetime={ d.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(d.CreatedAt) }</time></span>
+						<span>answered <time datetime={ timefmt.ISO(d.CreatedAt) }>{ timefmt.Relative(d.CreatedAt) }</time></span>
 					} else {
-						<time datetime={ d.CreatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(d.CreatedAt) }</time>
+						<time datetime={ timefmt.ISO(d.CreatedAt) }>{ timefmt.Relative(d.CreatedAt) }</time>
 					}
 					if category != nil {
 						<span aria-hidden="true">·</span>

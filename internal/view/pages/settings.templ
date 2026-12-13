@@ -9,6 +9,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
 templ Settings(data view.SettingsData) {
@@ -1019,7 +1020,7 @@ templ settingsDangerSection(data view.SettingsData) {
 									Download zip
 								}
 								<p class="basis-full text-[12px] text-muted-foreground">
-									Ready since { data.Export.ReadyAt.UTC().Format("Jan 2, 2006 15:04") } UTC; deleted after { data.Export.ExpiresAt.UTC().Format("Jan 2, 2006") }.
+									Ready since <time datetime={ timefmt.ISO(*data.Export.ReadyAt) }>{ timefmt.DateTime(*data.Export.ReadyAt) }</time>; deleted after <time datetime={ timefmt.ISO(*data.Export.ExpiresAt) }>{ timefmt.Date(*data.Export.ExpiresAt) }</time>.
 									if data.Confirm.Any() {
 										Downloading needs { data.Confirm.Needs() }.
 									}

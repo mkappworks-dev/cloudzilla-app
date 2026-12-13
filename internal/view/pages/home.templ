@@ -253,7 +253,7 @@ templ Home(data view.HomeData) {
 													{ strconv.Itoa(data.RepoOpenPRs[repo.ID]) }
 												</td>
 												<td class="px-4 py-3 text-right text-[12px] text-muted-foreground font-mono whitespace-nowrap">
-													<time datetime={ repo.UpdatedAt.UTC().Format(time.RFC3339) }>{ timefmt.Relative(repo.UpdatedAt) }</time>
+													<time datetime={ timefmt.ISO(repo.UpdatedAt) }>{ timefmt.Relative(repo.UpdatedAt) }</time>
 												</td>
 											</tr>
 										}
