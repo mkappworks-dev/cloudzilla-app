@@ -34,6 +34,7 @@ var repoAdminResources = map[string]bool{
 	"transfer":      true,
 	"delete":        true,
 	"mirror":        true,
+	// push-mirrors is left out on purpose: push mirrors are managed from a browser session only (docs/repo-mirrors.md).
 }
 
 // Sub-resources of /api/repos/{owner}/{repo} that hold repository content.

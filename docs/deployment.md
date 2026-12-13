@@ -42,6 +42,11 @@ bucket instead, set `CZ_STORAGE_BACKEND=s3` and the `CZ_STORAGE_S3_*` variables;
 R2 examples and the backup notes. If the instance already has uploads on disk,
 [copy them first](./storage.md#moving-from-local-disk-to-s3) with `cz-admin migrate-storage`.
 
+The image sets only `CZ_STORAGE_LOCAL_ROOT=/data/storage`. Outside compose (`docker run`, Kubernetes), also pass
+`CZ_GIT_REPOS_ROOT=/data/git-repos` and `CZ_GIT_SSH_HOST_KEY=/data/cloudzilla_host_key`, as compose does. Without them
+the defaults resolve to `./git-repos` and `./cloudzilla_host_key` under `/app`, which the unprivileged user can't write,
+and the server panics at startup with `failed to load/generate host key`.
+
 ### Running as a non-root user
 
 The server parses packs, archives and CI YAML from users, so the image runs it as `cloudzilla`, UID and GID 1000, not as

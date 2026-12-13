@@ -56,8 +56,8 @@ Its recipients are the Run's `trigger_user_id` and the repo's `watching` watcher
 on (`WatchStore.ListRunWatchers`, off by default, set on `/settings#notifications`). The title is the workflow name and
 branch. `NotifyMirrorFailed` tells the repo's managers when `MirrorStore.RecordFailure` returns a failure count of 1, so
 a mirror that keeps failing through its backoff sends one notification until a sync succeeds again; the title is the
-sync error. Neither names a thread, so their inbox rows can't be unsubscribed from. An admin list of every mirror is not
-built yet.
+sync error. Neither names a thread, so their inbox rows can't be unsubscribed from. Superadmins see every mirror's
+failure streak at `/admin/mirrors` ([repo-mirrors](./repo-mirrors.md)).
 
 ## Who is notified
 

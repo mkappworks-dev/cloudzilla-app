@@ -450,6 +450,9 @@ Open routes:
 | `packages:write` | Personal access tokens and device logins only: `packages:read`, plus writes under `/api/repos/{owner}/{repo}/packages`. Nothing else                                                                                            |
 | `repo:admin`     | Personal access tokens only: `collaborators`, `keys`, `hooks`, `mirror`, `transfer` and `delete` under a repository, and `hooks`, `teams` writes, member changes, `transfer` and `delete` under `/api/orgs/{org}`. Nothing else |
 
+No scope admits a repository's `push-mirrors` endpoints, `repo:admin` included: push mirrors are managed from a
+signed-in browser session only ([repo-mirrors](./repo-mirrors.md#push-mirrors)).
+
 The packages scopes stand alone: a `repo:*` scope never admits a `packages` route, `packages:write` admits reads as
 `repo:write` does (`docker push` asks for `pull,push` together), and neither package scope admits anything outside
 `packages`. They are not in `model.Scopes`, which is also the OAuth consent list, so an OAuth app that requests one gets
@@ -1133,6 +1136,7 @@ owns keep serving the users who authorized them.
 | POST     | `/api/admin/users/{username}/delete`                                                                                                    | authMW + superadminMW | Superadmin only, not on their own account      | AdminDeleteUser                                                                                                                                      |
 | POST     | `/api/admin/orgs/{org}/owners`                                                                                                          | authMW + superadminMW | Superadmin only, with confirmation             | AdminAddOrgOwner                                                                                                                                     |
 | POST     | `/api/admin/sso/{provider}/enabled`                                                                                                     | authMW + superadminMW | Superadmin only                                | SetSSOEnabled                                                                                                                                        |
+| GET      | `/admin/mirrors`                                                                                                                        | authMW + superadminMW | Superadmin only                                | PageAdminMirrors                                                                                                                                     |
 
 ### Authentication Endpoints (No Auth Required)
 
@@ -1198,26 +1202,31 @@ owns keep serving the users who authorized them.
 | POST/DELETE           | `/api/oauth/apps`                                  | authMW    | Own user (claims.UserID)                                                                             | OAuth app CRUD                           |
 | DELETE                | `/api/oauth/authorizations/{id}`                   | authMW    | Own user (claims.UserID)                                                                             | RevokeOAuthAuthorization                 |
 | POST/PATCH/DELETE     | `/api/gists`                                       | authMW    | Own gist (service checks)                                                                            | Gist CRUD                                |
+| POST                  | `/settings/keyboard`                               | authMW    | Own user                                                                                             | UpdateKeyboardSettings                   |
 
 ### Organization Endpoints
 
-| Method | Path                                        | Auth      | AuthZ                                                          | Handler               |
-| ------ | ------------------------------------------- | --------- | -------------------------------------------------------------- | --------------------- |
-| GET    | `/api/orgs/{org}`                           | optAuthMW | Public                                                         | GetOrg                |
-| GET    | `/api/orgs/{org}/members`                   | optAuthMW | Public                                                         | ListOrgMembers        |
-| POST   | `/api/orgs`                                 | authMW    | Any authenticated user                                         | CreateOrg             |
-| POST   | `/api/orgs/{org}/members`                   | authMW    | Org owner (service); password + TOTP code to add an owner      | AddOrgMember          |
-| DELETE | `/api/orgs/{org}/members/{username}`        | authMW    | Org owner, or self (service)                                   | RemoveOrgMember       |
-| POST   | `/api/orgs/{org}/members/{username}/role`   | authMW    | Org owner (service); password + TOTP code to promote to owner  | UpdateOrgMemberRole   |
-| POST   | `/api/orgs/{org}/repos`                     | authMW    | Org owner (service)                                            | CreateOrgRepo         |
-| POST   | `/api/orgs/{org}/transfer`                  | authMW    | Org owner (handler and service); password + TOTP code          | TransferOrg           |
-| POST   | `/api/orgs/{org}/profile`                   | authMW    | Org owner (service)                                            | UpdateOrgProfile      |
-| POST   | `/api/orgs/{org}/repo-defaults`             | authMW    | Org owner (service)                                            | UpdateOrgRepoDefaults |
-| POST   | `/api/orgs/{org}/rename`                    | authMW    | Org owner (service); password + TOTP code                      | RenameOrg             |
-| POST   | `/api/orgs/{org}/delete`                    | authMW    | Org owner (service)                                            | DeleteOrg             |
-| GET    | `/api/orgs/{org}/teams/{slug}/repos`        | authMW    | Org member (404 to others); only an owner gets the grants      | ListTeamRepos         |
-| POST   | `/api/orgs/{org}/teams/{slug}/repos`        | authMW    | Org owner (handler and service); the only way to grant `admin` | GrantTeamRepo         |
-| DELETE | `/api/orgs/{org}/teams/{slug}/repos/{repo}` | authMW    | Org owner (handler and service)                                | RevokeTeamRepo        |
+| Method | Path                                         | Auth      | AuthZ                                                          | Handler               |
+| ------ | -------------------------------------------- | --------- | -------------------------------------------------------------- | --------------------- |
+| GET    | `/api/orgs/{org}`                            | optAuthMW | Public                                                         | GetOrg                |
+| GET    | `/api/orgs/{org}/members`                    | optAuthMW | Public                                                         | ListOrgMembers        |
+| POST   | `/api/orgs`                                  | authMW    | Any authenticated user                                         | CreateOrg             |
+| POST   | `/api/orgs/{org}/members`                    | authMW    | Org owner (service); password + TOTP code to add an owner      | AddOrgMember          |
+| DELETE | `/api/orgs/{org}/members/{username}`         | authMW    | Org owner, or self (service)                                   | RemoveOrgMember       |
+| POST   | `/api/orgs/{org}/members/{username}/role`    | authMW    | Org owner (service); password + TOTP code to promote to owner  | UpdateOrgMemberRole   |
+| POST   | `/api/orgs/{org}/repos`                      | authMW    | Org owner (service)                                            | CreateOrgRepo         |
+| POST   | `/api/orgs/{org}/transfer`                   | authMW    | Org owner (handler and service); password + TOTP code          | TransferOrg           |
+| POST   | `/api/orgs/{org}/profile`                    | authMW    | Org owner (service)                                            | UpdateOrgProfile      |
+| POST   | `/api/orgs/{org}/repo-defaults`              | authMW    | Org owner (service)                                            | UpdateOrgRepoDefaults |
+| POST   | `/api/orgs/{org}/rename`                     | authMW    | Org owner (service); password + TOTP code                      | RenameOrg             |
+| POST   | `/api/orgs/{org}/delete`                     | authMW    | Org owner (service)                                            | DeleteOrg             |
+| GET    | `/api/orgs/{org}/teams/{slug}/repos`         | authMW    | Org member (404 to others); only an owner gets the grants      | ListTeamRepos         |
+| POST   | `/api/orgs/{org}/teams/{slug}/repos`         | authMW    | Org owner (handler and service); the only way to grant `admin` | GrantTeamRepo         |
+| DELETE | `/api/orgs/{org}/teams/{slug}/repos/{repo}`  | authMW    | Org owner (handler and service)                                | RevokeTeamRepo        |
+| POST   | `/orgs/{org}/settings/secrets`               | authMW    | Org owner (`ownedOrgCI`)                                       | SaveOrgCISecret       |
+| POST   | `/orgs/{org}/settings/secrets/{name}/delete` | authMW    | Org owner (`ownedOrgCI`)                                       | DeleteOrgCISecret     |
+| POST   | `/orgs/{org}/settings/runners/tokens`        | authMW    | Org owner (`ownedOrgCI`)                                       | CreateOrgRunnerToken  |
+| POST   | `/orgs/{org}/settings/runners/{id}/revoke`   | authMW    | Org owner (`ownedOrgCI`)                                       | RevokeOrgRunner       |
 
 ### Repository Endpoints — Read
 
@@ -1300,6 +1309,10 @@ Every row checks `readableRepoJSON` first.
 | POST              | `/{owner}/{repo}/delete/{ref}/*`                                                                  | authMW | readableRepoJSON + CanWrite; not archived; branch refs only    | DeleteFile                                        |
 | GET               | `/{owner}/{repo}/fork`                                                                            | authMW | readableRepo                                                   | PageForkRepo                                      |
 | GET               | `/{owner}/{repo}/wiki/new`, `.../wiki/{slug}/edit`                                                | authMW | CanRead (404) + CanWrite                                       | PageWikiNew / PageWikiEdit                        |
+| POST              | `/{owner}/{repo}/sync-fork`                                                                       | authMW | contentWritableRepoJSON                                        | SyncFork                                          |
+| POST              | `/{owner}/{repo}/issues/bulk`                                                                     | authMW | writableRepoJSON                                               | BulkIssues                                        |
+| POST              | `/{owner}/{repo}/pulls/bulk`                                                                      | authMW | writableRepoJSON                                               | BulkPulls                                         |
+| DELETE, POST      | `/api/repos/{owner}/{repo}/pulls/{number}/head-branch`                                            | authMW | contentWritableRepoJSON                                        | DeletePullHeadBranch, RestorePullHeadBranch       |
 
 ### Repository Endpoints — Manage (Require CanManage or Owner)
 
@@ -1327,6 +1340,10 @@ Every `/api/repos` row checks `readableRepoJSON` first.
 | DELETE                | `/api/repos/{owner}/{repo}/wiki/{slug}`                  | authMW | CanManage (handler)                                    | DeleteWikiPage                            |
 | GET                   | `/{owner}/{repo}/settings`                               | authMW | readableRepo + CanManage                               | PageRepoSettings                          |
 | POST                  | `/{owner}/{repo}/settings/{general,features,visibility}` | authMW | readableRepo + CanManage (service)                     | UpdateRepoGeneral / Features / Visibility |
+| POST                  | `/{owner}/{repo}/settings/pulls`                         | authMW | CanManage (service)                                    | UpdateRepoPulls                           |
+| GET, POST             | `/api/repos/{owner}/{repo}/push-mirrors`                 | authMW | manageableRepoJSON                                     | ListPushMirrors, CreatePushMirror         |
+| PATCH, DELETE         | `/api/repos/{owner}/{repo}/push-mirrors/{id}`            | authMW | manageableRepoJSON                                     | UpdatePushMirror, DeletePushMirror        |
+| POST                  | `/api/repos/{owner}/{repo}/push-mirrors/{id}/sync`       | authMW | manageableRepoJSON                                     | SyncPushMirror                            |
 
 ### Repository Endpoints — Service-Layer Auth (Project Board)
 
@@ -1420,11 +1437,12 @@ verify); `/v2/token` is `core`, per PAT user.
 
 ### Notification Endpoints (Own Data Only)
 
-| Method | Path                              | Auth   | AuthZ    | Handler                  |
-| ------ | --------------------------------- | ------ | -------- | ------------------------ |
-| POST   | `/api/notifications/read-all`     | authMW | Own user | MarkAllNotificationsRead |
-| PATCH  | `/api/notifications/{id}`         | authMW | Own user | MarkNotificationRead     |
-| GET    | `/api/notifications/unread-count` | authMW | Own user | GetUnreadCount           |
+| Method    | Path                                 | Auth      | AuthZ                                        | Handler                      |
+| --------- | ------------------------------------ | --------- | -------------------------------------------- | ---------------------------- |
+| POST      | `/api/notifications/read-all`        | authMW    | Own user                                     | MarkAllNotificationsRead     |
+| PATCH     | `/api/notifications/{id}`            | authMW    | Own user                                     | MarkNotificationRead         |
+| GET       | `/api/notifications/unread-count`    | authMW    | Own user                                     | GetUnreadCount               |
+| GET, POST | `/notifications/unsubscribe/{token}` | optAuthMW | Signed unsubscribe token (no session needed) | PageUnsubscribe, Unsubscribe |
 
 ---
 

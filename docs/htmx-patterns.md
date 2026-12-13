@@ -120,14 +120,15 @@ check the single-item routes make). `BulkSelectHead` draws the select-all box an
 `x-data="czBulkSelect(rows)"`, and `BulkSelectScript` defines that component once, outside the swapped region. `x` ticks
 the focused row (`shortcuts.js`).
 
-Each action button `hx-post`s the form to `/{owner}/{repo}/issues/bulk` or `/{owner}/{repo}/pulls/bulk`, with `action`
-(`close`, `reopen`, `add_label`, `remove_label`, `assign`, `unassign` or `milestone`), the repeated `ids`, and the
-argument that action needs (`label_id`, `username`, `milestone_id`; empty clears the milestone). The form's `return`
-field is the list address the user was on. `BulkService.Apply` takes at most 100 ids, skips any item outside the
-repository or that the action can't change (already closed, merged), and runs the rest through the same service methods
-as the single-item routes, and a close or reopen leaves its webhook, notification, activity row and PR timeline event
-through the same `StateEffects` the single-item handlers call. The toast says "N updated, M skipped". A pull request is
-never merged here.
+Close and Reopen are buttons; Label, Assignee and Milestone are menus. Label and Assignee are tri-state: an item checked
+for all or some of the selection removes, otherwise adds. Each control `hx-post`s the form to
+`/{owner}/{repo}/issues/bulk` or `/{owner}/{repo}/pulls/bulk`, with `action` (`close`, `reopen`, `add_label`,
+`remove_label`, `assign`, `unassign` or `milestone`), the repeated `ids`, and the argument that action needs
+(`label_id`, `username`, `milestone_id`; empty clears the milestone). The form's `return` field is the list address the
+user was on. `BulkService.Apply` takes at most 100 ids, skips any item outside the repository or that the action can't
+change (already closed, merged), and runs the rest through the same service methods as the single-item routes, and a
+close or reopen leaves its webhook, notification, activity row and PR timeline event through the same `StateEffects` the
+single-item handlers call. The toast says "N updated, M skipped". A pull request is never merged here.
 
 The handler answers an HTMX request by running the list page against `return`, so the filters and page survive, and the
 buttons swap only `#bulk-view` with `hx-select`. A plain POST redirects to `return`, or to the bare list when `return`
@@ -165,3 +166,12 @@ does it load `mermaid.min.js` (once per page) and call `mermaid.run()`, so pages
 fragment that renders markdown needs no script of its own.
 
 Load such scripts through `assets.URL(...)` (see `internal/assets`) so their URLs carry a content hash.
+
+## Keyboard Shortcuts and Drafts
+
+`shortcuts.js` owns the site-wide single-key shortcuts and the `?` dialog that lists them. A user can turn them off
+under Settings (`POST /settings/keyboard`, column `users.keyboard_shortcuts`), the WCAG 2.1.4 off-switch; `layout.templ`
+then renders `<html data-shortcuts="off">` and the script ignores single keys. `markdown-drafts.js` keeps unsent
+Markdown editor text in `localStorage` under the viewer, the page path and the editor id, restores it on the next visit
+and clears it once the form submits; sign-out drops every draft, so a shared browser never shows one account's draft to
+another.
