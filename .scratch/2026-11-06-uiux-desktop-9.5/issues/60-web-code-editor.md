@@ -28,11 +28,11 @@ Shot names refer to the wave 4 capture (spec.md, Comments, 2026-12-12).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] CodeMirror 6 vendored as one committed prebuilt bundle with its licence under `cmd/server/frontend/static/vendor/`, loaded through `assets.URL` on the edit and new-file pages only; build recipe in `docs/dev-loop.md`
-- [ ] Gzipped bundle (core plus the language set) at most 400 KB; the textarea stays as the no-JS fallback and the editor writes back to it on submit
-- [ ] Keyboard: Escape then Tab leaves the editor; its accessible name is the file path
-- [ ] ADR 0011 written
+- [x] Each item in Scope done
+- [x] CodeMirror 6 vendored as one committed prebuilt bundle with its licence under `cmd/server/frontend/static/vendor/`, loaded through `assets.URL` on the edit and new-file pages only; build recipe in `docs/dev-loop.md`
+- [x] Gzipped bundle (core plus the language set) at most 400 KB; the textarea stays as the no-JS fallback and the editor writes back to it on submit
+- [x] Keyboard: Escape then Tab leaves the editor; its accessible name is the file path
+- [x] ADR 0011 written
 - [ ] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification

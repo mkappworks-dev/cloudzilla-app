@@ -64,6 +64,22 @@ emits several events.
 for, which cost 2.45s of every restart until an open tab's stream was closed; the restart window is 0.48s with it.
 `signal.Notify` fans out, so `main.go`'s own handler is unaffected and needs no dev-only hook.
 
+## Rebuilding the code editor bundle
+
+The edit and new-file pages load `static/vendor/codemirror.min.js`, a CodeMirror 6 bundle committed prebuilt under
+[ADR 0011](./adr/0011-vendored-prebuilt-js-bundles.md); `make build` never runs npm. The recipe is `tools/codemirror/`:
+`entry.js` (exposes `window.CzEditor.mount`), plus a `package.json` and `package-lock.json` that pin every package. To
+change the language set or upgrade, edit those and run, from the repo root:
+
+```sh
+cd tools/codemirror && npm ci && npm run build
+```
+
+The output is one minified IIFE written to `cmd/server/frontend/static/vendor/codemirror.min.js`. Keep it at or under
+400 KB gzipped (`gzip -9 -c cmd/server/frontend/static/vendor/codemirror.min.js | wc -c`; 347 KB at the last build), and
+refresh `codemirror.LICENSE` beside it when the dependency set changes. `static/code-editor.js` mounts the editor on
+every `textarea[data-code-editor]`; without JavaScript the textarea stays and submits as before.
+
 ## Known gaps
 
 - **A `.templ` edit that adds a new class refreshes twice.** Tailwind rewrites `main.css` at once, so the asset push

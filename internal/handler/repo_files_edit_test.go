@@ -191,7 +191,25 @@ func TestEditFile_PageShowsTheFile(t *testing.T) {
 		`name="blob_sha" value="` + r.blobSHA(t, "lead.txt") + `"`,
 		`value="lead.txt"`,
 		`action="` + r.path + `/edit/main/lead.txt"`,
+		`<textarea id="ef-content"`,
+		`data-code-editor`,
+		`/static/vendor/codemirror.min.js`,
+		`/static/code-editor.js`,
 	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+}
+
+func TestNewFile_PageLoadsTheEditorAndKeepsTheTextarea(t *testing.T) {
+	r := seedEditRepo(t)
+	rr := send(t, r.api, http.MethodGet, r.owner.token, r.path+"/new/main", nil, false)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("want 200, got %d: %.300s", rr.Code, rr.Body.String())
+	}
+	body := rr.Body.String()
+	for _, want := range []string{`<textarea id="nf-content"`, `data-code-editor`, `/static/vendor/codemirror.min.js`, `type="file"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
 		}
