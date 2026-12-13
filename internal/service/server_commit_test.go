@@ -48,7 +48,7 @@ func wikiTip(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
 
 var serverCommitSites = []serverCommitSite{
 	{"three-way merge", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		if err := r.svc.ThreeWayMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, ""); err != nil {
+		if _, err := r.svc.ThreeWayMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, ""); err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, branchTip(t, r.repo, "main")
@@ -61,13 +61,13 @@ var serverCommitSites = []serverCommitSite{
 		return r.gitDir, upd.New
 	}},
 	{"squash merge", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		if err := r.svc.SquashMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, ""); err != nil {
+		if _, err := r.svc.SquashMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, ""); err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, branchTip(t, r.repo, "main")
 	}},
 	{"rebase merge", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		if err := r.svc.RebaseMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip); err != nil {
+		if _, err := r.svc.RebaseMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip); err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, branchTip(t, r.repo, "main")

@@ -97,10 +97,12 @@ func TestWebCommits_PushLandsMidCommit(t *testing.T) {
 			return err
 		}},
 		{"three-way merge", "main", func(r *tipTestRepo) error {
-			return r.svc.ThreeWayMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, "")
+			_, err := r.svc.ThreeWayMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, "")
+			return err
 		}},
 		{"squash merge", "main", func(r *tipTestRepo) error {
-			return r.svc.SquashMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, "")
+			_, err := r.svc.SquashMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, "")
+			return err
 		}},
 	}
 	for _, tt := range tests {
@@ -131,13 +133,16 @@ func TestPullMerges_HeadMovedSinceCheck(t *testing.T) {
 		merge func(r *tipTestRepo, checked plumbing.Hash) error
 	}{
 		{"fast-forward", func(r *tipTestRepo, checked plumbing.Hash) error {
-			return r.svc.MergePullRequest(r.owner, r.name, "main", "feature", checked)
+			_, err := r.svc.MergePullRequest(r.owner, r.name, "main", "feature", checked)
+			return err
 		}},
 		{"three-way", func(r *tipTestRepo, checked plumbing.Hash) error {
-			return r.svc.ThreeWayMergePullRequest(r.owner, r.name, "main", "feature", checked, tipTestAuthor, "")
+			_, err := r.svc.ThreeWayMergePullRequest(r.owner, r.name, "main", "feature", checked, tipTestAuthor, "")
+			return err
 		}},
 		{"squash", func(r *tipTestRepo, checked plumbing.Hash) error {
-			return r.svc.SquashMergePullRequest(r.owner, r.name, "main", "feature", checked, tipTestAuthor, "")
+			_, err := r.svc.SquashMergePullRequest(r.owner, r.name, "main", "feature", checked, tipTestAuthor, "")
+			return err
 		}},
 	}
 	for _, tt := range tests {

@@ -21,7 +21,7 @@ func (r *pullRepo) commitAs(t *testing.T, author GitAuthor, branch, path, conten
 	}
 }
 
-func (r *pullRepo) rebase(t *testing.T) error {
+func (r *pullRepo) rebase(t *testing.T) (plumbing.Hash, error) {
 	t.Helper()
 	return r.svc.RebaseMergePullRequest("alice", "pulls", "main", "feature", branchTip(t, r.repo, "feature"))
 }
@@ -39,8 +39,12 @@ func TestRebaseMerge_ReplaysCommitsLinearlyKeepingAuthors(t *testing.T) {
 	oldMain := branchTip(t, r.repo, "main")
 	featureTip := branchTip(t, r.repo, "feature")
 
-	if err := r.rebase(t); err != nil {
+	got, err := r.rebase(t)
+	if err != nil {
 		t.Fatalf("RebaseMergePullRequest: %v", err)
+	}
+	if tip := branchTip(t, r.repo, "main"); got != tip {
+		t.Errorf("returned %s, want main's tip %s", got, tip)
 	}
 
 	newMain, err := r.repo.CommitObject(branchTip(t, r.repo, "main"))
@@ -89,7 +93,7 @@ func TestRebaseMerge_ConflictWritesNothing(t *testing.T) {
 	r.commit(t, "main", "a.txt", "main\n")
 	before := branchTip(t, r.repo, "main")
 
-	err := r.rebase(t)
+	_, err := r.rebase(t)
 	if err == nil || err.Error() != "cannot merge: conflicting changes in both branches" {
 		t.Fatalf("err = %v, want the conflict error", err)
 	}
@@ -104,7 +108,7 @@ func TestRebaseMerge_RefusesAMergeCommitInTheRange(t *testing.T) {
 	r.mergeMainIntoFeature(t)
 	before := branchTip(t, r.repo, "main")
 
-	if err := r.rebase(t); !errors.Is(err, ErrRebaseMergeCommit) {
+	if _, err := r.rebase(t); !errors.Is(err, ErrRebaseMergeCommit) {
 		t.Fatalf("err = %v, want ErrRebaseMergeCommit", err)
 	}
 	if got := branchTip(t, r.repo, "main"); got != before {
@@ -117,7 +121,7 @@ func TestRebaseMerge_HeadMovedSinceCheck(t *testing.T) {
 	r := newTipTestRepo(t)
 	setBranch(t, r.repo, "feature", r.featurePushed)
 
-	err := r.svc.RebaseMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip)
+	_, err := r.svc.RebaseMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip)
 	if !errors.Is(err, ErrRefMoved) {
 		t.Errorf("err = %v, want ErrRefMoved", err)
 	}
@@ -130,7 +134,7 @@ func TestRebaseMerge_BaseMovedMidMerge(t *testing.T) {
 	t.Parallel()
 	r := newTipTestRepo(t)
 	var err error
-	testutilPush(t, r, func() { err = r.svc.RebaseMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip) })
+	testutilPush(t, r, func() { _, err = r.svc.RebaseMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip) })
 	if !errors.Is(err, ErrRefMoved) {
 		t.Errorf("err = %v, want ErrRefMoved", err)
 	}

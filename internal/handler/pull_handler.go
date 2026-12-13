@@ -566,15 +566,16 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		return nil, err
 	}
 
+	var mergedHash plumbing.Hash
 	switch strategy {
 	case "merge":
-		err = h.Services.Code.ThreeWayMergePullRequest(owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
+		mergedHash, err = h.Services.Code.ThreeWayMergePullRequest(owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
 	case "squash":
-		err = h.Services.Code.SquashMergePullRequest(owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
+		mergedHash, err = h.Services.Code.SquashMergePullRequest(owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
 	case "rebase":
-		err = h.Services.Code.RebaseMergePullRequest(owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash)
+		mergedHash, err = h.Services.Code.RebaseMergePullRequest(owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash)
 	default:
-		err = h.Services.Code.MergePullRequest(owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash)
+		mergedHash, err = h.Services.Code.MergePullRequest(owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash)
 	}
 	if errors.Is(err, service.ErrRefMoved) {
 		return nil, &mergeRefusal{http.StatusConflict, branchMovedMsg}
@@ -598,13 +599,9 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 				"owner", owner, "repo", repoName, "pull_number", merged.Number, "error", err)
 		}
 	}
-	// Read after the merge, so a push to base in between would be named instead; accepted rather than threading the
-	// new commit out of four merge methods.
-	if tip, _, err := h.Services.Code.ResolveRef(owner, repoName, pr.BaseBranch); err == nil {
-		if err := h.Services.Pull.RecordMergedCommit(ctx, merged.ID, tip.Hash.String()); err != nil {
-			slog.Warn("merge pull: recording the merge commit failed; the state card won't link it",
-				"owner", owner, "repo", repoName, "pull_number", merged.Number, "error", err)
-		}
+	if err := h.Services.Pull.RecordMergedCommit(ctx, merged.ID, mergedHash.String()); err != nil {
+		slog.Warn("merge pull: recording the merge commit failed; the state card won't link it",
+			"owner", owner, "repo", repoName, "pull_number", merged.Number, "error", err)
 	}
 	h.recordPullEvent(ctx, owner, repoName, merged, actor.UserID, actor.Username, model.PullEventMerged, mergedCommits)
 	go h.Services.Webhook.Dispatch(repo.ID, "pull_request", h.Services.Webhook.PullPayload("merged", *repo, *merged))

@@ -47,12 +47,12 @@ func TestPullReads_WriteNoObjects(t *testing.T) {
 
 var pullMerges = []struct {
 	name  string
-	merge func(t *testing.T, r *tipTestRepo) error
+	merge func(t *testing.T, r *tipTestRepo) (plumbing.Hash, error)
 }{
-	{"three-way", func(t *testing.T, r *tipTestRepo) error {
+	{"three-way", func(t *testing.T, r *tipTestRepo) (plumbing.Hash, error) {
 		return r.svc.ThreeWayMergePullRequest(r.owner, r.name, "main", "feature", branchTip(t, r.repo, "feature"), tipTestAuthor, "")
 	}},
-	{"squash", func(t *testing.T, r *tipTestRepo) error {
+	{"squash", func(t *testing.T, r *tipTestRepo) (plumbing.Hash, error) {
 		return r.svc.SquashMergePullRequest(r.owner, r.name, "main", "feature", branchTip(t, r.repo, "feature"), tipTestAuthor, "")
 	}},
 }
@@ -61,8 +61,12 @@ func TestPullMerges_CombineBothSides(t *testing.T) {
 	for _, tt := range pullMerges {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newTipTestRepo(t)
-			if err := tt.merge(t, r); err != nil {
+			got, err := tt.merge(t, r)
+			if err != nil {
 				t.Fatalf("merge: %v", err)
+			}
+			if tip := branchTip(t, r.repo, "main"); got != tip {
+				t.Errorf("returned %s, want main's tip %s", got, tip)
 			}
 			merged, err := r.repo.CommitObject(branchTip(t, r.repo, "main"))
 			if err != nil {
@@ -102,7 +106,7 @@ func TestPullMerges_KeepSymlinksAndSubmodules(t *testing.T) {
 			r.commitEntry(t, "feature", "deps/feature-lib", filemode.Submodule, featureLib)
 			link := r.blob(t, "a.txt")
 			r.commitEntry(t, "feature", "link", filemode.Symlink, link)
-			if err := tt.merge(t, r); err != nil {
+			if _, err := tt.merge(t, r); err != nil {
 				t.Fatalf("merge: %v", err)
 			}
 			r.expectEntries(t, "main", map[string]mergeFile{
@@ -120,7 +124,7 @@ func TestPullMerges_KeepModeChanges(t *testing.T) {
 			r := newTipTestRepo(t)
 			a := r.blob(t, "a\n")
 			r.commitEntry(t, "feature", "a.txt", filemode.Executable, a)
-			if err := tt.merge(t, r); err != nil {
+			if _, err := tt.merge(t, r); err != nil {
 				t.Fatalf("merge: %v", err)
 			}
 			r.expectEntries(t, "main", map[string]mergeFile{"a.txt": {hash: a, mode: filemode.Executable}})
@@ -170,7 +174,7 @@ func TestPullMerges_RefuseConflictingEdits(t *testing.T) {
 				if m, err := r.svc.Mergeability(context.Background(), r.owner, r.name, "main", "feature"); err != nil || !m.HasConflicts {
 					t.Errorf("Mergeability = %+v, %v; want conflicts", m, err)
 				}
-				if err := tt.merge(t, r); err == nil || !strings.Contains(err.Error(), "conflicting changes") {
+				if _, err := tt.merge(t, r); err == nil || !strings.Contains(err.Error(), "conflicting changes") {
 					t.Errorf("err = %v, want a conflict error", err)
 				}
 				if got := branchTip(t, r.repo, "main"); got != tip {
@@ -288,4 +292,20 @@ func (r *tipTestRepo) put(t *testing.T, encode func(plumbing.EncodedObject) erro
 		t.Fatalf("store object: %v", err)
 	}
 	return h
+}
+
+func TestMergePullRequest_ReturnsTheFastForwardedTip(t *testing.T) {
+	r := newTipTestRepo(t)
+	if err := r.svc.CreateBranch(r.owner, r.name, "behind", "feature"); err != nil {
+		t.Fatal(err)
+	}
+	tip := r.commit(t, "feature", "ff.txt", "ff\n")
+
+	got, err := r.svc.MergePullRequest(r.owner, r.name, "behind", "feature", tip)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := branchTip(t, r.repo, "behind"); got != tip || got != want {
+		t.Errorf("returned %s, want %s (feature's tip, behind's tip %s)", got, tip, want)
+	}
 }

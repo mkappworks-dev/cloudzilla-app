@@ -203,26 +203,34 @@ func resolveHead(repo *gogit.Repository, head string, want plumbing.Hash) (*obje
 	return headCommit, nil
 }
 
-// MergePullRequest performs a fast-forward merge of head, at headHash, into base.
-func (s *CodeService) MergePullRequest(owner, repoName, base, head string, headHash plumbing.Hash) error {
+// moveBase moves base from old to new and returns new, or the zero hash if the move fails.
+func moveBase(repo *gogit.Repository, base string, old, new plumbing.Hash) (plumbing.Hash, error) {
+	if err := gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(base), old, new); err != nil {
+		return plumbing.ZeroHash, err
+	}
+	return new, nil
+}
+
+// MergePullRequest fast-forwards base to head, at headHash, and returns the commit base now points at.
+func (s *CodeService) MergePullRequest(owner, repoName, base, head string, headHash plumbing.Hash) (plumbing.Hash, error) {
 	repo, err := s.openRepo(owner, repoName)
 	if err != nil {
-		return err
+		return plumbing.ZeroHash, err
 	}
 	baseCommit, _, err := resolveRef(repo, base)
 	if err != nil {
-		return err
+		return plumbing.ZeroHash, err
 	}
 	headCommit, err := resolveHead(repo, head, headHash)
 	if err != nil {
-		return err
+		return plumbing.ZeroHash, err
 	}
 
 	if !checkFastForward(repo, baseCommit, headCommit) {
-		return errors.New("cannot merge: branches have diverged (fast-forward not possible)")
+		return plumbing.ZeroHash, errors.New("cannot merge: branches have diverged (fast-forward not possible)")
 	}
 
-	return gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(base), baseCommit.Hash, headCommit.Hash)
+	return moveBase(repo, base, baseCommit.Hash, headCommit.Hash)
 }
 
 // flattenTree walks a git tree and returns a flat map of full path → mergeFile.
@@ -440,37 +448,37 @@ func DefaultSquashMessage(title string, number int, commits []CommitSummary) str
 	return b.String()
 }
 
-// ThreeWayMergePullRequest creates a merge commit combining head, at headHash, into base. An empty message gets the
-// default one.
-func (s *CodeService) ThreeWayMergePullRequest(owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, message string) error {
+// ThreeWayMergePullRequest creates a merge commit combining head, at headHash, into base and returns the merge commit, or
+// head's tip when base fast-forwards. An empty message gets the default one.
+func (s *CodeService) ThreeWayMergePullRequest(owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, message string) (plumbing.Hash, error) {
 	repo, err := s.openRepo(owner, repoName)
 	if err != nil {
-		return err
+		return plumbing.ZeroHash, err
 	}
 	baseCommit, _, err := resolveRef(repo, base)
 	if err != nil {
-		return err
+		return plumbing.ZeroHash, err
 	}
 	headCommit, err := resolveHead(repo, head, headHash)
 	if err != nil {
-		return err
+		return plumbing.ZeroHash, err
 	}
 
 	// If FF is possible, just advance the ref.
 	if checkFastForward(repo, baseCommit, headCommit) {
-		return gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(base), baseCommit.Hash, headCommit.Hash)
+		return moveBase(repo, base, baseCommit.Hash, headCommit.Hash)
 	}
 
 	mb, err := findMergeBase(repo, baseCommit, headCommit)
 	if err != nil {
-		return fmt.Errorf("cannot find merge base: %w", err)
+		return plumbing.ZeroHash, fmt.Errorf("cannot find merge base: %w", err)
 	}
 	mergedTreeHash, ok, err := mergeTreesNoConflict(repo, mb, baseCommit, headCommit)
 	if err != nil {
-		return err
+		return plumbing.ZeroHash, err
 	}
 	if !ok {
-		return errors.New("cannot merge: conflicting changes in both branches")
+		return plumbing.ZeroHash, errors.New("cannot merge: conflicting changes in both branches")
 	}
 
 	now := time.Now()
@@ -483,9 +491,9 @@ func (s *CodeService) ThreeWayMergePullRequest(owner, repoName, base, head strin
 	}
 	h, err := s.commits.store(repo.Storer, commit)
 	if err != nil {
-		return err
+		return plumbing.ZeroHash, err
 	}
-	return gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(base), baseCommit.Hash, h)
+	return moveBase(repo, base, baseCommit.Hash, h)
 }
 
 // ErrBranchUpToDate marks an update-branch request when base has nothing head lacks.
@@ -562,19 +570,19 @@ func (s *CodeService) UpdatePullBranch(owner, repoName, base, head string, headH
 }
 
 // SquashMergePullRequest creates a single squash commit on base incorporating all
-// head changes, up to headHash.
-func (s *CodeService) SquashMergePullRequest(owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, message string) error {
+// head changes, up to headHash, and returns that commit.
+func (s *CodeService) SquashMergePullRequest(owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, message string) (plumbing.Hash, error) {
 	repo, err := s.openRepo(owner, repoName)
 	if err != nil {
-		return err
+		return plumbing.ZeroHash, err
 	}
 	baseCommit, _, err := resolveRef(repo, base)
 	if err != nil {
-		return err
+		return plumbing.ZeroHash, err
 	}
 	headCommit, err := resolveHead(repo, head, headHash)
 	if err != nil {
-		return err
+		return plumbing.ZeroHash, err
 	}
 
 	var treeHash plumbing.Hash
@@ -584,14 +592,14 @@ func (s *CodeService) SquashMergePullRequest(owner, repoName, base, head string,
 	} else {
 		mb, err := findMergeBase(repo, baseCommit, headCommit)
 		if err != nil {
-			return fmt.Errorf("cannot find merge base: %w", err)
+			return plumbing.ZeroHash, fmt.Errorf("cannot find merge base: %w", err)
 		}
 		mergedTreeHash, ok, err := mergeTreesNoConflict(repo, mb, baseCommit, headCommit)
 		if err != nil {
-			return err
+			return plumbing.ZeroHash, err
 		}
 		if !ok {
-			return errors.New("cannot merge: conflicting changes in both branches")
+			return plumbing.ZeroHash, errors.New("cannot merge: conflicting changes in both branches")
 		}
 		treeHash = mergedTreeHash
 	}
@@ -606,9 +614,9 @@ func (s *CodeService) SquashMergePullRequest(owner, repoName, base, head string,
 	}
 	h, err := s.commits.store(repo.Storer, commit)
 	if err != nil {
-		return err
+		return plumbing.ZeroHash, err
 	}
-	return gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(base), baseCommit.Hash, h)
+	return moveBase(repo, base, baseCommit.Hash, h)
 }
 
 // SuggestionEdit replaces Line (1-based) of Path with Replacement, which may span several lines.
