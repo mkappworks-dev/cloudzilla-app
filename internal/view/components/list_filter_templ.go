@@ -402,7 +402,7 @@ func listFilterMenu(action string, m ListFilterMenu) templ.Component {
 		}
 		for _, o := range m.Options {
 			if o.Divider {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<li role=\"separator\" class=\"my-1 h-px bg-border\"></li>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<li role=\"presentation\" aria-hidden=\"true\" class=\"my-1 h-px bg-border\"></li>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

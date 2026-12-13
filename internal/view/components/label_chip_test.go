@@ -133,3 +133,14 @@ func TestLabelChip_Render(t *testing.T) {
 		t.Errorf("name not escaped: %s", out)
 	}
 }
+
+// Pale, saturated, mid-tone and near-black colours in full six-digit form, which the short-hex sweep above does not reach.
+func TestLabelChip_SpreadOfLongHexReadableInBothThemes(t *testing.T) {
+	for _, hex := range []string{
+		"#ffffff", "#000000", "#fef2c0", "#ffff00", "#f9d0c4", "#c2e0c6", "#bfdadc", "#bfd4f2", "#d4c5f9", "#e4e669",
+		"#fbca04", "#ff7619", "#0e8a16", "#006b75", "#1d76db", "#0052cc", "#5319e7", "#b60205", "#e99695", "#7f7f7f",
+		"#767676", "#777777", "#808080", "#0b0b0b", "#fafafa",
+	} {
+		assertChipReadable(t, hex)
+	}
+}

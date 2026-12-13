@@ -671,7 +671,7 @@ func notifRow(g model.NotificationGroup, filter, reason string, page int) templ.
 			return templ_7745c5c3_Err
 		}
 		if !read {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<span class=\"shrink-0 w-[7px] h-[7px] rounded-full bg-ring\" aria-label=\"Unread\"></span> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<span class=\"shrink-0 w-[7px] h-[7px] rounded-full bg-ring\" role=\"img\" aria-label=\"Unread\"></span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

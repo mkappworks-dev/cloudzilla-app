@@ -55,18 +55,24 @@ templ User(data view.UserData) {
 						</div>
 						if data.User.IsSuperadmin {
 							<div>
-								@components.Badge(components.BadgeOutline) {
-									Superadmin
-								}
+								<dt class="sr-only">Role</dt>
+								<dd>
+									@components.Badge(components.BadgeOutline) {
+										Superadmin
+									}
+								</dd>
 							</div>
 						}
 						if data.User.Suspended() && data.CurrentUser != nil && data.CurrentUser.IsSuperadmin {
 							<div>
-								<a href={ templ.SafeURL("/admin/users/" + data.User.Username) }>
-									@components.Badge(components.BadgeDestructive) {
-										Suspended
-									}
-								</a>
+								<dt class="sr-only">Status</dt>
+								<dd>
+									<a href={ templ.SafeURL("/admin/users/" + data.User.Username) }>
+										@components.Badge(components.BadgeDestructive) {
+											Suspended
+										}
+									</a>
+								</dd>
 							</div>
 						}
 					</dl>
@@ -79,7 +85,6 @@ templ User(data view.UserData) {
 						@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 							"x-data":     "{ copied: false }",
 							"@click":     "navigator.clipboard.writeText(window.location.origin + " + components.JSLiteral("/"+data.User.Username) + "); copied = true; setTimeout(() => copied = false, 1500)",
-							"aria-label": "Copy profile URL to clipboard",
 						}) {
 							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"></path></svg>
 							<span x-text="copied ? 'Copied' : 'Share'">Share</span>

@@ -906,7 +906,7 @@ func actionsRuns(data view.ActionsData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 67, "\" class=\"text-foreground hover:underline\">Settings → CI/CD</a>, or add an instance runner under <a href=\"/admin/runners\" class=\"text-foreground hover:underline\">Admin → Runners</a>.</p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 67, "\" class=\"text-foreground underline underline-offset-2 hover:no-underline\">Settings → CI/CD</a>, or add an instance runner under <a href=\"/admin/runners\" class=\"text-foreground underline underline-offset-2 hover:no-underline\">Admin → Runners</a>.</p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1415,7 +1415,7 @@ func actionsEmpty(data view.ActionsData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 107, "\" class=\"text-foreground hover:underline\">Commit statuses</a> filter. ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 107, "\" class=\"text-foreground underline underline-offset-2 hover:no-underline\">Commit statuses</a> filter. ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

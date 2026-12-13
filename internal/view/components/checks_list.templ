@@ -29,12 +29,13 @@ templ ChecksList(rows []CheckRow) {
 templ checkStatusIcon(state string) {
 	switch state {
 	case "success":
-		<span class="text-success">✓</span>
+		<span class="text-success" aria-hidden="true">✓</span>
 	case "failure", "error":
-		<span class="text-destructive">✗</span>
+		<span class="text-destructive" aria-hidden="true">✗</span>
 	case "pending":
-		<span class="text-warning">●</span>
+		<span class="text-warning" aria-hidden="true">●</span>
 	default:
-		<span class="text-muted-foreground">—</span>
+		<span class="text-muted-foreground" aria-hidden="true">—</span>
 	}
+	<span class="sr-only">{ RunStatusLabel(state) }</span>
 }

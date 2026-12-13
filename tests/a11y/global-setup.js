@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import { baseURL } from './playwright.config.js';
 
 export const ADMIN = { email: 'admin@example.test', username: 'siteadmin', password: 'cloudzilla-seed' };
+const WORKFLOW = 'name: CI\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n';
 export const WIKI_PAGES = ['Home', 'Architecture', 'Contributing'];
 
 export default async function globalSetup() {
@@ -68,6 +69,14 @@ export default async function globalSetup() {
     gistPath = `/gists/${gist.id}`;
   }
 
+  // A pushed workflow gives the Actions pages a Run; with no runner attached it stays queued.
+  await page.request.fetch(`${ownRepo}/new/main`, {
+    method: 'POST',
+    headers: { 'X-CSRF-Token': csrf },
+    form: { path: '.cloudzilla/workflows/ci.yml', message: 'Add CI', content: WORKFLOW },
+    maxRedirects: 0,
+  });
+
   // The busiest public repo carries the issue, PR and discussion pages.
   const publicRepos = repos.filter(r => !r.private && !r.is_archived && r.name !== 'a11y-fixture').map(r => `/${r.owner_name}/${r.name}`);
   const counts = await Promise.all(
@@ -93,6 +102,7 @@ export default async function globalSetup() {
     discussion: await first(each('/discussions'), num('discussions')),
     project: await first(each('/projects'), num('projects')),
     release: await first(each('/releases'), /^\/[^/]+\/[^/]+\/releases\/tag\/.+$/),
+    run: await first([`${ownRepo}/actions`], /^\/[^/]+\/[^/]+\/actions\/runs\/\d+$/),
     org: 'a11y-fixture-org',
     user: repos.find(r => !r.org_id && r.owner_name !== ADMIN.username).owner_name,
   };

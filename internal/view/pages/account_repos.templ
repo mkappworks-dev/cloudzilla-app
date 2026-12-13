@@ -117,9 +117,9 @@ templ repoFilterMenu(key, triggerLabel, ariaLabel, header string, items []repoMe
 			x-on:click={ "openMenu = (openMenu === '" + key + "' ? null : '" + key + "')" }
 			:aria-expanded={ "openMenu === '" + key + "' ? 'true' : 'false'" }
 			aria-haspopup="menu"
-			aria-label={ ariaLabel }
 			class="h-9 px-2.5 text-[13px] bg-background border border-input rounded-md text-foreground inline-flex items-center gap-1.5"
 		>
+			<span class="sr-only">{ ariaLabel }: </span>
 			<span>{ triggerLabel }</span>
 			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
 				<path d="M7 10l5 5 5-5"></path>

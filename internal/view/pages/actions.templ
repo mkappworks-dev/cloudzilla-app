@@ -131,7 +131,7 @@ templ actionsRuns(data view.ActionsData) {
 	if data.NoRunner && data.CanManage && len(data.Rows) > 0 {
 		<div class="bg-background border border-border rounded-lg p-6 text-center">
 			<p class="text-muted-foreground">No runners registered.</p>
-			<p class="text-sm text-muted-foreground mt-2">Register one in <a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/settings#runners") } class="text-foreground hover:underline">Settings → CI/CD</a>, or add an instance runner under <a href="/admin/runners" class="text-foreground hover:underline">Admin → Runners</a>.</p>
+			<p class="text-sm text-muted-foreground mt-2">Register one in <a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/settings#runners") } class="text-foreground underline underline-offset-2 hover:no-underline">Settings → CI/CD</a>, or add an instance runner under <a href="/admin/runners" class="text-foreground underline underline-offset-2 hover:no-underline">Admin → Runners</a>.</p>
 		</div>
 	}
 	if len(data.Rows) > 0 {
@@ -239,7 +239,7 @@ templ actionsEmpty(data view.ActionsData) {
 		<p class="mt-2 text-center text-sm text-muted-foreground">Commit a YAML file under <span class="font-mono">.cloudzilla/workflows/</span> on the default branch. The next push runs it:</p>
 		<pre class="mt-4 text-xs text-foreground bg-muted rounded-sm p-3 overflow-x-auto font-mono">{ workflowExample }</pre>
 		<p class="mt-4 text-center text-sm text-muted-foreground">
-			Statuses that external CI posts still show under the <a href={ templ.SafeURL(data.StatusesURL) } class="text-foreground hover:underline">Commit statuses</a> filter.
+			Statuses that external CI posts still show under the <a href={ templ.SafeURL(data.StatusesURL) } class="text-foreground underline underline-offset-2 hover:no-underline">Commit statuses</a> filter.
 			if data.CanManage {
 				CI can be turned off in <a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/settings#ci") } class="text-foreground hover:underline">Settings → CI/CD</a>.
 			}

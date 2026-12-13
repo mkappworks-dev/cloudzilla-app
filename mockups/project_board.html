@@ -250,9 +250,9 @@
   function cardHTML(card) {
     var note = card.kind === 'note', linked = !note && card.num;
     var h = '<li class="group relative rounded-md border border-border bg-card p-3 shadow-xs hover:border-ring/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" data-card-id="' + card.id + '" draggable="true"' +
-      ' tabindex="0" role="button" aria-label="Open card: ' + esc(card.title) + '">';
+      ' tabindex="0" role="button">';
     if (note) {
-      h += '<p class="text-[13px] font-medium line-clamp-3 break-words">' + esc(card.title) + '</p>';
+      h += '<p class="text-[13px] font-medium line-clamp-3 break-words"><span class="sr-only">Open card: </span>' + esc(card.title) + '</p>';
     } else {
       h += '<div class="flex items-start gap-2">' + kindIcon(card.kind) +
         '<p class="min-w-0 text-[13px] font-medium line-clamp-3 break-words">' + esc(card.title) + '</p></div>';

@@ -78,8 +78,8 @@
   // title is the tooltip of an icon-only trigger; menus with a visible name pass none.
   function menu(trigger, triggerCls, aria, align, body, title) {
     return '<div class="relative inline-block" data-shell-menu>' +
-      '<button type="button" class="' + triggerCls + '" aria-haspopup="menu" aria-expanded="false" ' +
-      'aria-label="' + aria + '"' + (title ? ' title="' + title + '"' : '') + '>' + trigger + '</button>' +
+      '<button type="button" class="' + triggerCls + '" aria-haspopup="menu" aria-expanded="false"' +
+      (aria ? ' aria-label="' + aria + '"' : '') + (title ? ' title="' + title + '"' : '') + '>' + trigger + '</button>' +
       '<div role="menu" class="' + PANEL + ' ' + (align === 'end' ? 'right-0' : 'left-0') + '">' + body + '</div></div>';
   }
 
@@ -120,9 +120,9 @@
   var workspaceBlock = '';
   if (!anon) {
     workspaceBlock = '<div class="' + (repoTab ? 'hidden sm:contents' : 'contents') + '">' + SEP + menu(
-      chip(owner.charAt(0).toUpperCase()) + '<span class="font-medium whitespace-nowrap truncate max-w-28 lg:max-w-64">' + owner + '</span>' + CHEVRON,
+      chip(owner.charAt(0).toUpperCase()) + '<span class="sr-only">Switch account or organization, current: </span><span class="font-medium whitespace-nowrap truncate max-w-28 lg:max-w-64">' + owner + '</span>' + CHEVRON,
       'flex items-center gap-2 -ml-1 px-2 h-7 min-w-0 rounded-md hover:bg-accent text-sm font-medium',
-      'Switch account or organization, current: ' + owner, 'start',
+      '', 'start',
       label('Account / orgs') +
       switcher('organizations', 'Find an organization…', [[me, 'Personal', 'profile.html']].concat(
         ['acme-corp', 'stitch-labs', 'northwind', 'globex', 'initech', 'umbrella-labs', 'hooli', 'pied-piper', 'wayne-ent']
@@ -154,7 +154,7 @@
   // The header has no search field of its own: this opens the ⌘K palette, which also searches.
   var apple = /Mac|iPhone|iPad/.test(navigator.platform);
   var search =
-    '<button type="button" data-palette-open aria-label="Search or jump to" aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + ' /" ' +
+    '<button type="button" data-palette-open aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + ' /" ' +
     'class="hidden md:flex items-center gap-2 w-48 lg:w-72 h-7 pl-2 pr-1 text-[13px] bg-muted border border-transparent hover:border-input rounded-md text-muted-foreground">' +
     '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
     '<span class="flex-1 text-left truncate">Search or jump to…</span>' +

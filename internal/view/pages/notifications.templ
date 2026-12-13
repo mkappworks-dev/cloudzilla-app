@@ -301,7 +301,7 @@ templ notifRow(g model.NotificationGroup, filter, reason string, page int) {
 	<li class="group border-b border-border last:border-b-0" data-notif-row>
 		<div class="flex items-center gap-3 px-4 py-2 min-h-[46px] hover:bg-accent has-[a:focus-visible]:bg-accent transition-colors has-[:checked]:bg-ring/10">
 			if !read {
-				<span class="shrink-0 w-[7px] h-[7px] rounded-full bg-ring" aria-label="Unread"></span>
+				<span class="shrink-0 w-[7px] h-[7px] rounded-full bg-ring" role="img" aria-label="Unread"></span>
 			} else {
 				<span class="shrink-0 w-[7px] h-[7px]" aria-hidden="true"></span>
 			}

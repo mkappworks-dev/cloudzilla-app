@@ -1,6 +1,14 @@
 // The desktop pages of mockups/index.html. {key} is filled from the fixtures
 // global-setup.js discovers. Routes that need a one-time token are checked in
 // their invalid-link state, which is what a bogus token renders.
+// The menus are <details> that render their options only when open, which axe would otherwise not see.
+function openFilterMenu(title) {
+  return async page => {
+    await page.locator('main details > summary', { hasText: title }).first().click();
+    await page.locator('main details[open] fieldset').first().waitFor();
+  };
+}
+
 export const routes = [
   // Account
   { name: 'home', path: '/' },
@@ -8,8 +16,8 @@ export const routes = [
   { name: 'attention', path: '/attention' },
   { name: 'notifications', path: '/notifications' },
   { name: 'my repositories', path: '/{me}?tab=repositories' },
-  { name: 'my pulls', path: '/pulls' },
-  { name: 'my issues', path: '/issues' },
+  { name: 'my pulls', path: '/pulls?q=author%3A%40me' },
+  { name: 'my issues', path: '/issues?q=assignee%3A%40me' },
   { name: 'stars', path: '/stars' },
   { name: 'profile', path: '/{user}' },
   { name: 'account settings', path: '/settings' },
@@ -37,6 +45,7 @@ export const routes = [
   // Issues and pull requests
   { name: 'issues', path: '{repo}/issues' },
   { name: 'issues closed', path: '{repo}/issues?state=closed' },
+  { name: 'issues label menu', path: '{repo}/issues', open: openFilterMenu('Label') },
   { name: 'issue', path: '{issue}' },
   { name: 'issue closed', path: '{closedIssue}' },
   { name: 'new issue', path: '{repo}/issues/new' },
@@ -44,12 +53,15 @@ export const routes = [
   { name: 'milestone', path: '{milestone}' },
   { name: 'new milestone', path: '{ownRepo}/milestones/new' },
   { name: 'pulls', path: '{repo}/pulls' },
+  { name: 'pulls label menu', path: '{repo}/pulls', open: openFilterMenu('Label') },
   { name: 'new pull', path: '{repo}/pulls/new' },
   { name: 'pull', path: '{pull}' },
   { name: 'pull commits', path: '{pull}/commits' },
   { name: 'pull files', path: '{pull}/files' },
   { name: 'pull checks', path: '{pull}/checks' },
-  { name: 'checks', path: '{repo}/checks' },
+  { name: 'actions statuses', path: '{repo}/actions?source=statuses' },
+  { name: 'actions', path: '{repo}/actions' },
+  { name: 'actions run', path: '{run}' },
 
   // Collaboration
   { name: 'discussions', path: '{discussionRepo}/discussions' },
