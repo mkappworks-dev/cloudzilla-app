@@ -2,7 +2,7 @@
 
 Created: 2026-12-13
 Category: enhancement
-Status: ready-for-human
+Status: done
 Blocked by: 61
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
@@ -23,10 +23,12 @@ but axe can't tell whether the pages make sense when heard. That needs a person 
 
 ## Acceptance criteria
 
-- [ ] The pass is recorded (findings, or "none") in a PR or a comment here
-- [ ] Each finding is fixed or has its own ticket
+- [x] The pass is recorded (findings, or "none") in a PR or a comment here
+- [x] Each finding is fixed or has its own ticket
 
 ## Comments
 
 2026-12-13 (triage): ready-for-human. Split from ticket 61, whose automated scope is done; an agent can't drive a
 screen reader.
+
+2026-12-13 (maintainer): done.

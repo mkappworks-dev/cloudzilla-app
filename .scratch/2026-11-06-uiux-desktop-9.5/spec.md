@@ -65,7 +65,7 @@ The current order, updated after each re-score. Rows in one step run as parallel
 | ✅    | 22 (wave 3)                | after 19                                        | re-scored at 8.20; polish in `fix/uiux-polish-wave-3` |
 | ✅    | 41–50 (wave 4 polish)      | 42 and 46 built from their specs                | merged (41, 43–45, 48–50: #354; 46: #355; 42: #356); 47 in `fix/search-and-filter-feedback` |
 | ✅    | 22 (wave 4)                | after step 9                                    | re-scored at 8.67; polish in `fix/uiux-polish-wave-4` |
-| 11   | 53–61 (wave 5 polish)      | one branch and PR, `fix/uiux-polish-wave-5`, a commit per ticket: 53 → 61 in number order | done in `fix/uiux-polish-wave-5`; the VoiceOver pass is ticket 62 (`ready-for-human`) |
+| 11   | 53–61 (wave 5 polish)      | one branch and PR, `fix/uiux-polish-wave-5`, a commit per ticket: 53 → 61 in number order | done in `fix/uiux-polish-wave-5`, ticket 62 (VoiceOver pass) included |
 | 12   | 22 (wave 5)                | after step 11                                   | re-score |
 | —    | 21 mock generator          | —                                               | wontfix: mocks stay hand-written            |
 
