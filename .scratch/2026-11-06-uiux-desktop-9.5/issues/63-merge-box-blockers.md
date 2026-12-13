@@ -2,7 +2,7 @@
 
 Created: 2026-12-13
 Category: bug
-Status: needs-triage
+Status: ready-for-agent
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -42,3 +42,19 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-13 (wave 5 re-score): opened by ticket 22.
+
+2026-12-13 (triage): ready-for-agent. Decisions:
+
+- The behind row's icon is hard-coded: `mergeability_box.templ:148` renders `mergeRowIcon(true)` for
+  `aheadBehindDescription`. Behind > 0 gets the neutral or warning icon; behind = 0 keeps the check.
+- `MergeBlockers` (`components/merge_blockers.go:38`) returns only Draft for a draft, on purpose ("stop the list early
+  exactly where the box stops"). Since ticket 53 the box shows a draft's conflicts and resolve steps too, so the strip
+  lists Draft first, then the other blockers. Update the function comment with it.
+- Unresolved threads: `RequireResolvedThreads` already blocks through `RuleBlocks` when a branch protection rule asks
+  for it. Without the rule, add a non-blocking note row ("2 unresolved threads") to the box; "Ready to merge" stays.
+  `data.Unresolved` is already counted in `pull_tabs_page_handler.go:236`.
+- `blockerStrip` already returns nil for a closed or merged pull request; the stray count is the Files tab's
+  "N unresolved" (`pr_files.templ:59`). Hide it unless the pull request is open.
+- Component tests for the behind row, the draft strip and the note row.
+
+2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.

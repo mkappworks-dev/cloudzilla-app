@@ -2,7 +2,7 @@
 
 Created: 2026-12-13
 Category: enhancement
-Status: needs-triage
+Status: ready-for-agent
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -39,3 +39,19 @@ Shot names refer to the wave 5 capture (spec.md, Comments, 2026-12-13).
 ## Comments
 
 2026-12-13 (wave 5 re-score): opened by ticket 22.
+
+2026-12-13 (triage): ready-for-agent. Decisions, narrowing the scope:
+
+- `LabelChip` computes its dark text against the page (`chipColors`, `label_chip.templ:70`), not a selected row's
+  `bg-muted`. Check the dark chip against both and shift until both reach 4.5:1; extend `label_chip_test.go` to the
+  selected surface.
+- The menu's colour dot (`list_filter.templ:132`) sits beside the label's name, so it carries no meaning alone: give it
+  a 1px ring (`ring-1 ring-black/15 dark:ring-white/20`) so pale colours stay visible. No 3:1 rule for it.
+- Disabled buttons keep `disabled:opacity-50` (WCAG exempts inactive controls), but each disabled submit names its
+  reason with `aria-describedby` and a `title`, starting with the new pull request form and new organization.
+- Run status icons already carry `<title>` and `aria-label` (`run_status_icon.templ`). Add the visible word beside the
+  icon for cancelled and skipped in the Actions run list and the checks list only; commit and tree rows keep the icon.
+- Gist language chips come from Go strings (`gistLanguage`, `handler/render_helpers.go:48`); render them through
+  `components.Badge` so they match the other badges in weight and size.
+
+2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.

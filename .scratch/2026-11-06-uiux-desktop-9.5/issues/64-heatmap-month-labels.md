@@ -2,7 +2,7 @@
 
 Created: 2026-12-13
 Category: bug
-Status: needs-triage
+Status: ready-for-agent
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -27,3 +27,12 @@ both reviewers; `repo-home`, `repo-fork-sync`, `repo-empty`). The month labels c
 ## Comments
 
 2026-12-13 (wave 5 re-score): opened by ticket 22. Confirmed in the light `repo-home` shot.
+
+2026-12-13 (triage): ready-for-agent. Decisions:
+
+- Cause: `pages/repo.templ:377` draws its own month row (`heatmapMonthLabels()`, `repo.templ:541`, four evenly spaced
+  names) above `components.HeatmapLarge`, which has drawn per-column labels (`heatmapWeekMonthLabels`) since #374.
+  Delete the page's row and its helper; the profile (`user.templ:208`) already shows one row.
+- Light empty cells: raise the contrast of `heatmap-cell-0` in light only.
+
+2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.

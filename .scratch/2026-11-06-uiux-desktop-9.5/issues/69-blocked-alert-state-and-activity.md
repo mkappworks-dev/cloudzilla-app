@@ -2,7 +2,7 @@
 
 Created: 2026-12-13
 Category: bug
-Status: needs-triage
+Status: ready-for-agent
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -28,3 +28,14 @@ absent from the Open (1) tab; a Blocked row looks identical to an open one. Its 
 ## Comments
 
 2026-12-13 (wave 5 re-score): opened by ticket 22.
+
+2026-12-13 (triage): ready-for-agent. Decisions:
+
+- The alert page badges an open alert "Open" (`security_secret_alert.templ:33`) and adds "Blocked push" beside it
+  (`:42`). A blocked, unclosed alert shows only the "Blocked push" warning badge.
+- The list row's icon is destructive with `aria-label="Open"` for every unclosed alert
+  (`security_secrets.templ:106`); a blocked row uses the warning colour and `aria-label="Blocked push"`.
+- Fold consecutive `SecretEventBlocked` events by the same actor and ref into one line with a count, as a pure function
+  over the event list, with a unit test (a run split by another event, a run of one).
+
+2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.

@@ -2,11 +2,11 @@
 
 Created: 2026-12-13
 Category: enhancement
-Status: needs-triage
+Status: ready-for-agent
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
-| `feat/dependencies-ruby` | `.worktrees/feat+dependencies-ruby` | — | polish (wave 5 findings) | S | Features +0.1, Content +0.1 |
+| `fix/uiux-polish-wave-6` | `.worktrees/fix+uiux-polish-wave-6` | — | polish (wave 5 findings) | S | Features +0.1, Content +0.1 |
 
 ## Problem
 
@@ -29,3 +29,15 @@ long sentence has no next step (`repo-dependencies`; both reviewers).
 ## Comments
 
 2026-12-13 (wave 5 re-score): opened by ticket 22.
+
+2026-12-13 (triage): ready-for-agent. Decisions:
+
+- `DependencyService.ParseAndStore` (`dependency_service.go:32`) tries six root manifests. Add `Gemfile.lock` (gems and
+  versions from `specs:`), falling back to `Gemfile` `gem "name"` lines; the seed's Ruby repositories ship a bare
+  `Gemfile` (`seed/code.go:150`), so the fallback is what the seed exercises.
+- Empty state: when the root holds a known manifest of an unsupported ecosystem (for example `pom.xml`), name it:
+  "Found pom.xml, which the dependency graph doesn't read yet." Otherwise "No dependencies found" with the supported
+  list.
+- Ships in the wave 6 polish branch, not its own (one PR per stream).
+
+2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.

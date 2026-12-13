@@ -2,7 +2,7 @@
 
 Created: 2026-12-13
 Category: enhancement
-Status: needs-triage
+Status: ready-for-agent
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -42,3 +42,17 @@ Shot names refer to the wave 5 capture (spec.md, Comments, 2026-12-13).
 ## Comments
 
 2026-12-13 (wave 5 re-score): opened by ticket 22.
+
+2026-12-13 (triage): ready-for-agent. Decisions:
+
+- Required markers: `components.Label(forID, required, …)` already renders the red "*". Move the fork and import forms
+  (and any form with its own grey "*") onto it.
+- Selected rows: use the notifications' treatment (`bg-primary/5` family) for bulk-selected issue and PR rows too.
+- Menus: the filter and bulk menus get a bottom scroll shadow past their max height, a filter input on any menu over
+  8 items (Label included), and the bulk menus flip to stay inside the viewport.
+- Copy: extract the inline Alpine copy from `repo.templ:668` into a `components.CopyButton` and use it on the conflict
+  box's commands (`mergeability_box.templ:319`) and the other command blocks.
+- Row chrome: drop the state badge on rows in a tab that already filters by that state; keep one Edit on an issue (the
+  title's); Delete buttons use the outline destructive variant until the confirm dialog.
+
+2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.

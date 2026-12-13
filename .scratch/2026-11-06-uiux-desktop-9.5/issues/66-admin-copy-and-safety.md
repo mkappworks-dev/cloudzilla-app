@@ -2,7 +2,7 @@
 
 Created: 2026-12-13
 Category: bug
-Status: needs-triage
+Status: ready-for-agent
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -37,3 +37,18 @@ Shot names refer to the wave 5 capture (spec.md, Comments, 2026-12-13).
 ## Comments
 
 2026-12-13 (wave 5 re-score): opened by ticket 22. Items 1 and 2 confirmed in the templates and service.
+
+2026-12-13 (triage): ready-for-agent. Decisions:
+
+- Email promises: `admin_users.templ:288,296,303` hard-code "They are emailed." Pass whether SMTP is configured to the
+  page (the reset-link fragment already has `Notified`) and drop the sentence when it isn't.
+- `auditDetails` (`audit_log.templ:85`) prints metadata values raw; render a value that parses as RFC 3339 through
+  `timefmt.DateTime` with the UTC instant in a `<time>` tooltip. Leave `admin_mode_service.go`'s stored format alone.
+- Sign-in toggle: with `allow_login` off, superadmins and invited users can still sign in (`auth_handler.go:36`). Say
+  exactly that under the toggle (`fragments/admin_settings.templ`), and under sign-ups that only invited users can
+  register. No lock-out is possible, so no extra confirm.
+- "Make superadmin" already confirms; switch its button from `ButtonOutline` to the destructive variant.
+- Audit log actor filter and date range: a text actor filter and `from`/`to` dates on the existing query; actor and
+  target become links where the target still exists.
+
+2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.

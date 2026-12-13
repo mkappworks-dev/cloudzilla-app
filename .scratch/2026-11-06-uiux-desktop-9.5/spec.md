@@ -68,7 +68,7 @@ The current order, updated after each re-score. Rows in one step run as parallel
 | ✅    | 22 (wave 4)                | after step 9                                    | re-scored at 8.67; polish in `fix/uiux-polish-wave-4` |
 | 11   | 53–61 (wave 5 polish)      | one branch and PR, `fix/uiux-polish-wave-5`, a commit per ticket: 53 → 61 in number order | done in `fix/uiux-polish-wave-5`, ticket 62 (VoiceOver pass) included |
 | ✅    | 22 (wave 5)                | after step 11                                   | re-scored at 8.70 in `tech/uiux-rescore-wave-5` |
-| 13   | 63–70 (wave 6 polish)      | triage first; 63–67 and 69 as one branch and PR, `fix/uiux-polish-wave-6`; 68 and 70 on their own | needs-triage |
+| 13   | 63–70 (wave 6 polish)      | one branch and PR, `fix/uiux-polish-wave-6`, a commit per ticket: 63 → 70 in number order | ready-for-agent (70: Packages settings section only) |
 | —    | 21 mock generator          | —                                               | wontfix: mocks stay hand-written            |
 
 Polish tickets update the hand mocks in `mockups/` in the same PR as the page (ticket 21, the generator, is `wontfix`).
@@ -190,7 +190,8 @@ commit per ticket; Depends on is the commit order.
 | 11   | 61  | Names for icon-only controls, status text for CI icons    | `fix/uiux-polish-wave-5` | 55, 56     | A11y +0.4                              |
 | —    | 62  | VoiceOver pass over repo home, a pull request, an Actions run | —                     | 61         | A11y +0.1                              |
 
-Opened by the wave 5 re-score, all `needs-triage`.
+Opened by the wave 5 re-score. All `ready-for-agent` after triage on 2026-12-13, and shipped as one branch and PR with a
+commit per ticket; Depends on is the commit order.
 
 | Step | #   | Ticket                                                    | Branch                     | Depends on | Gain                                   |
 | ---- | --- | --------------------------------------------------------- | -------------------------- | ---------- | -------------------------------------- |
@@ -199,9 +200,9 @@ Opened by the wave 5 re-score, all `needs-triage`.
 | 13   | 65  | Contrast on label chips, disabled buttons and small badges | `fix/uiux-polish-wave-6`  | —          | A11y +0.3, Dark +0.1                   |
 | 13   | 66  | Admin pages: copy that matches the instance, safer controls | `fix/uiux-polish-wave-6` | —          | Content +0.1, Features +0.1, Edge +0.1 |
 | 13   | 67  | Consistent form markers, selection, menus and row chrome  | `fix/uiux-polish-wave-6`   | —          | Visual +0.2, Interaction +0.2          |
-| 13   | 68  | Dependency graph: Ruby manifests and an honest empty state | `feat/dependencies-ruby`  | —          | Features +0.1, Content +0.1            |
+| 13   | 68  | Dependency graph: Ruby manifests and an honest empty state | `fix/uiux-polish-wave-6`  | —          | Features +0.1, Content +0.1            |
 | 13   | 69  | A blocked secret alert says Blocked, and its activity folds | `fix/uiux-polish-wave-6` | —          | Edge +0.1, Content +0.1                |
-| 13   | 70  | Wayfinding gaps and thin search results                   | triage decides             | —          | IA +0.2, Features +0.1                 |
+| 13   | 70  | Wayfinding gaps and thin search results                   | `fix/uiux-polish-wave-6`   | —          | IA +0.2, Features +0.1                 |
 
 ### Mocks track
 

@@ -2,11 +2,11 @@
 
 Created: 2026-12-13
 Category: enhancement
-Status: needs-triage
+Status: ready-for-agent
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
-| — | — | — | polish (wave 5 findings) | M | IA +0.2, Features +0.1 |
+| `fix/uiux-polish-wave-6` | `.worktrees/fix+uiux-polish-wave-6` | — | polish (wave 5 findings) | M | IA +0.2, Features +0.1 |
 
 ## Problem
 
@@ -29,3 +29,15 @@ ride in a polish PR.
 ## Comments
 
 2026-12-13 (wave 5 re-score): opened by ticket 22.
+
+2026-12-13 (triage): ready-for-agent for item 2 only. Decisions:
+
+- Item 1, not actioned: `/repos/transfers` is reached from the banner on the account repositories page
+  (`account_repos.templ:31`), which shows whenever a transfer is pending, and the Repositories tab is highlighted on it
+  on purpose. Nothing to find when nothing is pending.
+- Item 2: add a "Packages" section to account and organization settings (`settingsNavLink`) holding the storage line
+  and a link to the owner's packages page; remove the line from Profile and General.
+- Item 3, search depth, is its own feature: suggestions, code context with line numbers and description highlights.
+  Write a spec with `/to-spec` when it's picked up; it isn't part of this ticket.
+
+2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.
