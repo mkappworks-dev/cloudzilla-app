@@ -7,7 +7,7 @@ cmd/server/frontend/htmx.min.js
 *.exe
 *.test
 *.out
-vendor/
+/vendor/
 cloudzilla.db
 cloudzilla.db-shm
 cloudzilla.db-wal
