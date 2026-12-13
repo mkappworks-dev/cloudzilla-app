@@ -11,13 +11,15 @@ import (
 // IssuesData holds template data for the issue list page.
 type IssuesData struct {
 	BasePage
-	Repo          model.Repository
-	Issues        []model.Issue
-	PinnedIssues  []model.Issue
-	Owner         string
-	RepoName      string
-	IssueLabels   map[int64][]model.Label
-	CommentCounts map[int64]int
+	Repo         model.Repository
+	Issues       []model.Issue
+	PinnedIssues []model.Issue
+	Owner        string
+	RepoName     string
+	IssueLabels  map[int64][]model.Label
+	// IssueAssignees is filled only when Bulk is set.
+	IssueAssignees map[int64][]model.User
+	CommentCounts  map[int64]int
 
 	StateFilter  string
 	OpenTabURL   string

@@ -114,6 +114,12 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 		}
 		if canTriage {
 			row.SelectID = sr.ID
+			for _, l := range sr.LabelChips {
+				row.Bulk.LabelIDs = append(row.Bulk.LabelIDs, l.ID)
+			}
+			for _, u := range sr.AssigneeChips {
+				row.Bulk.Assignees = append(row.Bulk.Assignees, u.Username)
+			}
 		}
 		rows = append(rows, row)
 	}

@@ -1,10 +1,21 @@
 package components
 
-import "strconv"
+import (
+	"encoding/json"
+	"strconv"
+	"strings"
+)
 
 type BulkOption struct {
 	Value string
 	Label string
+	Color string // label hex; empty draws no swatch
+}
+
+// BulkRowState is what a row already has, so the Label and Assignee menus can show all, some or none of the selection.
+type BulkRowState struct {
+	LabelIDs  []int64
+	Assignees []string // usernames
 }
 
 type BulkSelectData struct {
@@ -19,32 +30,94 @@ type BulkSelectData struct {
 	People      []string
 }
 
-// BulkSelectScript defines the Alpine component BulkSelect uses. Render it once per page, outside the swapped list.
+// bulkMenuFilterThreshold is the option count above which a menu gets a filter box; the assignee menu always has one.
+const bulkMenuFilterThreshold = 8
+
+// BulkSelectScript defines the Alpine components BulkSelect uses. Render it once per page, outside the swapped list.
 templ BulkSelectScript() {
 	<script>
 		window.czBulkSelect = function (total) {
 			return {
 				n: 0,
 				total: total,
-				count() { this.n = this.$root.querySelectorAll('input[name=ids]:checked').length },
+				labels: {},
+				assignees: {},
+				count() {
+					const boxes = Array.from(this.$root.querySelectorAll('input[name=ids]:checked'));
+					const tally = (attr) => {
+						const t = {};
+						boxes.forEach(b => (b.dataset[attr] || '').split(' ').filter(Boolean).forEach(v => { t[v] = (t[v] || 0) + 1; }));
+						return t;
+					};
+					this.n = boxes.length;
+					this.labels = tally('labels');
+					this.assignees = tally('assignees');
+				},
 				all(on) { this.$root.querySelectorAll('input[name=ids]').forEach(c => c.checked = on); this.count() },
+				state(kind, value) {
+					const c = (kind === 'label' ? this.labels : this.assignees)[value] || 0;
+					return c === 0 ? 'none' : c === this.n ? 'all' : 'some';
+				},
+				// A row some or all of the selection has removes it; otherwise it adds.
+				act(kind, value) {
+					const add = this.state(kind, value) === 'none';
+					return kind === 'label' ? (add ? 'add_label' : 'remove_label') : (add ? 'assign' : 'unassign');
+				},
+			};
+		};
+		// The popover is fixed so the list's overflow-hidden frame cannot clip it.
+		window.czBulkMenu = function () {
+			const WIDTH = 256, EDGE = 8;
+			return {
+				open: false,
+				q: '',
+				style: '',
+				toggle() {
+					this.open = !this.open;
+					if (!this.open) return;
+					this.q = '';
+					this.place();
+					this.$nextTick(() => this.$refs.filter && this.$refs.filter.focus());
+				},
+				place() {
+					const r = this.$refs.trigger.getBoundingClientRect();
+					const left = Math.max(EDGE, Math.min(r.left, window.innerWidth - WIDTH - EDGE));
+					this.style = 'top:' + (r.bottom + 6) + 'px;left:' + left + 'px;width:' + WIDTH + 'px';
+				},
 			};
 		};
 	</script>
 }
 
 // BulkRowCheckbox is the selection box of one list row. It sits beside the row's link, not inside it.
-templ BulkRowCheckbox(id int64, label string) {
+templ BulkRowCheckbox(id int64, label string, s BulkRowState) {
 	<span class="shrink-0 pl-4 pt-[14px]">
-		<input type="checkbox" name="ids" value={ strconv.FormatInt(id, 10) } class="size-[15px] accent-primary cursor-pointer" aria-label={ label } @change="count()"/>
+		<input
+			type="checkbox"
+			name="ids"
+			value={ strconv.FormatInt(id, 10) }
+			data-labels={ bulkLabelIDs(s.LabelIDs) }
+			data-assignees={ strings.Join(s.Assignees, " ") }
+			class="size-[15px] accent-primary cursor-pointer"
+			aria-label={ label }
+			@change="count()"
+		/>
 	</span>
 }
 
+func bulkLabelIDs(ids []int64) string {
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		out[i] = strconv.FormatInt(id, 10)
+	}
+	return strings.Join(out, " ")
+}
+
 const bulkBtn = "h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
-const bulkField = "h-7 max-w-40 text-[12px] bg-field border border-input rounded-md px-2 focus:outline-hidden focus:ring-2 focus:ring-ring"
+const bulkMenuItem = "flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"
 
 // BulkSelectHead is the bar above a selectable list: select-all and the row count, or the actions once rows are ticked.
-// Enter in the username box is swallowed: it would otherwise press the first button, Close.
+// Enter in a menu's filter box is swallowed: it would otherwise press the first button, Close.
 // Place it first inside the <form> that carries x-data="czBulkSelect(rows)" and the list.
 templ BulkSelectHead(d BulkSelectData) {
 	<input type="hidden" name="return" value={ d.ReturnURL }/>
@@ -53,43 +126,40 @@ templ BulkSelectHead(d BulkSelectData) {
 		<span>Select to triage { d.Noun } in bulk</span>
 	</div>
 	<div x-show="n > 0" x-cloak class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 min-h-[45px] border-b border-border bg-muted/40 text-[13px]" role="group" aria-label={ "Bulk actions for selected " + d.Noun }>
-		<input type="checkbox" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label={ "Select all " + d.Noun + " on this page" } :checked="n === total" @change="all($el.checked)"/>
+		<input
+			type="checkbox"
+			class="shrink-0 size-[15px] accent-primary cursor-pointer"
+			x-bind:aria-label={ "'Select all " + d.Noun + " on this page (' + n + ' of ' + total + ' selected)'" }
+			:checked="n === total"
+			x-effect="$el.indeterminate = n > 0 && n < total"
+			@change="all($el.checked)"
+		/>
 		<span class="font-semibold" role="status" aria-live="polite"><span x-text="n"></span> selected</span>
 		<span class="flex-1"></span>
 		if d.StateAction != "" {
 			@bulkSubmit(d, d.StateAction, bulkStateLabel(d.StateAction))
 		}
 		if len(d.Labels) > 0 {
-			<span class="inline-flex items-center gap-1">
-				<select name="label_id" class={ bulkField } aria-label="Label">
-					for _, o := range d.Labels {
-						<option value={ o.Value }>{ o.Label }</option>
-					}
-				</select>
-				@bulkSubmit(d, "add_label", "Add")
-				@bulkSubmit(d, "remove_label", "Remove")
-			</span>
-		}
-		<span class="inline-flex items-center gap-1">
-			<input type="text" name="username" list="bulk-people" autocomplete="off" placeholder="username" class={ bulkField } aria-label="Assignee username" @keydown.enter.prevent/>
-			<datalist id="bulk-people">
-				for _, p := range d.People {
-					<option value={ p }></option>
+			@bulkMenu("Label", len(d.Labels) > bulkMenuFilterThreshold) {
+				for _, o := range d.Labels {
+					@bulkTriItem(d, "label", "add_label", "label_id", o.Value, o.Label, o.Color, false)
 				}
-			</datalist>
-			@bulkSubmit(d, "assign", "Assign")
-			@bulkSubmit(d, "unassign", "Unassign")
-		</span>
+			}
+		}
+		if len(d.People) > 0 {
+			@bulkMenu("Assignee", true) {
+				for _, p := range d.People {
+					@bulkTriItem(d, "assignee", "assign", "username", p, p, "", true)
+				}
+			}
+		}
 		if len(d.Milestones) > 0 {
-			<span class="inline-flex items-center gap-1">
-				<select name="milestone_id" class={ bulkField } aria-label="Milestone">
-					<option value="">No milestone</option>
-					for _, o := range d.Milestones {
-						<option value={ o.Value }>{ o.Label }</option>
-					}
-				</select>
-				@bulkSubmit(d, "milestone", "Set milestone")
-			</span>
+			@bulkMenu("Milestone", len(d.Milestones) > bulkMenuFilterThreshold) {
+				@bulkMilestoneItem(d, "", "No milestone")
+				for _, o := range d.Milestones {
+					@bulkMilestoneItem(d, o.Value, o.Label)
+				}
+			}
 		}
 	</div>
 }
@@ -113,4 +183,95 @@ templ bulkSubmit(d BulkSelectData, action, label string) {
 		hx-select="#bulk-view"
 		hx-swap="outerHTML"
 	>{ label }</button>
+}
+
+// bulkMenu is a trigger and a popover of menu items in the look of the filter bar's menus.
+templ bulkMenu(title string, filter bool) {
+	<div
+		class="relative"
+		x-data="czBulkMenu()"
+		@click.outside="open = false"
+		@keydown.escape="if (open) { open = false; $refs.trigger.focus() }"
+		@scroll.window="open && place()"
+		@resize.window="open && place()"
+	>
+		<button type="button" x-ref="trigger" class={ bulkBtn } aria-haspopup="menu" x-bind:aria-expanded="open.toString()" @click="toggle()">
+			{ title }
+			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+		</button>
+		<div x-show="open" x-cloak x-bind:style="style" class="fixed z-50 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+			if filter {
+				<div class="border-b border-border p-1.5">
+					<input type="text" x-ref="filter" x-model="q" @keydown.enter.prevent aria-label={ "Filter " + title } autocomplete="off" placeholder={ "Filter " + title } class="h-8 w-full rounded border border-input bg-field px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+				</div>
+			}
+			<ul role="menu" aria-label={ title } class="max-h-64 overflow-y-auto p-1">
+				{ children... }
+			</ul>
+		</div>
+	</div>
+}
+
+// bulkTriItem is one row of the Label or Assignee menu. Its button submits at once: the action flips between add and
+// remove with the selection (act in czBulkSelect), and the field carries the row's own value.
+templ bulkTriItem(d BulkSelectData, kind, action, field, value, label, color string, avatar bool) {
+	<li role="none" data-name={ label } x-show="!q || $el.dataset.name.toLowerCase().includes(q.toLowerCase())">
+		<button
+			type="submit"
+			role="menuitemcheckbox"
+			name="action"
+			value={ action }
+			data-kind={ kind }
+			data-value={ value }
+			x-bind:value="act($el.dataset.kind, $el.dataset.value)"
+			x-bind:aria-checked="{ all: 'true', some: 'mixed', none: 'false' }[state($el.dataset.kind, $el.dataset.value)]"
+			class={ bulkMenuItem }
+			hx-post={ d.Action }
+			hx-vals={ bulkVals(field, value) }
+			hx-target="#bulk-view"
+			hx-select="#bulk-view"
+			hx-swap="outerHTML"
+		>
+			<span
+				aria-hidden="true"
+				data-kind={ kind }
+				data-value={ value }
+				x-bind:class="state($el.dataset.kind, $el.dataset.value) !== 'none' ? 'border-primary bg-primary text-primary-foreground' : 'border-input'"
+				class="flex size-4 shrink-0 items-center justify-center rounded border"
+			>
+				<svg x-show="state($el.parentElement.dataset.kind, $el.parentElement.dataset.value) === 'all'" x-cloak width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5 9-10"></path></svg>
+				<svg x-show="state($el.parentElement.dataset.kind, $el.parentElement.dataset.value) === 'some'" x-cloak width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" focusable="false"><path d="M6 12h12"></path></svg>
+			</span>
+			if avatar {
+				@Avatar(label, AvatarSizeXS, "")
+			} else if color != "" {
+				<span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-muted" style={ labelSwatchStyle(color) } aria-hidden="true"></span>
+			}
+			<span class="min-w-0 flex-1 truncate">{ label }</span>
+		</button>
+	</li>
+}
+
+templ bulkMilestoneItem(d BulkSelectData, value, label string) {
+	<li role="none" data-name={ label } x-show="!q || $el.dataset.name.toLowerCase().includes(q.toLowerCase())">
+		<button
+			type="submit"
+			role="menuitem"
+			name="action"
+			value="milestone"
+			class={ bulkMenuItem }
+			hx-post={ d.Action }
+			hx-vals={ bulkVals("milestone_id", value) }
+			hx-target="#bulk-view"
+			hx-select="#bulk-view"
+			hx-swap="outerHTML"
+		>
+			<span class="min-w-0 flex-1 truncate">{ label }</span>
+		</button>
+	</li>
+}
+
+func bulkVals(field, value string) string {
+	b, _ := json.Marshal(map[string]string{field: value})
+	return string(b)
 }

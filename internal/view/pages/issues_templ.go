@@ -452,6 +452,7 @@ func issueRows(data view.IssuesData, selectable bool) templ.Component {
 				Priority: issuePriority(issue.Priority),
 				Comments: data.CommentCounts[issue.ID],
 				SelectID: selectID(selectable, issue.ID),
+				Bulk:     bulkRowState(selectable, data.IssueLabels[issue.ID], data.IssueAssignees[issue.ID]),
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -463,6 +464,20 @@ func issueRows(data view.IssuesData, selectable bool) templ.Component {
 		}
 		return nil
 	})
+}
+
+func bulkRowState(selectable bool, labels []model.Label, assignees []model.User) components.BulkRowState {
+	var s components.BulkRowState
+	if !selectable {
+		return s
+	}
+	for _, l := range labels {
+		s.LabelIDs = append(s.LabelIDs, l.ID)
+	}
+	for _, u := range assignees {
+		s.Assignees = append(s.Assignees, u.Username)
+	}
+	return s
 }
 
 func selectID(selectable bool, id int64) int64 {
