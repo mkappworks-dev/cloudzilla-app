@@ -5,9 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/listquery"
@@ -91,29 +89,28 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 			labelChips = append(labelChips, components.LabelChipData{Name: l.Name, Color: l.Color})
 		}
 
-		reviewerAvatars := make([]string, 0, len(sr.Reviewers))
+		reviewers := make([]string, 0, len(sr.Reviewers))
 		for _, rv := range sr.Reviewers {
 			if rv.AuthorName != "" {
-				initials := pullInitials(rv.AuthorName)
-				reviewerAvatars = append(reviewerAvatars, initials)
+				reviewers = append(reviewers, rv.AuthorName)
 			}
 		}
 
 		row := components.PRListRowData{
-			OwnerName:       owner,
-			RepoName:        repoName,
-			Number:          sr.Number,
-			Title:           sr.Title,
-			Author:          sr.AuthorName,
-			State:           rowState,
-			CIStatus:        sr.CIStatus,
-			CIPassing:       sr.CIPassing,
-			CITotal:         sr.CITotal,
-			CommentCount:    sr.CommentCount,
-			ReviewState:     sr.ReviewState,
-			LabelChips:      labelChips,
-			ReviewerAvatars: reviewerAvatars,
-			OpenedAt:        pullFormatRelative(sr.CreatedAt),
+			OwnerName:    owner,
+			RepoName:     repoName,
+			Number:       sr.Number,
+			Title:        sr.Title,
+			Author:       sr.AuthorName,
+			State:        rowState,
+			CIStatus:     sr.CIStatus,
+			CIPassing:    sr.CIPassing,
+			CITotal:      sr.CITotal,
+			CommentCount: sr.CommentCount,
+			ReviewState:  sr.ReviewState,
+			LabelChips:   labelChips,
+			Reviewers:    reviewers,
+			OpenedAt:     pullFormatRelative(sr.CreatedAt),
 		}
 		if canTriage {
 			row.SelectID = sr.ID
@@ -162,23 +159,6 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 		Rows:        rows,
 		Bulk:        bulkSelect(canTriage, r, base+"/bulk", "pull requests", map[string]string{"open": "close", "draft": "close", "closed": "reopen"}[stateFilter], allLabels, allMilestones, people),
 	}))
-}
-
-func pullInitials(name string) string {
-	parts := strings.Fields(name)
-	if len(parts) == 0 {
-		return "?"
-	}
-	if len(parts) == 1 {
-		r, size := utf8.DecodeRuneInString(parts[0])
-		if size == 0 || r == utf8.RuneError {
-			return "?"
-		}
-		return strings.ToUpper(string(r))
-	}
-	a, _ := utf8.DecodeRuneInString(parts[0])
-	b, _ := utf8.DecodeRuneInString(parts[len(parts)-1])
-	return strings.ToUpper(string(a) + string(b))
 }
 
 func firstNonEmpty(vals ...string) string {

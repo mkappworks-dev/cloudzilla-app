@@ -59,11 +59,11 @@
     '#ef4444': '--label-bg:#f15757;--label-fg:#1f2328;--label-border:#d44d4d;--label-dark-bg:#ef44442e;--label-dark-border:#ef444466;--label-dark-fg:#f26969'
   };
   var PRS = [
-    { repo: 'mkappworks/cloudzilla', n: 341, t: 'Add OAuth scopes to access tokens', state: 'open', f: ['created', 'review_requested'], when: '2h ago', labels: [['feature', '#22c55e'], ['api', '#3b82f6']], ci: [4, 4], rev: ['DA', 'YU'], c: 6, k: 3 },
-    { repo: 'acme-corp/api', n: 319, t: 'Rate-limit middleware', state: 'open', f: ['review_requested'], when: '1d ago', labels: [['security', '#ef4444']], ci: [2, 3], rev: ['KI'], c: 11, k: 2 },
+    { repo: 'mkappworks/cloudzilla', n: 341, t: 'Add OAuth scopes to access tokens', state: 'open', f: ['created', 'review_requested'], when: '2h ago', labels: [['feature', '#22c55e'], ['api', '#3b82f6']], ci: [4, 4], rev: ['daisy', 'yuki'], c: 6, k: 3 },
+    { repo: 'acme-corp/api', n: 319, t: 'Rate-limit middleware', state: 'open', f: ['review_requested'], when: '1d ago', labels: [['security', '#ef4444']], ci: [2, 3], rev: ['kiyo'], c: 11, k: 2 },
     { repo: 'mkappworks/ingest-pipeline', n: 87, t: 'Replay window UI', state: 'draft', f: ['assigned', 'created'], when: '3d ago', labels: [], ci: [1, 1], rev: [], c: 2, k: 1 },
-    { repo: 'acme-corp/api', n: 327, t: 'Audit log filters', state: 'open', f: ['review_requested', 'mentioned'], when: '4d ago', labels: [['feature', '#22c55e']], ci: [3, 3], rev: ['DA', 'YU', 'KI', 'MK'], c: 4, k: 4 },
-    { repo: 'mkappworks/cloudzilla', n: 338, t: 'Cache avatar lookups per request', state: 'merged', f: ['created'], when: '12m ago', labels: [], ci: [0, 0], rev: ['DA'], c: 3, k: 5 },
+    { repo: 'acme-corp/api', n: 327, t: 'Audit log filters', state: 'open', f: ['review_requested', 'mentioned'], when: '4d ago', labels: [['feature', '#22c55e']], ci: [3, 3], rev: ['daisy', 'yuki', 'kiyo', 'mkappworks'], c: 4, k: 4 },
+    { repo: 'mkappworks/cloudzilla', n: 338, t: 'Cache avatar lookups per request', state: 'merged', f: ['created'], when: '12m ago', labels: [], ci: [0, 0], rev: ['daisy'], c: 3, k: 5 },
     { repo: 'openforge/runner', n: 54, t: 'Drop deprecated sandbox flag', state: 'closed', f: ['assigned'], when: '2w ago', labels: [], ci: [0, 0], rev: [], c: 0, k: 6 }
   ];
   var ICON = {
@@ -82,9 +82,9 @@
     var ci = p.ci[1] ? (p.ci[0] === p.ci[1]
       ? '<span class="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded-full border text-success border-success/30 bg-success/10" title="CI checks"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.78 4.22a.75.75 0 010 1.06l-7.25 7.25a.75.75 0 01-1.06 0L2.22 9.28a.75.75 0 011.06-1.06L6 10.94l6.72-6.72a.75.75 0 011.06 0z"></path></svg>'
       : '<span class="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded-full border text-muted-foreground border-border bg-accent" title="CI checks"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 110 16A8 8 0 010 8zm0 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM7 4a1 1 0 012 0v4a1 1 0 01-2 0V4zm1 8a1 1 0 110-2 1 1 0 010 2z"></path></svg>') + p.ci[0] + '/' + p.ci[1] + '</span>' : '';
-    var rev = p.rev.length ? '<span class="inline-flex items-center -space-x-1.5" aria-label="Reviewers">' + p.rev.slice(0, 3).map(function (r) {
-      return '<span class="inline-flex items-center justify-center w-5 h-5 rounded-full border border-background bg-muted text-[9px] font-semibold text-muted-foreground uppercase select-none">' + r + '</span>';
-    }).join('') + (p.rev.length > 3 ? '<span class="inline-flex items-center justify-center w-5 h-5 rounded-full border border-background bg-muted text-[9px] font-semibold text-muted-foreground select-none">+' + (p.rev.length - 3) + '</span>' : '') + '</span>' : '';
+    var rev = p.rev.length ? '<span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="' + p.rev.length + (p.rev.length === 1 ? ' reviewer' : ' reviewers') + ': ' + p.rev.join(', ') + '">' + p.rev.slice(0, 2).map(function (r) {
+      return '<span class="rounded-full ring-2 ring-card" title="' + r + '"><span class="inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">' + r.slice(0, 1).toUpperCase() + '</span></span>';
+    }).join('') + (p.rev.length > 2 ? '<span class="inline-grid place-items-center h-6 min-w-6 px-1 rounded-full bg-muted border border-border ring-2 ring-card text-[10px] font-medium text-muted-foreground" title="' + p.rev.slice(2).join(', ') + '">+' + (p.rev.length - 2) + '</span>' : '') + '</span>' : '';
     var labels = p.labels.length ? '<span class="opacity-50 mx-0.5" aria-hidden="true">·</span>' + p.labels.map(function (l) {
       return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="' + CHIP_STYLES[l[1]] + '">' + l[0] + '</span>';
     }).join('') : '';

@@ -275,9 +275,9 @@
         ? '<span class="inline-flex items-center gap-1 text-[11px] ' + (overdue ? 'text-destructive font-medium' : 'text-muted-foreground') + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><time datetime="' + card.due + '">' + dueLabel(card.due) + '</time>' + (overdue ? '<span class="sr-only">(overdue)</span>' : '') + '</span>'
         : '<span></span>';
       if (card.assignees.length) {
-        h += '<div class="flex -space-x-1.5">' + card.assignees.map(function (a) {
-          return '<span class="rounded-full ring-2 ring-card" title="' + esc(a) + '">' + avatar(a) + '</span>';
-        }).join('') + '</div>';
+        h += '<span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="' + card.assignees.length + (card.assignees.length === 1 ? ' assignee' : ' assignees') + ': ' + card.assignees.map(esc).join(', ') + '">' + card.assignees.slice(0, 2).map(function (a) {
+          return '<span class="rounded-full ring-2 ring-card" title="' + esc(a) + '">' + avatar(a, 'h-6 w-6 text-[10px]') + '</span>';
+        }).join('') + (card.assignees.length > 2 ? '<span class="inline-grid place-items-center h-6 min-w-6 px-1 rounded-full bg-muted border border-border ring-2 ring-card text-[10px] font-medium text-muted-foreground" title="' + card.assignees.slice(2).map(esc).join(', ') + '">+' + (card.assignees.length - 2) + '</span>' : '') + '</span>';
       }
       h += '</div>';
     }

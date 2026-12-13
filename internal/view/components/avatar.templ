@@ -1,6 +1,7 @@
 package components
 
 import (
+	"strconv"
 	"strings"
 	"unicode/utf8"
 )
@@ -121,5 +122,27 @@ templ Initials(name string, size AvatarSize, alt string) {
 			role="img"
 			aria-label={ alt }
 		>{ initials(name) }</span>
+	}
+}
+
+const avatarStackShown = 2
+
+// AvatarStack shows the first two people and a "+N" chip for the rest; noun is the singular for the group's label.
+templ AvatarStack(names []string, noun, nounPlural string) {
+	if len(names) > 0 {
+		<span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label={ Count(len(names), noun, nounPlural) + ": " + strings.Join(names, ", ") }>
+			for i, name := range names {
+				if i < avatarStackShown {
+					<span class="rounded-full ring-2 ring-card" title={ name }>
+						@Avatar(name, AvatarSizeSM, "")
+					</span>
+				}
+			}
+			if len(names) > avatarStackShown {
+				<span class="inline-grid place-items-center h-6 min-w-6 px-1 rounded-full bg-muted border border-border ring-2 ring-card text-[10px] font-medium text-muted-foreground" title={ strings.Join(names[avatarStackShown:], ", ") }>
+					{ "+" + strconv.Itoa(len(names)-avatarStackShown) }
+				</span>
+			}
+		</span>
 	}
 }
