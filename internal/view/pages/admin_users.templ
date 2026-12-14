@@ -258,15 +258,16 @@ templ adminUserActions(data view.AdminUserData) {
 				} else {
 					@adminActionRow("Suspend", "Signs the account out everywhere and blocks sign-in, tokens, SSH keys and deploy keys on its repositories. Its content stays visible.") {
 						@adminActionForm(u.Username, "suspend", "Account suspended") {
-							<label for="suspend-reason" class="sr-only">Reason (optional, recorded in the audit log)</label>
-							@components.Input(templ.Attributes{
-								"id":          "suspend-reason",
-								"type":        "text",
-								"name":        "reason",
-								"maxlength":   "500",
-								"placeholder": "Reason (optional, for the audit log)",
-								"class":       "w-64",
-							})
+							<div class="min-w-0">
+								<label for="suspend-reason" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Reason (optional, recorded in the audit log)</label>
+								@components.Input(templ.Attributes{
+									"id":        "suspend-reason",
+									"type":      "text",
+									"name":      "reason",
+									"maxlength": "500",
+									"class":     "w-72",
+								})
+							</div>
 							@adminActionButton(components.ButtonDestructiveOutline, "Suspend", "Suspend @"+u.Username+"?", adminSuspendMessage(u.Username, data.Detail.SoleOwnedOrgs), true)
 						}
 					}
@@ -385,7 +386,7 @@ templ adminUserDelete(data view.AdminUserData) {
 			}
 		}
 		@components.CardContent() {
-			<form hx-post={ adminUserAction(u.Username, "delete") } hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Account deleted")}... } data-confirm-identity="Delete account" class="flex flex-wrap items-end justify-end gap-3">
+			<form hx-post={ adminUserAction(u.Username, "delete") } hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Account deleted")}... } data-confirm-identity="Delete account" x-data={ templ.JSONString(map[string]string{"typed": "", "want": u.Username}) } class="flex flex-wrap items-end justify-end gap-3">
 				<div id="admin-user-delete-error" class="basis-full empty:hidden"></div>
 				<div class="min-w-0">
 					<label for="delete-user-confirm" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Type <span class="font-mono">{ u.Username }</span> to confirm</label>
@@ -395,11 +396,13 @@ templ adminUserDelete(data view.AdminUserData) {
 						"name":         "confirm_username",
 						"required":     "required",
 						"autocomplete": "off",
+						"x-model":      "typed",
 						"class":        "w-56",
 					})
 				</div>
 				@components.Button(components.ButtonDestructive, components.ButtonSizeDefault, templ.Attributes{
 					"type":                "submit",
+					":disabled":           "typed.trim() !== want",
 					"data-confirm-action": "true",
 					"data-confirm-title":  "Delete @" + u.Username + "?",
 					"data-confirm-msg":    "This permanently deletes @" + u.Username + " and its personal repositories. This cannot be undone.",

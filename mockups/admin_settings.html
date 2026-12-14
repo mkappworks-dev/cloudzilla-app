@@ -16,6 +16,12 @@
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
 <div class="space-y-6">
+<div class="space-y-1">
+<div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+  <span class="font-semibold">Administration</span>
+  <span class="text-muted-foreground">· Admin mode is off.</span>
+  <a href="admin_mode.html" class="underline underline-offset-2">Enter admin mode</a>
+</div>
 <nav aria-label="Admin sections" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
   <a href="admin_settings.html" aria-current="page" class="px-3 py-2.5 border-b -mb-px border-foreground text-foreground font-medium inline-flex items-center gap-1.5">Settings</a>
   <a href="admin_users.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Users</a>
@@ -24,6 +30,7 @@
 <a href="admin_access_policies.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Access policies</a>
   <a href="admin_mirrors.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Mirrors</a>
 </nav>
+</div>
 <div class="flex justify-between items-center">
   <h1 class="text-2xl font-semibold tracking-tight">Admin settings</h1>
 </div>
@@ -32,10 +39,21 @@
   <div class="text-sm [&_p]:leading-relaxed opacity-90">This instance can't send email and has no recovery contact, so a user who forgets their password can't reach anyone. <a href="#recovery-contact" class="font-medium underline underline-offset-2">Set a recovery contact</a></div>
 </div>
 
-<div class="rounded-lg border border-border bg-card text-card-foreground">
+<nav aria-label="On this page" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+  <span class="text-muted-foreground">On this page</span>
+  <a href="#instance-settings" class="underline underline-offset-2 hover:no-underline">Instance settings</a>
+  <a href="#invitations" class="underline underline-offset-2 hover:no-underline">Invitations</a>
+  <a href="#terms" class="underline underline-offset-2 hover:no-underline">Terms of service</a>
+  <a href="#recovery-contact" class="underline underline-offset-2 hover:no-underline">Recovery contact</a>
+  <a href="#commit-signing" class="underline underline-offset-2 hover:no-underline">Commit signing</a>
+  <a href="#email-verification" class="underline underline-offset-2 hover:no-underline">Email verification</a>
+</nav>
+
+
+<div id="instance-settings" class="scroll-mt-6 rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-[13px] font-semibold leading-none tracking-tight">Instance settings</h2>
-    <p class="text-[12px] text-muted-foreground">Toggle site-wide feature flags.</p>
+    <p class="text-[12px] text-muted-foreground">Site-wide feature flags. Changes apply immediately; there is no Save button.</p>
   </div>
   <div class="p-5">
     <div id="admin-settings-list" class="space-y-3">
@@ -55,10 +73,10 @@
   </div>
 </div>
 
-<div class="rounded-lg border border-border bg-card text-card-foreground">
+<div id="invitations" class="scroll-mt-6 rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-[13px] font-semibold leading-none tracking-tight">Invitations</h2>
-    <p class="text-[12px] text-muted-foreground">Invite users to join this instance. Each invitation is a sign-up link for one email address.</p>
+    <p class="text-[12px] text-muted-foreground">Each invitation is a sign-up link for one email address. Cloudzilla does not email it: copy the link from the list and send it yourself.</p>
   </div>
   <div class="p-5">
     <form id="invite-form" class="flex items-end gap-3 mb-6">
@@ -66,7 +84,7 @@
         <label for="invite-email" class="block text-xs font-medium text-muted-foreground">Invitee email</label>
         <input id="invite-email" type="email" name="email" placeholder="user@example.com" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed flex-1" />
       </div>
-      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Send invite</button>
+      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Create invitation link</button>
     </form>
     <div id="admin-invitations-list" class="space-y-2">
       <div class="rounded-md border border-border p-4 flex justify-between items-start">
@@ -94,7 +112,7 @@
   </div>
 </div>
 
-<div class="rounded-lg border border-border bg-card text-card-foreground">
+<div id="terms" class="scroll-mt-6 rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-[13px] font-semibold leading-none tracking-tight">Terms of service</h2>
     <p class="text-[12px] text-muted-foreground">Markdown shown at <a href="terms.html" class="underline underline-offset-2">/terms</a> and linked from the footer and the new-organization form. Clear it to restore the default text.</p>
@@ -114,7 +132,7 @@ You are responsible for activity under your account and for keeping your credent
   </div>
 </div>
 
-<div id="recovery-contact" class="rounded-lg border border-border bg-card text-card-foreground">
+<div id="recovery-contact" class="scroll-mt-6 rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-[13px] font-semibold leading-none tracking-tight">Account recovery contact</h2>
     <p class="text-[12px] text-muted-foreground">Without email, the password recovery page can only name administrators, whom a signed-out user can't message. An email address or URL here is shown there with a button. Leave it empty to keep listing administrators.</p>
@@ -178,7 +196,7 @@ You are responsible for activity under your account and for keeping your credent
   </div>
 </div>
 
-<div class="rounded-lg border border-border bg-card text-card-foreground">
+<div id="email-verification" class="scroll-mt-6 rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-[13px] font-semibold leading-none tracking-tight">Email verification</h2>
     <p class="text-[12px] text-muted-foreground">Mark a user's email address verified by hand, for instances that can't send the verification link. A verified address lets the Google account with that address sign in to the user's account, so only vouch for addresses you know are theirs.</p>
@@ -292,7 +310,7 @@ You are responsible for activity under your account and for keeping your credent
     row.append(info, del);
     list.prepend(row);
     input.value = '';
-    czToast('Invitation sent');
+    czToast('Invitation link created');
   });
 
   document.getElementById('verify-form').addEventListener('submit', function (e) {

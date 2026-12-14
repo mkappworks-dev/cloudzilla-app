@@ -7,6 +7,15 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 )
 
+var adminSettingsSections = []adminSection{
+	{"instance-settings", "Instance settings"},
+	{"invitations", "Invitations"},
+	{"terms", "Terms of service"},
+	{"recovery-contact", "Recovery contact"},
+	{"commit-signing", "Commit signing"},
+	{"email-verification", "Email verification"},
+}
+
 templ AdminSettings(data view.AdminSettingsData) {
 	@layout.Base(data.BasePage, "Admin settings") {
 		<div class="space-y-6">
@@ -20,32 +29,31 @@ templ AdminSettings(data view.AdminSettingsData) {
 			if data.RecoveryGap {
 				@recoveryGapAlert("#recovery-contact")
 			}
-			<!-- Instance Settings -->
-			@components.Card(nil) {
+			@adminSectionIndex(adminSettingsSections)
+			@components.Card(templ.Attributes{"id": "instance-settings", "class": "scroll-mt-6"}) {
 				@components.CardHeader() {
 					@components.CardTitle(2) {
 						Instance settings
 					}
 					@components.CardDescription() {
-						Toggle site-wide feature flags.
+						Site-wide feature flags. Changes apply immediately; there is no Save button.
 					}
 				}
 				@components.CardContent() {
 					@fragments.AdminSettings(view.AdminSettingsFragData{Settings: data.Settings})
 				}
 			}
-			<!-- Invitations -->
-			@components.Card(nil) {
+			@components.Card(templ.Attributes{"id": "invitations", "class": "scroll-mt-6"}) {
 				@components.CardHeader() {
 					@components.CardTitle(2) {
 						Invitations
 					}
 					@components.CardDescription() {
-						Invite users to join this instance. Each invitation is a sign-up link for one email address.
+						Each invitation is a sign-up link for one email address. Cloudzilla does not email it: copy the link from the list and send it yourself.
 					}
 				}
 				@components.CardContent() {
-					<form hx-post="/api/admin/invitations" hx-target="#admin-invitations-list" hx-swap="outerHTML" data-toast="Invitation sent" data-confirm-identity="Send invite" class="flex items-end gap-3 mb-6">
+					<form hx-post="/api/admin/invitations" hx-target="#admin-invitations-list" hx-swap="outerHTML" data-toast="Invitation link created" data-confirm-identity="Create invitation link" class="flex items-end gap-3 mb-6">
 						<div class="flex-1 space-y-1.5">
 							<label for="invite-email" class="block text-xs font-medium text-muted-foreground">Invitee email</label>
 							@components.Input(templ.Attributes{
@@ -57,13 +65,13 @@ templ AdminSettings(data view.AdminSettingsData) {
 							})
 						</div>
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-							Send invite
+							Create invitation link
 						}
 					</form>
 					@fragments.AdminInvitations(view.AdminInvitationsFragData{Invitations: data.Invitations})
 				}
 			}
-			@components.Card(nil) {
+			@components.Card(templ.Attributes{"id": "terms", "class": "scroll-mt-6"}) {
 				@components.CardHeader() {
 					@components.CardTitle(2) {
 						Terms of service
@@ -90,7 +98,7 @@ templ AdminSettings(data view.AdminSettingsData) {
 					</form>
 				}
 			}
-			@components.Card(templ.Attributes{"id": "recovery-contact"}) {
+			@components.Card(templ.Attributes{"id": "recovery-contact", "class": "scroll-mt-6"}) {
 				@components.CardHeader() {
 					@components.CardTitle(2) {
 						Account recovery contact
@@ -130,7 +138,7 @@ templ AdminSettings(data view.AdminSettingsData) {
 					</form>
 				}
 			}
-			@components.Card(templ.Attributes{"id": "commit-signing"}) {
+			@components.Card(templ.Attributes{"id": "commit-signing", "class": "scroll-mt-6"}) {
 				@components.CardHeader() {
 					@components.CardTitle(2) {
 						Commit signing
@@ -143,7 +151,7 @@ templ AdminSettings(data view.AdminSettingsData) {
 					@fragments.AdminSigningKey(data.SigningKey)
 				}
 			}
-			@components.Card(nil) {
+			@components.Card(templ.Attributes{"id": "email-verification", "class": "scroll-mt-6"}) {
 				@components.CardHeader() {
 					@components.CardTitle(2) {
 						Email verification

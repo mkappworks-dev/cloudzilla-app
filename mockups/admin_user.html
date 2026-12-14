@@ -16,6 +16,12 @@
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
 <div class="space-y-6">
+<div class="space-y-1">
+<div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+  <span class="font-semibold">Administration</span>
+  <span class="text-muted-foreground">· Admin mode is off.</span>
+  <a href="admin_mode.html" class="underline underline-offset-2">Enter admin mode</a>
+</div>
 <nav aria-label="Admin sections" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
   <a href="admin_settings.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Settings</a>
   <a href="admin_users.html" aria-current="page" class="px-3 py-2.5 border-b -mb-px border-foreground text-foreground font-medium inline-flex items-center gap-1.5">Users</a>
@@ -24,6 +30,7 @@
 <a href="admin_access_policies.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Access policies</a>
   <a href="admin_mirrors.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Mirrors</a>
 </nav>
+</div>
 <div id="user-root" class="space-y-6"></div>
 </div>
 </main>
@@ -108,8 +115,8 @@
         btn(CLS.suc, 'Unsuspend', { act: 'unsuspend', title: 'Unsuspend @' + name + '?', msg: '@' + name + ' will be able to sign in, push and use tokens again.', toast: 'Account unsuspended' })));
     } else {
       rows.push(row('Suspend', 'Signs the account out everywhere and blocks sign-in, tokens, SSH keys and deploy keys on its repositories. Its content stays visible.',
-        '<label for="suspend-reason" class="sr-only">Reason (optional, recorded in the audit log)</label>' +
-        '<input id="suspend-reason" type="text" name="reason" maxlength="500" placeholder="Reason (optional, for the audit log)" class="' + CLS.input + ' w-64" />' +
+        '<div class="min-w-0"><label for="suspend-reason" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Reason (optional, recorded in the audit log)</label>' +
+        '<input id="suspend-reason" type="text" name="reason" maxlength="500" class="' + CLS.input + ' w-72" /></div>' +
         btn(CLS.desOut, 'Suspend', { act: 'suspend', title: 'Suspend @' + name + '?', msg: suspendMsg(), toast: 'Account suspended', danger: true })));
     }
     if (u.sa) {
@@ -164,7 +171,7 @@
       '<div class="p-5"><form id="delete-form" class="flex flex-wrap items-end justify-end gap-3"><div class="min-w-0">' +
       '<label for="delete-user-confirm" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Type <span class="font-mono">' + name + '</span> to confirm</label>' +
       '<input id="delete-user-confirm" type="text" name="confirm_username" required autocomplete="off" class="' + CLS.input + ' w-56" /></div>' +
-      '<button type="submit" class="' + CLS.des + '">Delete account</button></form></div></div>';
+      '<button type="submit" disabled class="' + CLS.des + '">Delete account</button></form></div></div>';
   }
 
   function render() {
@@ -249,6 +256,11 @@
         });
       });
     }
+  });
+
+  root.addEventListener('input', function (e) {
+    if (e.target.id !== 'delete-user-confirm') return;
+    e.target.form.querySelector('button[type=submit]').disabled = e.target.value.trim() !== name;
   });
 
   render();

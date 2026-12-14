@@ -17,6 +17,18 @@ templ recoveryGapAlert(href string) {
 }
 
 templ adminTabs(base view.BasePage, currentPath string) {
+	<div class="space-y-1">
+	<div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+		<span class="font-semibold">Administration</span>
+		if base.AdminMode != nil {
+			<span class="text-muted-foreground">
+				· Admin mode ends <time datetime={ base.AdminMode.ISO() } title={ base.AdminMode.Clock() }>{ view.In(base.AdminMode.ExpiresAt) }</time>
+			</span>
+		} else {
+			<span class="text-muted-foreground">· Admin mode is off.</span>
+			<a href="/admin/mode" class="underline underline-offset-2">Enter admin mode</a>
+		}
+	</div>
 	@components.Tabs("Admin sections") {
 		@components.TabLink("/admin/settings", currentPath == "/admin/settings") {
 			Settings
@@ -42,4 +54,16 @@ templ adminTabs(base view.BasePage, currentPath string) {
 			}
 		}
 	}
+	</div>
+}
+
+type adminSection struct{ ID, Label string }
+
+templ adminSectionIndex(sections []adminSection) {
+	<nav aria-label="On this page" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+		<span class="text-muted-foreground">On this page</span>
+		for _, sec := range sections {
+			<a href={ templ.SafeURL("#" + sec.ID) } class="underline underline-offset-2 hover:no-underline">{ sec.Label }</a>
+		}
+	</nav>
 }

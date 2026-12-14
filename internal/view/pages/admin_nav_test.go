@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/a-h/templ"
 
@@ -35,5 +36,55 @@ func TestAdminPages_LinkEachOther(t *testing.T) {
 				t.Errorf("tab for %s is not marked current", path)
 			}
 		})
+	}
+}
+
+func TestAdminTabs_LabelTheAreaAndAdminMode(t *testing.T) {
+	render := func(base view.BasePage) string {
+		var sb strings.Builder
+		if err := pages.AdminSettings(view.AdminSettingsData{BasePage: base}).Render(context.Background(), &sb); err != nil {
+			t.Fatalf("render: %v", err)
+		}
+		return sb.String()
+	}
+	off := render(view.BasePage{})
+	if !strings.Contains(off, "Administration") || !strings.Contains(off, "Admin mode is off") {
+		t.Errorf("an admin page names the area and says admin mode is off: %s", off)
+	}
+	on := render(view.BasePage{AdminMode: &view.AdminModeInfo{ExpiresAt: time.Now().Add(40 * time.Minute)}})
+	if !strings.Contains(on, "Admin mode ends") || !strings.Contains(on, "in 40 minutes") {
+		t.Errorf("admin mode shows when it ends: %s", on)
+	}
+}
+
+func TestAdminSettings_InvitationsAreLinksNotEmail(t *testing.T) {
+	var sb strings.Builder
+	if err := pages.AdminSettings(view.AdminSettingsData{}).Render(context.Background(), &sb); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	out := sb.String()
+	for _, want := range []string{"Create invitation link", "Cloudzilla does not email it", `id="invitations"`, `href="#invitations"`, "Changes apply immediately"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("settings page missing %q", want)
+		}
+	}
+	if strings.Contains(out, "Send invite") {
+		t.Errorf("the button promises email the instance does not send")
+	}
+}
+
+func TestAdminUser_DeleteWaitsForTheTypedName(t *testing.T) {
+	var sb strings.Builder
+	data := view.AdminUserData{}
+	data.Detail.User.Username = "grace"
+	if err := pages.AdminUser(data).Render(context.Background(), &sb); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	out := sb.String()
+	if !strings.Contains(out, `:disabled="typed.trim() !== want"`) {
+		t.Errorf("Delete account should stay disabled until the name matches")
+	}
+	if !strings.Contains(out, `>Reason (optional, recorded in the audit log)</label>`) || strings.Contains(out, `placeholder="Reason`) {
+		t.Errorf("the suspension reason needs a visible label, not only a placeholder")
 	}
 }
