@@ -53,7 +53,9 @@ after wave 5 (Claude 8.44, Codex 8.97), **8.89** after wave 6 (Claude 8.63, Code
 used full-page shots of every state and both reviewers saw all of them, so they are stricter than wave 1's. No dimension
 reached 9.5 with either reviewer; the wave 6 findings are tickets 71–78 and the wave 7 findings are tickets 79–97. Wave
 7's drop is not a regression: its harness was rebuilt after the wave 6 scripts were lost (128 states, not 164), and both
-reviewers scored stricter on small text, icon-only controls and cross-screen consistency (see its Comments entry).
+reviewers scored stricter on small text, icon-only controls and cross-screen consistency (see its Comments entry). Wave
+9 scored **8.63** with one reviewer (Claude Opus 5.5) over wave 7's capture plus 17 states; per-page scores, the wave 8
+check and the ticket grouping are in [audit.md](./audit.md#wave-9-re-score-2026-12-14), the findings are tickets 99–108.
 
 ## Run order
 
@@ -73,8 +75,10 @@ The current order, updated after each re-score. Rows in one step run as parallel
 | ✅    | 63–70 (wave 6 polish)      | one branch and PR, `fix/uiux-polish-wave-6`, a commit per ticket: 63 → 70 in number order | merged (#377; 70: Packages settings section only) |
 | ✅    | 22 (wave 6)                | after step 13                                   | re-scored at 8.89; merged (#378)            |
 | ✅    | 71–78 (wave 7 polish)      | one branch and PR, `fix/uiux-polish-wave-7`, a commit per ticket: 71 → 78 in number order | merged (#380, with a test fix for the select attribute order) |
-| ✅    | 22 (wave 7)                | after step 15                                   | re-scored at 8.31 (scored at ef56630f); PR open |
-| 17   | 79–97 (wave 8 polish)      | six branches and PRs, grouped by the files they touch (table under Polish findings), a commit per ticket in number order; `fix/controls-and-dark-surfaces` (84, 85, 86, 91) first, the other five in parallel after it | `needs-triage` |
+| ✅    | 22 (wave 7)                | after step 15                                   | re-scored at 8.31 (scored at ef56630f); merged (#381) |
+| ✅    | 79–98 (wave 8 polish)      | six branches and PRs, grouped by the files they touch (table under Polish findings), a commit per ticket in number order; `fix/controls-and-dark-surfaces` (84, 85, 86, 91) first, the other five in parallel after it | merged (#383–#390; 98 opened and fixed in #390) |
+| ✅    | 22 (wave 9)                | after step 17                                   | re-scored at 8.63 (one reviewer, scored at 1b30b181); see audit.md |
+| 19   | 99–108 (wave 9 polish)     | four branches and PRs, grouped by the code they touch (table under Polish findings), a commit per ticket in number order; all four in parallel | `ready-for-agent` |
 | —    | 21 mock generator          | —                                               | wontfix: mocks stay hand-written            |
 
 Polish tickets update the hand mocks in `mockups/` in the same PR as the page (ticket 21, the generator, is `wontfix`).
@@ -246,6 +250,22 @@ Opened by the wave 7 re-score, all `needs-triage`. Proposed as six branches and 
 | 17   | 95  | Editor pages: gist, wiki, new file and release form                 | `fix/settings-and-editor-polish` | —          | Interaction +0.1, Content +0.1         |
 | 17   | 96  | Branches page: default branch, creation and delete                  | `fix/settings-and-editor-polish` | —          | IA +0.1, Interaction +0.1              |
 | 17   | 97  | Settings pages that don't say what an action does                   | `fix/settings-and-editor-polish` | —          | Content +0.2                           |
+
+Opened by the wave 9 re-score, all `ready-for-agent`. Four branches and PRs, a commit per ticket in number order; they
+share no files, so all four run in parallel.
+
+| Step | #   | Ticket                                                              | Branch                           | Depends on | Gain                         |
+| ---- | --- | ------------------------------------------------------------------- | -------------------------------- | ---------- | ---------------------------- |
+| 19   | 99  | File list and blob header name the wrong last commit after a merge  | `fix/wave-9-data-accuracy`       | —          | Content +0.1, Edge +0.1      |
+| 19   | 100 | Contributors with equal commits swap places on every load           | `fix/wave-9-data-accuracy`       | —          | Content +0.1                 |
+| 19   | 101 | Gist files count one line too many                                  | `fix/wave-9-data-accuracy`       | —          | Content +0.05                |
+| 19   | 102 | Projects list says "in Done" for a count of closed items            | `fix/wave-9-data-accuracy`       | —          | Content +0.1, IA +0.05       |
+| 19   | 103 | Forms that ticket 85's conventions didn't reach                     | `fix/wave-9-forms-and-content`   | —          | Visual +0.1, Interaction +0.1 |
+| 19   | 104 | New pull request with a head branch that doesn't exist              | `fix/wave-9-pr-compare-and-diff` | —          | Edge +0.1, Content +0.05     |
+| 19   | 105 | Diff expanders are bare chevrons, and the hunk header goes stale    | `fix/wave-9-pr-compare-and-diff` | —          | A11y +0.05, Interaction +0.1 |
+| 19   | 106 | Search drops stop words and single letters; unknown type shows zeros | `fix/wave-9-search-and-counts`  | —          | Edge +0.1, Content +0.05     |
+| 19   | 107 | The bell and the pull request tab count something other than their page | `fix/wave-9-search-and-counts` | —        | IA +0.1, Content +0.1        |
+| 19   | 108 | Comment timestamps, "−0" counts and a release heading               | `fix/wave-9-forms-and-content`   | —          | Content +0.1, Visual +0.05   |
 
 ### Mocks track
 
@@ -685,3 +705,9 @@ Harness notes:
   per-row actions, a Follow button, a wiki revision history entry, and repository feature toggles.
 
 Opened as tickets: 79–97, all `needs-triage`.
+
+2026-12-14 (wave 9 re-score, ticket 22): real app at origin/main 1b30b181 (tickets 79–98), 1440 light and dark, 145
+states per theme on wave 7's harness plus 17 states. One reviewer (Claude Opus 5.5) instead of two, so the 8.63 is not
+a like-for-like trend point; the per-page table in [audit.md](./audit.md#wave-9-re-score-2026-12-14) scores wave 7's own
+captures with the same reviewer for that. One regression (102, from ticket 81). Opened as tickets: 99–108, all
+`ready-for-agent`, in four branches.
