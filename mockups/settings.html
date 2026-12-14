@@ -78,7 +78,7 @@
       </div>
       <div class="space-y-1.5">
         <label for="repo-default-branch" class="block text-sm font-medium">Default branch</label>
-        <div class="relative max-w-xs"><select id="repo-default-branch" name="default_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed font-mono">
+        <div class="relative max-w-xs"><select data-select-menu id="repo-default-branch" name="default_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed font-mono">
           <option value="feature/dark-mode">feature/dark-mode</option>
           <option value="main" selected>main</option>
           <option value="release/1.4">release/1.4</option>
@@ -236,7 +236,7 @@
         </div>
         <div class="space-y-1.5">
           <label for="collab-role" class="block text-xs font-medium text-muted-foreground">Role</label>
-          <div class="relative w-fit"><select id="collab-role" name="role" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed">
+          <div class="relative w-fit"><select data-select-menu id="collab-role" name="role" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed">
             <option value="reader">Reader</option>
             <option value="writer">Writer</option>
             <option value="admin">Admin</option>
@@ -843,7 +843,7 @@
       <p class="text-xs text-muted-foreground -mt-2">The token is stored encrypted and never shown again. It needs permission to push.</p>
       <div class="space-y-1.5">
         <label for="push-mirror-add-dialog-interval" class="block text-xs font-medium">Also sync every</label>
-        <div class="relative max-w-xs"><select id="push-mirror-add-dialog-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option>10 minutes</option><option>1 hour</option><option selected>8 hours</option><option>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+        <div class="relative max-w-xs"><select data-select-menu id="push-mirror-add-dialog-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option>10 minutes</option><option>1 hour</option><option selected>8 hours</option><option>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
       </div>
       <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" name="sync_on_push" value="1" checked class="mt-0.5 rounded-sm border-input accent-foreground" />
@@ -895,7 +895,7 @@
       <p class="text-xs text-muted-foreground -mt-2">The token is stored encrypted and never shown again. It needs permission to push.</p>
       <div class="space-y-1.5">
         <label for="push-mirror-edit-1-interval" class="block text-xs font-medium">Also sync every</label>
-        <div class="relative max-w-xs"><select id="push-mirror-edit-1-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option>10 minutes</option><option>1 hour</option><option selected>8 hours</option><option>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+        <div class="relative max-w-xs"><select data-select-menu id="push-mirror-edit-1-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option>10 minutes</option><option>1 hour</option><option selected>8 hours</option><option>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
       </div>
       <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" name="sync_on_push" value="1" checked class="mt-0.5 rounded-sm border-input accent-foreground" />
@@ -947,7 +947,7 @@
       <p class="text-xs text-muted-foreground -mt-2">The token is stored encrypted and never shown again. It needs permission to push.</p>
       <div class="space-y-1.5">
         <label for="push-mirror-edit-2-interval" class="block text-xs font-medium">Also sync every</label>
-        <div class="relative max-w-xs"><select id="push-mirror-edit-2-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option>10 minutes</option><option>1 hour</option><option>8 hours</option><option selected>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+        <div class="relative max-w-xs"><select data-select-menu id="push-mirror-edit-2-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option>10 minutes</option><option>1 hour</option><option>8 hours</option><option selected>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
       </div>
       <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" name="sync_on_push" value="1" class="mt-0.5 rounded-sm border-input accent-foreground" />
@@ -995,7 +995,7 @@
       <p class="text-xs text-muted-foreground -mt-2">The token is stored encrypted and never shown again. It needs permission to push.</p>
       <div class="space-y-1.5">
         <label for="push-mirror-edit-3-interval" class="block text-xs font-medium">Also sync every</label>
-        <div class="relative max-w-xs"><select id="push-mirror-edit-3-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option>10 minutes</option><option selected>1 hour</option><option>8 hours</option><option>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+        <div class="relative max-w-xs"><select data-select-menu id="push-mirror-edit-3-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option>10 minutes</option><option selected>1 hour</option><option>8 hours</option><option>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
       </div>
       <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" name="sync_on_push" value="1" checked class="mt-0.5 rounded-sm border-input accent-foreground" />

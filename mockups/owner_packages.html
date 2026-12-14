@@ -80,12 +80,12 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 id="owner-packages" class="text-2xl font-semibold tracking-tight">Packages</h2>
         <div class="flex flex-wrap items-center gap-1.5">
-          <div class="relative w-fit"><select name="type" aria-label="Filter by type" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
+          <div class="relative w-fit"><select data-select-menu name="type" aria-label="Filter by type" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
               <option value="">All types</option>
               <option value="container">Container</option>
               <option value="generic">Generic</option>
             </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-          <div class="relative w-fit"><select name="repo" aria-label="Filter by repository" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
+          <div class="relative w-fit"><select data-select-menu name="repo" aria-label="Filter by repository" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
               <option value="">All repositories</option>
               <option>cloudzilla</option>
               <option>go-service-starter</option>
@@ -228,7 +228,7 @@
     </div>
     <div class="p-5 text-sm">
       <label for="owner-relink-repo" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository</label>
-      <div class="relative"><select id="owner-relink-repo" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed text-[13px] font-mono">
+      <div class="relative"><select data-select-menu id="owner-relink-repo" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed text-[13px] font-mono">
         <option>mkappworks/cloudzilla</option>
         <option>mkappworks/go-service-starter</option>
       </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>

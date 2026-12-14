@@ -913,3 +913,11 @@
     if (handled) e.preventDefault();
   });
 })();
+
+// Every page loads this file, so it brings the app's select-enhance.js too: each select[data-select-menu] is drawn as
+// the SelectMenu listbox, as components.Select is in the app.
+(function () {
+  var s = document.createElement('script');
+  s.src = '/assets/select-enhance.js';
+  document.head.appendChild(s);
+})();

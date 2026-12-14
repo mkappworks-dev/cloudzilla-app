@@ -182,7 +182,7 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
       <div class="grid grid-cols-2 gap-4">
         <div class="space-y-1.5">
           <label for="saml_nameid_format" class="block text-sm font-medium text-foreground">NameID format</label>
-          <div class="relative"><select id="saml_nameid_format" name="saml_nameid_format" aria-describedby="saml_nameid_format-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed">
+          <div class="relative"><select data-select-menu id="saml_nameid_format" name="saml_nameid_format" aria-describedby="saml_nameid_format-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed">
               <option value="unspecified" selected>Unspecified (IdP's choice)</option>
               <option value="emailAddress">Email address</option>
               <option value="persistent">Persistent</option>
@@ -191,7 +191,7 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
         </div>
         <div class="space-y-1.5">
           <label for="saml_encryption" class="block text-sm font-medium text-foreground">Encrypted assertions</label>
-          <div class="relative"><select id="saml_encryption" name="saml_encryption" aria-describedby="saml_encryption-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed">
+          <div class="relative"><select data-select-menu id="saml_encryption" name="saml_encryption" aria-describedby="saml_encryption-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed">
               <option value="off" selected>Off</option>
               <option value="optional">Optional</option>
               <option value="required">Required</option>
