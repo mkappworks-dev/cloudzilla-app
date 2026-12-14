@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -32,8 +32,8 @@ Import and fork sit one click from New repository, so the two layouts are seen s
 
 ## Acceptance criteria
 
-- [ ] The five forms match New repository's footer and required-field note
-- [ ] `repo_import.html`, `repo_fork.html`, `release_new.html`, `gist_new.html`, `gist_edit.html`, `wiki_new.html` and
+- [x] The five forms match New repository's footer and required-field note
+- [x] `repo_import.html`, `repo_fork.html`, `release_new.html`, `gist_new.html`, `gist_edit.html`, `wiki_new.html` and
       `wiki_edit.html` in `mockups/` updated, checked at 1440 in light and dark
 
 ## Verification
@@ -43,3 +43,5 @@ Throwaway server at 1440 in light and dark: each form beside New repository.
 ## Comments
 
 2026-12-14 (wave 9 re-score): opened by ticket 22.
+
+2026-12-14 (implemented): import, fork, new release, gist new/edit and wiki new/edit now carry one `components.RequiredNote` above a left-aligned footer: primary first, ghost Cancel (the release form keeps Save draft between them). The gist footers dropped their right-aligned `justify-between` row; the wiki forms only needed Cancel changed from outline to ghost. Settings forms untouched. The seven mocks follow, checked at 1440 in light and dark.
