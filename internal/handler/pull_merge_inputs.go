@@ -92,6 +92,13 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 			warn("unresolved thread count failed; the merge box won't note them", err)
 		} else {
 			box.UnresolvedThreads = n
+			if n > 0 {
+				if id, err := h.Services.PullLineComment.FirstUnresolvedThread(ctx, pull.ID); err != nil {
+					warn("first unresolved thread lookup failed; the note links to the Files tab", err)
+				} else {
+					box.FirstUnresolvedThreadID = id
+				}
+			}
 		}
 	}
 	return box

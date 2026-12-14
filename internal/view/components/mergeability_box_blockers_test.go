@@ -17,8 +17,49 @@ func TestMergeabilityBox_BehindRowIsAPassOnlyWhenNotBehind(t *testing.T) {
 	}
 	d.Behind = 7
 	row := behindRow(renderBox(t, d))
-	if strings.Contains(row, "text-success") || !strings.Contains(row, "text-warning") {
-		t.Errorf("a branch 7 behind should show the warning icon: %s", row)
+	if strings.Contains(row, "text-success") || strings.Contains(row, "text-warning") || !strings.Contains(row, "text-muted-foreground") {
+		t.Errorf("a branch 7 behind should show the muted note icon: %s", row)
+	}
+	if !strings.Contains(renderBox(t, d), "7 behind the base branch · not required to merge") {
+		t.Errorf("a behind row should say it doesn't block")
+	}
+	d.Behind = 0
+	if strings.Contains(renderBox(t, d), "not required to merge") {
+		t.Errorf("an up-to-date branch has nothing to note")
+	}
+}
+
+func rowContaining(out, text string) string {
+	i := strings.LastIndex(out, text)
+	if i < 0 {
+		return ""
+	}
+	return out[max(strings.LastIndex(out[:i], "<li"), 0):i]
+}
+
+func TestMergeabilityBox_UnresolvedThreadsLinksToTheFirstThread(t *testing.T) {
+	d := MergeabilityBoxData{Mergeable: true, Ahead: 1, UnresolvedThreads: 2, FilesURL: "/o/r/pulls/3/files", FirstUnresolvedThreadID: 42}
+	out := renderBox(t, d)
+	if !strings.Contains(out, `href="/o/r/pulls/3/files#thread-42"`) || !strings.Contains(out, "not required to merge") {
+		t.Errorf("the note should link to the thread and say it doesn't block: %s", out)
+	}
+	d.FirstUnresolvedThreadID = 0
+	if !strings.Contains(renderBox(t, d), `href="/o/r/pulls/3/files"`) {
+		t.Errorf("without a thread id the note links to the Files tab")
+	}
+}
+
+func TestMergeabilityBox_BlockingRowsAreRedAndNotesAreNot(t *testing.T) {
+	conflicts := renderBox(t, MergeabilityBoxData{HasConflicts: true, Ahead: 1, Behind: 2})
+	if row := rowContaining(conflicts, "This branch has conflicts"); !strings.Contains(row, "text-destructive") || strings.Contains(row, "text-warning") {
+		t.Errorf("the conflict row should use the destructive icon: %s", row)
+	}
+	if row := behindRow(conflicts); strings.Contains(row, "text-destructive") {
+		t.Errorf("the behind row stays a note beside a conflict: %s", row)
+	}
+	ruled := renderBox(t, MergeabilityBoxData{Mergeable: true, Ahead: 1, RuleBlocks: []RuleBlock{{BlockerSignedCommits, "Commit 3f9a2c1 is not verified"}}})
+	if row := rowContaining(ruled, "Commit 3f9a2c1"); !strings.Contains(row, "text-destructive") {
+		t.Errorf("a failing rule should use the destructive icon: %s", ruled)
 	}
 }
 

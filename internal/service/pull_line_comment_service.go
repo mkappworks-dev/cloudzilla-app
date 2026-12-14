@@ -217,6 +217,11 @@ func (s *PullLineCommentService) CountUnresolved(ctx context.Context, pullID int
 	return s.threads.CountUnresolved(ctx, pullID)
 }
 
+// FirstUnresolvedThread returns the ID of the oldest thread CountUnresolved counts, or 0 when there is none.
+func (s *PullLineCommentService) FirstUnresolvedThread(ctx context.Context, pullID int64) (int64, error) {
+	return s.threads.FirstUnresolved(ctx, pullID)
+}
+
 // Resolve marks the thread resolved by the user, refusing one that holds only pending comments. The caller verifies
 // the user may see and resolve it.
 func (s *PullLineCommentService) Resolve(ctx context.Context, threadID, byID int64, byName string) error {
