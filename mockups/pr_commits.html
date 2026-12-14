@@ -17,7 +17,7 @@
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
   <div>
     <section class="mb-3 border-b border-border pb-3" aria-labelledby="pull-title">
-      <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+      <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
         <a href="repo.html" class="hover:underline">cloudzilla</a>
         <span aria-hidden="true">·</span>
         <a href="pulls.html" class="hover:underline">Pull requests</a>
@@ -38,8 +38,8 @@
               <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
             </button>
             <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
-              <div class="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">Check out — daisy/oauth-scopes</div>
-              <div class="relative m-1"><pre id="checkout-commands" class="pr-12 font-mono text-[11px] text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre" onclick="event.stopPropagation()">git fetch origin
+              <div class="px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground">Check out — daisy/oauth-scopes</div>
+              <div class="relative m-1"><pre id="checkout-commands" class="pr-12 font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre" onclick="event.stopPropagation()">git fetch origin
 git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="checkout-commands" class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
               <div role="separator" class="my-1 h-px bg-border"></div>
               <a href="tree.html" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden whitespace-nowrap">Browse branch code</a>
@@ -48,7 +48,7 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Open</span>
+        <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Open</span>
         <p class="text-[13px] text-muted-foreground">
           <a href="profile.html" class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">@daisy</a>
           wants to merge
@@ -60,7 +60,7 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
         </p>
       </div>
       <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]" role="group" aria-label="Merge blockers">
-        <span class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Blocked</span>
+        <span class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Blocked</span>
         <a href="pr.html#merge=conflicts" class="inline-flex items-center gap-1.5 hover:underline text-destructive"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg>Conflicts with main</a>
         <a href="pr.html#merge=changes" class="inline-flex items-center gap-1.5 hover:underline text-destructive"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>ada-silva requested changes</a>
         <a href="pr.html#merge=needs" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>1 of 2 approvals</a>
@@ -71,12 +71,12 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       <a href="pr.html" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-2 whitespace-nowrap">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>
         Conversation
-        <span class="font-mono text-[11px] text-muted-foreground">6</span>
+        <span class="font-mono text-xs text-muted-foreground">6</span>
       </a>
       <a href="pr_commits.html" class="px-3 py-1.5 rounded-md bg-accent text-foreground font-medium inline-flex items-center gap-2 whitespace-nowrap" aria-current="page">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="6" r="3"></circle><circle cx="12" cy="18" r="3"></circle><path d="M12 9v6"></path></svg>
         Commits
-        <span class="font-mono text-[11px] text-muted-foreground">3</span>
+        <span class="font-mono text-xs text-muted-foreground">3</span>
       </a>
       <a href="pr_checks.html" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-2 whitespace-nowrap">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="18" cy="18" r="3"></circle><path d="M9 12h6M15 6L9 10M15 18l-6-4"></path></svg>
@@ -86,9 +86,9 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       <a href="pr_files.html" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-2 whitespace-nowrap">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
         Files changed
-        <span class="font-mono text-[11px] text-muted-foreground">4</span>
-        <span class="font-mono text-[10px] font-medium text-success">+41</span>
-        <span class="font-mono text-[10px] font-medium text-destructive">−5</span>
+        <span class="font-mono text-xs text-muted-foreground">4</span>
+        <span class="font-mono text-xs font-medium text-success">+41</span>
+        <span class="font-mono text-xs font-medium text-destructive">−5</span>
       </a>
     </nav>
     <section class="mb-6">
@@ -98,12 +98,12 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       </p>
     </section>
     <section class="rounded-md border border-border bg-card" aria-label="Commits in this pull request">
-      <p class="px-4 py-2 border-b border-border bg-muted/40 text-[11.5px] font-mono text-muted-foreground uppercase tracking-wider rounded-t-md">
+      <p class="px-4 py-2 border-b border-border bg-muted/40 text-xs font-mono text-muted-foreground uppercase tracking-wider rounded-t-md">
         Commits on May 13, 2026
       </p>
       <ol class="divide-y divide-border">
         <li class="px-4 py-3 flex items-center gap-3 hover:bg-muted/40">
-          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="daisy">D</span>
+          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="daisy">D</span>
           <div class="min-w-0 flex-1">
             <a href="commit.html" class="block text-[13.5px] font-medium hover:underline truncate">migration: backfill legacy tokens with scopes=*</a>
             <p class="text-[12px] text-muted-foreground mt-0.5">
@@ -112,13 +112,13 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
               <time datetime="2026-05-13T14:00:00Z">12 minutes ago</time>
             </p>
           </div>
-          <a href="commit.html" class="text-[11.5px] font-mono text-muted-foreground hover:underline shrink-0">9c8e2a4</a>
+          <a href="commit.html" class="text-xs font-mono text-muted-foreground hover:underline shrink-0">9c8e2a4</a>
           <span data-signature="verified-gpg"></span>
-          <button type="button" data-copy="9c8e2a41f0b7d3e5a6c8b2d4f1e9a7c3b5d8e0f2" class="h-7 w-7 rounded-md hover:bg-accent grid place-items-center text-muted-foreground" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg></button>
-          <a href="tree.html" class="h-7 w-7 rounded-md hover:bg-accent grid place-items-center text-muted-foreground" aria-label="Browse files at this commit" title="Browse files at this commit"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg></a>
+          <span class="inline-flex shrink-0"><button type="button" data-copy-text="9c8e2a41f0b7d3e5a6c8b2d4f1e9a7c3b5d8e0f2" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
+          <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
         </li>
         <li class="px-4 py-3 flex items-center gap-3 hover:bg-muted/40">
-          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="daisy">D</span>
+          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="daisy">D</span>
           <div class="min-w-0 flex-1">
             <a href="commit.html" class="block text-[13.5px] font-medium hover:underline truncate">docs(CLAUDE): document scope migration in token section</a>
             <p class="text-[12px] text-muted-foreground mt-0.5">
@@ -127,18 +127,18 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
               <time datetime="2026-05-13T13:40:00Z">32 minutes ago</time>
             </p>
           </div>
-          <a href="commit.html" class="text-[11.5px] font-mono text-muted-foreground hover:underline shrink-0">3b1f7da</a>
+          <a href="commit.html" class="text-xs font-mono text-muted-foreground hover:underline shrink-0">3b1f7da</a>
           <span data-signature="instance"></span>
-          <button type="button" data-copy="3b1f7da9e2c4a6b8d0f1e3c5a7b9d2f4e6a8c0b1" class="h-7 w-7 rounded-md hover:bg-accent grid place-items-center text-muted-foreground" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg></button>
-          <a href="tree.html" class="h-7 w-7 rounded-md hover:bg-accent grid place-items-center text-muted-foreground" aria-label="Browse files at this commit" title="Browse files at this commit"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg></a>
+          <span class="inline-flex shrink-0"><button type="button" data-copy-text="3b1f7da9e2c4a6b8d0f1e3c5a7b9d2f4e6a8c0b1" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
+          <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
         </li>
       </ol>
-      <p class="px-4 py-2 border-b border-border bg-muted/40 text-[11.5px] font-mono text-muted-foreground uppercase tracking-wider border-t">
+      <p class="px-4 py-2 border-b border-border bg-muted/40 text-xs font-mono text-muted-foreground uppercase tracking-wider border-t">
         Commits on May 12, 2026
       </p>
       <ol class="divide-y divide-border [&>li:last-child]:rounded-b-md">
         <li class="px-4 py-3 flex items-center gap-3 hover:bg-muted/40">
-          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="daisy">D</span>
+          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="daisy">D</span>
           <div class="min-w-0 flex-1">
             <a href="commit.html" class="block text-[13.5px] font-medium hover:underline truncate">feat(auth): add access_token_scopes and RequireScope middleware</a>
             <p class="text-[12px] text-muted-foreground mt-0.5">
@@ -147,10 +147,10 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
               <time datetime="2026-05-12T18:00:00Z">yesterday</time>
             </p>
           </div>
-          <a href="commit.html" class="text-[11.5px] font-mono text-muted-foreground hover:underline shrink-0">5d2e8c1</a>
+          <a href="commit.html" class="text-xs font-mono text-muted-foreground hover:underline shrink-0">5d2e8c1</a>
           <span data-signature="partial"></span>
-          <button type="button" data-copy="5d2e8c14a7b9d1f3e5c7a9b1d3f5e7c9a1b3d5f7" class="h-7 w-7 rounded-md hover:bg-accent grid place-items-center text-muted-foreground" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg></button>
-          <a href="tree.html" class="h-7 w-7 rounded-md hover:bg-accent grid place-items-center text-muted-foreground" aria-label="Browse files at this commit" title="Browse files at this commit"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg></a>
+          <span class="inline-flex shrink-0"><button type="button" data-copy-text="5d2e8c14a7b9d1f3e5c7a9b1d3f5e7c9a1b3d5f7" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
+          <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
         </li>
       </ol>
     </section>
@@ -181,11 +181,6 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       }
     });
   })();
-</script>
-<script>
-  document.querySelectorAll('[data-copy]').forEach(function (b) {
-    b.addEventListener('click', function () { navigator.clipboard.writeText(b.dataset.copy); });
-  });
 </script>
 </body>
 </html>

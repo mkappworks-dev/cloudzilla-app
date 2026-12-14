@@ -23,9 +23,9 @@
   </section>
 
   <nav class="mb-6 flex items-center gap-1 border-b border-border text-sm" aria-label="Activity scope" id="scopes">
-    <a href="#all" data-scope="all" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">All activity <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="9 items">9</span></a>
-    <a href="#yours" data-scope="yours" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Your activity <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="4 items">4</span></a>
-    <a href="#watching" data-scope="watching" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Watching <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="5 items">5</span></a>
+    <a href="#all" data-scope="all" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">All activity <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="9 items">9</span></a>
+    <a href="#yours" data-scope="yours" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Your activity <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="4 items">4</span></a>
+    <a href="#watching" data-scope="watching" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Watching <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="5 items">5</span></a>
   </nav>
 
   <section class="border border-border rounded-md bg-card overflow-hidden" aria-labelledby="feed-heading" id="feed">
@@ -78,11 +78,11 @@
     head += '<span class="text-muted-foreground">' + (e.k === 'star' || e.k === 'fork' ? ' ' : ' in ') + '</span><a href="repo.html" class="font-mono text-muted-foreground hover:underline">' + e.repo + '</a>';
     if (e.count > 1 && e.k !== 'push') head += '<span class="text-muted-foreground"> ' + e.count + ' times</span>';
     var body = '';
-    if (e.k === 'push') body = '<ul class="mt-1 text-[12.5px] text-muted-foreground space-y-0.5">' + e.commits.map(function (c) { return '<li class="truncate"><span class="font-mono text-[11px] text-muted-foreground mr-1">' + c[0] + '</span>' + c[1] + '</li>'; }).join('') + (e.grouped ? '' : '<li class="text-[11px] text-muted-foreground">and ' + (e.total - e.commits.length) + ' more commits</li>') + '</ul>';
+    if (e.k === 'push') body = '<ul class="mt-1 text-[12.5px] text-muted-foreground space-y-0.5">' + e.commits.map(function (c) { return '<li class="truncate"><span class="font-mono text-xs text-muted-foreground mr-1">' + c[0] + '</span>' + c[1] + '</li>'; }).join('') + (e.grouped ? '' : '<li class="text-xs text-muted-foreground">and ' + (e.total - e.commits.length) + ' more commits</li>') + '</ul>';
     else if (e.quote) body = '<blockquote class="mt-1 pl-3 border-l border-border text-[12.5px] text-muted-foreground italic">“' + e.quote + '”</blockquote>';
     else if (e.title) body = '<p class="mt-0.5 text-[12.5px] text-muted-foreground truncate">' + e.title + '</p>';
-    return '<li class="px-4 py-3 flex items-start gap-3 hover:bg-accent"><span class="flex shrink-0 mt-0.5 select-none"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-[11px]" aria-hidden="true">' + e.a[0].toUpperCase() + '</span></span>' +
-      '<div class="min-w-0 flex-1"><p class="text-[13px]">' + head + '</p>' + body + '<p class="mt-1 text-[11px] text-muted-foreground"><time' + (e.since ? ' title="' + e.since + '"' : '') + '>' + e.when + '</time></p></div>' + I[e.k] + '</li>';
+    return '<li class="px-4 py-3 flex items-start gap-3 hover:bg-accent"><span class="flex shrink-0 mt-0.5 select-none"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">' + e.a[0].toUpperCase() + '</span></span>' +
+      '<div class="min-w-0 flex-1"><p class="text-[13px]">' + head + '</p>' + body + '<p class="mt-1 text-xs text-muted-foreground"><time' + (e.since ? ' title="' + e.since + '"' : '') + '>' + e.when + '</time></p></div>' + I[e.k] + '</li>';
   }
   var ON = 'px-3 py-2.5 border-b -mb-px border-foreground font-medium inline-flex items-center gap-1.5';
   var OFF = 'px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5';

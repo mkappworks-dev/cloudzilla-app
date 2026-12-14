@@ -114,7 +114,7 @@ func selectWrapperClass(attrs templ.Attributes) string {
 }
 
 func selectAttrs(attrs templ.Attributes) templ.Attributes {
-	out := withClass(attrs, "appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50")
+	out := withClass(attrs, "appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed")
 	delete(out, "wrapper")
 	return out
 }

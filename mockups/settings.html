@@ -63,7 +63,7 @@
       <div id="repo-rename-form-error" class="empty:hidden"></div>
       <div class="flex flex-wrap items-end gap-3">
         <input id="repo-name" type="text" name="name" value="cloudzilla" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" />
-        <button type="submit" id="rename-btn" disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Rename</button>
+        <button type="submit" id="rename-btn" disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Rename</button>
       </div>
     </form>
     <form class="space-y-5" onsubmit="return false">
@@ -77,14 +77,14 @@
       </div>
       <div class="space-y-1.5">
         <label for="repo-default-branch" class="block text-sm font-medium">Default branch</label>
-        <div class="relative max-w-xs"><select id="repo-default-branch" name="default_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50 font-mono">
+        <div class="relative max-w-xs"><select id="repo-default-branch" name="default_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed font-mono">
           <option value="feature/dark-mode">feature/dark-mode</option>
           <option value="main" selected>main</option>
           <option value="release/1.4">release/1.4</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
       </div>
       <div class="flex justify-end">
-        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
       </div>
     </form>
     </div>
@@ -144,7 +144,7 @@
           </span>
         </label>
       <div class="flex justify-end pt-4">
-        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
       </div>
     </form>
   </div>
@@ -214,7 +214,7 @@
           </span>
         </label>
       <div class="flex justify-end pt-4">
-        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
       </div>
     </form>
   </div>
@@ -231,17 +231,17 @@
       <form class="flex flex-wrap items-end gap-3 mb-4" data-confirm-identity="Add collaborator" onsubmit="return false">
         <div class="flex-1 space-y-1.5">
           <label for="collab-username" class="block text-xs font-medium text-muted-foreground">Username</label>
-          <input id="collab-username" type="text" name="username" placeholder="e.g. ada-silva" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 flex-1" />
+          <input id="collab-username" type="text" name="username" placeholder="e.g. ada-silva" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed flex-1" />
         </div>
         <div class="space-y-1.5">
           <label for="collab-role" class="block text-xs font-medium text-muted-foreground">Role</label>
-          <div class="relative w-fit"><select id="collab-role" name="role" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+          <div class="relative w-fit"><select id="collab-role" name="role" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed">
             <option value="reader">Reader</option>
             <option value="writer">Writer</option>
             <option value="admin">Admin</option>
           </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
         </div>
-        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add</button>
+        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add</button>
       </form>
       <ul class="divide-y divide-border rounded-md border border-border">
         <li class="px-4 py-3 flex items-center gap-3">
@@ -258,7 +258,7 @@
             <p class="text-sm font-medium text-foreground">daisy</p>
             <p class="text-xs text-muted-foreground capitalize">admin</p>
           </div>
-          <button type="button" data-remove="li" data-confirm-title="Remove daisy from this repository?" data-confirm="daisy will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+          <button type="button" data-remove="li" data-confirm-title="Remove daisy from this repository?" data-confirm="daisy will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
         </li>
         <li class="px-4 py-3 flex items-center gap-3">
           <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="rchen">R</span>
@@ -266,7 +266,7 @@
             <p class="text-sm font-medium text-foreground">rchen</p>
             <p class="text-xs text-muted-foreground capitalize">writer</p>
           </div>
-          <button type="button" data-remove="li" data-confirm-title="Remove rchen from this repository?" data-confirm="rchen will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+          <button type="button" data-remove="li" data-confirm-title="Remove rchen from this repository?" data-confirm="rchen will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
         </li>
         <li class="px-4 py-3 flex items-center gap-3">
           <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="priya">P</span>
@@ -274,7 +274,7 @@
             <p class="text-sm font-medium text-foreground">priya</p>
             <p class="text-xs text-muted-foreground capitalize">reader</p>
           </div>
-          <button type="button" data-remove="li" data-confirm-title="Remove priya from this repository?" data-confirm="priya will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+          <button type="button" data-remove="li" data-confirm-title="Remove priya from this repository?" data-confirm="priya will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
         </li>
         <li class="px-4 py-3 flex items-center gap-3">
           <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="Platform">P</span>
@@ -302,7 +302,7 @@
         <h2 class="text-base font-semibold tracking-tight">Deploy keys</h2>
         <p class="text-[12px] text-muted-foreground">SSH keys that grant CI/CD systems access to this repository.</p>
       </div>
-      <button type="button" onclick="document.getElementById('deploy-key-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add deploy key</button>
+      <button type="button" onclick="document.getElementById('deploy-key-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add deploy key</button>
     </div>
   </div>
   <div class="p-5">
@@ -323,14 +323,14 @@
               <td class="py-3 font-mono text-muted-foreground text-xs">SHA256:q3Zt0b8mKJk2r9yH1pXoP4Vw7uE5nL6cA0dGfS2tBxY</td>
               <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[12px] font-medium bg-warning/15 text-warning border-warning/30">Read-only</span></td>
               <td class="py-3 text-muted-foreground text-xs">Oct 30, 2026</td>
-              <td class="py-3 text-right"><button type="button" data-remove="tr" data-confirm-title="Revoke this deploy key?" data-confirm="The CI server key will immediately lose access. Anything using it will stop working." data-confirm-label="Revoke" data-confirm-danger data-toast="Deploy key revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
+              <td class="py-3 text-right"><button type="button" data-remove="tr" data-confirm-title="Revoke this deploy key?" data-confirm="The CI server key will immediately lose access. Anything using it will stop working." data-confirm-label="Revoke" data-confirm-danger data-toast="Deploy key revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
             </tr>
             <tr>
               <td class="py-3 font-medium text-foreground">Deploy bot</td>
               <td class="py-3 font-mono text-muted-foreground text-xs">SHA256:Hn4yWl2T8dQvR1sKc9mZxE6pUa3jFo5bN7gYiC0eVtM</td>
               <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[12px] font-medium bg-success/15 text-success border-success/30">Read-write</span></td>
               <td class="py-3 text-muted-foreground text-xs">Never</td>
-              <td class="py-3 text-right"><button type="button" data-remove="tr" data-confirm-title="Revoke this deploy key?" data-confirm="The Deploy bot key will immediately lose access. Anything using it will stop working." data-confirm-label="Revoke" data-confirm-danger data-toast="Deploy key revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
+              <td class="py-3 text-right"><button type="button" data-remove="tr" data-confirm-title="Revoke this deploy key?" data-confirm="The Deploy bot key will immediately lose access. Anything using it will stop working." data-confirm-label="Revoke" data-confirm-danger data-toast="Deploy key revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
             </tr>
         </tbody>
       </table>
@@ -345,7 +345,7 @@
         <h2 class="text-base font-semibold tracking-tight">Labels</h2>
         <p class="text-[12px] text-muted-foreground">Categorize issues and pull requests.</p>
       </div>
-      <button type="button" onclick="document.getElementById('label-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">New label</button>
+      <button type="button" onclick="document.getElementById('label-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">New label</button>
     </div>
   </div>
   <div class="p-5">
@@ -356,7 +356,7 @@
             <span class="text-sm font-medium text-foreground">bug</span>
             <span class="text-xs text-muted-foreground ml-2 truncate">Something isn't working</span>
           </div>
-          <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this label?" data-confirm="The bug label will be removed from every issue and pull request that uses it." data-confirm-label="Remove" data-confirm-danger data-toast="Label removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+          <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this label?" data-confirm="The bug label will be removed from every issue and pull request that uses it." data-confirm-label="Remove" data-confirm-danger data-toast="Label removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
         </div>
         <div class="flex items-center justify-between rounded-md border border-border p-3">
           <div class="flex items-center gap-2 min-w-0">
@@ -364,7 +364,7 @@
             <span class="text-sm font-medium text-foreground">enhancement</span>
             <span class="text-xs text-muted-foreground ml-2 truncate">New feature or request</span>
           </div>
-          <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this label?" data-confirm="The enhancement label will be removed from every issue and pull request that uses it." data-confirm-label="Remove" data-confirm-danger data-toast="Label removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+          <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this label?" data-confirm="The enhancement label will be removed from every issue and pull request that uses it." data-confirm-label="Remove" data-confirm-danger data-toast="Label removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
         </div>
         <div class="flex items-center justify-between rounded-md border border-border p-3">
           <div class="flex items-center gap-2 min-w-0">
@@ -372,7 +372,7 @@
             <span class="text-sm font-medium text-foreground">documentation</span>
             <span class="text-xs text-muted-foreground ml-2 truncate">Improvements or additions to documentation</span>
           </div>
-          <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this label?" data-confirm="The documentation label will be removed from every issue and pull request that uses it." data-confirm-label="Remove" data-confirm-danger data-toast="Label removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+          <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this label?" data-confirm="The documentation label will be removed from every issue and pull request that uses it." data-confirm-label="Remove" data-confirm-danger data-toast="Label removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
         </div>
         <div class="flex items-center justify-between rounded-md border border-border p-3">
           <div class="flex items-center gap-2 min-w-0">
@@ -380,7 +380,7 @@
             <span class="text-sm font-medium text-foreground">good first issue</span>
             <span class="text-xs text-muted-foreground ml-2 truncate">Good for newcomers</span>
           </div>
-          <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this label?" data-confirm="The good first issue label will be removed from every issue and pull request that uses it." data-confirm-label="Remove" data-confirm-danger data-toast="Label removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+          <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this label?" data-confirm="The good first issue label will be removed from every issue and pull request that uses it." data-confirm-label="Remove" data-confirm-danger data-toast="Label removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
         </div>
     </div>
   </div>
@@ -393,7 +393,7 @@
         <h2 class="text-base font-semibold tracking-tight">Branch protection</h2>
         <p class="text-[12px] text-muted-foreground">Protect branches by requiring reviews, status checks, or blocking force pushes.</p>
       </div>
-      <button type="button" onclick="document.getElementById('protection-rule-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add rule</button>
+      <button type="button" onclick="document.getElementById('protection-rule-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add rule</button>
     </div>
   </div>
   <div class="p-5">
@@ -406,7 +406,7 @@
             </div>
             <p class="text-xs text-muted-foreground mt-1">1 required review <span aria-hidden="true"> · </span>Approvals of older commits ignored <span aria-hidden="true"> · </span>Status checks: ci/build, ci/test</p>
           </div>
-          <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this protection rule?" data-confirm="The main branch will no longer require pull requests or reviews, or block force pushes." data-confirm-label="Remove" data-confirm-danger data-toast="Branch protection removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+          <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this protection rule?" data-confirm="The main branch will no longer require pull requests or reviews, or block force pushes." data-confirm-label="Remove" data-confirm-danger data-toast="Branch protection removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
         </div>
         <div class="flex items-center justify-between rounded-md border border-border p-3 gap-3">
           <div class="min-w-0 flex-1">
@@ -416,7 +416,7 @@
             </div>
             <p class="text-xs text-muted-foreground mt-1">2 required reviews <span aria-hidden="true"> · </span>Push: ada, cloudzilla/release-managers <span aria-hidden="true"> · </span>Merge: cloudzilla/core</p>
           </div>
-          <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this protection rule?" data-confirm="The release/* branch will no longer require pull requests or reviews, or block force pushes." data-confirm-label="Remove" data-confirm-danger data-toast="Branch protection removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+          <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this protection rule?" data-confirm="The release/* branch will no longer require pull requests or reviews, or block force pushes." data-confirm-label="Remove" data-confirm-danger data-toast="Branch protection removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
         </div>
     </div>
   </div>
@@ -429,7 +429,7 @@
         <h2 class="text-base font-semibold tracking-tight">Webhooks</h2>
         <p class="text-[12px] text-muted-foreground">Send HTTP requests to external services when events occur in this repository.</p>
       </div>
-      <button type="button" onclick="document.getElementById('webhook-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add webhook</button>
+      <button type="button" onclick="document.getElementById('webhook-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add webhook</button>
     </div>
   </div>
   <div class="p-5">
@@ -455,14 +455,14 @@
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="workflow_run" value="1" class="rounded-sm border-input accent-foreground" /> workflow_run</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="release" value="1" class="rounded-sm border-input accent-foreground" /> release</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="pull_request_review" value="1" class="rounded-sm border-input accent-foreground" /> pull_request_review</label>
-                  <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px] mt-2">Save</button>
+                  <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px] mt-2">Save</button>
                 </form>
               </div>
               <p class="text-xs mt-1 text-success">Active</p>
             </div>
             <div class="flex gap-2 ml-4 shrink-0">
-              <button type="button" data-deliveries="webhook-deliveries-1" data-hook="https://ci.example.com/hooks/cloudzilla" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Deliveries</button>
-              <button type="button" data-remove="#webhooks-list > div" data-confirm-title="Remove this webhook?" data-confirm="cloudzilla will stop sending events to https://ci.example.com/hooks/cloudzilla." data-confirm-label="Remove" data-confirm-danger data-toast="Webhook removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+              <button type="button" data-deliveries="webhook-deliveries-1" data-hook="https://ci.example.com/hooks/cloudzilla" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Deliveries</button>
+              <button type="button" data-remove="#webhooks-list > div" data-confirm-title="Remove this webhook?" data-confirm="cloudzilla will stop sending events to https://ci.example.com/hooks/cloudzilla." data-confirm-label="Remove" data-confirm-danger data-toast="Webhook removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
             </div>
           </div>
           <div id="webhook-deliveries-1"></div>
@@ -487,14 +487,14 @@
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="workflow_run" value="1" class="rounded-sm border-input accent-foreground" /> workflow_run</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="release" value="1" class="rounded-sm border-input accent-foreground" /> release</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="pull_request_review" value="1" class="rounded-sm border-input accent-foreground" /> pull_request_review</label>
-                  <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px] mt-2">Save</button>
+                  <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px] mt-2">Save</button>
                 </form>
               </div>
               <p class="text-xs mt-1 text-muted-foreground">Inactive</p>
             </div>
             <div class="flex gap-2 ml-4 shrink-0">
-              <button type="button" data-deliveries="webhook-deliveries-2" data-hook="https://chat.example.com/integrations/git" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Deliveries</button>
-              <button type="button" data-remove="#webhooks-list > div" data-confirm-title="Remove this webhook?" data-confirm="cloudzilla will stop sending events to https://chat.example.com/integrations/git." data-confirm-label="Remove" data-confirm-danger data-toast="Webhook removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+              <button type="button" data-deliveries="webhook-deliveries-2" data-hook="https://chat.example.com/integrations/git" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Deliveries</button>
+              <button type="button" data-remove="#webhooks-list > div" data-confirm-title="Remove this webhook?" data-confirm="cloudzilla will stop sending events to https://chat.example.com/integrations/git." data-confirm-label="Remove" data-confirm-danger data-toast="Webhook removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
             </div>
           </div>
           <div id="webhook-deliveries-2"></div>
@@ -510,7 +510,7 @@
         <h2 class="text-base font-semibold tracking-tight">Push mirrors</h2>
         <p class="text-[12px] text-muted-foreground">Copy this repository's branches and tags to another server, such as a backup or a GitHub copy.</p>
       </div>
-      <button type="button" onclick="document.getElementById('push-mirror-add-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add push mirror</button>
+      <button type="button" onclick="document.getElementById('push-mirror-add-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add push mirror</button>
     </div>
   </div>
   <div class="p-5">
@@ -522,9 +522,9 @@
             <p class="text-xs"><span class="font-medium text-success">Up to date</span> <span class="text-muted-foreground"> · last synced 3 minutes ago</span></p>
           </div>
           <div class="flex flex-wrap gap-2 shrink-0">
-            <button type="button" data-toast="Sync queued. It starts within a few seconds." class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Sync now</button>
-            <button type="button" onclick="document.getElementById('push-mirror-edit-1').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</button>
-            <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this push mirror?" data-confirm="Pushes to github.com/acme/cloudzilla-backup stop. What is already there stays." data-confirm-label="Remove" data-confirm-danger data-toast="Push mirror removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+            <button type="button" data-toast="Sync queued. It starts within a few seconds." class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Sync now</button>
+            <button type="button" onclick="document.getElementById('push-mirror-edit-1').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</button>
+            <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this push mirror?" data-confirm="Pushes to github.com/acme/cloudzilla-backup stop. What is already there stays." data-confirm-label="Remove" data-confirm-danger data-toast="Push mirror removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
           </div>
         </div>
         <div class="rounded-md border border-border p-4 flex flex-wrap items-start justify-between gap-4">
@@ -535,9 +535,9 @@
             <p role="alert" class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-2.5">The remote repository was not found, or the stored credentials were rejected.</p>
           </div>
           <div class="flex flex-wrap gap-2 shrink-0">
-            <button type="button" data-toast="Sync queued. It starts within a few seconds." class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Sync now</button>
-            <button type="button" onclick="document.getElementById('push-mirror-edit-2').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</button>
-            <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this push mirror?" data-confirm="Pushes to git.offsite.example.net/backups/cloudzilla stop. What is already there stays." data-confirm-label="Remove" data-confirm-danger data-toast="Push mirror removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+            <button type="button" data-toast="Sync queued. It starts within a few seconds." class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Sync now</button>
+            <button type="button" onclick="document.getElementById('push-mirror-edit-2').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</button>
+            <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this push mirror?" data-confirm="Pushes to git.offsite.example.net/backups/cloudzilla stop. What is already there stays." data-confirm-label="Remove" data-confirm-danger data-toast="Push mirror removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
           </div>
         </div>
         <div class="rounded-md border border-border p-4 flex flex-wrap items-start justify-between gap-4">
@@ -548,9 +548,9 @@
             <p class="rounded-md border border-warning/30 bg-warning/10 text-warning text-xs p-2.5">2 refs diverged: main, v1</p>
           </div>
           <div class="flex flex-wrap gap-2 shrink-0">
-            <button type="button" data-toast="Sync queued. It starts within a few seconds." class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Sync now</button>
-            <button type="button" onclick="document.getElementById('push-mirror-edit-3').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</button>
-            <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this push mirror?" data-confirm="Pushes to gitlab.example.com/team/cloudzilla stop. What is already there stays." data-confirm-label="Remove" data-confirm-danger data-toast="Push mirror removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+            <button type="button" data-toast="Sync queued. It starts within a few seconds." class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Sync now</button>
+            <button type="button" onclick="document.getElementById('push-mirror-edit-3').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</button>
+            <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this push mirror?" data-confirm="Pushes to gitlab.example.com/team/cloudzilla stop. What is already there stays." data-confirm-label="Remove" data-confirm-danger data-toast="Push mirror removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
           </div>
         </div>
     </div>
@@ -565,22 +565,22 @@
         <h2 class="text-[13px] font-semibold leading-none tracking-tight">Runners</h2>
         <p class="text-[12px] text-muted-foreground mt-1.5">Machines that run this repository's Jobs. Instance runners registered by an administrator also pick up its Jobs.</p>
       </div>
-      <button type="button" onclick="document.getElementById('runner-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">New runner</button>
+      <button type="button" onclick="document.getElementById('runner-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">New runner</button>
     </div>
   </div>
   <div class="p-5">
     <div class="overflow-x-auto">
       <table class="w-full caption-bottom text-sm">
         <thead class="[&_tr]:border-b [&_tr]:border-border"><tr class="border-b border-border">
-          <th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider">Name</th>
-          <th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider">Labels</th>
-          <th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider">Status</th>
-          <th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider">Last contact</th>
-          <th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider"><span class="sr-only">Actions</span></th>
+          <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Name</th>
+          <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Labels</th>
+          <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Status</th>
+          <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Last contact</th>
+          <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider"><span class="sr-only">Actions</span></th>
         </tr></thead>
         <tbody class="[&_tr:last-child]:border-0">
-          <tr class="border-b border-border"><th scope="row" class="p-4 align-middle text-left font-mono font-medium text-foreground">build-box-01</th><td class="p-4 align-middle"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span></span></td><td class="p-4 align-middle"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Online</span></td><td class="p-4 align-middle text-muted-foreground text-xs">1 minute ago</td><td class="p-4 align-middle text-right"><button type="button" data-remove="tr" data-confirm-title="Revoke build-box-01?" data-confirm="Its token stops working on the next request. A Job it is running fails with runner lost." data-confirm-label="Revoke" data-confirm-danger data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td></tr>
-          <tr class="border-b border-border"><th scope="row" class="p-4 align-middle text-left font-mono font-medium text-foreground">old-box</th><td class="p-4 align-middle"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span></span></td><td class="p-4 align-middle"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-destructive/15 text-destructive border-destructive/30">Revoked</span></td><td class="p-4 align-middle text-muted-foreground text-xs">2 minutes ago</td><td class="p-4 align-middle text-right"></td></tr>
+          <tr class="border-b border-border"><th scope="row" class="p-4 align-middle text-left font-mono font-medium text-foreground">build-box-01</th><td class="p-4 align-middle"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span></span></td><td class="p-4 align-middle"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Online</span></td><td class="p-4 align-middle text-muted-foreground text-xs">1 minute ago</td><td class="p-4 align-middle text-right"><button type="button" data-remove="tr" data-confirm-title="Revoke build-box-01?" data-confirm="Its token stops working on the next request. A Job it is running fails with runner lost." data-confirm-label="Revoke" data-confirm-danger data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td></tr>
+          <tr class="border-b border-border"><th scope="row" class="p-4 align-middle text-left font-mono font-medium text-foreground">old-box</th><td class="p-4 align-middle"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span></span></td><td class="p-4 align-middle"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Revoked</span></td><td class="p-4 align-middle text-muted-foreground text-xs">2 minutes ago</td><td class="p-4 align-middle text-right"></td></tr>
         </tbody>
       </table>
     </div>
@@ -611,7 +611,7 @@
   <div class="p-5">
     <div class="flex items-center justify-between gap-3">
       <span id="vis-badge"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[12px] font-medium bg-success/15 text-success border-success/30">Public</span></span>
-      <button type="button" id="vis-btn" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Make private</button>
+      <button type="button" id="vis-btn" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Make private</button>
     </div>
   </div>
 </div>
@@ -623,7 +623,7 @@
   </div>
   <div class="p-5">
     <div class="flex justify-end">
-      <button type="button" id="archive-btn" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Archive</button>
+      <button type="button" id="archive-btn" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Archive</button>
     </div>
   </div>
 </div>
@@ -637,8 +637,8 @@
     <form data-confirm-identity="Transfer" onsubmit="return false">
       <div class="flex flex-wrap items-end gap-3">
         <label for="transfer-new-owner" class="sr-only">New owner: user or organization name</label>
-        <input id="transfer-new-owner" type="text" name="new_owner" placeholder="User or organization name" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 flex-1" />
-        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-9 px-4 text-sm">Transfer</button>
+        <input id="transfer-new-owner" type="text" name="new_owner" placeholder="User or organization name" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed flex-1" />
+        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-9 px-4 text-sm">Transfer</button>
       </div>
     </form>
   </div>
@@ -651,7 +651,7 @@
   </div>
   <div class="p-5">
     <div class="flex justify-end">
-      <button type="button" id="delete-btn" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-9 px-4 text-sm">Delete repository</button>
+      <button type="button" id="delete-btn" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-9 px-4 text-sm">Delete repository</button>
     </div>
   </div>
 </div>
@@ -659,7 +659,7 @@
   </div>
 </div>
 
-<dialog id="deploy-key-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="deploy-key-dialog-title">
+<dialog id="deploy-key-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="deploy-key-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="deploy-key-dialog-title" class="text-base font-semibold leading-tight">Add deploy key</h2>
   </div>
@@ -667,11 +667,11 @@
     <form id="deploy-key-form" class="space-y-4" data-confirm-identity="Add deploy key" onsubmit="return false">
       <div class="space-y-1.5">
         <label for="deploy-key-title" class="block text-xs font-medium">Title</label>
-        <input id="deploy-key-title" type="text" name="title" placeholder="e.g., CI server" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+        <input id="deploy-key-title" type="text" name="title" placeholder="e.g., CI server" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" />
       </div>
       <div class="space-y-1.5">
         <label for="deploy-key-public" class="block text-xs font-medium">Public key</label>
-        <textarea id="deploy-key-public" name="public_key" placeholder="ssh-ed25519 AAAA..." rows="3" required class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 font-mono text-xs"></textarea>
+        <textarea id="deploy-key-public" name="public_key" placeholder="ssh-ed25519 AAAA..." rows="3" required class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed font-mono text-xs"></textarea>
       </div>
       <label class="flex items-center gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" name="read_only" value="true" checked class="rounded-sm border-input accent-foreground" />
@@ -681,11 +681,11 @@
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-    <button type="submit" form="deploy-key-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add deploy key</button>
+    <button type="submit" form="deploy-key-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add deploy key</button>
   </div>
 </dialog>
 
-<dialog id="label-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="label-dialog-title">
+<dialog id="label-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="label-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="label-dialog-title" class="text-base font-semibold leading-tight">New label</h2>
   </div>
@@ -693,7 +693,7 @@
     <form id="label-form" class="space-y-4" onsubmit="return false">
       <div class="space-y-1.5">
         <label for="label-name" class="block text-xs font-medium">Name</label>
-        <input id="label-name" type="text" name="name" placeholder="bug, enhancement…" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+        <input id="label-name" type="text" name="name" placeholder="bug, enhancement…" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" />
       </div>
       <div class="space-y-1.5">
         <label for="label-color" class="block text-xs font-medium">Color</label>
@@ -701,17 +701,17 @@
       </div>
       <div class="space-y-1.5">
         <label for="label-description" class="block text-xs font-medium">Description (optional)</label>
-        <input id="label-description" type="text" name="description" placeholder="Short description" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+        <input id="label-description" type="text" name="description" placeholder="Short description" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" />
       </div>
     </form>
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-    <button type="submit" form="label-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create label</button>
+    <button type="submit" form="label-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create label</button>
   </div>
 </dialog>
 
-<dialog id="protection-rule-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="protection-rule-dialog-title">
+<dialog id="protection-rule-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="protection-rule-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="protection-rule-dialog-title" class="text-base font-semibold leading-tight">Add rule</h2>
   </div>
@@ -719,15 +719,15 @@
     <form id="protection-rule-form" class="space-y-4" onsubmit="return false">
       <div class="space-y-1.5">
         <label for="bp-pattern" class="block text-xs font-medium">Branch pattern</label>
-        <input id="bp-pattern" type="text" name="pattern" placeholder="e.g., main or release/*" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+        <input id="bp-pattern" type="text" name="pattern" placeholder="e.g., main or release/*" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" />
       </div>
       <div class="space-y-1.5">
         <label for="bp-review-count" class="block text-xs font-medium">Required approvals</label>
-        <input id="bp-review-count" type="number" name="require_review_count" value="0" min="0" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+        <input id="bp-review-count" type="number" name="require_review_count" value="0" min="0" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" />
       </div>
       <div class="space-y-1.5">
         <label for="bp-status-checks" class="block text-xs font-medium">Required status checks (comma-separated)</label>
-        <input id="bp-status-checks" type="text" name="require_status_checks" placeholder="e.g., ci/build,ci/test" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+        <input id="bp-status-checks" type="text" name="require_status_checks" placeholder="e.g., ci/build,ci/test" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" />
       </div>
       <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
         <input type="hidden" name="ignore_stale_approvals" value="false" />
@@ -771,11 +771,11 @@
       </label>
       <div class="space-y-1.5">
         <label for="bp-push-allowlist" class="block text-xs font-medium">Who can push</label>
-        <textarea id="bp-push-allowlist" name="push_allowlist" rows="2" placeholder="Everyone with write access. Or list usernames and cloudzilla/team-name, one per line." class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"></textarea>
+        <textarea id="bp-push-allowlist" name="push_allowlist" rows="2" placeholder="Everyone with write access. Or list usernames and cloudzilla/team-name, one per line." class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed"></textarea>
       </div>
       <div class="space-y-1.5">
         <label for="bp-merge-allowlist" class="block text-xs font-medium">Who can merge</label>
-        <textarea id="bp-merge-allowlist" name="merge_allowlist" rows="2" placeholder="Everyone with write access. Or list usernames and cloudzilla/team-name, one per line." class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"></textarea>
+        <textarea id="bp-merge-allowlist" name="merge_allowlist" rows="2" placeholder="Everyone with write access. Or list usernames and cloudzilla/team-name, one per line." class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed"></textarea>
       </div>
       <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" name="allow_admin_bypass" value="true" class="mt-0.5 rounded-sm border-input accent-foreground" />
@@ -788,11 +788,11 @@
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-    <button type="submit" form="protection-rule-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add rule</button>
+    <button type="submit" form="protection-rule-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add rule</button>
   </div>
 </dialog>
 
-<dialog id="webhook-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="webhook-dialog-title">
+<dialog id="webhook-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="webhook-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="webhook-dialog-title" class="text-base font-semibold leading-tight">Add webhook</h2>
   </div>
@@ -800,25 +800,25 @@
     <form id="webhook-form" class="space-y-4" data-confirm-identity="Add webhook" onsubmit="return false">
       <div class="space-y-1.5">
         <label for="webhook-url" class="block text-xs font-medium">Payload URL</label>
-        <input id="webhook-url" type="url" name="url" placeholder="https://example.com/webhook" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+        <input id="webhook-url" type="url" name="url" placeholder="https://example.com/webhook" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" />
       </div>
       <div class="space-y-1.5">
         <label for="webhook-secret" class="block text-xs font-medium">Secret</label>
-        <input id="webhook-secret" type="text" name="secret" placeholder="Optional HMAC secret" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+        <input id="webhook-secret" type="text" name="secret" placeholder="Optional HMAC secret" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" />
       </div>
       <div class="space-y-1.5">
         <label for="webhook-events" class="block text-xs font-medium">Events (comma-separated)</label>
-        <input id="webhook-events" type="text" name="events" value="push,issues,pull_request" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+        <input id="webhook-events" type="text" name="events" value="push,issues,pull_request" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" />
       </div>
     </form>
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-    <button type="submit" form="webhook-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add webhook</button>
+    <button type="submit" form="webhook-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add webhook</button>
   </div>
 </dialog>
 
-<dialog id="push-mirror-add-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="push-mirror-add-dialog-title">
+<dialog id="push-mirror-add-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="push-mirror-add-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="push-mirror-add-dialog-title" class="text-base font-semibold leading-tight">Add push mirror</h2>
   </div>
@@ -842,7 +842,7 @@
       <p class="text-xs text-muted-foreground -mt-2">The token is stored encrypted and never shown again. It needs permission to push.</p>
       <div class="space-y-1.5">
         <label for="push-mirror-add-dialog-interval" class="block text-xs font-medium">Also sync every</label>
-        <div class="relative max-w-xs"><select id="push-mirror-add-dialog-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50"><option>10 minutes</option><option>1 hour</option><option selected>8 hours</option><option>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+        <div class="relative max-w-xs"><select id="push-mirror-add-dialog-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option>10 minutes</option><option>1 hour</option><option selected>8 hours</option><option>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
       </div>
       <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" name="sync_on_push" value="1" checked class="mt-0.5 rounded-sm border-input accent-foreground" />
@@ -862,11 +862,11 @@
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-    <button type="submit" form="push-mirror-add-dialog-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add push mirror</button>
+    <button type="submit" form="push-mirror-add-dialog-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add push mirror</button>
   </div>
 </dialog>
 
-<dialog id="push-mirror-edit-1" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="push-mirror-edit-1-title">
+<dialog id="push-mirror-edit-1" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="push-mirror-edit-1-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="push-mirror-edit-1-title" class="text-base font-semibold leading-tight">Edit push mirror</h2>
   </div>
@@ -894,7 +894,7 @@
       <p class="text-xs text-muted-foreground -mt-2">The token is stored encrypted and never shown again. It needs permission to push.</p>
       <div class="space-y-1.5">
         <label for="push-mirror-edit-1-interval" class="block text-xs font-medium">Also sync every</label>
-        <div class="relative max-w-xs"><select id="push-mirror-edit-1-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50"><option>10 minutes</option><option>1 hour</option><option selected>8 hours</option><option>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+        <div class="relative max-w-xs"><select id="push-mirror-edit-1-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option>10 minutes</option><option>1 hour</option><option selected>8 hours</option><option>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
       </div>
       <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" name="sync_on_push" value="1" checked class="mt-0.5 rounded-sm border-input accent-foreground" />
@@ -914,11 +914,11 @@
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-    <button type="submit" form="push-mirror-edit-1-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+    <button type="submit" form="push-mirror-edit-1-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
   </div>
 </dialog>
 
-<dialog id="push-mirror-edit-2" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="push-mirror-edit-2-title">
+<dialog id="push-mirror-edit-2" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="push-mirror-edit-2-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="push-mirror-edit-2-title" class="text-base font-semibold leading-tight">Edit push mirror</h2>
   </div>
@@ -946,7 +946,7 @@
       <p class="text-xs text-muted-foreground -mt-2">The token is stored encrypted and never shown again. It needs permission to push.</p>
       <div class="space-y-1.5">
         <label for="push-mirror-edit-2-interval" class="block text-xs font-medium">Also sync every</label>
-        <div class="relative max-w-xs"><select id="push-mirror-edit-2-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50"><option>10 minutes</option><option>1 hour</option><option>8 hours</option><option selected>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+        <div class="relative max-w-xs"><select id="push-mirror-edit-2-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option>10 minutes</option><option>1 hour</option><option>8 hours</option><option selected>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
       </div>
       <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" name="sync_on_push" value="1" class="mt-0.5 rounded-sm border-input accent-foreground" />
@@ -966,11 +966,11 @@
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-    <button type="submit" form="push-mirror-edit-2-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+    <button type="submit" form="push-mirror-edit-2-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
   </div>
 </dialog>
 
-<dialog id="push-mirror-edit-3" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="push-mirror-edit-3-title">
+<dialog id="push-mirror-edit-3" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="push-mirror-edit-3-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="push-mirror-edit-3-title" class="text-base font-semibold leading-tight">Edit push mirror</h2>
   </div>
@@ -994,7 +994,7 @@
       <p class="text-xs text-muted-foreground -mt-2">The token is stored encrypted and never shown again. It needs permission to push.</p>
       <div class="space-y-1.5">
         <label for="push-mirror-edit-3-interval" class="block text-xs font-medium">Also sync every</label>
-        <div class="relative max-w-xs"><select id="push-mirror-edit-3-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50"><option>10 minutes</option><option selected>1 hour</option><option>8 hours</option><option>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+        <div class="relative max-w-xs"><select id="push-mirror-edit-3-interval" name="interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option>10 minutes</option><option selected>1 hour</option><option>8 hours</option><option>1 day</option><option>1 week</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
       </div>
       <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" name="sync_on_push" value="1" checked class="mt-0.5 rounded-sm border-input accent-foreground" />
@@ -1014,11 +1014,11 @@
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-    <button type="submit" form="push-mirror-edit-3-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+    <button type="submit" form="push-mirror-edit-3-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
   </div>
 </dialog>
 
-<dialog id="visibility-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="visibility-dialog-title">
+<dialog id="visibility-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="visibility-dialog-title">
   <form id="visibility-dialog-form" onsubmit="return false">
     <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
       <h2 id="visibility-dialog-title" class="text-base font-semibold leading-tight"><span id="visibility-dialog-heading">Make this repository private?</span></h2>
@@ -1042,7 +1042,7 @@
   </form>
 </dialog>
 
-<dialog id="archive-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="archive-dialog-title">
+<dialog id="archive-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="archive-dialog-title">
   <form id="archive-dialog-form" onsubmit="return false">
     <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
       <h2 id="archive-dialog-title" class="text-base font-semibold leading-tight"><span>Archive this repository?</span></h2>
@@ -1066,7 +1066,7 @@
   </form>
 </dialog>
 
-<dialog id="delete-repo-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="delete-repo-dialog-title">
+<dialog id="delete-repo-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="delete-repo-dialog-title">
   <form id="delete-repo-dialog-form" data-confirm-identity="Delete repository" onsubmit="return false">
     <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
       <h2 id="delete-repo-dialog-title" class="text-base font-semibold leading-tight"><span class="text-destructive">Delete this repository?</span></h2>
@@ -1091,7 +1091,7 @@
 </dialog>
 </main>
 
-<dialog id="runner-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="runner-dialog-title">
+<dialog id="runner-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="runner-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="runner-dialog-title" class="text-base font-semibold leading-tight">New runner</h2>
   </div>
@@ -1120,7 +1120,7 @@
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Close</button>
-    <button type="button" id="runner-generate" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Generate token</button>
+    <button type="button" id="runner-generate" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Generate token</button>
   </div>
 </dialog>
 <script>
@@ -1134,7 +1134,7 @@
   });
 })();
 </script>
-<dialog id="cz-confirm-dialog" aria-labelledby="cz-confirm-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs">
+<dialog id="cz-confirm-dialog" aria-labelledby="cz-confirm-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
   <div class="p-5">
     <h2 id="cz-confirm-title" class="text-base font-semibold tracking-tight mb-1"></h2>
     <p id="cz-confirm-msg" class="text-[13px] text-muted-foreground leading-relaxed mb-5"></p>

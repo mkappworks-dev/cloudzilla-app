@@ -12,7 +12,7 @@ templ ThreadSubscription(data view.ThreadSubscriptionData) {
 		<h3 class="text-[12px] font-medium text-muted-foreground mb-2 flex items-center gap-2">
 			Notifications
 			if data.State == model.ThreadStateMuted {
-				<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border border-border bg-muted text-muted-foreground">Muted</span>
+				<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-border bg-muted text-muted-foreground">Muted</span>
 			}
 		</h3>
 		if data.State == model.ThreadStateSubscribed {

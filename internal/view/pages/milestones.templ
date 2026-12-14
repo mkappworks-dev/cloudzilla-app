@@ -35,10 +35,10 @@ templ Milestones(data view.MilestonesData) {
 			} else {
 				<div class="flex items-center gap-1 border-b border-border text-sm" role="tablist" aria-label="Milestone state">
 					<button type="button" id="ms-tab-open" role="tab" aria-selected="true" aria-controls="ms-list-open" class="cz-ms-tab px-3 py-2.5 -mb-px border-b-2 border-foreground font-medium text-foreground">
-						Open <span class="font-mono text-[11px] text-muted-foreground ml-0.5">{ strconv.Itoa(len(data.OpenMilestones)) }</span>
+						Open <span class="font-mono text-xs text-muted-foreground ml-0.5">{ strconv.Itoa(len(data.OpenMilestones)) }</span>
 					</button>
 					<button type="button" id="ms-tab-closed" tabindex="-1" role="tab" aria-selected="false" aria-controls="ms-list-closed" class="cz-ms-tab px-3 py-2.5 -mb-px border-b-2 border-transparent text-muted-foreground hover:text-foreground">
-						Closed <span class="font-mono text-[11px] text-muted-foreground ml-0.5">{ strconv.Itoa(len(data.ClosedMilestones)) }</span>
+						Closed <span class="font-mono text-xs text-muted-foreground ml-0.5">{ strconv.Itoa(len(data.ClosedMilestones)) }</span>
 					</button>
 				</div>
 				<div id="ms-list-open" role="tabpanel" aria-labelledby="ms-tab-open" class="space-y-3">
@@ -93,11 +93,11 @@ templ milestoneCard(owner, repoName string, m model.Milestone) {
 					<div class="mt-2.5 max-w-md">
 						@components.ProgressBarBare(m.ClosedCount, total)
 					</div>
-					<p class="text-[11px] text-muted-foreground mt-1.5 font-mono">
+					<p class="text-xs text-muted-foreground mt-1.5 font-mono">
 						{ strconv.Itoa(m.ClosedCount * 100 / total) }% complete · { strconv.Itoa(m.ClosedCount) } closed · { strconv.Itoa(m.OpenCount) } open
 					</p>
 				} else {
-					<p class="text-[11px] text-muted-foreground mt-1.5 font-mono">No issues or pull requests assigned</p>
+					<p class="text-xs text-muted-foreground mt-1.5 font-mono">No issues or pull requests assigned</p>
 				}
 			</div>
 		</div>

@@ -17,7 +17,7 @@
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
   <div>
     <section class="mb-3 border-b border-border pb-3" aria-labelledby="pull-title">
-      <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+      <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
         <a href="repo.html" class="hover:underline">cloudzilla</a>
         <span aria-hidden="true">·</span>
         <a href="pulls.html" class="hover:underline">Pull requests</a>
@@ -38,8 +38,8 @@
               <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
             </button>
             <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
-              <div class="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">Check out — daisy/oauth-scopes</div>
-              <div class="relative m-1"><pre id="checkout-commands" class="pr-12 font-mono text-[11px] text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre" onclick="event.stopPropagation()">git fetch origin
+              <div class="px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground">Check out — daisy/oauth-scopes</div>
+              <div class="relative m-1"><pre id="checkout-commands" class="pr-12 font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre" onclick="event.stopPropagation()">git fetch origin
 git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="checkout-commands" class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
               <div role="separator" class="my-1 h-px bg-border"></div>
               <a href="tree.html" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden whitespace-nowrap">Browse branch code</a>
@@ -48,8 +48,8 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <span data-av="open" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Open</span>
-        <span data-av="unavailable" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Merged</span>
+        <span data-av="open" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Open</span>
+        <span data-av="unavailable" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Merged</span>
         <p data-av="unavailable" hidden class="text-[13px] text-muted-foreground">
           <a href="profile.html" class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">@malith</a>
           merged into
@@ -68,7 +68,7 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
         </p>
       </div>
       <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]" role="group" aria-label="Merge blockers">
-        <span class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Blocked</span>
+        <span class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Blocked</span>
         <a href="pr.html#merge=conflicts" class="inline-flex items-center gap-1.5 hover:underline text-destructive"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg>Conflicts with main</a>
         <a href="pr.html#merge=changes" class="inline-flex items-center gap-1.5 hover:underline text-destructive"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>ada-silva requested changes</a>
         <a href="pr.html#merge=needs" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>1 of 2 approvals</a>
@@ -79,12 +79,12 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       <a href="pr.html" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-2 whitespace-nowrap">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>
         Conversation
-        <span class="font-mono text-[11px] text-muted-foreground">6</span>
+        <span class="font-mono text-xs text-muted-foreground">6</span>
       </a>
       <a href="pr_commits.html" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-2 whitespace-nowrap">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="6" r="3"></circle><circle cx="12" cy="18" r="3"></circle><path d="M12 9v6"></path></svg>
         Commits
-        <span class="font-mono text-[11px] text-muted-foreground">3</span>
+        <span class="font-mono text-xs text-muted-foreground">3</span>
       </a>
       <a href="pr_checks.html" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-2 whitespace-nowrap">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="18" cy="18" r="3"></circle><path d="M9 12h6M15 6L9 10M15 18l-6-4"></path></svg>
@@ -94,9 +94,9 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       <a href="pr_files.html" class="px-3 py-1.5 rounded-md bg-accent text-foreground font-medium inline-flex items-center gap-2 whitespace-nowrap" aria-current="page">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
         Files changed
-        <span data-av="open" class="font-mono text-[11px] text-muted-foreground">4</span>
-        <span data-av="open" class="font-mono text-[10px] font-medium text-success">+41</span>
-        <span data-av="open" class="font-mono text-[10px] font-medium text-destructive">−5</span>
+        <span data-av="open" class="font-mono text-xs text-muted-foreground">4</span>
+        <span data-av="open" class="font-mono text-xs font-medium text-success">+41</span>
+        <span data-av="open" class="font-mono text-xs font-medium text-destructive">−5</span>
       </a>
     </nav>
     <div data-av="unavailable" hidden class="bg-background border border-border rounded-lg p-8 text-center">
@@ -136,16 +136,16 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
         </button>
         <button type="button" id="commit-suggestions" data-when="batched" data-needs-write hidden class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
           Commit suggestions
-          <span class="font-mono text-[11px] text-muted-foreground">1</span>
+          <span class="font-mono text-xs text-muted-foreground">1</span>
         </button>
         <button type="button" data-needs-write onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">
           <span data-review-label>Review changes</span>
-          <span data-review-count hidden class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-[11px]">0</span>
+          <span data-review-count hidden class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-xs">0</span>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
         </button>
       </div>
     </section>
-    <dialog id="review-dialog" aria-labelledby="review-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs">
+    <dialog id="review-dialog" aria-labelledby="review-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs">
       <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
         <h2 id="review-dialog-title" class="text-base font-semibold leading-tight" data-review-title>Review changes</h2>
         <p class="text-[13px] text-muted-foreground leading-snug"><span data-desc="none">Start a review from a line comment on the Files tab to hold comments until you submit. This adds your summary and verdict to <strong class="text-foreground">#341</strong>.</span><span data-desc="some" hidden>Your <strong class="text-foreground"><span data-pending-n>0</span> pending <span data-pending-noun>comments</span></strong> <span data-pending-be>are</span> published with this verdict on <strong class="text-foreground">#341</strong>.</span></p>
@@ -160,21 +160,21 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
     </p>
               <div role="radiogroup" aria-label="Review type" class="grid gap-3 mt-4">
             <label class="flex items-start gap-3 cursor-pointer">
-              <input type="radio" name="state" value="commented" checked class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed disabled:opacity-50 mt-0.5" />
+              <input type="radio" name="state" value="commented" checked class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed mt-0.5" />
               <span class="text-sm">
                 <span class="font-medium block">Comment</span>
                 <span class="text-muted-foreground text-[12px]">General feedback, without approving or blocking.</span>
               </span>
             </label>
             <label class="flex items-start gap-3 cursor-pointer">
-              <input type="radio" name="state" value="approved" class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed disabled:opacity-50 mt-0.5" />
+              <input type="radio" name="state" value="approved" class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed mt-0.5" />
               <span class="text-sm">
                 <span class="font-medium block">Approve</span>
                 <span class="text-muted-foreground text-[12px]">Counts toward the required approvals for main.</span>
               </span>
             </label>
             <label class="flex items-start gap-3 cursor-pointer">
-              <input type="radio" name="state" value="changes_requested" class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed disabled:opacity-50 mt-0.5" />
+              <input type="radio" name="state" value="changes_requested" class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed mt-0.5" />
               <span class="text-sm">
                 <span class="font-medium block">Request changes</span>
                 <span class="text-muted-foreground text-[12px]">Blocks merging until you approve or your review is dismissed.</span>
@@ -194,8 +194,8 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
     <div id="diff-root" data-av="open" data-view="unified" class="grid lg:grid-cols-[260px_1fr] gap-4">
       <aside class="border border-border rounded-md bg-card p-3 lg:sticky lg:top-4 self-start max-h-[80vh] overflow-auto" aria-label="Files in this pull request">
         <div class="flex items-center justify-between gap-2 px-1">
-          <p class="max-lg:hidden font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Changed files</p>
-          <button type="button" id="diff-files-toggle" aria-expanded="false" aria-controls="diff-files-body" class="lg:hidden -ml-1 h-6 px-1 inline-flex items-center gap-1.5 rounded-sm font-mono text-[10px] text-muted-foreground uppercase tracking-wider hover:text-foreground">
+          <p class="max-lg:hidden font-mono text-xs text-muted-foreground uppercase tracking-wider">Changed files</p>
+          <button type="button" id="diff-files-toggle" aria-expanded="false" aria-controls="diff-files-body" class="lg:hidden -ml-1 h-6 px-1 inline-flex items-center gap-1.5 rounded-sm font-mono text-xs text-muted-foreground uppercase tracking-wider hover:text-foreground">
             <svg id="diff-files-caret" class="-rotate-90 transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
             Changed files
           </button>
@@ -210,7 +210,7 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
         </div>
         <div id="diff-files-body" class="max-lg:hidden mt-2">
         <div class="px-1 mb-2">
-          <p id="diff-viewed-count" class="font-mono text-[10px] text-muted-foreground mb-1">1 / 4 viewed</p>
+          <p id="diff-viewed-count" class="font-mono text-xs text-muted-foreground mb-1">1 / 4 viewed</p>
           <div class="h-1 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label="Files viewed" aria-valuemin="0" aria-valuemax="4" aria-valuenow="1"><div id="diff-viewed-bar" class="h-full bg-success" style="width: 25%"></div></div>
         </div>
         <ul id="diff-files-list" class="text-[12.5px] space-y-0.5">
@@ -218,29 +218,29 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
             <a href="#diff-0" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground">
               <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
               <span class="truncate flex-1 font-mono">docs/api-reference.md</span>
-              <span class="font-mono text-[10px] text-success">+9</span>
-              <span data-unresolved class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-[10px]" aria-label="1 unresolved threads">1</span>
+              <span class="font-mono text-xs text-success">+9</span>
+              <span data-unresolved class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-xs" aria-label="1 unresolved threads">1</span>
             </a>
           </li>
           <li>
             <a href="#diff-1" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground opacity-60">
               <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
               <span class="truncate flex-1 font-mono">internal/db/migrations/0042_access_token_scopes.sql</span>
-              <span class="font-mono text-[10px] text-success">+12</span>
+              <span class="font-mono text-xs text-success">+12</span>
             </a>
           </li>
           <li>
             <a href="#diff-2" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground">
               <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
               <span class="truncate flex-1 font-mono">internal/middleware/auth.go</span>
-              <span class="font-mono text-[10px] text-success">+14</span><span class="font-mono text-[10px] text-destructive">−5</span>
+              <span class="font-mono text-xs text-success">+14</span><span class="font-mono text-xs text-destructive">−5</span>
             </a>
           </li>
           <li>
             <a href="#diff-3" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground">
               <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
               <span class="truncate flex-1 font-mono">internal/store/token_store.go</span>
-              <span class="font-mono text-[10px] text-success">+6</span>
+              <span class="font-mono text-xs text-success">+6</span>
             </a>
           </li>
         </ul>
@@ -255,8 +255,8 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
             <a href="#diff-0" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground" style="padding-left: 20px">
               <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
               <span class="truncate flex-1 font-mono">api-reference.md</span>
-              <span class="font-mono text-[10px] text-success">+9</span>
-              <span data-unresolved class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-[10px]" aria-label="1 unresolved threads">1</span>
+              <span class="font-mono text-xs text-success">+9</span>
+              <span data-unresolved class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-xs" aria-label="1 unresolved threads">1</span>
             </a>
           </li>
             </ul>
@@ -283,7 +283,7 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
             <a href="#diff-1" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground opacity-60" style="padding-left: 44px">
               <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
               <span class="truncate flex-1 font-mono">0042_access_token_scopes.sql</span>
-              <span class="font-mono text-[10px] text-success">+12</span>
+              <span class="font-mono text-xs text-success">+12</span>
             </a>
           </li>
             </ul>
@@ -300,7 +300,7 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
             <a href="#diff-2" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground" style="padding-left: 32px">
               <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
               <span class="truncate flex-1 font-mono">auth.go</span>
-              <span class="font-mono text-[10px] text-success">+14</span><span class="font-mono text-[10px] text-destructive">−5</span>
+              <span class="font-mono text-xs text-success">+14</span><span class="font-mono text-xs text-destructive">−5</span>
             </a>
           </li>
             </ul>
@@ -315,7 +315,7 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
             <a href="#diff-3" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground" style="padding-left: 32px">
               <span class="view-mark shrink-0 inline-grid place-items-center"><svg class="vm-file shrink-0 opacity-70 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><svg class="vm-viewed text-success shrink-0 hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Viewed"><path d="M20 6L9 17l-5-5"></path></svg><svg class="vm-changed text-warning shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Changed since viewed"><circle cx="12" cy="12" r="4"></circle></svg></span>
               <span class="truncate flex-1 font-mono">token_store.go</span>
-              <span class="font-mono text-[10px] text-success">+6</span>
+              <span class="font-mono text-xs text-success">+6</span>
             </a>
           </li>
             </ul>
@@ -332,8 +332,8 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
               <svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
               <span class="font-mono font-medium truncate min-w-0">docs/api-reference.md</span>
             </button>
-            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning hidden"><span class="max-sm:sr-only">Changed since you viewed</span></span>
-            <span class="ml-auto font-mono text-[11px] shrink-0">
+            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning hidden"><span class="max-sm:sr-only">Changed since you viewed</span></span>
+            <span class="ml-auto font-mono text-xs shrink-0">
               <span class="text-success">+9</span>
               
             </span>
@@ -348,14 +348,14 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
 <tr id="thread-3" data-outdated-thread>
 <td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
 <div data-line class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
-<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
-<span class="font-mono text-[11.5px] text-muted-foreground truncate">docs/api-reference.md:119</span>
+<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
+<span class="font-mono text-xs text-muted-foreground truncate">docs/api-reference.md:119</span>
 <span class="text-muted-foreground">Thread by <span class="text-foreground">yumi</span> · 1 comment</span>
 <button type="button" onclick="var tr=this.closest('tr');tr.querySelector('[data-line]').hidden=true;tr.querySelector('[data-card]').hidden=false" aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button>
 </div>
 <div data-card hidden class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card">
 <div class="flex items-start gap-2 px-3 py-2.5">
-<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">Y</span></span>
+<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs shrink-0" aria-hidden="true">Y</span></span>
 <div class="flex-1 min-w-0">
 <div class="flex items-center gap-2 text-xs"><a href="profile.html" class="font-semibold hover:underline">yumi</a><span class="text-muted-foreground">Nov 6, 2026</span></div>
 <div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>This heading is gone after the rewrite. Keep a pointer to the old anchor?</p></div>
@@ -370,23 +370,23 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
 </tr>
 <tr><td colspan="2" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">@@ -118,6 +118,14 @@ ## Access tokens</td></tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 118">+</button>118</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 118">+</button>118</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> Personal access tokens authenticate API requests with a bearer header.</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 119">+</button>119</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 119">+</button>119</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> </td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 120">+</button>120</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 120">+</button>120</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+### Scopes</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 121">+</button>121</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 121">+</button>121</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 122">+</button>122</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 122">+</button>122</td>
 <td id="sugg-target" class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+A token carries a set of scopes. A request outside the token&#x27;s scopes is rejected with `403`.</td>
 </tr>
 <tr id="thread-1" data-thread data-resolved="false">
@@ -398,16 +398,16 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
 </div>
 <div data-card class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card">
 <div class="flex items-start gap-2 px-3 py-2.5">
-<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">Y</span></span>
+<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs shrink-0" aria-hidden="true">Y</span></span>
 <div class="flex-1 min-w-0">
 <div class="flex items-center gap-2 text-xs"><a href="profile.html" class="font-semibold hover:underline">yumi</a><span class="text-muted-foreground">Nov 6, 2026</span></div>
 <div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Token already has a helper for this, and it handles the wildcard.</p></div>
 <div class="mt-2 mb-1 rounded-md border border-border bg-card overflow-hidden font-sans">
-<div class="px-3 py-1.5 border-b border-border bg-muted/40 flex items-center gap-2 text-[11px] text-muted-foreground">
+<div class="px-3 py-1.5 border-b border-border bg-muted/40 flex items-center gap-2 text-xs text-muted-foreground">
 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
 Suggested change
-<span data-when="applied" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Applied</span>
-<span data-when="batched" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-secondary text-secondary-foreground border-transparent">In batch</span>
+<span data-when="applied" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Applied</span>
+<span data-when="batched" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">In batch</span>
 <span class="ml-auto font-mono">line 122</span>
 </div>
 <div class="overflow-x-auto">
@@ -438,7 +438,7 @@ Suggested change
 <div class="relative inline-block" data-menu><button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Comment actions" class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button><div role="menu" hidden class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-copy class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Copy link</button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-delete data-needs-write class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-destructive/10 text-destructive text-left">Delete comment…</button></div></div>
 </div>
 <div class="flex items-start gap-2 px-3 py-2.5 border-t border-border">
-<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">D</span></span>
+<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs shrink-0" aria-hidden="true">D</span></span>
 <div class="flex-1 min-w-0">
 <div class="flex items-center gap-2 text-xs"><a href="profile.html" class="font-semibold hover:underline">daisy</a><span class="inline-flex items-center h-[18px] px-1.5 rounded-full border border-border text-[10px] text-muted-foreground">Author</span><span class="text-muted-foreground">Nov 6, 2026</span></div>
 <div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Good call. I&#x27;ll switch to it.</p></div>
@@ -457,39 +457,39 @@ Suggested change
 </td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 123">+</button>123</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 123">+</button>123</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 124">+</button>124</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 124">+</button>124</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+| Scope        | Grants                          |</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 125">+</button>125</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 125">+</button>125</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+| ------------ | ------------------------------- |</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 126">+</button>126</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 126">+</button>126</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+| `repo:read`  | Read repositories and metadata  |</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 127">+</button>127</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 127">+</button>127</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+| `repo:write` | Push, open and merge pull requests |</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 128">+</button>128</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 128">+</button>128</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 129">+</button>129</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 129">+</button>129</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> Tokens created before scopes existed are migrated to `scopes=*`.</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 130">+</button>130</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 130">+</button>130</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> </td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 131">+</button>131</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 131">+</button>131</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> ## Errors</td>
 </tr>
 </tbody>
@@ -528,8 +528,8 @@ Suggested change
               <svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" style="transform: rotate(-90deg)" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
               <span class="font-mono font-medium truncate min-w-0 text-muted-foreground">internal/db/migrations/0042_access_token_scopes.sql</span>
             </button>
-            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning hidden"><span class="max-sm:sr-only">Changed since you viewed</span></span>
-            <span class="ml-auto font-mono text-[11px] shrink-0">
+            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning hidden"><span class="max-sm:sr-only">Changed since you viewed</span></span>
+            <span class="ml-auto font-mono text-xs shrink-0">
               <span class="text-success">+12</span>
               
             </span>
@@ -543,51 +543,51 @@ Suggested change
 <tbody>
 <tr><td colspan="2" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">@@ -0,0 +1,12 @@</td></tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 1">+</button>1</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 1">+</button>1</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+CREATE TABLE access_token_scopes (</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 2">+</button>2</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 2">+</button>2</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+    id              BIGSERIAL PRIMARY KEY,</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 3">+</button>3</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 3">+</button>3</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+    access_token_id BIGINT NOT NULL REFERENCES access_tokens (id) ON DELETE CASCADE,</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 4">+</button>4</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 4">+</button>4</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+    scope           TEXT   NOT NULL,</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 5">+</button>5</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 5">+</button>5</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+    UNIQUE (access_token_id, scope)</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 6">+</button>6</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 6">+</button>6</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+);</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 7">+</button>7</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 7">+</button>7</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 8">+</button>8</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 8">+</button>8</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+INSERT INTO access_token_scopes (access_token_id, scope)</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 9">+</button>9</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 9">+</button>9</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+SELECT id, &#x27;*&#x27; FROM access_tokens;</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 10">+</button>10</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 10">+</button>10</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 11">+</button>11</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 11">+</button>11</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+CREATE INDEX idx_access_token_scopes_token ON access_token_scopes (access_token_id);</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 12">+</button>12</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 12">+</button>12</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+</td>
 </tr>
 </tbody>
@@ -623,8 +623,8 @@ Suggested change
               <svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
               <span class="font-mono font-medium truncate min-w-0">internal/middleware/auth.go</span>
             </button>
-            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning hidden"><span class="max-sm:sr-only">Changed since you viewed</span></span>
-            <span class="ml-auto font-mono text-[11px] shrink-0">
+            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning hidden"><span class="max-sm:sr-only">Changed since you viewed</span></span>
+            <span class="ml-auto font-mono text-xs shrink-0">
               <span class="text-success">+14</span>
               <span class="text-destructive ml-1">−5</span>
             </span>
@@ -638,59 +638,59 @@ Suggested change
 <tbody>
 <tr><td colspan="2" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">@@ -68,12 +68,24 @@ func RequireAuth(next http.Handler) http.Handler {</td></tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 68">+</button>68</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 68">+</button>68</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> 			return</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 69">+</button>69</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 69">+</button>69</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> 		}</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 70">+</button>70</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 70">+</button>70</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> </td>
 </tr>
 <tr class="group diff-line ws-only bg-destructive/6 dark:bg-destructive/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on deleted line 71">+</button>71</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on deleted line 71">+</button>71</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">-		next.ServeHTTP(w, r)</td>
 </tr>
 <tr class="group diff-line ws-only bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 71">+</button>71</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 71">+</button>71</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+			next.ServeHTTP(w, r)</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 72">+</button>72</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 72">+</button>72</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> 	})</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 73">+</button>73</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 73">+</button>73</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> }</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 74">+</button>74</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 74">+</button>74</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> </td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 75">+</button>75</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 75">+</button>75</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+// RequireScope rejects requests whose token lacks the scope.</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 76">+</button>76</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 76">+</button>76</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+func RequireScope(scope string) func(http.Handler) http.Handler {</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 77">+</button>77</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 77">+</button>77</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+	return func(next http.Handler) http.Handler {</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 78">+</button>78</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 78">+</button>78</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 79">+</button>79</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 79">+</button>79</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+			token := TokenFromContext(r.Context())</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 80">+</button>80</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 80">+</button>80</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+			if !slices.Contains(token.Scopes, scope) &amp;&amp; !slices.Contains(token.Scopes, &quot;*&quot;) {</td>
 </tr>
 <tr id="thread-2" data-thread data-resolved="true">
@@ -702,7 +702,7 @@ Suggested change
 </div>
 <div data-card hidden class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card">
 <div class="flex items-start gap-2 px-3 py-2.5">
-<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">Y</span></span>
+<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs shrink-0" aria-hidden="true">Y</span></span>
 <div class="flex-1 min-w-0">
 <div class="flex items-center gap-2 text-xs"><a href="profile.html" class="font-semibold hover:underline">yumi</a><span class="text-muted-foreground">May 13, 2026</span></div>
 <div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Unscoped legacy tokens now get <code>*</code> from the migration, so this branch is safe. Thanks for dropping <code>legacyAllScopes</code>.</p></div>
@@ -710,7 +710,7 @@ Suggested change
 <div class="relative inline-block" data-menu><button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Comment actions" class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button><div role="menu" hidden class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-copy class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Copy link</button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-delete data-needs-write class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-destructive/10 text-destructive text-left">Delete comment…</button></div></div>
 </div>
 <div class="flex items-start gap-2 px-3 py-2.5 border-t border-border">
-<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">D</span></span>
+<span class="flex shrink-0 mt-0.5"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs shrink-0" aria-hidden="true">D</span></span>
 <div class="flex-1 min-w-0">
 <div class="flex items-center gap-2 text-xs"><a href="profile.html" class="font-semibold hover:underline">daisy</a><span class="inline-flex items-center h-[18px] px-1.5 rounded-full border border-border text-[10px] text-muted-foreground">Author</span><span class="text-muted-foreground">May 13, 2026</span></div>
 <div class="text-[13px] text-foreground mt-0.5 prose prose-xs dark:prose-invert max-w-none"><p>Dropped it in this PR.</p></div>
@@ -729,68 +729,68 @@ Suggested change
 </td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 81">+</button>81</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 81">+</button>81</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+				http.Error(w, &quot;missing scope&quot;, http.StatusForbidden)</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 82">+</button>82</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 82">+</button>82</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+				return</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 83">+</button>83</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 83">+</button>83</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+			}</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 84">+</button>84</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 84">+</button>84</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+			next.ServeHTTP(w, r)</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 85">+</button>85</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 85">+</button>85</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+		})</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 86">+</button>86</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 86">+</button>86</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+	}</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 87">+</button>87</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 87">+</button>87</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+}</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 88">+</button>88</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 88">+</button>88</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> </td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 89">+</button>89</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 89">+</button>89</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> func TokenFromContext(ctx context.Context) *model.AccessToken {</td>
 </tr>
 <tr><td colspan="2" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">@@ -88,7 +100,3 @@ func TokenFromContext(ctx context.Context) *model.AccessToken {</td></tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 100">+</button>100</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 100">+</button>100</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> 	return t</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 101">+</button>101</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 101">+</button>101</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> }</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 102">+</button>102</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 102">+</button>102</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> </td>
 </tr>
 <tr class="group diff-line bg-destructive/6 dark:bg-destructive/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on deleted line 91">+</button>91</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on deleted line 91">+</button>91</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">-// legacyAllScopes treated a token with no scopes as unrestricted.</td>
 </tr>
 <tr class="group diff-line bg-destructive/6 dark:bg-destructive/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on deleted line 92">+</button>92</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on deleted line 92">+</button>92</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">-func legacyAllScopes(t *model.AccessToken) bool {</td>
 </tr>
 <tr class="group diff-line bg-destructive/6 dark:bg-destructive/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on deleted line 93">+</button>93</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on deleted line 93">+</button>93</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">-	return len(t.Scopes) == 0</td>
 </tr>
 <tr class="group diff-line bg-destructive/6 dark:bg-destructive/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on deleted line 94">+</button>94</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment data-side="left" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on deleted line 94">+</button>94</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">-}</td>
 </tr>
 </tbody>
@@ -845,8 +845,8 @@ Suggested change
               <svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
               <span class="font-mono font-medium truncate min-w-0">internal/store/token_store.go</span>
             </button>
-            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning inline-flex"><span class="max-sm:sr-only">Changed since you viewed</span></span>
-            <span class="ml-auto font-mono text-[11px] shrink-0">
+            <span class="diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning inline-flex"><span class="max-sm:sr-only">Changed since you viewed</span></span>
+            <span class="ml-auto font-mono text-xs shrink-0">
               <span class="text-success">+6</span>
               
             </span>
@@ -860,51 +860,51 @@ Suggested change
 <tbody>
 <tr><td colspan="2" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">@@ -40,6 +40,13 @@ func (s *TokenStore) Create(ctx context.Context, t model.AccessToken) error {</td></tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 40">+</button>40</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 40">+</button>40</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> 	err := s.db.QueryRowContext(ctx, `INSERT INTO access_tokens (user_id, name, hash)</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 41">+</button>41</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 41">+</button>41</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> 		VALUES ($1, $2, $3) RETURNING id`, t.UserID, t.Name, t.Hash).Scan(&amp;t.ID)</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 42">+</button>42</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 42">+</button>42</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> 	if err != nil {</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 43">+</button>43</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 43">+</button>43</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> 		return err</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 44">+</button>44</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 44">+</button>44</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> 	}</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 45">+</button>45</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 45">+</button>45</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+	for _, scope := range t.Scopes {</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 46">+</button>46</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 46">+</button>46</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+		if _, err := s.db.ExecContext(ctx, `INSERT INTO access_token_scopes (access_token_id, scope)</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 47">+</button>47</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 47">+</button>47</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+			VALUES ($1, $2)`, t.ID, scope); err != nil {</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 48">+</button>48</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 48">+</button>48</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+			return err</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 49">+</button>49</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 49">+</button>49</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+		}</td>
 </tr>
 <tr class="group diff-line bg-success/6 dark:bg-success/10">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 50">+</button>50</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 50">+</button>50</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+	}</td>
 </tr>
 <tr class="group diff-line">
-<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label="Comment on line 51">+</button>51</td>
+<td tabindex="-1" class="relative w-14 min-w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 51">+</button>51</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> 	return nil</td>
 </tr>
 </tbody>
@@ -1159,7 +1159,7 @@ Suggested change
       '<div class="flex flex-wrap gap-2">' + REVIEW_BUTTONS + '<button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Comment</button>' +
       '<button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div></form></td>';
     var CHECK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>';
-    var AVATAR = '<span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px] shrink-0" aria-hidden="true">M</span>';
+    var AVATAR = '<span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs shrink-0" aria-hidden="true">M</span>';
     var MENU_AUTHOR = '<div class="relative inline-block" data-menu><button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Comment actions" class="inline-grid h-6 w-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg></button><div role="menu" hidden class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-edit class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Edit</button><button type="button" role="menuitem" data-copy class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent text-left">Copy link</button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-delete class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-destructive/10 text-destructive text-left">Delete comment…</button></div></div>';
     function commentRow(first, pending) {
       var row = document.createElement('div');
@@ -1170,7 +1170,7 @@ Suggested change
     var THREAD = '<td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans"><div data-resolved-line hidden class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">' + CHECK.replace('<svg ', '<svg class="text-success shrink-0" ') + '<span class="text-muted-foreground"><span class="text-foreground" data-resolver>malith</span> resolved a thread by <span class="text-foreground">malith</span> · <span data-count>1</span> comments</span><button type="button" data-show aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button></div>' +
       '<div data-card class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card"><form data-reply-form hidden class="flex flex-col gap-2 px-3 py-2 border-t border-border bg-muted/30">' + CZMarkdownEditor.html({ compact: true, rows: 3, placeholder: 'Reply…', attrs: 'required' }) + '<div class="flex flex-wrap gap-2">' + REVIEW_BUTTONS + '<button type="submit" data-readonly-only hidden class="px-3 py-1 bg-primary text-background rounded-sm text-xs font-medium hover:bg-primary">Reply</button><button type="button" data-cancel class="px-3 py-1 bg-background border border-border text-muted-foreground rounded-sm text-xs hover:bg-muted/40">Cancel</button></div></form>' +
       '<div data-footer class="flex items-center gap-2 px-3 py-2 border-t border-border bg-muted/30"><button type="button" data-reply class="flex-1 h-8 px-3 text-left text-[13px] text-muted-foreground border border-input rounded-md bg-background hover:border-border-strong">Reply…</button><button type="button" data-resolve class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">' + CHECK + '<span data-resolve-label>Resolve</span></button></div></div></td>';
-    var BADGE = '<span data-unresolved class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-[10px]"></span>';
+    var BADGE = '<span data-unresolved class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-xs"></span>';
     function updateCounts() {
       var total = 0;
       document.querySelectorAll('.diff-file').forEach(function (sec) {
@@ -1352,7 +1352,7 @@ Suggested change
     render();
   })();
 </script>
-<dialog id="delete-dialog" aria-labelledby="delete-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs">
+<dialog id="delete-dialog" aria-labelledby="delete-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
   <div class="p-5">
     <h2 id="delete-dialog-title" class="text-base font-semibold tracking-tight mb-1">Delete this comment?</h2>
     <p id="delete-dialog-msg" class="text-[13px] text-muted-foreground leading-relaxed mb-5"></p>

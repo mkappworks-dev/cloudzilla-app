@@ -95,7 +95,7 @@ templ DatePicker(p DatePickerProps) {
 				<div role="grid" x-bind:aria-label="heading" @keydown="onGridKey($event)" class="flex flex-col gap-0.5">
 					<div role="row" class="grid grid-cols-7">
 						for _, w := range datePickerWeekdays {
-							<span role="columnheader" title={ w.Long } class="py-1 text-center text-[11px] font-medium text-muted-foreground">{ w.Short }</span>
+							<span role="columnheader" title={ w.Long } class="py-1 text-center text-xs font-medium text-muted-foreground">{ w.Short }</span>
 						}
 					</div>
 					<template x-for="(week, wi) in weeks" x-bind:key="wi">

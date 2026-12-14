@@ -92,14 +92,14 @@ func SearchSuggestions(data view.SearchSuggestionsData) templ.Component {
 			}
 			for i, row := range rows {
 				if i == 0 || rows[i-1].Kind != row.Kind {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div role=\"presentation\" class=\"px-3 pt-1.5 pb-0.5 text-[11px] uppercase tracking-wide text-muted-foreground\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div role=\"presentation\" class=\"px-3 pt-1.5 pb-0.5 text-xs uppercase tracking-wide text-muted-foreground\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var2 string
 					templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(suggestKindLabel(row.Kind))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/search_suggestions.templ`, Line: 67, Col: 143}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/search_suggestions.templ`, Line: 67, Col: 139}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 					if templ_7745c5c3_Err != nil {
@@ -195,7 +195,7 @@ func SearchSuggestions(data view.SearchSuggestionsData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				if row.Private {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<span class=\"shrink-0 text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground\">Private</span> ")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<span class=\"shrink-0 text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground\">Private</span> ")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

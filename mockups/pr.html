@@ -17,7 +17,7 @@
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
   <div>
     <section class="mb-3 border-b border-border pb-3" aria-labelledby="pull-title">
-      <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+      <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
         <a href="repo.html" class="hover:underline">cloudzilla</a>
         <span aria-hidden="true">·</span>
         <a href="pulls.html" class="hover:underline">Pull requests</a>
@@ -41,8 +41,8 @@
               <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
             </button>
             <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
-              <div class="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">Check out — daisy/oauth-scopes</div>
-              <div class="relative m-1"><pre id="checkout-commands" class="pr-12 font-mono text-[11px] text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre" onclick="event.stopPropagation()">git fetch origin
+              <div class="px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground">Check out — daisy/oauth-scopes</div>
+              <div class="relative m-1"><pre id="checkout-commands" class="pr-12 font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre" onclick="event.stopPropagation()">git fetch origin
 git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="checkout-commands" class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
               <div role="separator" class="my-1 h-px bg-border"></div>
               <a href="tree.html" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden whitespace-nowrap">Browse branch code</a>
@@ -51,10 +51,10 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <span data-when="pr=open" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Open</span>
-        <span data-when="pr=draft" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">Draft</span>
-        <span data-when="pr=merged" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Merged</span>
-        <span data-when="pr=closed" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-destructive/15 text-destructive border-destructive/30">Closed</span>
+        <span data-when="pr=open" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Open</span>
+        <span data-when="pr=draft" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">Draft</span>
+        <span data-when="pr=merged" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Merged</span>
+        <span data-when="pr=closed" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Closed</span>
         <p data-when="pr=open,draft,closed" class="text-[13px] text-muted-foreground">
           <a href="profile.html" class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">@daisy</a>
           <span data-when="pr=open,draft">wants to merge</span><span data-when="pr=closed">wanted to merge</span>
@@ -75,36 +75,36 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
         </p>
       </div>
       <div data-when="pr=draft" class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]" role="group" aria-label="Merge blockers">
-        <span class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Blocked</span>
+        <span class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Blocked</span>
         <a href="#merge-box" class="inline-flex items-center gap-1.5 hover:underline text-muted-foreground"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"></path></svg>Draft</a>
         <a data-when="merge=conflicts" href="#merge-box" class="inline-flex items-center gap-1.5 hover:underline text-destructive"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg>Conflicts with main</a>
       </div>
       <div data-when="pr=open merge=conflicts" class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]" role="group" aria-label="Merge blockers">
-        <span class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Blocked</span>
+        <span class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Blocked</span>
         <a href="#merge-box" class="inline-flex items-center gap-1.5 hover:underline text-destructive"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg>Conflicts with main</a>
       </div>
       <div data-when="pr=open merge=changes" class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]" role="group" aria-label="Merge blockers">
-        <span class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Blocked</span>
+        <span class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Blocked</span>
         <a href="#merge-box" class="inline-flex items-center gap-1.5 hover:underline text-destructive"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>ada-silva requested changes</a>
         <a href="#merge-box" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>0 of 1 approvals</a>
       </div>
       <div data-when="pr=open merge=failing" class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]" role="group" aria-label="Merge blockers">
-        <span class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Blocked</span>
+        <span class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Blocked</span>
         <a href="pr_checks.html" class="inline-flex items-center gap-1.5 hover:underline text-destructive"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg>2 failing checks</a>
       </div>
       <div data-when="pr=open merge=needs" class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]" role="group" aria-label="Merge blockers">
-        <span class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Blocked</span>
+        <span class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Blocked</span>
         <a href="#merge-box" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>1 of 2 approvals</a>
       </div>
       <div data-when="pr=open merge=rules" class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]" role="group" aria-label="Merge blockers">
-        <span class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Blocked</span>
+        <span class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Blocked</span>
         <a href="#merge-box" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>You're not on this branch's merge list</a>
         <a href="#merge-box" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>2 unresolved conversations</a>
         <a href="#merge-box" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Commit 3f9a2c1 is not verified</a>
         <a href="#merge-box" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Needs code owner approval: @ada, @cloudzilla/core</a>
       </div>
       <div data-when="pr=open merge=checks-pending" class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]" role="group" aria-label="Merge blockers">
-        <span class="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Blocked</span>
+        <span class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Blocked</span>
         <a href="pr_checks.html" class="inline-flex items-center gap-1.5 hover:underline text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Waiting on 2 checks</a>
       </div>
     </section>
@@ -112,12 +112,12 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       <a href="pr.html" class="px-3 py-1.5 rounded-md bg-accent text-foreground font-medium inline-flex items-center gap-2 whitespace-nowrap" aria-current="page">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>
         Conversation
-        <span class="font-mono text-[11px] text-muted-foreground">6</span>
+        <span class="font-mono text-xs text-muted-foreground">6</span>
       </a>
       <a href="pr_commits.html" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-2 whitespace-nowrap">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="6" r="3"></circle><circle cx="12" cy="18" r="3"></circle><path d="M12 9v6"></path></svg>
         Commits
-        <span class="font-mono text-[11px] text-muted-foreground">3</span>
+        <span class="font-mono text-xs text-muted-foreground">3</span>
       </a>
       <a href="pr_checks.html" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-2 whitespace-nowrap">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="18" cy="18" r="3"></circle><path d="M9 12h6M15 6L9 10M15 18l-6-4"></path></svg>
@@ -127,22 +127,22 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       <a href="pr_files.html" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-2 whitespace-nowrap">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
         Files changed
-        <span class="font-mono text-[11px] text-muted-foreground">4</span>
-        <span class="font-mono text-[10px] font-medium text-success">+41</span>
-        <span class="font-mono text-[10px] font-medium text-destructive">−5</span>
+        <span class="font-mono text-xs text-muted-foreground">4</span>
+        <span class="font-mono text-xs font-medium text-success">+41</span>
+        <span class="font-mono text-xs font-medium text-destructive">−5</span>
       </a>
     </nav>
     <div class="grid lg:grid-cols-[1fr_280px] gap-8">
       <div class="min-w-0">
         <article id="pr-description" class="rounded-md border border-border bg-card overflow-hidden mb-6" aria-label="Pull request description">
           <header class="px-4 py-2.5 border-b border-border bg-blue-500/10 flex items-center gap-2 flex-wrap">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="daisy">D</span>
+            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="daisy">D</span>
             <a href="profile.html" class="text-[13px] font-medium hover:underline">@daisy</a>
             <span class="text-[12px] text-muted-foreground">
               opened this pull request
               <time datetime="2026-05-13T11:00:00Z">May 13, 2026</time>
             </span>
-            <span class="ml-auto text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Author</span>
+            <span class="ml-auto text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Author</span>
             <button type="button" id="edit-desc-btn" class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-accent text-[12px] text-muted-foreground">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
               Edit
@@ -223,7 +223,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
         <div class="flex-1 min-w-0">
           <p class="text-sm text-muted-foreground">
             <a href="profile.html" class="font-medium text-foreground hover:text-primary">malith</a>
-            added the label <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e;--label-fg:#1f2328;--label-border:#1ead53;--label-dark-bg:#22c55e2e;--label-dark-border:#22c55e66;--label-dark-fg:#22c55e">feature</span>
+            added the label <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e;--label-fg:#1f2328;--label-border:#1ead53;--label-dark-bg:#22c55e38;--label-dark-border:#22c55e8c;--label-dark-fg:#22c55e">feature</span>
             <time class="ml-1" datetime="2026-05-13">May 13, 2026</time>
           </p>
         </div>
@@ -253,7 +253,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
         <div class="flex-1 min-w-0">
           <article class="rounded-md border border-border bg-card overflow-hidden">
             <header class="px-4 py-2.5 border-b border-border bg-muted/40 flex items-center gap-2">
-              <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="malith">M</span>
+              <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
               <a href="profile.html" class="text-[13px] font-medium hover:underline">malith</a>
               <span class="text-[12px] text-muted-foreground">
                 commented
@@ -272,22 +272,22 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
           <p class="text-sm flex items-center gap-1.5 flex-wrap">
             <a href="profile.html" class="font-medium text-foreground hover:text-primary">review-bot</a>
             <span class="inline-flex items-center h-[18px] px-1.5 rounded-sm border border-border text-[10px] font-medium text-muted-foreground">bot</span>
-            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-destructive/15 text-destructive border-destructive/30">Changes requested</span>
+            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Changes requested</span>
             <time class="text-muted-foreground text-xs" datetime="2026-05-13">May 13, 2026</time>
           </p>
           <div class="mt-1.5 rounded-md border border-border bg-card px-4 py-3 text-sm text-foreground/85"><code>internal/middleware/auth.go:88</code> treats a token with no scopes as having every scope. Tokens created before this change would keep full access without anyone choosing that.</div>
           <ul aria-label="Threads from this review" class="mt-1.5 rounded-md border border-border bg-card overflow-hidden flex flex-col divide-y divide-border">
           <li><a href="pr_files.html#thread-1" class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
             <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground truncate min-w-0 flex-1">internal/middleware/auth.go:88</span></span>
-            <span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 flex-1">This treats an empty scopes column as every scope, which keeps legacy tokens at full access…</span><span class="shrink-0 text-[11px]">2 replies</span></span>
+            <span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 flex-1">This treats an empty scopes column as every scope, which keeps legacy tokens at full access…</span><span class="shrink-0 text-xs">2 replies</span></span>
           </a></li>
           <li><a href="pr_files.html#thread-2" class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
-            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground truncate min-w-0 flex-1">internal/store/token_store.go:41</span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Resolved</span></span>
-            <span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 flex-1">Should this query filter on revoked_at too?</span><span class="shrink-0 text-[11px]">1 reply</span></span>
+            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground truncate min-w-0 flex-1">internal/store/token_store.go:41</span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Resolved</span></span>
+            <span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 flex-1">Should this query filter on revoked_at too?</span><span class="shrink-0 text-xs">1 reply</span></span>
           </a></li>
           <li><a href="pr_files.html#thread-3" class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
-            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground truncate min-w-0 flex-1">docs/api-reference.md:212</span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Outdated</span></span>
-            <span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 flex-1">The example response still lists the old scope names.</span><span class="shrink-0 text-[11px]">No replies</span></span>
+            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground truncate min-w-0 flex-1">docs/api-reference.md:212</span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span></span>
+            <span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 flex-1">The example response still lists the old scope names.</span><span class="shrink-0 text-xs">No replies</span></span>
           </a></li>
           </ul>
         </div>
@@ -297,7 +297,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
         <div class="flex-1 min-w-0">
           <article class="rounded-md border border-border bg-card overflow-hidden">
             <header class="px-4 py-2.5 border-b border-border bg-muted/40 flex items-center gap-2">
-              <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="mkappworks">M</span>
+              <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="mkappworks">M</span>
               <a href="profile.html" class="text-[13px] font-medium hover:underline">mkappworks</a>
               <span class="text-[12px] text-muted-foreground">
                 commented
@@ -317,7 +317,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
           <p class="text-sm flex items-center gap-1.5 flex-wrap">
             <a href="profile.html" class="font-medium text-foreground hover:text-primary">review-bot</a>
             <span class="inline-flex items-center h-[18px] px-1.5 rounded-sm border border-border text-[10px] font-medium text-muted-foreground">bot</span>
-            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Approved</span>
+            <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Approved</span>
             <time class="text-muted-foreground text-xs" datetime="2026-05-13">May 13, 2026</time>
           </p>
         </div>
@@ -371,7 +371,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
         <button type="button" onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
           Finish review
-          <span class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-[11px]">3</span>
+          <span class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-xs">3</span>
         </button>
       </div>
       <div id="merge-box" data-when="pr=open,draft" class="mt-8 flex flex-col gap-3">
@@ -380,13 +380,13 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
           <button type="button" onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
             Finish review
-            <span class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-[11px]">3</span>
+            <span class="inline-grid place-items-center h-[18px] min-w-[18px] px-1 rounded-full bg-current/15 font-mono text-xs">3</span>
           </button>
         </div>
         <div data-when="pr=open pending=no viewer=reviewer,author" class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
           <p data-when="viewer=reviewer" class="text-[13px] text-muted-foreground">Reviewed the changes? Approve, request changes or leave a summary.</p>
           <p data-when="viewer=author" class="text-[13px] text-muted-foreground">You can reply to review comments, but not approve your own pull request.</p>
-          <button type="button" onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">
+          <button type="button" onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
             Review changes
           </button>
@@ -420,12 +420,12 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
                 </button>
               </div>
               <div role="menu" aria-label="Merge strategy" class="hidden absolute left-0 top-full mt-1.5 z-50 min-w-[18rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
-                <div class="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">Merge strategy</div>
+                <div class="px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground">Merge strategy</div>
           <button type="button" role="menuitemradio" data-strategy="squash" data-label="Squash and merge" aria-checked="true" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Squash and merge</span>
-              <span class="block text-[11px] text-muted-foreground">Collapse the commits into one new commit</span>
+              <span class="block text-xs text-muted-foreground">Collapse the commits into one new commit</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -433,7 +433,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 9v3a9 9 0 009 9"></path></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Create merge commit</span>
-              <span class="block text-[11px] text-muted-foreground">Keep every commit under a two-parent merge commit</span>
+              <span class="block text-xs text-muted-foreground">Keep every commit under a two-parent merge commit</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -441,7 +441,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="6" cy="19" r="2"></circle><path d="M6 7v3M6 14v3M12 5h4a3 3 0 013 3v8M16 13l3 3 3-3"></path></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Rebase and merge</span>
-              <span class="block text-[11px] text-muted-foreground">Replay the commits onto the base branch, one by one</span>
+              <span class="block text-xs text-muted-foreground">Replay the commits onto the base branch, one by one</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -449,7 +449,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="12" x2="16" y2="12"></line><polyline points="12 6 18 12 12 18"></polyline></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Fast-forward</span>
-              <span class="block text-[11px] text-muted-foreground">Advance the base branch — no new commit</span>
+              <span class="block text-xs text-muted-foreground">Advance the base branch — no new commit</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -512,12 +512,12 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
                 </button>
               </div>
               <div role="menu" aria-label="Merge strategy" class="hidden absolute left-0 top-full mt-1.5 z-50 min-w-[18rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
-                <div class="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">Merge strategy</div>
+                <div class="px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground">Merge strategy</div>
           <button type="button" role="menuitemradio" data-strategy="squash" data-label="Squash and merge" aria-checked="true" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Squash and merge</span>
-              <span class="block text-[11px] text-muted-foreground">Collapse the commits into one new commit</span>
+              <span class="block text-xs text-muted-foreground">Collapse the commits into one new commit</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -525,7 +525,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 9v3a9 9 0 009 9"></path></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Create merge commit</span>
-              <span class="block text-[11px] text-muted-foreground">Keep every commit under a two-parent merge commit</span>
+              <span class="block text-xs text-muted-foreground">Keep every commit under a two-parent merge commit</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -533,7 +533,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="6" cy="19" r="2"></circle><path d="M6 7v3M6 14v3M12 5h4a3 3 0 013 3v8M16 13l3 3 3-3"></path></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Rebase and merge</span>
-              <span class="block text-[11px] text-muted-foreground">Replay the commits onto the base branch, one by one</span>
+              <span class="block text-xs text-muted-foreground">Replay the commits onto the base branch, one by one</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -541,7 +541,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="12" x2="16" y2="12"></line><polyline points="12 6 18 12 12 18"></polyline></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Fast-forward</span>
-              <span class="block text-[11px] text-muted-foreground">Advance the base branch — no new commit</span>
+              <span class="block text-xs text-muted-foreground">Advance the base branch — no new commit</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -589,12 +589,12 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
                 </button>
               </div>
               <div role="menu" aria-label="Merge strategy" class="hidden absolute left-0 top-full mt-1.5 z-50 min-w-[18rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
-                <div class="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">Merge strategy</div>
+                <div class="px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground">Merge strategy</div>
           <button type="button" role="menuitemradio" data-strategy="squash" data-label="Squash and merge" aria-checked="true" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Squash and merge</span>
-              <span class="block text-[11px] text-muted-foreground">Collapse the commits into one new commit</span>
+              <span class="block text-xs text-muted-foreground">Collapse the commits into one new commit</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -602,7 +602,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 9v3a9 9 0 009 9"></path></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Create merge commit</span>
-              <span class="block text-[11px] text-muted-foreground">Keep every commit under a two-parent merge commit</span>
+              <span class="block text-xs text-muted-foreground">Keep every commit under a two-parent merge commit</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -610,7 +610,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="6" cy="19" r="2"></circle><path d="M6 7v3M6 14v3M12 5h4a3 3 0 013 3v8M16 13l3 3 3-3"></path></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Rebase and merge</span>
-              <span class="block text-[11px] text-muted-foreground">Replay the commits onto the base branch, one by one</span>
+              <span class="block text-xs text-muted-foreground">Replay the commits onto the base branch, one by one</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -618,7 +618,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="12" x2="16" y2="12"></line><polyline points="12 6 18 12 12 18"></polyline></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Fast-forward</span>
-              <span class="block text-[11px] text-muted-foreground">Advance the base branch — no new commit</span>
+              <span class="block text-xs text-muted-foreground">Advance the base branch — no new commit</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -662,12 +662,12 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
                 </button>
               </div>
               <div role="menu" aria-label="Merge strategy" class="hidden absolute left-0 top-full mt-1.5 z-50 min-w-[18rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
-                <div class="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">Merge strategy</div>
+                <div class="px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground">Merge strategy</div>
           <button type="button" role="menuitemradio" data-strategy="squash" data-label="Squash and merge" aria-checked="true" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Squash and merge</span>
-              <span class="block text-[11px] text-muted-foreground">Collapse the commits into one new commit</span>
+              <span class="block text-xs text-muted-foreground">Collapse the commits into one new commit</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -675,7 +675,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 9v3a9 9 0 009 9"></path></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Create merge commit</span>
-              <span class="block text-[11px] text-muted-foreground">Keep every commit under a two-parent merge commit</span>
+              <span class="block text-xs text-muted-foreground">Keep every commit under a two-parent merge commit</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -683,7 +683,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="6" cy="19" r="2"></circle><path d="M6 7v3M6 14v3M12 5h4a3 3 0 013 3v8M16 13l3 3 3-3"></path></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Rebase and merge</span>
-              <span class="block text-[11px] text-muted-foreground">Replay the commits onto the base branch, one by one</span>
+              <span class="block text-xs text-muted-foreground">Replay the commits onto the base branch, one by one</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -691,7 +691,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="12" x2="16" y2="12"></line><polyline points="12 6 18 12 12 18"></polyline></svg></span>
             <span class="flex-1 min-w-0">
               <span class="block">Fast-forward</span>
-              <span class="block text-[11px] text-muted-foreground">Advance the base branch — no new commit</span>
+              <span class="block text-xs text-muted-foreground">Advance the base branch — no new commit</span>
             </span>
             <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
@@ -937,7 +937,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
       <section aria-label="Add a comment" class="mt-6">
         <form class="rounded-md border border-border bg-card overflow-hidden">
           <header class="px-3 py-2 border-b border-border bg-background flex items-center gap-2">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="malith">M</span>
+            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
             <span class="text-[13px] font-medium">Add a comment</span>
           </header>
 <div class="md-editor" data-md-editor>
@@ -962,8 +962,8 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
   <div id="pr-comment-body-preview" data-md-pane="preview" style="height:134px" class="hidden px-4 py-3 prose prose-sm dark:prose-invert max-w-none overflow-y-auto"></div>
 </div>
           <div class="px-3 py-2 border-t border-border bg-muted/40 flex items-center gap-2">
-            <p class="text-[11px] text-muted-foreground font-mono flex-1">Markdown supported · drop files to attach</p>
-            <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Comment</button>
+            <p class="text-xs text-muted-foreground font-mono flex-1">Markdown supported · drop files to attach</p>
+            <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Comment</button>
           </div>
         </form>
       </section>
@@ -977,19 +977,19 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
           <div class="relative" data-pick="reviewers">
             <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Request a reviewer" title="Request a reviewer" class="text-muted-foreground hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg></button>
             <div role="menu" aria-label="Request review from" class="hidden absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">
-              <div class="px-2 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Request review from</div>
+              <div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Request review from</div>
               <button type="button" role="menuitemcheckbox" data-val="aki" aria-checked="true" class="group flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="aki">A</span>
+                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="aki">A</span>
                 <span class="flex-1 truncate">aki</span>
                 <svg class="hidden group-aria-checked:block shrink-0 text-success ml-auto" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
               </button>
               <button type="button" role="menuitemcheckbox" data-val="nina" aria-checked="false" class="group flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="nina">N</span>
+                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="nina">N</span>
                 <span class="flex-1 truncate">nina</span>
                 <svg class="hidden group-aria-checked:block shrink-0 text-success ml-auto" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
               </button>
               <button type="button" role="menuitemcheckbox" data-val="malith" aria-checked="false" class="group flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="malith">M</span>
+                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
                 <span class="flex-1 truncate">malith</span>
                 <svg class="hidden group-aria-checked:block shrink-0 text-success ml-auto" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
               </button>
@@ -1009,30 +1009,30 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
         </div>
         <ul class="space-y-1.5">
           <li class="flex items-center gap-2 text-[13px]">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="review-bot">R</span>
+            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="review-bot">R</span>
             <a href="profile.html" class="hover:underline truncate">review-bot</a>
             <span class="inline-flex items-center h-[18px] px-1.5 rounded-sm border border-border text-[10px] font-medium text-muted-foreground">bot</span>
-            <span class="ml-auto"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Approved</span></span>
+            <span class="ml-auto"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Approved</span></span>
           </li>
           <li data-show-for="reviewers:acme/backend" class="flex items-center gap-2 text-[13px]">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 text-muted-foreground" aria-hidden="true" focusable="false"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path></svg>
             <a href="org_profile.html" class="hover:underline truncate">acme/backend</a>
-            <span class="ml-auto"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-secondary text-secondary-foreground border-transparent">Awaiting review</span></span>
+            <span class="ml-auto"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">Awaiting review</span></span>
           </li>
           <li data-show-for="reviewers:aki" class="flex items-center gap-2 text-[13px]">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="aki">A</span>
+            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="aki">A</span>
             <a href="profile.html" class="hover:underline truncate">aki</a>
-            <span class="ml-auto"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-secondary text-secondary-foreground border-transparent">Awaiting review</span></span>
+            <span class="ml-auto"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">Awaiting review</span></span>
           </li>
           <li data-show-for="reviewers:nina" class="flex items-center gap-2 text-[13px]">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="nina">N</span>
+            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="nina">N</span>
             <a href="profile.html" class="hover:underline truncate">nina</a>
-            <span class="ml-auto"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-secondary text-secondary-foreground border-transparent">Awaiting review</span></span>
+            <span class="ml-auto"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">Awaiting review</span></span>
           </li>
           <li data-show-for="reviewers:malith" class="flex items-center gap-2 text-[13px]">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="malith">M</span>
+            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
             <a href="profile.html" class="hover:underline truncate">malith</a>
-            <span class="ml-auto"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-secondary text-secondary-foreground border-transparent">Awaiting review</span></span>
+            <span class="ml-auto"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">Awaiting review</span></span>
           </li>
         </ul>
       </section>
@@ -1044,24 +1044,24 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
           <div class="relative" data-pick="assignees">
             <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Edit assignees" title="Edit assignees" class="text-muted-foreground hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
             <div role="menu" aria-label="Assign people" class="hidden absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">
-              <div class="px-2 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Assign people</div>
+              <div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Assign people</div>
               <button type="button" role="menuitemcheckbox" data-val="daisy" aria-checked="true" class="group flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="daisy">D</span>
+                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="daisy">D</span>
                 <span class="flex-1 truncate">daisy</span>
                 <svg class="hidden group-aria-checked:block shrink-0 text-success ml-auto" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
               </button>
               <button type="button" role="menuitemcheckbox" data-val="yumi" aria-checked="false" class="group flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="yumi">Y</span>
+                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="yumi">Y</span>
                 <span class="flex-1 truncate">yumi</span>
                 <svg class="hidden group-aria-checked:block shrink-0 text-success ml-auto" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
               </button>
               <button type="button" role="menuitemcheckbox" data-val="aki" aria-checked="false" class="group flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="aki">A</span>
+                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="aki">A</span>
                 <span class="flex-1 truncate">aki</span>
                 <svg class="hidden group-aria-checked:block shrink-0 text-success ml-auto" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
               </button>
               <button type="button" role="menuitemcheckbox" data-val="malith" aria-checked="false" class="group flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="malith">M</span>
+                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
                 <span class="flex-1 truncate">malith</span>
                 <svg class="hidden group-aria-checked:block shrink-0 text-success ml-auto" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
               </button>
@@ -1075,19 +1075,19 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
         </div>
           <div class="space-y-1">
           <div data-show-for="assignees:daisy" class="flex items-center gap-2 text-[13px]">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="daisy">D</span>
+            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="daisy">D</span>
             <a href="profile.html" class="font-medium hover:underline truncate">daisy</a>
           </div>
           <div data-show-for="assignees:yumi" class="flex items-center gap-2 text-[13px]">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="yumi">Y</span>
+            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="yumi">Y</span>
             <a href="profile.html" class="font-medium hover:underline truncate">yumi</a>
           </div>
           <div data-show-for="assignees:aki" class="flex items-center gap-2 text-[13px]">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="aki">A</span>
+            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="aki">A</span>
             <a href="profile.html" class="font-medium hover:underline truncate">aki</a>
           </div>
           <div data-show-for="assignees:malith" class="flex items-center gap-2 text-[13px]">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="malith">M</span>
+            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
             <a href="profile.html" class="font-medium hover:underline truncate">malith</a>
           </div>
             <span data-empty-for="assignees" class="text-xs text-muted-foreground">No one assigned</span>
@@ -1102,7 +1102,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
           <div class="relative" data-pick="labels">
             <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Edit labels" title="Edit labels" class="text-muted-foreground hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
             <div role="menu" aria-label="Apply labels" class="hidden absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">
-              <div class="px-2 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Apply labels</div>
+              <div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Apply labels</div>
               <button type="button" role="menuitemcheckbox" data-val="feature" aria-checked="true" class="group flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
                 <span class="h-2.5 w-2.5 rounded-full inline-block shrink-0" style="background-color: #22c55e"></span>
                 <span class="flex-1 truncate">feature</span>
@@ -1132,10 +1132,10 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
           </div>
         </div>
           <div class="flex flex-wrap gap-1">
-          <span data-show-for="labels:feature" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e;--label-fg:#1f2328;--label-border:#1ead53;--label-dark-bg:#22c55e2e;--label-dark-border:#22c55e66;--label-dark-fg:#22c55e">feature</span>
-          <span data-show-for="labels:bug" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f15757;--label-fg:#1f2328;--label-border:#d44d4d;--label-dark-bg:#ef44442e;--label-dark-border:#ef444466;--label-dark-fg:#f26969">bug</span>
-          <span data-show-for="labels:auth" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#4588f6;--label-fg:#1f2328;--label-border:#3d78d8;--label-dark-bg:#3b82f62e;--label-dark-border:#3b82f666;--label-dark-fg:#5895f7">auth</span>
-          <span data-show-for="labels:security" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f59e0b;--label-fg:#1f2328;--label-border:#d88b0a;--label-dark-bg:#f59e0b2e;--label-dark-border:#f59e0b66;--label-dark-fg:#f59e0b">security</span>
+          <span data-show-for="labels:feature" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e;--label-fg:#1f2328;--label-border:#1ead53;--label-dark-bg:#22c55e38;--label-dark-border:#22c55e8c;--label-dark-fg:#22c55e">feature</span>
+          <span data-show-for="labels:bug" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f15757;--label-fg:#1f2328;--label-border:#d44d4d;--label-dark-bg:#ef444438;--label-dark-border:#ef44448c;--label-dark-fg:#f26969">bug</span>
+          <span data-show-for="labels:auth" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#4588f6;--label-fg:#1f2328;--label-border:#3d78d8;--label-dark-bg:#3b82f638;--label-dark-border:#3b82f68c;--label-dark-fg:#5895f7">auth</span>
+          <span data-show-for="labels:security" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f59e0b;--label-fg:#1f2328;--label-border:#d88b0a;--label-dark-bg:#f59e0b38;--label-dark-border:#f59e0b8c;--label-dark-fg:#f59e0b">security</span>
             <span data-empty-for="labels" class="text-xs text-muted-foreground">None yet</span>
           </div>
         </div>
@@ -1148,7 +1148,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
           <div class="relative" data-pick="milestone">
             <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Set milestone" title="Set milestone" class="text-muted-foreground hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
             <div role="menu" aria-label="Set milestone" class="hidden absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">
-              <div class="px-2 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Set milestone</div>
+              <div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Set milestone</div>
               <button type="button" role="menuitemradio" data-val="v0.9 — Tokens" aria-checked="true" class="group flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
                 <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-success"></span>
                 <span class="flex-1 truncate">v0.9 — Tokens</span>
@@ -1186,7 +1186,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
           <div class="relative" data-pick="linked">
             <button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Link an issue" title="Link an issue" class="text-muted-foreground hover:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg></button>
             <div role="menu" aria-label="Link an issue" class="hidden absolute right-0 top-full mt-1.5 z-50 w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">
-              <div class="px-2 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Link an issue</div>
+              <div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Link an issue</div>
               <button type="button" role="menuitemcheckbox" data-val="298" aria-checked="true" class="group flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-success" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><polyline points="9 12 11 14 15 10"></polyline></svg>
                 <span class="flex-1 truncate"><span class="font-mono text-muted-foreground">#298</span> OAuth scopes for personal access tokens</span>
@@ -1244,7 +1244,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
         <div id="thread-subscription">
           <h3 class="text-[12px] font-medium text-muted-foreground mb-2 flex items-center gap-2">
             Notifications
-            <span id="sub-muted" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border border-border bg-muted text-muted-foreground">Muted</span>
+            <span id="sub-muted" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-border bg-muted text-muted-foreground">Muted</span>
           </h3>
           <button type="button" id="sub-btn" aria-pressed="true" class="w-full h-8 inline-flex items-center justify-center gap-1.5 rounded-md border border-input bg-accent text-foreground text-[13px] hover:bg-accent/70">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M13.7 21a2 2 0 01-3.4 0M18.6 13A17 17 0 0118 8M6.3 6.3A6 6 0 006 8c0 7-3 9-3 9h14M18 8a6 6 0 00-9.3-5M1 1l22 22"></path></svg>
@@ -1259,11 +1259,11 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
           <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
           Convert to draft
         </button>
-        <p class="mt-1 text-[11px] text-muted-foreground">Blocks merging and auto-merge until it's marked ready again.</p>
+        <p class="mt-1 text-xs text-muted-foreground">Blocks merging and auto-merge until it's marked ready again.</p>
       </section>
     </aside>
     </div>
-<dialog id="close-pull-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="close-pull-dialog-title">
+<dialog id="close-pull-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="close-pull-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="close-pull-dialog-title" class="text-base font-semibold leading-tight">Close this pull request?</h2>
     <p class="text-[13px] text-muted-foreground leading-snug">Close pull request <strong class="text-foreground">#341</strong> — <strong class="text-foreground">Add OAuth scopes to access tokens</strong>. You can reopen it later if needed.</p>
@@ -1276,7 +1276,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
   </div>
 </dialog>
 
-<dialog id="review-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="review-dialog-title">
+<dialog id="review-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="review-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="review-dialog-title" class="text-base font-semibold leading-tight"><span data-when="pending=no">Review changes</span><span data-when="pending=yes">Finish your review</span></h2>
     <p class="text-[13px] text-muted-foreground leading-snug"><span data-when="pending=no">Start a review from a line comment on the Files tab to hold comments until you submit. This adds your summary and verdict to <strong class="text-foreground">#341</strong>.</span><span data-when="pending=yes">Your <strong class="text-foreground">3 pending comments</strong> are published with this verdict on <strong class="text-foreground">#341</strong>.</span></p>
@@ -1291,21 +1291,21 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
       </p>
       <div role="radiogroup" aria-label="Review type" class="grid gap-3 mt-4">
       <label class="flex items-start gap-3 cursor-pointer">
-        <input type="radio" name="state" value="commented" checked class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed disabled:opacity-50 mt-0.5" />
+        <input type="radio" name="state" value="commented" checked class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed mt-0.5" />
         <span class="text-sm">
           <span class="font-medium block">Comment</span>
           <span class="text-muted-foreground text-[12px]">General feedback, without approving or blocking.</span>
         </span>
       </label>
       <label class="flex items-start gap-3 cursor-pointer">
-        <input type="radio" name="state" value="approved" class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed disabled:opacity-50 mt-0.5" />
+        <input type="radio" name="state" value="approved" class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed mt-0.5" />
         <span class="text-sm">
           <span class="font-medium block">Approve</span>
           <span class="text-muted-foreground text-[12px]">Counts toward the required approvals for main.</span>
         </span>
       </label>
       <label class="flex items-start gap-3 cursor-pointer">
-        <input type="radio" name="state" value="changes_requested" class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed disabled:opacity-50 mt-0.5" />
+        <input type="radio" name="state" value="changes_requested" class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed mt-0.5" />
         <span class="text-sm">
           <span class="font-medium block">Request changes</span>
           <span class="text-muted-foreground text-[12px]">Blocks merging until you approve or your review is dismissed.</span>
@@ -1323,11 +1323,11 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
     <form method="dialog" class="contents">
       <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
     </form>
-    <button type="submit" form="review-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Submit review</button>
+    <button type="submit" form="review-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Submit review</button>
   </div>
 </dialog>
 
-<dialog id="dismiss-review-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="dismiss-review-dialog-title">
+<dialog id="dismiss-review-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="dismiss-review-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="dismiss-review-dialog-title" class="text-base font-semibold leading-tight">Dismiss review</h2>
     <p class="text-[13px] text-muted-foreground leading-snug">Clears the request for changes from <strong class="text-foreground">ada-silva</strong> so it no longer blocks the merge. Your name and reason show on the review and in the audit log.</p>
@@ -1346,7 +1346,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
   </div>
 </dialog>
 
-<dialog id="merge-confirm-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="merge-confirm-dialog-title">
+<dialog id="merge-confirm-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="merge-confirm-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="merge-confirm-dialog-title" class="text-base font-semibold leading-tight">Confirm merge</h2>
     <p id="merge-note" class="text-[13px] text-muted-foreground leading-snug">Squash and merge into main.</p>

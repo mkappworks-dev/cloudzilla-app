@@ -23,6 +23,6 @@ templ SubnavTab(href, label string, active bool, count int, extra string) {
 
 templ subnavTabCount(label string, count int) {
 	if count > 0 {
-		<span class="font-mono text-[11px] text-muted-foreground ml-0.5" aria-label={ strconv.Itoa(count) + " " + label }>{ strconv.Itoa(count) }</span>
+		<span class="font-mono text-xs text-muted-foreground ml-0.5" aria-label={ strconv.Itoa(count) + " " + label }>{ strconv.Itoa(count) }</span>
 	}
 }

@@ -13,7 +13,7 @@ templ IssueNew(data view.IssueNewData) {
 		<div class="space-y-6">
 
 			<section aria-labelledby="new-title">
-				<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
 					<span aria-hidden="true">·</span>
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/issues") } class="hover:underline">Issues</a>
@@ -71,7 +71,7 @@ templ IssueNew(data view.IssueNewData) {
 								<div class="rounded-md border border-border bg-card overflow-hidden">
 									@components.MarkdownEditor("body", "body", data.Selected, "Describe the issue. Markdown supported.", 12)
 								</div>
-								<p class="text-[11px] text-muted-foreground">Markdown is supported. <kbd class="font-mono text-[10px] px-1 py-0.5 bg-muted border border-border rounded-sm">{ "@" }</kbd> mentions notify users; <kbd class="font-mono text-[10px] px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues/PRs.</p>
+								<p class="text-xs text-muted-foreground">Markdown is supported. <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">{ "@" }</kbd> mentions notify users; <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues/PRs.</p>
 							</div>
 
 							if data.CanWrite {
@@ -81,9 +81,11 @@ templ IssueNew(data view.IssueNewData) {
 								</div>
 							}
 
+							@components.RequiredNote()
+
 							<div class="flex items-center gap-3 pt-2">
 								@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-									Submit new issue
+									Create issue
 								}
 								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/issues") } class="text-sm text-muted-foreground hover:underline">Cancel</a>
 							</div>
@@ -123,7 +125,7 @@ templ IssueNew(data view.IssueNewData) {
 				</div>
 			} else {
 				<section aria-labelledby="templates">
-					<h2 id="templates" class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-3">Templates</h2>
+					<h2 id="templates" class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-3">Templates</h2>
 					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 						for _, t := range data.Templates {
 							<a href={ templ.SafeURL("?template=" + t.Slug) } class="rounded-md border border-border bg-card p-4 hover:bg-muted/50 transition">
@@ -182,7 +184,7 @@ templ issueNewPicker(section, heading, menuHeading, triggerLabel string, plus bo
 				aria-label={ menuHeading }
 				class="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto"
 			>
-				<div class="px-2 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{ menuHeading }</div>
+				<div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">{ menuHeading }</div>
 				{ children... }
 			</div>
 		</div>
@@ -334,7 +336,7 @@ templ issueNewPriorityItem(value, label, dotClass string) {
 }
 
 templ issueNewPriorityBadge(value, classes string) {
-	<span x-show={ "priority === " + components.JSLiteral(value) } x-cloak class={ "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border", classes }>{ value }</span>
+	<span x-show={ "priority === " + components.JSLiteral(value) } x-cloak class={ "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border", classes }>{ value }</span>
 }
 
 templ issueNewMilestone(data view.IssueNewData) {

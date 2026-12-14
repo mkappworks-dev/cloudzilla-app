@@ -72,7 +72,7 @@ func Badge(variant BadgeVariant) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var2 = []any{"inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium", badgeVariantClass(variant)}
+			var templ_7745c5c3_Var2 = []any{"inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium", badgeVariantClass(variant)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var2...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

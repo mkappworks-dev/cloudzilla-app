@@ -12,9 +12,9 @@ import (
 templ LabelChip(name, hex string) {
 	{{ style, ok := labelChipStyle(hex) }}
 	if ok {
-		<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style={ style }>{ name }</span>
+		<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style={ style }>{ name }</span>
 	} else {
-		<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-border bg-muted text-muted-foreground">{ name }</span>
+		<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-border bg-muted text-muted-foreground">{ name }</span>
 	}
 }
 
@@ -22,8 +22,8 @@ const labelMinContrast = 4.5
 
 // Dark chips are the label colour at these alphas over the page, so they sit on any surface like a tint.
 const (
-	labelDarkBgAlpha     = 0x2e
-	labelDarkBorderAlpha = 0x66
+	labelDarkBgAlpha     = 0x38
+	labelDarkBorderAlpha = 0x8c
 )
 
 var (

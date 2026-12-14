@@ -18,7 +18,7 @@
 <div class="space-y-6">
 
   <div class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground" aria-label="Mock state">
-    <span class="font-mono text-[10px] uppercase tracking-wider">Mock state</span>
+    <span class="font-mono text-xs uppercase tracking-wider">Mock state</span>
     <a href="?state=default" data-mock-state="default" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Default</a>
     <a href="?state=no-secret-key" data-mock-state="no-secret-key" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No secret key</a>
     <a href="?state=new-runner" data-mock-state="new-runner" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">New runner</a>
@@ -89,7 +89,7 @@
                 <h2 class="text-[13px] font-semibold leading-none tracking-tight">Secrets</h2>
                 <p class="text-[12px] text-muted-foreground">Available to workflows as <span class="font-mono">${{ secrets.NAME }}</span>. Values are write-only: nobody can read one back here.</p>
               </div>
-              <button type="button" id="add-secret-btn" data-secret-open="add" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">Add secret</button>
+              <button type="button" id="add-secret-btn" data-secret-open="add" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">Add secret</button>
             </div>
           </div>
           <div class="p-5 space-y-4">
@@ -113,8 +113,8 @@
                     <td class="py-3 text-muted-foreground">malith</td>
                     <td class="py-3 text-muted-foreground text-xs">Nov 2, 2026</td>
                     <td class="py-3 text-right whitespace-nowrap">
-                      <button type="button" data-secret-open="replace" data-name="DEPLOY_TOKEN" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
-                      <button type="button" data-confirm-open data-title="Delete DEPLOY_TOKEN?" data-msg="Workflows that read it get an empty value from the next Run." data-label="Delete" data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
+                      <button type="button" data-secret-open="replace" data-name="DEPLOY_TOKEN" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
+                      <button type="button" data-confirm-open data-title="Delete DEPLOY_TOKEN?" data-msg="Workflows that read it get an empty value from the next Run." data-label="Delete" data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
                     </td>
                   </tr>
                   <tr>
@@ -122,8 +122,8 @@
                     <td class="py-3 text-muted-foreground">daisy</td>
                     <td class="py-3 text-muted-foreground text-xs">Oct 21, 2026</td>
                     <td class="py-3 text-right whitespace-nowrap">
-                      <button type="button" data-secret-open="replace" data-name="REGISTRY_PASSWORD" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
-                      <button type="button" data-confirm-open data-title="Delete REGISTRY_PASSWORD?" data-msg="Workflows that read it get an empty value from the next Run." data-label="Delete" data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
+                      <button type="button" data-secret-open="replace" data-name="REGISTRY_PASSWORD" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
+                      <button type="button" data-confirm-open data-title="Delete REGISTRY_PASSWORD?" data-msg="Workflows that read it get an empty value from the next Run." data-label="Delete" data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
                     </td>
                   </tr>
                 </tbody>
@@ -134,11 +134,11 @@
               <ul class="flex flex-col divide-y divide-border rounded-md border border-border" aria-label="Inherited organization secrets">
                 <li class="flex items-center justify-between gap-3 px-3 py-2">
                   <span class="font-mono text-[13px] text-foreground">NPM_TOKEN</span>
-                  <span class="flex items-center gap-2 text-xs text-muted-foreground"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">from organization</span></span>
+                  <span class="flex items-center gap-2 text-xs text-muted-foreground"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">from organization</span></span>
                 </li>
                 <li class="flex items-center justify-between gap-3 px-3 py-2">
                   <span class="font-mono text-[13px] text-foreground">REGISTRY_PASSWORD</span>
-                  <span class="flex items-center gap-2 text-xs text-muted-foreground"><span>Overridden here</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">from organization</span></span>
+                  <span class="flex items-center gap-2 text-xs text-muted-foreground"><span>Overridden here</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">from organization</span></span>
                 </li>
               </ul>
             </div>
@@ -155,7 +155,7 @@
                 <h2 class="text-[13px] font-semibold leading-none tracking-tight">Runners</h2>
                 <p class="text-[12px] text-muted-foreground">Machines that run this repository's Jobs. Instance Runners registered by an administrator also pick up its Jobs.</p>
               </div>
-              <button type="button" data-runner-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">New runner</button>
+              <button type="button" data-runner-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">New runner</button>
             </div>
           </div>
           <div class="p-5">
@@ -174,16 +174,16 @@
                   <tr>
                     <td class="py-3 font-mono font-medium text-foreground">build-box-01</td>
                     <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span></span></td>
-                    <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Online</span></td>
+                    <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Online</span></td>
                     <td class="py-3 text-muted-foreground text-xs">12 seconds ago</td>
-                    <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke build-box-01?" data-msg="Its token stops working on the next request. A Job it is running fails with runner lost." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
+                    <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke build-box-01?" data-msg="Its token stops working on the next request. A Job it is running fails with runner lost." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
                   </tr>
                   <tr>
                     <td class="py-3 font-mono font-medium text-foreground">arm-runner</td>
                     <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">arm64</span></span></td>
-                    <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">Offline</span></td>
+                    <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">Offline</span></td>
                     <td class="py-3 text-muted-foreground text-xs">3 days ago</td>
-                    <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke arm-runner?" data-msg="Its token stops working on the next request." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
+                    <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke arm-runner?" data-msg="Its token stops working on the next request." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
                   </tr>
                 </tbody>
               </table>
@@ -197,7 +197,7 @@
 </div>
 </main>
 
-<dialog id="secret-dialog" aria-labelledby="secret-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs">
+<dialog id="secret-dialog" aria-labelledby="secret-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="secret-dialog-title" class="text-base font-semibold leading-tight">Add secret</h2>
   </div>
@@ -216,11 +216,11 @@
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-    <button type="submit" form="secret-form" id="secret-save" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save secret</button>
+    <button type="submit" form="secret-form" id="secret-save" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save secret</button>
   </div>
 </dialog>
 
-<dialog id="runner-dialog" aria-labelledby="runner-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[560px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs">
+<dialog id="runner-dialog" aria-labelledby="runner-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[560px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="runner-dialog-title" class="text-base font-semibold leading-tight">New runner</h2>
   </div>
@@ -250,11 +250,11 @@
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Close</button>
-    <button type="button" id="runner-generate" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Generate token</button>
+    <button type="button" id="runner-generate" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Generate token</button>
   </div>
 </dialog>
 
-<dialog id="confirm-dialog" aria-labelledby="confirm-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs">
+<dialog id="confirm-dialog" aria-labelledby="confirm-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
   <div class="p-5">
     <h2 id="confirm-title" class="text-base font-semibold tracking-tight mb-1"></h2>
     <p id="confirm-msg" class="text-[13px] text-muted-foreground leading-relaxed mb-5"></p>

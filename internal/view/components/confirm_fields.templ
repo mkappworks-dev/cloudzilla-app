@@ -115,7 +115,7 @@ templ confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) 
 					{ "Confirm with " + providerName(f.Provider) }
 				</button>
 				if f.ProviderFailed {
-					<p role="alert" class="mt-1 text-[11.5px] text-destructive">That sign-in didn't confirm this account. Sign in with the account you use here.</p>
+					<p role="alert" class="mt-1 text-xs text-destructive">That sign-in didn't confirm this account. Sign in with the account you use here.</p>
 				}
 			</div>
 		}
@@ -139,7 +139,7 @@ templ confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) 
 					class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground shrink-0"
 				>Email me a code</button>
 			</div>
-			<p id={ idPrefix + "-email-code-status" } class="mt-1 text-[11.5px] text-muted-foreground" aria-live="polite"></p>
+			<p id={ idPrefix + "-email-code-status" } class="mt-1 text-xs text-muted-foreground" aria-live="polite"></p>
 		</div>
 	}
 	if f.Unavailable {

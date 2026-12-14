@@ -19,7 +19,7 @@ templ OrgTeams(data view.OrgTeamsFragData) {
 								<p class="text-[12px] text-muted-foreground truncate">{ t.Description }</p>
 							}
 						</div>
-						<span class="font-mono text-[11.5px] text-muted-foreground shrink-0">
+						<span class="font-mono text-xs text-muted-foreground shrink-0">
 							{ strconv.Itoa(t.MemberCount) }
 							if t.MemberCount == 1 {
 								member

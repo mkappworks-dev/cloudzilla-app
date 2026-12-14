@@ -42,7 +42,7 @@ templ TableRow(hoverable bool) {
 // scope is not defaulted; pass {"scope": "col"} via attrs. Icon-only columns
 // still need a text label in a <span class="sr-only">.
 templ TableHead(attrs templ.Attributes) {
-	<th { withClass(attrs, "h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider [&:has([role=checkbox])]:pr-0")... }>
+	<th { withClass(attrs, "h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider [&:has([role=checkbox])]:pr-0")... }>
 		{ children... }
 	</th>
 }

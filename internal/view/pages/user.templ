@@ -228,7 +228,7 @@ templ User(data view.UserData) {
 					<aside class="space-y-6 text-[12.5px]">
 						if len(data.Orgs) > 0 {
 							<section aria-labelledby="orgs-heading">
-								<h2 id="orgs-heading" class="font-mono uppercase tracking-wider text-[10px] text-muted-foreground mb-2">Organizations</h2>
+								<h2 id="orgs-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Organizations</h2>
 								<div class="flex flex-wrap gap-1.5">
 									for _, m := range data.Orgs {
 										<a href={ templ.SafeURL("/" + m.Org.Name) } title={ m.Org.Name } class="hover:opacity-80">
@@ -240,7 +240,7 @@ templ User(data view.UserData) {
 						}
 						if len(data.TopLangs) > 0 {
 							<section aria-labelledby="langs-heading">
-								<h2 id="langs-heading" class="font-mono uppercase tracking-wider text-[10px] text-muted-foreground mb-2">Top languages</h2>
+								<h2 id="langs-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Top languages</h2>
 								@components.LanguagesBar(data.TopLangs)
 							</section>
 						}
@@ -474,9 +474,9 @@ templ userGistRow(g view.GistTabItem) {
 					}
 				</p>
 				if g.Public {
-					<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-[10px] font-medium bg-success/15 text-success border-success/30 shrink-0">Public</span>
+					<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30 shrink-0">Public</span>
 				} else {
-					<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-[10px] font-medium bg-warning/15 text-warning border-warning/30 shrink-0">Private</span>
+					<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30 shrink-0">Private</span>
 				}
 			</div>
 		</div>

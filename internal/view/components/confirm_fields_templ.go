@@ -364,7 +364,7 @@ func confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) t
 					return templ_7745c5c3_Err
 				}
 				if f.ProviderFailed {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<p role=\"alert\" class=\"mt-1 text-[11.5px] text-destructive\">That sign-in didn't confirm this account. Sign in with the account you use here.</p>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<p role=\"alert\" class=\"mt-1 text-xs text-destructive\">That sign-in didn't confirm this account. Sign in with the account you use here.</p>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -461,7 +461,7 @@ func confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) t
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "\" class=\"mt-1 text-[11.5px] text-muted-foreground\" aria-live=\"polite\"></p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "\" class=\"mt-1 text-xs text-muted-foreground\" aria-live=\"polite\"></p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

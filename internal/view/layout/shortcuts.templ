@@ -48,7 +48,7 @@ templ shortcutsDialog(base view.BasePage) {
 	<dialog
 		id="shortcuts-dialog"
 		aria-labelledby="shortcuts-dialog-title"
-		class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[640px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[12vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs open:animate-in"
+		class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[640px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[12vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in"
 	>
 		<div class="sticky top-0 z-10 bg-popover flex items-center justify-between gap-4 px-5 py-4 border-b border-border">
 			<h2 id="shortcuts-dialog-title" class="text-base font-semibold leading-tight">Keyboard shortcuts</h2>
@@ -66,7 +66,7 @@ templ shortcutsDialog(base view.BasePage) {
 					}
 					aria-label={ g.title }
 				>
-					<h3 class="mb-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{ g.title }</h3>
+					<h3 class="mb-2 font-mono text-xs uppercase tracking-wider text-muted-foreground">{ g.title }</h3>
 					<dl class="flex flex-col gap-1.5">
 						for _, s := range g.rows {
 							<div class="flex items-center justify-between gap-4">
@@ -74,10 +74,10 @@ templ shortcutsDialog(base view.BasePage) {
 								<dd class="flex shrink-0 items-center gap-1">
 									for i, k := range s.keys {
 										if k == "or" {
-											<span class="px-0.5 text-[11px] text-muted-foreground">or</span>
+											<span class="px-0.5 text-xs text-muted-foreground">or</span>
 										} else {
 											if i > 0 && len(s.keys[i-1]) == 1 && len(k) == 1 {
-												<span class="text-[11px] text-muted-foreground">then</span>
+												<span class="text-xs text-muted-foreground">then</span>
 											}
 											<kbd
 												if k == "Ctrl" {

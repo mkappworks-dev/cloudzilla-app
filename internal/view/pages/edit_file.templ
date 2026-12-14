@@ -13,7 +13,7 @@ templ EditFile(data view.EditFileData) {
 	@layout.Base(data.BasePage, "Editing "+data.Path+" · "+data.Owner+"/"+data.RepoName) {
 		<div class="space-y-6 max-w-5xl">
 			<section aria-labelledby="editfile-title">
-				<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
 					<span aria-hidden="true">·</span>
 					Edit file
@@ -105,7 +105,7 @@ templ EditFile(data view.EditFileData) {
 					</div>
 					<div id="ef-pane-edit" role="tabpanel" aria-labelledby="ef-tab-edit" x-show="tab === 'edit'" class="p-5 space-y-4">
 						<div>
-							<label for="ef-path" class="block text-[12px] font-medium mb-1.5">File path</label>
+							<label for="ef-path" class="block text-[12px] font-medium mb-1.5">File path <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
 							<input
 								id="ef-path"
 								name="path"
@@ -114,7 +114,7 @@ templ EditFile(data view.EditFileData) {
 								required
 								class="w-full h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring"
 							/>
-							<p class="text-[11px] text-muted-foreground mt-1">Change the path to rename or move the file.</p>
+							<p class="text-xs text-muted-foreground mt-1">Change the path to rename or move the file.</p>
 						</div>
 						<div data-field>
 							<label for="ef-content" class="block text-[12px] font-medium mb-1.5">Contents</label>
@@ -151,9 +151,10 @@ templ EditFile(data view.EditFileData) {
 					@commitTargetFields("ef", data.Ref, data.CommitTarget)
 				</div>
 
-				<div class="flex items-center justify-end gap-2">
-					<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "blob", data.Ref, data.Path)) } class="h-9 px-3 inline-flex items-center text-[13px] border border-input rounded-md hover:bg-accent">Cancel</a>
+				@components.RequiredNote()
+				<div class="flex items-center gap-2">
 					<button type="submit" class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium" x-text="target === 'branch' ? 'Propose changes' : 'Commit changes'">Commit changes</button>
+					<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "blob", data.Ref, data.Path)) } class="h-9 px-3 inline-flex items-center text-[13px] text-muted-foreground rounded-md hover:bg-accent hover:text-foreground">Cancel</a>
 				</div>
 			</form>
 		</div>

@@ -108,14 +108,14 @@ templ RepoListRow(d RepoListRowData) {
 
 templ RepoVisibilityBadge(private bool) {
 	if private {
-		<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-[10px] font-medium bg-warning/15 text-warning border-warning/30">Private</span>
+		<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Private</span>
 	} else {
-		<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-[10px] font-medium bg-success/15 text-success border-success/30">Public</span>
+		<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Public</span>
 	}
 }
 
 templ RepoLabel(variant, text string) {
-	<span class={ "inline-flex items-center text-[10px] leading-[1.4] px-[7px] py-px rounded-full border whitespace-nowrap", repoLabelClass(variant) }>
+	<span class={ "inline-flex items-center text-xs leading-[1.4] px-[7px] py-px rounded-full border whitespace-nowrap", repoLabelClass(variant) }>
 		{ text }
 	</span>
 }

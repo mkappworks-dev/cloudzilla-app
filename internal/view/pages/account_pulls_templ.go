@@ -264,7 +264,7 @@ func pullCIBadge(ci service.CIChecks) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var10 = []any{"inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded-full border",
+			var templ_7745c5c3_Var10 = []any{"inline-flex items-center gap-1 text-xs font-medium px-1.5 py-0.5 rounded-full border",
 				templ.KV("text-success border-success/30 bg-success/10", ci.Passing == ci.Required),
 				templ.KV("text-muted-foreground border-border bg-accent", ci.Passing != ci.Required)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var10...)

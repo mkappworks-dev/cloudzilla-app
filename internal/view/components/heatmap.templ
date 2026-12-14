@@ -9,7 +9,7 @@ import (
 // `counts` is day → commit-count (missing days = zero); renders one calendar year.
 templ Heatmap(counts map[time.Time]int, year int) {
 	<div class="w-full">
-		<div class="grid grid-flow-col gap-[2px] mb-1 text-[10px] leading-none text-muted-foreground" style="grid-auto-columns: minmax(0, 1fr);">
+		<div class="grid grid-flow-col gap-[2px] mb-1 text-xs leading-none text-muted-foreground" style="grid-auto-columns: minmax(0, 1fr);">
 			for _, label := range heatmapMonthLabels(year) {
 				<div class="whitespace-nowrap">{ label }</div>
 			}
@@ -28,7 +28,7 @@ templ Heatmap(counts map[time.Time]int, year int) {
 // sidebar's bordered Activity card.
 templ HeatmapLarge(counts map[time.Time]int, today time.Time, weeks int) {
 	<div class="w-full">
-		<div class="grid w-full grid-flow-col gap-[3px] mb-1 text-[10px] leading-none text-muted-foreground" style="grid-auto-columns: minmax(0, 1fr);" aria-hidden="true">
+		<div class="grid w-full grid-flow-col gap-[3px] mb-1 text-xs leading-none text-muted-foreground" style="grid-auto-columns: minmax(0, 1fr);" aria-hidden="true">
 			for _, label := range heatmapWeekMonthLabels(heatmapDays(today, weeks)) {
 				<div class="whitespace-nowrap">{ label }</div>
 			}
@@ -44,7 +44,7 @@ templ HeatmapLarge(counts map[time.Time]int, today time.Time, weeks int) {
 
 // HeatmapLegend is decorative: the visually hidden table carries the data.
 templ HeatmapLegend() {
-	<span class="flex items-center gap-1 text-[10px] text-muted-foreground" aria-hidden="true">
+	<span class="flex items-center gap-1 text-xs text-muted-foreground" aria-hidden="true">
 		Less
 		for _, level := range heatmapLevelClasses {
 			<span class={ "inline-block w-2.5 h-2.5 rounded-[2px] " + level }></span>

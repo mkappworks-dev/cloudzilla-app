@@ -41,10 +41,10 @@
           <label for="branch-filter" class="sr-only">Find a branch or tag</label>
           <input id="branch-filter" type="search" data-ref-filter placeholder="Find a branch or tag…" class="w-full h-7 px-2.5 text-[12px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
         </div>
-        <p class="px-2.5 pt-1 pb-0.5 text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Branches</p>
+        <p class="px-2.5 pt-1 pb-0.5 text-xs uppercase tracking-wider text-muted-foreground font-medium">Branches</p>
         <a href="blob.html" role="menuitem" data-ref="main" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent bg-accent">
           <span class="flex-1 font-mono text-[12px] truncate">main</span>
-          <span class="text-[10px] text-muted-foreground">default</span>
+          <span class="text-xs text-muted-foreground">default</span>
         </a>
         <a href="blob.html" role="menuitem" data-ref="feat/phase-12.3-discussions" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent">
           <span class="flex-1 font-mono text-[12px] truncate">feat/phase-12.3-discussions</span>
@@ -54,7 +54,7 @@
           <span class="flex-1 font-mono text-[12px] truncate">fix/contributor-stats-sha-dedup</span>
           
         </a>
-        <p class="px-2.5 pt-1 pb-0.5 text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Tags</p>
+        <p class="px-2.5 pt-1 pb-0.5 text-xs uppercase tracking-wider text-muted-foreground font-medium">Tags</p>
         <a href="blob.html" role="menuitem" data-ref="v0.2.0" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent">
           <span class="flex-1 font-mono text-[12px] truncate">v0.2.0</span>
           
@@ -67,7 +67,7 @@
         <a href="refs.html" role="menuitem" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs text-[13px] hover:bg-accent">View all branches</a>
       </div>
     </div>
-        <span data-meta class="font-mono text-[11px] text-muted-foreground">27 lines · 612 B</span>
+        <span data-meta class="font-mono text-xs text-muted-foreground">27 lines · 612 B</span>
       </div>
     </section>
 
@@ -439,7 +439,7 @@
                 Edit
               </a>
               <span class="ml-1 pl-2.5 border-l border-border inline-flex">
-                <button type="button" aria-haspopup="dialog" data-open-dialog="blob-delete-dialog" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">
+                <button type="button" aria-haspopup="dialog" data-open-dialog="blob-delete-dialog" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
                   Delete
                 </button>
@@ -459,7 +459,7 @@
 
           <div data-lfs hidden class="px-4 py-12 text-center text-sm text-muted-foreground flex flex-col items-center gap-3">
             <p>Stored with Git LFS.</p>
-            <p class="font-mono text-[11px] break-all">sha256:4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393</p>
+            <p class="font-mono text-xs break-all">sha256:4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393</p>
             <a href="raw.html" download class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Download</a>
           </div>
 
@@ -648,7 +648,7 @@
     </div>
   </div>
 
-  <dialog id="blob-delete-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="blob-delete-dialog-title">
+  <dialog id="blob-delete-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="blob-delete-dialog-title">
     <form data-toast="File deleted" onsubmit="this.closest('dialog').close()">
       <input type="hidden" name="blob_sha" value="9fb44fd5f6d1258d19a3d02e1a416e87c4c32217" />
       <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
@@ -660,8 +660,8 @@
         <input id="blob-delete-message" name="message" type="text" placeholder="Delete internal/router/router.go" class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
       </div>
       <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
-        <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
-        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-9 px-4 text-sm">Delete file</button>
+        <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
+        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-9 px-4 text-sm">Delete file</button>
       </div>
     </form>
   </dialog>

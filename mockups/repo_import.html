@@ -43,7 +43,7 @@
         </label>
         <div id="mirror-interval-row" hidden class="flex items-center gap-2.5 pl-7">
           <label for="import-mirror-interval" class="text-[12px] font-medium text-muted-foreground">Sync every</label>
-          <div class="relative w-fit"><select id="import-mirror-interval" name="mirror_interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed disabled:opacity-50 text-[13px]">
+          <div class="relative w-fit"><select id="import-mirror-interval" name="mirror_interval" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed text-[13px]">
             <option value="15m">15 minutes</option>
             <option value="1h" selected>1 hour</option>
             <option value="6h">6 hours</option>
@@ -122,8 +122,8 @@
       <div id="import-form-error" role="alert" class="hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2"></div>
 
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-border">
-        <a href="home.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</a>
-        <button type="submit" id="import-submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Begin import</button>
+        <a href="home.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</a>
+        <button type="submit" id="import-submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Begin import</button>
       </div>
     </form>
   </div>
@@ -173,7 +173,7 @@
   <p class="text-[13.5px] font-medium text-destructive">The import failed</p>
   <p id="st-error" class="mt-1 text-[13px] text-foreground"></p>
   <div class="mt-4">
-    <a href="repo_import.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-xs">Try again</a>
+    <a href="repo_import.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-xs">Try again</a>
   </div>
 </div>
 </div>

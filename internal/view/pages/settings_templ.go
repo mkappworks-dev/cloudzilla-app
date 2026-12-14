@@ -518,7 +518,7 @@ func settingsProfileSection(data view.SettingsData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "\" readonly class=\"w-full bg-muted/50 border border-input rounded-md px-3 py-2 text-[13px] font-mono text-muted-foreground focus:outline-hidden\"><p class=\"mt-1 text-[12px] text-muted-foreground\">Usernames can't be changed.</p></div><div><label for=\"acct-email\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Email</label> <input id=\"acct-email\" name=\"email\" type=\"email\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "\" readonly class=\"w-full border border-input rounded-md px-3 py-2 text-[13px] font-mono text-muted-foreground focus:outline-hidden\"><p class=\"mt-1 text-[12px] text-muted-foreground\">Usernames can't be changed.</p></div><div><label for=\"acct-email\" class=\"block text-[12px] font-medium text-muted-foreground mb-1.5\">Email</label> <input id=\"acct-email\" name=\"email\" type=\"email\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -663,7 +663,7 @@ func settingsKeyboardSection(data view.SettingsData) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "<section id=\"keyboard\" class=\"border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6\"><h2 class=\"text-base font-semibold tracking-tight mb-1\">Keyboard shortcuts</h2><p class=\"text-[12.5px] text-muted-foreground mb-6\">Press <kbd class=\"font-mono text-[11px] px-1 py-px bg-muted border border-border rounded-sm\">?</kbd> on any page to list them. Changes save automatically.</p><form hx-post=\"/settings/keyboard\" hx-trigger=\"change\" hx-swap=\"none\" data-toast=\"Keyboard shortcuts saved\" onchange=\"document.documentElement.dataset.shortcuts = this.elements.keyboard_shortcuts.checked ? 'on' : 'off'\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "<section id=\"keyboard\" class=\"border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6\"><h2 class=\"text-base font-semibold tracking-tight mb-1\">Keyboard shortcuts</h2><p class=\"text-[12.5px] text-muted-foreground mb-6\">Press <kbd class=\"font-mono text-xs px-1 py-px bg-muted border border-border rounded-sm\">?</kbd> on any page to list them. Changes save automatically.</p><form hx-post=\"/settings/keyboard\" hx-trigger=\"change\" hx-swap=\"none\" data-toast=\"Keyboard shortcuts saved\" onchange=\"document.documentElement.dataset.shortcuts = this.elements.keyboard_shortcuts.checked ? 'on' : 'off'\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -3315,7 +3315,7 @@ func settingsDangerSection(data view.SettingsData) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 239, "><div class=\"space-y-1\"><label for=\"delete-account-username\" class=\"block text-[11.5px] text-muted-foreground\">Type your username to confirm</label> <input id=\"delete-account-username\" type=\"text\" name=\"confirm_username\" placeholder=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 239, "><div class=\"space-y-1\"><label for=\"delete-account-username\" class=\"block text-xs text-muted-foreground\">Type your username to confirm</label> <input id=\"delete-account-username\" type=\"text\" name=\"confirm_username\" placeholder=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

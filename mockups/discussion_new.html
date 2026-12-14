@@ -19,7 +19,7 @@
   <div class="space-y-6">
 
     <section aria-labelledby="new-title">
-      <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+      <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
         <a href="repo.html" class="hover:underline">cloudzilla</a>
         <span aria-hidden="true">·</span>
         <a href="discussions.html" class="hover:underline">Discussions</a>
@@ -34,7 +34,7 @@
       <div class="min-w-0 space-y-10">
 
         <section aria-labelledby="categories">
-          <h2 id="categories" class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-3">Category</h2>
+          <h2 id="categories" class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-3">Category</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <a href="#" data-category="1" aria-current="true" class="rounded-md border p-4 transition border-border bg-muted">
               <div class="flex items-center gap-2">
@@ -69,8 +69,8 @@
           <form id="discussion-new-form" action="discussions.html" class="space-y-5">
             <input type="hidden" name="category_id" id="category-id" value="1"/>
             <div class="space-y-1.5">
-              <label for="title" class="block text-sm font-medium">Title</label>
-              <input id="title" name="title" type="text" required autofocus placeholder="Give your discussion a clear title" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"/>
+              <label for="title" class="block text-sm font-medium">Title <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
+              <input id="title" name="title" type="text" required autofocus placeholder="Give your discussion a clear title" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed"/>
             </div>
 
             <div class="space-y-1.5">
@@ -78,11 +78,13 @@
               <div class="rounded-md border border-border bg-card overflow-hidden">
                 <div data-markdown-editor data-rows="12" data-placeholder="Share the context, your question, or your idea."></div>
               </div>
-              <p class="text-[11px] text-muted-foreground">Markdown is supported. <kbd class="font-mono text-[10px] px-1 py-0.5 bg-muted border border-border rounded-sm">@</kbd> mentions notify users; <kbd class="font-mono text-[10px] px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues/PRs.</p>
+              <p class="text-xs text-muted-foreground">Markdown is supported. <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">@</kbd> mentions notify users; <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues/PRs.</p>
             </div>
 
+            <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
+
             <div class="flex items-center gap-3 pt-2">
-              <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Start discussion</button>
+              <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create discussion</button>
               <a href="discussions.html" class="text-sm text-muted-foreground hover:underline">Cancel</a>
             </div>
           </form>

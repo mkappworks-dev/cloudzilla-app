@@ -33,26 +33,26 @@
   <form id="audit-filter" method="GET" action="audit_log.html" class="flex flex-wrap gap-4 items-end">
     <div class="space-y-1.5">
       <label for="filter-actor" class="block text-xs font-medium text-muted-foreground">Actor starts with</label>
-      <input id="filter-actor" type="text" name="actor" placeholder="e.g. alice" class="flex h-9 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 w-40" />
+      <input id="filter-actor" type="text" name="actor" placeholder="e.g. alice" class="flex h-9 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed w-40" />
     </div>
     <div class="space-y-1.5">
       <label for="filter-action" class="block text-xs font-medium text-muted-foreground">Action</label>
-      <input id="filter-action" type="text" name="action" placeholder="e.g. login, repo.create" class="flex h-9 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 w-48" />
+      <input id="filter-action" type="text" name="action" placeholder="e.g. login, repo.create" class="flex h-9 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed w-48" />
     </div>
     <div class="space-y-1.5">
       <label for="filter-target-type" class="block text-xs font-medium text-muted-foreground">Target type</label>
-      <input id="filter-target-type" type="text" name="target_type" placeholder="e.g. repo, user" class="flex h-9 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 w-40" />
+      <input id="filter-target-type" type="text" name="target_type" placeholder="e.g. repo, user" class="flex h-9 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed w-40" />
     </div>
     <div class="space-y-1.5">
       <label for="filter-from" class="block text-xs font-medium text-muted-foreground">From (UTC)</label>
-      <input id="filter-from" type="date" name="from" class="flex h-9 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 w-40" />
+      <input id="filter-from" type="date" name="from" class="flex h-9 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed w-40" />
     </div>
     <div class="space-y-1.5">
       <label for="filter-to" class="block text-xs font-medium text-muted-foreground">To (UTC)</label>
-      <input id="filter-to" type="date" name="to" class="flex h-9 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 w-40" />
+      <input id="filter-to" type="date" name="to" class="flex h-9 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed w-40" />
     </div>
     <div class="flex gap-2">
-      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Filter</button>
+      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Filter</button>
       <a href="audit_log.html" id="audit-reset" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-secondary text-secondary-foreground hover:bg-secondary/80 h-9 px-4 text-sm">Reset</a>
     </div>
   </form>
@@ -62,10 +62,10 @@
   <table id="audit-table" class="w-full text-sm">
     <thead>
       <tr class="text-left text-muted-foreground border-b border-border bg-muted">
-        <th scope="col" class="px-4 py-3 font-medium" aria-sort="descending"><a href="#" data-sort="time" class="inline-flex items-center gap-1 hover:text-foreground text-foreground">Time <span aria-hidden="true" class="text-[10px]">↓</span></a></th>
-        <th scope="col" class="px-4 py-3 font-medium"><a href="#" data-sort="actor" class="inline-flex items-center gap-1 hover:text-foreground">Actor <span aria-hidden="true" class="text-[10px]"><span class="opacity-40">↕</span></span></a></th>
-        <th scope="col" class="px-4 py-3 font-medium"><a href="#" data-sort="action" class="inline-flex items-center gap-1 hover:text-foreground">Action <span aria-hidden="true" class="text-[10px]"><span class="opacity-40">↕</span></span></a></th>
-        <th scope="col" class="px-4 py-3 font-medium"><a href="#" data-sort="target" class="inline-flex items-center gap-1 hover:text-foreground">Target <span aria-hidden="true" class="text-[10px]"><span class="opacity-40">↕</span></span></a></th>
+        <th scope="col" class="px-4 py-3 font-medium" aria-sort="descending"><a href="#" data-sort="time" class="inline-flex items-center gap-1 hover:text-foreground text-foreground">Time <span aria-hidden="true" class="text-xs">↓</span></a></th>
+        <th scope="col" class="px-4 py-3 font-medium"><a href="#" data-sort="actor" class="inline-flex items-center gap-1 hover:text-foreground">Actor <span aria-hidden="true" class="text-xs"><span class="opacity-40">↕</span></span></a></th>
+        <th scope="col" class="px-4 py-3 font-medium"><a href="#" data-sort="action" class="inline-flex items-center gap-1 hover:text-foreground">Action <span aria-hidden="true" class="text-xs"><span class="opacity-40">↕</span></span></a></th>
+        <th scope="col" class="px-4 py-3 font-medium"><a href="#" data-sort="target" class="inline-flex items-center gap-1 hover:text-foreground">Target <span aria-hidden="true" class="text-xs"><span class="opacity-40">↕</span></span></a></th>
         <th scope="col" class="px-4 py-3 font-medium">Details</th>
         <th scope="col" class="px-4 py-3 font-medium">IP address</th>
       </tr>

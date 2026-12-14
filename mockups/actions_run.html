@@ -18,7 +18,7 @@
   <div class="flex flex-col gap-6">
 
     <div class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground" aria-label="Mock state">
-      <span class="font-mono text-[10px] uppercase tracking-wider">Mock state</span>
+      <span class="font-mono text-xs uppercase tracking-wider">Mock state</span>
       <button type="button" data-mock-state="queued" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Queued</button>
       <button type="button" data-mock-state="running" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Running (live)</button>
       <button type="button" data-mock-state="failed" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Failed step</button>
@@ -33,7 +33,7 @@
     </div>
 
     <section aria-labelledby="run-title">
-      <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+      <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
         <a href="#" class="hover:underline">cloudzilla</a>
         <span aria-hidden="true">›</span>
         <a href="actions.html" class="hover:underline">Actions</a>
@@ -62,8 +62,8 @@
                 <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
               </button>
               <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
-                <button type="button" role="menuitem" data-rerun="failed" data-when="failed cancelled runner-lost" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden disabled:opacity-50 disabled:pointer-events-none">Re-run failed jobs</button>
-                <button type="button" role="menuitem" data-rerun="all" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden disabled:opacity-50 disabled:pointer-events-none">Re-run all jobs</button>
+                <button type="button" role="menuitem" data-rerun="failed" data-when="failed cancelled runner-lost" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground">Re-run failed jobs</button>
+                <button type="button" role="menuitem" data-rerun="all" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground">Re-run all jobs</button>
               </div>
             </div>
           </div>
@@ -86,7 +86,7 @@
 
       <aside class="order-last lg:order-first flex flex-col gap-6 min-w-0 lg:sticky lg:top-4" aria-label="Run">
         <nav aria-label="Jobs" class="hidden lg:flex flex-col gap-0.5 text-[13px] lg:pb-5 lg:border-b lg:border-border" data-when="queued running failed success cancelled waiting no-runner runner-lost truncated">
-          <p class="font-mono text-[10px] uppercase tracking-wider mb-1 px-2.5 text-muted-foreground">Jobs</p>
+          <p class="font-mono text-xs uppercase tracking-wider mb-1 px-2.5 text-muted-foreground">Jobs</p>
           <div data-f="jobs-nav" class="contents"></div>
         </nav>
         <dl class="flex flex-col gap-3 text-[12.5px]">
@@ -189,7 +189,7 @@
   </div>
 </main>
 
-<dialog id="cancel-run-dialog" aria-labelledby="cancel-run-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs">
+<dialog id="cancel-run-dialog" aria-labelledby="cancel-run-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
   <div class="p-5">
     <h2 id="cancel-run-title" class="text-base font-semibold tracking-tight mb-1">Cancel this run?</h2>
     <p class="text-[13px] text-muted-foreground leading-relaxed mb-5">Running jobs are stopped and keep the log they have so far. Jobs that haven't started are skipped. The commit status for each job becomes an error.</p>
@@ -228,7 +228,7 @@
     cancelled: 'bg-muted text-muted-foreground border-transparent',
   };
   function badge(st, text) {
-    return '<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium ' + BADGE[st] + '">' + text + '</span>';
+    return '<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium ' + BADGE[st] + '">' + text + '</span>';
   }
   function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
@@ -337,8 +337,8 @@
         return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="true"' : '') + ' class="flex items-center gap-1.5 h-8 w-full px-2 sm:gap-2 sm:w-44 sm:px-2.5 rounded-md border border-input text-[12px] sm:text-[12.5px] ' +
           (on ? 'bg-accent font-medium text-foreground' : 'bg-background text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
           icon(s[0]) + '<span class="font-mono truncate">' + name + '</span>' +
-          (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-[11px] text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
-          (s[1] ? '<span class="hidden sm:inline ml-auto font-mono text-[11px] text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
+          (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-xs text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
+          (s[1] ? '<span class="hidden sm:inline ml-auto font-mono text-xs text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
       }).join('') + '</li>';
       var arrow = i < STAGES.length - 1 ? '<li aria-hidden="true" class="shrink-0 text-muted-foreground"><svg class="size-3 sm:size-4" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></li>' : '';
       return col + arrow;
@@ -352,8 +352,8 @@
       return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="page"' : '') + ' class="flex items-center gap-2 px-3 py-1.5 rounded-sm ' +
         (on ? 'bg-accent text-foreground font-medium' : 'text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
         icon(s[0]) + '<span class="font-mono truncate">' + name + '</span>' +
-        (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-[11px] text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
-        (s[1] ? '<span class="hidden sm:inline ml-auto font-mono text-[11px] text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
+        (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-xs text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
+        (s[1] ? '<span class="hidden sm:inline ml-auto font-mono text-xs text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
     }).join('');
   }
 
@@ -404,7 +404,7 @@
         return '<details class="group" data-step="' + i + '"' + (open ? ' open' : '') + '>' +
           '<summary class="flex w-full items-center justify-between px-4 py-3 text-sm font-medium cursor-pointer hover:bg-muted/50 transition-colors list-none [&::-webkit-details-marker]:hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring">' +
           '<span class="flex items-center gap-2 min-w-0">' + icon(st[1]) + '<span class="truncate">' + esc(st[0]) + '</span></span>' +
-          '<span class="flex items-center gap-3 shrink-0">' + (st[3].length ? '<span data-ts class="font-mono text-[11px] text-muted-foreground"' + (showTs ? '' : ' hidden') + '>' + st[3][0][0].slice(0, 8) + '</span>' : '') + '<span class="font-mono text-[11px] text-muted-foreground">' + st[2] + '</span>' +
+          '<span class="flex items-center gap-3 shrink-0">' + (st[3].length ? '<span data-ts class="font-mono text-xs text-muted-foreground"' + (showTs ? '' : ' hidden') + '>' + st[3][0][0].slice(0, 8) + '</span>' : '') + '<span class="font-mono text-xs text-muted-foreground">' + st[2] + '</span>' +
           '<svg class="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"></polyline></svg></span>' +
           '</summary>' + (st[3].length ? logTable(i, st[3]) : '<p class="px-4 pb-3 text-[12px] text-muted-foreground">No output.</p>') + '</details>';
       }).join('');
@@ -419,7 +419,7 @@
       ? [['cloudzilla-linux-amd64.tar.gz', '18.4 MB', '9f2c41ab'], ['cloudzilla-darwin-arm64.tar.gz', '17.9 MB', '51be07d3'], ['coverage.out', '412 KB', 'c3a8e290']]
       : state === 'truncated' ? [['soak-report.json', '2.1 MB', '7d04f6e1']] : [['coverage.out', '398 KB', 'a1b7d052']];
     var expiry = state === 'failed' ? 'Dec 10, 2026' : 'Dec 13, 2026';
-    document.querySelector('[data-f=artifacts]').innerHTML = '<li class="hidden md:grid grid-cols-[1fr_90px_130px_130px_100px] gap-4 px-5 py-2 text-[11px] font-mono uppercase tracking-wider text-muted-foreground bg-muted/20"><span>Name</span><span class="text-right">Size</span><span>SHA-256</span><span>Expires</span><span></span></li>' + list.map(function (a) {
+    document.querySelector('[data-f=artifacts]').innerHTML = '<li class="hidden md:grid grid-cols-[1fr_90px_130px_130px_100px] gap-4 px-5 py-2 text-xs font-mono uppercase tracking-wider text-muted-foreground bg-muted/20"><span>Name</span><span class="text-right">Size</span><span>SHA-256</span><span>Expires</span><span></span></li>' + list.map(function (a) {
       return '<li class="grid md:grid-cols-[1fr_90px_130px_130px_100px] items-center gap-x-4 gap-y-1 px-5 py-3">' +
         '<span class="flex items-center gap-2 min-w-0"><svg class="text-muted-foreground shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>' +
         '<span class="font-mono text-[13px] min-w-0 truncate">' + a[0] + '</span></span>' +

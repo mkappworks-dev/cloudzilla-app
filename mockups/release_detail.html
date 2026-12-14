@@ -19,7 +19,7 @@
 <div class="space-y-6">
 
   <section aria-labelledby="rel-title">
-    <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+    <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
       <a href="repo.html" class="hover:underline">cloudzilla</a>
       <span aria-hidden="true">·</span>
       <a href="releases.html" class="hover:underline">Releases</a>
@@ -29,7 +29,7 @@
     <div id="release-title-section" class="flex flex-wrap items-center gap-2">
       <h1 id="rel-title" class="text-2xl font-semibold tracking-tight">Phase 15.3 — Dependency graph</h1>
       <code id="title-tag" class="font-mono px-2 py-0.5 border border-border bg-muted rounded-sm text-[12px]">v0.2.0</code>
-      <span id="title-badge" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Latest</span>
+      <span id="title-badge" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Latest</span>
       <button type="button" id="edit-title-btn" class="ml-auto h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0">Edit</button>
       <form id="title-form" class="hidden flex-1 items-center gap-2 min-w-0">
         <input type="text" id="title-input" value="Phase 15.3 — Dependency graph" placeholder="v0.2.0" aria-label="Release title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring" />
@@ -104,7 +104,7 @@ No migrations are required. The dependency graph is computed on first view and c
           <h2 id="assets-heading" class="text-[13px] font-medium">Assets</h2>
           <span id="assets-count" class="text-[12px] text-muted-foreground">3</span>
           <input type="file" id="asset-file" class="sr-only" tabindex="-1" aria-label="Choose a file to add as an asset" />
-          <button type="button" id="asset-add" class="ml-auto h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] disabled:opacity-50 disabled:pointer-events-none">
+          <button type="button" id="asset-add" class="ml-auto h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
             Add asset
           </button>
@@ -122,7 +122,7 @@ No migrations are required. The dependency graph is computed on first view and c
             <svg class="text-muted-foreground shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
             <div class="min-w-0">
               <p class="font-mono text-[13px] truncate">cloudzilla-0.2.0-linux-amd64.tar.gz</p>
-              <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+              <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                 <span>18.4 MB</span>
                 <span aria-hidden="true">·</span>
                 <time datetime="2026-11-10T09:30:00Z">Nov 10, 2026</time>
@@ -144,7 +144,7 @@ No migrations are required. The dependency graph is computed on first view and c
             <svg class="text-muted-foreground shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
             <div class="min-w-0">
               <p class="font-mono text-[13px] truncate">SHA256SUMS</p>
-              <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+              <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                 <span>412 B</span>
                 <span aria-hidden="true">·</span>
                 <time datetime="2026-11-10T09:30:00Z">Nov 10, 2026</time>
@@ -195,14 +195,14 @@ No migrations are required. The dependency graph is computed on first view and c
       <section aria-labelledby="rel-status-heading" class="border-t border-border pt-5">
         <h2 id="rel-status-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Status</h2>
         <p>
-          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Latest</span>
+          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Latest</span>
         </p>
       </section>
 
       <section aria-labelledby="rel-contributors-heading" class="border-t border-border pt-5">
         <h2 id="rel-contributors-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Contributors</h2>
         <div class="flex items-center gap-1.5">
-          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="malith">M</span>
+          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
         </div>
       </section>
 
@@ -218,7 +218,7 @@ No migrations are required. The dependency graph is computed on first view and c
             <span>Delete release</span>
           </button>
         </div>
-        <p class="mt-2 text-[11px] text-muted-foreground leading-relaxed">Deleting a release removes the notes and metadata. The git tag itself stays in the repository.</p>
+        <p class="mt-2 text-xs text-muted-foreground leading-relaxed">Deleting a release removes the notes and metadata. The git tag itself stays in the repository.</p>
       </section>
 
     </aside>
@@ -229,7 +229,7 @@ No migrations are required. The dependency graph is computed on first view and c
 </main>
 <div id="cz-footer"></div>
 
-<dialog id="rel-demote-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="rel-demote-dialog-title">
+<dialog id="rel-demote-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="rel-demote-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="rel-demote-dialog-title" class="text-base font-semibold leading-tight">Mark as pre-release?</h2>
     <p class="text-[13px] text-muted-foreground leading-snug">Mark <strong class="text-foreground">Phase 15.3 — Dependency graph</strong> as a pre-release. It stops being eligible for the "Latest" badge until you mark it back. Consumers who already pulled it as stable won't be re-notified.</p>
@@ -240,7 +240,7 @@ No migrations are required. The dependency graph is computed on first view and c
   </div>
 </dialog>
 
-<dialog id="rel-delete-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="rel-delete-dialog-title">
+<dialog id="rel-delete-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="rel-delete-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="rel-delete-dialog-title" class="text-base font-semibold leading-tight">Delete this release?</h2>
     <p class="text-[13px] text-muted-foreground leading-snug">Delete <strong class="text-foreground">Phase 15.3 — Dependency graph</strong>. The release notes and metadata are removed, but the git tag <code class="font-mono">v0.2.0</code> is preserved — you can re-attach it as a new release later. This cannot be undone.</p>
@@ -251,7 +251,7 @@ No migrations are required. The dependency graph is computed on first view and c
   </div>
 </dialog>
 
-<dialog id="asset-delete-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="asset-delete-title">
+<dialog id="asset-delete-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="asset-delete-title">
   <div class="p-5">
     <h2 id="asset-delete-title" class="text-base font-semibold tracking-tight mb-1">Delete this asset?</h2>
     <p class="text-[13px] text-muted-foreground leading-relaxed mb-5"><span id="asset-delete-name" class="font-mono"></span> will be deleted from this release. The download link stops working.</p>

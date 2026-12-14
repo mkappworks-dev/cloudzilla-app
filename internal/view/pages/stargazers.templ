@@ -12,7 +12,7 @@ templ Stargazers(data view.StargazersData) {
 	@layout.Base(data.BasePage, "Stargazers · "+data.Owner+"/"+data.RepoName) {
 		<div class="space-y-6">
 			<section aria-labelledby="sg-title">
-				<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
 					<span aria-hidden="true">·</span>
 					Stargazers

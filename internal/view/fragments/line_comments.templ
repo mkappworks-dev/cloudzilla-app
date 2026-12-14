@@ -27,10 +27,10 @@ templ LineThread(data view.ThreadFragData) {
 						<svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 					}
 					if t.OutdatedAt != nil {
-						<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
+						<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
 					}
 					if t.Detached {
-						<span class="font-mono text-[11.5px] text-muted-foreground truncate">{ t.Path }:{ strconv.Itoa(t.Line) }</span>
+						<span class="font-mono text-xs text-muted-foreground truncate">{ t.Path }:{ strconv.Itoa(t.Line) }</span>
 					}
 					<span class="text-muted-foreground">
 						if t.Resolved() {
@@ -255,14 +255,14 @@ templ LineCommentForm(data view.LineCommentFormFragData) {
 
 templ suggestionBlock(data view.ThreadFragData, c view.RenderedLineComment) {
 	<div x-data={ "{ id: " + strconv.FormatInt(c.ID, 10) + " }" } class="mt-2 mb-1 rounded-md border border-border bg-card overflow-hidden font-sans">
-		<div class="px-3 py-1.5 border-b border-border bg-muted/40 flex items-center gap-2 text-[11px] text-muted-foreground">
+		<div class="px-3 py-1.5 border-b border-border bg-muted/40 flex items-center gap-2 text-xs text-muted-foreground">
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
 			Suggested change
 			if c.AppliedAt != nil {
-				<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Applied</span>
+				<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Applied</span>
 			}
 			if c.AppliedAt == nil && canApplySuggestion(data, c) {
-				<span x-cloak x-show="$store.suggestionBatch.has(id)" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-secondary text-secondary-foreground border-transparent">In batch</span>
+				<span x-cloak x-show="$store.suggestionBatch.has(id)" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">In batch</span>
 			}
 			<span class="ml-auto font-mono">line { strconv.Itoa(c.Line) }</span>
 		</div>

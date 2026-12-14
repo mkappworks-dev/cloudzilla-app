@@ -42,7 +42,7 @@ templ RefPicker(p RefPickerProps) {
 				<input id="branch-filter" type="search" x-model="bq" placeholder="Find a branch or tag…" class="w-full h-7 px-2.5 text-[12px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 			</div>
 			if len(p.Branches) > 0 {
-				<p class="px-2.5 pt-1 pb-0.5 text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Branches</p>
+				<p class="px-2.5 pt-1 pb-0.5 text-xs uppercase tracking-wider text-muted-foreground font-medium">Branches</p>
 				for _, b := range p.Branches {
 					<a
 						href={ p.Href(b.Name) }
@@ -53,13 +53,13 @@ templ RefPicker(p RefPickerProps) {
 					>
 						<span class="flex-1 font-mono text-[12px] truncate">{ b.Name }</span>
 						if b.IsDefault {
-							<span class="text-[10px] text-muted-foreground">default</span>
+							<span class="text-xs text-muted-foreground">default</span>
 						}
 					</a>
 				}
 			}
 			if len(p.Tags) > 0 {
-				<p class="px-2.5 pt-1 pb-0.5 text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Tags</p>
+				<p class="px-2.5 pt-1 pb-0.5 text-xs uppercase tracking-wider text-muted-foreground font-medium">Tags</p>
 				for _, t := range p.Tags {
 					<a
 						href={ p.Href(t.Name) }

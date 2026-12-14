@@ -11,7 +11,7 @@ templ NewOrganization(data view.NewOrganizationData) {
 		<div class="space-y-6">
 
 			<section aria-labelledby="no-title">
-				<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href="/organizations" class="hover:underline">Organizations</a> · New
 				</p>
 				<h1 id="no-title" class="text-2xl font-semibold tracking-tight">Tell us about your organization</h1>
@@ -40,7 +40,7 @@ templ NewOrganization(data view.NewOrganizationData) {
 								"class":         "font-mono",
 								"x-model.fill":  "name",
 							})
-							<p class="text-[11px] text-muted-foreground">This will be the URL: <span class="font-mono">/<span class="text-foreground">my-organization</span></span>. Letters, numbers, dots, dashes, and underscores only.</p>
+							<p class="text-xs text-muted-foreground">This will be the URL: <span class="font-mono">/<span class="text-foreground">my-organization</span></span>. Letters, numbers, dots, dashes, and underscores only.</p>
 						</div>
 
 						<div class="space-y-1.5">
@@ -65,11 +65,9 @@ templ NewOrganization(data view.NewOrganizationData) {
 							</label>
 						</div>
 
-						<div class="flex items-center justify-end gap-2 pt-2 border-t border-border">
-							@components.LinkButton("/organizations", components.ButtonOutline, components.ButtonSizeDefault, nil) {
-								Cancel
-							}
-							<span id="org-submit-reason" class="sr-only" x-text="orgReason()"></span>
+						@components.RequiredNote()
+
+						<div class="flex items-center gap-3 pt-2 border-t border-border">
 							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{
 								"type":             "submit",
 								":disabled":        "!name.trim() || !tos",
@@ -79,6 +77,10 @@ templ NewOrganization(data view.NewOrganizationData) {
 							}) {
 								Create organization
 							}
+							@components.LinkButton("/organizations", components.ButtonGhost, components.ButtonSizeDefault, nil) {
+								Cancel
+							}
+							<span id="org-submit-reason" class="text-[12px] text-muted-foreground" x-show="orgReason()" x-text="orgReason()"></span>
 						</div>
 					</form>
 				</div>

@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
 func linkedIssueLinked(linked []view.LinkedIssue, number int) bool {
@@ -41,7 +42,7 @@ templ LinkedIssuesSidebar(data view.LinkedIssuesSidebarData) {
 						:aria-expanded="open === 'linked-issues' ? 'true' : 'false'"
 						aria-haspopup="menu"
 						aria-label="Link an issue" title="Link an issue"
-						class="inline-grid h-6 w-6 place-items-center rounded-sm hover:bg-accent text-muted-foreground hover:text-foreground"
+						class={ components.IconControlClass, "h-6 w-6" }
 					>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>
 					</button>
@@ -53,7 +54,7 @@ templ LinkedIssuesSidebar(data view.LinkedIssuesSidebarData) {
 						aria-label="Link an issue"
 						class="absolute right-0 top-full mt-1.5 z-50 w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto"
 					>
-						<div class="px-2 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Link an issue</div>
+						<div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Link an issue</div>
 						for _, iss := range data.AllIssues {
 							{{ linked := linkedIssueLinked(data.Linked, iss.Number) }}
 							<button

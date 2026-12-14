@@ -12,8 +12,8 @@ templ paletteOpener() {
 		<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
 		<span class="flex-1 text-left truncate">Search or jump to…</span>
 		<span class="flex items-center gap-0.5" aria-hidden="true">
-			<kbd data-palette-mod class="h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none border border-border rounded">Ctrl</kbd>
-			<kbd class="h-5 min-w-5 px-1 grid place-items-center text-[11px] font-sans leading-none border border-border rounded">K</kbd>
+			<kbd data-palette-mod class="h-5 min-w-5 px-1 grid place-items-center text-xs font-sans leading-none border border-border rounded">Ctrl</kbd>
+			<kbd class="h-5 min-w-5 px-1 grid place-items-center text-xs font-sans leading-none border border-border rounded">K</kbd>
 		</span>
 	</button>
 }
@@ -49,7 +49,7 @@ templ commandPalette(base view.BasePage) {
 				data-visit-number={ strconv.Itoa(v.Number) }
 			}
 		}
-		class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[640px] max-w-[calc(100vw-2rem)] mt-[12vh] backdrop:bg-black/60 backdrop:backdrop-blur-xs"
+		class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[640px] max-w-[calc(100vw-2rem)] mt-[12vh] backdrop:bg-scrim backdrop:backdrop-blur-xs"
 	>
 		<div class="flex items-center gap-2 border-b border-border px-3.5 py-3">
 			<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0 text-muted-foreground" aria-hidden="true"><circle cx="7" cy="7" r="5"></circle><path d="M14 14l-3-3"></path></svg>
@@ -66,7 +66,7 @@ templ commandPalette(base view.BasePage) {
 				aria-label="Search or jump to"
 				class="min-w-0 flex-1 bg-transparent text-sm outline-hidden placeholder:text-muted-foreground"
 			/>
-			<kbd class="rounded-sm border border-border px-1.5 py-0.5 text-[11px] font-mono text-muted-foreground">ESC</kbd>
+			<kbd class="rounded-sm border border-border px-1.5 py-0.5 text-xs font-mono text-muted-foreground">ESC</kbd>
 		</div>
 		<div id="palette-list" data-palette-list role="listbox" aria-label="Results" class="max-h-[400px] min-h-48 overflow-y-auto p-2"></div>
 		<div class="flex flex-wrap gap-x-3 gap-y-1 border-t border-border px-3.5 py-2 text-[12px] text-muted-foreground">
@@ -77,7 +77,7 @@ templ commandPalette(base view.BasePage) {
 			<span class="ml-auto hidden sm:inline">↑↓ move · ↵ open · ⌘↵ new tab · ⇥ search inside · ⌫ widen</span>
 		</div>
 		<template data-palette-heading>
-			<div role="presentation" class="px-2 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground"></div>
+			<div role="presentation" class="px-2 py-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground"></div>
 		</template>
 		<template data-palette-row>
 			<a role="option" class="flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">

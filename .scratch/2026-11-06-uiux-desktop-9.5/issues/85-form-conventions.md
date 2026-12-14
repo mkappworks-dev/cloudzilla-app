@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: needs-triage
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -25,8 +25,8 @@ Shot names refer to the wave 7 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -35,3 +35,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-14 (wave 7 re-score): opened by ticket 22.
+
+2026-12-14 (implemented): required convention is a red star on the label plus one `components.RequiredNote` ("* Required") above the buttons, added to every starred form (milestone, discussion, pull, new and edit file, wiki, gist, org, repo). Button order is primary first, then a ghost Cancel, left-aligned, in all forms. Verbs: "Create <thing>" for creation ("Create issue", "Create discussion", "Create page"), "Save changes" for edits; the file forms keep "Commit new file" / "Commit changes" because they create a git commit. The disabled org and pull primaries show their reason as visible text beside the buttons (it was screen-reader only); Rename in org settings is covered by ticket 86's disabled style. `--ring` is now the primary (near-black in light, near-white in dark) and radios, checkboxes and ranges take `accent-color` from it; the dark `text-blue-*` link shim keeps its own blue.

@@ -23,9 +23,9 @@ func avatarSizeClass(s AvatarSize) string {
 	case AvatarSizeXS:
 		return "h-5 w-5 text-[10px]"
 	case AvatarSizeSM:
-		return "h-6 w-6 text-[10px]"
+		return "h-6 w-6 text-xs"
 	case AvatarSizeMD:
-		return "h-8 w-8 text-[11px]"
+		return "h-8 w-8 text-xs"
 	case AvatarSizeLG:
 		return "h-10 w-10 text-sm"
 	case AvatarSizeXL:
@@ -139,7 +139,7 @@ templ AvatarStack(names []string, noun, nounPlural string) {
 				}
 			}
 			if len(names) > avatarStackShown {
-				<span class="inline-grid place-items-center h-6 min-w-6 px-1 rounded-full bg-muted border border-border ring-2 ring-card text-[10px] font-medium text-muted-foreground" title={ strings.Join(names[avatarStackShown:], ", ") }>
+				<span class="inline-grid place-items-center h-6 min-w-6 px-1 rounded-full bg-muted border border-border ring-2 ring-card text-xs font-medium text-muted-foreground" title={ strings.Join(names[avatarStackShown:], ", ") }>
 					{ "+" + strconv.Itoa(len(names)-avatarStackShown) }
 				</span>
 			}

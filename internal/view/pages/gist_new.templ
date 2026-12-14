@@ -11,7 +11,7 @@ templ GistNew(data view.GistNewData) {
 		<div class="space-y-6">
 
 			<section aria-labelledby="new-title">
-				<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href="/gists" class="hover:underline">Gists</a>
 					<span aria-hidden="true">·</span>
 					New
@@ -39,7 +39,7 @@ templ GistNew(data view.GistNewData) {
 						<div id="file-rows" class="space-y-4">
 							<section class="rounded-md border border-border bg-card overflow-hidden">
 								<header class="px-3 py-2 border-b border-border bg-accent flex items-center gap-2">
-									<label for="gist-filename-0" class="shrink-0 text-[12px] font-medium text-muted-foreground">Filename</label>
+									<label for="gist-filename-0" class="shrink-0 text-[12px] font-medium text-muted-foreground">Filename <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
 									<input
 										id="gist-filename-0"
 										class="font-mono text-[13px] flex-1 bg-transparent focus:outline-hidden placeholder:text-muted-foreground"
@@ -73,12 +73,13 @@ templ GistNew(data view.GistNewData) {
 									<input type="radio" name="visibility" value="private"/> Private
 								</label>
 							</fieldset>
-							<div class="flex items-center gap-2">
-								@components.LinkButton("/gists", components.ButtonOutline, components.ButtonSizeDefault, nil) {
-									Cancel
-								}
+							@components.RequiredNote()
+							<div class="flex items-center gap-3">
 								@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 									Create gist
+								}
+								@components.LinkButton("/gists", components.ButtonGhost, components.ButtonSizeDefault, nil) {
+									Cancel
 								}
 							</div>
 						</div>

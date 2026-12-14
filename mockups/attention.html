@@ -24,10 +24,10 @@
     </section>
 
     <nav aria-label="Section navigation" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" id="tabs">
-      <a href="#all" data-kind="all" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">All <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="13 items">13</span></a>
-      <a href="#mentions" data-kind="mentions" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Mentions <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="4 items">4</span></a>
-      <a href="#reviews" data-kind="reviews" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Reviews <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="4 items">4</span></a>
-      <a href="#assigned" data-kind="assigned" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Assigned <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="5 items">5</span></a>
+      <a href="#all" data-kind="all" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">All <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="13 items">13</span></a>
+      <a href="#mentions" data-kind="mentions" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Mentions <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="4 items">4</span></a>
+      <a href="#reviews" data-kind="reviews" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Reviews <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="4 items">4</span></a>
+      <a href="#assigned" data-kind="assigned" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Assigned <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="5 items">5</span></a>
     </nav>
 
     <div class="flex items-center gap-2 flex-wrap">
@@ -74,7 +74,7 @@
   function row(i) {
     return '<li class="border-b border-border last:border-b-0"><a href="' + i.href + '" class="group flex items-center gap-3 border-l-2 border-l-transparent px-4 py-3 transition-all hover:border-l-foreground hover:bg-accent hover:pl-[18px]">' +
       '<span class="shrink-0 h-4 w-4 rounded-full grid place-items-center ' + KIND[i.kind][0] + '" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">' + KIND[i.kind][1] + '</svg></span>' +
-      '<div class="min-w-0 flex-1"><p class="text-[13px] truncate">' + i.label + ': ' + i.t + '</p><p class="text-[11px] text-muted-foreground mt-0.5"><span class="font-mono">' + i.repo + '</span><span aria-hidden="true"> · </span><span class="font-mono">#' + i.n + '</span><span aria-hidden="true"> · </span><time>' + i.waiting + '</time></p></div></a></li>';
+      '<div class="min-w-0 flex-1"><p class="text-[13px] truncate">' + i.label + ': ' + i.t + '</p><p class="text-xs text-muted-foreground mt-0.5"><span class="font-mono">' + i.repo + '</span><span aria-hidden="true"> · </span><span class="font-mono">#' + i.n + '</span><span aria-hidden="true"> · </span><time>' + i.waiting + '</time></p></div></a></li>';
   }
   function menuItem(s) {
     var active = s[0] === sort;
@@ -95,7 +95,7 @@
     var cur = SORTS.filter(function (s) { return s[0] === sort; })[0];
     document.getElementById('sort-label').textContent = cur[1];
     document.getElementById('caption').textContent = cur[2];
-    document.getElementById('sort-menu').innerHTML = '<div class="px-2 pt-1 pb-0.5 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Sort by</div>' + SORTS.map(menuItem).join('');
+    document.getElementById('sort-menu').innerHTML = '<div class="px-2 pt-1 pb-0.5 text-xs font-mono uppercase tracking-wider text-muted-foreground">Sort by</div>' + SORTS.map(menuItem).join('');
     document.querySelectorAll('#tabs a').forEach(function (a) {
       var on = a.dataset.kind === kind;
       a.className = on ? ON : OFF;

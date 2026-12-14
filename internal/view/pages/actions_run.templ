@@ -17,7 +17,7 @@ const (
 )
 
 func runBadgeClass(status string) string {
-	base := "inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium "
+	base := "inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium "
 	switch status {
 	case "waiting", "running":
 		return base + "bg-warning/15 text-warning border-warning/30"
@@ -33,7 +33,7 @@ templ ActionsRun(d view.ActionsRunData) {
 	@layout.Base(d.BasePage, d.WorkflowName+" #"+strconv.Itoa(d.Number)+" · Actions · "+d.Owner+"/"+d.RepoName) {
 		<div class="flex flex-col gap-6">
 			<section aria-labelledby="run-title">
-				<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href={ templ.SafeURL("/" + d.Owner + "/" + d.RepoName) } class="hover:underline">{ d.RepoName }</a>
 					<span aria-hidden="true">›</span>
 					<a href={ templ.SafeURL(d.ListURL) } class="hover:underline">Actions</a>
@@ -72,14 +72,14 @@ templ ActionsRun(d view.ActionsRunData) {
 				<aside class="order-last lg:order-first flex flex-col gap-6 min-w-0 lg:sticky lg:top-4" aria-label="Run">
 					if len(d.Jobs) > 0 {
 						<nav aria-label="Jobs" class="hidden lg:flex flex-col gap-0.5 text-[13px] lg:pb-5 lg:border-b lg:border-border">
-							<p class="font-mono text-[10px] uppercase tracking-wider mb-1 px-2.5 text-muted-foreground">Jobs</p>
+							<p class="font-mono text-xs uppercase tracking-wider mb-1 px-2.5 text-muted-foreground">Jobs</p>
 							for _, j := range d.Jobs {
 								<a href={ templ.SafeURL(j.URL) } aria-current?={ j.Selected } class={ jobNavClass(j.Selected) }>
 									@components.RunStatusIcon(j.Status)
 									<span class="font-mono truncate">{ j.Name }</span>
 									@components.RunStatusWord(j.Status)
 									if j.Duration != "" {
-										<span class="hidden sm:inline ml-auto font-mono text-[11px] text-muted-foreground">{ j.Duration }</span>
+										<span class="hidden sm:inline ml-auto font-mono text-xs text-muted-foreground">{ j.Duration }</span>
 									}
 								</a>
 							}
@@ -141,7 +141,7 @@ templ ActionsRun(d view.ActionsRunData) {
 													<span class="font-mono truncate">{ j.Name }</span>
 													@components.RunStatusWord(j.Status)
 													if j.Duration != "" {
-														<span class="hidden sm:inline ml-auto font-mono text-[11px] text-muted-foreground">{ j.Duration }</span>
+														<span class="hidden sm:inline ml-auto font-mono text-xs text-muted-foreground">{ j.Duration }</span>
 													}
 												</a>
 											}
@@ -170,7 +170,7 @@ templ ActionsRun(d view.ActionsRunData) {
 			</div>
 		</div>
 		if d.CanCancel {
-			<dialog id="cancel-run-dialog" aria-labelledby="cancel-run-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs">
+			<dialog id="cancel-run-dialog" aria-labelledby="cancel-run-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
 				<form method="post" action={ templ.SafeURL(d.CancelURL) } class="p-5">
 					<h2 id="cancel-run-title" class="text-base font-semibold tracking-tight mb-1">Cancel this run?</h2>
 					<p class="text-[13px] text-muted-foreground leading-relaxed mb-5">Running jobs are stopped and keep the log they have so far. Jobs that haven't started are skipped. The commit status for each job becomes an error.</p>
@@ -320,7 +320,7 @@ templ runStep(st view.StepView) {
 			</span>
 			<span class="flex items-center gap-3 shrink-0">
 				if st.Started != "" {
-					<span data-ts hidden class="font-mono text-[11px] text-muted-foreground">{ st.Started }</span>
+					<span data-ts hidden class="font-mono text-xs text-muted-foreground">{ st.Started }</span>
 				}
 				@stepDuration(st)
 				<svg class="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -344,7 +344,7 @@ templ stepIcon(st view.StepView) {
 }
 
 templ stepDuration(st view.StepView) {
-	<span id={ "step-" + strconv.Itoa(st.Position) + "-dur" } class="font-mono text-[11px] text-muted-foreground">{ st.Duration }</span>
+	<span id={ "step-" + strconv.Itoa(st.Position) + "-dur" } class="font-mono text-xs text-muted-foreground">{ st.Duration }</span>
 }
 
 templ runLogRows(lines []view.LogLine) {
@@ -378,7 +378,7 @@ templ runArtifacts(d view.ActionsRunData) {
 			<span class="text-[12px] text-muted-foreground">expire 30 days after the run</span>
 		</header>
 		<ul class="divide-y divide-border">
-			<li class="hidden md:grid grid-cols-[1fr_90px_130px_130px_100px] gap-4 px-5 py-2 text-[11px] font-mono uppercase tracking-wider text-muted-foreground bg-muted/20"><span>Name</span><span class="text-right">Size</span><span>SHA-256</span><span>Expires</span><span></span></li>
+			<li class="hidden md:grid grid-cols-[1fr_90px_130px_130px_100px] gap-4 px-5 py-2 text-xs font-mono uppercase tracking-wider text-muted-foreground bg-muted/20"><span>Name</span><span class="text-right">Size</span><span>SHA-256</span><span>Expires</span><span></span></li>
 			for _, a := range d.Artifacts {
 				<li class="grid md:grid-cols-[1fr_90px_130px_130px_100px] items-center gap-x-4 gap-y-1 px-5 py-3">
 					<span class="flex items-center gap-2 min-w-0">
@@ -455,7 +455,7 @@ templ ActionsTail(t view.TailData) {
 		<span id={ "step-" + strconv.Itoa(st.Position) + "-icon" } class="inline-flex" hx-swap-oob="true">
 			@components.RunStatusIcon(st.Status)
 		</span>
-		<span id={ "step-" + strconv.Itoa(st.Position) + "-dur" } class="font-mono text-[11px] text-muted-foreground" hx-swap-oob="true">{ st.Duration }</span>
+		<span id={ "step-" + strconv.Itoa(st.Position) + "-dur" } class="font-mono text-xs text-muted-foreground" hx-swap-oob="true">{ st.Duration }</span>
 		if len(st.Lines) > 0 {
 			<div hx-swap-oob={ "beforeend:#step-" + strconv.Itoa(st.Position) + "-log" }>
 				@runLogRows(st.Lines)

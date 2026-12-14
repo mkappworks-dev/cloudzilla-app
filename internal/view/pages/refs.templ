@@ -11,7 +11,7 @@ templ Refs(data view.RefsData) {
 	@layout.Base(data.BasePage, data.Owner+"/"+data.RepoName+" · Branches & tags") {
 		<div class="space-y-6">
 			<section aria-labelledby="refs-title">
-				<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
 					<span aria-hidden="true">·</span>
 					Branches

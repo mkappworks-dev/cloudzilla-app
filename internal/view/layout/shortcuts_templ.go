@@ -70,7 +70,7 @@ func shortcutsDialog(base view.BasePage) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<dialog id=\"shortcuts-dialog\" aria-labelledby=\"shortcuts-dialog-title\" class=\"rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[640px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[12vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs open:animate-in\"><div class=\"sticky top-0 z-10 bg-popover flex items-center justify-between gap-4 px-5 py-4 border-b border-border\"><h2 id=\"shortcuts-dialog-title\" class=\"text-base font-semibold leading-tight\">Keyboard shortcuts</h2><form method=\"dialog\" class=\"contents\"><button type=\"submit\" aria-label=\"Close\" class=\"h-7 w-7 grid place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M18 6L6 18M6 6l12 12\"></path></svg></button></form></div><div class=\"px-5 py-4 grid gap-x-8 gap-y-5 sm:grid-cols-2\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<dialog id=\"shortcuts-dialog\" aria-labelledby=\"shortcuts-dialog-title\" class=\"rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[640px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[12vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in\"><div class=\"sticky top-0 z-10 bg-popover flex items-center justify-between gap-4 px-5 py-4 border-b border-border\"><h2 id=\"shortcuts-dialog-title\" class=\"text-base font-semibold leading-tight\">Keyboard shortcuts</h2><form method=\"dialog\" class=\"contents\"><button type=\"submit\" aria-label=\"Close\" class=\"h-7 w-7 grid place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M18 6L6 18M6 6l12 12\"></path></svg></button></form></div><div class=\"px-5 py-4 grid gap-x-8 gap-y-5 sm:grid-cols-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -111,14 +111,14 @@ func shortcutsDialog(base view.BasePage) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\"><h3 class=\"mb-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\"><h3 class=\"mb-2 font-mono text-xs uppercase tracking-wider text-muted-foreground\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(g.title)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/layout/shortcuts.templ`, Line: 69, Col: 100}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/layout/shortcuts.templ`, Line: 69, Col: 96}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 			if templ_7745c5c3_Err != nil {
@@ -148,13 +148,13 @@ func shortcutsDialog(base view.BasePage) templ.Component {
 				}
 				for i, k := range s.keys {
 					if k == "or" {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<span class=\"px-0.5 text-[11px] text-muted-foreground\">or</span>")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<span class=\"px-0.5 text-xs text-muted-foreground\">or</span>")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
 					} else {
 						if i > 0 && len(s.keys[i-1]) == 1 && len(k) == 1 {
-							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<span class=\"text-[11px] text-muted-foreground\">then</span>")
+							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<span class=\"text-xs text-muted-foreground\">then</span>")
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}

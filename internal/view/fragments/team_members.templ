@@ -48,7 +48,7 @@ templ TeamMembers(data view.TeamMembersFragData) {
 						@components.Avatar(m.Username, components.AvatarSizeDefault, m.Username)
 						<div class="min-w-0 flex-1">
 							<a href={ templ.SafeURL("/" + m.Username) } class="text-[13.5px] font-medium hover:underline">{ m.Username }</a>
-							<p class="text-[11.5px] text-muted-foreground font-mono">{ "@" + m.Username }</p>
+							<p class="text-xs text-muted-foreground font-mono">{ "@" + m.Username }</p>
 						</div>
 						if data.CanManage {
 							<button

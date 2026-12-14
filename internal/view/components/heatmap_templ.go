@@ -33,7 +33,7 @@ func Heatmap(counts map[time.Time]int, year int) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"w-full\"><div class=\"grid grid-flow-col gap-[2px] mb-1 text-[10px] leading-none text-muted-foreground\" style=\"grid-auto-columns: minmax(0, 1fr);\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"w-full\"><div class=\"grid grid-flow-col gap-[2px] mb-1 text-xs leading-none text-muted-foreground\" style=\"grid-auto-columns: minmax(0, 1fr);\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -151,7 +151,7 @@ func HeatmapLarge(counts map[time.Time]int, today time.Time, weeks int) templ.Co
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<div class=\"w-full\"><div class=\"grid w-full grid-flow-col gap-[3px] mb-1 text-[10px] leading-none text-muted-foreground\" style=\"grid-auto-columns: minmax(0, 1fr);\" aria-hidden=\"true\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<div class=\"w-full\"><div class=\"grid w-full grid-flow-col gap-[3px] mb-1 text-xs leading-none text-muted-foreground\" style=\"grid-auto-columns: minmax(0, 1fr);\" aria-hidden=\"true\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -267,7 +267,7 @@ func HeatmapLegend() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<span class=\"flex items-center gap-1 text-[10px] text-muted-foreground\" aria-hidden=\"true\">Less ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<span class=\"flex items-center gap-1 text-xs text-muted-foreground\" aria-hidden=\"true\">Less ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

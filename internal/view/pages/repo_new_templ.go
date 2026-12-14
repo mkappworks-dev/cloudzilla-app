@@ -181,33 +181,19 @@ func RepoNew(data view.RepoNewData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<p class=\"mt-1 text-[12px] text-muted-foreground\">Sets the terms under which others may reuse your code.</p></div></div><div id=\"repo-form-error\" role=\"alert\" class=\"hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2\"></div><div class=\"flex items-center justify-end gap-2 pt-2 border-t border-border\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<p class=\"mt-1 text-[12px] text-muted-foreground\">Sets the terms under which others may reuse your code.</p></div></div><div id=\"repo-form-error\" role=\"alert\" class=\"hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2\"></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = components.RequiredNote().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<div class=\"flex items-center gap-3 pt-2 border-t border-border\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			templ_7745c5c3_Var7 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-				if !templ_7745c5c3_IsBuffer {
-					defer func() {
-						templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-						if templ_7745c5c3_Err == nil {
-							templ_7745c5c3_Err = templ_7745c5c3_BufErr
-						}
-					}()
-				}
-				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "Cancel")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				return nil
-			})
-			templ_7745c5c3_Err = components.LinkButton("/", components.ButtonOutline, components.ButtonSizeDefault, nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var7), templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Var8 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 				if !templ_7745c5c3_IsBuffer {
@@ -225,11 +211,33 @@ func RepoNew(data view.RepoNewData) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var8), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var7), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</div></form></div><aside class=\"space-y-6\" aria-label=\"About repositories\"><section aria-labelledby=\"rn-about\"><h2 id=\"rn-about\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">About repositories</h2><p class=\"text-[13px] text-muted-foreground leading-relaxed\">A repository is the home for one project — its code, full revision history, issues, and pull requests. Start it empty, or seed it with a README, .gitignore, and license below.</p></section><section aria-labelledby=\"rn-tips\" class=\"border-t border-border pt-5\"><h2 id=\"rn-tips\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">Good to know</h2><ul class=\"space-y-2 text-[13px] text-muted-foreground leading-relaxed\"><li>Repository names must be unique within the owner account or organization.</li><li>Visibility can be switched between public and private later in repository settings.</li><li>Adding a README lets you clone a working copy right away — an empty repo only shows setup instructions.</li><li>A license sets the terms for how others may reuse your code; you can add one later too.</li></ul></section></aside></div><p class=\"mt-6 text-[12.5px] text-muted-foreground text-center\">Want to import an existing repository instead? <a href=\"/repos/import\" class=\"text-primary underline\">Import a repository →</a></p><script>\n\t\t\t(function() {\n\t\t\t\tconst form = document.getElementById('repo-form');\n\t\t\t\tconst errBox = document.getElementById('repo-form-error');\n\t\t\t\tform.addEventListener('submit', async function(e) {\n\t\t\t\t\te.preventDefault();\n\t\t\t\t\terrBox.classList.add('hidden');\n\t\t\t\t\tconst ownerSel = form.querySelector('[name=owner]');\n\t\t\t\t\tconst owner = ownerSel ? ownerSel.value : '';\n\t\t\t\t\tconst name = form.querySelector('[name=name]').value.trim();\n\t\t\t\t\tconst description = form.querySelector('[name=description]').value;\n\t\t\t\t\tconst isPrivate = form.querySelector('[name=visibility]:checked').value === 'private';\n\t\t\t\t\tconst addReadme = document.getElementById('repo-readme').checked;\n\t\t\t\t\tconst gitignore = document.getElementById('repo-gitignore').value;\n\t\t\t\t\tconst license = document.getElementById('repo-license').value;\n\t\t\t\t\tconst csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';\n\t\t\t\t\tconst me = form.dataset.username;\n\t\t\t\t\tconst isOrg = owner && owner !== me;\n\t\t\t\t\tconst url = isOrg ? ('/api/orgs/' + encodeURIComponent(owner) + '/repos') : '/api/repos/';\n\t\t\t\t\tconst res = await fetch(url, {\n\t\t\t\t\t\tmethod: 'POST',\n\t\t\t\t\t\theaders: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},\n\t\t\t\t\t\tbody: JSON.stringify({\n\t\t\t\t\t\t\tname: name,\n\t\t\t\t\t\t\tdescription: description,\n\t\t\t\t\t\t\tprivate: isPrivate,\n\t\t\t\t\t\t\tadd_readme: addReadme,\n\t\t\t\t\t\t\tgitignore: gitignore,\n\t\t\t\t\t\t\tlicense: license\n\t\t\t\t\t\t})\n\t\t\t\t\t});\n\t\t\t\t\tif (res.ok) {\n\t\t\t\t\t\twindow.location.href = '/' + owner + '/' + name;\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tconst text = await res.text();\n\t\t\t\t\tlet msg = text;\n\t\t\t\t\tlet field = '';\n\t\t\t\t\ttry {\n\t\t\t\t\t\tconst body = JSON.parse(text);\n\t\t\t\t\t\tmsg = body.error || text;\n\t\t\t\t\t\tfield = body.field || '';\n\t\t\t\t\t} catch (_) {}\n\t\t\t\t\tconst target = field && form.elements[field];\n\t\t\t\t\tif (target && target.id) {\n\t\t\t\t\t\tCzFields.show(target, msg.charAt(0).toUpperCase() + msg.slice(1));\n\t\t\t\t\t\ttarget.focus();\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\terrBox.textContent = msg || ('Failed to create repository (HTTP ' + res.status + ')');\n\t\t\t\t\terrBox.classList.remove('hidden');\n\t\t\t\t});\n\t\t\t})();\n\t\t</script>")
+			templ_7745c5c3_Var8 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+				if !templ_7745c5c3_IsBuffer {
+					defer func() {
+						templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+						if templ_7745c5c3_Err == nil {
+							templ_7745c5c3_Err = templ_7745c5c3_BufErr
+						}
+					}()
+				}
+				ctx = templ.InitializeContext(ctx)
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "Cancel")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				return nil
+			})
+			templ_7745c5c3_Err = components.LinkButton("/", components.ButtonGhost, components.ButtonSizeDefault, nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var8), templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</div></form></div><aside class=\"space-y-6\" aria-label=\"About repositories\"><section aria-labelledby=\"rn-about\"><h2 id=\"rn-about\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">About repositories</h2><p class=\"text-[13px] text-muted-foreground leading-relaxed\">A repository is the home for one project — its code, full revision history, issues, and pull requests. Start it empty, or seed it with a README, .gitignore, and license below.</p></section><section aria-labelledby=\"rn-tips\" class=\"border-t border-border pt-5\"><h2 id=\"rn-tips\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">Good to know</h2><ul class=\"space-y-2 text-[13px] text-muted-foreground leading-relaxed\"><li>Repository names must be unique within the owner account or organization.</li><li>Visibility can be switched between public and private later in repository settings.</li><li>Adding a README lets you clone a working copy right away — an empty repo only shows setup instructions.</li><li>A license sets the terms for how others may reuse your code; you can add one later too.</li></ul></section></aside></div><p class=\"mt-6 text-[12.5px] text-muted-foreground text-center\">Want to import an existing repository instead? <a href=\"/repos/import\" class=\"text-primary underline\">Import a repository →</a></p><script>\n\t\t\t(function() {\n\t\t\t\tconst form = document.getElementById('repo-form');\n\t\t\t\tconst errBox = document.getElementById('repo-form-error');\n\t\t\t\tform.addEventListener('submit', async function(e) {\n\t\t\t\t\te.preventDefault();\n\t\t\t\t\terrBox.classList.add('hidden');\n\t\t\t\t\tconst ownerSel = form.querySelector('[name=owner]');\n\t\t\t\t\tconst owner = ownerSel ? ownerSel.value : '';\n\t\t\t\t\tconst name = form.querySelector('[name=name]').value.trim();\n\t\t\t\t\tconst description = form.querySelector('[name=description]').value;\n\t\t\t\t\tconst isPrivate = form.querySelector('[name=visibility]:checked').value === 'private';\n\t\t\t\t\tconst addReadme = document.getElementById('repo-readme').checked;\n\t\t\t\t\tconst gitignore = document.getElementById('repo-gitignore').value;\n\t\t\t\t\tconst license = document.getElementById('repo-license').value;\n\t\t\t\t\tconst csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';\n\t\t\t\t\tconst me = form.dataset.username;\n\t\t\t\t\tconst isOrg = owner && owner !== me;\n\t\t\t\t\tconst url = isOrg ? ('/api/orgs/' + encodeURIComponent(owner) + '/repos') : '/api/repos/';\n\t\t\t\t\tconst res = await fetch(url, {\n\t\t\t\t\t\tmethod: 'POST',\n\t\t\t\t\t\theaders: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},\n\t\t\t\t\t\tbody: JSON.stringify({\n\t\t\t\t\t\t\tname: name,\n\t\t\t\t\t\t\tdescription: description,\n\t\t\t\t\t\t\tprivate: isPrivate,\n\t\t\t\t\t\t\tadd_readme: addReadme,\n\t\t\t\t\t\t\tgitignore: gitignore,\n\t\t\t\t\t\t\tlicense: license\n\t\t\t\t\t\t})\n\t\t\t\t\t});\n\t\t\t\t\tif (res.ok) {\n\t\t\t\t\t\twindow.location.href = '/' + owner + '/' + name;\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tconst text = await res.text();\n\t\t\t\t\tlet msg = text;\n\t\t\t\t\tlet field = '';\n\t\t\t\t\ttry {\n\t\t\t\t\t\tconst body = JSON.parse(text);\n\t\t\t\t\t\tmsg = body.error || text;\n\t\t\t\t\t\tfield = body.field || '';\n\t\t\t\t\t} catch (_) {}\n\t\t\t\t\tconst target = field && form.elements[field];\n\t\t\t\t\tif (target && target.id) {\n\t\t\t\t\t\tCzFields.show(target, msg.charAt(0).toUpperCase() + msg.slice(1));\n\t\t\t\t\t\ttarget.focus();\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\terrBox.textContent = msg || ('Failed to create repository (HTTP ' + res.status + ')');\n\t\t\t\t\terrBox.classList.remove('hidden');\n\t\t\t\t});\n\t\t\t})();\n\t\t</script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -261,27 +269,27 @@ func repoVisibilityFieldset(private bool) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<fieldset><legend class=\"text-[12px] font-medium text-muted-foreground mb-2\">Visibility</legend> <label class=\"border border-border rounded-md p-3 flex items-start gap-3 mb-2 cursor-pointer hover:bg-accent\"><input type=\"radio\" name=\"visibility\" value=\"public\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<fieldset><legend class=\"text-[12px] font-medium text-muted-foreground mb-2\">Visibility</legend> <label class=\"border border-border rounded-md p-3 flex items-start gap-3 mb-2 cursor-pointer hover:bg-accent\"><input type=\"radio\" name=\"visibility\" value=\"public\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if !private {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, " checked")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, " checked")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, " class=\"mt-0.5 accent-[hsl(var(--ring))]\"><div><p class=\"text-[13.5px] font-medium inline-flex items-center gap-2\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" class=\"text-muted-foreground\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><line x1=\"2\" y1=\"12\" x2=\"22\" y2=\"12\"></line><path d=\"M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"></path></svg> Public</p><p class=\"mt-0.5 text-[12.5px] text-muted-foreground\">Anyone on the internet can see this repository. You choose who can commit.</p></div></label> <label class=\"border border-border rounded-md p-3 flex items-start gap-3 cursor-pointer hover:bg-accent\"><input type=\"radio\" name=\"visibility\" value=\"private\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, " class=\"mt-0.5 accent-[hsl(var(--ring))]\"><div><p class=\"text-[13.5px] font-medium inline-flex items-center gap-2\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" class=\"text-muted-foreground\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><line x1=\"2\" y1=\"12\" x2=\"22\" y2=\"12\"></line><path d=\"M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"></path></svg> Public</p><p class=\"mt-0.5 text-[12.5px] text-muted-foreground\">Anyone on the internet can see this repository. You choose who can commit.</p></div></label> <label class=\"border border-border rounded-md p-3 flex items-start gap-3 cursor-pointer hover:bg-accent\"><input type=\"radio\" name=\"visibility\" value=\"private\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if private {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, " checked")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, " checked")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, " class=\"mt-0.5 accent-[hsl(var(--ring))]\"><div><p class=\"text-[13.5px] font-medium inline-flex items-center gap-2\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" class=\"text-muted-foreground\" aria-hidden=\"true\"><rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\" ry=\"2\"></rect><path d=\"M7 11V7a5 5 0 0110 0v4\"></path></svg> Private</p><p class=\"mt-0.5 text-[12.5px] text-muted-foreground\">You choose who can see and commit to this repository.</p></div></label></fieldset>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, " class=\"mt-0.5 accent-[hsl(var(--ring))]\"><div><p class=\"text-[13.5px] font-medium inline-flex items-center gap-2\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" class=\"text-muted-foreground\" aria-hidden=\"true\"><rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\" ry=\"2\"></rect><path d=\"M7 11V7a5 5 0 0110 0v4\"></path></svg> Private</p><p class=\"mt-0.5 text-[12.5px] text-muted-foreground\">You choose who can see and commit to this repository.</p></div></label></fieldset>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -318,20 +326,20 @@ func repoNewCustomSelect(id, name string, options []repoNewSelectOption, initial
 			return templ_7745c5c3_Err
 		}
 		if name == "owner" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<script data-owner-select=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<script data-owner-select=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(id).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/repo_new.templ`, Line: 205, Col: 32}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/repo_new.templ`, Line: 206, Col: 32}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\">\n\t\t(function () {\n\t\t\tvar input = document.getElementById(document.currentScript.dataset.ownerSelect);\n\t\t\tinput.addEventListener('change', function () {\n\t\t\t\tvar values = JSON.parse(input.dataset.visibility || '{}');\n\t\t\t\tvar radio = Array.from(input.form.querySelectorAll('input[name=visibility]')).find(function (item) { return item.value === values[input.value]; });\n\t\t\t\tif (radio) radio.checked = true;\n\t\t\t});\n\t\t})();\n\t\t</script>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\">\n\t\t(function () {\n\t\t\tvar input = document.getElementById(document.currentScript.dataset.ownerSelect);\n\t\t\tinput.addEventListener('change', function () {\n\t\t\t\tvar values = JSON.parse(input.dataset.visibility || '{}');\n\t\t\t\tvar radio = Array.from(input.form.querySelectorAll('input[name=visibility]')).find(function (item) { return item.value === values[input.value]; });\n\t\t\t\tif (radio) radio.checked = true;\n\t\t\t});\n\t\t})();\n\t\t</script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

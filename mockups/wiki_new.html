@@ -19,7 +19,7 @@
 <div class="space-y-6">
 
   <section class="mb-6" aria-labelledby="wiki-title">
-    <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+    <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
       <a href="repo.html" class="hover:underline">cloudzilla</a>
       <span aria-hidden="true">·</span>
       <a href="wiki.html" class="hover:underline">Wiki</a>
@@ -31,7 +31,7 @@
 
   <div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
     <aside aria-label="Wiki pages" class="order-last lg:order-first">
-      <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">Pages</p>
+      <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Pages</p>
       <ul id="wiki-page-list" class="space-y-0.5 text-[13px]">
         <li><a href="wiki.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Home</a></li>
         <li><a href="wiki_architecture.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Architecture</a></li>
@@ -46,7 +46,7 @@
     <article class="border border-border rounded-md bg-card p-6">
       <form class="space-y-5" id="wiki-form">
         <div>
-          <label for="wiki-page-title" class="block text-sm font-medium mb-1.5">Page title</label>
+          <label for="wiki-page-title" class="block text-sm font-medium mb-1.5">Page title <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
           <input id="wiki-page-title" type="text" placeholder="e.g. Deployment-checklist" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" />
           <p class="mt-1 text-[12px] text-muted-foreground">Spaces become hyphens in the page URL.</p>
         </div>
@@ -65,8 +65,9 @@
 
         <div id="wiki-error" role="alert" class="hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2"></div>
 
+        <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
         <div class="flex items-center gap-3 pt-1">
-          <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save page</button>
+          <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create page</button>
           <a href="wiki.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</a>
         </div>
       </form>

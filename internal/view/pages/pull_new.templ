@@ -14,7 +14,7 @@ templ PullNew(data view.PullNewData) {
 		<div class="space-y-6">
 
 			<section aria-labelledby="new-title">
-				<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
 					<span aria-hidden="true">·</span>
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/pulls") } class="hover:underline">Pull requests</a>
@@ -55,7 +55,7 @@ templ PullNew(data view.PullNewData) {
 					<section class="rounded-md border border-border bg-card p-6 space-y-5 min-w-0">
 
 						<fieldset class="rounded-md border border-border bg-card p-4">
-							<legend class="px-2 font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Compare</legend>
+							<legend class="px-2 font-mono text-xs text-muted-foreground uppercase tracking-wider">Compare</legend>
 							<div class="flex flex-wrap items-end gap-3">
 								@pullNewBranchSelect("base_branch", "Base branch", "(target)", data.Branches, data.Base, data)
 								<span class="text-muted-foreground pb-2" aria-hidden="true">←</span>
@@ -72,7 +72,7 @@ templ PullNew(data view.PullNewData) {
 						</fieldset>
 
 						<div class="space-y-1.5">
-							<label for="title" class="block text-sm font-medium">Title</label>
+							<label for="title" class="block text-sm font-medium">Title <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
 							@components.Input(templ.Attributes{
 								"id":          "title",
 								"name":        "title",
@@ -88,18 +88,20 @@ templ PullNew(data view.PullNewData) {
 							<div class="rounded-md border border-border bg-card overflow-hidden">
 								@components.MarkdownEditor("body", "body", data.TemplateBody, "What does this change, and why? Reference any related issues with #number.", 12)
 							</div>
-							<p class="text-[11px] text-muted-foreground">Markdown is supported. <kbd class="font-mono text-[10px] px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues and pull requests.</p>
+							<p class="text-xs text-muted-foreground">Markdown is supported. <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues and pull requests.</p>
 						</div>
 
+						@components.RequiredNote()
+
 						<div class="flex flex-wrap items-center gap-3 pt-2">
-							<span id="pr-submit-reason" class="sr-only" x-text="empty ? 'Nothing to compare: pick two branches that differ.' : ''"></span>
 							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", ":disabled": "empty", ":aria-describedby": "empty ? 'pr-submit-reason' : null", ":title": "empty ? 'Nothing to compare: pick two branches that differ.' : null"}) {
 								Create pull request
 							}
 							@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "name": "draft", "value": "1", ":disabled": "empty", ":aria-describedby": "empty ? 'pr-submit-reason' : null", ":title": "empty ? 'Nothing to compare: pick two branches that differ.' : null"}) {
 								Save as draft
 							}
-							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/pulls") } class="text-sm text-muted-foreground hover:underline ml-auto">Cancel</a>
+							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/pulls") } class="text-sm text-muted-foreground hover:underline">Cancel</a>
+							<span id="pr-submit-reason" class="text-[12px] text-muted-foreground" x-show="empty" x-text="empty ? 'Nothing to compare: pick two branches that differ.' : ''"></span>
 						</div>
 					</section>
 
@@ -155,7 +157,7 @@ templ pullNewHeadRepoSelect(data view.PullNewData) {
 templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchInfo, current string, data view.PullNewData) {
 	<div class="flex-1 min-w-[10rem] space-y-1.5">
 		<label for={ id } class="block text-[12px] font-medium text-muted-foreground">
-			{ labelText } <span class="text-muted-foreground">{ hint }</span>
+			{ labelText } <span class="text-muted-foreground">{ hint }</span><span class="text-destructive ml-0.5" aria-hidden="true">*</span>
 		</label>
 		<div class="relative">
 			@components.Select(templ.Attributes{
@@ -224,7 +226,7 @@ templ pullNewReviewers(data view.PullNewData) {
 							@components.Avatar(o.Username, components.AvatarSizeSM, o.Username)
 							<a href={ templ.SafeURL("/" + o.Username) } class="font-medium hover:underline truncate">{ o.Username }</a>
 						}
-						<span class="ml-auto text-[10px] font-mono text-muted-foreground">Pending</span>
+						<span class="ml-auto text-xs font-mono text-muted-foreground">Pending</span>
 					</li>
 				}
 			</ul>

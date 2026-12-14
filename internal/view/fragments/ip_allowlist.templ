@@ -127,7 +127,7 @@ templ IPAllowlist(data view.IPAllowlistFragData) {
 								@components.TableRowHead(templ.Attributes{"class": "font-mono font-medium text-foreground whitespace-nowrap"}) {
 									{ row.CIDR }
 									if row.CoversClient {
-										<span class="ml-2 font-sans text-[11px] font-normal text-muted-foreground">your address</span>
+										<span class="ml-2 font-sans text-xs font-normal text-muted-foreground">your address</span>
 									}
 								}
 								@components.TableCell(templ.Attributes{"class": "text-[13px]"}) {
