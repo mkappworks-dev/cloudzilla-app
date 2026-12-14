@@ -306,7 +306,7 @@ func OrgTeam(data view.OrgTeamData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "</div></form></section><section id=\"delete\" class=\"rounded-md border border-destructive/30 bg-card p-6\"><h2 class=\"text-base font-semibold tracking-tight mb-1 text-destructive\">Delete team</h2><p class=\"text-[12.5px] text-muted-foreground mb-4\">Its members stay in the organization.</p><button type=\"button\" hx-delete=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "</div></form></section><section id=\"delete\" class=\"rounded-md border border-destructive/30 bg-card p-6\"><h2 class=\"text-base font-semibold tracking-tight mb-1 text-destructive\">Delete team</h2><p class=\"text-[12.5px] text-muted-foreground mb-4\">Its members stay in the organization, but lose the repository access this team granted them. Roles they hold directly stay.</p><button type=\"button\" hx-delete=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -324,9 +324,9 @@ func OrgTeam(data view.OrgTeamData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var17 string
-				templ_7745c5c3_Var17, templ_7745c5c3_Err = templruntime.NewAttributeExpression("Members of " + data.Team.Name + " stay in " + data.Org.Name + ".").Resolve(ctx)
+				templ_7745c5c3_Var17, templ_7745c5c3_Err = templruntime.NewAttributeExpression("Members of " + data.Team.Name + " stay in " + data.Org.Name + ", but lose the repository access this team granted. Roles they hold directly stay.").Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_team.templ`, Line: 100, Col: 87}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_team.templ`, Line: 100, Col: 168}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var17)
 				if templ_7745c5c3_Err != nil {

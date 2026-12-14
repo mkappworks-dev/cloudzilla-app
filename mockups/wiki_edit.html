@@ -50,7 +50,7 @@
         <div>
           <label for="wiki-page-title" class="block text-sm font-medium mb-1.5">Page title <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
           <input id="wiki-page-title" type="text" value="Home" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" />
-          <p class="mt-1 text-[12px] text-muted-foreground">Letters, numbers, hyphens and underscores only. Changing this renames the page.</p>
+          <p class="mt-1 text-[12px] text-muted-foreground">Letters, numbers, hyphens and underscores, up to 100 characters. Spaces become hyphens in the page URL. Changing it renames the page.</p>
         </div>
 
         <div class="space-y-1.5">
@@ -81,7 +81,7 @@ Anyone with write access can edit pages. Each save writes a commit to the wiki's
         <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
         <div class="flex items-center gap-3 pt-1">
           <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
-          <a href="wiki.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</a>
+          <a href="wiki.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</a>
         </div>
       </form>
     </article>

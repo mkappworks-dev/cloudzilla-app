@@ -4,6 +4,7 @@ import (
 	"net/url"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
@@ -11,8 +12,10 @@ import (
 templ BranchesList(data view.BranchesFragData) {
 	<div id="branches-list">
 		if len(data.Branches) > 0 {
-			for _, b := range data.Branches {
-				<div class="flex items-center justify-between px-4 py-3 hover:bg-muted/50 border-b border-border last:border-b-0">
+			for _, b := range defaultFirst(data.Branches) {
+				<div
+					class={ "flex items-center justify-between px-4 py-3 border-b border-border last:border-b-0", templ.KV("bg-muted/40", b.IsDefault), templ.KV("hover:bg-muted/50", !b.IsDefault) }
+				>
 					<div class="flex items-center gap-2 min-w-0">
 						<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "tree", b.Name, "")) } class="font-mono text-sm text-foreground hover:underline truncate">{ b.Name }</a>
 						if b.IsDefault {
@@ -27,23 +30,24 @@ templ BranchesList(data view.BranchesFragData) {
 					<div class="flex items-center gap-3 ml-4 shrink-0">
 						<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "commits", b.Name, "")) } class="text-xs text-muted-foreground hover:text-foreground">commits</a>
 						if data.CanWrite && !b.IsDefault {
-							@components.Button(components.ButtonDestructiveGhost, components.ButtonSizeIcon, templ.Attributes{
+							@components.Button(components.ButtonGhost, components.ButtonSizeSM, templ.Attributes{
 								"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/branches?name=" + url.QueryEscape(b.Name),
 								"hx-target":           "#branches-list",
 								"hx-swap":             "outerHTML",
-								"hx-confirm":          "The " + b.Name + " branch will be deleted.",
-								"data-confirm-title":  "Delete this branch?",
-								"data-confirm-label":  "Delete",
+								"hx-confirm":          "The " + b.Name + " branch is removed from the repository, and open pull requests from forks that use it are closed. Commits that are on no other branch can no longer be reached from any branch.",
+								"data-confirm-title":  "Delete branch " + b.Name + "?",
+								"data-confirm-label":  "Delete branch",
 								"data-confirm-danger": "true",
 								"data-toast":          "Branch deleted",
 								"type":                "button",
 								"aria-label":          "Delete branch " + b.Name,
-								"title":               "Delete branch",
+								"class":               "w-[5.25rem] text-destructive hover:bg-destructive/10 hover:text-destructive",
 							}) {
 								@components.TrashIcon()
+								Delete
 							}
 						} else if data.CanWrite {
-							<span class="h-8 w-8 shrink-0" aria-hidden="true"></span>
+							<span class="w-[5.25rem] shrink-0" aria-hidden="true"></span>
 						}
 					</div>
 				</div>
@@ -52,6 +56,22 @@ templ BranchesList(data view.BranchesFragData) {
 			<div class="px-4 py-8 text-center text-muted-foreground text-sm">No branches yet.</div>
 		}
 	</div>
+}
+
+// defaultFirst pins the default branch to the top and keeps the order of the rest.
+func defaultFirst(branches []service.BranchInfo) []service.BranchInfo {
+	out := make([]service.BranchInfo, 0, len(branches))
+	for _, b := range branches {
+		if b.IsDefault {
+			out = append(out, b)
+		}
+	}
+	for _, b := range branches {
+		if !b.IsDefault {
+			out = append(out, b)
+		}
+	}
+	return out
 }
 
 templ TagsList(data view.TagsFragData) {

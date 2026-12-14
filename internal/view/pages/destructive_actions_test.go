@@ -104,10 +104,6 @@ func TestRepoSettings_VisibilityIsForManagersAndOthersSeeNothing(t *testing.T) {
 }
 
 func TestRowDeleteButtons_AreQuietIcons(t *testing.T) {
-	branches := render(t, fragments.BranchesList(view.BranchesFragData{
-		Owner: "alice", RepoName: "r", CanWrite: true, DefaultBranch: "main",
-		Branches: []service.BranchInfo{{Name: "main", IsDefault: true}, {Name: "topic"}},
-	}))
 	tags := render(t, fragments.TagsList(view.TagsFragData{
 		Owner: "alice", RepoName: "r", CanWrite: true, Tags: []service.TagInfo{{Name: "v1"}},
 	}))
@@ -116,7 +112,6 @@ func TestRowDeleteButtons_AreQuietIcons(t *testing.T) {
 		Items: []service.ProjectListView{{Project: model.Project{ID: 3, Name: "Roadmap"}}},
 	}))
 	for name, tc := range map[string]struct{ out, label string }{
-		"branch":  {branches, `aria-label="Delete branch topic"`},
 		"tag":     {tags, `aria-label="Delete tag v1"`},
 		"project": {projects, `aria-label="Delete project Roadmap"`},
 	} {
@@ -147,5 +142,26 @@ func TestAdminUser_SuspendAndRevokeAreNotFilled(t *testing.T) {
 		if strings.Contains(m, filledDestructive) {
 			t.Errorf("%s button is filled: %s", label, m)
 		}
+	}
+}
+
+// A branch is the one row action that names itself: a red Delete, and a confirmation titled with the branch.
+func TestBranchDelete_IsLabelledAndNamesTheBranch(t *testing.T) {
+	out := render(t, fragments.BranchesList(view.BranchesFragData{
+		Owner: "alice", RepoName: "r", CanWrite: true, DefaultBranch: "main",
+		Branches: []service.BranchInfo{{Name: "topic"}, {Name: "main", IsDefault: true}},
+	}))
+	for _, want := range []string{
+		`aria-label="Delete branch topic"`,
+		`data-confirm-title="Delete branch topic?"`,
+		`text-destructive`,
+		`The topic branch is removed`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("branch row lacks %q", want)
+		}
+	}
+	if strings.Index(out, ">main<") > strings.Index(out, ">topic<") {
+		t.Error("the default branch isn't pinned above the others")
 	}
 }

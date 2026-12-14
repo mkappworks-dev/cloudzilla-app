@@ -32,9 +32,11 @@ func (h *Handler) renderSSOSettings(w http.ResponseWriter, r *http.Request, user
 		LDAPConfig: ldapCfg,
 		SAMLConfig: samlCfg,
 		CanEncrypt: h.Services.SSO.CanSealKeys(),
-		Error:      errMsg,
-		Success:    success,
-		Confirm:    h.confirmFactors(r, userID),
+
+		SAMLCallbackURL: h.samlCallbackURL(),
+		Error:           errMsg,
+		Success:         success,
+		Confirm:         h.confirmFactors(r, userID),
 	}))
 }
 

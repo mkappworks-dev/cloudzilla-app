@@ -46,8 +46,65 @@ templ NewFile(data view.NewFileData) {
 				class="space-y-5"
 			>
 				<input type="hidden" name="dir" value={ data.Dir }/>
-				<div class="rounded-md border border-border bg-card p-5 space-y-4">
-					<div>
+				<div
+					class="rounded-md border border-border bg-card"
+					x-data="{ tab: location.hash === '#upload' ? 'upload' : 'create', failed(e) { const r = e.detail.ctx.response; if (!r || r.status >= 400) this.$refs.result.textContent = 'Couldn\u2019t load the preview.' } }"
+					id="upload"
+				>
+					<div class="flex items-center border-b border-border px-3">
+						<div
+							role="tablist"
+							aria-label="How to add the file"
+							class="flex"
+							@keydown.arrow-right.prevent="const t = ['create', 'preview', 'upload']; const n = t[(t.indexOf(tab) + 1) % 3]; $refs[n].focus(); $refs[n].click()"
+							@keydown.arrow-left.prevent="const t = ['create', 'preview', 'upload']; const n = t[(t.indexOf(tab) + 2) % 3]; $refs[n].focus(); $refs[n].click()"
+						>
+							<button
+								type="button"
+								role="tab"
+								id="nf-tab-create"
+								x-ref="create"
+								aria-selected="true"
+								aria-controls="nf-pane-create"
+								:aria-selected="tab === 'create'"
+								:tabindex="tab === 'create' ? 0 : -1"
+								@click="tab = 'create'"
+								:class="tab === 'create' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'"
+								class="px-3 py-2 text-[13px] border-b-2 -mb-px"
+							>Create new file</button>
+							<button
+								type="button"
+								role="tab"
+								id="nf-tab-preview"
+								x-ref="preview"
+								aria-selected="false"
+								aria-controls="nf-pane-preview"
+								:aria-selected="tab === 'preview'"
+								:tabindex="tab === 'preview' ? 0 : -1"
+								hx-post={ codeurl.Path(data.Owner, data.RepoName, "new-preview", data.Ref, "") }
+								hx-target="#nf-preview"
+								hx-swap="innerHTML"
+								@click="tab = 'preview'"
+								@htmx:after:request="failed($event)"
+								:class="tab === 'preview' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'"
+								class="px-3 py-2 text-[13px] border-b-2 -mb-px"
+							>Preview changes</button>
+							<button
+								type="button"
+								role="tab"
+								id="nf-tab-upload"
+								x-ref="upload"
+								aria-selected="false"
+								aria-controls="nf-pane-upload"
+								:aria-selected="tab === 'upload'"
+								:tabindex="tab === 'upload' ? 0 : -1"
+								@click="tab = 'upload'"
+								:class="tab === 'upload' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'"
+								class="px-3 py-2 text-[13px] border-b-2 -mb-px"
+							>Upload a file</button>
+						</div>
+					</div>
+					<div class="p-5 border-b border-border">
 						<label for="nf-path" class="block text-[12px] font-medium mb-1.5">File path <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
 						<input
 							id="nf-path"
@@ -60,7 +117,7 @@ templ NewFile(data view.NewFileData) {
 						/>
 						<p class="text-xs text-muted-foreground mt-1">Directories in the path are created automatically.</p>
 					</div>
-					<div>
+					<div id="nf-pane-create" role="tabpanel" aria-labelledby="nf-tab-create" x-show="tab === 'create'" class="p-5">
 						<label for="nf-content" class="block text-[12px] font-medium mb-1.5">Contents</label>
 						<textarea
 							id="nf-content"
@@ -72,31 +129,41 @@ templ NewFile(data view.NewFileData) {
 							class="w-full px-3 py-2 text-[13px] font-mono bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring resize-y"
 						>{ textareaValue(data.Content) }</textarea>
 					</div>
-				</div>
-
-				<div id="upload" class="rounded-md border border-border bg-card p-5" x-data="{ name: '', dragging: false, pick(files) { this.name = files.length ? files[0].name : '' } }">
-					<p id="nf-file-label" class="block text-[12px] font-medium mb-1.5">…or upload a file</p>
+					<div id="nf-pane-preview" role="tabpanel" aria-labelledby="nf-tab-preview" x-show="tab === 'preview'" style="display: none" class="p-5">
+						<div id="nf-preview" x-ref="result" aria-live="polite" class="text-sm text-muted-foreground">Loading preview…</div>
+					</div>
 					<div
-						@dragover.prevent="dragging = true"
-						@dragleave="dragging = false"
-						@drop.prevent="dragging = false; $refs.file.files = $event.dataTransfer.files; pick($refs.file.files)"
-						:class="dragging ? 'border-ring bg-accent' : 'border-border bg-muted/30'"
-						class="rounded-md border border-dashed px-4 py-5 text-center"
+						id="nf-pane-upload"
+						role="tabpanel"
+						aria-labelledby="nf-tab-upload"
+						x-show="tab === 'upload'"
+						style="display: none"
+						class="p-5"
+						x-data="{ name: '', dragging: false, pick(files) { this.name = files.length ? files[0].name : '' } }"
 					>
-						<input id="nf-file" name="file" type="file" x-ref="file" @change="pick($event.target.files)" class="sr-only" tabindex="-1" aria-hidden="true"/>
-						<p class="text-[13px] text-muted-foreground">Drop a file here, or</p>
-						<button
-							type="button"
-							@click="$refs.file.click()"
-							aria-describedby="nf-file-hint"
-							aria-labelledby="nf-file-label nf-file-choose"
-							class="mt-2 h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5"
+						<p id="nf-file-label" class="block text-[12px] font-medium mb-1.5">Upload a file</p>
+						<div
+							@dragover.prevent="dragging = true"
+							@dragleave="dragging = false"
+							@drop.prevent="dragging = false; $refs.file.files = $event.dataTransfer.files; pick($refs.file.files)"
+							:class="dragging ? 'border-ring bg-accent' : 'border-border bg-muted/30'"
+							class="rounded-md border border-dashed px-4 py-5 text-center"
 						>
-							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-							<span id="nf-file-choose" x-text="name ? 'Change file' : 'Choose file'">Choose file</span>
-						</button>
-						<p x-show="name" x-cloak class="mt-2 font-mono text-[13px] break-all" x-text="name" aria-live="polite"></p>
-						<p id="nf-file-hint" class="mt-2 text-[12px] text-muted-foreground">An uploaded file replaces the typed contents. End the path with / to keep the uploaded file's name.</p>
+							<input id="nf-file" name="file" type="file" x-ref="file" @change="pick($event.target.files)" class="sr-only" tabindex="-1" aria-hidden="true"/>
+							<p class="text-[13px] text-muted-foreground">Drop a file here, or</p>
+							<button
+								type="button"
+								@click="$refs.file.click()"
+								aria-describedby="nf-file-hint"
+								aria-labelledby="nf-file-label nf-file-choose"
+								class="mt-2 h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5"
+							>
+								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+								<span id="nf-file-choose" x-text="name ? 'Change file' : 'Choose file'">Choose file</span>
+							</button>
+							<p x-show="name" x-cloak class="mt-2 font-mono text-[13px] break-all" x-text="name" aria-live="polite"></p>
+							<p id="nf-file-hint" class="mt-2 text-[12px] text-muted-foreground">One file per commit, up to 25 MB. An uploaded file replaces the typed contents. End the path with / to keep the uploaded file's name.</p>
+						</div>
 					</div>
 				</div>
 

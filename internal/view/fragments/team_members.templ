@@ -38,7 +38,11 @@ templ TeamMembers(data view.TeamMembersFragData) {
 					</div>
 				</form>
 			} else {
-				<p class="text-[12px] text-muted-foreground">Every member of the organization is already on this team. Invite someone to the organization first to add more.</p>
+				<p class="text-[12px] text-muted-foreground">
+					Every member of the organization is already on this team.
+					<a href={ templ.SafeURL("/orgs/" + data.OrgName + "/settings#members") } class="underline underline-offset-2 hover:text-foreground">Invite someone to the organization</a>
+					to add more.
+				</p>
 			}
 		}
 		if len(data.Members) > 0 {

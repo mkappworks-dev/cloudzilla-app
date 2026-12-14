@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
@@ -36,6 +37,19 @@ templ GistNew(data view.GistNewData) {
 							})
 						</div>
 
+						<fieldset class="space-y-1.5">
+							<legend class="block text-[12px] font-medium text-muted-foreground">Visibility</legend>
+							<div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+								<label class="flex items-center gap-1.5 text-[13px]">
+									<input type="radio" name="visibility" value="private" checked/> Private
+								</label>
+								<label class="flex items-center gap-1.5 text-[13px]">
+									<input type="radio" name="visibility" value="public"/> Public
+								</label>
+							</div>
+							<p class="text-[12px] text-muted-foreground">Private gists are visible only to you. Public gists are listed for everyone.</p>
+						</fieldset>
+
 						<div id="file-rows" class="space-y-4">
 							<section class="rounded-md border border-border bg-card overflow-hidden">
 								<header class="px-3 py-2 border-b border-border bg-accent flex items-center gap-2">
@@ -46,10 +60,11 @@ templ GistNew(data view.GistNewData) {
 										type="text"
 										name="filename[]"
 										placeholder="filename.ext"
+										data-file-kind
 										required
 									/>
 								</header>
-								@components.MarkdownEditor("gist-content-0", "content[]", "", "File contents…", 8)
+								@components.FileEditor("gist-content-0", "content[]", "", "File contents…", 8, "")
 							</section>
 						</div>
 
@@ -64,15 +79,6 @@ templ GistNew(data view.GistNewData) {
 						}
 
 						<div class="border-t border-border pt-5 flex items-center justify-between flex-wrap gap-3">
-							<fieldset class="flex items-center gap-3">
-								<legend class="sr-only">Visibility</legend>
-								<label class="flex items-center gap-1.5 text-[13px]">
-									<input type="radio" name="visibility" value="public" checked/> Public
-								</label>
-								<label class="flex items-center gap-1.5 text-[13px]">
-									<input type="radio" name="visibility" value="private"/> Private
-								</label>
-							</fieldset>
 							@components.RequiredNote()
 							<div class="flex items-center gap-3">
 								@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
@@ -103,6 +109,7 @@ templ GistNew(data view.GistNewData) {
 			</div>
 		</div>
 
+		<script src={ assets.URL("/static/file-editor-kind.js") } defer></script>
 		<script>
 			document.getElementById('gist-form').addEventListener('submit', async function(e) {
 				e.preventDefault();

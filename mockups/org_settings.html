@@ -25,9 +25,9 @@
         <span class="opacity-40" aria-hidden="true">/</span>
         <a href="org_profile.html" class="hover:text-foreground">acme-corp</a>
         <span class="opacity-40" aria-hidden="true">/</span>
-        <span class="text-foreground">Manage</span>
+        <span class="text-foreground">Settings</span>
       </p>
-      <h1 class="text-2xl font-semibold tracking-tight">Manage acme-corp</h1>
+      <h1 class="text-2xl font-semibold tracking-tight">acme-corp settings</h1>
       <p class="mt-1 text-[13px] text-muted-foreground">Members, teams, repository defaults, webhooks, and danger zone.</p>
     </div>
   </section>
@@ -80,6 +80,7 @@
             <button type="submit" id="rename-btn" disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Rename</button>
           </div>
           <p id="rename-hint" class="text-[12px] text-muted-foreground">Change the slug to enable Rename.</p>
+          <p class="text-[12px] text-muted-foreground">Old links and git remotes keep redirecting to the new name until another user or organization takes the old one. Update your remotes with <span class="font-mono">git remote set-url</span> when convenient.</p>
         </form>
 
         <form class="space-y-5">
@@ -441,6 +442,12 @@
         <h2 class="text-base font-semibold tracking-tight mb-1">Packages</h2>
         <p class="text-[12.5px] text-muted-foreground mb-4">Container images and generic files published to acme-corp's account count against its package storage.</p>
         <p id="package-usage" class="text-[13px] mb-4">Package storage: 38 MiB of 1 GiB used</p>
+        <p class="text-[12.5px] text-muted-foreground mb-4">
+          Publish with <span class="font-mono">docker push</span> or a file upload, signed in with a
+          <a href="account_settings.html#tokens" class="underline underline-offset-2 hover:text-foreground">personal access token</a>
+          that has the <span class="font-mono">packages:write</span> scope.
+          <a href="https://github.com/mkappworks-dev/cloudzilla-app/blob/main/docs/package-registry.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-foreground">Publishing guide</a>
+        </p>
         <a href="/acme-corp?tab=packages" class="text-[13px] font-medium underline underline-offset-2 hover:text-muted-foreground">View packages</a>
       </section>
 

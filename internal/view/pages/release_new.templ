@@ -45,13 +45,23 @@ templ ReleaseNew(data view.ReleaseNewData) {
 										Tag
 									}
 									@components.Input(templ.Attributes{
-										"id":          "r-tag",
-										"type":        "text",
-										"name":        "tag_name",
-										"required":    "required",
-										"placeholder": "v1.0.0",
-										"class":       "font-mono",
+										"id":           "r-tag",
+										"type":         "text",
+										"name":         "tag_name",
+										"required":     "required",
+										"placeholder":  "v1.0.0",
+										"class":        "font-mono",
+										"list":         "r-tag-options",
+										"autocomplete": "off",
+										"aria-describedby": "r-tag-state",
+										"x-model":      "tag",
 									})
+									<datalist id="r-tag-options">
+										for _, t := range data.Tags {
+											<option value={ t }></option>
+										}
+									</datalist>
+									<p id="r-tag-state" class="text-[12px] text-muted-foreground" x-text="tagState">Pick an existing tag or type a new one.</p>
 								</div>
 								<div class="space-y-1.5">
 									<label for="r-name" class="block text-sm font-medium">Release title</label>
@@ -74,7 +84,9 @@ templ ReleaseNew(data view.ReleaseNewData) {
 							</div>
 							<div class="space-y-1.5">
 								<label for="r-body" class="block text-sm font-medium">Description</label>
-								@components.MarkdownEditor("r-body", "body", "", "What changed, why it matters, upgrade notes…", 8)
+								<div class="rounded-md border border-input bg-field overflow-hidden focus-within:ring-2 focus-within:ring-ring">
+									@components.MarkdownEditor("r-body", "body", "", "What changed, why it matters, upgrade notes…", 8)
+								</div>
 							</div>
 							<div class="flex flex-wrap items-center gap-6">
 								<label class="flex items-center gap-2 text-sm cursor-pointer">
@@ -198,6 +210,7 @@ func releaseNewConfig(data view.ReleaseNewData) string {
 		"maxBytes":   data.MaxAssetBytes,
 		"maxLabel":   humanBytes(data.MaxAssetBytes),
 		"maxAssets":  data.MaxAssets,
+		"tags":       data.Tags,
 	})
 	return "releaseNewForm(" + string(cfg) + ")"
 }

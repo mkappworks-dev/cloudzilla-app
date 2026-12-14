@@ -2,7 +2,9 @@ package pages
 
 import (
 	"net/url"
+	"strings"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -42,7 +44,7 @@ templ RepoImport(data view.RepoImportData) {
 										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"></path><path d="M3 21v-5h5"></path><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"></path><path d="M21 3v5h-5"></path></svg>
 										Keep this repository in sync
 									</span>
-									<span class="mt-0.5 block text-[12.5px] text-muted-foreground">Creates a pull mirror: new commits, branches and tags are fetched from the source on a schedule. The copy is read-only here, so pushes, merges and web edits are refused.</span>
+									<span class="mt-0.5 block text-[12.5px] text-muted-foreground">Creates a pull mirror: new commits, branches and tags are fetched from the source at the interval you pick below{ importDefaultIntervalNote(data.MirrorIntervals) }. The copy is read-only here, so pushes, merges and web edits are refused.</span>
 								</span>
 							</label>
 							<div x-show="mirror" x-cloak class="flex items-center gap-2.5 pl-7">
@@ -89,7 +91,7 @@ templ RepoImport(data view.RepoImportData) {
 							@components.Label("import-owner-btn", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
 								Owner
 							}
-							@repoNewCustomSelect("import-owner", "owner", repoOwnerOpts(me, data.OwnedOrgs), repoNewSelectOption{Value: initialOwner, Label: initialOwner})
+							@repoNewCustomSelect("import-owner", "owner", repoImportOwnerOpts(me, data.OwnedOrgs), repoNewSelectOption{Value: initialOwner, Label: initialOwner})
 						</div>
 						<span class="text-muted-foreground/70 pb-2.5" aria-hidden="true">/</span>
 						<div>
@@ -107,7 +109,10 @@ templ RepoImport(data view.RepoImportData) {
 						<textarea id="import-description" name="description" rows="2" placeholder="A short description of your project" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"></textarea>
 					</div>
 
-					@repoVisibilityFieldset(data.DefaultPrivate)
+					<div class="flex flex-col gap-2">
+						@repoVisibilityFieldset(data.DefaultPrivate)
+						<p class="text-[12px] text-muted-foreground">The source's visibility isn't carried over, so the copy starts private whoever owns it. Choose Public to share it.</p>
+					</div>
 
 					<div id="import-form-error" role="alert" class="hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2"></div>
 
@@ -263,4 +268,24 @@ templ RepoImportStatusPanel(job service.ImportJob) {
 func repoImportRetryURL(job service.ImportJob) string {
 	q := url.Values{"url": {job.SourceURL}, "owner": {job.Owner}, "name": {job.Name}}
 	return "/repos/import?" + q.Encode()
+}
+
+// repoImportOwnerOpts is repoOwnerOpts with every owner defaulting to private: the source's visibility is unknown, so an
+// owner's own default must not make the copy public.
+func repoImportOwnerOpts(me string, orgs []model.Organization) []repoNewSelectOption {
+	opts := repoOwnerOpts(me, orgs)
+	for i := range opts {
+		opts[i].Visibility = "private"
+	}
+	return opts
+}
+
+// importDefaultIntervalNote names the interval the mirror gets when the select is left alone.
+func importDefaultIntervalNote(opts []view.IntervalOption) string {
+	for _, o := range opts {
+		if o.Selected {
+			return " (" + strings.ToLower(o.Label) + " by default)"
+		}
+	}
+	return ""
 }

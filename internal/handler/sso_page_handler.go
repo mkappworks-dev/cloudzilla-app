@@ -3,6 +3,7 @@ package handler
 import (
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -35,6 +36,13 @@ func (h *Handler) PageSSOSettings(w http.ResponseWriter, r *http.Request) {
 		LDAPConfig: ldapCfg,
 		SAMLConfig: samlCfg,
 		CanEncrypt: h.Services.SSO.CanSealKeys(),
-		Confirm:    h.confirmFactors(r, claims.UserID),
+
+		SAMLCallbackURL: h.samlCallbackURL(),
+		Confirm:         h.confirmFactors(r, claims.UserID),
 	}))
+}
+
+// samlCallbackURL is the ACS endpoint an IdP posts its response to.
+func (h *Handler) samlCallbackURL() string {
+	return strings.TrimRight(h.Cfg.Server.BaseURL, "/") + "/auth/saml/callback"
 }

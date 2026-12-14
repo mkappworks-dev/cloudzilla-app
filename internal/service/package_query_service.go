@@ -289,7 +289,7 @@ func (s *PackageService) Storage(ctx context.Context, p *model.Package) (used, l
 	return used, limit, err
 }
 
-// UsageSummary reads "Packages 1.2 GiB of 10 GiB", or "Packages 1.2 GiB" when the owner has no package quota.
+// UsageSummary reads "Package storage: 1.2 GiB of 10 GiB used", or "... used, no limit set" when the owner has no package quota.
 func (s *PackageService) UsageSummary(ctx context.Context, o QuotaOwner) (string, error) {
 	limit, err := s.limit(ctx, o)
 	if err != nil {
@@ -300,7 +300,7 @@ func (s *PackageService) UsageSummary(ctx context.Context, o QuotaOwner) (string
 		return "", err
 	}
 	if limit <= 0 {
-		return "Package storage: " + FormatBytes(used) + " used", nil
+		return "Package storage: " + FormatBytes(used) + " used, no limit set", nil
 	}
 	return "Package storage: " + FormatBytes(used) + " of " + FormatBytes(limit) + " used", nil
 }

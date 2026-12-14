@@ -19,6 +19,14 @@
       formError: '',
       status: '',
       created: null,
+      tag: '',
+
+      get tagState() {
+        const tag = this.tag.trim();
+        if (!tag) return 'Pick an existing tag or type a new one.';
+        if ((opts.tags || []).includes(tag)) return 'Existing tag: the release uses it as it is.';
+        return 'New tag: created on the target branch’s latest commit.';
+      },
 
       get hasFailures() {
         return this.queue.some((q) => q.state === 'failed');

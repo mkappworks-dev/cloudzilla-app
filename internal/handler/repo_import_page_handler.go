@@ -26,10 +26,10 @@ func (h *Handler) PageImportRepo(w http.ResponseWriter, r *http.Request) {
 	}
 	q := r.URL.Query()
 	// As on /repos/new, ?owner= is honored only for an org the viewer owns.
-	owner, private := claims.Username, false
+	owner := claims.Username
 	for _, o := range orgs {
 		if o.Name == q.Get("owner") {
-			owner, private = o.Name, o.DefaultRepoVisibility != "public"
+			owner = o.Name
 			break
 		}
 	}
@@ -37,7 +37,7 @@ func (h *Handler) PageImportRepo(w http.ResponseWriter, r *http.Request) {
 		BasePage:        withAccountSubnav(basePage(r, h.Services), "repositories", h.accountCounts(ctx, claims.UserID)),
 		OwnedOrgs:       orgs,
 		DefaultOwner:    owner,
-		DefaultPrivate:  private,
+		DefaultPrivate:  true,
 		DefaultURL:      q.Get("url"),
 		DefaultName:     q.Get("name"),
 		MirrorIntervals: h.mirrorIntervalOptions(),

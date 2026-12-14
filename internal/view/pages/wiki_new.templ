@@ -39,7 +39,7 @@ templ WikiNew(data view.WikiNewData) {
 								"placeholder": "e.g. Deployment-checklist",
 								"required":    true,
 							})
-							<p class="mt-1 text-[12px] text-muted-foreground">Spaces become hyphens in the page URL.</p>
+							<p class="mt-1 text-[12px] text-muted-foreground">{ wikiNamingRule }</p>
 						</div>
 
 						<div class="space-y-1.5">
@@ -67,7 +67,7 @@ templ WikiNew(data view.WikiNewData) {
 							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 								Create page
 							}
-							@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/wiki", components.ButtonGhost, components.ButtonSizeDefault, nil) {
+							@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/wiki", components.ButtonOutline, components.ButtonSizeDefault, nil) {
 								Cancel
 							}
 						</div>
@@ -92,7 +92,7 @@ templ WikiNew(data view.WikiNewData) {
 					var title = document.getElementById('wiki-page-title').value;
 					var slug  = title.trim().replace(/\s+/g, '-');
 					if (!slugRe.test(slug)) {
-						errBox.textContent = 'Page title must produce a slug matching [A-Za-z0-9_-]{1,100} (no special characters).';
+						errBox.textContent = 'The page title can use letters, numbers, hyphens and underscores only, up to 100 characters.';
 						errBox.classList.remove('hidden');
 						return;
 					}

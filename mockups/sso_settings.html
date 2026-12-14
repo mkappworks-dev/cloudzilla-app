@@ -42,9 +42,10 @@
   <div class="p-5">
     <form id="sso-ldap-form" class="space-y-4">
       <div id="sso-ldap-form-error" class="empty:hidden"></div>
+      <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Needed before this provider can be turned on. You can save without them.</p>
       <div class="grid grid-cols-2 gap-4">
           <div class="space-y-1.5">
-            <label for="ldap_host" class="block text-sm font-medium text-foreground">Host</label>
+            <label for="ldap_host" class="block text-sm font-medium text-foreground">Host <span class="text-destructive" aria-hidden="true">*</span></label>
             <input id="ldap_host" type="text" name="ldap_host" value="ldap.example.test" data-sso-required="Host" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed" />
           </div>
           <div class="space-y-1.5">
@@ -57,7 +58,7 @@
             <input id="ldap_base_dn" type="text" name="ldap_base_dn" value="ou=people,dc=example,dc=test" placeholder="dc=example,dc=com" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground/55 disabled:cursor-not-allowed" />
           </div>
           <div class="space-y-1.5">
-            <label for="ldap_bind_dn_tmpl" class="block text-sm font-medium text-foreground">Bind DN Template</label>
+            <label for="ldap_bind_dn_tmpl" class="block text-sm font-medium text-foreground">Bind DN Template <span class="text-destructive" aria-hidden="true">*</span></label>
             <input id="ldap_bind_dn_tmpl" type="text" name="ldap_bind_dn_tmpl" value="uid=%s,ou=people,dc=example,dc=test" placeholder="uid=%s,ou=people,dc=example,dc=com" data-sso-required="Bind DN Template" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground/55 disabled:cursor-not-allowed" />
           </div>
       <label class="flex w-fit items-center gap-2 text-sm text-foreground cursor-pointer">
@@ -141,20 +142,28 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
   <div class="p-5">
     <form id="sso-saml-form" class="space-y-4">
       <div id="sso-saml-form-error" class="empty:hidden"></div>
+      <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Needed before this provider can be turned on. You can save without them.</p>
           <div class="space-y-1.5">
-            <label for="saml_entity_id" class="block text-sm font-medium text-foreground">Entity ID</label>
+            <label for="saml_entity_id" class="block text-sm font-medium text-foreground">Entity ID <span class="text-destructive" aria-hidden="true">*</span></label>
             <input id="saml_entity_id" type="text" name="saml_entity_id" data-sso-required="Entity ID" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed" />
           </div>
           <div class="space-y-1.5">
-            <label for="saml_sso_url" class="block text-sm font-medium text-foreground">IdP SSO URL</label>
+            <label for="saml_sso_url" class="block text-sm font-medium text-foreground">IdP SSO URL <span class="text-destructive" aria-hidden="true">*</span></label>
             <input id="saml_sso_url" type="text" name="saml_sso_url" data-sso-required="IdP SSO URL" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed" />
           </div>
           <div class="space-y-1.5">
-            <label for="saml_acs_url" class="block text-sm font-medium text-foreground">Assertion Consumer Service (ACS) URL</label>
-            <input id="saml_acs_url" type="text" name="saml_acs_url" placeholder="https://yourdomain/auth/saml/callback" data-sso-required="ACS URL" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground/55 disabled:cursor-not-allowed" />
+            <label for="saml_acs_url" class="block text-sm font-medium text-foreground">Assertion Consumer Service (ACS) URL <span class="text-destructive" aria-hidden="true">*</span></label>
+            <div class="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-1.5">
+              <div class="min-w-0 flex-1">
+                <p class="text-[12px] text-muted-foreground">This instance's ACS URL. Give it to your identity provider.</p>
+                <code id="saml-instance-acs-url" class="block truncate font-mono text-[13px] text-foreground">https://git.example.test/auth/saml/callback</code>
+              </div>
+              <span class="inline-flex shrink-0"><button type="button" id="saml-copy-acs" aria-label="Copy the ACS URL" title="Copy the ACS URL" class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg></button></span>
+            </div>
+            <input id="saml_acs_url" type="text" name="saml_acs_url" placeholder="https://git.example.test/auth/saml/callback" data-sso-required="ACS URL" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground/55 disabled:cursor-not-allowed" />
           </div>
       <div class="space-y-1.5">
-        <label for="saml_idp_cert" class="block text-sm font-medium text-foreground">IdP Certificate (base64, no headers)</label>
+        <label for="saml_idp_cert" class="block text-sm font-medium text-foreground">IdP Certificate (base64, no headers) <span class="text-destructive" aria-hidden="true">*</span></label>
         <textarea id="saml_idp_cert" name="saml_idp_cert" data-sso-required="IdP Certificate" rows="4" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed"></textarea>
       </div>
       <div class="grid grid-cols-2 gap-4">
@@ -374,5 +383,6 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
 
 </script>
 <script src="shell.js"></script>
+<script>document.getElementById('saml-copy-acs').addEventListener('click', function () { navigator.clipboard && navigator.clipboard.writeText(document.getElementById('saml-instance-acs-url').textContent.trim()); window.czToast && window.czToast('Copied'); });</script>
 </body>
 </html>

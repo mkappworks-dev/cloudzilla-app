@@ -153,9 +153,11 @@ type SSOSettingsData struct {
 	SAMLConfig *model.SSOConfig
 	// CanEncrypt is false when security.secret_key is unset, so SAML encryption can't be turned on.
 	CanEncrypt bool
-	Error      string
-	Success    string
-	Confirm    components.ConfirmFactors
+	// SAMLCallbackURL is this instance's own ACS endpoint, the value the IdP is configured with.
+	SAMLCallbackURL string
+	Error           string
+	Success         string
+	Confirm         components.ConfirmFactors
 }
 
 // OAuthAuthorizeData holds template data for the OAuth authorization consent page.
