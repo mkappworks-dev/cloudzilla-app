@@ -154,10 +154,10 @@ templ Projects(data view.ProjectsData) {
 										<p class="mt-1.5 font-mono text-xs text-muted-foreground">{ components.Count(p.CardCount, "item", "items") } · Updated { timefmt.Relative(p.UpdatedAt) }</p>
 									</div>
 									if p.LinkedCount > 0 {
-										<div class="hidden sm:block w-40 shrink-0 pt-0.5" role="progressbar" aria-valuenow={ strconv.Itoa(p.Progress()) } aria-valuemin="0" aria-valuemax="100" aria-label={ "Progress: " + strconv.Itoa(p.Progress()) + "%" }>
+										<div class="hidden sm:block w-40 shrink-0 pt-0.5" role="progressbar" aria-valuenow={ strconv.Itoa(p.Progress()) } aria-valuemin="0" aria-valuemax="100" aria-label={ "Progress: " + strconv.Itoa(p.DoneCount) + " of " + strconv.Itoa(p.LinkedCount) + " in Done" }>
 											<div class="flex items-center justify-between text-xs text-muted-foreground mb-1">
 												<span>Progress</span>
-												<span class="font-mono">{ strconv.Itoa(p.Progress()) }%</span>
+												<span class="font-mono">{ strconv.Itoa(p.DoneCount) + " of " + strconv.Itoa(p.LinkedCount) + " in Done" }</span>
 											</div>
 											<div class="w-full bg-muted h-1.5 rounded-full overflow-hidden">
 												<div class="bg-success h-full" style={ "width: " + strconv.Itoa(p.Progress()) + "%" }></div>

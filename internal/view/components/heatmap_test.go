@@ -163,3 +163,27 @@ func TestHeatmapLarge_RendersOneMonthRowAtEachMonthStart(t *testing.T) {
 		}
 	}
 }
+
+func TestHeatmapLegend_NumbersEveryLevel(t *testing.T) {
+	var buf bytes.Buffer
+	if err := HeatmapLegend().Render(context.Background(), &buf); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	for _, want := range []string{">0<", ">1–2<", ">3–5<", ">6–9<", ">10+<"} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("legend missing %s", want)
+		}
+	}
+}
+
+func TestHeatmap_LabelsWeekdays(t *testing.T) {
+	var buf bytes.Buffer
+	if err := Heatmap(nil, 2026).Render(context.Background(), &buf); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	for _, want := range []string{">Mon<", ">Wed<", ">Fri<"} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("heatmap missing %s", want)
+		}
+	}
+}

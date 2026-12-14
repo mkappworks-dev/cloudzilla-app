@@ -17,6 +17,8 @@ type CodeSearchResult struct {
 	FilePath  string  `db:"file_path"`
 	Snippet   string  `db:"snippet"`
 	Rank      float64 `db:"rank"`
+	// Line is the number of the snippet's first line in the file.
+	Line int `db:"line"`
 }
 
 // SnippetPart is a run of snippet text, flagged when the query matched it.
@@ -44,4 +46,28 @@ func (r CodeSearchResult) SnippetParts() []SnippetPart {
 		rest = tail
 	}
 	return parts
+}
+
+// SnippetLine is one line of a snippet, numbered as in the file.
+type SnippetLine struct {
+	Number int
+	Parts  []SnippetPart
+}
+
+// SnippetLines splits SnippetParts at newlines and numbers the lines from Line.
+func (r CodeSearchResult) SnippetLines() []SnippetLine {
+	first := max(r.Line, 1)
+	lines := []SnippetLine{{Number: first}}
+	for _, part := range r.SnippetParts() {
+		for i, text := range strings.Split(part.Text, "\n") {
+			if i > 0 {
+				lines = append(lines, SnippetLine{Number: first + len(lines)})
+			}
+			if text != "" {
+				last := &lines[len(lines)-1]
+				last.Parts = append(last.Parts, SnippetPart{Text: text, Match: part.Match})
+			}
+		}
+	}
+	return lines
 }

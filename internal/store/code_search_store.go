@@ -68,19 +68,31 @@ WHERE %s`, where)
 	offset := (page - 1) * pageSize
 	searchArgs := append(args, pageSize, offset)
 
+	// The outer query counts the newlines before the snippet in the content, for the first line's number. It runs on the
+	// page of rows only, so the content of a hit is read for those rows and not for every match.
 	selectQ := fmt.Sprintf(`
-SELECT csi.repo_id,
-       r.name        AS repo_name,
-       r.owner_name  AS owner_name,
-       csi.file_path,
-       ts_headline('simple', csi.content, plainto_tsquery('simple', $1),
-                   'MaxWords=15, MinWords=5, StartSel=%s, StopSel=%s') AS snippet,
-       ts_rank(csi.tsv, plainto_tsquery('simple', $1))                 AS rank
-FROM code_search_index csi
-JOIN repositories r ON r.id = csi.repo_id
-WHERE %s
-ORDER BY rank DESC
-LIMIT $%d OFFSET $%d`, model.SnippetMarkStart, model.SnippetMarkEnd, where, argIdx, argIdx+1)
+SELECT q.repo_id, q.repo_name, q.owner_name, q.file_path, q.snippet, q.rank,
+       CASE WHEN p.pos = 0 THEN 0 ELSE length(p.before) - length(replace(p.before, E'\n', '')) + 1 END AS line
+FROM (
+    SELECT csi.repo_id,
+           r.name        AS repo_name,
+           r.owner_name  AS owner_name,
+           csi.file_path,
+           csi.content,
+           ts_headline('simple', csi.content, plainto_tsquery('simple', $1),
+                       'MaxWords=15, MinWords=5, StartSel=%[1]s, StopSel=%[2]s') AS snippet,
+           ts_rank(csi.tsv, plainto_tsquery('simple', $1))                 AS rank
+    FROM code_search_index csi
+    JOIN repositories r ON r.id = csi.repo_id
+    WHERE %[3]s
+    ORDER BY rank DESC
+    LIMIT $%[4]d OFFSET $%[5]d
+) q
+CROSS JOIN LATERAL (
+    SELECT pos, left(q.content, GREATEST(pos, 1) - 1) AS before
+    FROM (SELECT strpos(q.content, replace(replace(q.snippet, '%[1]s', ''), '%[2]s', '')) AS pos) s
+) p
+ORDER BY q.rank DESC`, model.SnippetMarkStart, model.SnippetMarkEnd, where, argIdx, argIdx+1)
 
 	rows, err := s.db.QueryContext(ctx, selectQ, searchArgs...)
 	if err != nil {
@@ -91,7 +103,7 @@ LIMIT $%d OFFSET $%d`, model.SnippetMarkStart, model.SnippetMarkEnd, where, argI
 	var results []model.CodeSearchResult
 	for rows.Next() {
 		var res model.CodeSearchResult
-		if err := rows.Scan(&res.RepoID, &res.RepoName, &res.OwnerName, &res.FilePath, &res.Snippet, &res.Rank); err != nil {
+		if err := rows.Scan(&res.RepoID, &res.RepoName, &res.OwnerName, &res.FilePath, &res.Snippet, &res.Rank, &res.Line); err != nil {
 			return nil, 0, err
 		}
 		results = append(results, res)

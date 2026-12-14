@@ -194,6 +194,11 @@ func (h *Handler) accountCounts(ctx context.Context, userID int64) map[string]in
 	} else {
 		logFail("gists", err)
 	}
+	if n, err := h.Services.Star.CountByUser(ctx, userID); err == nil {
+		counts["stars"] = n
+	} else {
+		logFail("stars", err)
+	}
 	if n, err := h.Services.Pull.CountOpenAssignedTo(ctx, userID); err == nil {
 		counts["pulls"] = n
 	} else {

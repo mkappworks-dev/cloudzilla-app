@@ -63,7 +63,7 @@ func (h *Handler) PageDependencies(w http.ResponseWriter, r *http.Request) {
 
 	canManage := userID != nil && h.Services.Repo.CanManage(r.Context(), repo, *userID)
 
-	groups := groupDependencies(deps)
+	groups := groupDependencies(deps, h.Services.Dependency.ManifestPaths(repo), repo)
 	unsupported := ""
 	if len(groups) == 0 {
 		unsupported = h.Services.Dependency.UnsupportedManifest(repo)
@@ -80,7 +80,7 @@ func (h *Handler) PageDependencies(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-func groupDependencies(deps []model.RepoDependency) []components.DependencyGroupData {
+func groupDependencies(deps []model.RepoDependency, manifests map[string]string, repo *model.Repository) []components.DependencyGroupData {
 	byMgr := map[string][]components.DependencyRow{}
 	for _, d := range deps {
 		byMgr[d.PackageMgr] = append(byMgr[d.PackageMgr], components.DependencyRow{
@@ -89,11 +89,17 @@ func groupDependencies(deps []model.RepoDependency) []components.DependencyGroup
 	}
 	out := make([]components.DependencyGroupData, 0, len(byMgr))
 	for mgr, rows := range byMgr {
-		out = append(out, components.DependencyGroupData{
+		g := components.DependencyGroupData{
 			PackageMgr: mgr,
 			Label:      manifestLabel(mgr),
+			TracksDev:  mgr != "go",
 			Rows:       rows,
-		})
+		}
+		if path := manifests[mgr]; path != "" {
+			g.Manifest = path
+			g.ManifestURL = "/" + repo.OwnerName + "/" + repo.Name + "/blob/" + repo.DefaultBranch + "/" + path
+		}
+		out = append(out, g)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].PackageMgr < out[j].PackageMgr })
 	return out

@@ -3,7 +3,12 @@ package components
 type DependencyGroupData struct {
 	PackageMgr string
 	Label      string
-	Rows       []DependencyRow
+	// Manifest is the root file the rows were read from and ManifestURL links to it; both are empty when unknown.
+	Manifest    string
+	ManifestURL string
+	// TracksDev is false for a manager whose manifest has no dev/prod split, so no Type column is drawn.
+	TracksDev bool
+	Rows      []DependencyRow
 }
 
 type DependencyRow struct {
@@ -15,15 +20,23 @@ type DependencyRow struct {
 templ DependencyGroup(d DependencyGroupData) {
 	<section class="rounded-md border border-border bg-card" aria-labelledby={ "dep-" + d.PackageMgr }>
 		<header class="px-4 py-3 border-b border-border flex items-center justify-between">
-			<h2 id={ "dep-" + d.PackageMgr } class="font-medium text-sm">{ d.Label }</h2>
-			<span class="text-xs text-muted-foreground font-mono">{ d.PackageMgr }</span>
+			<h2 id={ "dep-" + d.PackageMgr } class="font-medium text-sm">
+				if d.ManifestURL != "" {
+					<a href={ templ.SafeURL(d.ManifestURL) } class="font-mono hover:underline">{ d.Manifest }</a>
+				} else {
+					{ d.Label }
+				}
+			</h2>
+			<span class="text-xs text-muted-foreground">{ d.PackageMgr } · { Count(len(d.Rows), "dependency", "dependencies") }</span>
 		</header>
 		<table class="w-full text-sm">
 			<thead class="border-b border-border bg-muted/40 text-left text-xs font-mono uppercase tracking-wider text-muted-foreground">
 				<tr>
 					<th scope="col" class="px-4 py-2 font-medium">Package</th>
 					<th scope="col" class="px-4 py-2 font-medium">Version</th>
-					<th scope="col" class="px-4 py-2 font-medium">Type</th>
+					if d.TracksDev {
+						<th scope="col" class="px-4 py-2 font-medium">Type</th>
+					}
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-border">
@@ -32,22 +45,35 @@ templ DependencyGroup(d DependencyGroupData) {
 						<td class="px-4 py-2 font-mono break-all">{ r.Package }</td>
 						<td class="px-4 py-2 text-xs text-muted-foreground font-mono">
 							if r.Version == "" {
-								<span aria-hidden="true">—</span>
-								<span class="sr-only">any version</span>
+								<span title="The manifest doesn't pin a version, so any version is accepted">any version</span>
 							} else {
 								{ r.Version }
 							}
 						</td>
-						<td class="px-4 py-2">
-							if r.IsDev {
-								<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">dev</span>
-							} else {
-								<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
-							}
-						</td>
+						if d.TracksDev {
+							<td class="px-4 py-2">
+								if r.IsDev {
+									<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">dev</span>
+								} else {
+									<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
+								}
+							</td>
+						}
 					</tr>
 				}
 			</tbody>
 		</table>
+		if dependencyHasUnpinned(d.Rows) {
+			<p class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground">any version: the manifest doesn't pin a version, so any release is accepted.</p>
+		}
 	</section>
+}
+
+func dependencyHasUnpinned(rows []DependencyRow) bool {
+	for _, r := range rows {
+		if r.Version == "" {
+			return true
+		}
+	}
+	return false
 }

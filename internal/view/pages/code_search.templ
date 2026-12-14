@@ -2,8 +2,11 @@ package pages
 
 import (
 	"net/url"
+	"slices"
 	"strconv"
+
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
@@ -37,9 +40,15 @@ templ CodeSearch(data view.CodeSearchData) {
 							</div>
 							<div class="flex items-center gap-1">
 								<label for="lang" class="text-muted-foreground shrink-0">Language:</label>
-								<input type="text" id="lang" name="lang" value={ data.Lang } placeholder="go, py, js..." class="flex h-8 w-28 rounded-md border border-input bg-field px-2 py-1 text-xs shadow-xs transition-colors placeholder:text-muted-foreground"/>
+								@components.Select(templ.Attributes{"id": "lang", "name": "lang", "class": "h-8 text-xs", "wrapper": "w-36"}) {
+									<option value="">Any language</option>
+									for _, o := range codeSearchLanguages(data.Lang) {
+										<option value={ o[0] } { selectedIf(data.Lang == o[0])... }>{ o[1] }</option>
+									}
+								}
 							</div>
 						</div>
+						<p class="text-[12px] text-muted-foreground">Finds files that contain every word you type, in any order, ignoring case. It searches the default branch of every repository you can read; quotes and operators are not supported.</p>
 					</form>
 				}
 			}
@@ -51,17 +60,29 @@ templ CodeSearch(data view.CodeSearchData) {
 						for _, res := range data.Results {
 							<div class="px-6 py-4">
 								<div class="flex items-start justify-between gap-4 mb-1">
-									<a href={ templ.SafeURL(codeurl.Path(res.OwnerName, res.RepoName, "blob", "HEAD", res.FilePath)) } class="text-foreground font-medium hover:underline text-sm font-mono">{ res.OwnerName }/{ res.RepoName }/{ res.FilePath }</a>
+									<div class="min-w-0">
+										<p class="text-[12px] text-muted-foreground font-mono truncate">{ res.OwnerName }/{ res.RepoName }</p>
+										<a href={ templ.SafeURL(codeSearchHitURL(res)) } class="text-foreground font-medium hover:underline text-sm font-mono break-all">{ res.FilePath }</a>
+									</div>
 								</div>
-								<pre class="text-xs text-foreground bg-muted rounded-sm p-2 overflow-x-auto whitespace-pre-wrap">
-									for _, part := range res.SnippetParts() {
-										if part.Match {
-											<mark class="rounded-xs bg-primary/20 text-foreground px-0.5">{ part.Text }</mark>
-										} else {
-											{ part.Text }
-										}
+								<ol class="mt-1 text-xs bg-muted rounded-sm py-1.5 overflow-x-auto font-mono">
+									for _, line := range res.SnippetLines() {
+										<li class="flex gap-3 px-2 whitespace-pre-wrap leading-5">
+											if res.Line > 0 {
+												<span class="w-8 shrink-0 select-none text-right text-muted-foreground" aria-label={ "Line " + strconv.Itoa(line.Number) }>{ strconv.Itoa(line.Number) }</span>
+											}
+											<span class="min-w-0 text-foreground">
+												for _, part := range line.Parts {
+													if part.Match {
+														<mark class="rounded-xs bg-primary/20 text-foreground px-0.5">{ part.Text }</mark>
+													} else {
+														{ part.Text }
+													}
+												}
+											</span>
+										</li>
 									}
-								</pre>
+								</ol>
 							</div>
 						}
 					</div>
@@ -85,6 +106,28 @@ templ CodeSearch(data view.CodeSearchData) {
 			}
 		</div>
 	}
+}
+
+// codeSearchLanguages are the language filter's choices as {value, label}; a language from an old address that is not
+// among them is kept, so the filter it set stays visible.
+func codeSearchLanguages(current string) [][2]string {
+	opts := [][2]string{
+		{"go", "Go"}, {"python", "Python"}, {"javascript", "JavaScript"}, {"typescript", "TypeScript"},
+		{"rust", "Rust"}, {"java", "Java"}, {"ruby", "Ruby"}, {"c", "C"}, {"cpp", "C++"},
+		{"md", "Markdown"}, {"sh", "Shell"}, {"sql", "SQL"}, {"yaml", "YAML"}, {"json", "JSON"}, {"html", "HTML"}, {"css", "CSS"},
+	}
+	if current != "" && !slices.ContainsFunc(opts, func(o [2]string) bool { return o[0] == current }) {
+		opts = append(opts, [2]string{current, current})
+	}
+	return opts
+}
+
+func codeSearchHitURL(res model.CodeSearchResult) string {
+	u := codeurl.Path(res.OwnerName, res.RepoName, "blob", "HEAD", res.FilePath)
+	if res.Line > 0 {
+		u += "#L" + strconv.Itoa(res.Line)
+	}
+	return u
 }
 
 func codeSearchTabs(data view.CodeSearchData) []components.Tab {

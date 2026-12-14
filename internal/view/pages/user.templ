@@ -285,12 +285,12 @@ templ userReposTab(data view.UserData) {
 		<!-- Section header -->
 		<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
 			<div class="min-w-0">
-				<h2 id="repos-tab-heading" class="text-2xl font-semibold tracking-tight">Repositories</h2>
+				<h2 id="repos-tab-heading" class="text-2xl font-semibold tracking-tight">{ data.User.Username }'s repositories</h2>
 				<p class="mt-1 text-[13px] text-muted-foreground">
 					if data.IsOwnProfile {
-						{ strconv.Itoa(data.ReposTotal) } { pluralRepo(data.ReposTotal) } you own or collaborate on.
+						{ strconv.Itoa(data.ReposTotal) } { pluralRepo(data.ReposTotal) } you own.
 					} else {
-						{ strconv.Itoa(data.ReposTotal) } { pluralRepo(data.ReposTotal) } by { data.User.Username }.
+						{ strconv.Itoa(data.ReposTotal) } { pluralRepo(data.ReposTotal) } owned by { data.User.Username }.
 					}
 				</p>
 			</div>
@@ -538,11 +538,11 @@ templ userRepoRow(data view.UserData, repo model.Repository) {
 func profileRepoRole(role string) (label, class string) {
 	switch role {
 	case "owner":
-		return "Owner", "text-blue-700 dark:text-[#93c5fd] font-medium"
+		return "Owner", "text-foreground font-medium"
 	case "admin", "writer":
-		return "Maintainer", "text-blue-700 dark:text-[#93c5fd] font-medium"
+		return "Maintainer", "text-foreground font-medium"
 	case "reader":
-		return "Contributor", "text-purple-700 dark:text-[#c084fc] font-medium"
+		return "Contributor", "text-muted-foreground"
 	}
 	return "", ""
 }
