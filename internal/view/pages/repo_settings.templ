@@ -196,6 +196,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 													Rename
 												}
 											</div>
+											<p x-show="name === current" class="text-[12px] text-muted-foreground">Change the name to enable Rename.</p>
 											<p class="text-[12px] text-muted-foreground">Old links and git remotes keep redirecting to the new name until another repository takes the old one. Update your remotes with <span class="font-mono">git remote set-url</span> when convenient.</p>
 										</form>
 									} else {
