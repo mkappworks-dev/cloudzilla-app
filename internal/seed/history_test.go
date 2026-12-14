@@ -112,15 +112,22 @@ func TestBuildHistory_MainCarriesOneMergeCommitPerMergedFeature(t *testing.T) {
 		t.Errorf("HEAD = %v (err %v), want a symbolic ref to main", head, err)
 	}
 
-	mergedParents := map[plumbing.Hash]bool{}
+	mergeOf := map[plumbing.Hash]*object.Commit{}
 	for _, c := range commitsFrom(t, repo, res.MainTip) {
 		if len(c.ParentHashes) == 2 {
-			mergedParents[c.ParentHashes[1]] = true
+			mergeOf[c.ParentHashes[1]] = c
 		}
 	}
 	for _, f := range res.Features {
-		if f.Merge != mergedParents[f.Tip] {
-			t.Errorf("%s: merged into main = %v, want %v", f.Branch, mergedParents[f.Tip], f.Merge)
+		m := mergeOf[f.Tip]
+		if f.Merge != (m != nil) {
+			t.Errorf("%s: merged into main = %v, want %v", f.Branch, m != nil, f.Merge)
+		}
+		switch {
+		case m != nil && (f.MergeCommit != m.Hash || f.MergeBase != m.ParentHashes[0]):
+			t.Errorf("%s: MergeCommit %s MergeBase %s, want %s and its first parent %s", f.Branch, f.MergeCommit, f.MergeBase, m.Hash, m.ParentHashes[0])
+		case m == nil && (!f.MergeCommit.IsZero() || !f.MergeBase.IsZero()):
+			t.Errorf("%s: unmerged feature has MergeCommit %s MergeBase %s", f.Branch, f.MergeCommit, f.MergeBase)
 		}
 		ref, err := repo.Reference(plumbing.NewBranchReferenceName(f.Branch), true)
 		if err != nil || ref.Hash() != f.Tip {

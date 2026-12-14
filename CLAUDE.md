@@ -75,6 +75,7 @@ line by default. Task, PR, and history context goes in the commit message. When 
 
 Read the matching doc before working in an area:
 
+- [architecture](./docs/architecture.md) — request flow, layers, project structure
 - [git-transport](./docs/git-transport.md) — HTTP/SSH git, SSH key auth, `CanRead`/`CanWrite`/`CanManage`/`IsOwner`
 - [access-control](./docs/access-control.md) — roles, setup, invites, login and Google OAuth, the IP allowlist
 - [sso](./docs/sso.md) — LDAP and SAML sign-in, account linking, group mapping, `/admin/sso`

@@ -1,7 +1,7 @@
 # Mock coverage
 
 Which real pages (`internal/view/pages/*.templ`) have a mock, and which do not. Checked against the router and templates
-in November 2026; update it when a mock is added.
+in December 2026; update it when a mock is added.
 
 ## Pages with no mock
 
@@ -21,23 +21,29 @@ Jobs, then an "Other statuses" card for external CI.
 
 ## Pages covered by a differently named mock
 
-| Mock                                      | Real page                                                                |
-| ----------------------------------------- | ------------------------------------------------------------------------ |
-| `actions.html`, `actions_run.html`        | `actions.templ`, `actions_run.templ`                                     |
-| `repo_settings_ci.html`                   | `ci_settings.templ`                                                      |
-| `admin_runners.html`                      | `admin_runners.templ`                                                    |
-| `pr.html`                                 | `pull_detail.templ`                                                      |
-| `project.html`, `project_board.html`      | `projects.templ`, `project_detail.templ`                                 |
-| `profile.html`, `org_profile.html`        | `user.templ`, `org.templ`                                                |
-| `owner_packages.html`                     | The Packages tab of `user.templ` and `org.templ`, `owner_packages.templ` |
-| `settings.html`, `account_settings.html`  | `repo_settings.templ`, `settings.templ`                                  |
-| `new_repo.html`                           | `repo_new.templ`                                                         |
-| `my_repositories.html`, `my_pulls.html`   | `account_repos.templ`, `account_pulls.templ`                             |
-| `my_issues.html`, `attention.html`        | `account_issues.templ`, `account_attention.templ`                        |
-| `wiki*.html` (six pages)                  | `wiki_page.templ`, `wiki_shared.templ`                                   |
-| `discussion_detail_locked.html`           | The locked state of `discussion_detail.templ`                            |
-| `issues_closed.html`, `*_closed/answered` | Tab states of the list pages                                             |
-| `issues_filtered.html`                    | `issues.templ` with filter chips and a menu open                         |
+| Mock                                          | Real page                                                                |
+| --------------------------------------------- | ------------------------------------------------------------------------ |
+| `actions.html`, `actions_run.html`            | `actions.templ`, `actions_run.templ`                                     |
+| `repo_settings_ci.html`                       | `ci_settings.templ`                                                      |
+| `admin_runners.html`                          | `admin_runners.templ`                                                    |
+| `pr.html`                                     | `pull_detail.templ`                                                      |
+| `project.html`, `project_board.html`          | `projects.templ`, `project_detail.templ`                                 |
+| `profile.html`, `org_profile.html`            | `user.templ`, `org.templ`                                                |
+| `owner_packages.html`                         | The Packages tab of `user.templ` and `org.templ`, `owner_packages.templ` |
+| `settings.html`, `account_settings.html`      | `repo_settings.templ`, `settings.templ`                                  |
+| `new_repo.html`                               | `repo_new.templ`                                                         |
+| `my_repositories.html`, `my_pulls.html`       | `account_repos.templ`, `account_pulls.templ`                             |
+| `my_issues.html`, `attention.html`            | `account_issues.templ`, `account_attention.templ`                        |
+| `wiki*.html` (six pages)                      | `wiki_page.templ`, `wiki_shared.templ`                                   |
+| `discussion_detail_locked.html`               | The locked state of `discussion_detail.templ`                            |
+| `issues_closed.html`, `*_closed/answered`     | Tab states of the list pages                                             |
+| `issues_filtered.html`                        | `issues.templ` with filter chips and a menu open                         |
+| `signup_complete.html`                        | `RegisterComplete` in `signup.templ`                                     |
+| `forgot_password.html`, `reset_password.html` | `ForgotPassword`, `ResetPassword` in `password_reset.templ`              |
+| `repo_packages.html`                          | `packages.templ`                                                         |
+| `pull_new.html`                               | `pull_compare.templ`                                                     |
+| `settings.html`                               | The push mirrors card, `push_mirrors.templ`                              |
+| `admin_user.html`                             | `AdminUser` in `admin_users.templ`                                       |
 
 ## States with no mock
 
@@ -104,6 +110,9 @@ Mocks show the happy path. These real states are not drawn:
   `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on `login.html`,
   `register.html`, `new_repo.html` and `issue_new.html` (submit a blank field, or open `?error=1`); one-time token and
   backup-code reveals.
+- **Small notes and rows.** The pull request merge box's "No merge method … fits" line; the "Your review was requested."
+  subscription note; the Markdown editor's `@` and `#` suggestion list and its restored-draft note; the saved-replies
+  empty message; folded activity rows on `home.html` and `profile.html`.
 - **Requests in flight and failed.** Mocks send no requests, so no button shows the busy spinner (`aria-busy`, from
   `static/htmx-busy.js`) and no failed save shows its error toast. The styles are shared: setting `aria-busy="true"` on
   a mock button draws the real busy state.
@@ -117,8 +126,7 @@ Mocks show the happy path. These real states are not drawn:
   optional recovery contact field has no mock. Explore with no match ("No public repositories match your filters."), and
   the default branch of a repository with no commits, which stays a text box because the first push creates the branch,
   have no mock.
-- **Other workflows.** Pull-mirror settings, a pending transfer, home load warnings, the issue template picker, and PR
-  diff error states.
+- **Other workflows.** Pull-mirror settings, a pending transfer, home load warnings, and PR diff error states.
 - **Admin mode.** `admin_mode.html` draws the page in both states (add `?admin_mode=1` for the running one), and any
   mock with `?admin_mode=1` or `data-admin-mode` on `#cz-header` shows the "Acting as instance admin" banner and drops
   "Enter admin mode" from the user menu. `forbidden.html` draws the 403 page, with the superadmin hint behind
@@ -188,6 +196,18 @@ Some controls and forms have no behaviour. In particular:
   linked), and the two dialogs. Delete and Re-link only toast. The organization bar's Packages tab and
   `org_profile.html` link to this page, which stands for an organization too. `account_settings.html` and
   `org_settings.html` show the package line with a quota; the real pages show usage alone when the quota is `0`.
+- **Mock-only state:** `unsubscribe.html?link=thread|all|invalid` shows the confirm page for a thread link, for an
+  all-email link, and for an invalid or expired link. `search.html?state=error` shows a failed query, with the issues
+  group missing.
+- **Mock-only state:** `admin_access_policies.html?state=on|off|confirm` shows the allowlist with rules, with none, and
+  with the confirm dialog open.
+- **Mock-only state:** `package_detail.html?state=container|private|generic|delete|mismatch|relink|quota` shows a
+  container package, one in a private repository, a generic package, the Delete tag dialog, a package after a transfer,
+  the Re-link dialog, and the quota-reached notice. `repo_packages.html?state=list|publish|empty` shows the list, the
+  open publish panel, and no packages.
+- **Mock-only state:** `repo_import.html?id=1&state=warning` shows an import whose LFS fetch failed. `release_new.html`
+  and `release_detail.html` switch their Assets card with `?state=`: `queued|uploading|partial` on the new release,
+  `empty|uploading|error` on a saved one.
 - **Team grants:** the Repositories section of `org_team.html` changes and removes rows in the page only. The
   Collaborators card in `settings.html` shows two read-only "via team" rows, which the real page lists only for an
   organization repository.

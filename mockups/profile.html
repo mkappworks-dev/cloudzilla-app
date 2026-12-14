@@ -357,7 +357,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
 
   var REPOS = [
     { n: 'mkappworks/cloudzilla', d: 'Self-hosted Git forge with HTMX', lang: 'Go', priv: false, role: 'owner', stars: 128, forks: 14, when: '2 hours ago' },
-    { n: 'mkappworks/ingest-pipeline', priv: true, lang: 'Rust', role: 'owner', stars: 41, forks: 3, when: '1 day ago' },
+    { n: 'mkappworks/ingest-pipeline', priv: true, lang: 'Rust', role: 'owner', stars: 41, forks: 3, when: 'yesterday' },
     { n: 'acme-corp/api', priv: true, lang: 'Go', role: 'admin', stars: 12, forks: 1, when: '2 days ago' },
     { n: 'mkappworks/benchlabs-site', lang: 'TypeScript', role: 'owner', stars: 9, forks: 0, when: '3 days ago' },
     { n: 'openforge/runner', lang: 'Go', role: 'reader', stars: 230, forks: 31, when: '5 days ago' },
@@ -405,7 +405,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
   var STARS = [
     { n: 'openforge/runner', d: 'Sandboxed CI runner written in Go', lang: 'Go', stars: 230, when: '5 days ago' },
     { n: 'acme-corp/api', priv: true, d: 'Public API for the Acme platform', lang: 'Go', stars: 12, when: '2 days ago' },
-    { n: 'stitch-labs/loom', d: 'Tiny HTMX component toolkit', lang: 'TypeScript', stars: 87, when: '2 weeks ago' }
+    { n: 'stitch-labs/loom', d: 'Tiny HTMX component toolkit', lang: 'TypeScript', stars: 87, when: 'Nov 30, 2026' }
   ];
   document.getElementById('star-list').innerHTML = STARS.map(function (r) {
     return rlRow({ n: r.n, d: r.d, priv: r.priv, lang: r.lang, when: r.when, stars: r.stars });
@@ -413,8 +413,8 @@ I build developer tooling and self-hosted infrastructure.</textarea>
 
   var GISTS = [
     { d: 'zsh prompt with git status', id: 'a1b2c3d4e5f6', pub: true, when: '2 days ago', lang: 'Shell', files: 1 },
-    { d: 'chi middleware for request ids', id: '9f8e7d6c5b4a', pub: true, when: '1 week ago', lang: 'Go', files: 2 },
-    { d: '', id: '0c1d2e3f4a5b', pub: false, when: '3 weeks ago', lang: '', files: 1 }
+    { d: 'chi middleware for request ids', id: '9f8e7d6c5b4a', pub: true, when: 'Dec 7, 2026', lang: 'Go', files: 2 },
+    { d: '', id: '0c1d2e3f4a5b', pub: false, when: 'Nov 23, 2026', lang: '', files: 1 }
   ];
   document.getElementById('gist-list').innerHTML = GISTS.map(function (g) {
     return '<li><a href="gist_detail.html" class="' + ROW + '"><div class="flex items-start gap-3 mb-1.5"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="9" y1="13" x2="15" y2="13"></line><line x1="9" y1="17" x2="13" y2="17"></line></svg>' +

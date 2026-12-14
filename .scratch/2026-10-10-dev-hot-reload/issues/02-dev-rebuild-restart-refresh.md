@@ -97,16 +97,18 @@ against that port.
 
 ## Acceptance criteria
 
-- [ ] `make dev` starts air, Tailwind, templ watch+proxy and the notify script; one Ctrl-C stops
-      all four — **not verified**: the four were run separately, never through `make dev`
+- [x] ~~`make dev` starts air, Tailwind, templ watch+proxy and the notify script; one Ctrl-C stops
+      all four~~ — superseded: ticket 04's `make dev` runs two processes, and its "one Ctrl-C
+      stops both" criterion was measured
 - [x] ~~Editing a `.templ` file: ... the browser at `:7331` shows the change~~ — obsolete:
       ticket 04 removed the proxy, so there is no `:7331`. Superseded by ticket 04's criteria.
 - [x] Editing a `.go` file does the same
-- [ ] The browser never refreshes before the new binary answers `/healthz` — **not met**:
-      ours does not, but templ's own refresh does, and it cannot be switched off (ticket 04)
+- [x] ~~The browser never refreshes before the new binary answers `/healthz`~~ — superseded:
+      ticket 04 dropped templ's proxy, and its reload fires only once the new binary is listening
 - [x] No restart fails with "address already in use" on `:8080` or `:2222`
-- [ ] A restart while a git clone is in flight does not wait 30s — **not verified**, only
-      reasoned from `kill_delay`
+- [x] A restart while a git clone is in flight does not wait 30s — ticket 04 measured the drain
+      with a long-lived in-flight request (its reload stream): air's `kill_delay = "2s"` caps the
+      wait. Not repeated with a real clone, which the same cap bounds
 - [x] `make setup-air` installs air; `tmp/` is gitignored and `git status` stays clean during a
       dev session
 - [x] ~~CONTRIBUTING.md documents the loop, the `:7331` URL, and that git stays on `:8080`~~

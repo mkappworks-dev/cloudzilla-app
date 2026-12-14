@@ -28,9 +28,9 @@
 ### Code
 
 - **Git hosting** over HTTP and SSH, with branches, tags, Git LFS, and a code browser with blame, history and diffs
-- **Repositories**: import from another host, pull mirrors with scheduled sync, templates, archiving, soft delete, a
-  dependency graph, and editing, renaming and deleting files in the browser
-- **Pull requests**: fast-forward, merge and squash, drafts, auto-merge, conflict detection
+- **Repositories**: import from another host, pull and push mirrors with scheduled sync, templates, archiving, soft
+  delete, a dependency graph, and editing, renaming and deleting files in the browser
+- **Pull requests**: fast-forward, merge, squash and rebase, drafts, auto-merge, conflict detection
 - **Code review**: approve or request changes, inline comments, one-click suggestions, CODEOWNERS auto-assign
 - **Search**: a ⌘K palette to jump to pages, repositories, issues, pull requests, people and files; full-text and code
   search
@@ -99,23 +99,23 @@ The first visit redirects to `/setup`. For a populated instance instead, run `ma
 
 ### Running Cloudzilla
 
-| Document                                               | Description                                                 |
-| ------------------------------------------------------ | ----------------------------------------------------------- |
-| [docs/deployment.md](./docs/deployment.md)             | Docker quick start, env var overrides                       |
-| [docs/configuration.md](./docs/configuration.md)       | Config reference, env vars, `cz-admin` commands             |
-| [docs/access-control.md](./docs/access-control.md)     | Roles, setup, invites, sign-in, the IP allowlist            |
-| [docs/sso.md](./docs/sso.md)                           | LDAP and SAML sign-in, group mapping, role sync             |
-| [docs/storage.md](./docs/storage.md)                   | Local and S3 backends, object layout, moving to S3          |
-| [docs/ci.md](./docs/ci.md)                             | Workflows, runs, `cz-runner`, secrets, fork approval        |
-| [docs/package-registry.md](./docs/package-registry.md) | OCI registry and generic packages, tokens, quotas, GC       |
-| [docs/git-lfs.md](./docs/git-lfs.md)                   | Git LFS: Batch API, linking, quotas, sweep                  |
-| [docs/repo-import.md](./docs/repo-import.md)           | Background clone jobs, SSRF guard, `import.*` config        |
-| [docs/repo-mirrors.md](./docs/repo-mirrors.md)         | Pull mirrors: sync, scheduler, read-only guard, credentials |
-| [docs/secret-scanning.md](./docs/secret-scanning.md)   | Secret patterns, alerts, push protection                    |
-| [docs/signed-commits.md](./docs/signed-commits.md)     | GPG/SSH signature verification, instance signing            |
-| [docs/webhooks.md](./docs/webhooks.md)                 | Webhook events, HMAC signing, dispatch pattern              |
-| [docs/cli.md](./docs/cli.md)                           | `cz` remote client: install, login, scopes per command      |
-| [docs/api-reference.md](./docs/api-reference.md)       | Full API endpoint tables with auth levels                   |
+| Document                                               | Description                                                          |
+| ------------------------------------------------------ | -------------------------------------------------------------------- |
+| [docs/deployment.md](./docs/deployment.md)             | Docker quick start, env var overrides                                |
+| [docs/configuration.md](./docs/configuration.md)       | Config reference, env vars, `cz-admin` commands                      |
+| [docs/access-control.md](./docs/access-control.md)     | Roles, setup, invites, sign-in, the IP allowlist                     |
+| [docs/sso.md](./docs/sso.md)                           | LDAP and SAML sign-in, group mapping, role sync                      |
+| [docs/storage.md](./docs/storage.md)                   | Local and S3 backends, object layout, moving to S3                   |
+| [docs/ci.md](./docs/ci.md)                             | Workflows, runs, `cz-runner`, secrets, fork approval                 |
+| [docs/package-registry.md](./docs/package-registry.md) | OCI registry and generic packages, tokens, quotas, GC                |
+| [docs/git-lfs.md](./docs/git-lfs.md)                   | Git LFS: Batch API, linking, quotas, sweep                           |
+| [docs/repo-import.md](./docs/repo-import.md)           | Background clone jobs, SSRF guard, `import.*` config                 |
+| [docs/repo-mirrors.md](./docs/repo-mirrors.md)         | Pull and push mirrors: sync, scheduler, read-only guard, credentials |
+| [docs/secret-scanning.md](./docs/secret-scanning.md)   | Secret patterns, alerts, push protection                             |
+| [docs/signed-commits.md](./docs/signed-commits.md)     | GPG/SSH signature verification, instance signing                     |
+| [docs/webhooks.md](./docs/webhooks.md)                 | Webhook events, HMAC signing, dispatch pattern                       |
+| [docs/cli.md](./docs/cli.md)                           | `cz` remote client: install, login, scopes per command               |
+| [docs/api-reference.md](./docs/api-reference.md)       | Full API endpoint tables with auth levels                            |
 
 ### Developing Cloudzilla
 

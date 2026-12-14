@@ -50,12 +50,12 @@
     confirmLabel: 'block text-[12px] font-medium text-muted-foreground mb-1.5'
   };
   var USERS = {
-    malith: { name: 'Malith Kuruppu', email: 'malith@example.test', verified: true, sa: true, susp: null, totp: true, password: true, signin: 'Password, Google', created: 'Jan 12, 2026', last: 'Nov 6, 2026 08:12', orgs: [] },
-    daisy: { name: 'Daisy Okafor', email: 'daisy@example.test', verified: true, sa: false, susp: null, totp: false, password: true, signin: 'Password', created: 'Feb 3, 2026', last: 'Nov 5, 2026 11:47', orgs: [] },
-    yumi: { name: 'Yumi Tanaka', email: 'yumi@example.test', verified: true, sa: false, susp: null, totp: true, password: true, signin: 'Password, LDAP', created: 'Feb 19, 2026', last: 'Nov 5, 2026 17:20', orgs: [] },
-    rchen: { name: 'Rosa Chen', email: 'rchen@example.test', verified: true, sa: false, susp: null, totp: false, password: false, signin: 'SAML', created: 'Mar 7, 2026', last: 'Nov 3, 2026 21:05', orgs: [] },
-    tomas: { name: 'Tomas Novak', email: 'tomas@example.test', verified: false, sa: false, susp: 'Nov 6, 2026 09:41', totp: false, password: true, signin: 'Password', created: 'Apr 22, 2026', last: null, orgs: ['acme-corp'] },
-    priya: { name: 'Priya Raman', email: 'priya@example.test', verified: true, sa: true, susp: null, totp: true, password: true, signin: 'Password, Google', created: 'Jun 1, 2026', last: 'Nov 6, 2026 08:55', orgs: [] }
+    malith: { name: 'Malith Kuruppu', email: 'malith@example.test', verified: true, sa: true, susp: null, totp: true, password: true, signin: 'Password, Google', created: 'Jan 12, 2026', last: 'Nov 6, 2026 08:12 UTC', orgs: [] },
+    daisy: { name: 'Daisy Okafor', email: 'daisy@example.test', verified: true, sa: false, susp: null, totp: false, password: true, signin: 'Password', created: 'Feb 3, 2026', last: 'Nov 5, 2026 11:47 UTC', orgs: [] },
+    yumi: { name: 'Yumi Tanaka', email: 'yumi@example.test', verified: true, sa: false, susp: null, totp: true, password: true, signin: 'Password, LDAP', created: 'Feb 19, 2026', last: 'Nov 5, 2026 17:20 UTC', orgs: [] },
+    rchen: { name: 'Rosa Chen', email: 'rchen@example.test', verified: true, sa: false, susp: null, totp: false, password: false, signin: 'SAML', created: 'Mar 7, 2026', last: 'Nov 3, 2026 21:05 UTC', orgs: [] },
+    tomas: { name: 'Tomas Novak', email: 'tomas@example.test', verified: false, sa: false, susp: 'Nov 6, 2026 09:41 UTC', totp: false, password: true, signin: 'Password', created: 'Apr 22, 2026', last: null, orgs: ['acme-corp'] },
+    priya: { name: 'Priya Raman', email: 'priya@example.test', verified: true, sa: true, susp: null, totp: true, password: true, signin: 'Password, Google', created: 'Jun 1, 2026', last: 'Nov 6, 2026 08:55 UTC', orgs: [] }
   };
   var SELF = 'malith';
   var name = new URLSearchParams(location.search).get('u');
@@ -148,7 +148,7 @@
   function resetLinkBox() {
     return '<div id="admin-user-reset-link" class="flex flex-col gap-2"><h3 class="text-sm font-medium">Password reset link</h3>' +
       '<div role="status" class="border border-success/40 bg-success/10 rounded-md p-4 flex flex-col gap-2">' +
-      '<p class="font-semibold text-success text-[13px]">Copy this link now — it won’t be shown again. It works once, until <time>Nov 7, 2026 09:52</time>.</p>' +
+      '<p class="font-semibold text-success text-[13px]">Copy this link now — it won’t be shown again. It works once, until <time>Nov 7, 2026 09:52 UTC</time>.</p>' +
       '<div class="flex flex-wrap items-center gap-2"><code id="reset-link-code" class="min-w-0 flex-1 bg-background border border-success/40 rounded-sm px-3 py-2 text-[12.5px] font-mono break-all select-all text-foreground">' + resetLink + '</code>' +
       '<button type="button" id="reset-link-copy" class="' + CLS.out + '"><span>Copy</span></button></div>' +
       '<p class="text-[12px] text-muted-foreground">Pass it on to @' + name + ' yourself. They were emailed a notice that you issued it, without the link. Issuing another link replaces this one.</p></div></div>';

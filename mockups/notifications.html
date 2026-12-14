@@ -100,19 +100,19 @@
   var BTN = 'size-7 grid place-items-center border border-border rounded-md bg-card text-muted-foreground hover:text-foreground hover:bg-accent';
 
   var N = [
-    { id: 1, repo: 'mkappworks/cloudzilla', type: 'review', title: 'Add OAuth scopes to access tokens', text: '@daisy reviewed PR #341', by: 'daisy', when: '12m ago', read: false, thread: true },
-    { id: 9, repo: 'mkappworks/cloudzilla', type: 'review', title: 'Retry webhook deliveries with jitter', text: '@yumi requested your review on PR #344', by: 'yumi', when: '30m ago', read: false, thread: true },
-    { id: 10, repo: 'mkappworks/cloudzilla', type: 'run', title: 'CI on main', text: 'Run #512 failed', by: 'c', when: '45m ago', read: false, thread: false },
-    { id: 2, repo: 'mkappworks/cloudzilla', type: 'mention', title: 'Flaky test on push', text: '@yumi mentioned you', by: 'yumi', when: '1h ago', read: false, thread: true },
-    { id: 13, repo: 'mkappworks/cloudzilla', type: 'automerge', title: 'Stream release notes to the changelog', text: '@daisy turned off auto-merge on PR #346', by: 'daisy', when: '2h ago', read: false, thread: true },
-    { id: 3, repo: 'mkappworks/cloudzilla', type: 'merged', title: 'Cache avatar lookups per request', text: '@daisy merged PR #338', by: 'daisy', when: '3h ago', read: true, thread: true },
+    { id: 1, repo: 'mkappworks/cloudzilla', type: 'review', title: 'Add OAuth scopes to access tokens', text: '@daisy reviewed PR #341', by: 'daisy', when: '12 minutes ago', read: false, thread: true },
+    { id: 9, repo: 'mkappworks/cloudzilla', type: 'review', title: 'Retry webhook deliveries with jitter', text: '@yumi requested your review on PR #344', by: 'yumi', when: '30 minutes ago', read: false, thread: true },
+    { id: 10, repo: 'mkappworks/cloudzilla', type: 'run', title: 'CI on main', text: 'Run #512 failed', by: 'c', when: '45 minutes ago', read: false, thread: false },
+    { id: 2, repo: 'mkappworks/cloudzilla', type: 'mention', title: 'Flaky test on push', text: '@yumi mentioned you', by: 'yumi', when: '1 hour ago', read: false, thread: true },
+    { id: 13, repo: 'mkappworks/cloudzilla', type: 'automerge', title: 'Stream release notes to the changelog', text: '@daisy turned off auto-merge on PR #346', by: 'daisy', when: '2 hours ago', read: false, thread: true },
+    { id: 3, repo: 'mkappworks/cloudzilla', type: 'merged', title: 'Cache avatar lookups per request', text: '@daisy merged PR #338', by: 'daisy', when: '3 hours ago', read: true, thread: true },
     { id: 4, repo: 'mkappworks/ingest-pipeline', type: 'comment', title: 'Replay window UI', text: '@kiyo commented on issue #298', by: 'kiyo', when: 'yesterday', read: false, thread: true },
     { id: 11, repo: 'mkappworks/ingest-pipeline', type: 'assigned', title: 'Backfill drops late events', text: '@kiyo assigned you to issue #301', by: 'kiyo', when: 'yesterday', read: false, thread: true },
     { id: 5, repo: 'acme-corp/api', type: 'review', title: 'Rate-limit middleware', text: '@kiyo reviewed PR #319', by: 'kiyo', when: 'yesterday', read: true, thread: true },
-    { id: 6, repo: 'acme-corp/api', type: 'transfer', title: '', text: '@daisy wants to transfer a repository to you', by: 'daisy', when: 'Nov 3', read: false, thread: false },
-    { id: 12, repo: 'acme-corp/api', type: 'mirror', title: 'The source repository was not found, or the stored credentials were rejected.', text: 'Mirror sync is failing', by: 'c', when: 'Nov 3', read: true, thread: false },
-    { id: 7, repo: 'openforge/runner', type: 'issue', title: 'Runner leaks tmp dirs', text: '@kiyo closed issue #41', by: 'kiyo', when: 'Nov 2', read: true, thread: true },
-    { id: 8, repo: 'stitch-labs/loom', type: 'discussion', title: 'Roadmap for 0.4', text: '@yumi replied in a discussion', by: 'yumi', when: 'Nov 1', read: true, thread: true }
+    { id: 6, repo: 'acme-corp/api', type: 'transfer', title: '', text: '@daisy wants to transfer a repository to you', by: 'daisy', when: 'Nov 3, 2026', read: false, thread: false },
+    { id: 12, repo: 'acme-corp/api', type: 'mirror', title: 'The source repository was not found, or the stored credentials were rejected.', text: 'Mirror sync is failing', by: 'c', when: 'Nov 3, 2026', read: true, thread: false },
+    { id: 7, repo: 'openforge/runner', type: 'issue', title: 'Runner leaks tmp dirs', text: '@kiyo closed issue #41', by: 'kiyo', when: 'Nov 2, 2026', read: true, thread: true },
+    { id: 8, repo: 'stitch-labs/loom', type: 'discussion', title: 'Roadmap for 0.4', text: '@yumi replied in a discussion', by: 'yumi', when: 'Nov 1, 2026', read: true, thread: true }
   ];
   var filter = 'inbox', reason = '', selected = {}, everything = false, OTHER_PAGES = 16;
   var EXTRA = { 1: [3, ['review_requested', 'subscribed']], 2: [2, ['mention', 'assigned']], 4: [1, ['assigned', 'subscribed']], 9: [1, ['review_requested', 'subscribed']], 11: [1, ['assigned', 'subscribed']] };

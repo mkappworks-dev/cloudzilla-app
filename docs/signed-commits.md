@@ -145,12 +145,12 @@ no webhook field. The popover shows the signer, key kind, key label, fingerprint
 
 ## Instance signing
 
-Merges, squashes, branch updates, suggestion commits, web file edits and deletes, wiki saves and a repository's initial
-commit are written by the server. Each of them (`serverCommitter.store` in `internal/service/server_commit.go`) keeps
-the acting user as **author** and sets the **committer** to `Cloudzilla <noreply@<host>>`, where host comes from
-`server.base_url`, then signs the commit with the instance key. Contributor stats, "authored by" lines and notifications
-read the author, so credit is unchanged. Older server-made commits, whose committer is the user, are not rewritten or
-backfilled and stay unsigned.
+Merges, squashes, rebase merges, fork syncs, branch updates, suggestion commits, web file edits and deletes, wiki saves
+and a repository's initial commit are written by the server. Each of them (`serverCommitter.store` in
+`internal/service/server_commit.go`) keeps the acting user as **author** and sets the **committer** to
+`Cloudzilla <noreply@<host>>`, where host comes from `server.base_url`, then signs the commit with the instance key.
+Contributor stats, "authored by" lines and notifications read the author, so credit is unchanged. Older server-made
+commits, whose committer is the user, are not rewritten or backfilled and stay unsigned.
 
 The key is Ed25519, signed as SSHSIG with namespace `git` (`InstanceSigner`, `internal/service/instance_signer.go`). Its
 private half is sealed with `internal/secretbox` under `security.secret_key` (purpose `instance-signing`). The key is

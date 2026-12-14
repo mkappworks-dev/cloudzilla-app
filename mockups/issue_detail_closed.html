@@ -132,7 +132,7 @@ Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.<
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">M</span>
               <strong class="text-foreground">malith</strong>
               <span class="text-muted-foreground">commented</span>
-              <time class="text-muted-foreground ml-auto text-xs">May 11, 2026 at 2:15 PM</time>
+              <time class="text-muted-foreground ml-auto text-xs" title="May 11, 2026 14:15 UTC">May 11, 2026</time>
             </header>
             <div class="px-4 py-3 prose prose-sm dark:prose-invert max-w-none">
               <p>Reproduced. The SSH channel write was blocking on a buffer that never flushed for packs over ~40&nbsp;MB, so the write deadline fired mid-stream and tore down the session.</p>
@@ -144,7 +144,7 @@ Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.<
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" aria-hidden="true">Y</span>
               <strong class="text-foreground">yumi</strong>
               <span class="text-muted-foreground">commented</span>
-              <time class="text-muted-foreground ml-auto text-xs">May 13, 2026 at 9:40 AM</time>
+              <time class="text-muted-foreground ml-auto text-xs" title="May 13, 2026 09:40 UTC">May 13, 2026</time>
             </header>
             <div class="px-4 py-3 prose prose-sm dark:prose-invert max-w-none">
               <p>Pulled the fix onto staging — the large repo clones cleanly now, three runs in a row. Thanks for the quick turnaround.</p>

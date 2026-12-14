@@ -50,6 +50,8 @@ type featureResult struct {
 	Tip   plumbing.Hash
 	Title string
 	Hunks []hunk
+	// MergeBase is main's tip just before the merge and MergeCommit the merge commit; both zero unless Merge.
+	MergeBase, MergeCommit plumbing.Hash
 }
 
 // hunk is a run of lines a branch added, numbered as in the branch tip's file.
@@ -386,9 +388,11 @@ func buildHistory(dir string, rng *rand.Rand, spec historySpec) (historyResult, 
 			}
 			fr := res.Features[i]
 			mergeMsg := fmt.Sprintf("Merge branch '%s'\n\n%s", fr.Branch, fr.Title)
+			base := tip
 			if tip, err = w.commit(branchState, []plumbing.Hash{tip, fr.Tip}, spec.Authors[0], to, mergeMsg); err != nil {
 				return historyResult{}, err
 			}
+			res.Features[i].MergeBase, res.Features[i].MergeCommit = base, tip
 			state = branchState
 			messages[k] = append(messages[k], fr.Title)
 		}

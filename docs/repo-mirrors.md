@@ -138,7 +138,8 @@ repository can have up to 10, each in a `push_mirrors` row (a repository's pull 
 - **Settings:** the **Push mirrors** card of repository settings (`CanManage`) adds, edits, syncs and removes them: URL,
   username, token (write-only, as for a pull mirror), interval, **Sync when this repository changes** and **Keep
   diverged refs**. Each row shows the last sync, its status and the next try. The JSON endpoints are in the
-  [API reference](./api-reference.md#push-mirrors).
+  [API reference](./api-reference.md#push-mirrors); they take a signed-in browser session only, never a token, so push
+  mirrors are managed from the browser.
 - **URL and credentials:** `http(s)` only, the same rule as an import, and the host is checked twice: at save time
   (refused with a pointer to `mirror.allow_local_networks` when it resolves to a private address) and on every dial,
   through the import guard that pull mirrors use. The token is sealed like a pull mirror's and sent as HTTP basic auth

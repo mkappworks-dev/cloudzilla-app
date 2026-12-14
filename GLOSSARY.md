@@ -32,7 +32,8 @@ Organization.
 **Collaborator** — a User with an explicit Repository role: `reader`, `writer` or `admin`. Only the Owner can grant or
 revoke `admin`.
 
-**Pull request** — a request to merge a head branch into a base branch, merged by fast-forward, merge commit or squash.
+**Pull request** — a request to merge a head branch into a base branch, merged by fast-forward, merge commit, squash or
+rebase.
 
 **Qualifier** — a `key:value` token in an issue or pull request list's search (`label:bug`, `author:@me`) that the
 server parses into a filter. Text with no qualifier matches titles.
@@ -43,6 +44,9 @@ server parses into a filter. Text with no qualifier matches titles.
 
 **Pull mirror** — a read-only Repository that keeps its branches and tags equal to an upstream's on a schedule. It
 starts as an Import.
+
+**Push mirror** — a remote an ordinary Repository copies its branches and tags to, up to 10 per Repository. The opposite
+direction of a Pull mirror.
 
 ## Code review
 
@@ -108,8 +112,8 @@ an SSH key used to authenticate, even when the key material is the same.
 **Partially verified** — the signature is valid and its key belongs to a User, but the committer email is not one of
 that User's verified emails.
 
-**Server-made commit** — a commit the Instance writes on a User's behalf: a merge, squash, web edit or wiki save. Its
-author is the User and its committer is the Instance.
+**Server-made commit** — a commit the Instance writes on a User's behalf: a merge, squash, rebase, branch update, fork
+sync, web edit or wiki save. Its author is the User and its committer is the Instance.
 
 ## Secret scanning
 
@@ -141,7 +145,8 @@ mirror sync and after an import. It alerts and never blocks.
 
 **Step** — one shell command in a Job.
 
-**Runner** — a `cz-runner` process that claims Jobs and runs them. Registered at the Instance or for one Repository.
+**Runner** — a `cz-runner` process that claims Jobs and runs them. Registered at the Instance, for one Organization or
+for one Repository.
 
 **Artifact** — a named file archive a Job uploads when it finishes.
 
@@ -150,8 +155,8 @@ mirror sync and after an import. It alerts and never blocks.
 **Approval required** — the state of a Run from a fork pull request until a writer approves it. Nothing runs before
 then.
 
-**Secret** — a named value a repository admin stores for Workflows, sealed and never shown again. Not a secret-scanning
-finding.
+**Secret** — a named value a repository admin or organization owner stores for Workflows, sealed and never shown again.
+Not a secret-scanning finding.
 
 **Actions** — the Repository tab where Workflows are run and managed. **Checks** is the pull request tab that shows the
 results for one pull request. Neither is called a pipeline; that word is not used.

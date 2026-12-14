@@ -135,7 +135,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
             Answer
           </span>
             <span class="text-muted-foreground">replied</span>
-            <time class="text-muted-foreground ml-auto">May 12, 2026 at 11:42</time>
+            <time class="text-muted-foreground ml-auto">May 12, 2026 11:42 UTC</time>
           </header>
           <div class="px-4 py-4 prose prose-sm dark:prose-invert max-w-none">
             <p>Strong +1 on keeping traces in-process behind a debug flag to start. An OTLP exporter is a config surface we'd have to support forever; a flag we can iterate on freely.</p>
@@ -171,7 +171,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="yumi">Y</span>
             <strong class="text-foreground">yumi</strong>
             <span class="text-muted-foreground">replied</span>
-            <time class="text-muted-foreground ml-auto">May 12, 2026 at 14:15</time>
+            <time class="text-muted-foreground ml-auto">May 12, 2026 14:15 UTC</time>
           </header>
           <div class="px-4 py-4 prose prose-sm dark:prose-invert max-w-none">
             <p>The overhead worry is real for fetch. Could we sample — trace 1 in N pack negotiations rather than every one? That keeps the hot path cheap and still surfaces the slow outliers.</p>
@@ -203,7 +203,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="malith">M</span>
             <strong class="text-foreground">malith</strong>
             <span class="text-muted-foreground">replied</span>
-            <time class="text-muted-foreground ml-auto">May 12, 2026 at 18:30</time>
+            <time class="text-muted-foreground ml-auto">May 12, 2026 18:30 UTC</time>
           </header>
           <div class="px-4 py-4 prose prose-sm dark:prose-invert max-w-none">
             <p>Good steer, both. Plan: in-process spans behind a debug flag, with sampling on the fetch path. I'll write it up as a post-v1.0 item and link a tracking issue here.</p>
