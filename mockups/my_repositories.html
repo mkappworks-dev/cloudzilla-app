@@ -20,7 +20,7 @@
   <div>
     <section class="mb-6 flex flex-wrap items-start justify-between gap-4" aria-labelledby="repos-title">
       <div class="min-w-0">
-        <h1 id="repos-title" class="text-2xl font-semibold tracking-tight">Repositories</h1>
+        <h1 id="repos-title" class="text-2xl font-semibold tracking-tight">Your repositories</h1>
         <p class="mt-1 text-[13px] text-muted-foreground">14 repositories you own or collaborate on.</p>
       </div>
       <a href="new_repo.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">
@@ -111,7 +111,7 @@
       (r.tmpl ? '<span class="' + LABEL + 'bg-warning/15 text-warning border-warning/30">Template</span>' : '') +
       (r.archived ? '<span class="' + LABEL + 'border-border bg-accent text-muted-foreground">Archived</span>' : '') +
       '</div></div><div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">' +
-      '<span class="' + (owner ? 'text-[#93c5fd]' : 'text-[#c084fc]') + ' font-medium">' + (owner ? 'Owner' : 'Collaborator') + '</span><span class="opacity-50" aria-hidden="true">·</span>' +
+      '<span class="' + (owner ? 'text-foreground font-medium' : 'text-muted-foreground') + '">' + (owner ? 'Owner' : 'Collaborator') + '</span><span class="opacity-50" aria-hidden="true">·</span>' +
       (r.lang ? '<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full ' + DOT[r.lang] + '" aria-hidden="true"></span>' + r.lang + '</span><span class="opacity-50" aria-hidden="true">·</span>' : '') +
       '<time>Updated ' + r.time + '</time>' +
       (r.topics.length ? '<span class="opacity-50" aria-hidden="true">·</span>' + r.topics.map(function (t) { return '<span class="' + LABEL + 'border-border bg-accent text-muted-foreground">' + t + '</span>'; }).join('') : '') +

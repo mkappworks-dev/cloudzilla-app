@@ -232,12 +232,12 @@
   function tabs(res) {
     var cls = 'px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5 ';
     return '<nav aria-label="Section navigation" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">' + TYPES.map(function (t) {
-      var n = t[0] === 'all' || t[0] === 'code' ? 0 : total(res, t[0]);
+      var counted = t[0] !== 'all' && t[0] !== 'code', n = counted ? total(res, t[0]) : 0;
       var active = t[0] === type;
       var href = t[0] === 'code' ? 'code_search.html?q=' + encodeURIComponent(query) : 'search.html?q=' + encodeURIComponent(query) + '&type=' + t[0];
       return '<a href="' + href + '" data-type="' + t[0] + '"' + (active ? ' aria-current="page"' : '') +
         ' class="' + cls + (active ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground') + '">' + t[1] +
-        (n ? '<span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="' + n + (n === 1 ? ' item' : ' items') + '">' + n + '</span>' : '') + '</a>';
+        (counted ? '<span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="' + n + (n === 1 ? ' item' : ' items') + '">' + n + '</span>' : '') + '</a>';
     }).join('') + '</nav>';
   }
 

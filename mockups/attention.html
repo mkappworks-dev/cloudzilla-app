@@ -20,7 +20,7 @@
   <div class="space-y-5">
     <section>
       <h1 class="text-2xl font-semibold tracking-tight">Needs your attention</h1>
-      <p class="mt-1 text-[13px] text-muted-foreground"><span id="total">13</span> items · <span id="caption">most overdue first</span></p>
+      <p class="mt-1 text-[13px] text-muted-foreground"><span id="total">13</span> items · <span id="caption">longest waiting first</span> · Open review requests, assignments and mentions waiting on you.</p>
     </section>
 
     <nav aria-label="Section navigation" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" id="tabs">
@@ -38,7 +38,7 @@
       </div>
       <div class="relative" data-dropdown>
         <button type="button" aria-haspopup="menu" aria-expanded="false" class="h-9 px-2.5 text-[13px] bg-background border border-input rounded-md text-foreground inline-flex items-center gap-1.5"><span class="sr-only">Sort attention items: </span>
-          <span id="sort-label">Sort: most overdue</span>
+          <span id="sort-label">Sort: longest waiting</span>
           <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
         </button>
         <div role="menu" aria-label="Sort attention items" id="sort-menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[200px] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1"></div>
@@ -68,7 +68,7 @@
     mentions: ['text-warning', '<path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>'],
     assigned: ['text-ring', '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>']
   };
-  var SORTS = [['overdue', 'Sort: most overdue', 'most overdue first'], ['newest', 'Newest', 'newest first'], ['oldest', 'Oldest', 'oldest first']];
+  var SORTS = [['overdue', 'Sort: longest waiting', 'longest waiting first'], ['newest', 'Newest', 'newest first'], ['oldest', 'Oldest', 'oldest first']];
   var kind = 'all', sort = 'overdue';
 
   function row(i) {

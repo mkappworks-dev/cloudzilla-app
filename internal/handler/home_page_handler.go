@@ -168,6 +168,11 @@ func (h *Handler) PageHome(w http.ResponseWriter, r *http.Request) {
 		if len(data.Repos) > 0 {
 			reposDetail = fmt.Sprintf("%d private, %d public", privateRepos, len(data.Repos)-privateRepos)
 		}
+		if listed, err := h.Services.Repo.CountListedForUser(ctx, userID); err != nil {
+			statFailed("listed repo count stat", err)
+		} else if shared := listed - countRepos; shared > 0 && reposDetail != "" {
+			reposDetail += fmt.Sprintf(" · %d shared with you", shared)
+		}
 		pullsDetail := ""
 		if countAwaitingReview == 1 {
 			pullsDetail = "1 awaiting your review"
@@ -189,7 +194,7 @@ func (h *Handler) PageHome(w http.ResponseWriter, r *http.Request) {
 		data.TotalRepos = countRepos
 		data.Stats = []components.StatItem{
 			{Label: "Repositories", Value: countRepos, Subtitle: "owned", Detail: reposDetail, Unavailable: reposFailed},
-			{Label: "Pull requests", Value: countOpenPulls, Subtitle: "open", Detail: pullsDetail, Unavailable: pullsFailed},
+			{Label: "Pull requests", Value: countOpenPulls, Subtitle: "assigned", Detail: pullsDetail, Unavailable: pullsFailed},
 			{Label: "Issues", Value: countOpenIssues, Subtitle: "assigned", Detail: issuesDetail, Unavailable: issuesFailed},
 			{Label: "Commits, last 7 days", Value: commitsLast7, Detail: commitsDetail, Unavailable: commitsFailed},
 		}

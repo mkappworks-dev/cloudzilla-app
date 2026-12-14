@@ -253,13 +253,13 @@ func searchShows(data view.SearchData, kind string) bool {
 }
 
 func searchTabs(data view.SearchData) []components.Tab {
+	r := data.Results
 	count := func(n int) int {
-		if n == 0 {
+		if r == nil {
 			return -1
 		}
 		return n
 	}
-	r := data.Results
 	if r == nil {
 		r = &service.SearchResults{}
 	}

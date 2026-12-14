@@ -50,7 +50,7 @@ func AccountRepos(data view.AccountReposData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"{ q: '', openMenu: null }\"><section class=\"mb-6 flex flex-wrap items-start justify-between gap-4\" aria-labelledby=\"repos-title\"><div class=\"min-w-0\"><h1 id=\"repos-title\" class=\"text-2xl font-semibold tracking-tight\">Repositories</h1><p class=\"mt-1 text-[13px] text-muted-foreground\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"{ q: '', openMenu: null }\"><section class=\"mb-6 flex flex-wrap items-start justify-between gap-4\" aria-labelledby=\"repos-title\"><div class=\"min-w-0\"><h1 id=\"repos-title\" class=\"text-2xl font-semibold tracking-tight\">Your repositories</h1><p class=\"mt-1 text-[13px] text-muted-foreground\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -449,13 +449,12 @@ func repoRoleLabel(ownerID, userID int64) string {
 	return "Collaborator"
 }
 
-// repoRoleColorClass tints the role text — blue for the owner, purple for a
-// collaborator — and bolds it so it reads clearly against the meta line.
+// repoRoleColorClass keeps the owner in foreground weight and the collaborator muted; a blue owner read as a link.
 func repoRoleColorClass(ownerID, userID int64) string {
 	if ownerID == userID {
-		return "text-blue-700 dark:text-[#93c5fd] font-medium"
+		return "text-foreground font-medium"
 	}
-	return "text-purple-700 dark:text-[#c084fc] font-medium"
+	return "text-muted-foreground"
 }
 
 func reposSubtitle(total int) string {

@@ -249,8 +249,8 @@ I build developer tooling and self-hosted infrastructure.</textarea>
     <section data-panel="repositories" aria-labelledby="repos-tab-heading" hidden>
       <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0">
-          <h2 id="repos-tab-heading" class="text-2xl font-semibold tracking-tight">Repositories</h2>
-          <p class="mt-1 text-[13px] text-muted-foreground">14 repositories you own or collaborate on.</p>
+          <h2 id="repos-tab-heading" class="text-2xl font-semibold tracking-tight">mkappworks's repositories</h2>
+          <p class="mt-1 text-[13px] text-muted-foreground">14 repositories you own.</p>
         </div>
         <a href="new_repo.html" class="h-9 px-4 rounded-md font-medium text-sm inline-flex items-center gap-1.5 bg-foreground text-background hover:bg-foreground/90 shrink-0">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
@@ -365,7 +365,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
     { n: 'mkappworks/go-service-starter', lang: 'Go', role: 'owner', template: true, stars: 18, forks: 4, when: 'Apr 29, 2026' },
     { n: 'mkappworks/cloudzilla-docs', lang: 'Shell', role: 'owner', fork: true, stars: 1, forks: 0, when: 'Apr 12, 2026' }
   ];
-  var ROLE = { owner: ['Owner', 'text-blue-700 dark:text-[#93c5fd]'], admin: ['Maintainer', 'text-blue-700 dark:text-[#93c5fd]'], reader: ['Contributor', 'text-purple-700 dark:text-[#c084fc]'] };
+  var ROLE = { owner: ['Owner', 'text-foreground font-medium'], admin: ['Maintainer', 'text-foreground font-medium'], reader: ['Contributor', 'text-muted-foreground'] };
 
   function repoRow(r) {
     return rlRow({ n: r.n, d: r.d, priv: r.priv, tmpl: r.template, archived: r.archived, fork: r.fork, role: [ROLE[r.role][0], ROLE[r.role][1]], lang: r.lang, when: r.when, stars: r.stars, forks: r.forks });
