@@ -2,7 +2,7 @@
 
 Created: 2026-12-13
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -32,8 +32,8 @@ Shot names refer to the wave 5 capture (spec.md, Comments, 2026-12-13).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -58,3 +58,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 - Component tests for the behind row, the draft strip and the note row.
 
 2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): the behind row takes the warning icon when behind > 0; the box adds an "N unresolved threads" note row (skipped when a branch protection rule already blocks on them, counted by a new `PullLineCommentService.CountUnresolved`); `MergeBlockers` lists Draft first and then the other blockers; the Files tab drops the unresolved count unless the pull request is open. Component tests cover the behind row, the draft strip and the note row. Only `mockups/pr.html` changed (behind icon, note row, draft-with-conflicts strip); the files mock models only the open state, so it has no closed or draft variant to update.

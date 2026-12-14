@@ -487,7 +487,9 @@ templ userGistRow(g view.GistTabItem) {
 				<time datetime={ timefmt.ISO(g.UpdatedAt) }>{ timefmt.Relative(g.UpdatedAt) }</time>
 				if g.LanguageLabel != "" {
 					<span class="opacity-50 mx-0.5" aria-hidden="true">·</span>
-					<span class={ g.LanguageClass }>{ g.LanguageLabel }</span>
+					@components.Badge(g.LanguageVariant) {
+						{ g.LanguageLabel }
+					}
 				}
 			</div>
 			<div class="flex items-center gap-3 text-[12px] text-muted-foreground shrink-0">

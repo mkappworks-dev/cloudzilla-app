@@ -36,7 +36,9 @@ templ AccountPulls(data view.AccountPullsData) {
 											<span class="font-mono text-[12px] text-muted-foreground">{ pr.RepoFullName }</span>
 											<span class="opacity-50" aria-hidden="true">·</span>
 											<p class="text-[13.5px] font-medium leading-snug group-hover:underline">{ pr.Title }</p>
-											@components.PRStateBadge(pullRowState(pr.State, pr.IsDraft))
+											if pullRowState(pr.State, pr.IsDraft) != data.StateFilter {
+												@components.PRStateBadge(pullRowState(pr.State, pr.IsDraft))
+											}
 										</div>
 									</div>
 									<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]">

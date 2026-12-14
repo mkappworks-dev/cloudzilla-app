@@ -157,8 +157,6 @@ func displayNameOr(name, username string) string {
 	return username
 }
 
-func hasUsageLines(quota, packages string) bool { return quota != "" || packages != "" }
-
 // contactActionLabel names what the recovery contact button does, from its href.
 func contactActionLabel(href string) string {
 	if strings.HasPrefix(href, "mailto:") {

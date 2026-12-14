@@ -2238,7 +2238,8 @@ func upperASCII(s string) string {
 	return string(out)
 }
 
-// unreadBadgeText caps the bell's badge; notificationsAriaLabel keeps the exact count.
+// unreadBadgeText caps the bell's badge. notificationsAriaLabel uses the same capped text, since an accessible name
+// must contain the visible label (WCAG 2.5.3).
 func unreadBadgeText(count int) string {
 	if count > 99 {
 		return "99+"
@@ -2254,7 +2255,7 @@ func notificationsAriaLabel(count int) string {
 	if count == 1 {
 		return "Notifications, 1 unread"
 	}
-	return "Notifications, " + strconv.Itoa(count) + " unread"
+	return "Notifications, " + unreadBadgeText(count) + " unread"
 }
 
 func switcherFilter(placeholder string) templ.Component {
@@ -2281,7 +2282,7 @@ func switcherFilter(placeholder string) templ.Component {
 		var templ_7745c5c3_Var98 string
 		templ_7745c5c3_Var98, templ_7745c5c3_Err = templruntime.NewAttributeExpression(placeholder).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/layout/layout.templ`, Line: 813, Col: 28}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/layout/layout.templ`, Line: 814, Col: 28}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var98)
 		if templ_7745c5c3_Err != nil {
@@ -2294,7 +2295,7 @@ func switcherFilter(placeholder string) templ.Component {
 		var templ_7745c5c3_Var99 string
 		templ_7745c5c3_Var99, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strings.TrimSuffix(placeholder, "…")).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/layout/layout.templ`, Line: 814, Col: 54}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/layout/layout.templ`, Line: 815, Col: 54}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var99)
 		if templ_7745c5c3_Err != nil {
@@ -2332,7 +2333,7 @@ func switcherEmpty(noun string) templ.Component {
 		var templ_7745c5c3_Var101 string
 		templ_7745c5c3_Var101, templ_7745c5c3_Err = templ.JoinStringErrs("No " + noun + " match")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/layout/layout.templ`, Line: 823, Col: 100}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/layout/layout.templ`, Line: 824, Col: 100}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var101))
 		if templ_7745c5c3_Err != nil {

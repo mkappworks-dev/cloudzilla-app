@@ -31,6 +31,7 @@ templ Settings(data view.SettingsData) {
 					@settingsNavLink("#ssh-keys", "SSH keys", false)
 					@settingsNavLink("#signing-keys", "Signing keys", false)
 					@settingsNavLink("#tokens", "Access tokens", false)
+					@settingsNavLink("#packages", "Packages", false)
 					@settingsNavLink("#oauth-apps", "OAuth apps", false)
 					@settingsNavLink("#notifications", "Notifications", false)
 					@settingsNavLink("#saved-replies", "Saved replies", false)
@@ -48,6 +49,7 @@ templ Settings(data view.SettingsData) {
 				@settingsSSHKeysSection(data)
 				@settingsSigningKeysSection(data)
 				@settingsTokensSection(data)
+				@settingsPackagesSection(data)
 				@settingsOAuthAppsSection(data)
 				@settingsNotificationsSection(data)
 				@settingsSavedRepliesSection(data)
@@ -67,11 +69,26 @@ templ settingsNavLink(href, label string, active bool) {
 	}
 }
 
+templ settingsPackagesSection(data view.SettingsData) {
+	<section id="packages" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
+		@packagesSectionBody("your", data.User.Username, data.PackageUsage)
+	</section>
+}
+
+templ packagesSectionBody(whose, owner, usage string) {
+	<h2 class="text-base font-semibold tracking-tight mb-1">Packages</h2>
+	<p class="text-[12.5px] text-muted-foreground mb-4">Container images and generic files published to { whose } account count against its package storage.</p>
+	if usage != "" {
+		<p id="package-usage" class="text-[13px] mb-4">{ usage }</p>
+	}
+	<a href={ templ.SafeURL("/" + owner + "?tab=packages") } class="text-[13px] font-medium underline underline-offset-2 hover:text-muted-foreground">View packages</a>
+}
+
 templ settingsProfileSection(data view.SettingsData) {
 	<section id="profile" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
 		<h2 class="text-base font-semibold tracking-tight mb-1">Profile</h2>
-		<p class={ templ.KV("mb-6", !hasUsageLines(data.QuotaSummary, data.PackageUsage)), templ.KV("mb-1", hasUsageLines(data.QuotaSummary, data.PackageUsage)), "text-[12.5px] text-muted-foreground" }>How others see you across Cloudzilla.</p>
-		@usageLines(data.QuotaSummary, data.PackageUsage)
+		<p class={ templ.KV("mb-6", data.QuotaSummary == ""), templ.KV("mb-1", data.QuotaSummary != ""), "text-[12.5px] text-muted-foreground" }>How others see you across Cloudzilla.</p>
+		@usageLine(data.QuotaSummary)
 		<div class="mb-5">
 			@fragments.AvatarControl(fragments.AvatarControlData{
 				Name:      displayNameOr(data.User.Name, data.User.Username),
@@ -1079,11 +1096,8 @@ script confirmDeleteAccount(username string) {
 	return confirm("Permanently delete @" + username + "? This cannot be undone.");
 }
 
-templ usageLines(quota, packages string) {
+templ usageLine(quota string) {
 	if quota != "" {
-		<p id="quota-usage" class={ "text-[12.5px] text-muted-foreground", templ.KV("mb-1", packages != ""), templ.KV("mb-6", packages == "") }>{ quota }</p>
-	}
-	if packages != "" {
-		<p id="package-usage" class="text-[12.5px] text-muted-foreground mb-6">{ packages }</p>
+		<p id="quota-usage" class="text-[12.5px] text-muted-foreground mb-6">{ quota }</p>
 	}
 }

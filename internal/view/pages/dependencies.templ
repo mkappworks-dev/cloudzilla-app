@@ -13,8 +13,10 @@ templ Dependencies(data view.DependenciesData) {
 			<section aria-labelledby="deps-title">
 				<h1 id="deps-title" class="text-2xl font-semibold tracking-tight">Dependencies</h1>
 			</section>
-			if len(data.Groups) == 0 {
-				@components.EmptyState("No dependencies found. Cloudzilla scans the default branch root for: go.mod, package.json, requirements.txt, pyproject.toml, Pipfile, Cargo.toml.")
+			if len(data.Groups) == 0 && data.UnsupportedManifest != "" {
+				@components.EmptyState("Found " + data.UnsupportedManifest + ", which the dependency graph doesn't read yet.")
+			} else if len(data.Groups) == 0 {
+				@components.EmptyState("No dependencies found. Cloudzilla scans the default branch root for: go.mod, package.json, requirements.txt, pyproject.toml, Pipfile, Cargo.toml, Gemfile.lock, Gemfile.")
 			} else {
 				for _, g := range data.Groups {
 					@components.DependencyGroup(g)

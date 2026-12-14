@@ -1304,7 +1304,7 @@ func adminUserActions(data view.AdminUserData) templ.Component {
 								}()
 							}
 							ctx = templ.InitializeContext(ctx)
-							templ_7745c5c3_Err = adminActionButton(components.ButtonOutline, "Make superadmin", "Make @"+u.Username+" a superadmin?", "@"+u.Username+" gets full instance administration, including over your account.", true).Render(ctx, templ_7745c5c3_Buffer)
+							templ_7745c5c3_Err = adminActionButton(components.ButtonDestructive, "Make superadmin", "Make @"+u.Username+" a superadmin?", "@"+u.Username+" gets full instance administration, including over your account.", true).Render(ctx, templ_7745c5c3_Buffer)
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}
@@ -1358,7 +1358,7 @@ func adminUserActions(data view.AdminUserData) templ.Component {
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = adminActionRow("Reset two-factor", "Turns two-factor sign-in off for someone who lost their authenticator and backup codes. They are emailed.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var56), templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = adminActionRow("Reset two-factor", "Turns two-factor sign-in off for someone who lost their authenticator and backup codes."+adminNotifiedNote(data, " They are emailed.")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var56), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -1407,7 +1407,7 @@ func adminUserActions(data view.AdminUserData) templ.Component {
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = adminActionRow("Password reset link", "Creates a single-use link that sets a new password, for you to pass on. It lasts 24 hours and replaces any earlier link. The account is emailed a notice, not the link.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var58), templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = adminActionRow("Password reset link", "Creates a single-use link that sets a new password, for you to pass on. It lasts 24 hours and replaces any earlier link."+adminNotifiedNote(data, " The account is emailed a notice, not the link.")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var58), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -1452,7 +1452,7 @@ func adminUserActions(data view.AdminUserData) templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = adminActionRow("Revoke tokens and keys", "Deletes the account's personal access tokens, SSH keys and app authorizations, and signs it out everywhere. Deploy keys stay. They are emailed.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var60), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = adminActionRow("Revoke tokens and keys", "Deletes the account's personal access tokens, SSH keys and app authorizations, and signs it out everywhere. Deploy keys stay."+adminNotifiedNote(data, " They are emailed.")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var60), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

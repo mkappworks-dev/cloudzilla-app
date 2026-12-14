@@ -63,12 +63,20 @@ func (h *Handler) PageDependencies(w http.ResponseWriter, r *http.Request) {
 
 	canManage := userID != nil && h.Services.Repo.CanManage(r.Context(), repo, *userID)
 
+	groups := groupDependencies(deps)
+	unsupported := ""
+	if len(groups) == 0 {
+		unsupported = h.Services.Dependency.UnsupportedManifest(repo)
+	}
+
 	h.render(w, r, pages.Dependencies(view.DependenciesData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "insights", canManage),
 		Repo:     *repo,
 		Owner:    owner,
 		RepoName: repoName,
-		Groups:   groupDependencies(deps),
+		Groups:   groups,
+
+		UnsupportedManifest: unsupported,
 	}))
 }
 
@@ -101,6 +109,8 @@ func manifestLabel(mgr string) string {
 		return "Python"
 	case "cargo":
 		return "Cargo.toml"
+	case "rubygems":
+		return "Gemfile"
 	default:
 		return mgr
 	}

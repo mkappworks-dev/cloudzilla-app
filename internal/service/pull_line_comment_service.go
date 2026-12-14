@@ -212,6 +212,11 @@ func (s *PullLineCommentService) ListThreads(ctx context.Context, pullID, viewer
 	return s.threads.ListByPull(ctx, pullID, viewerID)
 }
 
+// CountUnresolved counts the pull request's open threads that hold a published comment.
+func (s *PullLineCommentService) CountUnresolved(ctx context.Context, pullID int64) (int, error) {
+	return s.threads.CountUnresolved(ctx, pullID)
+}
+
 // Resolve marks the thread resolved by the user, refusing one that holds only pending comments. The caller verifies
 // the user may see and resolve it.
 func (s *PullLineCommentService) Resolve(ctx context.Context, threadID, byID int64, byName string) error {

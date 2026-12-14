@@ -4,7 +4,9 @@
 // data-project-id and data-can-write. Cards carry data-drag="kanban-card" and
 // data-card-id; columns carry data-drop="kanban-column", data-column-id and a
 // [data-cards] list. Cards that open the card dialog carry data-card-open and
-// data-card-json. Each column's "+ Add item" button carries data-add-card and
+// data-card-json; a click anywhere on one opens it, and its title is the
+// data-card-open-trigger button keyboard users reach. The button doesn't cover
+// the card, since Firefox won't start a drag from a button. Each column's "+ Add item" button carries data-add-card and
 // data-column-name.
 //
 // The dialog creates a card in one POST, or shows a card whose fields a writer edits and
@@ -196,13 +198,6 @@ document.addEventListener('alpine:init', () => {
       if (card) this.openEdit(card);
     },
 
-    onCardKey(e) {
-      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-card-open]')) {
-        e.preventDefault();
-        this.openEdit(e.target);
-      }
-    },
-
     openCreate(button) {
       if (!this.canWrite) return;
       this.setDescription('');
@@ -231,7 +226,7 @@ document.addEventListener('alpine:init', () => {
         },
       };
       for (const f of FIELDS) this.resetDraft(editor, f);
-      this.show(li, editor);
+      this.show(li.querySelector('[data-card-open-trigger]') || li, editor);
     },
 
     show(opener, state) {

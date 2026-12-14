@@ -42,6 +42,7 @@
         <a href="#repo-defaults" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Repository defaults</a>
         <a href="#webhooks" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Webhooks</a>
         <a href="#ci" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">CI/CD</a>
+        <a href="#packages" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Packages</a>
         <a href="#audit" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Audit log</a>
         <p class="hidden lg:block font-mono text-[10px] uppercase tracking-wider text-muted-foreground mt-4 mb-1 px-2.5">Danger zone</p>
         <a href="#transfer" class="shrink-0 px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent">Transfer ownership</a>
@@ -54,8 +55,7 @@
       <section id="general" class="rounded-md border border-border bg-card p-6">
         <h2 class="text-base font-semibold tracking-tight mb-1">General</h2>
         <p class="text-[12.5px] text-muted-foreground mb-1">How acme-corp appears across Cloudzilla.</p>
-        <p id="quota-usage" class="text-[12.5px] text-muted-foreground mb-1">Using 1.2 GB of 10 GB storage across 14 repositories.</p>
-        <p id="package-usage" class="text-[12.5px] text-muted-foreground mb-6">Package storage: 38 MiB of 1 GiB used</p>
+        <p id="quota-usage" class="text-[12.5px] text-muted-foreground mb-6">Using 1.2 GB of 10 GB storage across 14 repositories.</p>
         <div class="mb-5">
         <div class="flex items-start gap-4" data-avatar-control>
           <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-16 w-16 text-base" role="img" aria-label="acme-corp">A</span>
@@ -435,6 +435,13 @@
         </div>
       </div>
       </div>
+
+      <section id="packages" class="rounded-md border border-border bg-card p-6">
+        <h2 class="text-base font-semibold tracking-tight mb-1">Packages</h2>
+        <p class="text-[12.5px] text-muted-foreground mb-4">Container images and generic files published to acme-corp's account count against its package storage.</p>
+        <p id="package-usage" class="text-[13px] mb-4">Package storage: 38 MiB of 1 GiB used</p>
+        <a href="/acme-corp?tab=packages" class="text-[13px] font-medium underline underline-offset-2 hover:text-muted-foreground">View packages</a>
+      </section>
 
       <section id="audit" class="rounded-md border border-border bg-card p-6">
         <h2 class="text-base font-semibold tracking-tight mb-1">Audit log</h2>

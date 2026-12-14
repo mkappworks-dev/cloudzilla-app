@@ -252,6 +252,7 @@ templ IssueTitleSection(owner, repoName string, number int, title string, canWri
 					hx-get={ base }
 					hx-target="#issue-title-section"
 					hx-swap="outerHTML"
+					onclick="document.body.dispatchEvent(new CustomEvent('issue-edit-cancel'))"
 					class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted shrink-0"
 				>Cancel</button>
 			</form>
@@ -266,6 +267,7 @@ templ IssueTitleSection(owner, repoName string, number int, title string, canWri
 					hx-get={ base + "?mode=edit" }
 					hx-target="#issue-title-section"
 					hx-swap="outerHTML"
+					onclick="document.body.dispatchEvent(new CustomEvent('issue-edit-start'))"
 					class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0"
 				>Edit</button>
 			}
@@ -284,24 +286,27 @@ templ mdToolbarButton(label, onClick string) {
 
 templ IssueBodyCard(data view.IssueBodyCardData) {
 	{{ base := "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/body" }}
-	<section id="issue-body-card" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Issue description">
+	<section
+		id="issue-body-card"
+		class="rounded-md border border-border bg-card overflow-hidden"
+		aria-label="Issue description"
+		if data.CanWrite && data.Editing {
+			hx-get={ base }
+			hx-trigger="issue-edit-cancel from:body"
+			hx-target="this"
+			hx-swap="outerHTML"
+		} else if data.CanWrite {
+			hx-get={ base + "?mode=edit" }
+			hx-trigger="issue-edit-start from:body"
+			hx-target="this"
+			hx-swap="outerHTML"
+		}
+	>
 		<header class="px-4 py-2.5 border-b border-border bg-blue-500/10 dark:bg-blue-900/40 flex items-center gap-2 text-[12.5px]">
 			@components.Avatar(data.AuthorName, components.AvatarSizeSM, data.AuthorName)
 			<strong class="text-foreground">{ data.AuthorName }</strong>
 			<span class="text-muted-foreground">opened</span>
 			<time class="text-muted-foreground ml-auto text-xs" datetime={ timefmt.ISO(data.CreatedAt) } title={ timefmt.DateTime(data.CreatedAt) }>{ timefmt.Date(data.CreatedAt) }</time>
-			if data.CanWrite && !data.Editing {
-				<button
-					type="button"
-					hx-get={ base + "?mode=edit" }
-					hx-target="#issue-body-card"
-					hx-swap="outerHTML"
-					class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-muted text-[12px] text-muted-foreground"
-				>
-					@metaEditIcon()
-					Edit
-				</button>
-			}
 		</header>
 		if data.Editing {
 			<form hx-patch={ base } hx-target="#issue-body-card" hx-swap="outerHTML" class="px-4 py-4" x-data="{ tab: 'write', wrap(b, a) { const t = $refs.body, s = t.selectionStart, e = t.selectionEnd; t.setRangeText(b + t.value.slice(s, e) + a, s, e, 'end'); t.focus(); } }">

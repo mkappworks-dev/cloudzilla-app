@@ -35,12 +35,16 @@ templ RepoFork(data view.RepoForkData) {
 					<form id="fork-form" class="border border-border rounded-lg bg-card p-6 space-y-6" data-source={ source }>
 						<div class="grid grid-cols-[1fr_auto_2fr] gap-3 items-end">
 							<div>
-								<label for="fork-owner-btn" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Owner *</label>
+								@components.Label("fork-owner-btn", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
+									Owner
+								}
 								@repoNewCustomSelect("fork-owner", "owner", forkOwnerOpts(data.Owners), repoNewSelectOption{Value: defaultOwner, Label: defaultOwner})
 							</div>
 							<span class="text-muted-foreground/70 pb-2.5" aria-hidden="true">/</span>
 							<div>
-								<label for="fork-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository name *</label>
+								@components.Label("fork-name", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
+									Repository name
+								}
 								<input id="fork-name" name="name" type="text" required pattern="[A-Za-z0-9._\-]+" value={ data.SourceName } class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"/>
 							</div>
 						</div>

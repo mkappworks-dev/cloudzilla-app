@@ -41,13 +41,13 @@
     <div id="admin-settings-list" class="space-y-3">
         <form onsubmit="return false" class="flex items-center justify-between py-3 border-b border-border last:border-0">
           <label class="flex flex-1 items-center justify-between gap-4 cursor-pointer">
-            <span class="text-sm font-medium text-foreground">Allow sign-ups</span>
+            <span class="min-w-0"><span class="block text-sm font-medium text-foreground">Allow sign-ups</span><span class="mt-0.5 block text-xs font-normal text-muted-foreground">When off, only people with an invitation can create an account.</span></span>
             <span class="relative inline-flex items-center"><input type="checkbox" role="switch" id="setting-allow_registration" data-setting="allow_registration" checked class="peer sr-only" /><span aria-hidden="true" class="relative w-9 h-5 bg-input dark:bg-border-strong rounded-full transition-colors peer-checked:bg-switch dark:peer-checked:bg-switch peer-focus-visible:outline-solid peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed after:absolute after:content-[''] after:top-0.5 after:left-0.5 after:bg-white after:shadow-sm after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:after:translate-x-4"></span></span>
           </label>
         </form>
         <form onsubmit="return false" class="flex items-center justify-between py-3 border-b border-border last:border-0">
           <label class="flex flex-1 items-center justify-between gap-4 cursor-pointer">
-            <span class="text-sm font-medium text-foreground">Allow sign-in</span>
+            <span class="min-w-0"><span class="block text-sm font-medium text-foreground">Allow sign-in</span><span class="mt-0.5 block text-xs font-normal text-muted-foreground">When off, only superadmins and accounts created from an invitation can still sign in. You can’t lock yourself out.</span></span>
             <span class="relative inline-flex items-center"><input type="checkbox" role="switch" id="setting-allow_login" data-setting="allow_login" checked class="peer sr-only" /><span aria-hidden="true" class="relative w-9 h-5 bg-input dark:bg-border-strong rounded-full transition-colors peer-checked:bg-switch dark:peer-checked:bg-switch peer-focus-visible:outline-solid peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed after:absolute after:content-[''] after:top-0.5 after:left-0.5 after:bg-white after:shadow-sm after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:after:translate-x-4"></span></span>
           </label>
         </form>
@@ -58,7 +58,7 @@
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-[13px] font-semibold leading-none tracking-tight">Invitations</h2>
-    <p class="text-[12px] text-muted-foreground">Invite users to join this instance by email.</p>
+    <p class="text-[12px] text-muted-foreground">Invite users to join this instance. Each invitation is a sign-up link for one email address.</p>
   </div>
   <div class="p-5">
     <form id="invite-form" class="flex items-end gap-3 mb-6">

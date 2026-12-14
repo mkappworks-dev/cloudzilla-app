@@ -66,9 +66,9 @@ The current order, updated after each re-score. Rows in one step run as parallel
 | ✅    | 22 (wave 3)                | after 19                                        | re-scored at 8.20; polish in `fix/uiux-polish-wave-3` |
 | ✅    | 41–50 (wave 4 polish)      | 42 and 46 built from their specs                | merged (41, 43–45, 48–50: #354; 46: #355; 42: #356); 47 in `fix/search-and-filter-feedback` |
 | ✅    | 22 (wave 4)                | after step 9                                    | re-scored at 8.67; polish in `fix/uiux-polish-wave-4` |
-| 11   | 53–61 (wave 5 polish)      | one branch and PR, `fix/uiux-polish-wave-5`, a commit per ticket: 53 → 61 in number order | done in `fix/uiux-polish-wave-5`, ticket 62 (VoiceOver pass) included |
-| ✅    | 22 (wave 5)                | after step 11                                   | re-scored at 8.70 in `tech/uiux-rescore-wave-5` |
-| 13   | 63–70 (wave 6 polish)      | one branch and PR, `fix/uiux-polish-wave-6`, a commit per ticket: 63 → 70 in number order | ready-for-agent (70: Packages settings section only) |
+| ✅    | 53–61 (wave 5 polish)      | one branch and PR, `fix/uiux-polish-wave-5`, a commit per ticket: 53 → 61 in number order | merged (#375), ticket 62 (VoiceOver pass) included |
+| ✅    | 22 (wave 5)                | after step 11                                   | re-scored at 8.70; merged (#376) |
+| 13   | 63–70 (wave 6 polish)      | one branch and PR, `fix/uiux-polish-wave-6`, a commit per ticket: 63 → 70 in number order | done in `fix/uiux-polish-wave-6` (70: Packages settings section only) |
 | —    | 21 mock generator          | —                                               | wontfix: mocks stay hand-written            |
 
 Polish tickets update the hand mocks in `mockups/` in the same PR as the page (ticket 21, the generator, is `wontfix`).
@@ -503,3 +503,11 @@ Harness notes:
   mention state instead of the picker; `issue-new-mention` typed "@ama", so no org or team suggestions appear.
 
 Opened as tickets: 63–70. A browser conflict resolver (Codex, unverified) is a feature, not polish, and has no ticket.
+
+2026-12-14 (wave 6 polish): tickets 63–70 done in `fix/uiux-polish-wave-6`, a commit per ticket plus one review-fix
+commit. Checked on the wave 5 harness at 1440 in light and dark. The local axe gate is green (169 passed, axe and keyboard specs); it had been red
+on `main` too, because the bell's name carried the exact unread count while its badge showed "99+", and because the
+allowlist keyed on seed-specific selectors. The last two allowlisted findings (the kanban
+`<li role="button">` and the diff file header's nested controls) were fixed too, so the allowlist is empty. Left open:
+search depth (ticket 70 item 3) needs its own spec. Next: the wave 6 re-score
+(ticket 22).

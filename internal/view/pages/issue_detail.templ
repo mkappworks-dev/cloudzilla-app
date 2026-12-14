@@ -83,14 +83,13 @@ templ IssueDetail(data view.IssueDetailData) {
 								@components.MarkdownEditor("comment-body", "body", "", "Add a comment…", 6)
 								@components.CommentEditorActions() {
 									if data.Issue.State == "open" {
-										<button
-											type="button"
-											onclick="document.getElementById('close-issue-dialog').showModal()"
-											class="inline-flex items-center gap-1.5 h-9 px-3 text-[13px] rounded-md font-medium border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/20"
-										>
+										@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeDefault, templ.Attributes{
+											"type":    "button",
+											"onclick": templ.JSUnsafeFuncCall("document.getElementById('close-issue-dialog').showModal()"),
+										}) {
 											<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9 12l2 2 4-4"></path></svg>
 											Close issue
-										</button>
+										}
 									} else {
 										@components.Button(components.ButtonSuccess, components.ButtonSizeDefault, templ.Attributes{
 											"hx-patch": "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number),

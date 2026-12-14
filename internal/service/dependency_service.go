@@ -29,19 +29,26 @@ func (s *DependencyService) ParseAndStore(ctx context.Context, repo *model.Repos
 	type manifest struct {
 		path   string
 		parser func(string) ([]model.RepoDependency, error)
+		// unlessMgr skips this manifest when an earlier one already produced entries for that package manager.
+		unlessMgr string
 	}
 	manifests := []manifest{
-		{"go.mod", parseGoModSafe},
-		{"package.json", parsePackageJSONSafe},
-		{"requirements.txt", parseRequirementsTxtSafe},
-		{"pyproject.toml", parsePyprojectToml},
-		{"Pipfile", parsePipfile},
-		{"Cargo.toml", parseCargoTomlSafe},
+		{"go.mod", parseGoModSafe, ""},
+		{"package.json", parsePackageJSONSafe, ""},
+		{"requirements.txt", parseRequirementsTxtSafe, ""},
+		{"pyproject.toml", parsePyprojectToml, ""},
+		{"Pipfile", parsePipfile, ""},
+		{"Cargo.toml", parseCargoTomlSafe, ""},
+		{"Gemfile.lock", parseGemfileLock, ""},
+		{"Gemfile", parseGemfile, "rubygems"},
 	}
 
 	var all []model.RepoDependency
 	infraErr := false
 	for _, m := range manifests {
+		if m.unlessMgr != "" && hasPackageMgr(all, m.unlessMgr) {
+			continue
+		}
 		raw, err := s.code.GetRawBlobBounded(repo.OwnerName, repo.Name, repo.DefaultBranch, m.path, maxManifestSize)
 		if err != nil {
 			switch {
@@ -73,6 +80,40 @@ func (s *DependencyService) ParseAndStore(ctx context.Context, repo *model.Repos
 	}
 
 	return s.dep.Replace(ctx, repo.ID, all)
+}
+
+func hasPackageMgr(deps []model.RepoDependency, mgr string) bool {
+	for _, d := range deps {
+		if d.PackageMgr == mgr {
+			return true
+		}
+	}
+	return false
+}
+
+// unsupportedManifests are root files of ecosystems the dependency graph doesn't read yet.
+var unsupportedManifests = []string{
+	"pom.xml", "build.gradle", "build.gradle.kts", "composer.json", "Package.swift", "mix.exs", "pubspec.yaml",
+}
+
+// UnsupportedManifest names the first known manifest of an unsupported ecosystem in the default branch root, or "".
+func (s *DependencyService) UnsupportedManifest(repo *model.Repository) string {
+	tree, err := s.code.GetTree(repo.OwnerName, repo.Name, repo.DefaultBranch, "")
+	if err != nil {
+		return ""
+	}
+	present := make(map[string]bool, len(tree.Entries))
+	for _, e := range tree.Entries {
+		if !e.IsDir {
+			present[e.Name] = true
+		}
+	}
+	for _, name := range unsupportedManifests {
+		if present[name] {
+			return name
+		}
+	}
+	return ""
 }
 
 func parseGoModSafe(c string) ([]model.RepoDependency, error) { return parseGoMod(c), nil }
@@ -601,4 +642,101 @@ func parseCargoToml(content string) []model.RepoDependency {
 		}
 	}
 	return deps
+}
+
+var gemLockSpecRe = regexp.MustCompile(`^ {4}(\S+) \(([^)]+)\)\s*$`)
+
+// parseGemfileLock reads only the GEM section's top-level specs; the 6-space-indented lines are their sub-dependencies.
+func parseGemfileLock(content string) ([]model.RepoDependency, error) {
+	var deps []model.RepoDependency
+	inGem, inSpecs := false, false
+	for _, line := range strings.Split(content, "\n") {
+		line = strings.TrimRight(line, "\r")
+		if line != "" && line[0] != ' ' {
+			inGem = line == "GEM"
+			inSpecs = false
+			continue
+		}
+		if !inGem {
+			continue
+		}
+		if strings.TrimSpace(line) == "specs:" {
+			inSpecs = true
+			continue
+		}
+		if !inSpecs {
+			continue
+		}
+		if m := gemLockSpecRe.FindStringSubmatch(line); m != nil {
+			deps = append(deps, model.RepoDependency{PackageMgr: "rubygems", Package: m[1], Version: m[2]})
+		}
+	}
+	return deps, nil
+}
+
+var (
+	gemfileGemRe   = regexp.MustCompile(`^gem\s*\(?\s*(?:"([^"]+)"|'([^']+)')\s*(.*)$`)
+	gemfileQuoteRe = regexp.MustCompile(`^,\s*(?:"([^"]*)"|'([^']*)')`)
+	gemfileDoRe    = regexp.MustCompile(`\bdo\s*(\|[^|]*\|)?$`)
+	gemfileDevRe   = regexp.MustCompile(`:(development|test)\b|["'](development|test)["']`)
+)
+
+func parseGemfile(content string) ([]model.RepoDependency, error) {
+	var deps []model.RepoDependency
+	// blocks holds one entry per open do-block: whether it is a development or test group.
+	var blocks []bool
+	inDev := func() bool {
+		for _, dev := range blocks {
+			if dev {
+				return true
+			}
+		}
+		return false
+	}
+	for _, line := range strings.Split(content, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		if trimmed == "end" {
+			if len(blocks) > 0 {
+				blocks = blocks[:len(blocks)-1]
+			}
+			continue
+		}
+		if m := gemfileGemRe.FindStringSubmatch(trimmed); m != nil {
+			name := m[1] + m[2]
+			ver := ""
+			if q := gemfileQuoteRe.FindStringSubmatch(m[3]); q != nil {
+				ver = strings.TrimSpace(strings.TrimLeft(q[1]+q[2], "~>=<! "))
+			}
+			rest := stripRubyComment(m[3])
+			isDev := inDev() || (strings.Contains(rest, "group") && gemfileDevRe.MatchString(rest))
+			deps = append(deps, model.RepoDependency{PackageMgr: "rubygems", Package: name, Version: ver, IsDev: isDev})
+			continue
+		}
+		code := stripRubyComment(trimmed)
+		if gemfileDoRe.MatchString(code) {
+			blocks = append(blocks, strings.HasPrefix(code, "group") && gemfileDevRe.MatchString(code))
+		}
+	}
+	return deps, nil
+}
+
+func stripRubyComment(s string) string {
+	quote := byte(0)
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case quote != 0:
+			if c == quote {
+				quote = 0
+			}
+		case c == '"' || c == '\'':
+			quote = c
+		case c == '#':
+			return strings.TrimSpace(s[:i])
+		}
+	}
+	return s
 }

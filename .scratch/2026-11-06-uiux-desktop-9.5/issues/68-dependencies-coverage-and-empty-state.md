@@ -2,7 +2,7 @@
 
 Created: 2026-12-13
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -22,9 +22,9 @@ long sentence has no next step (`repo-dependencies`; both reviewers).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done, with parser tests
-- [ ] `docs/` updated where the supported manifests are listed
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done, with parser tests
+- [x] `docs/` updated where the supported manifests are listed
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Comments
 
@@ -41,3 +41,8 @@ long sentence has no next step (`repo-dependencies`; both reviewers).
 - Ships in the wave 6 polish branch, not its own (one PR per stream).
 
 2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): `Gemfile.lock` (GEM-section top-level specs) and a `Gemfile` fallback parse as `rubygems`
+(Gemfile marks development/test groups as dev), and the empty state names an unsupported root manifest from
+`unsupportedManifests`. No file under `docs/` lists the supported manifests, so none changed; the mock gained a Gemfile
+group and `?state=unsupported|none` empty states.

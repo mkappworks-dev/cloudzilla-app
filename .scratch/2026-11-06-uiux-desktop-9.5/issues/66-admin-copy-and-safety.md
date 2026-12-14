@@ -2,7 +2,7 @@
 
 Created: 2026-12-13
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -31,8 +31,8 @@ Shot names refer to the wave 5 capture (spec.md, Comments, 2026-12-13).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done, with handler tests for the email-off copy
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done, with handler tests for the email-off copy
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Comments
 
@@ -52,3 +52,8 @@ Shot names refer to the wave 5 capture (spec.md, Comments, 2026-12-13).
   target become links where the target still exists.
 
 2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): the email promises follow `Email.Enabled()`, audit-log time details render through `timefmt`
+with the UTC instant as a tooltip, the sign-in and sign-up toggles state what they do, "Make superadmin" is destructive,
+and the audit log filters by actor prefix and `from`/`to` days with actor and user, org and repo targets linked while
+they exist (joined in `AuditLogStore.List`). Pull and other target kinds stay plain text.

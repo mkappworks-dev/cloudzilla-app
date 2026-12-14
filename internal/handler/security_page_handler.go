@@ -149,6 +149,7 @@ func (h *Handler) securityRow(ctx context.Context, repo *model.Repository, a mod
 		TypeLabel:   view.SecretTypeLabel(a.SecretType),
 		Hint:        view.SecretHintDisplay(a.SecretType, a.SecretHint),
 		Closed:      a.State == model.SecretAlertClosed,
+		Blocked:     a.Blocked,
 		AutoRevoked: a.AutoRevoked,
 		Incomplete:  a.Incomplete,
 		DetectedAt:  a.CreatedAt,
@@ -273,6 +274,7 @@ func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 	for _, ev := range events {
 		data.Events = append(data.Events, h.securityEvent(ctx, repo, ev, names))
 	}
+	data.Events = view.FoldBlockedEvents(data.Events)
 
 	for _, l := range locs {
 		lv := view.SecretLocationView{Text: l.FilePath + ":" + strconv.Itoa(l.LineNumber)}

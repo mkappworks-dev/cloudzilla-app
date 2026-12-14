@@ -100,35 +100,7 @@ func ReleaseNew(data view.ReleaseNewData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\" @submit.prevent=\"submit($event)\" data-validate class=\"p-5 space-y-4\"><div class=\"grid grid-cols-1 sm:grid-cols-2 gap-4\"><div class=\"space-y-1.5\" data-field><label for=\"r-tag\" class=\"block text-sm font-medium\">Tag <span class=\"text-destructive\" aria-hidden=\"true\">*</span></label>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = components.Input(templ.Attributes{
-				"id":          "r-tag",
-				"type":        "text",
-				"name":        "tag_name",
-				"required":    "required",
-				"placeholder": "v1.0.0",
-				"class":       "font-mono",
-			}).Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</div><div class=\"space-y-1.5\"><label for=\"r-name\" class=\"block text-sm font-medium\">Release title</label>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = components.Input(templ.Attributes{
-				"id":          "r-name",
-				"type":        "text",
-				"name":        "name",
-				"placeholder": "Performance improvements",
-			}).Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</div></div><div class=\"space-y-1.5\"><label for=\"r-target\" class=\"block text-sm font-medium\">Target branch</label>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\" @submit.prevent=\"submit($event)\" data-validate class=\"p-5 space-y-4\"><div class=\"grid grid-cols-1 sm:grid-cols-2 gap-4\"><div class=\"space-y-1.5\" data-field>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -144,101 +116,45 @@ func ReleaseNew(data view.ReleaseNewData) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				for _, b := range data.Branches {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<option value=\"")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var8 string
-					templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(b.Name).Resolve(ctx)
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/release_new.templ`, Line: 70, Col: 32}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\"")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					if b.Name == data.Repo.DefaultBranch {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, " selected")
-						if templ_7745c5c3_Err != nil {
-							return templ_7745c5c3_Err
-						}
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, ">")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var9 string
-					templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(b.Name)
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/release_new.templ`, Line: 70, Col: 91}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</option>")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "Tag")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.Select(templ.Attributes{"id": "r-target", "name": "target"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var7), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Label("r-tag", true, templ.Attributes{"class": "block text-sm font-medium"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var7), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<p class=\"text-[12px] text-muted-foreground\">When the tag doesn't exist yet, it's created on this branch's latest commit.</p></div><div class=\"space-y-1.5\"><label for=\"r-body\" class=\"block text-sm font-medium\">Description</label>")
+			templ_7745c5c3_Err = components.Input(templ.Attributes{
+				"id":          "r-tag",
+				"type":        "text",
+				"name":        "tag_name",
+				"required":    "required",
+				"placeholder": "v1.0.0",
+				"class":       "font-mono",
+			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = components.MarkdownEditor("r-body", "body", "", "What changed, why it matters, upgrade notes…", 8).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</div><div class=\"space-y-1.5\"><label for=\"r-name\" class=\"block text-sm font-medium\">Release title</label>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</div><div class=\"flex flex-wrap items-center gap-6\"><label class=\"flex items-center gap-2 text-sm cursor-pointer\">")
+			templ_7745c5c3_Err = components.Input(templ.Attributes{
+				"id":          "r-name",
+				"type":        "text",
+				"name":        "name",
+				"placeholder": "Performance improvements",
+			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = components.Checkbox(templ.Attributes{"name": "is_prerelease", "value": "true"}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div></div><div class=\"space-y-1.5\"><label for=\"r-target\" class=\"block text-sm font-medium\">Target branch</label>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<span>Pre-release</span></label></div><div class=\"space-y-1.5\"><span id=\"r-assets-label\" class=\"block text-sm font-medium\">Assets</span><div @dragover.prevent=\"dragging = !created\" @dragleave=\"dragging = false\" @drop.prevent=\"drop($event)\" :class=\"dragging ? 'border-ring bg-accent' : 'border-border bg-muted/30'\" class=\"rounded-md border border-dashed px-4 py-5 text-center\"><input type=\"file\" multiple x-ref=\"files\" @change=\"pick($event)\" class=\"sr-only\" tabindex=\"-1\" aria-hidden=\"true\"><p class=\"text-[13px] text-muted-foreground\">Drop files here, or</p><button type=\"button\" @click=\"$refs.files.click()\" :disabled=\"busy || created\" aria-describedby=\"r-assets-hint\" aria-labelledby=\"r-assets-label r-assets-choose\" class=\"mt-2 h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg> <span id=\"r-assets-choose\">Choose files</span></button><p id=\"r-assets-hint\" class=\"mt-2 text-[12px] text-muted-foreground\">")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var10 string
-			templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(releaseNewLimitHint(data))
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/release_new.templ`, Line: 107, Col: 105}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, " They upload after the release is created.</p></div><ul x-show=\"notices.length\" x-cloak role=\"alert\" class=\"space-y-1 text-[12px] text-destructive\"><template x-for=\"n in notices\" :key=\"n\"><li x-text=\"n\"></li></template></ul><ul x-show=\"queue.length\" x-cloak aria-label=\"Files to upload\" class=\"rounded-md border border-border divide-y divide-border overflow-hidden\"><template x-for=\"(item, i) in queue\" :key=\"item.cleanName\"><li class=\"flex items-center gap-3 px-3 py-2\"><svg class=\"text-muted-foreground shrink-0\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z\"></path><polyline points=\"14 2 14 8 20 8\"></polyline></svg><div class=\"min-w-0 flex-1\"><p class=\"font-mono text-[13px] truncate\" x-text=\"item.name\"></p><p class=\"mt-0.5 text-[11px] text-muted-foreground flex flex-wrap items-center gap-x-2\"><span x-text=\"size(item.size)\"></span> <span x-show=\"item.state === 'done'\" class=\"text-success\">Uploaded</span> <span x-show=\"item.state === 'failed'\" class=\"text-destructive\" x-text=\"item.error\"></span></p><div x-show=\"item.state === 'uploading'\" role=\"progressbar\" aria-label=\"Upload progress\" aria-valuemin=\"0\" aria-valuemax=\"100\" :aria-valuenow=\"item.pct\" class=\"mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden\"><div class=\"h-full bg-primary transition-[width]\" :style=\"'width:' + item.pct + '%'\"></div></div></div><span x-show=\"item.state === 'uploading'\" class=\"font-mono text-[11px] text-muted-foreground shrink-0\" x-text=\"item.pct + '%'\"></span> <button type=\"button\" x-show=\"!busy && !created\" @click=\"remove(i)\" :aria-label=\"'Remove ' + item.name\" :title=\"'Remove ' + item.name\" class=\"size-7 shrink-0 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center justify-center\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M18 6L6 18M6 6l12 12\"></path></svg></button></li></template></ul></div><p x-show=\"formError\" x-cloak x-text=\"formError\" role=\"alert\" class=\"rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-[13px] text-destructive\"></p><div x-show=\"created && hasFailures\" x-cloak role=\"alert\" class=\"rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-[13px]\"><p class=\"font-medium text-destructive\">The release was created, but some files didn't upload.</p><p class=\"mt-1 text-muted-foreground\">Open the release and use <strong class=\"text-foreground\">Add asset</strong> to retry them. <a :href=\"detailUrl\" class=\"font-medium text-foreground underline underline-offset-2\">Open release</a></p></div><p class=\"sr-only\" role=\"status\" aria-live=\"polite\" x-text=\"status\"></p><div class=\"flex flex-wrap justify-end gap-2 pt-1\"><a href=\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var11 string
-			templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases")).ResolveURL(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/release_new.templ`, Line: 151, Col: 85}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\" class=\"h-9 px-3 border border-input rounded-md text-sm text-muted-foreground hover:bg-muted inline-flex items-center\">Cancel</a>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Var12 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+			templ_7745c5c3_Var8 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 				if !templ_7745c5c3_IsBuffer {
@@ -250,17 +166,97 @@ func ReleaseNew(data view.ReleaseNewData) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "Save draft")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
+				for _, b := range data.Branches {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<option value=\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var9 string
+					templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(b.Name).Resolve(ctx)
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/release_new.templ`, Line: 70, Col: 32}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\"")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					if b.Name == data.Repo.DefaultBranch {
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, " selected")
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
+						}
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, ">")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					var templ_7745c5c3_Var10 string
+					templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(b.Name)
+					if templ_7745c5c3_Err != nil {
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/release_new.templ`, Line: 70, Col: 91}
+					}
+					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</option>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
-				"type":       "submit",
-				"data-draft": "true",
-				":disabled":  "busy || created",
-			}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var12), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Select(templ.Attributes{"id": "r-target", "name": "target"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var8), templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<p class=\"text-[12px] text-muted-foreground\">When the tag doesn't exist yet, it's created on this branch's latest commit.</p></div><div class=\"space-y-1.5\"><label for=\"r-body\" class=\"block text-sm font-medium\">Description</label>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = components.MarkdownEditor("r-body", "body", "", "What changed, why it matters, upgrade notes…", 8).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</div><div class=\"flex flex-wrap items-center gap-6\"><label class=\"flex items-center gap-2 text-sm cursor-pointer\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = components.Checkbox(templ.Attributes{"name": "is_prerelease", "value": "true"}).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<span>Pre-release</span></label></div><div class=\"space-y-1.5\"><span id=\"r-assets-label\" class=\"block text-sm font-medium\">Assets</span><div @dragover.prevent=\"dragging = !created\" @dragleave=\"dragging = false\" @drop.prevent=\"drop($event)\" :class=\"dragging ? 'border-ring bg-accent' : 'border-border bg-muted/30'\" class=\"rounded-md border border-dashed px-4 py-5 text-center\"><input type=\"file\" multiple x-ref=\"files\" @change=\"pick($event)\" class=\"sr-only\" tabindex=\"-1\" aria-hidden=\"true\"><p class=\"text-[13px] text-muted-foreground\">Drop files here, or</p><button type=\"button\" @click=\"$refs.files.click()\" :disabled=\"busy || created\" aria-describedby=\"r-assets-hint\" aria-labelledby=\"r-assets-label r-assets-choose\" class=\"mt-2 h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg> <span id=\"r-assets-choose\">Choose files</span></button><p id=\"r-assets-hint\" class=\"mt-2 text-[12px] text-muted-foreground\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var11 string
+			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(releaseNewLimitHint(data))
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/release_new.templ`, Line: 107, Col: 105}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, " They upload after the release is created.</p></div><ul x-show=\"notices.length\" x-cloak role=\"alert\" class=\"space-y-1 text-[12px] text-destructive\"><template x-for=\"n in notices\" :key=\"n\"><li x-text=\"n\"></li></template></ul><ul x-show=\"queue.length\" x-cloak aria-label=\"Files to upload\" class=\"rounded-md border border-border divide-y divide-border overflow-hidden\"><template x-for=\"(item, i) in queue\" :key=\"item.cleanName\"><li class=\"flex items-center gap-3 px-3 py-2\"><svg class=\"text-muted-foreground shrink-0\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z\"></path><polyline points=\"14 2 14 8 20 8\"></polyline></svg><div class=\"min-w-0 flex-1\"><p class=\"font-mono text-[13px] truncate\" x-text=\"item.name\"></p><p class=\"mt-0.5 text-[11px] text-muted-foreground flex flex-wrap items-center gap-x-2\"><span x-text=\"size(item.size)\"></span> <span x-show=\"item.state === 'done'\" class=\"text-success\">Uploaded</span> <span x-show=\"item.state === 'failed'\" class=\"text-destructive\" x-text=\"item.error\"></span></p><div x-show=\"item.state === 'uploading'\" role=\"progressbar\" aria-label=\"Upload progress\" aria-valuemin=\"0\" aria-valuemax=\"100\" :aria-valuenow=\"item.pct\" class=\"mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden\"><div class=\"h-full bg-primary transition-[width]\" :style=\"'width:' + item.pct + '%'\"></div></div></div><span x-show=\"item.state === 'uploading'\" class=\"font-mono text-[11px] text-muted-foreground shrink-0\" x-text=\"item.pct + '%'\"></span> <button type=\"button\" x-show=\"!busy && !created\" @click=\"remove(i)\" :aria-label=\"'Remove ' + item.name\" :title=\"'Remove ' + item.name\" class=\"size-7 shrink-0 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center justify-center\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M18 6L6 18M6 6l12 12\"></path></svg></button></li></template></ul></div><p x-show=\"formError\" x-cloak x-text=\"formError\" role=\"alert\" class=\"rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-[13px] text-destructive\"></p><div x-show=\"created && hasFailures\" x-cloak role=\"alert\" class=\"rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-[13px]\"><p class=\"font-medium text-destructive\">The release was created, but some files didn't upload.</p><p class=\"mt-1 text-muted-foreground\">Open the release and use <strong class=\"text-foreground\">Add asset</strong> to retry them. <a :href=\"detailUrl\" class=\"font-medium text-foreground underline underline-offset-2\">Open release</a></p></div><p class=\"sr-only\" role=\"status\" aria-live=\"polite\" x-text=\"status\"></p><div class=\"flex flex-wrap justify-end gap-2 pt-1\"><a href=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var12 string
+			templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases")).ResolveURL(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/release_new.templ`, Line: 151, Col: 85}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\" class=\"h-9 px-3 border border-input rounded-md text-sm text-muted-foreground hover:bg-muted inline-flex items-center\">Cancel</a>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -276,7 +272,33 @@ func ReleaseNew(data view.ReleaseNewData) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "Publish release")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "Save draft")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				return nil
+			})
+			templ_7745c5c3_Err = components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
+				"type":       "submit",
+				"data-draft": "true",
+				":disabled":  "busy || created",
+			}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Var14 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+				if !templ_7745c5c3_IsBuffer {
+					defer func() {
+						templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+						if templ_7745c5c3_Err == nil {
+							templ_7745c5c3_Err = templ_7745c5c3_BufErr
+						}
+					}()
+				}
+				ctx = templ.InitializeContext(ctx)
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "Publish release")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -285,37 +307,37 @@ func ReleaseNew(data view.ReleaseNewData) templ.Component {
 			templ_7745c5c3_Err = components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{
 				"type":      "submit",
 				":disabled": "busy || created",
-			}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
+			}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var14), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "</div></form></section></div><aside class=\"space-y-6\" aria-label=\"About releases\"><section aria-labelledby=\"about-heading\"><h2 id=\"about-heading\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">About releases</h2><p class=\"text-[13px] text-muted-foreground leading-relaxed\">A release packages a Git tag with notes and downloadable assets — the cuttable points in your project's history.</p></section><section aria-labelledby=\"tips-heading\" class=\"border-t border-border pt-5\"><h2 id=\"tips-heading\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">Good to know</h2><ul class=\"space-y-2 text-[13px] text-muted-foreground leading-relaxed\"><li>The tag is created on the target branch's latest commit if it doesn't already exist.</li><li>Mark a pre-release when the build isn't production-ready.</li><li>Saving as a draft keeps the release private and notifies no one until you publish.</li></ul></section></aside></div></div><script src=\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var14 string
-			templ_7745c5c3_Var14, templ_7745c5c3_Err = templruntime.NewAttributeExpression(assets.URL("/static/release-assets.js")).ResolveURL(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/release_new.templ`, Line: 186, Col: 55}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var14)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\" defer></script> <script src=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "</div></form></section></div><aside class=\"space-y-6\" aria-label=\"About releases\"><section aria-labelledby=\"about-heading\"><h2 id=\"about-heading\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">About releases</h2><p class=\"text-[13px] text-muted-foreground leading-relaxed\">A release packages a Git tag with notes and downloadable assets — the cuttable points in your project's history.</p></section><section aria-labelledby=\"tips-heading\" class=\"border-t border-border pt-5\"><h2 id=\"tips-heading\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">Good to know</h2><ul class=\"space-y-2 text-[13px] text-muted-foreground leading-relaxed\"><li>The tag is created on the target branch's latest commit if it doesn't already exist.</li><li>Mark a pre-release when the build isn't production-ready.</li><li>Saving as a draft keeps the release private and notifies no one until you publish.</li></ul></section></aside></div></div><script src=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var15 string
-			templ_7745c5c3_Var15, templ_7745c5c3_Err = templruntime.NewAttributeExpression(assets.URL("/static/release-new.js")).ResolveURL(ctx)
+			templ_7745c5c3_Var15, templ_7745c5c3_Err = templruntime.NewAttributeExpression(assets.URL("/static/release-assets.js")).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/release_new.templ`, Line: 187, Col: 52}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/release_new.templ`, Line: 186, Col: 55}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var15)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\" defer></script>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\" defer></script> <script src=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var16 string
+			templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression(assets.URL("/static/release-new.js")).ResolveURL(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/release_new.templ`, Line: 187, Col: 52}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\" defer></script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -127,7 +127,9 @@ needs `CanRead` on the source and counts against the target path owner's quota.
 `quota.user.package_bytes` and `quota.org.package_bytes` (default `0`, off) cap package storage per owner, separate from
 the git storage quota. The path owner pays: each distinct blob linked from its packages once (pending ones included),
 the generic files, and the bytes of open upload sessions. A superadmin's personal account is exempt. Reaching the quota
-exactly is allowed; going over is `403`.
+exactly is allowed; going over is `403`. An owner sees their usage in the Packages section of account settings
+(`/settings#packages`) or organization settings (`/orgs/{org}/settings#packages`), which also link to the owner's
+packages tab.
 
 | Key                                    | Default | What it bounds                                                |
 | -------------------------------------- | ------- | ------------------------------------------------------------- |

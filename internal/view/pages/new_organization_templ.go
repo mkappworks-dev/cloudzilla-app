@@ -44,7 +44,7 @@ func NewOrganization(data view.NewOrganizationData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-6\"><section aria-labelledby=\"no-title\"><p class=\"font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2\"><a href=\"/organizations\" class=\"hover:underline\">Organizations</a> · New</p><h1 id=\"no-title\" class=\"text-2xl font-semibold tracking-tight\">Tell us about your organization</h1><p class=\"mt-1 text-[13px] text-muted-foreground\">Set up an organization to collaborate on repositories with your team.</p></section><div class=\"grid lg:grid-cols-[1fr_280px] gap-8\"><div class=\"min-w-0\"><form method=\"post\" action=\"/organizations/new\" x-data=\"{ name: '', tos: false }\" class=\"space-y-5 rounded-md border border-border bg-card p-6\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-6\"><section aria-labelledby=\"no-title\"><p class=\"font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2\"><a href=\"/organizations\" class=\"hover:underline\">Organizations</a> · New</p><h1 id=\"no-title\" class=\"text-2xl font-semibold tracking-tight\">Tell us about your organization</h1><p class=\"mt-1 text-[13px] text-muted-foreground\">Set up an organization to collaborate on repositories with your team.</p></section><div class=\"grid lg:grid-cols-[1fr_280px] gap-8\"><div class=\"min-w-0\"><form method=\"post\" action=\"/organizations/new\" x-data=\"{ name: '', tos: false, orgReason() { return !this.name.trim() ? 'Enter an organization name.' : !this.tos ? 'Accept the Terms of Service.' : '' } }\" class=\"space-y-5 rounded-md border border-border bg-card p-6\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -67,7 +67,29 @@ func NewOrganization(data view.NewOrganizationData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div class=\"space-y-1.5\"><label for=\"org-name\" class=\"block text-sm font-medium\">Organization name <span class=\"text-destructive\" aria-hidden=\"true\">*</span></label>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div class=\"space-y-1.5\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Var4 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+				if !templ_7745c5c3_IsBuffer {
+					defer func() {
+						templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+						if templ_7745c5c3_Err == nil {
+							templ_7745c5c3_Err = templ_7745c5c3_BufErr
+						}
+					}()
+				}
+				ctx = templ.InitializeContext(ctx)
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "Organization name")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				return nil
+			})
+			templ_7745c5c3_Err = components.Label("org-name", true, templ.Attributes{"class": "block text-sm font-medium"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -85,7 +107,7 @@ func NewOrganization(data view.NewOrganizationData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<p class=\"text-[11px] text-muted-foreground\">This will be the URL: <span class=\"font-mono\">/<span class=\"text-foreground\">my-organization</span></span>. Letters, numbers, dots, dashes, and underscores only.</p></div><div class=\"space-y-1.5\"><label for=\"org-description\" class=\"block text-sm font-medium\">Description <span class=\"text-muted-foreground font-normal\">(optional)</span></label>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<p class=\"text-[11px] text-muted-foreground\">This will be the URL: <span class=\"font-mono\">/<span class=\"text-foreground\">my-organization</span></span>. Letters, numbers, dots, dashes, and underscores only.</p></div><div class=\"space-y-1.5\"><label for=\"org-description\" class=\"block text-sm font-medium\">Description <span class=\"text-muted-foreground font-normal\">(optional)</span></label>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -99,7 +121,7 @@ func NewOrganization(data view.NewOrganizationData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</div><p class=\"border-t border-border pt-5 text-sm text-muted-foreground\">You will be the owner of this organization.</p><div class=\"border-t border-border pt-5\"><label class=\"flex items-start gap-3 cursor-pointer\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</div><p class=\"border-t border-border pt-5 text-sm text-muted-foreground\">You will be the owner of this organization.</p><div class=\"border-t border-border pt-5\"><label class=\"flex items-start gap-3 cursor-pointer\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -107,29 +129,7 @@ func NewOrganization(data view.NewOrganizationData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<span class=\"text-sm\">I understand I'm responsible for this organization's content and conduct, and I agree to the <a href=\"/terms\" target=\"_blank\" rel=\"noopener\" class=\"underline underline-offset-2\">Terms of Service</a>.</span></label></div><div class=\"flex items-center justify-end gap-2 pt-2 border-t border-border\">")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Var4 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-				if !templ_7745c5c3_IsBuffer {
-					defer func() {
-						templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-						if templ_7745c5c3_Err == nil {
-							templ_7745c5c3_Err = templ_7745c5c3_BufErr
-						}
-					}()
-				}
-				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "Cancel")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				return nil
-			})
-			templ_7745c5c3_Err = components.LinkButton("/organizations", components.ButtonOutline, components.ButtonSizeDefault, nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<span class=\"text-sm\">I understand I'm responsible for this organization's content and conduct, and I agree to the <a href=\"/terms\" target=\"_blank\" rel=\"noopener\" class=\"underline underline-offset-2\">Terms of Service</a>.</span></label></div><div class=\"flex items-center justify-end gap-2 pt-2 border-t border-border\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -145,21 +145,49 @@ func NewOrganization(data view.NewOrganizationData) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "Create organization")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "Cancel")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				return nil
+			})
+			templ_7745c5c3_Err = components.LinkButton("/organizations", components.ButtonOutline, components.ButtonSizeDefault, nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<span id=\"org-submit-reason\" class=\"sr-only\" x-text=\"orgReason()\"></span>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Var6 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+				if !templ_7745c5c3_IsBuffer {
+					defer func() {
+						templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+						if templ_7745c5c3_Err == nil {
+							templ_7745c5c3_Err = templ_7745c5c3_BufErr
+						}
+					}()
+				}
+				ctx = templ.InitializeContext(ctx)
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "Create organization")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				return nil
 			})
 			templ_7745c5c3_Err = components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{
-				"type":      "submit",
-				":disabled": "!name.trim() || !tos",
-				":class":    "(!name.trim() || !tos) ? 'opacity-50 cursor-not-allowed' : ''",
-			}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
+				"type":              "submit",
+				":disabled":         "!name.trim() || !tos",
+				":class":            "(!name.trim() || !tos) ? 'opacity-50 cursor-not-allowed' : ''",
+				":aria-describedby": "orgReason() ? 'org-submit-reason' : null",
+				":title":            "orgReason() || null",
+			}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</div></form></div><aside class=\"space-y-6\" aria-label=\"About organizations\"><section aria-labelledby=\"no-about\"><h2 id=\"no-about\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">About organizations</h2><p class=\"text-[13px] text-muted-foreground leading-relaxed\">An organization is a shared account where multiple people own and manage repositories together. Access is granted at the organization level, so you set permissions in one place instead of per repository.</p></section><section aria-labelledby=\"no-tips\" class=\"border-t border-border pt-5\"><h2 id=\"no-tips\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">Good to know</h2><ul class=\"space-y-2 text-[13px] text-muted-foreground leading-relaxed\"><li>Organization names must be unique across Cloudzilla and form the URL of every repository under the organization.</li><li>You'll be the owner with full admin rights, and can promote others to owner later from organization settings.</li><li>Once the organization exists you can create repositories under it.</li><li>Visibility (public/private) is set per repository, not at the organization level.</li></ul></section></aside></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</div></form></div><aside class=\"space-y-6\" aria-label=\"About organizations\"><section aria-labelledby=\"no-about\"><h2 id=\"no-about\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">About organizations</h2><p class=\"text-[13px] text-muted-foreground leading-relaxed\">An organization is a shared account where multiple people own and manage repositories together. Access is granted at the organization level, so you set permissions in one place instead of per repository.</p></section><section aria-labelledby=\"no-tips\" class=\"border-t border-border pt-5\"><h2 id=\"no-tips\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">Good to know</h2><ul class=\"space-y-2 text-[13px] text-muted-foreground leading-relaxed\"><li>Organization names must be unique across Cloudzilla and form the URL of every repository under the organization.</li><li>You'll be the owner with full admin rights, and can promote others to owner later from organization settings.</li><li>Once the organization exists you can create repositories under it.</li><li>Visibility (public/private) is set per repository, not at the organization level.</li></ul></section></aside></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -66,9 +66,9 @@ type UserData struct {
 // GistTabItem is one gist row on the profile Gists tab, with its derived language label.
 type GistTabItem struct {
 	model.Gist
-	FileCount     int
-	LanguageLabel string
-	LanguageClass string
+	FileCount       int
+	LanguageLabel   string
+	LanguageVariant components.BadgeVariant
 }
 
 // OrgData holds template data for the organization profile page.

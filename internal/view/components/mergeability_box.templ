@@ -66,6 +66,8 @@ type MergeabilityBoxData struct {
 	CanManage bool
 	// CanUpdateBranch offers merging base into head: the viewer can write and base has commits head lacks.
 	CanUpdateBranch bool
+	// UnresolvedThreads counts open review threads; the box notes them when no branch protection rule blocks on them.
+	UnresolvedThreads int
 	// UpdateFromFork says the head is behind base but lives in another repository, which only its owner can update.
 	UpdateFromFork bool
 
@@ -73,6 +75,15 @@ type MergeabilityBoxData struct {
 	AutoMergeStrategy string
 	// AutoMergeByName is empty when the arming user is unknown or deleted.
 	AutoMergeByName string
+}
+
+func (d MergeabilityBoxData) hasRuleBlock(kind BlockerKind) bool {
+	for _, b := range d.RuleBlocks {
+		if b.Kind == kind {
+			return true
+		}
+	}
+	return false
 }
 
 func (d MergeabilityBoxData) notOnMergeList() bool {
@@ -145,7 +156,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 		if !d.Unavailable {
 			<ul class="divide-y divide-border text-[13px]">
 				<li class="px-5 py-3 flex items-center gap-3">
-					@mergeRowIcon(true)
+					@mergeRowIcon(d.Behind == 0)
 					<span class="flex-1">{ aheadBehindDescription(d.Ahead, d.Behind) }</span>
 				</li>
 				if d.RequiredChecks > 0 {
@@ -164,6 +175,12 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 					<li class="px-5 py-3 flex items-center gap-3">
 						@mergeRowIcon(false)
 						<span class="flex-1">{ b.Label }</span>
+					</li>
+				}
+				if d.UnresolvedThreads > 0 && !d.hasRuleBlock(BlockerResolvedThreads) {
+					<li class="px-5 py-3 flex items-center gap-3" data-merge-note="unresolved-threads">
+						<svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+						<span class="flex-1">{ Count(d.UnresolvedThreads, "unresolved thread", "unresolved threads") }</span>
 					</li>
 				}
 				if d.ChangesRequested && len(d.Blockers) == 0 {
@@ -292,7 +309,7 @@ templ conflictGuidance(d MergeabilityBoxData) {
 				}
 			</div>
 		}
-		<pre class="rounded-md border border-border bg-muted/40 px-3 py-2.5 text-[12px] font-mono leading-relaxed overflow-x-auto"><code>{ conflictCommands(d) }</code></pre>
+		@CopyBlock(nil, "conflict-commands", "Copy commands", "rounded-md border border-border bg-muted/40 pl-3 py-2.5 text-[12px] font-mono leading-relaxed overflow-x-auto", conflictCommands(d))
 		<div>
 			<button type="button" onclick="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Check again</button>
 		</div>

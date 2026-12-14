@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -25,7 +27,11 @@ func (h *Handler) PageAuditLog(w http.ResponseWriter, r *http.Request) {
 	filter := model.AuditFilter{
 		Action:     r.URL.Query().Get("action"),
 		TargetType: r.URL.Query().Get("target_type"),
+		ActorName:  strings.TrimSpace(r.URL.Query().Get("actor")),
 	}
+	// An unparsable date leaves that end open rather than failing the page.
+	filter.From, _ = time.Parse(time.DateOnly, r.URL.Query().Get("from"))
+	filter.To, _ = time.Parse(time.DateOnly, r.URL.Query().Get("to"))
 
 	filter.Sort, filter.Desc = model.AuditSort.Resolve(r.URL.Query().Get("sort"), r.URL.Query().Get("dir"))
 

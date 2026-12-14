@@ -204,9 +204,9 @@ jobs:
       { s: 'waiting', status: 'waiting', href: 'actions_run.html?state=waiting', title: 'fix: handle empty webhook secret', wf: 'CI', num: 149, by: 'Pull request #356 from fork <b class="font-medium text-foreground">ravi/cloudzilla</b>', branch: 'ravi:empty-secret', sha: '3a91c7e', badge: ['warning', 'Approval required'], approve: true, dur: '—', when: 'Waiting for approval' },
       { s: 'no-runner', status: 'queued', href: 'actions_run.html?state=no-runner', title: 'feat(ci): GPU-backed model tests', wf: 'GPU tests', num: 150, by: 'Push by malith', branch: 'main', sha: 'f20c8d3', note: 'No runner with label gpu', dur: '—', when: 'Queued 14 minutes ago' },
       { status: 'running', href: 'actions_run.html?state=running', title: 'feat(ci): cache Go modules between runs', wf: 'CI', num: 146, by: 'Push by malith', branch: 'main', sha: '7d1e0a2', dur: '1m 12s', when: 'Running' },
-      { status: 'queued', href: 'actions_run.html?state=queued', title: 'docs: document the runner sandbox', wf: 'CI', num: 147, by: 'Pull request <a href="#" class="' + STOP + '">#352</a> by kiyo', branch: 'kiyo/runner-docs', sha: 'e41b0c9', dur: '—', when: 'Queued' },
-      { status: 'failure', href: 'actions_run.html?state=failed', title: 'fix: retry webhook deliveries with backoff', wf: 'CI', num: 145, by: 'Pull request <a href="#" class="' + STOP + '">#349</a> by daisy', branch: 'daisy/webhook-retry', sha: '0cfa3e4', dur: '3m 02s', when: '3 hours ago' },
-      { status: 'success', href: 'actions_run.html?state=success', title: 'Add OAuth scopes to access tokens', wf: 'CI', num: 144, by: 'Pull request <a href="#" class="' + STOP + '">#341</a> by daisy', branch: 'daisy/oauth-scopes', sha: '9c8e2a4', dur: '2m 14s', when: '5 hours ago' },
+      { status: 'queued', href: 'actions_run.html?state=queued', title: 'docs: document the runner sandbox', wf: 'CI', num: 147, by: 'Pull request <a href="#" class="relative z-10 underline underline-offset-2 hover:text-foreground">#352</a> by kiyo', branch: 'kiyo/runner-docs', sha: 'e41b0c9', dur: '—', when: 'Queued' },
+      { status: 'failure', href: 'actions_run.html?state=failed', title: 'fix: retry webhook deliveries with backoff', wf: 'CI', num: 145, by: 'Pull request <a href="#" class="relative z-10 underline underline-offset-2 hover:text-foreground">#349</a> by daisy', branch: 'daisy/webhook-retry', sha: '0cfa3e4', dur: '3m 02s', when: '3 hours ago' },
+      { status: 'success', href: 'actions_run.html?state=success', title: 'Add OAuth scopes to access tokens', wf: 'CI', num: 144, by: 'Pull request <a href="#" class="relative z-10 underline underline-offset-2 hover:text-foreground">#341</a> by daisy', branch: 'daisy/oauth-scopes', sha: '9c8e2a4', dur: '2m 14s', when: '5 hours ago' },
       { status: 'success', href: 'actions_run.html?state=success', title: 'chore: release v0.4.1', wf: 'Release', num: 12, by: 'Manual run by malith', branch: 'v0.4.1', sha: '420b44b', dur: '6m 40s', when: 'yesterday' },
       { status: 'cancelled', href: 'actions_run.html?state=cancelled', title: 'wip: try the arm64 runner image', wf: 'CI', num: 143, by: 'Push by daisy · cancelled by malith', branch: 'daisy/arm64', sha: 'b7f20d1', dur: '48s', when: '2 days ago' }
     ];
@@ -229,7 +229,7 @@ jobs:
       return '<li class="relative px-4 py-3 flex items-start gap-3 hover:bg-muted/40">' +
         '<span class="mt-[3px]" data-status="' + r.status + '"></span>' +
         '<div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2">' +
-        '<a href="' + r.href + '" class="text-[13.5px] font-medium hover:underline after:absolute after:inset-0">' + r.title + '</a>' + badge + note + '</div>' +
+        '<a href="' + r.href + '" class="text-[13.5px] font-medium hover:underline after:absolute after:inset-0">' + r.title + '</a>' + window.czStatusWord(r.status) + badge + note + '</div>' +
         '<p class="mt-0.5 text-[12px] text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1">' + sub +
         '<span aria-hidden="true">·</span><span>' + r.by + '</span><span aria-hidden="true">·</span>' +
         '<span class="' + BRANCH + '">' + r.branch + '</span><a href="#" class="' + STOP + ' font-mono">' + r.sha + '</a></p></div>' +
@@ -238,7 +238,7 @@ jobs:
     }
     function statusRow(x) {
       return '<li class="px-4 py-3 flex items-start gap-3 hover:bg-muted/40"><span class="mt-[3px]" data-status="' + x[0] + '"></span>' +
-        '<div class="min-w-0 flex-1"><p class="text-[13.5px] font-medium font-mono">' + x[1] + '</p>' +
+        '<div class="min-w-0 flex-1"><p class="text-[13.5px] font-medium font-mono flex flex-wrap items-baseline gap-2">' + x[1] + window.czStatusWord(x[0]) + '</p>' +
         '<p class="mt-0.5 text-[12px] text-muted-foreground">' + x[2] + ' · <span class="' + BRANCH + '">main</span> <span class="font-mono">' + x[3] + '</span></p></div>' +
         '<a href="#" class="text-[12px] text-muted-foreground hover:text-foreground shrink-0">Details</a></li>';
     }

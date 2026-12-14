@@ -2,7 +2,7 @@
 
 Created: 2026-12-13
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -21,8 +21,8 @@ both reviewers; `repo-home`, `repo-fork-sync`, `repo-empty`). The month labels c
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done, with a component test on the label row
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done, with a component test on the label row
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Comments
 
@@ -36,3 +36,5 @@ both reviewers; `repo-home`, `repo-fork-sync`, `repo-empty`). The month labels c
 - Light empty cells: raise the contrast of `heatmap-cell-0` in light only.
 
 2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): Deleted the page row and `heatmapMonthLabels()` from `pages/repo.templ`, so `HeatmapLarge`'s per-column row is the only one (render test added). Light `heatmap-cell-0` now uses a new `--heat-0` token (about 1.6:1 against the card); dark keeps the muted fill. The standing mocks already showed one row, so none needed editing; checked `repo.html` and `profile.html` at 1440 in both themes.

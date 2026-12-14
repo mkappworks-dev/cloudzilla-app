@@ -54,7 +54,7 @@ templ pullFilesBody(data view.PullFilesData) {
 				<span aria-hidden="true" class="opacity-50">·</span>
 				<span class="font-mono text-success">+{ strconv.Itoa(data.Diff.TotalAdded) }</span>
 				<span class="font-mono text-destructive">−{ strconv.Itoa(data.Diff.TotalDeleted) }</span>
-				if data.Unresolved > 0 {
+				if data.Unresolved > 0 && data.Pull.State == model.PRStateOpen {
 					<span aria-hidden="true" class="opacity-50">·</span>
 					<span><strong class="text-foreground">{ strconv.Itoa(data.Unresolved) }</strong> unresolved</span>
 				}
@@ -165,9 +165,11 @@ templ pullFilesBody(data view.PullFilesData) {
 				for i, f := range data.Diff.Files {
 					{{ viewState := prFileViewState(data, f) }}
 					<section id={ "diff-" + strconv.Itoa(i) } class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6" data-view-state={ viewState }>
-						<header id={ components.FileAnchorID(f.DisplayPath()) } class="diff-file-header scroll-mt-6 px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer select-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" role="button" tabindex="0" aria-expanded={ strconv.FormatBool(viewState != "viewed") }>
-							<svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" style={ templ.SafeCSS(prCaretStyle(viewState)) } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-							<span class={ "font-mono font-medium truncate min-w-0", templ.KV("text-muted-foreground", viewState == "viewed") }>{ f.DisplayPath() }</span>
+						<header id={ components.FileAnchorID(f.DisplayPath()) } class="diff-file-header scroll-mt-6 px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer select-none">
+							<button type="button" class="diff-file-toggle flex items-center gap-2 min-w-0 text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded={ strconv.FormatBool(viewState != "viewed") }>
+								<svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" style={ templ.SafeCSS(prCaretStyle(viewState)) } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+								<span class={ "font-mono font-medium truncate min-w-0", templ.KV("text-muted-foreground", viewState == "viewed") }>{ f.DisplayPath() }</span>
+							</button>
 							if prTracksViews(data) {
 								<span class={ "diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning", templ.KV("hidden", viewState != "changed"), templ.KV("inline-flex", viewState == "changed") }><span class="max-sm:sr-only">Changed since you viewed</span></span>
 							}
@@ -222,7 +224,7 @@ templ pullFilesBody(data view.PullFilesData) {
 					var caret = section.querySelector('.diff-file-caret');
 					if (body) body.classList.toggle('hidden', collapsed);
 					if (caret) caret.style.transform = collapsed ? 'rotate(-90deg)' : '';
-					var head = section.querySelector('.diff-file-header');
+					var head = section.querySelector('.diff-file-toggle');
 					if (head) head.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
 				}
 				document.querySelectorAll('.diff-file-header').forEach(function (h) {
@@ -232,12 +234,7 @@ templ pullFilesBody(data view.PullFilesData) {
 						setCollapsed(s, !collapsed);
 					}
 					h.addEventListener('click', function (e) {
-						if (e.target.closest('a, label, button')) return;
-						toggle();
-					});
-					h.addEventListener('keydown', function (e) {
-						if (e.target !== h || (e.key !== 'Enter' && e.key !== ' ')) return;
-						e.preventDefault();
+						if (e.target.closest('a, label, button:not(.diff-file-toggle)')) return;
 						toggle();
 					});
 				});
@@ -259,7 +256,7 @@ templ pullFilesBody(data view.PullFilesData) {
 					var pill = section.querySelector('.diff-changed-pill');
 					pill.classList.toggle('hidden', state !== 'changed');
 					pill.classList.toggle('inline-flex', state === 'changed');
-					section.querySelector('.diff-file-header > span').classList.toggle('text-muted-foreground', viewed);
+					section.querySelector('.diff-file-toggle > span').classList.toggle('text-muted-foreground', viewed);
 					document.querySelectorAll('a[href="#' + section.id + '"]').forEach(function (a) {
 						a.classList.toggle('opacity-60', viewed);
 						var mark = a.querySelector('.view-mark');

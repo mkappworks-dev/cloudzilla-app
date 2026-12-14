@@ -191,6 +191,7 @@ templ actionsRunRow(row view.RunRow) {
 		<div class="min-w-0 flex-1">
 			<div class="flex flex-wrap items-center gap-2">
 				<a href={ templ.SafeURL(row.URL) } class="text-[13.5px] font-medium hover:underline after:absolute after:inset-0">{ row.Title }</a>
+				@components.RunStatusWord(row.Status)
 				if row.Badge != "" {
 					if row.BadgeWarning {
 						<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">{ row.Badge }</span>
@@ -207,7 +208,7 @@ templ actionsRunRow(row view.RunRow) {
 				<span class="font-mono">#{ strconv.Itoa(row.Number) }</span>
 				<span aria-hidden="true">·</span>
 				if row.PullNumber > 0 {
-					<span>Pull request <a href={ templ.SafeURL(row.PullURL) } class="relative z-10 hover:text-foreground hover:underline">#{ strconv.Itoa(row.PullNumber) }</a> by { row.PullBy }</span>
+					<span>Pull request <a href={ templ.SafeURL(row.PullURL) } class="relative z-10 underline underline-offset-2 hover:text-foreground">#{ strconv.Itoa(row.PullNumber) }</a> by { row.PullBy }</span>
 				} else {
 					<span>{ row.Trigger }</span>
 				}
@@ -241,7 +242,7 @@ templ actionsEmpty(data view.ActionsData) {
 		<p class="mt-4 text-center text-sm text-muted-foreground">
 			Statuses that external CI posts still show under the <a href={ templ.SafeURL(data.StatusesURL) } class="text-foreground underline underline-offset-2 hover:no-underline">Commit statuses</a> filter.
 			if data.CanManage {
-				CI can be turned off in <a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/settings#ci") } class="text-foreground hover:underline">Settings → CI/CD</a>.
+				CI can be turned off in <a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/settings#ci") } class="text-foreground underline underline-offset-2">Settings → CI/CD</a>.
 			}
 		</p>
 	</section>
@@ -355,7 +356,10 @@ templ checksCommitCard(owner, repoName string, c service.CommitChecks) {
 				<li class="px-4 py-2.5 flex items-center gap-3">
 					@components.RunStatusIcon(string(s.State))
 					<div class="min-w-0 flex-1">
-						<p class="text-[13px] font-medium font-mono">{ s.Context }</p>
+						<p class="text-[13px] font-medium font-mono flex flex-wrap items-baseline gap-2">
+							{ s.Context }
+							@components.RunStatusWord(string(s.State))
+						</p>
 						if s.Description != "" {
 							<p class="text-[12px] text-muted-foreground mt-0.5">{ s.Description }</p>
 						}

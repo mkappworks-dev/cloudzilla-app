@@ -46,6 +46,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 						if data.CI != nil {
 							<a href="#ci" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">CI/CD</a>
 						}
+						<a href="#packages" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Packages</a>
 						<a href="#audit" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Audit log</a>
 						<p class="hidden lg:block font-mono text-[10px] uppercase tracking-wider text-muted-foreground mt-4 mb-1 px-2.5">Danger zone</p>
 						<a href="#transfer" class="shrink-0 px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent">Transfer ownership</a>
@@ -57,8 +58,8 @@ templ OrgSettings(data view.OrgSettingsData) {
 
 					<section id="general" class="rounded-md border border-border bg-card p-6">
 						<h2 class="text-base font-semibold tracking-tight mb-1">General</h2>
-						<p class={ templ.KV("mb-6", !hasUsageLines(data.QuotaSummary, data.PackageUsage)), templ.KV("mb-1", hasUsageLines(data.QuotaSummary, data.PackageUsage)), "text-[12.5px] text-muted-foreground" }>How { data.Org.Name } appears across Cloudzilla.</p>
-						@usageLines(data.QuotaSummary, data.PackageUsage)
+						<p class={ templ.KV("mb-6", data.QuotaSummary == ""), templ.KV("mb-1", data.QuotaSummary != ""), "text-[12.5px] text-muted-foreground" }>How { data.Org.Name } appears across Cloudzilla.</p>
+						@usageLine(data.QuotaSummary)
 						<div class="mb-5">
 							@fragments.AvatarControl(fragments.AvatarControlData{
 								Name:      data.Org.Name,
@@ -322,6 +323,10 @@ templ OrgSettings(data view.OrgSettingsData) {
 							}
 						</div>
 					}
+
+					<section id="packages" class="rounded-md border border-border bg-card p-6">
+						@packagesSectionBody(data.Org.Name+"'s", data.Org.Name, data.PackageUsage)
+					</section>
 
 					<section id="audit" class="rounded-md border border-border bg-card p-6">
 						<h2 class="text-base font-semibold tracking-tight mb-1">Audit log</h2>

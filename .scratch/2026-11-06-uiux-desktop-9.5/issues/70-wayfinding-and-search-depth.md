@@ -2,7 +2,7 @@
 
 Created: 2026-12-13
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -41,3 +41,5 @@ ride in a polish PR.
   Write a spec with `/to-spec` when it's picked up; it isn't part of this ticket.
 
 2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): item 2 only, as triaged; items 1 (repo transfers tab) and 3 (search depth) were decided out at triage. Account and organization settings gain a Packages section (nav entry plus `#packages` section, same page and owner check as the other sections) holding the package storage line and a View packages link to `/{owner}?tab=packages`; the line is gone from Profile and General. Settings sections are anchors on one page, so no new routes.

@@ -9,6 +9,8 @@ type IssueListRowData struct {
 	Title    string
 	Author   string
 	State    string // "open" or "closed"
+	// HideState drops the state badge where the list is already filtered to this row's state.
+	HideState bool
 	Private  bool
 	Time     string // pre-formatted relative
 	Labels   []LabelChipData
@@ -22,7 +24,7 @@ type IssueListRowData struct {
 }
 
 templ IssueListRow(d IssueListRowData) {
-	<li { d.LiAttrs... } class={ templ.KV("flex has-[:checked]:bg-primary/10", d.SelectID != 0) }>
+	<li { d.LiAttrs... } class={ templ.KV("flex has-[:checked]:bg-ring/10", d.SelectID != 0) }>
 		if d.SelectID != 0 {
 			@BulkRowCheckbox(d.SelectID, "Select issue #"+strconv.Itoa(d.Number)+" "+d.Title, d.Bulk)
 		}
@@ -38,7 +40,9 @@ templ IssueListRow(d IssueListRowData) {
 						<span class="inline-flex items-center text-warning" title="Private" aria-label="Private">🔒</span>
 					}
 					<p class="text-[13.5px] font-medium leading-snug group-hover:underline">@Highlight(d.Title, d.Query)</p>
-					@issueStateBadge(d.State)
+					if !d.HideState {
+						@issueStateBadge(d.State)
+					}
 				</div>
 			</div>
 			<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]">

@@ -26,7 +26,9 @@ templ RepoImport(data view.RepoImportData) {
 			<div class="min-w-0">
 				<form id="import-form" x-data="{ mirror: false }" class="border border-border rounded-lg bg-card p-6 space-y-6">
 					<div>
-						<label for="import-url" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Source repository URL *</label>
+						@components.Label("import-url", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
+							Source repository URL
+						}
 						<input id="import-url" name="clone_url" type="url" required autofocus placeholder="https://github.com/owner/repo.git" value={ data.DefaultURL } class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"/>
 						<p class="mt-1 text-[12px] text-muted-foreground">An HTTP or HTTPS clone URL. SSH URLs aren't supported.</p>
 					</div>
@@ -61,11 +63,15 @@ templ RepoImport(data view.RepoImportData) {
 						</button>
 						<div id="import-credentials" x-show="open" x-cloak class="grid sm:grid-cols-2 gap-3">
 							<div>
-								<label for="import-username" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Username</label>
+								@components.Label("import-username", false, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
+									Username
+								}
 								<input id="import-username" name="auth_username" type="text" autocomplete="off" spellcheck="false" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
 							</div>
 							<div>
-								<label for="import-token" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Access token</label>
+								@components.Label("import-token", false, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
+									Access token
+								}
 								<input id="import-token" name="auth_token" type="password" autocomplete="new-password" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
 							</div>
 							<p x-show="!mirror" class="sm:col-span-2 text-[12px] text-muted-foreground">Used once for this import and not stored. A token with read access to the repository is enough.</p>
@@ -75,12 +81,16 @@ templ RepoImport(data view.RepoImportData) {
 
 					<div class="grid grid-cols-[1fr_auto_2fr] gap-3 items-end">
 						<div>
-							<label for="import-owner-btn" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Owner *</label>
+							@components.Label("import-owner-btn", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
+								Owner
+							}
 							@repoNewCustomSelect("import-owner", "owner", repoOwnerOpts(me, data.OwnedOrgs), repoNewSelectOption{Value: initialOwner, Label: initialOwner})
 						</div>
 						<span class="text-muted-foreground/70 pb-2.5" aria-hidden="true">/</span>
 						<div>
-							<label for="import-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository name *</label>
+							@components.Label("import-name", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
+								Repository name
+							}
 							<input id="import-name" name="name" type="text" required pattern="[A-Za-z0-9._\-]+" placeholder="my-repo" value={ data.DefaultName } class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"/>
 						</div>
 					</div>

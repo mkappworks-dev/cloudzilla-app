@@ -60,10 +60,6 @@
             <strong class="text-foreground">yumi</strong>
             <span class="text-muted-foreground">opened</span>
             <time class="text-muted-foreground ml-auto text-xs">May 9, 2026</time>
-            <button type="button" id="desc-edit" class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-muted text-[12px] text-muted-foreground">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-              Edit
-            </button>
           </header>
           <div id="desc-rendered" class="px-4 py-4 prose prose-sm dark:prose-invert max-w-none">
             <p>Cloning our largest internal repo over SSH intermittently fails during pack negotiation. The client sits idle for a while, then the connection drops with <code>fatal: the remote end hung up unexpectedly</code>.</p>
@@ -606,20 +602,21 @@ Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.<
     viewEls.forEach(function (el) { el.hidden = on; });
     formEl.hidden = !on;
   }
+  var descEls = [$('desc-rendered')];
   $('title-edit').addEventListener('click', function () {
     swap([$('title-text').parentElement, $('title-edit')], $('title-form'), true);
+    swap(descEls, $('desc-form'), true);
     $('title-input').focus();
   });
   $('title-cancel').addEventListener('click', function () {
     swap([$('title-text').parentElement, $('title-edit')], $('title-form'), false);
+    swap(descEls, $('desc-form'), false);
   });
   $('title-form').addEventListener('submit', function (e) {
     e.preventDefault();
     $('title-text').textContent = $('title-input').value;
     swap([$('title-text').parentElement, $('title-edit')], $('title-form'), false);
   });
-  var descEls = [$('desc-rendered'), $('desc-edit')];
-  $('desc-edit').addEventListener('click', function () { swap(descEls, $('desc-form'), true); });
   $('desc-cancel').addEventListener('click', function () { swap(descEls, $('desc-form'), false); });
   $('desc-form').addEventListener('submit', function (e) { e.preventDefault(); swap(descEls, $('desc-form'), false); });
 

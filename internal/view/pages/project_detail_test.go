@@ -71,7 +71,7 @@ func TestProjectDetail_CardFace(t *testing.T) {
 		`src="/avatars/user/7/abc.png"`,
 		`data-card-json=`,
 		`data-card-open`,
-		`role="button"`,
+		`<button type="button" data-card-open-trigger`,
 		`href="/acme/widgets/issues/9"`,
 		"&#34;description_html&#34;:&#34;" + jsonEscaped(`<p>Blocked on <a href="/acme/widgets/issues/1">#1</a></p>`) + "&#34;",
 	} {
@@ -101,7 +101,7 @@ func TestProjectDetail_HiddenCardIsAPlaceholderWithoutEditorOrLink(t *testing.T)
 		if !strings.Contains(li, "Private issue") {
 			t.Fatalf("hidden card = %q, want the Private issue placeholder", li)
 		}
-		for _, gone := range []string{"data-card-json", "data-card-open", "data-card-panel", `role="button"`, "href=", "data-card-link", "#0", "<template"} {
+		for _, gone := range []string{"data-card-json", "data-card-open", "data-card-panel", "data-card-open-trigger", "href=", "data-card-link", "#0", "<template"} {
 			if strings.Contains(li, gone) {
 				t.Errorf("canWrite=%v: hidden card renders %q: %s", canWrite, gone, li)
 			}

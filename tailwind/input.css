@@ -148,6 +148,8 @@
     --success-fill: 142 71% 26%;
     --success-fill-foreground: 0 0% 98%;
 
+    /* The muted fill is invisible on the card; this reaches about 1.6:1 against it. */
+    --heat-0: 240 5.9% 80%;
     /* Level 1 must reach 3:1 against the card (WCAG 1.4.11), which leaves little room above it. */
     --heat-1: 0.75;
     --heat-2: 0.85;
@@ -202,6 +204,7 @@
     --success-fill-foreground: 0 0% 98%;
 
     /* Level 1 reaches 3:1 against an empty (muted) cell. */
+    --heat-0: var(--muted);
     --heat-1: 0.55;
     --heat-2: 0.7;
     --heat-3: 0.85;
@@ -394,7 +397,14 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
   mask-image: radial-gradient(ellipse at top, black 30%, transparent 70%);
 }
 
-@utility heatmap-cell-0 { background-color: hsl(var(--muted)); }
+/* Shadow along the bottom edge while a list has more below; the local cover hides it once scrolled to the end. */
+@utility scroll-shadow-b {
+  background:
+    linear-gradient(to bottom, transparent, hsl(var(--popover)) 70%) bottom / 100% 32px no-repeat local,
+    radial-gradient(farthest-side at 50% 100%, hsl(0 0% 0% / 0.28), transparent) bottom / 100% 10px no-repeat scroll;
+}
+
+@utility heatmap-cell-0 { background-color: hsl(var(--heat-0)); }
 @utility heatmap-cell-1 { background-color: hsl(var(--success) / var(--heat-1)); }
 @utility heatmap-cell-2 { background-color: hsl(var(--success) / var(--heat-2)); }
 @utility heatmap-cell-3 { background-color: hsl(var(--success) / var(--heat-3)); }

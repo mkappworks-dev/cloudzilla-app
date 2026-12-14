@@ -85,7 +85,7 @@ templ RepoToolbar(p RepoToolbarProps) {
 
 			<div
 				class="relative"
-				x-data={ "{ open: false, proto: 'https', copied: false, urls: " + components.JSLiteral(map[string]string{"https": p.CloneHTTP, "ssh": p.CloneSSH}) + " }" }
+				x-data={ "{ open: false, proto: 'https', urls: " + components.JSLiteral(map[string]string{"https": p.CloneHTTP, "ssh": p.CloneSSH}) + " }" }
 				x-on:keydown.escape.window="open = false"
 			>
 				<button
@@ -115,16 +115,7 @@ templ RepoToolbar(p RepoToolbarProps) {
 					<label for="clone-url" class="sr-only">Clone URL</label>
 					<div class="flex items-center gap-1.5">
 						<input id="clone-url" type="text" readonly :value="proto === 'https' ? urls.https : urls.ssh" class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-						<button
-							type="button"
-							x-on:click="navigator.clipboard.writeText(proto === 'https' ? urls.https : urls.ssh); copied = true; setTimeout(() => copied = false, 1500)"
-							class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0"
-							:class="copied ? 'text-success' : ''"
-							aria-label="Copy clone URL"
-						>
-							<svg x-show="!copied" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
-							<svg x-show="copied" x-cloak width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
-						</button>
+						@components.CopyButton("clone-url", "Copy clone URL")
 					</div>
 					<p class="text-[11px] text-muted-foreground mt-2">Clone with Git over HTTPS or SSH.</p>
 					<div role="separator" class="my-2 h-px bg-border"></div>

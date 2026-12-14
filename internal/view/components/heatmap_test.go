@@ -128,3 +128,38 @@ func TestHeatmapWeekMonthLabels_NamesTheColumnHoldingEachFirst(t *testing.T) {
 		t.Errorf("labels = %v, want Jan,Feb,Mar", got)
 	}
 }
+
+func TestHeatmapLarge_RendersOneMonthRowAtEachMonthStart(t *testing.T) {
+	today := time.Date(2026, time.March, 18, 0, 0, 0, 0, time.UTC)
+	var buf bytes.Buffer
+	if err := HeatmapLarge(nil, today, 13).Render(context.Background(), &buf); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	out := buf.String()
+	if n := strings.Count(out, "mb-1 text-[10px]"); n != 1 {
+		t.Fatalf("got %d month rows, want 1", n)
+	}
+	const cell = `<div class="whitespace-nowrap">`
+	if n := strings.Count(out, cell); n != 13 {
+		t.Fatalf("got %d label cells, want one per week column (13)", n)
+	}
+	days := heatmapDays(today, 13)
+	for w, part := range strings.Split(out, cell)[1:] {
+		label := part[:strings.Index(part, "</div>")]
+		if label == "" {
+			continue
+		}
+		held := false
+		for _, d := range days[w*7 : w*7+7] {
+			held = held || (d.Day() == 1 && d.Format("Jan") == label)
+		}
+		if !held {
+			t.Errorf("%s sits over column %d, which holds no 1st of that month", label, w)
+		}
+	}
+	for _, month := range []string{"Jan", "Feb", "Mar"} {
+		if n := strings.Count(out, cell+month+"</div>"); n != 1 {
+			t.Errorf("%s appears %d times, want 1", month, n)
+		}
+	}
+}

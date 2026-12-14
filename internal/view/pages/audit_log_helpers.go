@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
@@ -13,7 +14,11 @@ import (
 // auditDetailMax keeps one long value (a request path, a reason) from stretching a row.
 const auditDetailMax = 120
 
-type auditDetail struct{ Key, Value string }
+// auditDetail is one metadata pair. At is set when the value is an RFC 3339 instant, which renders as a <time>.
+type auditDetail struct {
+	Key, Value string
+	At         time.Time
+}
 
 // auditDetails lists an entry's metadata as key/value pairs in key order.
 func auditDetails(meta map[string]any) []auditDetail {
@@ -26,7 +31,13 @@ func auditDetails(meta map[string]any) []auditDetail {
 	slices.Sort(keys)
 	out := make([]auditDetail, 0, len(keys))
 	for _, k := range keys {
-		out = append(out, auditDetail{Key: k, Value: truncateDetail(auditDetailValue(meta[k]))})
+		d := auditDetail{Key: k, Value: truncateDetail(auditDetailValue(meta[k]))}
+		if str, ok := meta[k].(string); ok {
+			if at, err := time.Parse(time.RFC3339, str); err == nil {
+				d.At = at
+			}
+		}
+		out = append(out, d)
 	}
 	return out
 }
@@ -61,8 +72,21 @@ func truncateDetail(s string) string {
 	return string(r[:auditDetailMax-1]) + "…"
 }
 
+func auditDateValue(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.Format(time.DateOnly)
+}
+
 func auditPageURL(f model.AuditFilter, page int) string {
-	q := url.Values{"page": {strconv.Itoa(page)}, "action": {f.Action}, "target_type": {f.TargetType}}
+	q := url.Values{"page": {strconv.Itoa(page)}, "action": {f.Action}, "target_type": {f.TargetType}, "actor": {f.ActorName}}
+	if !f.From.IsZero() {
+		q.Set("from", f.From.Format(time.DateOnly))
+	}
+	if !f.To.IsZero() {
+		q.Set("to", f.To.Format(time.DateOnly))
+	}
 	if f.Sort != "" {
 		q.Set("sort", f.Sort)
 		q.Set("dir", sortDir(f.Desc))

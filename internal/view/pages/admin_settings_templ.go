@@ -237,7 +237,7 @@ func AdminSettings(data view.AdminSettingsData) templ.Component {
 							}()
 						}
 						ctx = templ.InitializeContext(ctx)
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "Invite users to join this instance by email.")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "Invite users to join this instance. Each invitation is a sign-up link for one email address.")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}

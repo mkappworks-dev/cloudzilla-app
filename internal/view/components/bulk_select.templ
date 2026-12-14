@@ -65,9 +65,10 @@ templ BulkSelectScript() {
 				},
 			};
 		};
-		// The popover is fixed so the list's overflow-hidden frame cannot clip it.
+		// The popover is fixed so the list's overflow-hidden frame cannot clip it. It opens above the trigger when below is
+		// too short, and is clamped inside the viewport.
 		window.czBulkMenu = function () {
-			const WIDTH = 256, EDGE = 8;
+			const WIDTH = 256, EDGE = 8, GAP = 6;
 			return {
 				open: false,
 				q: '',
@@ -76,13 +77,20 @@ templ BulkSelectScript() {
 					this.open = !this.open;
 					if (!this.open) return;
 					this.q = '';
-					this.place();
-					this.$nextTick(() => this.$refs.filter && this.$refs.filter.focus());
+					this.$nextTick(() => {
+						this.place();
+						this.$refs.filter && this.$refs.filter.focus();
+					});
 				},
 				place() {
 					const r = this.$refs.trigger.getBoundingClientRect();
+					const h = this.$refs.panel.offsetHeight;
 					const left = Math.max(EDGE, Math.min(r.left, window.innerWidth - WIDTH - EDGE));
-					this.style = 'top:' + (r.bottom + 6) + 'px;left:' + left + 'px;width:' + WIDTH + 'px';
+					const below = window.innerHeight - r.bottom - GAP - EDGE;
+					const above = r.top - GAP - EDGE;
+					const top = h > below && above > below ? r.top - GAP - h : r.bottom + GAP;
+					const clamped = Math.max(EDGE, Math.min(top, window.innerHeight - EDGE - h));
+					this.style = 'top:' + clamped + 'px;left:' + left + 'px;width:' + WIDTH + 'px';
 				},
 			};
 		};
@@ -199,13 +207,13 @@ templ bulkMenu(title string, filter bool) {
 			{ title }
 			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 		</button>
-		<div x-show="open" x-cloak x-bind:style="style" class="fixed z-50 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+		<div x-ref="panel" x-show="open" x-cloak x-bind:style="style" class="fixed z-50 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
 			if filter {
 				<div class="border-b border-border p-1.5">
 					<input type="text" x-ref="filter" x-model="q" @keydown.enter.prevent aria-label={ "Filter " + title } autocomplete="off" placeholder={ "Filter " + title } class="h-8 w-full rounded border border-input bg-field px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 				</div>
 			}
-			<ul role="menu" aria-label={ title } class="max-h-64 overflow-y-auto p-1">
+			<ul role="menu" aria-label={ title } class="max-h-64 overflow-y-auto scroll-shadow-b p-1">
 				{ children... }
 			</ul>
 		</div>

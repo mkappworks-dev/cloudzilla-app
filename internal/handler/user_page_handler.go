@@ -393,12 +393,12 @@ func (h *Handler) buildGistsTabData(r *http.Request, data view.UserData, ownerID
 	items := make([]view.GistTabItem, 0, len(gists))
 	for _, g := range gists {
 		files := filenamesByGist[g.ID]
-		label, chipClass := gistLanguage(files)
+		label, variant := gistLanguage(files)
 		items = append(items, view.GistTabItem{
-			Gist:          g,
-			FileCount:     len(files),
-			LanguageLabel: label,
-			LanguageClass: chipClass,
+			Gist:            g,
+			FileCount:       len(files),
+			LanguageLabel:   label,
+			LanguageVariant: variant,
 		})
 	}
 
