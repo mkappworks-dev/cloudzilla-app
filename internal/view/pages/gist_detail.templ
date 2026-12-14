@@ -183,7 +183,11 @@ func gistFileStats(content string) string {
 	if content == "" {
 		return "0 lines · 0 B"
 	}
-	lines := strings.Count(content, "\n") + 1
+	lines := strings.Count(content, "\n")
+	// The newline ending the last line isn't a line of its own, as in the blob view.
+	if !strings.HasSuffix(content, "\n") {
+		lines++
+	}
 	size := humanBytes(int64(len(content)))
 	return components.Count(lines, "line", "lines") + " · " + size
 }
