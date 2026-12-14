@@ -16,7 +16,7 @@ func TestReactionBar_SelectedReactionIsPressedAndOutlined(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 	out := buf.String()
-	for _, want := range []string{`aria-pressed="true"`, `aria-pressed="false"`, "border-primary ring-1 ring-primary", `aria-label="Add reaction"`} {
+	for _, want := range []string{`aria-pressed="true"`, `aria-pressed="false"`, "border-primary ring-1 ring-primary", `title="Add reaction"`, `React</summary>`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("reaction bar missing %q", want)
 		}
