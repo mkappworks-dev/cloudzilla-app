@@ -92,7 +92,7 @@ templ AuditLog(data view.AuditLogData) {
 									</td>
 									<td class="px-4 py-3 font-medium text-foreground">
 										if e.ActorUsername != "" {
-											<a href={ templ.SafeURL("/" + e.ActorUsername) } class="hover:underline">{ e.ActorName }</a>
+											<a href={ templ.SafeURL("/" + e.ActorUsername) } class="underline decoration-muted-foreground/40 underline-offset-2 hover:decoration-current">{ e.ActorName }</a>
 										} else {
 											{ e.ActorName }
 										}
@@ -105,7 +105,7 @@ templ AuditLog(data view.AuditLogData) {
 											<span class="text-xs text-muted-foreground mr-1">{ e.TargetType }</span>
 										}
 										if e.TargetPath != "" {
-											<a href={ templ.SafeURL(e.TargetPath) } class="hover:underline">{ e.TargetName }</a>
+											<a href={ templ.SafeURL(e.TargetPath) } class="underline decoration-muted-foreground/40 underline-offset-2 hover:decoration-current">{ e.TargetName }</a>
 										} else {
 											{ e.TargetName }
 										}

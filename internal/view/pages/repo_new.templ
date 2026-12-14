@@ -202,9 +202,9 @@ templ repoNewCustomSelect(id, name string, options []repoNewSelectOption, initia
 	}
 	@components.SelectMenu(id+"-btn", name, name, menuOptions, initial.Value, templ.Attributes{"id": id, "data-visibility": repoOwnerVisibility(options)})
 	if name == "owner" {
-		<script>
+		<script data-owner-select={ id }>
 		(function () {
-			var input = document.getElementById('repo-owner');
+			var input = document.getElementById(document.currentScript.dataset.ownerSelect);
 			input.addEventListener('change', function () {
 				var values = JSON.parse(input.dataset.visibility || '{}');
 				var radio = Array.from(input.form.querySelectorAll('input[name=visibility]')).find(function (item) { return item.value === values[input.value]; });

@@ -318,7 +318,20 @@ func repoNewCustomSelect(id, name string, options []repoNewSelectOption, initial
 			return templ_7745c5c3_Err
 		}
 		if name == "owner" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<script>\n\t\t(function () {\n\t\t\tvar input = document.getElementById('repo-owner');\n\t\t\tinput.addEventListener('change', function () {\n\t\t\t\tvar values = JSON.parse(input.dataset.visibility || '{}');\n\t\t\t\tvar radio = Array.from(input.form.querySelectorAll('input[name=visibility]')).find(function (item) { return item.value === values[input.value]; });\n\t\t\t\tif (radio) radio.checked = true;\n\t\t\t});\n\t\t})();\n\t\t</script>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<script data-owner-select=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var11 string
+			templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(id).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/repo_new.templ`, Line: 205, Col: 32}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\">\n\t\t(function () {\n\t\t\tvar input = document.getElementById(document.currentScript.dataset.ownerSelect);\n\t\t\tinput.addEventListener('change', function () {\n\t\t\t\tvar values = JSON.parse(input.dataset.visibility || '{}');\n\t\t\t\tvar radio = Array.from(input.form.querySelectorAll('input[name=visibility]')).find(function (item) { return item.value === values[input.value]; });\n\t\t\t\tif (radio) radio.checked = true;\n\t\t\t});\n\t\t})();\n\t\t</script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

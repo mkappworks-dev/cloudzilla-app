@@ -63,13 +63,13 @@ templ RepoImport(data view.RepoImportData) {
 						</button>
 						<div id="import-credentials" x-show="open" x-cloak class="grid sm:grid-cols-2 gap-3">
 							<div>
-								@components.Label("import-username", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
+								@components.Label("import-username", false, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
 									Username
 								}
 								<input id="import-username" name="auth_username" type="text" autocomplete="off" spellcheck="false" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
 							</div>
 							<div>
-								@components.Label("import-token", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
+								@components.Label("import-token", false, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
 									Access token
 								}
 								<input id="import-token" name="auth_token" type="password" autocomplete="new-password" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>

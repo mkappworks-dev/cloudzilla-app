@@ -208,7 +208,7 @@ templ actionsRunRow(row view.RunRow) {
 				<span class="font-mono">#{ strconv.Itoa(row.Number) }</span>
 				<span aria-hidden="true">·</span>
 				if row.PullNumber > 0 {
-					<span>Pull request <a href={ templ.SafeURL(row.PullURL) } class="relative z-10 hover:text-foreground hover:underline">#{ strconv.Itoa(row.PullNumber) }</a> by { row.PullBy }</span>
+					<span>Pull request <a href={ templ.SafeURL(row.PullURL) } class="relative z-10 underline underline-offset-2 hover:text-foreground">#{ strconv.Itoa(row.PullNumber) }</a> by { row.PullBy }</span>
 				} else {
 					<span>{ row.Trigger }</span>
 				}
@@ -242,7 +242,7 @@ templ actionsEmpty(data view.ActionsData) {
 		<p class="mt-4 text-center text-sm text-muted-foreground">
 			Statuses that external CI posts still show under the <a href={ templ.SafeURL(data.StatusesURL) } class="text-foreground underline underline-offset-2 hover:no-underline">Commit statuses</a> filter.
 			if data.CanManage {
-				CI can be turned off in <a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/settings#ci") } class="text-foreground hover:underline">Settings → CI/CD</a>.
+				CI can be turned off in <a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/settings#ci") } class="text-foreground underline underline-offset-2">Settings → CI/CD</a>.
 			}
 		</p>
 	</section>

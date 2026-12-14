@@ -785,7 +785,8 @@ func upperASCII(s string) string {
 	return string(out)
 }
 
-// unreadBadgeText caps the bell's badge; notificationsAriaLabel keeps the exact count.
+// unreadBadgeText caps the bell's badge. notificationsAriaLabel uses the same capped text, since an accessible name
+// must contain the visible label (WCAG 2.5.3).
 func unreadBadgeText(count int) string {
 	if count > 99 {
 		return "99+"
@@ -801,7 +802,7 @@ func notificationsAriaLabel(count int) string {
 	if count == 1 {
 		return "Notifications, 1 unread"
 	}
-	return "Notifications, " + strconv.Itoa(count) + " unread"
+	return "Notifications, " + unreadBadgeText(count) + " unread"
 }
 
 templ switcherFilter(placeholder string) {

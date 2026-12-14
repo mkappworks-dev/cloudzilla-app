@@ -220,8 +220,8 @@ func TestBase_BellBadgeCapsAt99(t *testing.T) {
 		ariaLabel string
 	}{
 		{99, ">99</span>", `aria-label="Notifications, 99 unread"`},
-		{100, ">99+</span>", `aria-label="Notifications, 100 unread"`},
-		{1492, ">99+</span>", `aria-label="Notifications, 1492 unread"`},
+		{100, ">99+</span>", `aria-label="Notifications, 99+ unread"`},
+		{1492, ">99+</span>", `aria-label="Notifications, 99+ unread"`},
 	} {
 		t.Run(fmt.Sprint(tc.unread), func(t *testing.T) {
 			base := view.BasePage{CurrentUser: &middleware.Claims{Username: "alice"}, UnreadNotifCount: tc.unread}
