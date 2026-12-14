@@ -71,6 +71,7 @@ type SecretAlertRow struct {
 	TypeLabel       string
 	Hint            string
 	Closed          bool
+	Blocked         bool
 	AutoRevoked     bool
 	Incomplete      bool
 	ResolutionLabel string
@@ -136,6 +137,33 @@ type SecretEventView struct {
 	// Detail is a resolution label or "history scan".
 	Detail string
 	When   time.Time
+	// Count is how many consecutive rejections a folded blocked event stands for; 0 or 1 is a single one.
+	Count int
+}
+
+// FoldBlockedEvents merges each run of adjacent blocked events by the same actor and ref into one event carrying the
+// run's count and its latest time. Events keep their input order, so any other event splits a run.
+func FoldBlockedEvents(events []SecretEventView) []SecretEventView {
+	out := make([]SecretEventView, 0, len(events))
+	for _, ev := range events {
+		if ev.Kind != model.SecretEventBlocked {
+			out = append(out, ev)
+			continue
+		}
+		if n := len(out); n > 0 {
+			prev := &out[n-1]
+			if prev.Kind == model.SecretEventBlocked && prev.Actor == ev.Actor && prev.Ref == ev.Ref {
+				prev.Count++
+				if ev.When.After(prev.When) {
+					prev.When = ev.When
+				}
+				continue
+			}
+		}
+		ev.Count = 1
+		out = append(out, ev)
+	}
+	return out
 }
 
 type SecretLocationView struct {

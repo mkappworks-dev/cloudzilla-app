@@ -2,7 +2,7 @@
 
 Created: 2026-12-13
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -21,9 +21,9 @@ absent from the Open (1) tab; a Blocked row looks identical to an open one. Its 
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] `docs/secret-scanning.md` updated if the badge wording changes
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] `docs/secret-scanning.md` updated if the badge wording changes
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Comments
 
@@ -39,3 +39,5 @@ absent from the Open (1) tab; a Blocked row looks identical to an open one. Its 
   over the event list, with a unit test (a run split by another event, a run of one).
 
 2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): A blocked, unclosed alert shows only the warning "Blocked push" badge on its page and a warning icon labelled "Blocked push" in the list; consecutive blocked events by one actor and ref fold into "rejected N pushes" via `view.FoldBlockedEvents` (unit-tested). Docs and both mocks updated.

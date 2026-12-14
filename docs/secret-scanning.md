@@ -43,7 +43,9 @@ from a scan that ran out of budget. A **blocked** alert is derived, not stored: 
 reaches yet (`reached_ref = false`). The list splits the open alerts in two tabs: **Open** is the alerts a ref reaches,
 the number the Security tab's badge shows, and **Blocked pushes** (`?state=blocked`) is the blocked ones, with their own
 count. Closed alerts are in neither. `SecretAlertService.SweepBlocked` deletes blocked-only alerts older than 7 days;
-once a ref reaches the value, it is an ordinary open alert.
+once a ref reaches the value, it is an ordinary open alert. A blocked, unclosed alert wears one "Blocked push" badge on
+its page and a warning icon in the list, never "Open"; its activity folds consecutive rejections by the same actor to
+the same ref into one "rejected N pushes" line.
 
 An alert's snippet is read from the stored commit at display time and masked server-side for everyone; there is no
 reveal. If the commit is gone (a force push and `cz-admin gc`) the page says "commit no longer available" and the alert
