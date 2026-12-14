@@ -148,6 +148,7 @@ templ ProjectDetail(data view.ProjectDetailData) {
 					if data.Project.Description != "" {
 						<p class="mt-1 text-[13px] text-muted-foreground max-w-2xl">{ data.Project.Description }</p>
 					}
+					<p class="mt-1 text-xs text-muted-foreground max-w-2xl">Columns are workflow stages. A linked card keeps its own issue or pull request state, shown by its badge.</p>
 				</div>
 				if data.CanWrite {
 					<button
@@ -227,7 +228,7 @@ templ ProjectDetail(data view.ProjectDetailData) {
 						</header>
 						<ul class="space-y-2 px-2 pb-2 min-h-2" data-cards>
 							for _, card := range col.Cards {
-								@kanbanCard(data, card, col.Name)
+								@kanbanCard(data, card, col.ID, col.Name)
 							}
 						</ul>
 						if data.CanWrite {
@@ -313,9 +314,9 @@ templ addColumnDialog() {
 	}
 }
 
-templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, column string) {
+templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, columnID int64, column string) {
 	<li
-		class="group relative rounded-md border border-border bg-popover dark:bg-secondary p-3 shadow-xs hover:border-ring/60"
+		class={ "group relative rounded-md border border-border bg-popover dark:bg-secondary p-3 shadow-xs hover:border-ring/60", templ.KV("pr-9", data.CanWrite) }
 		data-card-id={ strconv.FormatInt(card.ID, 10) }
 		data-card-kind={ card.Kind }
 		data-drag="kanban-card"
@@ -338,12 +339,12 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 				<a
 					href={ templ.SafeURL(linkedItemURL(data, card)) }
 					draggable="false"
-					class="min-w-0 text-[13px] font-medium after:absolute after:inset-0 after:rounded-md focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-ring"
+					class="min-w-0 break-words text-[13px] font-medium after:absolute after:inset-0 after:rounded-md focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-ring"
 				>{ card.Title }</a>
 			</div>
 		}
 		if card.Description != "" {
-			<p class="mt-1 text-[12px] text-muted-foreground line-clamp-3 break-all">{ card.Description }</p>
+			<p class="mt-1 text-[12px] text-muted-foreground line-clamp-3 break-words">{ card.Description }</p>
 		}
 		if len(card.Labels) > 0 {
 			<div class="mt-2 flex flex-wrap gap-1">
@@ -375,7 +376,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 						</svg>
 						<time datetime={ card.DueDate }>{ cardDueLabel(card.DueDate) }</time>
 						if card.Overdue {
-							<span class="sr-only">(overdue)</span>
+							<span>· Overdue</span>
 						}
 					</span>
 				} else {
@@ -386,13 +387,46 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 				}
 			</div>
 		}
+		if data.CanWrite {
+			<div
+				class="absolute right-1.5 top-1.5 z-10 flex items-center"
+				x-data="{ moveOpen: false }"
+				@click.stop
+				@click.outside="moveOpen = false"
+				@keydown.escape="moveOpen = false"
+			>
+				<button
+					type="button"
+					aria-label={ "Move card " + card.Title + " to another column" }
+					aria-haspopup="menu"
+					x-bind:aria-expanded="moveOpen.toString()"
+					@click="moveOpen = !moveOpen"
+					class="grid h-6 w-6 cursor-grab place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+				>
+					<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg>
+				</button>
+				<div x-show="moveOpen" x-cloak role="menu" aria-label="Move to column" class="absolute right-0 top-full mt-1 w-48 rounded-md border border-border bg-popover p-1 shadow-md">
+					<p class="px-2 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Move to column</p>
+					for _, target := range data.Columns {
+						if target.ID != columnID {
+							<button
+								type="button"
+								role="menuitem"
+								@click={ "moveOpen = false; moveCard($el, " + strconv.FormatInt(target.ID, 10) + ")" }
+								class="block w-full truncate rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted"
+							>{ target.Name }</button>
+						}
+					}
+				</div>
+			</div>
+		}
 		if data.CanWrite && !opensEditor(card) {
 			<button
 				type="button"
 				aria-label="Remove from board"
 				hx-delete={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/projects/" + strconv.FormatInt(data.Project.ID, 10) + "/cards/" + strconv.FormatInt(card.ID, 10) }
 				hx-on::after:request="if(event.target===this&&ctx.response.status<400){location.reload();}"
-				class="absolute right-1.5 top-1.5 z-10 rounded px-1 text-xs text-muted-foreground opacity-0 hover:bg-muted hover:text-destructive focus:opacity-100 group-hover:opacity-100 touch:opacity-100 touch:grid touch:place-items-center touch:min-h-6 touch:min-w-6"
+				class="absolute right-1.5 top-8 z-10 rounded px-1 text-xs text-muted-foreground opacity-0 hover:bg-muted hover:text-destructive focus:opacity-100 group-hover:opacity-100 touch:opacity-100 touch:grid touch:place-items-center touch:min-h-6 touch:min-w-6"
 			>✕</button>
 		}
 	</li>

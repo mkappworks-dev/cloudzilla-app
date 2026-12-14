@@ -2,18 +2,6 @@ package components
 
 import "strconv"
 
-// ProgressBar renders a green progress bar (h-1.5) with a closed/total label above it.
-templ ProgressBar(closedCount, totalCount int) {
-	<div class="mt-2">
-		<div class="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-			<span>{ strconv.Itoa(closedCount) } / { strconv.Itoa(totalCount) } { Pluralize(totalCount, "issue", "issues") } closed</span>
-		</div>
-		<div class="w-full bg-border rounded-full h-1.5">
-			<div class="bg-success h-1.5 rounded-full" style={ "width: " + strconv.Itoa(Percent(closedCount, totalCount)) + "%" }></div>
-		</div>
-	</div>
-}
-
 // ProgressBarBare is the bar alone, for a card that states the counts in its own line.
 templ ProgressBarBare(closedCount, totalCount int) {
 	<div class="w-full bg-border rounded-full h-1.5" role="presentation">

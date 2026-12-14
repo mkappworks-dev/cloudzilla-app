@@ -90,7 +90,7 @@ templ milestoneCard(owner, repoName string, m model.Milestone) {
 					<p class="text-sm text-muted-foreground mt-1.5">{ m.Description }</p>
 				}
 				if total > 0 {
-					<div class="mt-2.5 max-w-md">
+					<div class="mt-2.5">
 						@components.ProgressBarBare(m.ClosedCount, total)
 					</div>
 					<p class="text-xs text-muted-foreground mt-1.5 font-mono">

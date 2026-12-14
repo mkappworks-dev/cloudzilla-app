@@ -383,10 +383,7 @@ Exit criteria:
         <section aria-labelledby="ms-progress">
           <h2 id="ms-progress" class="text-[12px] font-medium text-muted-foreground mb-2">Progress</h2>
           <div class="mt-2">
-            <div class="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-              <span>5 / 11 issues closed</span>
-            </div>
-            <div class="w-full bg-border rounded-full h-1.5">
+            <div class="w-full bg-border rounded-full h-1.5" role="presentation">
               <div class="bg-success h-1.5 rounded-full" style="width: 45%"></div>
             </div>
           </div>
@@ -394,8 +391,8 @@ Exit criteria:
             45%<span class="text-[13px] text-muted-foreground font-normal ml-1.5">complete</span>
           </p>
           <ul class="mt-2 space-y-1 text-[12px] text-muted-foreground">
-            <li>5 closed · 6 open issues</li>
-            <li>2 closed · 3 open pull requests</li>
+            <li>Issues: 5 closed · 6 open</li>
+            <li>Pull requests: 2 closed · 3 open</li>
           </ul>
         </section>
         <div class="border-t border-border pt-5">
@@ -443,7 +440,7 @@ Exit criteria:
               <span id="ms-toggle-label">Close milestone</span>
             </button>
             </form>
-            <button type="button" onclick="document.getElementById('ms-delete-dialog').showModal()" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] bg-destructive/10 text-destructive border border-destructive/30 hover:bg-destructive/20">
+            <button type="button" onclick="document.getElementById('ms-delete-dialog').showModal()" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] bg-transparent text-destructive border border-destructive/40 hover:bg-destructive/10">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"></path></svg>
               <span>Delete milestone</span>
             </button>
