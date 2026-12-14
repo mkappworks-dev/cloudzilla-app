@@ -65,8 +65,8 @@ templ pullCommitsBody(data view.PullCommitsData) {
 								<a href={ templ.SafeURL(repoBase + "/commit/" + c.FullHash) } class="block text-[13.5px] font-medium hover:underline truncate">{ firstLine(c.Message) }</a>
 								<p class="text-[12px] text-muted-foreground mt-0.5">
 									<span class="font-medium">{ c.Author }</span>
-									committed
-									<time datetime={ timefmt.ISO(c.AuthorTime) }>{ timefmt.Relative(c.AuthorTime) }</time>
+									committed at
+									<time datetime={ timefmt.ISO(c.AuthorTime) } title={ timefmt.DateTime(c.AuthorTime) }>{ timefmt.Clock(c.AuthorTime) }</time>
 								</p>
 							</div>
 							<a href={ templ.SafeURL(repoBase + "/commit/" + c.FullHash) } class="text-xs font-mono text-muted-foreground hover:underline shrink-0">{ c.Hash }</a>

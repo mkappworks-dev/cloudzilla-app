@@ -438,7 +438,7 @@ func ReleaseBodyCard(data view.ReleaseBodyCardData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</textarea></div><div id=\"release-body-preview\" role=\"tabpanel\" x-show=\"tab === 'preview'\" x-cloak class=\"prose prose-sm dark:prose-invert max-w-none p-4 h-[320px] overflow-y-auto\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</textarea></div><div id=\"release-body-preview\" role=\"tabpanel\" x-show=\"tab === 'preview'\" x-cloak class=\"prose prose-sm dark:prose-invert max-w-none p-4 h-[320px] overflow-y-auto [&_h1]:text-[17px] [&_h2]:text-[15px] [&_h3]:text-sm\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -465,7 +465,7 @@ func ReleaseBodyCard(data view.ReleaseBodyCardData) templ.Component {
 			}
 		} else {
 			if data.BodyHTML != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<div class=\"px-5 py-4 prose prose-sm dark:prose-invert max-w-none\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<div class=\"px-5 py-4 prose prose-sm dark:prose-invert max-w-none [&_h1]:text-[17px] [&_h2]:text-[15px] [&_h3]:text-sm\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

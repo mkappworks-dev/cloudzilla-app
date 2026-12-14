@@ -60,8 +60,12 @@ templ Contributors(data view.ContributorsData) {
 										{ strconv.Itoa(row.Commits) }
 									}
 									@components.TableCell(templ.Attributes{"class": "text-right hidden sm:table-cell font-mono text-[12px]"}) {
-										<span class="text-success">+{ strconv.Itoa(row.Additions) }</span>
-										<span class="text-destructive">−{ strconv.Itoa(row.Deletions) }</span>
+										if row.Additions > 0 {
+											<span class="text-success">+{ strconv.Itoa(row.Additions) }</span>
+										}
+										if row.Deletions > 0 {
+											<span class="text-destructive">−{ strconv.Itoa(row.Deletions) }</span>
+										}
 									}
 									@components.TableCell(templ.Attributes{"class": "hidden md:table-cell text-muted-foreground"}) {
 										<div class="flex items-center gap-2">

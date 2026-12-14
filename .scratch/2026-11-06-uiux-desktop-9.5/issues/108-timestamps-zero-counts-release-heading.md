@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -29,10 +29,10 @@ Status: ready-for-agent
 
 ## Acceptance criteria
 
-- [ ] Every comment and commit row in the scored states uses the shared format
-- [ ] No "−0" or "+0" in the commit page summary and the Contributors table
-- [ ] Release body headings keep their relative order of size, all below the page title
-- [ ] `discussion_detail.html`, `pr_commits.html`, `commit.html`, `contributors.html` and `release_detail.html` in
+- [x] Every comment and commit row in the scored states uses the shared format
+- [x] No "−0" or "+0" in the commit page summary and the Contributors table
+- [x] Release body headings keep their relative order of size, all below the page title
+- [x] `discussion_detail.html`, `pr_commits.html`, `commit.html`, `contributors.html` and `release_detail.html` in
       `mockups/` follow, checked at 1440 in light and dark
 
 ## Verification
@@ -43,3 +43,5 @@ with the wave 9 body (`##`, `###` and `#` headings), both themes.
 ## Comments
 
 2026-12-14 (wave 9 re-score): opened by ticket 22.
+
+2026-12-14 (implemented): discussion replies use `timefmt.Date` with the exact time in the tooltip, like issue comments (the opening post gained the tooltip too). Pull request commits read "committed at <clock>" under their day heading, matching the repository commit list. The commit page summary and Contributors table hide a zero side of +/−. Release body headings on the release page (and its edit preview) are capped at 17/15/14px for h1/h2/h3 with their order kept, so a body `#` no longer outranks the page's section headings. The five mocks follow, checked at 1440 in light and dark.
