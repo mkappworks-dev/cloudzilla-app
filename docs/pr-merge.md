@@ -427,6 +427,14 @@ load collapsed with the box ticked; changed ones load expanded with the "Changed
 unticked, and unticking expands the file. The file list shows "N / M viewed" (files with no blob, such as submodules,
 are not counted), a progress bar, a tick per viewed file and a dot per changed one. Anonymous viewers see none of it.
 
+## Hunk expanders
+
+Hidden unchanged lines sit behind an expander row (`PullDiffExpandFragment`, `DiffExpander`). Each button shows its text
+beside the chevron ("6 hidden lines", "20 more lines") and keeps the longer `aria-label`. After an "up" click the row
+left over carries `detached=1` and drops the hunk header, which would name a start line now on screen. When a click
+leaves a gap small enough that one "all" button replaces the up/down pair, `fdir` carries the clicked direction so the
+button keeps that direction's `data-focus-key` and `focus-restore.js` still lands on it.
+
 ## Suggestions
 
 A `suggestion` fence in a line comment renders as a diff of the line it replaces. Writers see Apply suggestion on a
@@ -564,3 +572,8 @@ cleanly, from `CodeService.Compare`. Changing a branch picker fetches `/pulls/ne
 out of band, the changes. A fork's head is read in place through a storer that falls back to the fork's objects, so a
 preview never copies objects into the base the way creating the pull request does. File diffs over 300 lines start
 collapsed, and the preview stops rendering hunks after 3,000 lines in total.
+
+A head or base branch the repository doesn't have (a stale link) is never compared: the picker lists it as
+`name (missing)`, the summary says "There's no branch name in …", and both submit buttons are off with that reason.
+`PageNewPullSubmit` refuses it too. The preview draws no hunk expanders, because their endpoint belongs to a pull
+request that doesn't exist yet.
