@@ -151,7 +151,13 @@ templ Base(base view.BasePage, title string) {
 						}
 					}
 
-					<a href="/explore" class="hidden lg:inline-flex items-center h-7 px-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Explore</a>
+					<a
+						href="/explore"
+						class={ "hidden lg:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-border text-sm font-medium text-foreground hover:bg-accent hover:border-border-strong", templ.KV("bg-accent", base.ExploreSubnav != nil) }
+					>
+						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5 5-2z"></path></svg>
+						Explore
+					</a>
 
 					<nav aria-label="Account" class="ml-auto flex items-center gap-1">
 						if !base.SetupPending {
@@ -271,7 +277,7 @@ templ Base(base view.BasePage, title string) {
 								<a href="/login" class="text-sm text-muted-foreground hover:text-foreground px-2.5 h-7 inline-flex items-center">Sign in</a>
 							}
 							if base.AllowRegistration {
-								<a href="/register" class="text-sm font-medium h-7 px-3 inline-flex items-center bg-primary text-primary-foreground rounded-md hover:bg-primary/90">Register</a>
+								<a href="/register" class="text-sm font-medium h-7 px-3 inline-flex items-center bg-primary text-primary-foreground rounded-md hover:bg-primary/90">Create account</a>
 							}
 						}
 					</nav>
@@ -279,7 +285,7 @@ templ Base(base view.BasePage, title string) {
 				if base.RepoSubnav != nil {
 					@fragments.RepoSubnav(*base.RepoSubnav)
 				} else if base.OrgSubnav != nil {
-					@fragments.OrgSubnav(*base.OrgSubnav)
+					@fragments.OrgSubnav(*base.OrgSubnav, false)
 				} else if base.ExploreSubnav != nil {
 					@fragments.ExploreSubnav(*base.ExploreSubnav)
 				} else if base.AccountSubnav != nil {
@@ -515,6 +521,7 @@ templ Base(base view.BasePage, title string) {
 			<script src={ assets.URL("/static/markdown-suggest.js") } defer></script>
 			<!-- Before Alpine: it registers its component on alpine:init. -->
 			<script src={ assets.URL("/static/select-menu.js") } defer></script>
+			<script src={ assets.URL("/static/select-enhance.js") } defer></script>
 			<script src={ assets.URL("/static/topnav-search.js") } defer></script>
 			<script src={ assets.URL("/static/command-palette.js") } defer></script>
 			<script src={ assets.URL("/static/switcher-filter.js") } defer></script>

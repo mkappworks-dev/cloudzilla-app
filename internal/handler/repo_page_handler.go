@@ -587,7 +587,7 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 		Tags:          tags,
 		CanManage:     canManage,
 		Sidebar:       h.buildSidebarTree(owner, repoName, ref, result.Path, openTreeFolders(r)),
-		SidebarHidden: treeHidden(r, true),
+		SidebarHidden: treeHidden(r, false),
 		ExpandAllURL:  expandAllURL(owner, repoName, ref, result.Path),
 		LatestCommit:  latestCommit,
 		CanAddFile:    canAddFile,

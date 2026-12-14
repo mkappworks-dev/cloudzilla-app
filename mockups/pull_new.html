@@ -41,7 +41,7 @@
               Base branch <span class="text-muted-foreground">(target)</span>
             </label>
             <div class="relative">
-                            <div class="relative"><select id="base_branch" name="base_branch" required class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed pl-8 font-mono">
+                            <div class="relative"><select data-select-menu id="base_branch" name="base_branch" required class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed pl-8 font-mono">
               <option value="main" selected>main</option>
               <option value="daisy/oauth-scopes">daisy/oauth-scopes</option>
               <option value="feat/search-as-you-type">feat/search-as-you-type</option>
@@ -53,7 +53,7 @@
             <span class="text-muted-foreground pb-2" aria-hidden="true">←</span>
             <div class="flex-1 min-w-[10rem] space-y-1.5">
               <label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">Head repository</label>
-              <div class="relative"><select id="head_repo" name="head_repo" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed font-mono">
+              <div class="relative"><select data-select-menu id="head_repo" name="head_repo" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed font-mono">
                 <option value="">mkappworks/cloudzilla</option>
                 <option value="daisy/cloudzilla" selected>daisy/cloudzilla</option>
               </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
@@ -63,7 +63,7 @@
               Head branch <span class="text-muted-foreground">(yours)</span>
             </label>
             <div class="relative">
-                            <div class="relative"><select id="head_branch" name="head_branch" required class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed pl-8 font-mono">
+                            <div class="relative"><select data-select-menu id="head_branch" name="head_branch" required class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed pl-8 font-mono">
               <option value="main">main</option>
               <option value="daisy/oauth-scopes" selected>daisy/oauth-scopes</option>
               <option value="feat/search-as-you-type">feat/search-as-you-type</option>

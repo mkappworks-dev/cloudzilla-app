@@ -12,6 +12,8 @@ const VALIDATION_ROUTE = "/assets/field-validation.js";
 const VALIDATION_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "field-validation.js");
 const SECTIONS_ROUTE = "/assets/settings-sections.js";
 const SECTIONS_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "settings-sections.js");
+const SELECT_ROUTE = "/assets/select-enhance.js";
+const SELECT_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "select-enhance.js");
 const CACHE_DIR = path.join(ROOT, ".cache");
 const CSS_OUT = path.join(CACHE_DIR, "tailwind.css");
 
@@ -82,6 +84,8 @@ http
         file = VALIDATION_FILE;
       } else if (pathname === SECTIONS_ROUTE) {
         file = SECTIONS_FILE;
+      } else if (pathname === SELECT_ROUTE) {
+        file = SELECT_FILE;
       } else {
         file = resolveFile(pathname);
       }

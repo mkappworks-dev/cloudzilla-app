@@ -507,11 +507,12 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 	case showTeams:
 		active = "teams"
 	}
-	base := withOrgSubnav(basePage(r, h.Services), org.Name, active, viewerRole != nil, canManage)
+	base := basePage(r, h.Services)
 	base.OwnerContext = org.Name
 	r = withKnownAvatars(h.withAvatars(r, memberNames(members)...), map[string]string{org.Name: org.AvatarKey})
 	h.render(w, r, pages.Org(view.OrgData{
 		BasePage:      base,
+		Tabs:          view.OrgSubnavInfo{Active: active, OrgName: org.Name, ShowTeams: viewerRole != nil, CanManage: canManage},
 		Org:           *org,
 		Repos:         repos,
 		Members:       members,

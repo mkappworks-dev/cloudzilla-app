@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: needs-triage
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -24,8 +24,8 @@ Shot names refer to the wave 7 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -34,3 +34,17 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-14 (wave 7 re-score): opened by ticket 22.
+
+2026-12-14 (implemented): `SortHeader` draws SVG chevrons (Users and the audit log share it). Reset is an outline button;
+From and To use the calendar field, which reads "Dec 14, 2026" like the rows, and To is labelled "Through (UTC, day
+included)". Action and target type are selects fed by `model.AuditActions` and `model.AuditTargetTypes` (label plus the
+code in the option); a test fails when a new `AuditAction*` or `AuditTarget*` constant has no label, and a bookmarked
+value outside the list stays selected. Rows show the label with the code beneath. An empty filtered result lists the
+active filters and offers Clear filters.
+
+Time: the audit log stays fixed UTC on purpose, so its rows line up with its UTC date filters; the column says
+"Time (UTC)" and every `<time>` there carries the ISO instant as a tooltip. Elsewhere `local-time.js` now sets the UTC
+tooltip on every `<time datetime>` (it skipped elements it left alone). Issue rows gained `<time datetime>` and a verb
+("opened", "closed", "updated"), and closed lists show `ClosedAt`. The file list and its latest-commit bar use the new
+`timefmt.Ago` (weeks, months, years, never a date), so the column no longer mixes "3 days ago" with "Dec 5, 2026". The
+commits page keeps the viewer's zone, which is the "GMT+1" the finding saw; the tooltip shows the UTC instant.

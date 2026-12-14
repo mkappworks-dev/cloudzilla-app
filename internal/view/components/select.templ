@@ -1,11 +1,13 @@
 package components
 
-// Always pair with a <label for="..."> (visible or class="sr-only").
+// Always pair with a <label for="..."> (visible or class="sr-only"). static/select-enhance.js draws it as the
+// SelectMenu listbox and moves that label to its trigger.
 // The "wrapper" attribute is not put on the <select>: it sets the width of the box that holds the select and its
 // chevron, for a select that shouldn't fill its parent.
 templ Select(attrs templ.Attributes) {
 	<div class={ "relative", selectWrapperClass(attrs) }>
 		<select
+			data-select-menu
 			{ selectAttrs(attrs)... }
 		>
 			{ children... }

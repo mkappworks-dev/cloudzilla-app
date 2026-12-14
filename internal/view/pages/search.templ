@@ -113,7 +113,8 @@ templ Search(data view.SearchData) {
 									Author:  issue.AuthorName,
 									State:   string(issue.State),
 									Private: issue.Visibility == "private",
-									Time:    timefmt.Relative(issue.CreatedAt),
+									At:      issue.CreatedAt,
+									AtVerb:  "opened",
 									Query:   data.Query,
 								})
 							}

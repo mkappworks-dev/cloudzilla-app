@@ -23,6 +23,7 @@
   <a href="sso_settings.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Single sign-on</a>
 <a href="admin_access_policies.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Access policies</a>
   <a href="admin_mirrors.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Mirrors</a>
+  <a href="admin_mode.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Admin mode <span class="text-xs font-normal text-muted-foreground">off</span></a>
 </nav>
 <div id="user-root" class="space-y-6"></div>
 </div>
@@ -108,8 +109,8 @@
         btn(CLS.suc, 'Unsuspend', { act: 'unsuspend', title: 'Unsuspend @' + name + '?', msg: '@' + name + ' will be able to sign in, push and use tokens again.', toast: 'Account unsuspended' })));
     } else {
       rows.push(row('Suspend', 'Signs the account out everywhere and blocks sign-in, tokens, SSH keys and deploy keys on its repositories. Its content stays visible.',
-        '<label for="suspend-reason" class="sr-only">Reason (optional, recorded in the audit log)</label>' +
-        '<input id="suspend-reason" type="text" name="reason" maxlength="500" placeholder="Reason (optional, for the audit log)" class="' + CLS.input + ' w-64" />' +
+        '<div class="min-w-0"><label for="suspend-reason" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Reason (optional, recorded in the audit log)</label>' +
+        '<input id="suspend-reason" type="text" name="reason" maxlength="500" class="' + CLS.input + ' w-72" /></div>' +
         btn(CLS.desOut, 'Suspend', { act: 'suspend', title: 'Suspend @' + name + '?', msg: suspendMsg(), toast: 'Account suspended', danger: true })));
     }
     if (u.sa) {
@@ -164,7 +165,7 @@
       '<div class="p-5"><form id="delete-form" class="flex flex-wrap items-end justify-end gap-3"><div class="min-w-0">' +
       '<label for="delete-user-confirm" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Type <span class="font-mono">' + name + '</span> to confirm</label>' +
       '<input id="delete-user-confirm" type="text" name="confirm_username" required autocomplete="off" class="' + CLS.input + ' w-56" /></div>' +
-      '<button type="submit" class="' + CLS.des + '">Delete account</button></form></div></div>';
+      '<button type="submit" disabled class="' + CLS.des + '">Delete account</button></form></div></div>';
   }
 
   function render() {
@@ -249,6 +250,11 @@
         });
       });
     }
+  });
+
+  root.addEventListener('input', function (e) {
+    if (e.target.id !== 'delete-user-confirm') return;
+    e.target.form.querySelector('button[type=submit]').disabled = e.target.value.trim() !== name;
   });
 
   render();

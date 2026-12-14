@@ -52,3 +52,40 @@ func TestAuditLog_TimesLinksAndDateFilter(t *testing.T) {
 		t.Error("a plain detail value is missing")
 	}
 }
+
+func TestAuditLog_FiltersAreSelectsWithReadableLabels(t *testing.T) {
+	out := render(t, pages.AuditLog(view.AuditLogData{Page: 1, PerPage: 50, Filter: model.AuditFilter{Action: "admin.user.suspend", TargetType: "repo"}}))
+	for _, want := range []string{
+		`id="filter-action"`, `Suspended a user (admin.user.suspend)</option>`,
+		`value="admin.user.suspend" selected`, `id="filter-target-type"`, `value="repo" selected`,
+		`Through (UTC, day included)`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("audit log filter bar lacks %q", want)
+		}
+	}
+	if !strings.Contains(out, "<select") || strings.Contains(out, `type="date"`) {
+		t.Errorf("date filters should use the calendar field that reads like the rows, not the browser's locale format")
+	}
+}
+
+func TestAuditLog_UnknownActionStaysSelected(t *testing.T) {
+	out := render(t, pages.AuditLog(view.AuditLogData{Page: 1, PerPage: 50, Filter: model.AuditFilter{Action: "legacy.thing"}}))
+	if !strings.Contains(out, `value="legacy.thing" selected`) {
+		t.Errorf("a bookmarked action outside the known list must stay selected")
+	}
+}
+
+func TestAuditLog_EmptyResultNamesTheFilters(t *testing.T) {
+	f := model.AuditFilter{ActorName: "alice", Action: "login", From: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), To: time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC)}
+	out := render(t, pages.AuditLog(view.AuditLogData{Page: 1, PerPage: 50, Filter: f}))
+	for _, want := range []string{"No entries match these filters", "actor starts with “alice”", "action: Signed in", "from Dec 1, 2026", "through Dec 14, 2026", ">Clear filters<"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("filtered empty state lacks %q", want)
+		}
+	}
+	plain := render(t, pages.AuditLog(view.AuditLogData{Page: 1, PerPage: 50}))
+	if !strings.Contains(plain, "No audit log entries found.") || strings.Contains(plain, "Clear filters") {
+		t.Errorf("an unfiltered empty log is just empty")
+	}
+}

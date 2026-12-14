@@ -506,7 +506,7 @@
                   <td class="px-4 py-2.5 align-middle text-[12px] text-muted-foreground">
                     <div class="flex items-center justify-between gap-3">
                       <span class="max-sm:hidden truncate">tech: split repo subnav into its own fragment</span>
-                      <time datetime="2026-05-13T11:00:00Z" class="shrink-0">20 hours ago</time>
+                      <time datetime="2026-05-13T11:00:00Z" class="shrink-0">5 months ago</time>
                     </div>
                   </td>
                 </tr>
@@ -516,7 +516,7 @@
                   <td class="px-4 py-2.5 align-middle text-[12px] text-muted-foreground">
                     <div class="flex items-center justify-between gap-3">
                       <span class="max-sm:hidden truncate">fix: keep the footer pinned on short pages</span>
-                      <time datetime="2026-05-13T11:00:00Z" class="shrink-0">4 days ago</time>
+                      <time datetime="2026-05-13T11:00:00Z" class="shrink-0">3 weeks ago</time>
                     </div>
                   </td>
                 </tr>
@@ -655,6 +655,8 @@
   }
   tree.querySelector('[data-tree-hide]').addEventListener('click', function () { setHidden(true); });
   layout.querySelectorAll('[data-tree-show]').forEach(function (b) { b.addEventListener('click', function () { setHidden(false); }); });
+  // A folder page opens with the tree shown, as a file page does, until the viewer hides it.
+  setHidden(false);
   var filter = tree.querySelector('[data-tree-filter]');
   filter.addEventListener('input', function () {
     var q = filter.value.toLowerCase();

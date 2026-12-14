@@ -19,9 +19,11 @@ templ Register(data view.RegisterData) {
 						"type":     "text",
 						"id":       "username",
 						"name":     "username",
-						"required": "required",
-						"value":    data.Username,
+						"required":         "required",
+						"value":            data.Username,
+						"aria-describedby": "username-hint",
 					}, "username", data.FieldErrors["username"]))
+					<p id="username-hint" class="text-xs text-muted-foreground">Letters, numbers, - and _. Up to 39 characters.</p>
 					@components.FieldError("username", data.FieldErrors["username"])
 				</div>
 				<div data-field class="space-y-1.5">
@@ -49,13 +51,14 @@ templ Register(data view.RegisterData) {
 						"class":            authPasswordClass,
 						"aria-describedby": "password-hint",
 					}, "password", data.FieldErrors["password"]))
-					<p id="password-hint" data-field-hint class="text-xs text-muted-foreground">At least 8 characters.</p>
+					<p id="password-hint" class="text-xs text-muted-foreground">At least 8 characters.</p>
 					@components.FieldError("password", data.FieldErrors["password"])
 				</div>
 				@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "w-full"}) {
 					Create account
 				}
 			</form>
+			@authGoogleOption()
 			<p class="mt-5 text-center text-[12px] text-muted-foreground">
 				Already have an account?
 				<a href="/login" class="text-foreground underline underline-offset-2 hover:no-underline">Sign in</a>

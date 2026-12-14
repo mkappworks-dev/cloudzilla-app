@@ -21,6 +21,19 @@ templ authCardHero(eyebrow, heading, sub string) {
 	</div>
 }
 
+// authGoogleOption is the "or" divider and Google button the sign-in card ends with, for the sign-up cards.
+templ authGoogleOption() {
+	<div class="my-5 flex items-center gap-3 text-[12px] text-muted-foreground">
+		<span class="flex-1 h-px border-t border-border"></span>
+		<span>or</span>
+		<span class="flex-1 h-px border-t border-border"></span>
+	</div>
+	@components.LinkButton("/auth/google", components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full gap-3"}) {
+		@components.GoogleLogo("h-5 w-5")
+		Continue with Google
+	}
+}
+
 // PasswordInput defaults to the compact settings field; this matches it to the
 // components.Input fields on the sign-in and sign-up cards.
 var authPasswordClass = "bg-transparent text-sm shadow-xs focus:outline-solid focus:border-input"
@@ -146,7 +159,7 @@ templ Login(data view.LoginData) {
 			if data.AllowRegistration {
 				<p class="mt-5 text-center text-[12px] text-muted-foreground">
 					No account?
-					<a href="/register" class="text-foreground underline underline-offset-2 hover:no-underline">Create one</a>
+					<a href="/register" class="text-foreground underline underline-offset-2 hover:no-underline">Create account</a>
 				</p>
 			}
 		</div>

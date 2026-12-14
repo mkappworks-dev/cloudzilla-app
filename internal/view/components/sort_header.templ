@@ -8,16 +8,16 @@ templ SortHeader(label, href, dir string) {
 	}>
 		<a href={ templ.SafeURL(href) } class={ "inline-flex items-center gap-1 hover:text-foreground", templ.KV("text-foreground", dir != "") }>
 			{ label }
-			<span aria-hidden="true" class="text-xs">
+			<svg class={ "shrink-0", templ.KV("text-muted-foreground/60", dir == "") } width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 				switch dir {
 					case "ascending":
-						↑
+						<path d="M7 14l5-5 5 5"></path>
 					case "descending":
-						↓
+						<path d="M7 10l5 5 5-5"></path>
 					default:
-						<span class="opacity-40">↕</span>
+						<path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path>
 				}
-			</span>
+			</svg>
 		</a>
 	</th>
 }

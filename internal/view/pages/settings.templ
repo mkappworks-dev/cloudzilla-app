@@ -905,10 +905,8 @@ templ settingsEmailsSection(data view.SettingsData) {
 						instead of your account email. Commit authors are visible to anyone who can read the repository.
 					</span>
 				</span>
-				<span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
-					<input id="keep_email_private" type="checkbox" name="keep_email_private" checked?={ data.User.KeepEmailPrivate } aria-describedby="keep-email-private-help" class="peer sr-only"/>
-					<span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
-					<span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
+				<span class="mt-0.5">
+					@components.Switch(templ.Attributes{"id": "keep_email_private", "name": "keep_email_private", "checked": data.User.KeepEmailPrivate, "aria-describedby": "keep-email-private-help"})
 				</span>
 			</label>
 			<noscript>

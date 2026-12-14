@@ -232,7 +232,7 @@
 
   var anonLinks =
     '<a href="login.html" class="text-sm text-muted-foreground hover:text-foreground px-2.5 h-7 inline-flex items-center">Sign in</a>' +
-    '<a href="register.html" class="text-sm font-medium h-7 px-3 inline-flex items-center bg-primary text-primary-foreground rounded-md hover:bg-primary/90">Register</a>';
+    '<a href="register.html" class="text-sm font-medium h-7 px-3 inline-flex items-center bg-primary text-primary-foreground rounded-md hover:bg-primary/90">Create account</a>';
 
   function tab(key, text, href, active, extra) {
     var base = 'shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md inline-flex items-center gap-1.5 ' + (extra || '');
@@ -292,7 +292,7 @@
     '<a href="home.html" class="flex items-center" aria-label="Cloudzilla, home">' +
     '<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>' +
     workspaceBlock + repoBlock +
-    '<a href="explore.html" class="hidden lg:inline-flex items-center h-7 px-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent">Explore</a>' +
+    '<a href="explore.html" class="hidden lg:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-border text-sm font-medium text-foreground hover:bg-accent hover:border-border-strong' + (exploreTab ? ' bg-accent' : '') + '">' + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5 5-2z"></path></svg>Explore</a>' +
     '<nav aria-label="Account" class="ml-auto flex items-center gap-1">' + search + searchIcon + createMenu + (anon ? '' : bell) + themeToggle +
     (anon ? anonLinks : userMenu) + '</nav></div>' + subnav + '</header>';
 
@@ -324,6 +324,20 @@
     if (m) m.replaceWith(parse(footer));
   }
   // Most pages load this script above their footer mount, which doesn't exist yet.
+  // <div id="cz-org-tabs" data-org-tab="overview"> draws the organization tabs in the page, under its header, as the
+  // organization profile has them; data-org-tab on #cz-header draws them under the site header instead.
+  function mountOrgTabs() {
+    var el = document.getElementById('cz-org-tabs');
+    if (!el) return;
+    var active = el.getAttribute('data-org-tab');
+    var nav = document.createElement('nav');
+    nav.setAttribute('aria-label', 'Organization');
+    nav.className = 'flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+    nav.innerHTML = ORG_TABS.map(function (t) { return tab(t[0], t[1], t[2], t[0] === active, t[4]); }).join('');
+    el.replaceWith(nav);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountOrgTabs);
+  else mountOrgTabs();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountFooter);
   else mountFooter();
 
@@ -912,4 +926,12 @@
     } else handled = false;
     if (handled) e.preventDefault();
   });
+})();
+
+// Every page loads this file, so it brings the app's select-enhance.js too: each select[data-select-menu] is drawn as
+// the SelectMenu listbox, as components.Select is in the app.
+(function () {
+  var s = document.createElement('script');
+  s.src = '/assets/select-enhance.js';
+  document.head.appendChild(s);
 })();

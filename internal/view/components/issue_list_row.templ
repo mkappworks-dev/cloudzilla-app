@@ -1,6 +1,11 @@
 package components
 
-import "strconv"
+import (
+	"strconv"
+	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
 
 type IssueListRowData struct {
 	Href     string
@@ -12,7 +17,9 @@ type IssueListRowData struct {
 	// HideState drops the state badge where the list is already filtered to this row's state.
 	HideState bool
 	Private  bool
-	Time     string // pre-formatted relative
+	// At is the moment the row reports; AtVerb says which ("opened", "closed", "updated").
+	At       time.Time
+	AtVerb   string
 	Labels   []LabelChipData
 	Priority string
 	Comments int
@@ -24,11 +31,11 @@ type IssueListRowData struct {
 }
 
 templ IssueListRow(d IssueListRowData) {
-	<li { d.LiAttrs... } class={ templ.KV("flex has-[:checked]:bg-ring/10", d.SelectID != 0) }>
+	<li { d.LiAttrs... } class={ templ.KV(SelectableRowHover+" flex has-[:checked]:bg-ring/10", d.SelectID != 0) }>
 		if d.SelectID != 0 {
 			@BulkRowCheckbox(d.SelectID, "Select issue #"+strconv.Itoa(d.Number)+" "+d.Title, d.Bulk)
 		}
-		<a href={ templ.SafeURL(d.Href) } class={ "group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", templ.KV("min-w-0 flex-1", d.SelectID != 0) }>
+		<a href={ templ.SafeURL(d.Href) } class={ "group relative block px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", templ.KV(rowHoverLink, d.SelectID == 0), templ.KV("min-w-0 flex-1", d.SelectID != 0) }>
 			<div class="flex items-start gap-3 mb-1.5">
 				@issueStateIcon(d.State)
 				<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
@@ -51,9 +58,9 @@ templ IssueListRow(d IssueListRowData) {
 					<span class="opacity-50" aria-hidden="true">·</span>
 					<span class="inline-flex items-center justify-center h-4 w-4 rounded-full border border-border bg-muted text-[8px] font-medium uppercase text-muted-foreground select-none" aria-hidden="true">{ initials(d.Author) }</span>
 					<span>{ d.Author }</span>
-					if d.Time != "" {
+					if !d.At.IsZero() {
 						<span class="opacity-50" aria-hidden="true">·</span>
-						<time>{ d.Time }</time>
+						<time datetime={ timefmt.ISO(d.At) }>{ d.AtVerb } { timefmt.Relative(d.At) }</time>
 					}
 					if len(d.Labels) > 0 {
 						<span class="opacity-50 mx-0.5" aria-hidden="true">·</span>

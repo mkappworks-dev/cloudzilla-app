@@ -10,6 +10,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/db"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/seed"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
@@ -19,7 +20,7 @@ func seedCmd() *cobra.Command {
 		Use:   "seed",
 		Short: "Fill a fresh instance with test data",
 		Long: "Creates a superadmin, users, organizations, repositories with a year of backdated git history,\n" +
-			"issues, pull requests, project boards, discussions, releases, stars and gists. Refuses to run unless the database\n" +
+			"issues, pull requests, workflow runs, project boards, discussions, releases, stars and gists. Refuses to run unless the database\n" +
 			"has no accounts and git.repos_root is empty. Every account signs in with the --password value.",
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -35,16 +36,21 @@ func seedCmd() *cobra.Command {
 			}
 			defer func() { _ = database.Close() }()
 
+			ctx := context.Background()
+			backend, err := storage.New(ctx, cfg.Storage)
+			if err != nil {
+				return err
+			}
 			opts.Log = cmd.OutOrStdout()
-			rep, err := seed.Run(context.Background(), service.New(store.New(database), cfg), cfg.Git.ReposRoot, opts)
+			rep, err := seed.Run(ctx, service.New(store.New(database), cfg).WithStorage(backend), cfg.Git.ReposRoot, opts)
 			if err != nil {
 				return err
 			}
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "\n%d users, %d orgs, %d repos (%d commits), %d issues, %d pull requests,\n"+
-				"%d projects (%d cards), %d comments, %d discussions, %d releases, %d stars, %d gists\n\n"+
+				"%d projects (%d cards), %d comments, %d discussions, %d releases, %d stars, %d gists, %d workflow runs\n\n"+
 				"Sign in as %s (username %s) with the --password value.\n",
 				rep.Users, rep.Orgs, rep.Repos, rep.Commits, rep.Issues, rep.Pulls,
-				rep.Projects, rep.Cards, rep.Comments, rep.Discussions, rep.Releases, rep.Stars, rep.Gists,
+				rep.Projects, rep.Cards, rep.Comments, rep.Discussions, rep.Releases, rep.Stars, rep.Gists, rep.Runs,
 				seed.AdminEmail, seed.AdminUsername)
 			return nil
 		},

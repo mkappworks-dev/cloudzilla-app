@@ -442,7 +442,11 @@ skipped. A run holds a Postgres advisory lock, so concurrent runs (another `cz-a
 Fill a fresh instance with test data for manual testing: a superadmin (`siteadmin`, `admin@example.test`), 100 users, 10
 organizations and 150 repositories with a year of backdated git history, plus issues, milestones, pull requests,
 reviews, project boards with cards of every kind (one board closed), discussions, releases (including a prerelease and a
-draft), stars and gists. The default size takes under a minute.
+draft), stars and gists. Every repository the superadmin owns carries `.cloudzilla/workflows/ci.yml`, and the one with
+the most unmerged pull requests gets finished workflow runs (passed, failed and cancelled on `main`, one on each
+unmerged pull request branch, with logs and `ci/` commit statuses), played by a repository runner named `seed-runner`;
+with `ci.enabled` off there are none. Logs go to the configured `storage` backend. The default size takes under a
+minute.
 
 In development, seed the dev instance right after migrating it:
 

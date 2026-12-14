@@ -5,6 +5,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/a-h/templ"
 )
@@ -39,15 +40,15 @@ func assertLacks(t *testing.T, out string, unwanted ...string) {
 func TestIssueListRow(t *testing.T) {
 	d := IssueListRowData{
 		Href: "/alice/app/issues/4", Repo: "alice/app", Number: 4, Title: "Crash <on> load",
-		Author: "bob", State: "open", Private: true, Time: "2d ago",
+		Author: "bob", State: "open", Private: true, At: time.Now().Add(-48 * time.Hour), AtVerb: "closed",
 		Labels: []LabelChipData{{Name: "bug", Color: "#ff0000"}}, Priority: "P0", Comments: 3,
 		LiAttrs: templ.Attributes{"data-name": "alice/app Crash"},
 	}
 	assertHas(t, render(t, IssueListRow(d)),
-		`href="/alice/app/issues/4"`, "alice/app", "#4", ">bob<", "2d ago", `aria-label="Private"`,
+		`href="/alice/app/issues/4"`, "alice/app", "#4", ">bob<", "closed 2 days ago", `<time datetime="`, `aria-label="Private"`,
 		"bug", "P0", `title="3 comments"`, "Crash &lt;on&gt; load", `data-name="alice/app Crash"`, "Open")
 
-	d.Repo, d.Private, d.Time, d.Labels, d.Priority, d.Comments, d.State = "", false, "", nil, "", 0, "closed"
+	d.Repo, d.Private, d.At, d.Labels, d.Priority, d.Comments, d.State = "", false, time.Time{}, nil, "", 0, "closed"
 	out := render(t, IssueListRow(d))
 	assertHas(t, out, "Closed")
 	assertLacks(t, out, "<time", `aria-label="Private"`, "P0", "comments")
@@ -72,4 +73,21 @@ func TestPersonListRow(t *testing.T) {
 	assertHas(t, render(t, PersonListRow(PersonListRowData{Name: "brave-software", Subtitle: "Brave Software", Badge: "Owner"})),
 		`href="/brave-software"`, "Brave Software", "Owner")
 	assertLacks(t, render(t, PersonListRow(PersonListRowData{Name: "brave-software"})), "<p ")
+}
+
+func TestSelectableRows_HoverBarAtTheRowEdge(t *testing.T) {
+	for name, out := range map[string]string{
+		"issue": render(t, IssueListRow(IssueListRowData{Number: 1, Title: "t", State: "open", SelectID: 7})),
+		"pull":  render(t, PRListRow(PRListRowData{OwnerName: "o", RepoName: "r", Number: 1, Title: "t", State: "open", SelectID: 7})),
+	} {
+		li := out[:strings.Index(out, ">")]
+		a := out[strings.Index(out, "<a "):]
+		a = a[:strings.Index(a, ">")]
+		if !strings.Contains(li, "before:left-0") || !strings.Contains(li, "hover:bg-accent") {
+			t.Errorf("%s: a selectable row draws its hover on the <li>, left of the checkbox: %s", name, li)
+		}
+		if strings.Contains(a, "before:left-0") || strings.Contains(a, "hover:bg-accent") {
+			t.Errorf("%s: the link must not draw a second bar beside the checkbox: %s", name, a)
+		}
+	}
 }

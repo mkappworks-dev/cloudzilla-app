@@ -10,11 +10,11 @@ templ Invite(data view.InviteData) {
 	@layout.Base(data.BasePage, "Accept invitation") {
 		<div class="max-w-md mx-auto mt-16 rounded-md border border-border bg-card p-6">
 			if data.Invitation == nil {
-				@authCardHero("Invitation", "This link is no longer valid", "Ask an administrator for a new invitation.")
-				<p class="text-center text-[12px] text-muted-foreground">
-					Already have an account?
-					<a href="/login" class="text-foreground underline underline-offset-2 hover:no-underline">Sign in</a>
-				</p>
+				@authCardHero("Invitation", "This link is no longer valid", "The link may be out of date, already used, or withdrawn by an administrator. Ask an administrator for a new invitation.")
+				@components.LinkButton("/login", components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
+					Sign in
+				}
+				<p class="mt-5 text-center text-[12px] text-muted-foreground">If you already finished setting up your account, sign in with it.</p>
 			} else {
 				@authCardHero("You've been invited", "Join Cloudzilla", "Finish setting up your account to start collaborating.")
 				if data.Error != "" {

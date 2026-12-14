@@ -56,6 +56,8 @@ type VerifyEmailData struct {
 	Link model.EmailVerificationLink
 	// Token is set only while the link is pending, for the confirm form.
 	Token string
+	// CanResend is set when outgoing email works, so a dead link can offer a new one.
+	CanResend bool
 }
 
 // RegisterEmailData holds template data for the email-first registration form.

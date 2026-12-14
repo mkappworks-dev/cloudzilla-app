@@ -11,12 +11,12 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import (
 	"strconv"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
 func issueLabelChips(labels []model.Label) []components.LabelChipData {
@@ -448,7 +448,8 @@ func issueRows(data view.IssuesData, selectable bool) templ.Component {
 				State:     string(issue.State),
 				HideState: string(issue.State) == data.StateFilter,
 				Private:   issue.Visibility == "private",
-				Time:      timefmt.Relative(issue.CreatedAt),
+				At:        issueStamp(issue).At,
+				AtVerb:    issueStamp(issue).Verb,
 				Labels:    issueLabelChips(data.IssueLabels[issue.ID]),
 				Priority:  issuePriority(issue.Priority),
 				Comments:  data.CommentCounts[issue.ID],
@@ -465,6 +466,19 @@ func issueRows(data view.IssuesData, selectable bool) templ.Component {
 		}
 		return nil
 	})
+}
+
+type issueStampData struct {
+	At   time.Time
+	Verb string
+}
+
+// issueStamp is the moment a row reports: when a closed issue closed, otherwise when it opened.
+func issueStamp(issue model.Issue) issueStampData {
+	if issue.State == model.IssueStateClosed && issue.ClosedAt != nil {
+		return issueStampData{*issue.ClosedAt, "closed"}
+	}
+	return issueStampData{issue.CreatedAt, "opened"}
 }
 
 func bulkRowState(selectable bool, labels []model.Label, assignees []model.User) components.BulkRowState {

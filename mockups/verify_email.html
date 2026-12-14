@@ -40,12 +40,47 @@
     </div>
       <a href="login.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Sign in</a>
     </div>
+    <div id="expired" hidden>
+    <div class="text-center mb-6">
+      <a href="index.html" class="inline-flex" aria-label="Cloudzilla home" title="Cloudzilla home"><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>
+      <p class="mt-4 font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Email verification</p>
+      <h1 class="mt-1 text-xl font-semibold tracking-tight">This link has expired</h1>
+      <p class="mt-2 text-[13px] text-muted-foreground">Verification links work for 24 hours. <span>Sign in to ask for a new one.</span></p>
+    </div>
+    <a href="login.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Sign in</a>
+  </div>
+    <div id="invalid" hidden>
+    <div class="text-center mb-6">
+      <a href="index.html" class="inline-flex" aria-label="Cloudzilla home" title="Cloudzilla home"><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>
+      <p class="mt-4 font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Email verification</p>
+      <h1 class="mt-1 text-xl font-semibold tracking-tight">This link isn't valid</h1>
+      <p class="mt-2 text-[13px] text-muted-foreground">It may have been used already, replaced by a newer link, or sent to an address your account no longer uses. <span>Sign in to ask for a new one.</span></p>
+    </div>
+    <a href="login.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Sign in</a>
+  </div>
   </div>
 </main>
 
 <div id="cz-footer"></div>
 <script>
 (function () {
+  // Mock only: ?state=expired or ?state=invalid draws a dead link; add &signed_in=1 for the signed-in version, which
+  // offers Resend verification email instead of Sign in.
+  var q = location.search.match(/state=(expired|invalid)/);
+  if (q) {
+    document.getElementById('pending').hidden = true;
+    var card = document.getElementById(q[1]);
+    card.hidden = false;
+    if (location.search.indexOf('signed_in=1') !== -1) {
+      card.querySelectorAll('span').forEach(function (s) { s.textContent = s.textContent.replace('Sign in to ask for a new one.', 'Send yourself a new one.'); });
+      var a = card.querySelector('a[href="login.html"]');
+      var f = document.createElement('form');
+      f.className = 'space-y-3';
+      f.innerHTML = '<button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm w-full">Resend verification email</button><a href="account_settings.html#email" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Go to email settings</a>';
+      f.addEventListener('submit', function (e) { e.preventDefault(); czToast('Verification email sent'); });
+      a.replaceWith(f);
+    }
+  }
   document.getElementById('form').addEventListener('submit', function (e) {
     e.preventDefault();
     document.getElementById('pending').hidden = true;

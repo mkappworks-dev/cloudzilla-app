@@ -154,17 +154,15 @@ func ciToggleCard(d view.CISettings) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" hx-trigger=\"change\" hx-swap=\"none\"><label class=\"flex items-start justify-between gap-4 cursor-pointer\"><span class=\"min-w-0\"><span class=\"block text-sm font-medium text-foreground\">Enable CI for this repository</span> <span class=\"block text-xs text-muted-foreground mt-0.5\">When off, nothing new runs. History is kept.</span></span> <span class=\"relative inline-flex items-center mt-0.5\"><input type=\"checkbox\" role=\"switch\" id=\"ci-enabled\" name=\"ci_enabled\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" hx-trigger=\"change\" hx-swap=\"none\"><label class=\"flex items-start justify-between gap-4 cursor-pointer\"><span class=\"min-w-0\"><span class=\"block text-sm font-medium text-foreground\">Enable CI for this repository</span> <span class=\"block text-xs text-muted-foreground mt-0.5\">When off, nothing new runs. History is kept.</span></span> <span class=\"mt-0.5\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if d.Enabled {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, " checked")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
+				templ_7745c5c3_Err = components.Switch(templ.Attributes{"id": "ci-enabled", "name": "ci_enabled", "checked": d.Enabled}).Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, " class=\"peer sr-only\"> <span aria-hidden=\"true\" class=\"relative w-9 h-5 bg-input dark:bg-border-strong rounded-full transition-colors peer-checked:bg-switch dark:peer-checked:bg-switch peer-focus-visible:outline-solid peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed after:absolute after:content-[''] after:top-0.5 after:left-0.5 after:bg-white after:shadow-sm after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:after:translate-x-4\"></span></span></label></form></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</span></label></form></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -237,7 +235,7 @@ func ciSecretDialog(base string) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "Add secret")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "Add secret")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -265,20 +263,20 @@ func ciSecretDialog(base string) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<form id=\"secret-form\" hx-post=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<form id=\"secret-form\" hx-post=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var14 string
 				templ_7745c5c3_Var14, templ_7745c5c3_Err = templruntime.NewAttributeExpression(base + "/secrets").Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/ci_settings.templ`, Line: 52, Col: 53}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/ci_settings.templ`, Line: 51, Col: 53}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var14)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\" hx-target=\"#secrets-card\" hx-swap=\"outerHTML\" hx-on::after:request=\"if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Secret saved'}}));}\" class=\"flex flex-col gap-4\"><div class=\"space-y-1.5\"><label for=\"secret-name\" class=\"block text-xs font-medium\">Name</label>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\" hx-target=\"#secrets-card\" hx-swap=\"outerHTML\" hx-on::after:request=\"if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Secret saved'}}));}\" class=\"flex flex-col gap-4\"><div class=\"space-y-1.5\"><label for=\"secret-name\" class=\"block text-xs font-medium\">Name</label>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -286,7 +284,7 @@ func ciSecretDialog(base string) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</div><div class=\"space-y-1.5\"><label for=\"secret-value\" class=\"block text-xs font-medium\">Value</label>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</div><div class=\"space-y-1.5\"><label for=\"secret-value\" class=\"block text-xs font-medium\">Value</label>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -294,7 +292,7 @@ func ciSecretDialog(base string) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<p class=\"text-[12px] text-muted-foreground\">Write-only. After you save it, it can't be shown again, only replaced.</p></div><div id=\"secret-form-error\" class=\"empty:hidden\"></div></form>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<p class=\"text-[12px] text-muted-foreground\">Write-only. After you save it, it can't be shown again, only replaced.</p></div><div id=\"secret-form-error\" class=\"empty:hidden\"></div></form>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -328,7 +326,7 @@ func ciSecretDialog(base string) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "Cancel")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "Cancel")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -350,7 +348,7 @@ func ciSecretDialog(base string) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "Save secret")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "Save secret")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -372,7 +370,7 @@ func ciSecretDialog(base string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<script>\n\t\t(function () {\n\t\t\tvar dlg = document.getElementById('secret-dialog');\n\t\t\tif (!dlg || dlg.dataset.bound) return;\n\t\t\tdlg.dataset.bound = '1';\n\t\t\t// The card is swapped after every save, so its buttons are found by delegation.\n\t\t\tdocument.addEventListener('click', function (e) {\n\t\t\t\tvar t = e.target.closest('[data-secret-open]');\n\t\t\t\tif (!t || t.disabled) return;\n\t\t\t\tvar replace = t.dataset.secretOpen === 'replace';\n\t\t\t\tvar name = document.getElementById('secret-name');\n\t\t\t\tdocument.getElementById('secret-dialog-title').textContent = replace ? 'Replace ' + t.dataset.name : 'Add secret';\n\t\t\t\tname.value = replace ? t.dataset.name : '';\n\t\t\t\tname.readOnly = replace;\n\t\t\t\tdocument.getElementById('secret-value').value = '';\n\t\t\t\tdocument.getElementById('secret-form-error').textContent = '';\n\t\t\t\tdlg.showModal();\n\t\t\t});\n\t\t})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<script>\n\t\t(function () {\n\t\t\tvar dlg = document.getElementById('secret-dialog');\n\t\t\tif (!dlg || dlg.dataset.bound) return;\n\t\t\tdlg.dataset.bound = '1';\n\t\t\t// The card is swapped after every save, so its buttons are found by delegation.\n\t\t\tdocument.addEventListener('click', function (e) {\n\t\t\t\tvar t = e.target.closest('[data-secret-open]');\n\t\t\t\tif (!t || t.disabled) return;\n\t\t\t\tvar replace = t.dataset.secretOpen === 'replace';\n\t\t\t\tvar name = document.getElementById('secret-name');\n\t\t\t\tdocument.getElementById('secret-dialog-title').textContent = replace ? 'Replace ' + t.dataset.name : 'Add secret';\n\t\t\t\tname.value = replace ? t.dataset.name : '';\n\t\t\t\tname.readOnly = replace;\n\t\t\t\tdocument.getElementById('secret-value').value = '';\n\t\t\t\tdocument.getElementById('secret-form-error').textContent = '';\n\t\t\t\tdlg.showModal();\n\t\t\t});\n\t\t})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

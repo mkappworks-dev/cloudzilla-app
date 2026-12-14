@@ -9,7 +9,8 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// Always pair with a <label for="..."> (visible or class="sr-only").
+// Always pair with a <label for="..."> (visible or class="sr-only"). static/select-enhance.js draws it as the
+// SelectMenu listbox and moves that label to its trigger.
 // The "wrapper" attribute is not put on the <select>: it sets the width of the box that holds the select and its
 // chevron, for a select that shouldn't fill its parent.
 func Select(attrs templ.Attributes) templ.Component {
@@ -74,7 +75,7 @@ func Select(attrs templ.Attributes) templ.Component {
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<select")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<select data-select-menu")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

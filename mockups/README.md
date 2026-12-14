@@ -20,6 +20,8 @@ extension: `/pr`, `/blob`, `/settings`.
 - `shell.js` renders the header, repo or account subnav, footer and theme toggle that `layout.templ` renders, and wires
   the dropdowns. Mount it with `<div id="cz-header" data-repo-tab="issues"></div>`; the options are in the file's header
   comment.
+- `shell.js` also loads the app's `static/select-enhance.js` (served by `server.js` at `/assets/select-enhance.js`), so
+  a `<select data-select-menu>` opens the same listbox as `components.Select` in the app.
 - `markdown-editor.js` and `comment-editor.js` stand in for the real editor components; `saved-replies.js` opens the
   saved-replies menu in every editor toolbar, with sample replies.
 

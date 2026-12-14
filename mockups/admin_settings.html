@@ -16,6 +16,9 @@
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
 <div class="space-y-6">
+<div id="recovery-gap" hidden role="alert" class="relative w-full rounded-md border p-4 [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg+div]:pl-7 [&>svg~*]:pl-7 border-warning/40 bg-warning/10 text-warning">
+  <div class="text-sm [&_p]:leading-relaxed opacity-90">This instance can't send email and has no recovery contact, so a user who forgets their password can't reach anyone. <a href="#recovery-contact" class="font-medium underline underline-offset-2">Set a recovery contact</a></div>
+</div>
 <nav aria-label="Admin sections" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
   <a href="admin_settings.html" aria-current="page" class="px-3 py-2.5 border-b -mb-px border-foreground text-foreground font-medium inline-flex items-center gap-1.5">Settings</a>
   <a href="admin_users.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Users</a>
@@ -23,42 +26,52 @@
   <a href="sso_settings.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Single sign-on</a>
 <a href="admin_access_policies.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Access policies</a>
   <a href="admin_mirrors.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Mirrors</a>
+  <a href="admin_mode.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Admin mode <span class="text-xs font-normal text-muted-foreground">off</span></a>
 </nav>
 <div class="flex justify-between items-center">
   <h1 class="text-2xl font-semibold tracking-tight">Admin settings</h1>
 </div>
 
-<div id="recovery-gap" hidden role="alert" class="relative w-full rounded-md border p-4 [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg+div]:pl-7 [&>svg~*]:pl-7 border-warning/40 bg-warning/10 text-warning">
-  <div class="text-sm [&_p]:leading-relaxed opacity-90">This instance can't send email and has no recovery contact, so a user who forgets their password can't reach anyone. <a href="#recovery-contact" class="font-medium underline underline-offset-2">Set a recovery contact</a></div>
-</div>
 
-<div class="rounded-lg border border-border bg-card text-card-foreground">
+<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
+  <aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
+    <nav class="lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <a href="#instance-settings" class="shrink-0 px-2.5 py-1.5 rounded-md bg-accent text-foreground font-medium" aria-current="true">Instance settings</a>
+      <a href="#invitations" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Invitations</a>
+      <a href="#terms" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Terms of service</a>
+      <a href="#recovery-contact" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Recovery contact</a>
+      <a href="#commit-signing" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Commit signing</a>
+      <a href="#email-verification" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Email verification</a>
+    </nav>
+  </aside>
+  <div class="col-span-12 lg:col-span-1 space-y-10">
+<div id="instance-settings" class="scroll-mt-6 rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-[13px] font-semibold leading-none tracking-tight">Instance settings</h2>
-    <p class="text-[12px] text-muted-foreground">Toggle site-wide feature flags.</p>
+    <p class="text-[12px] text-muted-foreground">Site-wide feature flags. Changes apply immediately; there is no Save button.</p>
   </div>
   <div class="p-5">
     <div id="admin-settings-list" class="space-y-3">
         <form onsubmit="return false" class="flex items-center justify-between py-3 border-b border-border last:border-0">
           <label class="flex flex-1 items-center justify-between gap-4 cursor-pointer">
             <span class="min-w-0"><span class="block text-sm font-medium text-foreground">Allow sign-ups</span><span class="mt-0.5 block text-xs font-normal text-muted-foreground">When off, only people with an invitation can create an account.</span></span>
-            <span class="relative inline-flex items-center"><input type="checkbox" role="switch" id="setting-allow_registration" data-setting="allow_registration" checked class="peer sr-only" /><span aria-hidden="true" class="relative w-9 h-5 bg-input dark:bg-border-strong rounded-full transition-colors peer-checked:bg-switch dark:peer-checked:bg-switch peer-focus-visible:outline-solid peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed after:absolute after:content-[''] after:top-0.5 after:left-0.5 after:bg-white after:shadow-sm after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:after:translate-x-4"></span></span>
+            <span class="relative inline-flex h-5 w-9 shrink-0 items-center"><input type="checkbox" role="switch" id="setting-allow_registration" data-setting="allow_registration" checked class="peer sr-only" /><span aria-hidden="true" class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success peer-focus-visible:outline-solid peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed"></span><span aria-hidden="true" class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4 peer-disabled:opacity-50"></span></span>
           </label>
         </form>
         <form onsubmit="return false" class="flex items-center justify-between py-3 border-b border-border last:border-0">
           <label class="flex flex-1 items-center justify-between gap-4 cursor-pointer">
             <span class="min-w-0"><span class="block text-sm font-medium text-foreground">Allow sign-in</span><span class="mt-0.5 block text-xs font-normal text-muted-foreground">When off, only superadmins and accounts created from an invitation can still sign in. You can’t lock yourself out.</span></span>
-            <span class="relative inline-flex items-center"><input type="checkbox" role="switch" id="setting-allow_login" data-setting="allow_login" checked class="peer sr-only" /><span aria-hidden="true" class="relative w-9 h-5 bg-input dark:bg-border-strong rounded-full transition-colors peer-checked:bg-switch dark:peer-checked:bg-switch peer-focus-visible:outline-solid peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed after:absolute after:content-[''] after:top-0.5 after:left-0.5 after:bg-white after:shadow-sm after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:after:translate-x-4"></span></span>
+            <span class="relative inline-flex h-5 w-9 shrink-0 items-center"><input type="checkbox" role="switch" id="setting-allow_login" data-setting="allow_login" checked class="peer sr-only" /><span aria-hidden="true" class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success peer-focus-visible:outline-solid peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed"></span><span aria-hidden="true" class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4 peer-disabled:opacity-50"></span></span>
           </label>
         </form>
     </div>
   </div>
 </div>
 
-<div class="rounded-lg border border-border bg-card text-card-foreground">
+<div id="invitations" class="scroll-mt-6 rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-[13px] font-semibold leading-none tracking-tight">Invitations</h2>
-    <p class="text-[12px] text-muted-foreground">Invite users to join this instance. Each invitation is a sign-up link for one email address.</p>
+    <p class="text-[12px] text-muted-foreground">Each invitation is a sign-up link for one email address. Cloudzilla does not email it: copy the link from the list and send it yourself.</p>
   </div>
   <div class="p-5">
     <form id="invite-form" class="flex items-end gap-3 mb-6">
@@ -66,7 +79,7 @@
         <label for="invite-email" class="block text-xs font-medium text-muted-foreground">Invitee email</label>
         <input id="invite-email" type="email" name="email" placeholder="user@example.com" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed flex-1" />
       </div>
-      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Send invite</button>
+      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Create invitation link</button>
     </form>
     <div id="admin-invitations-list" class="space-y-2">
       <div class="rounded-md border border-border p-4 flex justify-between items-start">
@@ -94,7 +107,7 @@
   </div>
 </div>
 
-<div class="rounded-lg border border-border bg-card text-card-foreground">
+<div id="terms" class="scroll-mt-6 rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-[13px] font-semibold leading-none tracking-tight">Terms of service</h2>
     <p class="text-[12px] text-muted-foreground">Markdown shown at <a href="terms.html" class="underline underline-offset-2">/terms</a> and linked from the footer and the new-organization form. Clear it to restore the default text.</p>
@@ -114,7 +127,7 @@ You are responsible for activity under your account and for keeping your credent
   </div>
 </div>
 
-<div id="recovery-contact" class="rounded-lg border border-border bg-card text-card-foreground">
+<div id="recovery-contact" class="scroll-mt-6 rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-[13px] font-semibold leading-none tracking-tight">Account recovery contact</h2>
     <p class="text-[12px] text-muted-foreground">Without email, the password recovery page can only name administrators, whom a signed-out user can't message. An email address or URL here is shown there with a button. Leave it empty to keep listing administrators.</p>
@@ -178,7 +191,7 @@ You are responsible for activity under your account and for keeping your credent
   </div>
 </div>
 
-<div class="rounded-lg border border-border bg-card text-card-foreground">
+<div id="email-verification" class="scroll-mt-6 rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-[13px] font-semibold leading-none tracking-tight">Email verification</h2>
     <p class="text-[12px] text-muted-foreground">Mark a user's email address verified by hand, for instances that can't send the verification link. A verified address lets the Google account with that address sign in to the user's account, so only vouch for addresses you know are theirs.</p>
@@ -195,6 +208,8 @@ You are responsible for activity under your account and for keeping your credent
       </div>
       <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Mark verified</button>
     </form>
+  </div>
+</div>
   </div>
 </div>
 </div>
@@ -292,7 +307,7 @@ You are responsible for activity under your account and for keeping your credent
     row.append(info, del);
     list.prepend(row);
     input.value = '';
-    czToast('Invitation sent');
+    czToast('Invitation link created');
   });
 
   document.getElementById('verify-form').addEventListener('submit', function (e) {
@@ -349,5 +364,6 @@ if (new URLSearchParams(location.search).get('state') === 'nocontact') {
 }
 </script>
 <script src="shell.js"></script>
+<script src="/assets/settings-sections.js" defer></script>
 </body>
 </html>
