@@ -1,0 +1,38 @@
+# Releases, discussions and closed-state wording
+
+Created: 2026-12-14
+Category: enhancement
+Status: needs-triage
+
+| Branch | Worktree | PR title | Wave | Effort | Score gain |
+| --- | --- | --- | --- | --- | --- |
+| `fix/uiux-polish-wave-8` | `.worktrees/fix+uiux-polish-wave-8` | — | polish (wave 7 findings) | M | Content +0.2, Visual +0.1 |
+
+## Problem
+
+1. Release detail says "Assets 1" (the source zip) and "No files attached yet" in one panel; Delete release is as heavy as Mark as pre-release (`release`; both).
+2. The release list repeats the version as heading and tag chip, shows one date for all, and each card repeats a "What's changed" heading (`releases`, `repo-releases`; both).
+3. Closed issues all show a red cross that reads as an error, a locked issue uses a colour padlock emoji, and the close dialog has no reason (`issues-closed`, `issue-close-dialog`; both).
+4. Mark as answer shows under every reply in every category; Lock discussion sits beside Comment without saying what it stops; reply actions are hidden (`discussion-answers`; both).
+
+Shot names refer to the wave 7 capture (spec.md, Comments, 2026-12-14).
+
+## Scope
+
+- Separate "Source archives" from "Attached files" and count only the latter; Delete as an outline.
+- Show the tag chip only when it differs from the name; add author and asset count; drop the repeated heading.
+- A calmer closed icon, a line-icon lock and a close reason (completed, not planned).
+- Mark as answer only in Q&A categories; separate Lock from the composer with a one-line consequence; show reply actions.
+
+## Acceptance criteria
+
+- [ ] Each item in Scope done
+- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+
+## Verification
+
+Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](../spec.md).
+
+## Comments
+
+2026-12-14 (wave 7 re-score): opened by ticket 22.
