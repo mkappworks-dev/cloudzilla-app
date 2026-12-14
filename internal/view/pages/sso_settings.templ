@@ -46,9 +46,10 @@ templ SSOSettings(data view.SSOSettingsData) {
 					<form id="sso-ldap-form" hx-post="/admin/sso" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#sso-ldap-form-error').textContent=''" data-toast="LDAP settings saved" data-confirm-identity="Save LDAP settings" class="space-y-4">
 						<input type="hidden" name="provider" value="ldap"/>
 						<div id="sso-ldap-form-error" class="empty:hidden"></div>
+						<p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Needed before this provider can be turned on. You can save without them.</p>
 						<div class="grid grid-cols-2 gap-4">
 							<div class="space-y-1.5">
-								<label for="ldap_host" class="block text-sm font-medium text-foreground">Host</label>
+								<label for="ldap_host" class="block text-sm font-medium text-foreground">Host <span class="text-destructive" aria-hidden="true">*</span></label>
 								if data.LDAPConfig != nil {
 									@components.Input(templ.Attributes{
 										"id":                "ldap_host",
@@ -110,7 +111,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 							}
 						</div>
 						<div class="space-y-1.5">
-							<label for="ldap_bind_dn_tmpl" class="block text-sm font-medium text-foreground">Bind DN Template</label>
+							<label for="ldap_bind_dn_tmpl" class="block text-sm font-medium text-foreground">Bind DN Template <span class="text-destructive" aria-hidden="true">*</span></label>
 							if data.LDAPConfig != nil {
 								@components.Input(templ.Attributes{
 									"id":                "ldap_bind_dn_tmpl",
@@ -192,8 +193,9 @@ templ SSOSettings(data view.SSOSettingsData) {
 					<form id="sso-saml-form" hx-post="/admin/sso" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#sso-saml-form-error').textContent=''" data-toast="SAML settings saved" data-confirm-identity="Save SAML settings" class="space-y-4">
 						<input type="hidden" name="provider" value="saml"/>
 						<div id="sso-saml-form-error" class="empty:hidden"></div>
+						<p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Needed before this provider can be turned on. You can save without them.</p>
 						<div class="space-y-1.5">
-							<label for="saml_entity_id" class="block text-sm font-medium text-foreground">Entity ID</label>
+							<label for="saml_entity_id" class="block text-sm font-medium text-foreground">Entity ID <span class="text-destructive" aria-hidden="true">*</span></label>
 							if data.SAMLConfig != nil {
 								@components.Input(templ.Attributes{
 									"id":                "saml_entity_id",
@@ -212,7 +214,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 							}
 						</div>
 						<div class="space-y-1.5">
-							<label for="saml_sso_url" class="block text-sm font-medium text-foreground">IdP SSO URL</label>
+							<label for="saml_sso_url" class="block text-sm font-medium text-foreground">IdP SSO URL <span class="text-destructive" aria-hidden="true">*</span></label>
 							@components.Input(templ.Attributes{
 								"id":                "saml_sso_url",
 								"type":              "text",
@@ -222,14 +224,21 @@ templ SSOSettings(data view.SSOSettingsData) {
 							})
 						</div>
 						<div class="space-y-1.5">
-							<label for="saml_acs_url" class="block text-sm font-medium text-foreground">Assertion Consumer Service (ACS) URL</label>
+							<label for="saml_acs_url" class="block text-sm font-medium text-foreground">Assertion Consumer Service (ACS) URL <span class="text-destructive" aria-hidden="true">*</span></label>
+							<div class="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-1.5">
+								<div class="min-w-0 flex-1">
+									<p class="text-[12px] text-muted-foreground">This instance's ACS URL. Give it to your identity provider.</p>
+									<code id="saml-instance-acs-url" class="block truncate font-mono text-[13px] text-foreground">{ data.SAMLCallbackURL }</code>
+								</div>
+								@components.CopyButton("saml-instance-acs-url", "Copy the ACS URL")
+							</div>
 							if data.SAMLConfig != nil {
 								@components.Input(templ.Attributes{
 									"id":                "saml_acs_url",
 									"type":              "text",
 									"name":              "saml_acs_url",
 									"value":             data.SAMLConfig.Config["acs_url"],
-									"placeholder":       "https://yourdomain/auth/saml/callback",
+									"placeholder":       data.SAMLCallbackURL,
 									"class": ssoExampleClass,
 									"data-sso-required": ssoFieldLabels[model.SAMLKeyACSURL],
 								})
@@ -238,14 +247,14 @@ templ SSOSettings(data view.SSOSettingsData) {
 									"id":                "saml_acs_url",
 									"type":              "text",
 									"name":              "saml_acs_url",
-									"placeholder":       "https://yourdomain/auth/saml/callback",
+									"placeholder":       data.SAMLCallbackURL,
 									"class": ssoExampleClass,
 									"data-sso-required": ssoFieldLabels[model.SAMLKeyACSURL],
 								})
 							}
 						</div>
 						<div class="space-y-1.5">
-							<label for="saml_idp_cert" class="block text-sm font-medium text-foreground">IdP Certificate (base64, no headers)</label>
+							<label for="saml_idp_cert" class="block text-sm font-medium text-foreground">IdP Certificate (base64, no headers) <span class="text-destructive" aria-hidden="true">*</span></label>
 							if data.SAMLConfig != nil {
 								<textarea id="saml_idp_cert" name="saml_idp_cert" data-sso-required={ ssoFieldLabels[model.SAMLKeyCert] } rows="4" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground">{ data.SAMLConfig.Config["idp_cert"] }</textarea>
 							} else {

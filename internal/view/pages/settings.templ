@@ -19,7 +19,7 @@ templ Settings(data view.SettingsData) {
 		}
 		<section class="mb-8" aria-labelledby="settings-title">
 			<h1 id="settings-title" class="text-2xl font-semibold tracking-tight">Account settings</h1>
-			<p class="mt-1 text-[13px] text-muted-foreground">Profile, appearance, security, access tokens, OAuth apps, notifications, and saved replies.</p>
+			<p class="mt-1 text-[13px] text-muted-foreground">Your profile and email, how Cloudzilla looks and notifies you, how you sign in, and the keys, tokens and apps that act for you.</p>
 		</section>
 		if data.ProfileError != "" {
 			<div role="alert" class="mb-6 border border-destructive/40 bg-destructive/10 text-destructive rounded-md px-4 py-2 text-[13px]">{ SettingsErrorMessage(data.ProfileError) }</div>
@@ -28,36 +28,36 @@ templ Settings(data view.SettingsData) {
 			<aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
 				<nav class="lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 					@settingsNavLink("#profile", "Profile", true)
+					@settingsNavLink("#email", "Email", false)
 					@settingsNavLink("#appearance", "Appearance", false)
 					@settingsNavLink("#keyboard", "Keyboard shortcuts", false)
+					@settingsNavLink("#notifications", "Notifications", false)
+					@settingsNavLink("#saved-replies", "Saved replies", false)
 					@settingsNavLink("#security", "Security", false)
+					@settingsNavLink("#sessions", "Sessions", false)
 					@settingsNavLink("#ssh-keys", "SSH keys", false)
 					@settingsNavLink("#signing-keys", "Signing keys", false)
 					@settingsNavLink("#tokens", "Access tokens", false)
-					@settingsNavLink("#packages", "Packages", false)
 					@settingsNavLink("#oauth-apps", "OAuth apps", false)
-					@settingsNavLink("#notifications", "Notifications", false)
-					@settingsNavLink("#saved-replies", "Saved replies", false)
-					@settingsNavLink("#sessions", "Sessions", false)
-					@settingsNavLink("#email", "Email", false)
+					@settingsNavLink("#packages", "Packages", false)
 					<p class="hidden lg:block font-mono text-[12px] uppercase tracking-wider mt-4 mb-1 px-2.5 text-muted-foreground">Danger zone</p>
 					<a href="#delete" class="block shrink-0 px-3 py-1.5 rounded-sm text-[13px] text-destructive hover:bg-destructive/10">Delete account</a>
 				</nav>
 			</aside>
 			<div class="col-span-12 lg:col-span-1 space-y-8">
 				@settingsProfileSection(data)
+				@settingsEmailsSection(data)
 				@settingsAppearanceSection(data)
 				@settingsKeyboardSection(data)
+				@settingsNotificationsSection(data)
+				@settingsSavedRepliesSection(data)
 				@settingsSecuritySection(data)
+				@settingsSessionsSection(data)
 				@settingsSSHKeysSection(data)
 				@settingsSigningKeysSection(data)
 				@settingsTokensSection(data)
-				@settingsPackagesSection(data)
 				@settingsOAuthAppsSection(data)
-				@settingsNotificationsSection(data)
-				@settingsSavedRepliesSection(data)
-				@settingsSessionsSection(data)
-				@settingsEmailsSection(data)
+				@settingsPackagesSection(data)
 				@settingsDangerSection(data)
 			</div>
 		</div>

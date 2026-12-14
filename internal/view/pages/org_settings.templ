@@ -98,6 +98,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 								}
 							</div>
 							<p x-show="name === current" class="text-[12px] text-muted-foreground">Change the slug to enable Rename.</p>
+							<p class="text-[12px] text-muted-foreground">Old links and git remotes keep redirecting to the new name until another user or organization takes the old one. Update your remotes with <span class="font-mono">git remote set-url</span> when convenient.</p>
 						</form>
 
 						<form hx-post={ "/api/orgs/" + data.Org.Name + "/profile" } hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#org-profile-form-error').textContent=''" class="space-y-5" data-toast="Organization saved">

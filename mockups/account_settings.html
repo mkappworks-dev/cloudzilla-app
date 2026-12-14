@@ -19,25 +19,25 @@
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
   <section class="mb-8" aria-labelledby="settings-title">
     <h1 id="settings-title" class="text-2xl font-semibold tracking-tight">Account settings</h1>
-    <p class="mt-1 text-[13px] text-muted-foreground">Profile, appearance, security, access tokens, OAuth apps, notifications, and saved replies.</p>
+    <p class="mt-1 text-[13px] text-muted-foreground">Your profile and email, how Cloudzilla looks and notifies you, how you sign in, and the keys, tokens and apps that act for you.</p>
   </section>
 
   <div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
     <aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
       <nav class="lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <a href="#profile" class="block shrink-0 px-3 py-1.5 rounded-sm bg-accent text-foreground font-medium">Profile</a>
+        <a href="#email" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Email</a>
         <a href="#appearance" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Appearance</a>
         <a href="#keyboard" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Keyboard shortcuts</a>
+        <a href="#notifications" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Notifications</a>
+        <a href="#saved-replies" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Saved replies</a>
         <a href="#security" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Security</a>
+        <a href="#sessions" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Sessions</a>
         <a href="#ssh-keys" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">SSH keys</a>
         <a href="#signing-keys" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Signing keys</a>
         <a href="#tokens" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Access tokens</a>
-        <a href="#packages" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Packages</a>
         <a href="#oauth-apps" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">OAuth apps</a>
-        <a href="#notifications" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Notifications</a>
-        <a href="#saved-replies" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Saved replies</a>
-        <a href="#sessions" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Sessions</a>
-        <a href="#email" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Email</a>
+        <a href="#packages" class="block shrink-0 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent">Packages</a>
         <p class="hidden lg:block font-mono text-xs uppercase tracking-wider mt-4 mb-1 px-2.5 text-muted-foreground">Danger zone</p>
         <a href="#delete" class="block shrink-0 px-3 py-1.5 rounded-sm text-[13px] text-destructive hover:bg-destructive/10">Delete account</a>
       </nav>
@@ -102,6 +102,89 @@
         </form>
       </section>
 
+      <section id="email" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
+        <div class="flex items-start justify-between gap-4 mb-6">
+          <div class="min-w-0">
+            <h2 class="text-base font-semibold tracking-tight mb-1">Email</h2>
+            <p class="text-[12.5px] text-muted-foreground">Your address, extra addresses that credit your commits, and the author email on commits you make in the web UI.</p>
+          </div>
+          <button type="button" id="add-email-toggle" aria-controls="add-email-form" aria-expanded="false" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">Add email</button>
+        </div>
+        <ul class="divide-y divide-border mb-4">
+          <li class="py-3 flex items-center gap-3">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><path d="M4 4h16v16H4z"></path><path d="M22 6l-10 7L2 6"></path></svg>
+            <div class="min-w-0 flex-1">
+              <p class="text-[13.5px] font-medium font-mono">info.mkappworks@gmail.com</p>
+              <p class="text-[12px] text-muted-foreground">Used for sign-in and notifications.</p>
+            </div>
+            <span class="text-xs px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Verified</span>
+            <span class="text-xs px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Primary</span>
+          </li>
+          <li class="py-3">
+            <div class="flex items-center gap-3">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><path d="M4 4h16v16H4z"></path><path d="M22 6l-10 7L2 6"></path></svg>
+              <div class="min-w-0 flex-1">
+                <p class="text-[13.5px] font-medium font-mono break-all">mk@work.example</p>
+                <p class="text-[12px] text-muted-foreground">Credits commits pushed with this address.</p>
+              </div>
+              <span class="text-xs px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Verified</span>
+              <button type="button" data-remove-toggle class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] shrink-0">Remove</button>
+            </div>
+            <form data-confirm-identity="Remove address" onsubmit="return false" hidden class="mt-3 flex flex-wrap items-end gap-3">
+              <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px]">Remove address</button>
+              <p class="basis-full text-[12px] text-muted-foreground">Commits pushed with this address stop being credited to you. Removing it needs your password.</p>
+            </form>
+          </li>
+          <li class="py-3">
+            <div class="flex items-center gap-3">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><path d="M4 4h16v16H4z"></path><path d="M22 6l-10 7L2 6"></path></svg>
+              <div class="min-w-0 flex-1">
+                <p class="text-[13.5px] font-medium font-mono break-all">mk@old-laptop.example</p>
+                <p class="text-[12px] text-muted-foreground">Credits nothing until you open the link we emailed. It expires 24 hours after it was sent; remove the address and add it again for a new one.</p>
+              </div>
+              <span class="text-xs px-1.5 py-0.5 rounded-full border border-warning/40 bg-warning/10 text-warning">Unverified</span>
+              <button type="button" data-remove-toggle class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] shrink-0">Remove</button>
+            </div>
+            <form data-confirm-identity="Remove address" onsubmit="return false" hidden class="mt-3 flex flex-wrap items-end gap-3">
+              <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px]">Remove address</button>
+              <p class="basis-full text-[12px] text-muted-foreground">Commits pushed with this address stop being credited to you. Removing it needs your password.</p>
+            </form>
+          </li>
+        </ul>
+        <form data-confirm-identity="Send verification link" onsubmit="return false" id="add-email-form" hidden class="mb-4 border border-border rounded-md bg-muted/30 p-4">
+          <div class="flex flex-wrap items-end gap-3">
+            <div class="min-w-0 basis-full sm:basis-72">
+              <label for="additional-email" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Email address</label>
+              <input id="additional-email" name="email" type="email" required autocomplete="email" class="w-full h-9 bg-field border border-input rounded-md px-3 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
+            </div>
+            <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Send verification link</button>
+          </div>
+          <p class="mt-3 text-[12px] text-muted-foreground">We email a link to the new address. Once verified it credits commits pushed with it; sign-in and notifications keep using your primary address. Adding an address needs your password.</p>
+        </form>
+        <p id="add-email-no-smtp" hidden class="text-[12px] text-muted-foreground mb-4">Adding another address needs outgoing email to verify it, which the administrator hasn't configured.</p>
+        <form onsubmit="return false" id="email-settings-form">
+          <label class="flex items-start justify-between gap-4 py-3 border-t border-border cursor-pointer">
+            <span class="min-w-0">
+              <span class="block text-sm font-medium text-foreground">Keep my email address private</span>
+              <span id="keep-email-private-help" class="block text-xs text-muted-foreground mt-0.5">
+                File edits, wiki changes, merges, applied suggestions, and profile README edits are authored as
+                <code class="text-xs bg-muted border border-border rounded-sm px-1.5 py-0.5 font-mono break-words">12@users.noreply.cloudzilla.example</code>
+                instead of your account email. Commit authors are visible to anyone who can read the repository.
+              </span>
+            </span>
+            <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
+              <input id="keep_email_private" type="checkbox" name="keep_email_private" aria-describedby="keep-email-private-help" class="peer sr-only"/>
+              <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
+              <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
+            </span>
+          </label>
+        </form>
+        <p class="text-[12px] text-muted-foreground mt-3">
+          Commits you push keep the email your git client sets. To keep those private too, run
+          <code class="mt-1.5 block w-fit max-w-full text-xs bg-muted border border-border rounded-sm px-1.5 py-0.5 font-mono break-words">git config --global user.email 12@users.noreply.cloudzilla.example</code>
+        </p>
+      </section>
+
       <section id="appearance" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <h2 class="text-base font-semibold tracking-tight mb-1">Appearance</h2>
         <p class="text-[12.5px] text-muted-foreground mb-6">Colors for code in files, diffs and Markdown. The preview follows the site theme; toggle it to preview the other mode. Changes save automatically.</p>
@@ -130,6 +213,110 @@
       </section>
 
       <section id="keyboard" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6"><h2 class="text-base font-semibold tracking-tight mb-1">Keyboard shortcuts</h2><p class="text-[12.5px] text-muted-foreground mb-6">Press <kbd class="font-mono text-xs px-1 py-px bg-muted border border-border rounded-sm">?</kbd> on any page to list them. Changes save automatically.</p><form onsubmit="return false" onchange="document.documentElement.dataset.shortcuts = this.elements.keyboard_shortcuts.checked ? 'on' : 'off'"><label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer"><span class="min-w-0"><span class="block text-sm font-medium text-foreground">Single-key shortcuts</span> <span class="block text-xs text-muted-foreground mt-0.5">Keys such as g i, j, k, t, / and ? act on the page. Turn them off if you use speech input or press keys by accident; Ctrl and ⌘ shortcuts stay on.</span></span> <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5"><input type="checkbox" name="keyboard_shortcuts" checked class="peer sr-only"> <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span> <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span></span></label></form></section>
+
+      <section id="notifications" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
+        <h2 class="text-base font-semibold tracking-tight mb-1">Notifications</h2>
+        <p class="text-[12.5px] text-muted-foreground mb-6">How and when you hear about activity. Changes save automatically.</p>
+        <form onsubmit="return false">
+          <label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer">
+            <span class="min-w-0">
+              <span class="block text-sm font-medium text-foreground">Email notifications</span>
+              <span class="block text-xs text-muted-foreground mt-0.5">Send email when something happens that needs your attention.</span>
+            </span>
+            <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
+              <input type="checkbox" name="email_notifications" checked class="peer sr-only"/>
+              <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
+              <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
+            </span>
+          </label>
+          <div class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0">
+            <span class="min-w-0">
+              <label for="email_digest" class="block text-sm font-medium text-foreground">Delivery</label>
+              <span class="block text-xs text-muted-foreground mt-0.5">Send each email right away, or a digest of your unread notifications, watched repositories included, at 08:00 UTC (weekly on Mondays).</span>
+            </span>
+            <div class="w-40 shrink-0">
+              <div class="relative"><select id="email_digest" name="email_digest" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed">
+                  <option value="immediate" selected>Immediately</option><option value="daily">Daily digest</option><option value="weekly">Weekly digest</option><option value="never">Never</option>
+                </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            </div>
+          </div>
+          <label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer">
+            <span class="min-w-0">
+              <span class="block text-sm font-medium text-foreground">Reviews on my pull requests</span>
+              <span class="block text-xs text-muted-foreground mt-0.5">Email me when someone reviews a pull request I opened.</span>
+            </span>
+            <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
+              <input type="checkbox" name="notify_pr_review" checked class="peer sr-only"/>
+              <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
+              <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
+            </span>
+          </label>
+          <label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer">
+            <span class="min-w-0">
+              <span class="block text-sm font-medium text-foreground">Mentions in comments</span>
+              <span class="block text-xs text-muted-foreground mt-0.5">Email me when someone @-mentions me in an issue or pull request comment.</span>
+            </span>
+            <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
+              <input type="checkbox" name="notify_mention" checked class="peer sr-only"/>
+              <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
+              <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
+            </span>
+          </label>
+          <label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer">
+            <span class="min-w-0">
+              <span class="block text-sm font-medium text-foreground">Failed runs in watched repositories</span>
+              <span class="block text-xs text-muted-foreground mt-0.5">Notify me when any CI run fails in a repository I watch. You always hear about runs you started.</span>
+            </span>
+            <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
+              <input type="checkbox" name="notify_run_failures" class="peer sr-only"/>
+              <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
+              <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
+            </span>
+          </label>
+        </form>
+      </section>
+
+      <section id="saved-replies" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
+        <div class="flex items-start justify-between gap-4 mb-6">
+          <div class="min-w-0">
+            <h2 class="text-base font-semibold tracking-tight mb-1">Saved replies</h2>
+            <p class="text-[12.5px] text-muted-foreground">Reusable snippets you can insert into issue and pull request comments.</p>
+          </div>
+          <button type="button" data-open="new-saved-reply-dialog" class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-1.5 shrink-0">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+            New reply
+          </button>
+        </div>
+        <div id="saved-replies-list" class="space-y-2">
+          <div class="border border-border rounded-md p-3" data-reply-id="1">
+            <div class="flex items-start gap-3">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0 mt-0.5" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+              <div class="min-w-0 flex-1">
+                <p class="text-[13.5px] font-medium">Thanks for the report</p>
+                <p class="mt-0.5 text-[12px] text-muted-foreground whitespace-pre-wrap break-words">Thanks for opening this. I can reproduce it on main and will follow up here once there's a fix.</p>
+              </div>
+              <div class="flex gap-2 shrink-0">
+                <button type="button" data-edit class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground">Edit</button>
+                <button type="button" data-remove class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Delete</button>
+              </div>
+            </div>
+            <form onsubmit="return false" class="hidden mt-3 pt-3 border-t border-border space-y-3">
+              <div>
+                <label for="reply-title-1" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Title</label>
+                <input id="reply-title-1" name="title" type="text" value="Thanks for the report" required class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+              </div>
+              <div>
+                <label for="reply-body-1" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Content</label>
+                <textarea id="reply-body-1" name="body" rows="4" required class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring">Thanks for opening this. I can reproduce it on main and will follow up here once there's a fix.</textarea>
+              </div>
+              <div class="flex justify-end gap-2">
+                <button type="button" data-cancel-edit class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground">Cancel</button>
+                <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
 
       <section id="security" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <h2 class="text-base font-semibold tracking-tight mb-1">Security</h2>
@@ -198,6 +385,27 @@
             </div>
           </div>
         </div>
+      </section>
+
+      <section id="sessions" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
+        <div class="flex items-start justify-between gap-4 mb-6">
+          <div class="min-w-0">
+            <h2 class="text-base font-semibold tracking-tight mb-1">Sessions</h2>
+            <p class="text-[12.5px] text-muted-foreground">Browsers signed in to your account. Access tokens, SSH keys and authorized apps are revoked in their own sections.</p>
+          </div>
+          <form onsubmit="return false" class="shrink-0">
+            <button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground">Sign out other sessions</button>
+          </form>
+        </div>
+        <ul class="divide-y divide-border">
+          <li class="py-3 flex items-center gap-3">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg>
+            <div class="min-w-0 flex-1">
+              <p class="text-[13.5px] font-medium">This browser <span class="ml-2 text-xs px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Current</span></p>
+              <p class="text-[12px] text-muted-foreground">Sign out to end this session. Other sessions can't be listed, only signed out together.</p>
+            </div>
+          </li>
+        </ul>
       </section>
 
       <section id="ssh-keys" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
@@ -421,19 +629,6 @@
         </div>
       </section>
 
-      <section id="packages" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
-        <h2 class="text-base font-semibold tracking-tight mb-1">Packages</h2>
-        <p class="text-[12.5px] text-muted-foreground mb-4">Container images and generic files published to your account count against its package storage.</p>
-        <p id="package-usage" class="text-[13px] mb-4">Package storage: 38 MiB of 1 GiB used</p>
-        <p class="text-[12.5px] text-muted-foreground mb-4">
-          Publish with <span class="font-mono">docker push</span> or a file upload, signed in with a
-          <a href="account_settings.html#tokens" class="underline underline-offset-2 hover:text-foreground">personal access token</a>
-          that has the <span class="font-mono">packages:write</span> scope.
-          <a href="https://github.com/mkappworks-dev/cloudzilla-app/blob/main/docs/package-registry.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-foreground">Publishing guide</a>
-        </p>
-        <a href="/mkappworks?tab=packages" class="text-[13px] font-medium underline underline-offset-2 hover:text-muted-foreground">View packages</a>
-      </section>
-
       <section id="oauth-apps" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <div class="flex items-start justify-between gap-4 mb-6">
           <div class="min-w-0">
@@ -471,212 +666,17 @@
         </div>
       </section>
 
-      <section id="notifications" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
-        <h2 class="text-base font-semibold tracking-tight mb-1">Notifications</h2>
-        <p class="text-[12.5px] text-muted-foreground mb-6">How and when you hear about activity. Changes save automatically.</p>
-        <form onsubmit="return false">
-          <label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer">
-            <span class="min-w-0">
-              <span class="block text-sm font-medium text-foreground">Email notifications</span>
-              <span class="block text-xs text-muted-foreground mt-0.5">Send email when something happens that needs your attention.</span>
-            </span>
-            <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
-              <input type="checkbox" name="email_notifications" checked class="peer sr-only"/>
-              <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
-              <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
-            </span>
-          </label>
-          <div class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0">
-            <span class="min-w-0">
-              <label for="email_digest" class="block text-sm font-medium text-foreground">Delivery</label>
-              <span class="block text-xs text-muted-foreground mt-0.5">Send each email right away, or a digest of your unread notifications, watched repositories included, at 08:00 UTC (weekly on Mondays).</span>
-            </span>
-            <div class="w-40 shrink-0">
-              <div class="relative"><select id="email_digest" name="email_digest" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed">
-                  <option value="immediate" selected>Immediately</option><option value="daily">Daily digest</option><option value="weekly">Weekly digest</option><option value="never">Never</option>
-                </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-            </div>
-          </div>
-          <label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer">
-            <span class="min-w-0">
-              <span class="block text-sm font-medium text-foreground">Reviews on my pull requests</span>
-              <span class="block text-xs text-muted-foreground mt-0.5">Email me when someone reviews a pull request I opened.</span>
-            </span>
-            <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
-              <input type="checkbox" name="notify_pr_review" checked class="peer sr-only"/>
-              <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
-              <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
-            </span>
-          </label>
-          <label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer">
-            <span class="min-w-0">
-              <span class="block text-sm font-medium text-foreground">Mentions in comments</span>
-              <span class="block text-xs text-muted-foreground mt-0.5">Email me when someone @-mentions me in an issue or pull request comment.</span>
-            </span>
-            <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
-              <input type="checkbox" name="notify_mention" checked class="peer sr-only"/>
-              <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
-              <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
-            </span>
-          </label>
-          <label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0 cursor-pointer">
-            <span class="min-w-0">
-              <span class="block text-sm font-medium text-foreground">Failed runs in watched repositories</span>
-              <span class="block text-xs text-muted-foreground mt-0.5">Notify me when any CI run fails in a repository I watch. You always hear about runs you started.</span>
-            </span>
-            <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
-              <input type="checkbox" name="notify_run_failures" class="peer sr-only"/>
-              <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
-              <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
-            </span>
-          </label>
-        </form>
-      </section>
-
-      <section id="saved-replies" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
-        <div class="flex items-start justify-between gap-4 mb-6">
-          <div class="min-w-0">
-            <h2 class="text-base font-semibold tracking-tight mb-1">Saved replies</h2>
-            <p class="text-[12.5px] text-muted-foreground">Reusable snippets you can insert into issue and pull request comments.</p>
-          </div>
-          <button type="button" data-open="new-saved-reply-dialog" class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-1.5 shrink-0">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-            New reply
-          </button>
-        </div>
-        <div id="saved-replies-list" class="space-y-2">
-          <div class="border border-border rounded-md p-3" data-reply-id="1">
-            <div class="flex items-start gap-3">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground shrink-0 mt-0.5" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
-              <div class="min-w-0 flex-1">
-                <p class="text-[13.5px] font-medium">Thanks for the report</p>
-                <p class="mt-0.5 text-[12px] text-muted-foreground whitespace-pre-wrap break-words">Thanks for opening this. I can reproduce it on main and will follow up here once there's a fix.</p>
-              </div>
-              <div class="flex gap-2 shrink-0">
-                <button type="button" data-edit class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground">Edit</button>
-                <button type="button" data-remove class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive">Delete</button>
-              </div>
-            </div>
-            <form onsubmit="return false" class="hidden mt-3 pt-3 border-t border-border space-y-3">
-              <div>
-                <label for="reply-title-1" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Title</label>
-                <input id="reply-title-1" name="title" type="text" value="Thanks for the report" required class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
-              </div>
-              <div>
-                <label for="reply-body-1" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Content</label>
-                <textarea id="reply-body-1" name="body" rows="4" required class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring">Thanks for opening this. I can reproduce it on main and will follow up here once there's a fix.</textarea>
-              </div>
-              <div class="flex justify-end gap-2">
-                <button type="button" data-cancel-edit class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground">Cancel</button>
-                <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </section>
-
-      <section id="sessions" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
-        <div class="flex items-start justify-between gap-4 mb-6">
-          <div class="min-w-0">
-            <h2 class="text-base font-semibold tracking-tight mb-1">Sessions</h2>
-            <p class="text-[12.5px] text-muted-foreground">Browsers signed in to your account. Access tokens, SSH keys and authorized apps are revoked in their own sections.</p>
-          </div>
-          <form onsubmit="return false" class="shrink-0">
-            <button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground">Sign out other sessions</button>
-          </form>
-        </div>
-        <ul class="divide-y divide-border">
-          <li class="py-3 flex items-center gap-3">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg>
-            <div class="min-w-0 flex-1">
-              <p class="text-[13.5px] font-medium">This browser <span class="ml-2 text-xs px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Current</span></p>
-              <p class="text-[12px] text-muted-foreground">Sign out to end this session. Other sessions can't be listed, only signed out together.</p>
-            </div>
-          </li>
-        </ul>
-      </section>
-
-      <section id="email" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
-        <div class="flex items-start justify-between gap-4 mb-6">
-          <div class="min-w-0">
-            <h2 class="text-base font-semibold tracking-tight mb-1">Email</h2>
-            <p class="text-[12.5px] text-muted-foreground">Your address, extra addresses that credit your commits, and the author email on commits you make in the web UI.</p>
-          </div>
-          <button type="button" id="add-email-toggle" aria-controls="add-email-form" aria-expanded="false" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">Add email</button>
-        </div>
-        <ul class="divide-y divide-border mb-4">
-          <li class="py-3 flex items-center gap-3">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><path d="M4 4h16v16H4z"></path><path d="M22 6l-10 7L2 6"></path></svg>
-            <div class="min-w-0 flex-1">
-              <p class="text-[13.5px] font-medium font-mono">info.mkappworks@gmail.com</p>
-              <p class="text-[12px] text-muted-foreground">Used for sign-in and notifications.</p>
-            </div>
-            <span class="text-xs px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Verified</span>
-            <span class="text-xs px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Primary</span>
-          </li>
-          <li class="py-3">
-            <div class="flex items-center gap-3">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><path d="M4 4h16v16H4z"></path><path d="M22 6l-10 7L2 6"></path></svg>
-              <div class="min-w-0 flex-1">
-                <p class="text-[13.5px] font-medium font-mono break-all">mk@work.example</p>
-                <p class="text-[12px] text-muted-foreground">Credits commits pushed with this address.</p>
-              </div>
-              <span class="text-xs px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Verified</span>
-              <button type="button" data-remove-toggle class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] shrink-0">Remove</button>
-            </div>
-            <form data-confirm-identity="Remove address" onsubmit="return false" hidden class="mt-3 flex flex-wrap items-end gap-3">
-              <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px]">Remove address</button>
-              <p class="basis-full text-[12px] text-muted-foreground">Commits pushed with this address stop being credited to you. Removing it needs your password.</p>
-            </form>
-          </li>
-          <li class="py-3">
-            <div class="flex items-center gap-3">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><path d="M4 4h16v16H4z"></path><path d="M22 6l-10 7L2 6"></path></svg>
-              <div class="min-w-0 flex-1">
-                <p class="text-[13.5px] font-medium font-mono break-all">mk@old-laptop.example</p>
-                <p class="text-[12px] text-muted-foreground">Credits nothing until you open the link we emailed. It expires 24 hours after it was sent; remove the address and add it again for a new one.</p>
-              </div>
-              <span class="text-xs px-1.5 py-0.5 rounded-full border border-warning/40 bg-warning/10 text-warning">Unverified</span>
-              <button type="button" data-remove-toggle class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] shrink-0">Remove</button>
-            </div>
-            <form data-confirm-identity="Remove address" onsubmit="return false" hidden class="mt-3 flex flex-wrap items-end gap-3">
-              <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px]">Remove address</button>
-              <p class="basis-full text-[12px] text-muted-foreground">Commits pushed with this address stop being credited to you. Removing it needs your password.</p>
-            </form>
-          </li>
-        </ul>
-        <form data-confirm-identity="Send verification link" onsubmit="return false" id="add-email-form" hidden class="mb-4 border border-border rounded-md bg-muted/30 p-4">
-          <div class="flex flex-wrap items-end gap-3">
-            <div class="min-w-0 basis-full sm:basis-72">
-              <label for="additional-email" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Email address</label>
-              <input id="additional-email" name="email" type="email" required autocomplete="email" class="w-full h-9 bg-field border border-input rounded-md px-3 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
-            </div>
-            <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Send verification link</button>
-          </div>
-          <p class="mt-3 text-[12px] text-muted-foreground">We email a link to the new address. Once verified it credits commits pushed with it; sign-in and notifications keep using your primary address. Adding an address needs your password.</p>
-        </form>
-        <p id="add-email-no-smtp" hidden class="text-[12px] text-muted-foreground mb-4">Adding another address needs outgoing email to verify it, which the administrator hasn't configured.</p>
-        <form onsubmit="return false" id="email-settings-form">
-          <label class="flex items-start justify-between gap-4 py-3 border-t border-border cursor-pointer">
-            <span class="min-w-0">
-              <span class="block text-sm font-medium text-foreground">Keep my email address private</span>
-              <span id="keep-email-private-help" class="block text-xs text-muted-foreground mt-0.5">
-                File edits, wiki changes, merges, applied suggestions, and profile README edits are authored as
-                <code class="text-xs bg-muted border border-border rounded-sm px-1.5 py-0.5 font-mono break-words">12@users.noreply.cloudzilla.example</code>
-                instead of your account email. Commit authors are visible to anyone who can read the repository.
-              </span>
-            </span>
-            <span class="relative inline-flex h-5 w-9 shrink-0 items-center mt-0.5">
-              <input id="keep_email_private" type="checkbox" name="keep_email_private" aria-describedby="keep-email-private-help" class="peer sr-only"/>
-              <span class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success"></span>
-              <span class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4"></span>
-            </span>
-          </label>
-        </form>
-        <p class="text-[12px] text-muted-foreground mt-3">
-          Commits you push keep the email your git client sets. To keep those private too, run
-          <code class="mt-1.5 block w-fit max-w-full text-xs bg-muted border border-border rounded-sm px-1.5 py-0.5 font-mono break-words">git config --global user.email 12@users.noreply.cloudzilla.example</code>
+      <section id="packages" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
+        <h2 class="text-base font-semibold tracking-tight mb-1">Packages</h2>
+        <p class="text-[12.5px] text-muted-foreground mb-4">Container images and generic files published to your account count against its package storage.</p>
+        <p id="package-usage" class="text-[13px] mb-4">Package storage: 38 MiB of 1 GiB used</p>
+        <p class="text-[12.5px] text-muted-foreground mb-4">
+          Publish with <span class="font-mono">docker push</span> or a file upload, signed in with a
+          <a href="account_settings.html#tokens" class="underline underline-offset-2 hover:text-foreground">personal access token</a>
+          that has the <span class="font-mono">packages:write</span> scope.
+          <a href="https://github.com/mkappworks-dev/cloudzilla-app/blob/main/docs/package-registry.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-foreground">Publishing guide</a>
         </p>
+        <a href="/mkappworks?tab=packages" class="text-[13px] font-medium underline underline-offset-2 hover:text-muted-foreground">View packages</a>
       </section>
 
       <section id="danger" class="border border-destructive/40 rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
