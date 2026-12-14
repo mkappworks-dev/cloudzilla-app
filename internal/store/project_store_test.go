@@ -404,8 +404,8 @@ func seedLinkedCard(t *testing.T, s *store.ProjectStore, columnID int64, issueID
 }
 
 // TestProjectStore_ListByRepoWithStats_Counts verifies the aggregate counts:
-// every card counts toward CardCount, only issue/PR cards toward LinkedCount,
-// and only resolved (closed issue / merged or closed PR) ones toward DoneCount.
+// every card counts toward CardCount, and only those in the last column toward
+// DoneCount, whatever state their issue or pull request is in.
 func TestProjectStore_ListByRepoWithStats_Counts(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -422,7 +422,10 @@ func TestProjectStore_ListByRepoWithStats_Counts(t *testing.T) {
 	seedLinkedCard(t, s, cols[0], &openIssue, nil)
 	seedLinkedCard(t, s, cols[1], &closedIssue, nil)
 	seedLinkedCard(t, s, cols[1], nil, &mergedPull)
-	seedLinkedCard(t, s, cols[1], nil, &closedPull)
+	seedLinkedCard(t, s, cols[0], nil, &closedPull)
+	// Closed work in To do doesn't count and open work in the last column does: the board decides.
+	openInDone := seedIssueRow(t, db, repoID, ownerID, 5, "open")
+	seedLinkedCard(t, s, cols[1], &openInDone, nil)
 
 	rows, err := s.ListByRepoWithStats(context.Background(), repoID, "", "")
 	if err != nil {
@@ -437,14 +440,11 @@ func TestProjectStore_ListByRepoWithStats_Counts(t *testing.T) {
 	if got == nil {
 		t.Fatalf("project %d not in results", projectID)
 	}
-	if got.CardCount != 5 {
-		t.Errorf("CardCount = %d, want 5", got.CardCount)
+	if got.CardCount != 6 {
+		t.Errorf("CardCount = %d, want 6", got.CardCount)
 	}
-	if got.LinkedCount != 4 {
-		t.Errorf("LinkedCount = %d, want 4", got.LinkedCount)
-	}
-	if got.DoneCount != 3 {
-		t.Errorf("DoneCount = %d, want 3 (closed issue + merged PR + closed PR)", got.DoneCount)
+	if got.DoneCount != 3 || got.DoneColumn != "done" {
+		t.Errorf("DoneCount = %d in %q, want 3 in \"done\" (closed issue, merged PR, open issue)", got.DoneCount, got.DoneColumn)
 	}
 }
 

@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -26,9 +26,9 @@ Update `counts_labels_test.go`, whose fixture happens to make both readings "2 o
 
 ## Acceptance criteria
 
-- [ ] The list's progress line matches what the board shows for the same project
-- [ ] The `aria-label` on the progress bar says the same as the visible text
-- [ ] The projects list mock in `mockups/` updated if the wording changes, checked at 1440 in light and dark
+- [x] The list's progress line matches what the board shows for the same project
+- [x] The `aria-label` on the progress bar says the same as the visible text
+- [x] The projects list mock in `mockups/` updated if the wording changes, checked at 1440 in light and dark
 
 ## Verification
 
@@ -37,3 +37,5 @@ Seeded throwaway server: `swift-tracker` Projects list beside the Roadmap board,
 ## Comments
 
 2026-12-14 (wave 9 re-score): opened by ticket 22. Regression from ticket 81.
+
+2026-12-14 (implemented): took the first option. `DoneCount` is now the cards in the board's last column and the line reads "N of CardCount in <last column's name>", with the visible text and `aria-label` from the same values; `LinkedCount` is gone. The store, service and page tests have cases where the old and new readings differ. The mock's wording and sample numbers already match, so `mockups/` is unchanged; the seeded Roadmap list shows "2 of 8 in Done" like its board.

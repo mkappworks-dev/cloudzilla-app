@@ -48,9 +48,9 @@ func (s *ProjectStore) CreateProject(ctx context.Context, p *model.Project) erro
 // project list view to render the item count and progress bar.
 type ProjectWithCounts struct {
 	model.Project
-	CardCount   int // all cards (issues, PRs, notes)
-	LinkedCount int // cards linked to an issue or PR
-	DoneCount   int // linked cards whose issue is closed or PR merged/closed
+	CardCount  int    // all cards (issues, PRs, notes)
+	DoneCount  int    // cards in the board's last column, as the board shows them
+	DoneColumn string // name of that column
 }
 
 // ListByRepoWithStats lists a repo's project boards with per-board card counts.
@@ -60,13 +60,15 @@ func (s *ProjectStore) ListByRepoWithStats(ctx context.Context, repoID int64, qu
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT p.id, p.repo_id, p.name, p.description, p.created_at, p.updated_at, p.closed_at,
 		        COUNT(c.id) AS card_count,
-		        COUNT(c.id) FILTER (WHERE c.issue_id IS NOT NULL OR c.pull_id IS NOT NULL) AS linked_count,
-		        COUNT(c.id) FILTER (WHERE i.state = 'closed' OR pr.state IN ('merged', 'closed')) AS done_count
+		        COUNT(c.id) FILTER (WHERE col.id = last_col.id) AS done_count,
+		        COALESCE(MAX(last_col.name), '') AS done_column
 		 FROM projects p
 		 LEFT JOIN project_columns col ON col.project_id = p.id
 		 LEFT JOIN project_cards   c   ON c.column_id = col.id
-		 LEFT JOIN issues          i   ON i.id = c.issue_id
-		 LEFT JOIN pull_requests   pr  ON pr.id = c.pull_id
+		 LEFT JOIN LATERAL (
+		     SELECT id, name FROM project_columns
+		     WHERE project_id = p.id ORDER BY position DESC, id DESC LIMIT 1
+		 ) last_col ON TRUE
 		 WHERE p.repo_id = $1
 		   AND ($2 = '' OR p.name ILIKE '%' || $2 || '%')
 		   AND (CASE
@@ -87,7 +89,7 @@ func (s *ProjectStore) ListByRepoWithStats(ctx context.Context, repoID int64, qu
 		var p ProjectWithCounts
 		if err := rows.Scan(
 			&p.ID, &p.RepoID, &p.Name, &p.Description, &p.CreatedAt, &p.UpdatedAt, &p.ClosedAt,
-			&p.CardCount, &p.LinkedCount, &p.DoneCount,
+			&p.CardCount, &p.DoneCount, &p.DoneColumn,
 		); err != nil {
 			return nil, err
 		}

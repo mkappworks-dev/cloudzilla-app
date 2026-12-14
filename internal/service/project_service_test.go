@@ -9,19 +9,19 @@ import (
 
 func TestProjectListView_Progress(t *testing.T) {
 	cases := []struct {
-		name         string
-		linked, done int
-		want         int
+		name        string
+		cards, done int
+		want        int
 	}{
-		{"no linked cards", 0, 0, 0},
-		{"linked but none done", 5, 0, 0},
+		{"no cards", 0, 0, 0},
+		{"none in the last column", 5, 0, 0},
 		{"quarter done", 8, 2, 25},
 		{"all done", 8, 8, 100},
 		{"integer truncation rounds down", 3, 1, 33},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			v := ProjectListView{LinkedCount: c.linked, DoneCount: c.done}
+			v := ProjectListView{CardCount: c.cards, DoneCount: c.done}
 			if got := v.Progress(); got != c.want {
 				t.Errorf("Progress() = %d, want %d", got, c.want)
 			}
