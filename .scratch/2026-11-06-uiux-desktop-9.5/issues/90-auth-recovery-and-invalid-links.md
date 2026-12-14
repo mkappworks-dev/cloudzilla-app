@@ -6,7 +6,7 @@ Status: needs-triage
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
-| `fix/uiux-polish-wave-8` | `.worktrees/fix+uiux-polish-wave-8` | — | polish (wave 7 findings) | S | Edge +0.2, Content +0.1 |
+| `fix/admin-and-auth-polish` | `.worktrees/fix+admin-and-auth-polish` | — | polish (wave 7 findings) | S | Edge +0.2, Content +0.1 |
 
 ## Problem
 
