@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -24,8 +24,8 @@ Shot names refer to the wave 6 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -48,3 +48,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 - Mock: `mockups/audit_log.html`; check `local-time.js` is not rewriting it either.
 
 2026-12-14 (triage): all of 71–78 ship as one branch and one PR, `fix/uiux-polish-wave-7`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): the server already rendered UTC (`timefmt.DateTime`, UTC filter days); `static/local-time.js` was rewriting the row times into the viewer's zone. The audit log's `<time>` elements now carry `data-local-time="fixed"`, which the script skips, so filters, labels and rows are all UTC. `docs/access-control.md` says so; `audit_log_test.go` asserts every `<time>` opts out. Checked on the real page with the browser in Europe/Berlin (rows read "03:10 UTC") and the mock at 1440 in light and dark.
