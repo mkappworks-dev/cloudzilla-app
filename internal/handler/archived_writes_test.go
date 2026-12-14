@@ -242,7 +242,8 @@ func TestReadOnlyRepo_PagesHideContentWriteControls(t *testing.T) {
 				}
 			}
 			rr := requestAPI(api, http.MethodGet, r.path+"/settings", r.owner.token)
-			readOnly := regexp.MustCompile(`id="repo-default-branch"[^>]* disabled[\s>/]`).MatchString(rr.Body.String())
+			tag := regexp.MustCompile(`<select[^>]*id="repo-default-branch"[^>]*>`).FindString(rr.Body.String())
+			readOnly := regexp.MustCompile(` disabled[\s>/]`).MatchString(tag)
 			if readOnly != archived {
 				t.Errorf("default branch field readonly = %v, want %v", readOnly, archived)
 			}
