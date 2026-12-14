@@ -324,8 +324,9 @@ link. Without SMTP, `/login` still shows **Forgot password?**, and both forgot r
 When the superadmin has set a recovery contact (`site_settings.recovery_contact`, from `/setup` or the **Account
 recovery contact** card on `/admin/settings`), they show it with an **Email the administrator** or **Open the help
 page** button; otherwise they name up to five active superadmins as links to their profiles
-(`PasswordResetService.AdminContacts`), or point at `cz-admin password-reset-link` when none can be read. While email is
-off and no contact is set, `/admin/settings` and `/admin/users` show a warning linking to the contact card.
+(`PasswordResetService.AdminContacts`) and say the instance has published no contact, so to ask whoever invited them or
+reach an administrator outside Cloudzilla, or point at `cz-admin password-reset-link` when none can be read. While email
+is off and no contact is set, `/admin/settings` and `/admin/users` show a warning linking to the contact card.
 
 **Links.** `<server.base_url>/auth/password/reset/<token>`, where the token is 32 `crypto/rand` bytes,
 base64url-encoded. `password_reset_tokens` (migration 105) keeps one row per account, so only the newest link works. The
@@ -715,7 +716,8 @@ Terms of service text (`terms_content`) is saved with `POST /api/admin/terms` an
 Superadmin generates token link → shares manually. No SMTP required.
 
 1. Superadmin POSTs `email` to `/api/admin/invitations` → 32-byte hex token, 7-day expiry
-2. Admin panel displays `/invite/{token}` link for copying
+2. Admin panel displays `/invite/{token}` link for copying (the button reads **Create invitation link**: Cloudzilla
+   never emails an invitation)
 3. Recipient visits link → form with `email` pre-filled (read-only)
 4. On submit: one transaction claims the invite (`accepted_at`) and creates the user with `is_invited = TRUE`, JWT
    cookie set → redirect `/`
@@ -802,7 +804,9 @@ The token is issued in the request, and the email goes out in the background so 
 request. A delivery error is only logged and the token stays, since the server may have accepted the message before
 failing the session. The email and the confirm page name the account (username and address). An address's owner can then
 refuse to vouch for an account someone else registered with it, which would otherwise let that account take over their
-later Google sign-in. Settings → Email says whether a live link for the current address is out.
+later Google sign-in. Settings → Email says whether a live link for the current address is out. An expired or invalid
+link's page offers **Resend verification email** (a plain `POST` to the settings route) to a signed-in user while SMTP
+is on; otherwise it says to sign in first, or to ask an administrator to mark the address verified.
 
 **Rate limit.** One link a minute per user and per address (case-insensitive), counted across resends, invite acceptance
 and email changes. It is checked under a lock on the user row and an advisory lock on the address, so concurrent
@@ -985,14 +989,17 @@ ignoring case (`%` and `_` are literal); `role` (`superadmin`, `user`) and `stat
 `sort` (`created`, `username`, `email`) and `dir` (`asc`, `desc`) order it; an unknown value falls back to newest first.
 `/admin/audit-log` takes the same two parameters over `time`, `actor`, `action` and `target`, and filters by `actor` (a
 case-insensitive name prefix), `action`, `target_type` and `from` / `to` (`YYYY-MM-DD`, both UTC days inclusive; an
-unparsable date is ignored). It shows each entry's metadata in a Details column, where a value that is an RFC 3339 time
-renders as a UTC date and time. The row times carry `data-local-time="fixed"`, which `static/local-time.js` skips, so
-the filters, the rows and the labels all name UTC whatever zone the browser is in. The actor links to its profile, and a
-`user`, `org` or `repo` target to its page, only while the row still exists (`AuditLogStore.List` joins them, so there
-is no per-row lookup). `/admin/users/{username}` shows one account (email and verification, role, status, 2FA, sign-in
-methods, created date, last web sign-in from the latest `login` audit entry, organizations it solely owns) and its
-actions; the action rows say the account is emailed only when SMTP is configured. An unknown username or the ghost is
-a 404.
+unparsable date is ignored). Action and target type are selects of the values in `model.AuditActions` and
+`model.AuditTargetTypes`, each with a readable label (`TestAuditChoices_CoverEveryConstant` fails when a new
+`AuditAction*` or `AuditTarget*` constant has none); a value outside the list, from an old bookmark, stays selected. A
+filtered empty result names the filters in force and offers **Clear filters**. It shows each entry's metadata in a
+Details column, where a value that is an RFC 3339 time renders as a UTC date and time. The row times carry
+`data-local-time="fixed"`, which `static/local-time.js` skips, so the filters, the rows and the labels all name UTC
+whatever zone the browser is in. The actor links to its profile, and a `user`, `org` or `repo` target to its page, only
+while the row still exists (`AuditLogStore.List` joins them, so there is no per-row lookup). `/admin/users/{username}`
+shows one account (email and verification, role, status, 2FA, sign-in methods, created date, last web sign-in from the
+latest `login` audit entry, organizations it solely owns) and its actions; the action rows say the account is emailed
+only when SMTP is configured. An unknown username or the ghost is a 404.
 
 Each action is a `POST /api/admin/users/{username}/…`, needs the acting admin's
 [confirmation](#confirming-sensitive-actions), refuses the admin's own account (`ErrAdminSelf`; use Settings), and
@@ -1087,8 +1094,9 @@ organization settings page). [ADR 1](./adr/0001-superadmin-admin-mode.md) record
   browser has admin rights.
 - **Length.** `auth.admin_mode_ttl`, one hour by default ([configuration](./configuration.md)).
 - **Ending.** `POST /admin/mode/leave`, logout, a `session_version` bump (**Sign out other sessions**, a password change
-  or reset, suspension), losing the superadmin role, or the expiry. The banner and the admin-mode page show when it
-  ends.
+  or reset, suspension), losing the superadmin role, or the expiry. The banner, the admin-mode page and the
+  "Administration" line above every admin tab strip show when it ends; outside admin mode that line says it is off and
+  links to `/admin/mode`.
 - **Cookie sessions only.** `middleware.WithAdminMode` is on `authMW` and `optAuthMW`; it skips PATs, OAuth-app tokens
   and a session JWT sent as a bearer header, and the git smart-HTTP routes use an auth middleware without it. SSH never
   sees it. See [git-transport](./git-transport.md#repository-permission-rules).
