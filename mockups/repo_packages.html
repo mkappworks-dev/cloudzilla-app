@@ -151,28 +151,39 @@ docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute righ
       </section>
     </div>
 
-    <section data-when="empty" class="bg-background border border-border rounded-lg p-8">
-      <p class="text-center text-muted-foreground">No packages published yet.</p>
-      <p class="mt-2 text-center text-sm text-muted-foreground">Push a container image or upload a file with a personal access token that has <span class="font-mono">packages:write</span>.</p>
-      <div class="mt-6 grid gap-6 lg:grid-cols-2">
-        <div class="min-w-0">
-          <h2 class="text-[13px] font-medium">Container image</h2>
-          <p class="mt-1 text-[12px] text-muted-foreground">Use the token as the password. An image whose <span class="font-mono">org.opencontainers.image.source</span> label points here is linked to this repository.</p>
-          <div class="relative mt-3"><pre id="empty-container-cmd" class="pr-12 text-xs text-foreground bg-muted rounded-sm p-3 overflow-x-auto font-mono">echo "$CZ_TOKEN" | docker login localhost:8080 \
+    <section data-when="empty" class="rounded-lg border border-border bg-card" aria-labelledby="packages-empty-title">
+      <div class="flex flex-wrap items-start gap-4 p-6 border-b border-border">
+        <span class="grid size-10 shrink-0 place-items-center rounded-md border border-border bg-muted text-muted-foreground" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+        </span>
+        <div class="min-w-0 flex-1">
+          <h2 id="packages-empty-title" class="text-base font-semibold tracking-tight">No packages published yet</h2>
+          <p class="mt-1 max-w-prose text-[13px] text-muted-foreground">Push a container image or upload a file with a personal access token that has <span class="font-mono text-foreground">packages:write</span>. Pulling from a private repository needs <span class="font-mono text-foreground">packages:read</span>.</p>
+        </div>
+        <a href="settings.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">Create a token</a>
+      </div>
+      <div class="grid divide-y divide-border lg:grid-cols-2 lg:divide-y-0 lg:divide-x">
+        <div class="flex min-w-0 flex-col gap-3 p-6">
+          <div>
+            <h3 class="flex items-center gap-2 text-[13px] font-medium"><span class="inline-flex" aria-hidden="true"><svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg></span>Container image</h3>
+            <p class="mt-1 text-[12px] text-muted-foreground">Use the token as the password. An image whose <span class="font-mono">org.opencontainers.image.source</span> label points here is linked to this repository.</p>
+          </div>
+          <div class="relative flex-1"><pre id="empty-container-cmd" class="pr-12 h-full text-xs text-foreground bg-muted rounded-md p-3 font-mono whitespace-pre-wrap break-all">echo "$CZ_TOKEN" | docker login localhost:8080 \
   -u malith --password-stdin
 docker tag cloudzilla localhost:8080/mkappworks/cloudzilla:v0.1.0
 docker push localhost:8080/mkappworks/cloudzilla:v0.1.0</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="empty-container-cmd" class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
         </div>
-        <div class="min-w-0">
-          <h2 class="text-[13px] font-medium">Generic file</h2>
-          <p class="mt-1 text-[12px] text-muted-foreground">One PUT per file. The URL names the package, its version and the file.</p>
-          <div class="relative mt-3"><pre id="empty-generic-cmd" class="pr-12 text-xs text-foreground bg-muted rounded-sm p-3 overflow-x-auto font-mono">curl -X PUT \
+        <div class="flex min-w-0 flex-col gap-3 p-6">
+          <div>
+            <h3 class="flex items-center gap-2 text-[13px] font-medium"><span class="inline-flex" aria-hidden="true"><svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg></span>Generic file</h3>
+            <p class="mt-1 text-[12px] text-muted-foreground">One PUT per file. The URL names the package, its version and the file.</p>
+          </div>
+          <div class="relative flex-1"><pre id="empty-generic-cmd" class="pr-12 h-full text-xs text-foreground bg-muted rounded-md p-3 font-mono whitespace-pre-wrap break-all">curl -X PUT \
   -H "Authorization: Bearer $CZ_TOKEN" \
   --upload-file dist/cz-cli_linux_amd64.tar.gz \
   http://localhost:8080/api/repos/mkappworks/cloudzilla/packages/generic/cz-cli/0.1.0/cz-cli_linux_amd64.tar.gz</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="empty-generic-cmd" class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
         </div>
       </div>
-      <p class="mt-6 text-center text-sm text-muted-foreground">Pulling from a private repository needs <span class="font-mono">packages:read</span>. <a href="#" class="text-foreground hover:underline">Create a token in Settings → Access tokens</a></p>
     </section>
 
   </div>

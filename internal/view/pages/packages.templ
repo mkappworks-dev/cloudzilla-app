@@ -41,25 +41,47 @@ templ Packages(data view.PackagesData) {
 				}
 			</section>
 			if data.Empty {
-				<section class="bg-background border border-border rounded-lg p-8">
-					<p class="text-center text-muted-foreground">No packages published yet.</p>
-					<p class="mt-2 text-center text-sm text-muted-foreground">Push a container image or upload a file with a personal access token that has <span class="font-mono">packages:write</span>.</p>
-					<div class="mt-6 grid gap-6 lg:grid-cols-2">
-						<div class="min-w-0">
-							<h2 class="text-[13px] font-medium">Container image</h2>
-							<p class="mt-1 text-[12px] text-muted-foreground">Use the token as the password. An image whose <span class="font-mono">org.opencontainers.image.source</span> label points here is linked to this repository.</p>
-							@components.CopyBlock(templ.Attributes{"class": "mt-3"}, "empty-container-cmd", "Copy commands", "text-xs text-foreground bg-muted rounded-sm p-3 overflow-x-auto font-mono", packageDockerHowTo(data))
+				<section class="rounded-lg border border-border bg-card" aria-labelledby="packages-empty-title">
+					<div class="flex flex-wrap items-start gap-4 p-6 border-b border-border">
+						<span class="grid size-10 shrink-0 place-items-center rounded-md border border-border bg-muted text-muted-foreground" aria-hidden="true">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M21 8l-9-5-9 5 9 5 9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>
+						</span>
+						<div class="min-w-0 flex-1">
+							<h2 id="packages-empty-title" class="text-base font-semibold tracking-tight">No packages published yet</h2>
+							<p class="mt-1 max-w-prose text-[13px] text-muted-foreground">
+								Push a container image or upload a file with a personal access token that has <span class="font-mono text-foreground">packages:write</span>. Pulling from a private repository needs <span class="font-mono text-foreground">packages:read</span>.
+							</p>
 						</div>
-						<div class="min-w-0">
-							<h2 class="text-[13px] font-medium">Generic file</h2>
-							<p class="mt-1 text-[12px] text-muted-foreground">One PUT per file. The URL names the package, its version and the file.</p>
-							@components.CopyBlock(templ.Attributes{"class": "mt-3"}, "empty-generic-cmd", "Copy commands", "text-xs text-foreground bg-muted rounded-sm p-3 overflow-x-auto font-mono", packageCurlHowTo(data))
+						@components.LinkButton("/settings/tokens", components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"class": "shrink-0"}) {
+							Create a token
+						}
+					</div>
+					<div class="grid divide-y divide-border lg:grid-cols-2 lg:divide-y-0 lg:divide-x">
+						<div class="flex min-w-0 flex-col gap-3 p-6">
+							<div>
+								<h3 class="flex items-center gap-2 text-[13px] font-medium">
+									<span class="inline-flex" aria-hidden="true">
+										@packageTypeIcon(model.PackageTypeContainer, 14)
+									</span>
+									Container image
+								</h3>
+								<p class="mt-1 text-[12px] text-muted-foreground">Use the token as the password. An image whose <span class="font-mono">org.opencontainers.image.source</span> label points here is linked to this repository.</p>
+							</div>
+							@components.CopyBlock(templ.Attributes{"class": "flex-1"}, "empty-container-cmd", "Copy commands", packageEmptyCmdClass, packageDockerHowTo(data))
+						</div>
+						<div class="flex min-w-0 flex-col gap-3 p-6">
+							<div>
+								<h3 class="flex items-center gap-2 text-[13px] font-medium">
+									<span class="inline-flex" aria-hidden="true">
+										@packageTypeIcon(model.PackageTypeGeneric, 14)
+									</span>
+									Generic file
+								</h3>
+								<p class="mt-1 text-[12px] text-muted-foreground">One PUT per file. The URL names the package, its version and the file.</p>
+							</div>
+							@components.CopyBlock(templ.Attributes{"class": "flex-1"}, "empty-generic-cmd", "Copy commands", packageEmptyCmdClass, packageCurlHowTo(data))
 						</div>
 					</div>
-					<p class="mt-6 text-center text-sm text-muted-foreground">
-						Pulling from a private repository needs <span class="font-mono">packages:read</span>.
-						<a href="/settings/tokens" class="text-foreground hover:underline">Create a token in Settings → Access tokens</a>
-					</p>
 				</section>
 			} else {
 				<div class="flex flex-col gap-4">
@@ -135,6 +157,10 @@ templ Packages(data view.PackagesData) {
 		</div>
 	}
 }
+
+// packageEmptyCmdClass wraps the long upload URL instead of scrolling it under the copy button, and fills the column so
+// the two blocks line up.
+const packageEmptyCmdClass = "h-full text-xs text-foreground bg-muted rounded-md p-3 font-mono whitespace-pre-wrap break-all"
 
 templ packageTypeTab(data view.PackagesData, typ, label string, count int) {
 	if data.Type == typ || typ == "" && data.Type != model.PackageTypeContainer && data.Type != model.PackageTypeGeneric {
