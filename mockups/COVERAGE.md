@@ -179,6 +179,10 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `audit_log.html` filters its sample rows in the page. Pick an action that no sample row has, or
   a day range outside them, to see the filtered empty state with "Clear filters". The date fields open the browser's
   native picker where the app has the calendar field, and the sample has 11 rows, not 126.
+- **Mock-only state:** `invite.html?state=invalid` and `signup_complete.html?state=invalid` draw the dead-link pages;
+  `verify_email.html?state=expired` and `?state=invalid` draw the dead verification link, signed out, and with
+  `&signed_in=1` the version that offers Resend verification email (the real page shows the resend button only when the
+  instance can send email). `forgot_password.html?nosmtp=1&contact=none` draws the no-contact box.
 - **Mock-only state:** `issue_new.html?chooser=1` shows the template chooser, each template's `about` under its name;
   `?template=bug_report` fills the form from that template's front matter (title, the `bug` label, an assignee) and
   body.

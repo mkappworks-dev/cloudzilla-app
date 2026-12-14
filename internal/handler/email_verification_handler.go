@@ -86,7 +86,7 @@ func (h *Handler) renderVerifyEmail(w http.ResponseWriter, r *http.Request, link
 	// The token rides in the URL: keep it out of Referer headers and caches.
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Cache-Control", "no-store")
-	data := view.VerifyEmailData{BasePage: basePage(r, h.Services), Link: link}
+	data := view.VerifyEmailData{BasePage: basePage(r, h.Services), Link: link, CanResend: h.Services.EmailVerifier.Available()}
 	switch link.State {
 	case model.EmailVerificationPending:
 		data.Token = token

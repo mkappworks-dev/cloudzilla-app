@@ -27,18 +27,38 @@ templ VerifyEmail(data view.VerifyEmailData) {
 					@authCardHero("Email verification", "Email verified", "Your email address is verified.")
 					@verifyEmailNextLink(data)
 				case model.EmailVerificationExpired:
-					@authCardHero("Email verification", "This link has expired", "Verification links work for 24 hours. Send a new one from your account settings.")
+					@authCardHero("Email verification", "This link has expired", "Verification links work for 24 hours. "+verifyEmailNextStep(data))
 					@verifyEmailNextLink(data)
 				default:
-					@authCardHero("Email verification", "This link isn't valid", "It may have been used already, replaced by a newer link, or sent to an address your account no longer uses.")
+					@authCardHero("Email verification", "This link isn't valid", "It may have been used already, replaced by a newer link, or sent to an address your account no longer uses. "+verifyEmailNextStep(data))
 					@verifyEmailNextLink(data)
 			}
 		</div>
 	}
 }
 
+// verifyEmailNextStep names what to do about a dead link, which depends on being signed in and on outgoing email.
+func verifyEmailNextStep(data view.VerifyEmailData) string {
+	switch {
+	case data.CurrentUser == nil:
+		return "Sign in to ask for a new one."
+	case data.CanResend:
+		return "Send yourself a new one."
+	}
+	return "Ask an administrator to mark your address verified."
+}
+
 templ verifyEmailNextLink(data view.VerifyEmailData) {
-	if data.CurrentUser != nil {
+	if data.CurrentUser != nil && data.CanResend && data.Link.State != model.EmailVerificationVerified {
+		<form method="POST" action="/settings/email/resend-verification" class="space-y-3">
+			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "w-full"}) {
+				Resend verification email
+			}
+			@components.LinkButton("/settings#email", components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
+				Go to email settings
+			}
+		</form>
+	} else if data.CurrentUser != nil {
 		@components.LinkButton("/settings#email", components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
 			Go to email settings
 		}
