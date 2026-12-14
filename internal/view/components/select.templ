@@ -1,10 +1,12 @@
 package components
 
 // Always pair with a <label for="..."> (visible or class="sr-only").
+// The "wrapper" attribute is not put on the <select>: it sets the width of the box that holds the select and its
+// chevron, for a select that shouldn't fill its parent.
 templ Select(attrs templ.Attributes) {
-	<div class="relative">
+	<div class={ "relative", selectWrapperClass(attrs) }>
 		<select
-			{ withClass(attrs, "appearance-none flex h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50")... }
+			{ selectAttrs(attrs)... }
 		>
 			{ children... }
 		</select>
@@ -16,4 +18,15 @@ templ Select(attrs templ.Attributes) {
 			<path d="M7 10l5 5 5-5"></path>
 		</svg>
 	</div>
+}
+
+func selectWrapperClass(attrs templ.Attributes) string {
+	s, _ := attrs["wrapper"].(string)
+	return s
+}
+
+func selectAttrs(attrs templ.Attributes) templ.Attributes {
+	out := withClass(attrs, "appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50")
+	delete(out, "wrapper")
+	return out
 }

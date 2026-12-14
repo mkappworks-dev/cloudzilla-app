@@ -1,6 +1,7 @@
 package pages_test
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -42,7 +43,7 @@ func TestRepoSettings_DefaultBranchIsAPickerOfExistingBranches(t *testing.T) {
 	}
 
 	withBranches := page([]string{"dev", "main"})
-	if !strings.Contains(withBranches, `<select id="repo-default-branch" name="default_branch"`) {
+	if !regexp.MustCompile(`<select[^>]*id="repo-default-branch"`).MatchString(withBranches) {
 		t.Fatal("default branch is not a select")
 	}
 	if !strings.Contains(withBranches, `<option value="main" selected>`) || !strings.Contains(withBranches, `<option value="dev">`) {

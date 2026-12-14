@@ -166,7 +166,7 @@ templ ProjectDetail(data view.ProjectDetailData) {
 			<div class="flex items-start gap-4 overflow-x-auto pb-6">
 				for _, col := range data.Columns {
 					<section
-						class="flex-none w-72 rounded-md border border-border bg-muted/30"
+						class="flex-none w-72 rounded-md border border-border-strong bg-muted/50"
 						data-column-id={ strconv.FormatInt(col.ID, 10) }
 						data-drop="kanban-column"
 						aria-labelledby={ "col-" + strconv.FormatInt(col.ID, 10) }
@@ -248,7 +248,7 @@ templ ProjectDetail(data view.ProjectDetailData) {
 						<button
 							type="button"
 							onclick="document.getElementById('add-column-dialog').showModal()"
-							class="flex h-11 w-full items-center justify-center rounded-md border border-dashed border-border text-[13px] text-muted-foreground hover:border-ring hover:text-foreground"
+							class="flex h-11 w-full items-center justify-center rounded-md border border-dashed border-border-strong text-[13px] text-muted-foreground hover:border-ring hover:text-foreground"
 						>+ Add column</button>
 					</div>
 				}

@@ -372,11 +372,16 @@ templ packageRelinkDialog(data view.PackageDetailData) {
 			}
 			@components.DialogBody() {
 				<label for="pkg-relink-repo" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository</label>
-				<select id="pkg-relink-repo" name="repo" required class="w-full h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring">
+				@components.Select(templ.Attributes{
+					"id": "pkg-relink-repo",
+					"name": "repo",
+					"required": true,
+					"class": "h-9 text-[13px] font-mono",
+				}) {
 					for _, name := range data.RelinkTargets {
 						<option value={ name }>{ data.Pkg.OwnerName }/{ name }</option>
 					}
-				</select>
+				}
 			}
 			@components.DialogFooter() {
 				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>

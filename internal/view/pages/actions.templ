@@ -13,9 +13,7 @@ import (
 
 const (
 	actionsBtnPrimary = "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90"
-	actionsSelect     = "h-8 pl-3 pr-7 text-[13px] bg-card border border-border rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none"
 	actionsBranchPill = "font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[11px]"
-	actionsChevron    = "pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
 )
 
 func selectedIf(on bool) templ.Attributes {
@@ -60,50 +58,60 @@ templ Actions(data view.ActionsData) {
 
 templ actionsFilters(data view.ActionsData) {
 	<form method="get" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/actions") } class="flex flex-wrap items-center gap-1.5" aria-label="Filter runs">
-		<div class="relative">
-			<select name="source" aria-label="Filter by source" class={ actionsSelect }>
+		@components.Select(templ.Attributes{
+			"name": "source",
+			"aria-label": "Filter by source",
+			"class": "h-8 text-[13px] text-muted-foreground",
+			"wrapper": "w-fit",
+		}) {
 				<option value="workflows" { selectedIf(data.Filter.Source != view.SourceStatuses)... }>Workflow runs</option>
 				<option value="statuses" { selectedIf(data.Filter.Source == view.SourceStatuses)... }>Commit statuses (external CI)</option>
-			</select>
-			@chevronDown()
-		</div>
+		}
 		if data.Filter.Source != view.SourceStatuses {
-			<div class="relative">
-				<select name="workflow" aria-label="Filter by workflow" class={ actionsSelect }>
+			@components.Select(templ.Attributes{
+				"name": "workflow",
+				"aria-label": "Filter by workflow",
+				"class": "h-8 text-[13px] text-muted-foreground",
+				"wrapper": "w-fit",
+			}) {
 					<option value="">All workflows</option>
 					for _, w := range data.Facets.Workflows {
 						<option value={ w.Path } { selectedIf(data.Filter.Workflow == w.Path)... }>{ w.Name }</option>
 					}
-				</select>
-				@chevronDown()
-			</div>
-			<div class="relative">
-				<select name="branch" aria-label="Filter by branch" class={ actionsSelect }>
+			}
+			@components.Select(templ.Attributes{
+				"name": "branch",
+				"aria-label": "Filter by branch",
+				"class": "h-8 text-[13px] text-muted-foreground",
+				"wrapper": "w-fit",
+			}) {
 					<option value="">All branches</option>
 					for _, b := range data.Facets.Branches {
 						<option value={ b } { selectedIf(data.Filter.Branch == b)... }>{ b }</option>
 					}
-				</select>
-				@chevronDown()
-			</div>
-			<div class="relative">
-				<select name="status" aria-label="Filter by status" class={ actionsSelect }>
+			}
+			@components.Select(templ.Attributes{
+				"name": "status",
+				"aria-label": "Filter by status",
+				"class": "h-8 text-[13px] text-muted-foreground",
+				"wrapper": "w-fit",
+			}) {
 					<option value="">Any status</option>
 					for _, o := range statusOptions {
 						<option value={ o[0] } { selectedIf(data.Filter.Status == o[0])... }>{ o[1] }</option>
 					}
-				</select>
-				@chevronDown()
-			</div>
-			<div class="relative">
-				<select name="event" aria-label="Filter by trigger" class={ actionsSelect }>
+			}
+			@components.Select(templ.Attributes{
+				"name": "event",
+				"aria-label": "Filter by trigger",
+				"class": "h-8 text-[13px] text-muted-foreground",
+				"wrapper": "w-fit",
+			}) {
 					<option value="">Any trigger</option>
 					<option value="push" { selectedIf(data.Filter.Event == "push")... }>Push</option>
 					<option value="pull_request" { selectedIf(data.Filter.Event == "pull_request")... }>Pull request</option>
 					<option value="manual" { selectedIf(data.Filter.Event == "manual")... }>Manual</option>
-				</select>
-				@chevronDown()
-			</div>
+			}
 		}
 		<button type="submit" class="h-8 px-3 text-[13px] bg-accent text-accent-foreground border border-input rounded-md hover:bg-accent/80">Apply</button>
 	</form>
@@ -112,10 +120,6 @@ templ actionsFilters(data view.ActionsData) {
 var statusOptions = [][2]string{
 	{"waiting", "Approval required"}, {"queued", "Queued"}, {"running", "Running"},
 	{"success", "Succeeded"}, {"failure", "Failed"}, {"cancelled", "Cancelled"},
-}
-
-templ chevronDown() {
-	<svg class={ actionsChevron } width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 }
 
 templ actionsRuns(data view.ActionsData) {
@@ -281,20 +285,24 @@ templ dispatchPopover(d view.DispatchData) {
 				} else {
 					<div>
 						<label for="dispatch-workflow" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Workflow</label>
-						<div class="relative">
-							<select id="dispatch-workflow" name="workflow" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+						@components.Select(templ.Attributes{
+							"id": "dispatch-workflow",
+							"name": "workflow",
+							"class": "h-9 pl-3 text-sm",
+						}) {
 								for _, w := range d.Workflows {
 									<option value={ dispatchFile(w) }>{ w.Name } · { dispatchFile(w) }</option>
 								}
-							</select>
-							@dispatchChevron()
-						</div>
+						}
 						<p class="text-[11px] text-muted-foreground mt-1">Only workflows with <span class="font-mono">on: workflow_dispatch</span> are listed.</p>
 					</div>
 					<div>
 						<label for="dispatch-ref" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Branch or tag</label>
-						<div class="relative">
-							<select id="dispatch-ref" name="ref" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono disabled:cursor-not-allowed disabled:opacity-50">
+						@components.Select(templ.Attributes{
+							"id": "dispatch-ref",
+							"name": "ref",
+							"class": "h-9 pl-3 text-sm font-mono",
+						}) {
 								<optgroup label="Branches">
 									for _, b := range d.Branches {
 										<option value={ b } { selectedIf(b == d.Default)... }>{ b }</option>
@@ -307,9 +315,7 @@ templ dispatchPopover(d view.DispatchData) {
 										}
 									</optgroup>
 								}
-							</select>
-							@dispatchChevron()
-						</div>
+						}
 						<p class="text-[11px] text-muted-foreground mt-1">The workflow file is read from this ref.</p>
 					</div>
 					<button type="submit" class={ actionsBtnPrimary + " h-8 px-3 text-[13px]" }>Run workflow</button>
@@ -317,10 +323,6 @@ templ dispatchPopover(d view.DispatchData) {
 			</form>
 		</div>
 	</div>
-}
-
-templ dispatchChevron() {
-	<svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
 }
 
 func dispatchFile(w service.DispatchWorkflow) string {

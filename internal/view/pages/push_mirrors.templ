@@ -148,11 +148,16 @@ templ pushMirrorDialog(id, title, submit, action, verb string, m view.PushMirror
 				<p class="text-xs text-muted-foreground -mt-2">The token is stored encrypted and never shown again. It needs permission to push.</p>
 				<div class="space-y-1.5">
 					<label for={ id + "-interval" } class="block text-xs font-medium">Also sync every</label>
-					<select id={ id + "-interval" } name="interval" class="h-9 w-full max-w-xs rounded-md border border-input bg-field px-2.5 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring">
+					@components.Select(templ.Attributes{
+						"id": id + "-interval",
+						"name": "interval",
+						"class": "h-9 text-sm",
+						"wrapper": "max-w-xs",
+					}) {
 						for _, opt := range m.Intervals {
 							<option value={ opt.Value } selected?={ opt.Selected }>{ opt.Label }</option>
 						}
-					</select>
+					}
 				</div>
 				<label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
 					<input type="checkbox" name="sync_on_push" value="1" checked?={ m.SyncOnPush } class="mt-0.5 rounded-sm border-input accent-foreground"/>

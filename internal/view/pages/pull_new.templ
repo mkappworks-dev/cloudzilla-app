@@ -136,17 +136,17 @@ templ PullNew(data view.PullNewData) {
 templ pullNewHeadRepoSelect(data view.PullNewData) {
 	<div class="flex-1 min-w-[10rem] space-y-1.5">
 		<label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">Head repository</label>
-		<select
-			id="head_repo"
-			name="head_repo"
-			class="h-9 w-full rounded-md border border-input bg-field px-3 text-sm font-mono shadow-xs"
-			onchange="const u=new URL(location.href);u.searchParams.set('head_repo',this.value);u.searchParams.delete('head');location.assign(u)"
-		>
+		@components.Select(templ.Attributes{
+			"id": "head_repo",
+			"name": "head_repo",
+			"onchange": templ.JSUnsafeFuncCall("const u=new URL(location.href);u.searchParams.set('head_repo',this.value);u.searchParams.delete('head');location.assign(u)"),
+			"class": "h-9 text-sm font-mono",
+		}) {
 			<option value="" selected?={ data.HeadRepo == "" }>{ data.Owner + "/" + data.RepoName }</option>
 			for _, c := range data.HeadRepoChoices {
 				<option value={ c } selected?={ c == data.HeadRepo }>{ c }</option>
 			}
-		</select>
+		}
 	</div>
 }
 
@@ -158,20 +158,21 @@ templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchI
 			{ labelText } <span class="text-muted-foreground">{ hint }</span>
 		</label>
 		<div class="relative">
-			<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
-			<select
-				id={ id }
-				name={ id }
-				required
-				hx-get={ "/" + data.Owner + "/" + data.RepoName + "/pulls/new/compare" }
-				hx-include="#base_branch, #head_branch, #head_repo"
-				hx-target="#compare-summary"
-				hx-swap="outerHTML"
-				class="h-9 w-full rounded-md border border-input bg-field pl-8 pr-3 text-sm font-mono shadow-xs">
+			@components.Select(templ.Attributes{
+				"id": id,
+				"name": id,
+				"required": true,
+				"hx-get": "/" + data.Owner + "/" + data.RepoName + "/pulls/new/compare",
+				"hx-include": "#base_branch, #head_branch, #head_repo",
+				"hx-target": "#compare-summary",
+				"hx-swap": "outerHTML",
+				"class": "h-9 pl-8 text-sm font-mono",
+			}) {
 				for _, b := range branches {
 					<option value={ b.Name } selected?={ b.Name == current }>{ b.Name }</option>
 				}
-			</select>
+			}
+			<svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
 		</div>
 	</div>
 }

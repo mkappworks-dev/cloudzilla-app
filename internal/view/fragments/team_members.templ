@@ -21,11 +21,16 @@ templ TeamMembers(data view.TeamMembersFragData) {
 					<div class="flex items-end gap-2">
 						<div class="flex-1 min-w-0">
 							<label for="team-add-username" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Organization member</label>
-							<select id="team-add-username" name="username" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 text-[13px] shadow-xs">
+							@components.Select(templ.Attributes{
+								"id": "team-add-username",
+								"name": "username",
+								"required": true,
+								"class": "h-9 text-[13px]",
+							}) {
 								for _, u := range data.Candidates {
 									<option value={ u }>{ u }</option>
 								}
-							</select>
+							}
 						</div>
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 							Add to team

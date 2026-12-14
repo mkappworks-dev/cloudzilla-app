@@ -317,29 +317,29 @@ templ userReposTab(data view.UserData) {
 				/>
 				<svg class="absolute left-2.5 top-2.5 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
 			</div>
-			<select
-				name="type"
-				onchange="this.form.submit()"
-				class="h-9 bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-border-strong"
-				aria-label="Filter by type"
-				style="width:auto"
-			>
+			@components.Select(templ.Attributes{
+				"name": "type",
+				"onchange": templ.JSUnsafeFuncCall("this.form.submit()"),
+				"aria-label": "Filter by type",
+				"class": "h-9 text-[13px]",
+				"wrapper": "w-fit",
+			}) {
 				<option value="" selected?={ data.RepoTabActiveType == "" }>All types</option>
 				<option value="sources" selected?={ data.RepoTabActiveType == "sources" }>Sources</option>
 				<option value="forks" selected?={ data.RepoTabActiveType == "forks" }>Forks</option>
 				<option value="templates" selected?={ data.RepoTabActiveType == "templates" }>Templates</option>
-			</select>
-			<select
-				name="status"
-				onchange="this.form.submit()"
-				class="h-9 bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-border-strong"
-				aria-label="Filter by visibility"
-				style="width:auto"
-			>
+			}
+			@components.Select(templ.Attributes{
+				"name": "status",
+				"onchange": templ.JSUnsafeFuncCall("this.form.submit()"),
+				"aria-label": "Filter by visibility",
+				"class": "h-9 text-[13px]",
+				"wrapper": "w-fit",
+			}) {
 				<option value="" selected?={ data.RepoTabActiveStatus == "" }>All visibility</option>
 				<option value="public" selected?={ data.RepoTabActiveStatus == "public" }>Public</option>
 				<option value="private" selected?={ data.RepoTabActiveStatus == "private" }>Private</option>
-			</select>
+			}
 		</form>
 
 		<!-- Language chips -->

@@ -182,14 +182,17 @@ templ searchToolbar(data view.SearchData) {
 				<input type="hidden" name="type" value={ data.Type }/>
 			}
 			<label for="search-sort" class="text-sm text-muted-foreground">Sort</label>
-			<div class="relative">
-				<select id="search-sort" name="sort" onchange="this.form.requestSubmit()" class="h-8 pl-3 pr-7 text-[13px] bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
+			@components.Select(templ.Attributes{
+				"id": "search-sort",
+				"name": "sort",
+				"onchange": templ.JSUnsafeFuncCall("this.form.requestSubmit()"),
+				"class": "h-8 text-[13px] text-muted-foreground",
+				"wrapper": "w-fit",
+			}) {
 					for _, o := range searchSorts {
 						<option value={ o[0] } { selectedIf(data.Sort == o[0])... }>{ o[1] }</option>
 					}
-				</select>
-				@chevronDown()
-			</div>
+			}
 			<noscript>
 				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
 					Apply

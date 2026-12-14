@@ -285,7 +285,7 @@
   }
 
   function colHTML(col) {
-    return '<section class="flex-none w-72 rounded-md border border-border bg-muted/30" data-column-id="' + col.id + '" aria-labelledby="col-' + col.id + '">' +
+    return '<section class="flex-none w-72 rounded-md border border-border-strong bg-muted/50" data-column-id="' + col.id + '" aria-labelledby="col-' + col.id + '">' +
       '<header class="px-3 py-2.5 flex items-center justify-between gap-2">' +
       '<h2 id="col-' + col.id + '" class="flex items-center gap-2 min-w-0 text-[13px] font-semibold"><span class="truncate">' + esc(col.name) + '</span>' +
       '<span class="shrink-0 rounded-full bg-muted px-1.5 font-mono text-[11px] font-normal text-muted-foreground">' + col.cards.length + '</span></h2>' +

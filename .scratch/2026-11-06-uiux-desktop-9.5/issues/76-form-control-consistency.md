@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -31,9 +31,9 @@ Shot names refer to the wave 6 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] The axe gate stays green
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] The axe gate stays green
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -71,3 +71,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
   copies the tokens, `login.html`/`register.html` for the invalid state.
 
 2026-12-14 (triage): all of 71–78 ship as one branch and one PR, `fix/uiux-polish-wave-7`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): every native `<select>` under `internal/view` (33) now goes through `components.Select`: one 13px chevron, `bg-field`, one radius, with height and text size passed as class overrides and a new `wrapper` attribute for a select that mustn't fill its parent. `actions.templ`'s own wrapper, chevrons and `actionsSelect` are gone, and `repo_new`'s custom Alpine dropdown is left as it is. `internal/view/select_guard_test.go` fails if a hand-written `<select>` returns. A focused `aria-invalid` field keeps a red outline and ring (`tailwind/input.css`); dark `--border` is 14% and `--border-strong` 22%, and board columns and the Add column outline use `border-border-strong` with `bg-muted/50`. Text tokens untouched. The axe gate passes (166 tests, fresh seeded DB). All 47 selects in the standing mocks use the same markup, and `project_board.html` matches the columns. Overlap: the `<select>` blocks in `repo_collaborators`, `org_members`, `org_settings` and `repo_settings` are the only edits there, for `fix/confirm-identity-dialog`'s rebase. Checked on the real actions, pull request, board and register pages and on the mocks at 1440 in light and dark.

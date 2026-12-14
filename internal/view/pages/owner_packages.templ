@@ -15,23 +15,29 @@ templ OwnerPackagesTab(data view.OwnerPackagesData) {
 			<h2 id="owner-packages" class="text-2xl font-semibold tracking-tight">Packages</h2>
 			<form method="get" action={ templ.SafeURL("/" + data.Owner) } class="flex flex-wrap items-center gap-1.5">
 				<input type="hidden" name="tab" value="packages"/>
-				<div class="relative">
-					<select name="type" aria-label="Filter by type" onchange="this.form.requestSubmit()" class="h-8 pl-3 pr-7 text-[13px] bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
+				@components.Select(templ.Attributes{
+					"name": "type",
+					"aria-label": "Filter by type",
+					"onchange": templ.JSUnsafeFuncCall("this.form.requestSubmit()"),
+					"class": "h-8 text-[13px] text-muted-foreground",
+					"wrapper": "w-fit",
+				}) {
 						<option value="" selected?={ data.Type == "" }>All types</option>
 						<option value={ model.PackageTypeContainer } selected?={ data.Type == model.PackageTypeContainer }>Container</option>
 						<option value={ model.PackageTypeGeneric } selected?={ data.Type == model.PackageTypeGeneric }>Generic</option>
-					</select>
-					<svg class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
-				</div>
-				<div class="relative">
-					<select name="repo" aria-label="Filter by repository" onchange="this.form.requestSubmit()" class="h-8 pl-3 pr-7 text-[13px] bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring appearance-none">
+				}
+				@components.Select(templ.Attributes{
+					"name": "repo",
+					"aria-label": "Filter by repository",
+					"onchange": templ.JSUnsafeFuncCall("this.form.requestSubmit()"),
+					"class": "h-8 text-[13px] text-muted-foreground",
+					"wrapper": "w-fit",
+				}) {
 						<option value="" selected?={ data.Repo == "" }>All repositories</option>
 						for _, name := range data.RepoOptions {
 							<option value={ name } selected?={ data.Repo == name }>{ name }</option>
 						}
-					</select>
-					<svg class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
-				</div>
+				}
 			</form>
 		</div>
 		<div class="rounded-md border border-border bg-card overflow-hidden">
@@ -149,11 +155,16 @@ templ ownerPackageRelinkDialog(data view.OwnerPackagesData, p model.PackageSumma
 			}
 			@components.DialogBody() {
 				<label for={ ownerPackageDialogID("relink", p) + "-repo" } class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository</label>
-				<select id={ ownerPackageDialogID("relink", p) + "-repo" } name="repo" required class="w-full h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring">
+				@components.Select(templ.Attributes{
+					"id": ownerPackageDialogID("relink", p) + "-repo",
+					"name": "repo",
+					"required": true,
+					"class": "h-9 text-[13px] font-mono",
+				}) {
 					for _, name := range ownerRelinkTargets(data, p) {
 						<option value={ name }>{ data.Owner }/{ name }</option>
 					}
-				</select>
+				}
 			}
 			@components.DialogFooter() {
 				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
