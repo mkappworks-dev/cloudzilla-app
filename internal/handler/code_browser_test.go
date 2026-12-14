@@ -261,7 +261,7 @@ func TestFileTree_HiddenCookieHidesThePanel(t *testing.T) {
 	for _, pg := range []struct {
 		path          string
 		defaultHidden bool
-	}{{"/blob/main/README.md", false}, {"/tree/main/lib", true}} {
+	}{{"/blob/main/README.md", false}, {"/tree/main/lib", false}} {
 		page := pg.path
 		panel := func(hidden bool) string { return fmt.Sprintf(`x-data="fileTreePanel(%t)"`, hidden) }
 		for _, tt := range []struct {

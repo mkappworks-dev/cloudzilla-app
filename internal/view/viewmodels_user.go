@@ -74,6 +74,8 @@ type GistTabItem struct {
 // OrgData holds template data for the organization profile page.
 type OrgData struct {
 	BasePage
+	// Tabs is drawn in the page, under the organization's header, rather than in the site header.
+	Tabs          OrgSubnavInfo
 	Org           model.Organization
 	Repos         []model.Repository
 	Members       []model.OrgMember

@@ -7,6 +7,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
@@ -76,6 +77,8 @@ templ Org(data view.OrgData) {
 					}
 				</div>
 			</section>
+
+			@fragments.OrgSubnav(data.Tabs, true)
 
 			<div class="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-8">
 

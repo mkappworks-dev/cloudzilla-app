@@ -5,8 +5,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-templ OrgSubnav(data view.OrgSubnavInfo) {
-	<nav aria-label="Organization" class="max-w-[1400px] mx-auto px-6 py-1.5 flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+// OrgSubnav is the organization's tab bar: under the header on team and settings pages, and on the profile page
+// between the organization's header and its content (inPage), as a user's profile has it.
+templ OrgSubnav(data view.OrgSubnavInfo, inPage bool) {
+	<nav aria-label="Organization" class={ "flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", templ.KV("max-w-[1400px] mx-auto px-6 py-1.5", !inPage) }>
 		@components.SubnavTab("/"+data.OrgName, "Overview", data.Active == "overview", 0, "")
 		@components.SubnavTab("/"+data.OrgName+"?tab=repositories", "Repositories", data.Active == "repositories", 0, "")
 		@components.SubnavTab("/"+data.OrgName+"?tab=packages", "Packages", data.Active == "packages", 0, "")

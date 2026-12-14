@@ -41,7 +41,8 @@ A tree URL whose path is a file redirects (302) to its blob URL. Tree and blob p
 stay open: `static/file_tree.js` keeps them in the per-repo session cookie `cz_tree_open`, which the server reads to
 render them open. A folder rendered closed loads its children once from `/fragments/{owner}/{repo}/tree/{ref}/{path}`.
 The filter shows each loaded item whose name matches along with the folders above it, deriving that from the DOM without
-touching `open` or the cookie.
+touching `open` or the cookie. The sidebar is open on both page kinds until the viewer hides it; `cz_tree_hidden` then
+keeps it hidden on both.
 
 ---
 

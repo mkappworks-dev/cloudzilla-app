@@ -655,6 +655,8 @@
   }
   tree.querySelector('[data-tree-hide]').addEventListener('click', function () { setHidden(true); });
   layout.querySelectorAll('[data-tree-show]').forEach(function (b) { b.addEventListener('click', function () { setHidden(false); }); });
+  // A folder page opens with the tree shown, as a file page does, until the viewer hides it.
+  setHidden(false);
   var filter = tree.querySelector('[data-tree-filter]');
   filter.addEventListener('input', function () {
     var q = filter.value.toLowerCase();
