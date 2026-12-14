@@ -373,11 +373,6 @@ templ Repo(data view.RepoData) {
 							<h2 id="activity-heading" class="text-[13px] font-medium mb-1">Activity heatmap</h2>
 							<p class="text-[12px] text-muted-foreground mb-3">Past 90 days of commit activity</p>
 							<div class="rounded-md border border-border bg-card p-3.5">
-								<div class="flex justify-between text-[10px] text-muted-foreground mb-1.5" aria-hidden="true">
-									for _, m := range heatmapMonthLabels() {
-										<span>{ m }</span>
-									}
-								</div>
 								@components.HeatmapLarge(data.Heatmap, time.Now(), 13)
 								<div class="flex items-center justify-between mt-3 text-[10px] text-muted-foreground">
 									<span><strong class="text-foreground font-medium">{ strconv.Itoa(heatmapTotal(data.Heatmap)) }</strong> commits</span>
@@ -534,17 +529,6 @@ func heatmapTotal(counts map[time.Time]int) int {
 		total += n
 	}
 	return total
-}
-
-// heatmapMonthLabels returns the four month abbreviations spanning the 90-day
-// activity window, oldest first.
-func heatmapMonthLabels() []string {
-	now := time.Now()
-	out := make([]string, 0, 4)
-	for i := 3; i >= 0; i-- {
-		out = append(out, now.AddDate(0, -i, 0).Format("Jan"))
-	}
-	return out
 }
 
 func releaseDisplayTime(r model.Release) time.Time {
