@@ -81,9 +81,11 @@ templ IssueNew(data view.IssueNewData) {
 								</div>
 							}
 
+							@components.RequiredNote()
+
 							<div class="flex items-center gap-3 pt-2">
 								@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-									Submit new issue
+									Create issue
 								}
 								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/issues") } class="text-sm text-muted-foreground hover:underline">Cancel</a>
 							</div>

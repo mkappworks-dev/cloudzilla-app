@@ -4,6 +4,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 )
 
@@ -47,7 +48,7 @@ templ NewFile(data view.NewFileData) {
 				<input type="hidden" name="dir" value={ data.Dir }/>
 				<div class="rounded-md border border-border bg-card p-5 space-y-4">
 					<div>
-						<label for="nf-path" class="block text-[12px] font-medium mb-1.5">File path</label>
+						<label for="nf-path" class="block text-[12px] font-medium mb-1.5">File path <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
 						<input
 							id="nf-path"
 							name="path"
@@ -118,9 +119,10 @@ templ NewFile(data view.NewFileData) {
 					}
 				</div>
 
-				<div class="flex items-center justify-end gap-2">
-					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="h-9 px-3 inline-flex items-center text-[13px] border border-input rounded-md hover:bg-accent">Cancel</a>
+				@components.RequiredNote()
+				<div class="flex items-center gap-2">
 					<button type="submit" class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium" x-text="target === 'branch' ? 'Propose new file' : 'Commit new file'">Commit new file</button>
+					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="h-9 px-3 inline-flex items-center text-[13px] text-muted-foreground rounded-md hover:bg-accent hover:text-foreground">Cancel</a>
 				</div>
 			</form>
 			<script>

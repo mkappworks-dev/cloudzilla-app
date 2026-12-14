@@ -117,7 +117,7 @@ func WikiNew(data view.WikiNewData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" class=\"border border-border rounded-md bg-card p-6\"><form class=\"space-y-5\"><div><label for=\"wiki-page-title\" class=\"block text-sm font-medium mb-1.5\">Page title</label>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" class=\"border border-border rounded-md bg-card p-6\"><form class=\"space-y-5\"><div><label for=\"wiki-page-title\" class=\"block text-sm font-medium mb-1.5\">Page title <span class=\"text-destructive ml-0.5\" aria-hidden=\"true\">*</span></label>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -125,6 +125,7 @@ func WikiNew(data view.WikiNewData) templ.Component {
 				"id":          "wiki-page-title",
 				"type":        "text",
 				"placeholder": "e.g. Deployment-checklist",
+				"required":    true,
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -150,7 +151,15 @@ func WikiNew(data view.WikiNewData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</div><div id=\"wiki-new-error\" role=\"alert\" class=\"hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2\"></div><div class=\"flex items-center gap-3 pt-1\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</div><div id=\"wiki-new-error\" role=\"alert\" class=\"hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2\"></div>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = components.RequiredNote().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<div class=\"flex items-center gap-3 pt-1\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -166,7 +175,7 @@ func WikiNew(data view.WikiNewData) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "Save page")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "Create page")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -188,7 +197,7 @@ func WikiNew(data view.WikiNewData) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "Cancel")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "Cancel")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -198,7 +207,7 @@ func WikiNew(data view.WikiNewData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</div></form></article></div></div><script>\n\t\t\t(function() {\n\t\t\t\tvar wrap = document.getElementById('wiki-new-form');\n\t\t\t\tvar form = wrap && wrap.querySelector('form');\n\t\t\t\tvar errBox = document.getElementById('wiki-new-error');\n\t\t\t\tif (!form) return;\n\t\t\t\tvar owner = wrap.dataset.owner;\n\t\t\t\tvar repo  = wrap.dataset.repo;\n\t\t\t\tvar slugRe = /^[A-Za-z0-9_-]{1,100}$/;\n\t\t\t\tform.addEventListener('submit', async function(e) {\n\t\t\t\t\te.preventDefault();\n\t\t\t\t\terrBox.classList.add('hidden');\n\t\t\t\t\tvar title = document.getElementById('wiki-page-title').value;\n\t\t\t\t\tvar slug  = title.trim().replace(/\\s+/g, '-');\n\t\t\t\t\tif (!slugRe.test(slug)) {\n\t\t\t\t\t\terrBox.textContent = 'Page title must produce a slug matching [A-Za-z0-9_-]{1,100} (no special characters).';\n\t\t\t\t\t\terrBox.classList.remove('hidden');\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tvar content = form.querySelector('[name=content]').value;\n\t\t\t\t\tvar message = form.querySelector('[name=message]').value;\n\t\t\t\t\tvar csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';\n\t\t\t\t\tvar body = new URLSearchParams();\n\t\t\t\t\tbody.set('content', content);\n\t\t\t\t\tbody.set('message', message);\n\t\t\t\t\tvar res = await fetch('/api/repos/' + owner + '/' + repo + '/wiki/' + slug, {\n\t\t\t\t\t\tmethod: 'POST',\n\t\t\t\t\t\theaders: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': csrf },\n\t\t\t\t\t\tbody: body.toString(),\n\t\t\t\t\t});\n\t\t\t\t\tif (res.ok || res.redirected) {\n\t\t\t\t\t\tsessionStorage.setItem('cz-toast', JSON.stringify({type: 'success', message: 'Wiki page created'}));\n\t\t\t\t\t\twindow.location.href = '/' + owner + '/' + repo + '/wiki/' + slug;\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tvar text = await res.text();\n\t\t\t\t\tvar msg = text;\n\t\t\t\t\ttry { msg = JSON.parse(text).error || text; } catch (_) {}\n\t\t\t\t\terrBox.textContent = msg || ('Failed to create page (HTTP ' + res.status + ')');\n\t\t\t\t\terrBox.classList.remove('hidden');\n\t\t\t\t});\n\t\t\t})();\n\t\t</script>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</div></form></article></div></div><script>\n\t\t\t(function() {\n\t\t\t\tvar wrap = document.getElementById('wiki-new-form');\n\t\t\t\tvar form = wrap && wrap.querySelector('form');\n\t\t\t\tvar errBox = document.getElementById('wiki-new-error');\n\t\t\t\tif (!form) return;\n\t\t\t\tvar owner = wrap.dataset.owner;\n\t\t\t\tvar repo  = wrap.dataset.repo;\n\t\t\t\tvar slugRe = /^[A-Za-z0-9_-]{1,100}$/;\n\t\t\t\tform.addEventListener('submit', async function(e) {\n\t\t\t\t\te.preventDefault();\n\t\t\t\t\terrBox.classList.add('hidden');\n\t\t\t\t\tvar title = document.getElementById('wiki-page-title').value;\n\t\t\t\t\tvar slug  = title.trim().replace(/\\s+/g, '-');\n\t\t\t\t\tif (!slugRe.test(slug)) {\n\t\t\t\t\t\terrBox.textContent = 'Page title must produce a slug matching [A-Za-z0-9_-]{1,100} (no special characters).';\n\t\t\t\t\t\terrBox.classList.remove('hidden');\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tvar content = form.querySelector('[name=content]').value;\n\t\t\t\t\tvar message = form.querySelector('[name=message]').value;\n\t\t\t\t\tvar csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';\n\t\t\t\t\tvar body = new URLSearchParams();\n\t\t\t\t\tbody.set('content', content);\n\t\t\t\t\tbody.set('message', message);\n\t\t\t\t\tvar res = await fetch('/api/repos/' + owner + '/' + repo + '/wiki/' + slug, {\n\t\t\t\t\t\tmethod: 'POST',\n\t\t\t\t\t\theaders: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': csrf },\n\t\t\t\t\t\tbody: body.toString(),\n\t\t\t\t\t});\n\t\t\t\t\tif (res.ok || res.redirected) {\n\t\t\t\t\t\tsessionStorage.setItem('cz-toast', JSON.stringify({type: 'success', message: 'Wiki page created'}));\n\t\t\t\t\t\twindow.location.href = '/' + owner + '/' + repo + '/wiki/' + slug;\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tvar text = await res.text();\n\t\t\t\t\tvar msg = text;\n\t\t\t\t\ttry { msg = JSON.parse(text).error || text; } catch (_) {}\n\t\t\t\t\terrBox.textContent = msg || ('Failed to create page (HTTP ' + res.status + ')');\n\t\t\t\t\terrBox.classList.remove('hidden');\n\t\t\t\t});\n\t\t\t})();\n\t\t</script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

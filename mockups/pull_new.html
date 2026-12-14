@@ -89,7 +89,7 @@
         </fieldset>
 
         <div class="space-y-1.5">
-          <label for="title" class="block text-sm font-medium">Title</label>
+          <label for="title" class="block text-sm font-medium">Title <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
           <input id="title" name="title" type="text" required autofocus placeholder="Summary of changes" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
         </div>
 
@@ -131,7 +131,7 @@
           <span id="pr-submit-reason" class="sr-only"></span>
           <button type="submit" data-needs-commits aria-describedby="pr-submit-reason" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create pull request</button>
           <button type="submit" name="draft" value="1" data-needs-commits aria-describedby="pr-submit-reason" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Save as draft</button>
-          <a href="pulls.html" class="text-sm text-muted-foreground hover:underline ml-auto">Cancel</a>
+          <a href="pulls.html" class="text-sm text-muted-foreground hover:underline">Cancel</a>
         </div>
       </section>
 

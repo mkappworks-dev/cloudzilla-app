@@ -49,3 +49,7 @@ func TestListRowsHideStateBadge(t *testing.T) {
 	pr.HideState = true
 	assertLacks(t, render(t, PRListRow(pr)), "Merged")
 }
+
+func TestRequiredNote(t *testing.T) {
+	assertHas(t, render(t, RequiredNote()), `aria-hidden="true">*</span> Required`)
+}

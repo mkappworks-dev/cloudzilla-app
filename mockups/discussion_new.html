@@ -69,7 +69,7 @@
           <form id="discussion-new-form" action="discussions.html" class="space-y-5">
             <input type="hidden" name="category_id" id="category-id" value="1"/>
             <div class="space-y-1.5">
-              <label for="title" class="block text-sm font-medium">Title</label>
+              <label for="title" class="block text-sm font-medium">Title <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
               <input id="title" name="title" type="text" required autofocus placeholder="Give your discussion a clear title" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"/>
             </div>
 
@@ -81,8 +81,10 @@
               <p class="text-[11px] text-muted-foreground">Markdown is supported. <kbd class="font-mono text-[10px] px-1 py-0.5 bg-muted border border-border rounded-sm">@</kbd> mentions notify users; <kbd class="font-mono text-[10px] px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues/PRs.</p>
             </div>
 
+            <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
+
             <div class="flex items-center gap-3 pt-2">
-              <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Start discussion</button>
+              <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create discussion</button>
               <a href="discussions.html" class="text-sm text-muted-foreground hover:underline">Cancel</a>
             </div>
           </form>

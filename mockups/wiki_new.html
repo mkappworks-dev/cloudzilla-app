@@ -46,7 +46,7 @@
     <article class="border border-border rounded-md bg-card p-6">
       <form class="space-y-5" id="wiki-form">
         <div>
-          <label for="wiki-page-title" class="block text-sm font-medium mb-1.5">Page title</label>
+          <label for="wiki-page-title" class="block text-sm font-medium mb-1.5">Page title <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
           <input id="wiki-page-title" type="text" placeholder="e.g. Deployment-checklist" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" />
           <p class="mt-1 text-[12px] text-muted-foreground">Spaces become hyphens in the page URL.</p>
         </div>
@@ -65,8 +65,9 @@
 
         <div id="wiki-error" role="alert" class="hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2"></div>
 
+        <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
         <div class="flex items-center gap-3 pt-1">
-          <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save page</button>
+          <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create page</button>
           <a href="wiki.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</a>
         </div>
       </form>

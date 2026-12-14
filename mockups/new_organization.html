@@ -54,10 +54,12 @@
           </label>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-border">
-          <a href="organizations.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</a>
-          <span id="org-submit-reason" class="sr-only"></span>
+        <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
+
+        <div class="flex items-center gap-3 pt-2 border-t border-border">
           <button type="submit" id="no-submit" disabled aria-describedby="org-submit-reason" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm opacity-50 cursor-not-allowed">Create organization</button>
+          <a href="organizations.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</a>
+          <span id="org-submit-reason" class="text-[12px] text-muted-foreground"></span>
         </div>
       </form>
     </div>

@@ -41,7 +41,7 @@
         <div id="file-rows" class="space-y-4">
       <section class="rounded-md border border-border bg-card overflow-hidden" data-gist-file>
         <header class="px-3 py-2 border-b border-border bg-accent flex items-center gap-2">
-          <label for="gist-filename-0" class="shrink-0 text-[12px] font-medium text-muted-foreground">Filename</label>
+          <label for="gist-filename-0" class="shrink-0 text-[12px] font-medium text-muted-foreground">Filename <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
           <input id="gist-filename-0" class="font-mono text-[13px] flex-1 bg-transparent focus:outline-hidden placeholder:text-muted-foreground" type="text" name="filename[]" placeholder="filename.ext" required />
         </header>
         <div class="md-editor" data-md-editor>
@@ -89,7 +89,7 @@
       </section>
         </div>
 
-        <button type="button" id="add-file" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">+ Add file</button>
+        <button type="button" id="add-file" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">+ Add file</button>
 
         <div class="border-t border-border pt-5 flex items-center justify-between flex-wrap gap-3">
           <fieldset class="flex items-center gap-3">
@@ -101,9 +101,10 @@
             <input type="radio" name="visibility" value="private" /> Private
           </label>
         </fieldset>
+          <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
           <div class="flex items-center gap-2">
-            <a href="gists.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</a>
             <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create gist</button>
+            <a href="gists.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</a>
           </div>
         </div>
       </form>

@@ -58,7 +58,7 @@ templ DiscussionNew(data view.DiscussionNewData) {
 						<form id="discussion-new-form" method="POST" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/discussions/new") } class="space-y-5">
 							<input type="hidden" name="category_id" value={ strconv.FormatInt(data.ActiveCategoryID, 10) }/>
 							<div class="space-y-1.5">
-								<label for="title" class="block text-sm font-medium">Title</label>
+								<label for="title" class="block text-sm font-medium">Title <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
 								@components.Input(templ.Attributes{
 									"id":          "title",
 									"name":        "title",
@@ -78,9 +78,11 @@ templ DiscussionNew(data view.DiscussionNewData) {
 								<p class="text-[11px] text-muted-foreground">Markdown is supported. <kbd class="font-mono text-[10px] px-1 py-0.5 bg-muted border border-border rounded-sm">{ "@" }</kbd> mentions notify users; <kbd class="font-mono text-[10px] px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues/PRs.</p>
 							</div>
 
+							@components.RequiredNote()
+
 							<div class="flex items-center gap-3 pt-2">
 								@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-									Start discussion
+									Create discussion
 								}
 								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/discussions") } class="text-sm text-muted-foreground hover:underline">Cancel</a>
 							</div>

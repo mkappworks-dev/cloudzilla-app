@@ -32,11 +32,12 @@ templ WikiNew(data view.WikiNewData) {
 				>
 					<form class="space-y-5">
 						<div>
-							<label for="wiki-page-title" class="block text-sm font-medium mb-1.5">Page title</label>
+							<label for="wiki-page-title" class="block text-sm font-medium mb-1.5">Page title <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
 							@components.Input(templ.Attributes{
 								"id":          "wiki-page-title",
 								"type":        "text",
 								"placeholder": "e.g. Deployment-checklist",
+								"required":    true,
 							})
 							<p class="mt-1 text-[12px] text-muted-foreground">Spaces become hyphens in the page URL.</p>
 						</div>
@@ -60,9 +61,11 @@ templ WikiNew(data view.WikiNewData) {
 
 						<div id="wiki-new-error" role="alert" class="hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2"></div>
 
+						@components.RequiredNote()
+
 						<div class="flex items-center gap-3 pt-1">
 							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-								Save page
+								Create page
 							}
 							@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/wiki", components.ButtonGhost, components.ButtonSizeDefault, nil) {
 								Cancel

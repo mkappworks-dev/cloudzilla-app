@@ -43,7 +43,7 @@ templ GistEdit(data view.GistEditData) {
 							for i, f := range data.Files {
 								<section class="rounded-md border border-border bg-card overflow-hidden">
 									<header class="px-3 py-2 border-b border-border bg-accent flex items-center gap-2">
-										<label for={ "gist-edit-filename-" + strconv.Itoa(i) } class="shrink-0 text-[12px] font-medium text-muted-foreground">Filename</label>
+										<label for={ "gist-edit-filename-" + strconv.Itoa(i) } class="shrink-0 text-[12px] font-medium text-muted-foreground">Filename <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
 										<input
 											id={ "gist-edit-filename-" + strconv.Itoa(i) }
 											class="font-mono text-[13px] flex-1 bg-transparent focus:outline-hidden placeholder:text-muted-foreground"
@@ -87,12 +87,13 @@ templ GistEdit(data view.GistEditData) {
 									</label>
 								}
 							</fieldset>
-							<div class="flex items-center gap-2">
-								@components.LinkButton("/gists/"+data.Gist.ID, components.ButtonOutline, components.ButtonSizeDefault, nil) {
-									Cancel
-								}
+							@components.RequiredNote()
+							<div class="flex items-center gap-3">
 								@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 									Save changes
+								}
+								@components.LinkButton("/gists/"+data.Gist.ID, components.ButtonGhost, components.ButtonSizeDefault, nil) {
+									Cancel
 								}
 							</div>
 						</div>

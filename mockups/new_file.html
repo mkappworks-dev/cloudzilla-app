@@ -43,7 +43,7 @@
     <form id="newfile-form" class="space-y-5">
       <div class="rounded-md border border-border bg-card p-5 space-y-4">
         <div>
-          <label for="nf-path" class="block text-[12px] font-medium mb-1.5">File path</label>
+          <label for="nf-path" class="block text-[12px] font-medium mb-1.5">File path <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
           <input id="nf-path" name="path" type="text" value="" placeholder="path/to/file.md" required class="w-full h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
           <p class="text-[11px] text-muted-foreground mt-1">Directories in the path are created automatically.</p>
         </div>
@@ -91,9 +91,10 @@
         </fieldset>
       </div>
 
-      <div class="flex items-center justify-end gap-2">
-        <a href="repo.html" class="h-9 px-3 inline-flex items-center text-[13px] border border-input rounded-md hover:bg-accent">Cancel</a>
+      <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
+      <div class="flex items-center gap-2">
         <button type="submit" class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium" id="nf-submit">Commit new file</button>
+        <a href="repo.html" class="h-9 px-3 inline-flex items-center text-[13px] text-muted-foreground rounded-md hover:bg-accent hover:text-foreground">Cancel</a>
       </div>
     </form>
   </div>

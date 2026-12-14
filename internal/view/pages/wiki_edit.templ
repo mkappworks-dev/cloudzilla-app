@@ -35,7 +35,7 @@ templ WikiEdit(data view.WikiEditData) {
 				>
 					<form class="space-y-5">
 						<div>
-							<label for="wiki-page-title" class="block text-sm font-medium mb-1.5">Page title</label>
+							<label for="wiki-page-title" class="block text-sm font-medium mb-1.5">Page title <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
 							@components.Input(templ.Attributes{
 								"id":      "wiki-page-title",
 								"name":    "new_slug",
@@ -66,9 +66,11 @@ templ WikiEdit(data view.WikiEditData) {
 
 						<div id="wiki-edit-error" role="alert" class="hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2"></div>
 
+						@components.RequiredNote()
+
 						<div class="flex items-center gap-3 pt-1">
 							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-								Save page
+								Save changes
 							}
 							@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/wiki/"+data.Slug, components.ButtonGhost, components.ButtonSizeDefault, nil) {
 								Cancel
