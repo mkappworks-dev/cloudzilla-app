@@ -210,7 +210,7 @@ templ pullFilesBody(data view.PullFilesData) {
 									@prFileDiff(data, f)
 								</div>
 								<div class="diff-split">
-									@prFileSplitDiff(f)
+									@prFileSplitDiff(data, f)
 								</div>
 							}
 						</div>
@@ -471,8 +471,12 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 	<div class="hl overflow-x-auto">
 		<table class="w-full border-collapse text-xs font-mono">
 			<tbody>
-				for _, hunk := range f.Hunks {
-					<tr><td colspan="3" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">{ hunk.Header }</td></tr>
+				for hi, hunk := range f.Hunks {
+					if gap := view.HunkGapAbove(f, hi); gap.Len() > 0 {
+						@fragments.DiffExpanderRow(prExpander(data, f, "unified", hunk.Header, gap))
+					} else {
+						<tr><td colspan="3" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">{ hunk.Header }</td></tr>
+					}
 					{{ wsLines := prWSOnlyLines(hunk.Lines) }}
 					for li, line := range hunk.Lines {
 						{{ lineNum := prDiffLineNum(line) }}
@@ -514,6 +518,9 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 							@fragments.LineCommentSlot(left)
 						}
 					}
+				}
+				if gap := view.GapAfterHunks(f); gap.Len() > 0 {
+					@fragments.DiffExpanderRow(prExpander(data, f, "unified", "", gap))
 				}
 			</tbody>
 		</table>
@@ -628,7 +635,7 @@ func prThreadFrag(data view.PullFilesData, t view.RenderedThread) view.ThreadFra
 }
 
 // A wholly-new or wholly-deleted file has nothing to compare against, so it renders full-width.
-templ prFileSplitDiff(f service.FileDiff) {
+templ prFileSplitDiff(data view.PullFilesData, f service.FileDiff) {
 	if f.IsNew || f.IsDelete {
 		@prFileWholeDiff(f)
 	} else {
@@ -641,14 +648,21 @@ templ prFileSplitDiff(f service.FileDiff) {
 					<col/>
 				</colgroup>
 				<tbody>
-					for _, hunk := range f.Hunks {
-						<tr><td colspan="4" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">{ hunk.Header }</td></tr>
+					for hi, hunk := range f.Hunks {
+						if gap := view.HunkGapAbove(f, hi); gap.Len() > 0 {
+							@fragments.DiffExpanderRow(prExpander(data, f, "split", hunk.Header, gap))
+						} else {
+							<tr><td colspan="4" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">{ hunk.Header }</td></tr>
+						}
 						for _, row := range prSplitRows(hunk.Lines) {
 							<tr class={ templ.KV("ws-only", row.WSOnly) }>
 								@prSplitCell(row.Left, false)
 								@prSplitCell(row.Right, true)
 							</tr>
 						}
+					}
+					if gap := view.GapAfterHunks(f); gap.Len() > 0 {
+						@fragments.DiffExpanderRow(prExpander(data, f, "split", "", gap))
 					}
 				</tbody>
 			</table>
@@ -784,6 +798,17 @@ func prDiffLineNum(line service.DiffLine) int {
 		return line.OldNum
 	}
 	return line.NewNum
+}
+
+func prExpander(data view.PullFilesData, f service.FileDiff, layout, header string, gap view.DiffGap) view.DiffExpander {
+	return view.DiffExpander{
+		Endpoint: view.PullDiffExpandEndpoint(data.OwnerName, data.Repo.Name, data.Pull.Number),
+		Layout:   layout,
+		Path:     f.NewPath,
+		Blob:     f.NewBlob.String(),
+		Header:   header,
+		Gap:      gap,
+	}
 }
 
 func prLineCommentFormURL(data view.PullFilesData, path string, line int, side string) string {

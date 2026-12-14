@@ -26,7 +26,7 @@ Shot names refer to the wave 7 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [x] Each item in Scope done, except expand-hunk controls (see Comments)
+- [x] Each item in Scope done
 - [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
@@ -50,3 +50,10 @@ new gutters, `-0`/`+0` are hidden in the summary, file headers and compare page,
 `has-checked`. The "+" already appears on row hover and focus; it now also has a `title`. Not done: expand-hunk
 controls need an endpoint that reads context lines outside the hunks, a new feature beyond a polish ticket; left for a
 follow-up.
+
+2026-12-14 (expand-hunk follow-up, `fix/wave-8-followups`): Both diff layouts on the Files tab now put an expander row
+where unchanged lines are hidden: above a hunk (in place of its header row) and after the last hunk. A gap of 20 lines
+or fewer shows one "Show N hidden lines" button; a longer one reveals 20 at a time upward from the hunk below and, between
+two hunks, downward from the hunk above. `GET /fragments/{owner}/{repo}/pulls/{number}/expand` reads the lines at the
+pull request's head through `CodeService.ContextLines`, after the repo's `CanRead` check, and answers 409 when the file
+there is no longer the blob the page rendered. Expanded lines carry no "+" comment button.

@@ -105,6 +105,11 @@ Mocks show the happy path. These real states are not drawn:
   and an unticked box. Ticking collapses the file and unticking expands it, both keeping the count, bar and list marks
   in step; following a link to a thread inside a collapsed file expands it. The signed-out view shows none of it and has
   no mock.
+- **Expanding hunks.** In both layouts of `pr_files.html`, hidden unchanged lines sit behind an expander row in place of
+  the hunk header: "Show N hidden lines" when 20 or fewer are hidden, otherwise "Show 20 more lines above" and, between
+  two hunks, "… below". The row after a file's last hunk has only "… below". The mock fills the revealed rows with
+  placeholder text; the app reads them from the pull request's head and answers a moved branch with a toast asking to
+  reload.
 - **Other states.** Archived and mirror repo banners; binary file in `blob`; a Markdown file in `blob`
   (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create page but
   `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on `login.html`,

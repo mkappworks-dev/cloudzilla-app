@@ -368,7 +368,7 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
 </div>
 </td>
 </tr>
-<tr><td colspan="3" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">@@ -118,6 +118,14 @@ ## Access tokens</td></tr>
+<tr data-expander data-layout="unified" data-from="1" data-to="117" data-delta="0" data-header="@@ -118,6 +118,14 @@ ## Access tokens"></tr>
 <tr class="group diff-line">
 <td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 118">+</button>118</td>
 <td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">118</td>
@@ -420,6 +420,7 @@ Suggested change
 <tbody>
 <tr class="bg-destructive/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">122</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">-A token carries a set of scopes. A request outside the token&#x27;s scopes is rejected with `403`.</td></tr>
 <tr class="bg-success/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">122</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">+A token carries a set of scopes (`*` grants all). A request outside them is rejected with `403`.</td></tr>
+<tr data-expander data-layout="unified" data-from="132" data-to="214" data-delta="9" data-header=""></tr>
 </tbody>
 </table>
 </div>
@@ -515,7 +516,7 @@ Suggested change
 <table class="w-full table-fixed border-collapse text-xs font-mono">
 <colgroup><col class="w-10"/><col/><col class="w-10"/><col/></colgroup>
 <tbody>
-<tr><td colspan="4" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">@@ -118,6 +118,14 @@ ## Access tokens</td></tr>
+<tr data-expander data-layout="split" data-from="1" data-to="117" data-delta="0" data-header="@@ -118,6 +118,14 @@ ## Access tokens"></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">118</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> Personal access tokens authenticate API requests with a bearer header.</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">118</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> Personal access tokens authenticate API requests with a bearer header.</td></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">119</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> </td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">119</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> </td></tr>
 <tr><td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30"></td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">120</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border bg-success/6 dark:bg-success/10 text-success">+### Scopes</td></tr>
@@ -530,6 +531,7 @@ Suggested change
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">120</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> Tokens created before scopes existed are migrated to `scopes=*`.</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">129</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> Tokens created before scopes existed are migrated to `scopes=*`.</td></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">121</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> </td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">130</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> </td></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">122</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> ## Errors</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">131</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> ## Errors</td></tr>
+<tr data-expander data-layout="split" data-from="132" data-to="214" data-delta="9" data-header=""></tr>
 </tbody>
 </table>
 </div>
@@ -662,7 +664,7 @@ Suggested change
 <div class="hl overflow-x-auto">
 <table class="w-full border-collapse text-xs font-mono">
 <tbody>
-<tr><td colspan="3" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">@@ -68,12 +68,24 @@ func RequireAuth(next http.Handler) http.Handler {</td></tr>
+<tr data-expander data-layout="unified" data-from="1" data-to="67" data-delta="0" data-header="@@ -68,12 +68,24 @@ func RequireAuth(next http.Handler) http.Handler {"></tr>
 <tr class="group diff-line">
 <td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 68">+</button>68</td>
 <td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">68</td>
@@ -813,7 +815,7 @@ Suggested change
 <td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">89</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> func TokenFromContext(ctx context.Context) *model.AccessToken {</td>
 </tr>
-<tr><td colspan="3" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">@@ -88,7 +100,3 @@ func TokenFromContext(ctx context.Context) *model.AccessToken {</td></tr>
+<tr data-expander data-layout="unified" data-from="90" data-to="99" data-delta="12" data-header="@@ -88,7 +100,3 @@ func TokenFromContext(ctx context.Context) *model.AccessToken {"></tr>
 <tr class="group diff-line">
 <td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 100">+</button>88</td>
 <td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">100</td>
@@ -858,7 +860,7 @@ Suggested change
 <table class="w-full table-fixed border-collapse text-xs font-mono">
 <colgroup><col class="w-10"/><col/><col class="w-10"/><col/></colgroup>
 <tbody>
-<tr><td colspan="4" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">@@ -68,12 +68,24 @@ func RequireAuth(next http.Handler) http.Handler {</td></tr>
+<tr data-expander data-layout="split" data-from="1" data-to="67" data-delta="0" data-header="@@ -68,12 +68,24 @@ func RequireAuth(next http.Handler) http.Handler {"></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">68</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> 			return</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">68</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> 			return</td></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">69</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> 		}</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">69</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> 		}</td></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">70</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> </td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">70</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> </td></tr>
@@ -881,7 +883,7 @@ Suggested change
 <tr><td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30"></td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">87</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border bg-success/6 dark:bg-success/10 text-success">+}</td></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">75</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> </td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">88</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> </td></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">76</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> func TokenFromContext(ctx context.Context) *model.AccessToken {</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">89</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> func TokenFromContext(ctx context.Context) *model.AccessToken {</td></tr>
-<tr><td colspan="4" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">@@ -88,7 +100,3 @@ func TokenFromContext(ctx context.Context) *model.AccessToken {</td></tr>
+<tr data-expander data-layout="split" data-from="90" data-to="99" data-delta="12" data-header="@@ -88,7 +100,3 @@ func TokenFromContext(ctx context.Context) *model.AccessToken {"></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">88</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> 	return t</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">100</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> 	return t</td></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">89</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> }</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">101</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> }</td></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">90</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> </td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">102</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> </td></tr>
@@ -914,7 +916,7 @@ Suggested change
 <div class="hl overflow-x-auto">
 <table class="w-full border-collapse text-xs font-mono">
 <tbody>
-<tr><td colspan="3" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">@@ -40,6 +40,13 @@ func (s *TokenStore) Create(ctx context.Context, t model.AccessToken) error {</td></tr>
+<tr data-expander data-layout="unified" data-from="1" data-to="39" data-delta="0" data-header="@@ -40,6 +40,13 @@ func (s *TokenStore) Create(ctx context.Context, t model.AccessToken) error {"></tr>
 <tr class="group diff-line">
 <td tabindex="-1" class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"><button type="button" data-comment class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label="Comment on line 40">+</button>40</td>
 <td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">40</td>
@@ -975,6 +977,7 @@ Suggested change
 <td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">51</td>
 <td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-foreground/85"> 	return nil</td>
 </tr>
+<tr data-expander data-layout="unified" data-from="52" data-to="88" data-delta="6" data-header=""></tr>
 </tbody>
 </table>
 </div>
@@ -984,7 +987,7 @@ Suggested change
 <table class="w-full table-fixed border-collapse text-xs font-mono">
 <colgroup><col class="w-10"/><col/><col class="w-10"/><col/></colgroup>
 <tbody>
-<tr><td colspan="4" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">@@ -40,6 +40,13 @@ func (s *TokenStore) Create(ctx context.Context, t model.AccessToken) error {</td></tr>
+<tr data-expander data-layout="split" data-from="1" data-to="39" data-delta="0" data-header="@@ -40,6 +40,13 @@ func (s *TokenStore) Create(ctx context.Context, t model.AccessToken) error {"></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">40</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> 	err := s.db.QueryRowContext(ctx, `INSERT INTO access_tokens (user_id, name, hash)</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">40</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> 	err := s.db.QueryRowContext(ctx, `INSERT INTO access_tokens (user_id, name, hash)</td></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">41</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> 		VALUES ($1, $2, $3) RETURNING id`, t.UserID, t.Name, t.Hash).Scan(&amp;t.ID)</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">41</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> 		VALUES ($1, $2, $3) RETURNING id`, t.UserID, t.Name, t.Hash).Scan(&amp;t.ID)</td></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">42</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> 	if err != nil {</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">42</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> 	if err != nil {</td></tr>
@@ -997,6 +1000,7 @@ Suggested change
 <tr><td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30"></td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">49</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border bg-success/6 dark:bg-success/10 text-success">+		}</td></tr>
 <tr><td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30"></td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">50</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border bg-success/6 dark:bg-success/10 text-success">+	}</td></tr>
 <tr><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">45</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden text-foreground/85"> 	return nil</td><td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">51</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden border-l border-border text-foreground/85"> 	return nil</td></tr>
+<tr data-expander data-layout="split" data-from="52" data-to="88" data-delta="6" data-header=""></tr>
 </tbody>
 </table>
 </div>
@@ -1515,6 +1519,76 @@ Suggested change
       document.querySelectorAll('[data-review-hint] [data-hint]').forEach(function (h) { h.hidden = h.dataset.hint !== r.value; });
     });
   });
+</script>
+<script>
+  // Mirrors fragments.DiffExpanderRow and DiffExpansion; the app loads the hidden lines from the server.
+  (function () {
+    var STEP = 20;
+    var ICONS = {
+      up: '<path d="M18 15l-6-6-6 6"></path>',
+      down: '<path d="M6 9l6 6 6-6"></path>',
+      all: '<path d="M7 9l5-5 5 5"></path><path d="M7 15l5 5 5-5"></path>'
+    };
+    function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function len(g) { return Math.max(0, g.to - g.from + 1); }
+    function noun(n) { return n === 1 ? 'line' : 'lines'; }
+    function button(dir, label) {
+      return '<button type="button" data-dir="' + dir + '" class="h-6 w-full inline-grid place-items-center text-muted-foreground hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2" aria-label="' + label + '" title="' + label + '">' +
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + ICONS[dir] + '</svg></button>';
+    }
+    function fill(tr, g) {
+      var split = g.layout === 'split';
+      var n = len(g), buttons = '';
+      if (n <= STEP) buttons = button('all', 'Show ' + n + ' hidden ' + noun(n));
+      else {
+        if (g.from > 1) buttons += button('down', 'Show ' + STEP + ' more lines below');
+        if (g.header) buttons += button('up', 'Show ' + STEP + ' more lines above');
+      }
+      tr.className = 'diff-expander';
+      tr.innerHTML = '<td' + (split ? '' : ' colspan="2"') + ' class="bg-primary/5 border-y border-r border-border p-0 align-middle"><div class="flex flex-col">' + buttons + '</div></td>' +
+        '<td' + (split ? ' colspan="3"' : '') + ' class="bg-primary/5 text-muted-foreground px-3 py-1 select-none border-y border-border">' +
+        (g.header ? esc(g.header) : '<span class="sr-only">' + n + ' unchanged ' + noun(n) + ' to the end of the file</span>') + '</td>';
+      tr._gap = g;
+    }
+    var NUM = 'w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top';
+    function code(n, right) {
+      var text = n % 4 === 0 ? ' ' : ' \t// unchanged line ' + n;
+      return '<td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden' + (right ? ' border-l border-border' : '') + ' text-foreground/85">' + text + '</td>';
+    }
+    function lineRow(g, n) {
+      var tr = document.createElement('tr');
+      var old = n - g.delta;
+      if (g.layout === 'split') {
+        tr.className = 'diff-expanded';
+        tr.innerHTML = '<td class="' + NUM + '">' + old + '</td>' + code(n, false) + '<td class="' + NUM + '">' + n + '</td>' + code(n, true);
+      } else {
+        tr.className = 'diff-line diff-expanded';
+        tr.innerHTML = '<td class="' + NUM + '">' + old + '</td><td class="' + NUM + '">' + n + '</td>' + code(n, false);
+      }
+      return tr;
+    }
+    document.querySelectorAll('tr[data-expander]').forEach(function (tr) {
+      fill(tr, { layout: tr.dataset.layout, from: +tr.dataset.from, to: +tr.dataset.to, delta: +tr.dataset.delta, header: tr.dataset.header });
+    });
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('.diff-expander button[data-dir]');
+      if (!b) return;
+      var tr = b.closest('tr'), g = tr._gap, dir = b.dataset.dir;
+      var shown = { from: g.from, to: g.to }, rest = null;
+      if (len(g) > STEP && dir === 'up') { shown.from = g.to - STEP + 1; rest = Object.assign({}, g, { to: g.to - STEP }); }
+      if (len(g) > STEP && dir === 'down') { shown.to = g.from + STEP - 1; rest = Object.assign({}, g, { from: g.from + STEP }); }
+      var frag = document.createDocumentFragment();
+      for (var n = shown.from; n <= shown.to; n++) frag.appendChild(lineRow(g, n));
+      if (rest) {
+        if (dir === 'up') tr.after(frag); else tr.before(frag);
+        fill(tr, rest);
+        var again = tr.querySelector('button[data-dir="' + dir + '"]') || tr.querySelector('button');
+        if (again) again.focus();
+      } else {
+        tr.replaceWith(frag);
+      }
+    });
+  })();
 </script>
 </body>
 </html>

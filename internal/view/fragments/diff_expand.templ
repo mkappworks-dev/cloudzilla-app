@@ -1,0 +1,113 @@
+package fragments
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+// DiffExpanderRow replaces a hunk header row in a pull request's diff when lines are hidden above the hunk, and follows
+// the last hunk when lines are hidden below it.
+templ DiffExpanderRow(e view.DiffExpander) {
+	<tr class="diff-expander">
+		<td
+			if e.Layout != "split" {
+				colspan="2"
+			}
+			class="bg-primary/5 border-y border-r border-border p-0 align-middle"
+		>
+			<div class="flex flex-col">
+				if e.Gap.Len() <= view.DiffExpandStep {
+					@diffExpandButton(e, "all", "Show "+strconv.Itoa(e.Gap.Len())+" hidden "+lineNoun(e.Gap.Len()))
+				} else {
+					if e.CanDown() {
+						@diffExpandButton(e, "down", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines below")
+					}
+					if e.CanUp() {
+						@diffExpandButton(e, "up", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines above")
+					}
+				}
+			</div>
+		</td>
+		<td
+			if e.Layout == "split" {
+				colspan="3"
+			}
+			class="bg-primary/5 text-muted-foreground px-3 py-1 select-none border-y border-border"
+		>
+			if e.Header != "" {
+				{ e.Header }
+			} else {
+				<span class="sr-only">{ strconv.Itoa(e.Gap.Len()) } unchanged { lineNoun(e.Gap.Len()) } to the end of the file</span>
+			}
+		</td>
+	</tr>
+}
+
+templ diffExpandButton(e view.DiffExpander, dir, label string) {
+	<button
+		type="button"
+		hx-get={ e.URL(dir) }
+		hx-target="closest tr"
+		hx-swap="outerHTML"
+		data-focus-key={ e.FocusKey(dir) }
+		class="h-6 w-full inline-grid place-items-center text-muted-foreground hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2"
+		aria-label={ label }
+		title={ label }
+	>
+		switch dir {
+			case "up":
+				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 15l-6-6-6 6"></path></svg>
+			case "down":
+				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+			default:
+				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 9l5-5 5 5"></path><path d="M7 15l5 5 5-5"></path></svg>
+		}
+	</button>
+}
+
+// DiffExpansion is the rows one expand click swaps in for its expander row.
+templ DiffExpansion(data view.DiffExpansion) {
+	if data.Above != nil {
+		@DiffExpanderRow(*data.Above)
+	}
+	for _, line := range data.Lines {
+		if data.Layout == "split" {
+			<tr class="diff-expanded">
+				@diffContextCells(line.OldNum, line, false)
+				@diffContextCells(line.NewNum, line, true)
+			</tr>
+		} else {
+			<tr class="diff-line diff-expanded">
+				@diffLineNum(line.OldNum)
+				@diffLineNum(line.NewNum)
+				@diffContextCode(line, false)
+			</tr>
+		}
+	}
+	if data.Below != nil {
+		@DiffExpanderRow(*data.Below)
+	}
+}
+
+templ diffContextCells(num int, line service.DiffLine, right bool) {
+	@diffLineNum(num)
+	@diffContextCode(line, right)
+}
+
+templ diffLineNum(num int) {
+	<td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">{ strconv.Itoa(num) }</td>
+}
+
+templ diffContextCode(line service.DiffLine, right bool) {
+	<td class={ "diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden", templ.KV("border-l border-border", right), templ.KV("text-foreground/85", line.HTML == "") }>@components.DiffCode("ctx", line.Content, line.HTML)</td>
+}
+
+func lineNoun(n int) string {
+	if n == 1 {
+		return "line"
+	}
+	return "lines"
+}

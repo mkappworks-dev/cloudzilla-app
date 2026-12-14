@@ -448,7 +448,7 @@ func TestPRFileDiff_PlainLinesKeepTheWholeLineColor(t *testing.T) {
 }
 
 func TestPRFileSplitDiff_HighlightsBothSides(t *testing.T) {
-	out := renderHTML(t, prFileSplitDiff(highlightedModifiedFile()))
+	out := renderHTML(t, prFileSplitDiff(filesData(nil), highlightedModifiedFile()))
 	requireContains(t, out,
 		`bg-destructive/10"><span class="text-destructive">-</span>`+hlDel+`</td>`,
 		`bg-success/10"><span class="text-success">+</span>`+hlAdd+`</td>`,
@@ -459,7 +459,7 @@ func TestPRFileSplitDiff_HighlightsBothSides(t *testing.T) {
 }
 
 func TestPRFileSplitDiff_PlainCellsKeepTheWholeLineColor(t *testing.T) {
-	out := renderHTML(t, prFileSplitDiff(modifiedFile("app.go")))
+	out := renderHTML(t, prFileSplitDiff(filesData(nil), modifiedFile("app.go")))
 	requireContains(t, out,
 		`bg-destructive/10 text-destructive">-var x = 1</td>`,
 		`bg-success/10 text-success">+var x = 2</td>`,
@@ -469,7 +469,7 @@ func TestPRFileSplitDiff_PlainCellsKeepTheWholeLineColor(t *testing.T) {
 func TestPRFileSplitDiff_NewFileRendersHighlightedLines(t *testing.T) {
 	f := highlightedModifiedFile()
 	f.IsNew = true
-	out := renderHTML(t, prFileSplitDiff(f))
+	out := renderHTML(t, prFileSplitDiff(filesData(nil), f))
 	requireContains(t, out,
 		`<span class="text-success">+</span>`+hlAdd+`</td>`,
 		`whitespace-pre text-foreground/85"> func main() {}</td>`,

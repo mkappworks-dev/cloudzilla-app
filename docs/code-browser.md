@@ -76,6 +76,9 @@ in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
 - `EditFile(owner, repoName, branch, oldPath, newPath, baseSHA, content, author, message)` → `(RefUpdate, error)`;
   `DeleteFile(owner, repoName, branch, path, baseSHA, author, message)` → `(remainingDir, RefUpdate, error)` — see
   [Editing and Deleting Files](#editing-and-deleting-files)
+- `ContextLines(owner, repoName, ref, path, blob, from, to, delta)` → `[]DiffLine` — unchanged lines a pull request's
+  diff hides, highlighted and numbered on both sides, for the Files tab's expander rows; `ErrDiffStale` when the file at
+  `ref` is no longer `blob`
 - `DiffContent(oldPath, newPath, oldContent, newContent)` → `FileDiff` — a diff of two byte slices in the shape commit
   and pull request pages render; it reads no repository and highlights nothing
 - `CreateBranch(owner, repoName, name, fromRef)` → `error`
