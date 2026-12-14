@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -24,8 +24,8 @@ Shot names refer to the wave 6 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -55,3 +55,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 - Mock: `mockups/issue_detail.html`, including its edit-state builder.
 
 2026-12-14 (triage): all of 71–78 ship as one branch and one PR, `fix/uiux-polish-wave-7`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): the issue page's title and description editors share one Save changes and one Cancel. The title input sits outside the body card but joins its form (`form="issue-edit-form"`); the form sends one `PATCH /issues/{n}/edit` (`EditIssueTitleAndBody`), which checks the title first so a bad one writes neither, and answers the body card plus the title section out of band. A failure goes inline to one error slot (`#issue-edit-error`). Cancel dispatches `issue-edit-cancel`, which both fragments already listen for. The pull request page has no title editor, so nothing there changed; the old `/title` and `/body` routes stay. Tests: an integration test for the route (both saved; a blank title writes neither) and a fragment test for the form tie. `mockups/issue_detail.html` carries the same edit state. Checked on the real issue page and the mock at 1440 in light and dark.

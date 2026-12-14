@@ -24,7 +24,7 @@ templ IssueDetail(data view.IssueDetailData) {
 					<span aria-current="page">#{ strconv.Itoa(data.Issue.Number) }</span>
 				</p>
 				<div class="mb-3">
-					@fragments.IssueTitleSection(data.Owner, data.RepoName, data.Issue.Number, data.Issue.Title, data.CanWrite, false)
+					@fragments.IssueTitleSection(data.Owner, data.RepoName, data.Issue.Number, data.Issue.Title, data.CanWrite, false, false)
 				</div>
 				<div class="flex flex-wrap items-center gap-3">
 					@components.IssueStateBadge(string(data.Issue.State))

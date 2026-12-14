@@ -495,6 +495,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Patch("/{number}/title", h.EditIssueTitle)
 			r.Get("/{number}/body", h.IssueBodySection)
 			r.With(authMW).Patch("/{number}/body", h.EditIssueBody)
+			r.With(authMW).Patch("/{number}/edit", h.EditIssueTitleAndBody)
 			r.With(authMW).Post("/{number}/linked-pulls/{pullNumber}", h.LinkIssuePull)
 			r.With(authMW).Delete("/{number}/linked-pulls/{pullNumber}", h.UnlinkIssuePull)
 			r.Get("/{number}/comments", h.ListIssueComments)

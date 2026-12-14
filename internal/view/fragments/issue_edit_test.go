@@ -1,0 +1,34 @@
+package fragments
+
+import (
+	"bytes"
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+)
+
+func TestIssueEdit_OneFormOwnsSaveAndCancelForTitleAndBody(t *testing.T) {
+	var title, card bytes.Buffer
+	if err := IssueTitleSection("o", "r", 7, "A title", true, true, false).Render(context.Background(), &title); err != nil {
+		t.Fatal(err)
+	}
+	if err := IssueBodyCard(view.IssueBodyCardData{Owner: "o", RepoName: "r", IssueNumber: 7, AuthorName: "a", Body: "b", CanWrite: true, Editing: true}).Render(context.Background(), &card); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(title.String(), `form="`+IssueEditFormID+`"`) {
+		t.Errorf("the title input should join the body card's form: %s", title.String())
+	}
+	if strings.Contains(title.String(), "<form") || strings.Contains(title.String(), "Save") || strings.Contains(title.String(), "Cancel") {
+		t.Errorf("the title editor must not carry its own form, Save or Cancel: %s", title.String())
+	}
+	if n := strings.Count(card.String(), `type="submit"`); n != 1 {
+		t.Errorf("want one Save, got %d", n)
+	}
+	for _, want := range []string{`id="` + IssueEditFormID + `"`, `/issues/7/edit`, `id="issue-edit-error"`, "Cancel"} {
+		if !strings.Contains(card.String(), want) {
+			t.Errorf("body card form is missing %q", want)
+		}
+	}
+}

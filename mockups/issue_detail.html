@@ -30,11 +30,9 @@
             <span id="title-text">SSH host key rotation breaks existing client fingerprints</span>
             <span class="text-muted-foreground font-normal" aria-label="Issue number 214">#214</span>
           </h1>
-          <form id="title-form" hidden class="flex flex-1 items-center gap-2 min-w-0">
-            <input type="text" id="title-input" value="SSH host key rotation breaks existing client fingerprints" required aria-label="Issue title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-            <button type="submit" class="h-9 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 shrink-0">Save</button>
-            <button type="button" id="title-cancel" class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted shrink-0">Cancel</button>
-          </form>
+          <div id="title-form" hidden class="flex flex-1 items-center gap-2 min-w-0">
+            <input type="text" id="title-input" form="desc-form" value="SSH host key rotation breaks existing client fingerprints" required aria-label="Issue title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+          </div>
           <button type="button" id="title-edit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0">Edit</button>
         </div>
       </div>
@@ -119,9 +117,10 @@ Two things would help:
         <div data-md-pane="preview" style="height:244px" class="hidden px-4 py-3 prose prose-sm dark:prose-invert max-w-none overflow-y-auto"><p class="text-muted-foreground">Nothing to preview.</p></div>
       </div>
             </div>
-            <div class="flex justify-end gap-2 mt-3">
+            <div class="flex items-start justify-end gap-2 mt-3">
+              <div id="desc-error" class="mr-auto min-w-0 empty:hidden"></div>
               <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
-              <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
+              <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save changes</button>
             </div>
           </form>
         </section>
@@ -616,17 +615,22 @@ Two things would help:
     swap(descEls, $('desc-form'), true);
     $('title-input').focus();
   });
-  $('title-cancel').addEventListener('click', function () {
+  function closeEditors() {
     swap([$('title-text').parentElement, $('title-edit')], $('title-form'), false);
     swap(descEls, $('desc-form'), false);
-  });
-  $('title-form').addEventListener('submit', function (e) {
+    $('desc-error').innerHTML = '';
+  }
+  $('desc-cancel').addEventListener('click', closeEditors);
+  $('desc-form').addEventListener('submit', function (e) {
     e.preventDefault();
-    $('title-text').textContent = $('title-input').value;
-    swap([$('title-text').parentElement, $('title-edit')], $('title-form'), false);
+    var title = $('title-input').value.trim();
+    if (!title) {
+      $('desc-error').innerHTML = '<div role="alert" class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3">A title is required.</div>';
+      return;
+    }
+    $('title-text').textContent = title;
+    closeEditors();
   });
-  $('desc-cancel').addEventListener('click', function () { swap(descEls, $('desc-form'), false); });
-  $('desc-form').addEventListener('submit', function (e) { e.preventDefault(); swap(descEls, $('desc-form'), false); });
 
   var sub = $('sub-toggle'), note = $('sub-note');
   var BELL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 003.4 0"></path></svg>';
