@@ -16,6 +16,10 @@ export default async function globalSetup() {
   const page = await browser.newPage({ baseURL });
 
   await page.goto('/login');
+  // /setup has Email and Password fields too, so without this the run stalls on a Sign in button that isn't there.
+  if (new URL(page.url()).pathname !== '/login') {
+    throw new Error(`${baseURL}/login redirected to ${page.url()}: the server's database isn't the seeded one (run cz-admin seed against its CZ_DATABASE_DSN)`);
+  }
   await page.getByLabel('Email').fill(ADMIN.email);
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(ADMIN.password);
   await Promise.all([page.waitForURL(u => !u.pathname.startsWith('/login')), page.getByRole('button', { name: 'Sign in' }).click()]);
