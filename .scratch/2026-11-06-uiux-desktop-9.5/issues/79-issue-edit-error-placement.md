@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: bug
-Status: needs-triage
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -22,8 +22,8 @@ Shot names refer to the wave 7 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -32,3 +32,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-14 (wave 7 re-score): opened by ticket 22.
+
+2026-12-14 (implemented): The title is now a labelled `data-field` with `components.Invalid` / `FieldError`; the edit form is `data-validate` so a blank title shows the inline error client-side (no browser popup). A whitespace-only or over-long title that reaches the server re-renders the title section (retarget `#issue-title-section`, `outerHTML`) with the error under the input and `autofocus` moving focus there. Body errors stay in `#issue-edit-error`. Server messages now read "Title is required." / "Title is too long." to match the new-issue form.

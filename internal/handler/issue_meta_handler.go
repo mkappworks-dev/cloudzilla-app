@@ -106,7 +106,7 @@ func (h *Handler) IssueTitleSection(w http.ResponseWriter, r *http.Request) {
 	if claims, found := middleware.ClaimsFromContext(r.Context()); found {
 		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	}
-	h.render(w, r, fragments.IssueTitleSection(owner, repoName, number, issue.Title, canWrite, r.URL.Query().Get("mode") == "edit", false))
+	h.render(w, r, fragments.IssueTitleSection(owner, repoName, number, issue.Title, canWrite, r.URL.Query().Get("mode") == "edit", false, ""))
 }
 
 func (h *Handler) EditIssueTitle(w http.ResponseWriter, r *http.Request) {
@@ -136,7 +136,7 @@ func (h *Handler) EditIssueTitle(w http.ResponseWriter, r *http.Request) {
 	// Re-derive canWrite from current claims rather than hardcoding true; this
 	// matters if permissions were revoked between the gate check and now.
 	canWrite := h.Services.Repo.CanWrite(r.Context(), repo, userID)
-	h.render(w, r, fragments.IssueTitleSection(owner, repoName, number, issue.Title, canWrite, false, false))
+	h.render(w, r, fragments.IssueTitleSection(owner, repoName, number, issue.Title, canWrite, false, false, ""))
 }
 
 func (h *Handler) IssueBodySection(w http.ResponseWriter, r *http.Request) {
@@ -218,12 +218,17 @@ func (h *Handler) EditIssueTitleAndBody(w http.ResponseWriter, r *http.Request) 
 	}
 	const slot = "#issue-edit-error"
 	title := strings.TrimSpace(r.FormValue("title"))
+	titleErr := ""
 	switch {
 	case title == "":
-		renderFormError(w, slot, "A title is required.")
-		return
+		titleErr = "Title is required."
 	case len(title) > service.MaxTitleLen:
-		renderFormError(w, slot, "That title is too long.")
+		titleErr = "Title is too long."
+	}
+	if titleErr != "" {
+		w.Header().Set("HX-Retarget", "#issue-title-section")
+		w.Header().Set("HX-Reswap", "outerHTML")
+		h.render(w, r, fragments.IssueTitleSection(owner, repoName, number, r.FormValue("title"), true, true, false, titleErr))
 		return
 	}
 	if _, err := h.Services.Issue.EditTitle(r.Context(), owner, repoName, number, title); err != nil {
@@ -250,7 +255,7 @@ func (h *Handler) EditIssueTitleAndBody(w http.ResponseWriter, r *http.Request) 
 			BodyHTML:    h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), issue.Body)),
 			CanWrite:    canWrite,
 		}),
-		fragments.IssueTitleSection(owner, repoName, number, issue.Title, canWrite, false, true),
+		fragments.IssueTitleSection(owner, repoName, number, issue.Title, canWrite, false, true, ""),
 	))
 }
 

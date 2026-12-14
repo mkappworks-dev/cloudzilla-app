@@ -24,7 +24,7 @@ templ IssueDetail(data view.IssueDetailData) {
 					<span aria-current="page">#{ strconv.Itoa(data.Issue.Number) }</span>
 				</p>
 				<div class="mb-3">
-					@fragments.IssueTitleSection(data.Owner, data.RepoName, data.Issue.Number, data.Issue.Title, data.CanWrite, false, false)
+					@fragments.IssueTitleSection(data.Owner, data.RepoName, data.Issue.Number, data.Issue.Title, data.CanWrite, false, false, "")
 				</div>
 				<div class="flex flex-wrap items-center gap-3">
 					@components.IssueStateBadge(string(data.Issue.State))
@@ -183,6 +183,16 @@ templ IssueDetail(data view.IssueDetailData) {
 					Close issue <strong class="text-foreground">#{ strconv.Itoa(data.Issue.Number) }</strong> — <strong class="text-foreground">{ data.Issue.Title }</strong>. You can reopen it later if needed.
 				}
 			}
+			@components.RadioGroup("Reason for closing", templ.Attributes{"class": "px-5 py-4"}) {
+				<label class="flex items-start gap-2.5 text-[13px]">
+					@components.Radio(templ.Attributes{"name": "close-reason", "value": model.IssueCloseCompleted, "checked": true, "class": "mt-0.5"})
+					<span><span class="font-medium text-foreground">Close as completed</span><span class="block text-muted-foreground">Done, fixed or resolved.</span></span>
+				</label>
+				<label class="flex items-start gap-2.5 text-[13px]">
+					@components.Radio(templ.Attributes{"name": "close-reason", "value": model.IssueCloseNotPlanned, "class": "mt-0.5"})
+					<span><span class="font-medium text-foreground">Close as not planned</span><span class="block text-muted-foreground">Won't fix, a duplicate or out of scope.</span></span>
+				</label>
+			}
 			@components.DialogFooter() {
 				@components.DialogClose() {
 					Cancel
@@ -190,7 +200,7 @@ templ IssueDetail(data view.IssueDetailData) {
 				<button
 					type="button"
 					hx-patch={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number) }
-					hx-vals={ `{"state":"closed"}` }
+					hx-vals="js:{state: 'closed', reason: document.querySelector('input[name=close-reason]:checked')?.value || 'completed'}"
 					hx-swap="none"
 					hx-on::after:request="if(ctx.response.status<400)window.location.reload()"
 					class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90"
@@ -304,7 +314,7 @@ templ issueEventEntry(owner, repoName string, ev model.IssueEvent) {
 		}
 		<p>
 			<a href={ templ.SafeURL("/" + ev.ActorName) } class="font-medium text-foreground hover:text-primary">{ ev.ActorName }</a>
-			{ " " + issueEventVerb(ev.Type) }
+			{ " " + issueEventVerb(ev) }
 			if srcHref != "" {
 				{ " in " }
 				<a href={ templ.SafeURL(srcHref) } class="font-medium text-foreground hover:underline">{ srcText }</a>

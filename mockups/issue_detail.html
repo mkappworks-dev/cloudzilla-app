@@ -30,8 +30,9 @@
             <span id="title-text">SSH host key rotation breaks existing client fingerprints</span>
             <span class="text-muted-foreground font-normal" aria-label="Issue number 214">#214</span>
           </h1>
-          <div id="title-form" hidden class="flex flex-1 items-center gap-2 min-w-0">
-            <input type="text" id="title-input" form="desc-form" value="SSH host key rotation breaks existing client fingerprints" required aria-label="Issue title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+          <div id="title-form" hidden data-field class="flex-1 min-w-0 space-y-1.5">
+            <label for="title-input" class="block text-sm font-medium">Title</label>
+            <input type="text" id="title-input" form="desc-form" value="SSH host key rotation breaks existing client fingerprints" required class="w-full h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring aria-invalid:border-destructive"/>
           </div>
           <button type="button" id="title-edit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0">Edit</button>
         </div>
@@ -67,7 +68,7 @@
               <li>Optionally support publishing the new fingerprint via an HTTPS endpoint so CI can auto-update.</li>
             </ul>
           </div>
-          <form id="desc-form" hidden class="px-4 py-4">
+          <form id="desc-form" hidden novalidate class="px-4 py-4">
             <div class="border border-border rounded-md bg-card overflow-hidden">
               <div class="md-editor" data-md-editor>
         <div class="flex items-center gap-2 border-b border-border px-3">
@@ -512,6 +513,16 @@ Two things would help:
     <h2 id="close-issue-dialog-title" class="text-base font-semibold leading-tight">Close this issue?</h2>
     <p class="text-[13px] text-muted-foreground leading-snug">Close issue <strong class="text-foreground">#214</strong> — <strong class="text-foreground">SSH host key rotation breaks existing client fingerprints</strong>. You can reopen it later if needed.</p>
   </div>
+  <div role="radiogroup" aria-label="Reason for closing" class="grid gap-2 px-5 py-4">
+    <label class="flex items-start gap-2.5 text-[13px]">
+      <input type="radio" name="close-reason" value="completed" checked class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring mt-0.5"/>
+      <span><span class="font-medium text-foreground">Close as completed</span><span class="block text-muted-foreground">Done, fixed or resolved.</span></span>
+    </label>
+    <label class="flex items-start gap-2.5 text-[13px]">
+      <input type="radio" name="close-reason" value="not_planned" class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring mt-0.5"/>
+      <span><span class="font-medium text-foreground">Close as not planned</span><span class="block text-muted-foreground">Won't fix, a duplicate or out of scope.</span></span>
+    </label>
+  </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <form method="dialog" class="contents">
       <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
@@ -619,13 +630,29 @@ Two things would help:
     swap([$('title-text').parentElement, $('title-edit')], $('title-form'), false);
     swap(descEls, $('desc-form'), false);
     $('desc-error').innerHTML = '';
+    clearTitleError();
   }
+  function clearTitleError() {
+    var el = $('title-error');
+    if (el) el.remove();
+    $('title-input').removeAttribute('aria-invalid');
+    $('title-input').removeAttribute('aria-describedby');
+  }
+  $('title-input').addEventListener('input', clearTitleError);
   $('desc-cancel').addEventListener('click', closeEditors);
   $('desc-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var title = $('title-input').value.trim();
     if (!title) {
-      $('desc-error').innerHTML = '<div role="alert" class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3">A title is required.</div>';
+      clearTitleError();
+      var p = document.createElement('p');
+      p.id = 'title-error';
+      p.className = 'mt-1.5 text-xs text-destructive';
+      p.textContent = 'Title is required.';
+      $('title-form').appendChild(p);
+      $('title-input').setAttribute('aria-invalid', 'true');
+      $('title-input').setAttribute('aria-describedby', 'title-error');
+      $('title-input').focus();
       return;
     }
     $('title-text').textContent = title;

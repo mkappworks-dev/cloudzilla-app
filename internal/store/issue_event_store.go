@@ -81,8 +81,8 @@ func (s *IssueEventStore) SetState(ctx context.Context, state model.IssueState, 
 		return false, fmt.Errorf("issue set state update: %w", err)
 	}
 	if err := tx.QueryRowContext(ctx,
-		`INSERT INTO issue_events (issue_id, actor_id, actor_name, event_type) VALUES ($1, $2, $3, $4) RETURNING id, created_at`,
-		e.IssueID, e.ActorID, e.ActorName, e.Type,
+		`INSERT INTO issue_events (issue_id, actor_id, actor_name, event_type, reason) VALUES ($1, $2, $3, $4, NULLIF($5, '')) RETURNING id, created_at`,
+		e.IssueID, e.ActorID, e.ActorName, e.Type, e.Reason,
 	).Scan(&e.ID, &e.CreatedAt); err != nil {
 		return false, fmt.Errorf("issue set state event: %w", err)
 	}
@@ -99,7 +99,7 @@ func (s *IssueEventStore) ListByIssue(ctx context.Context, issueID int64, viewer
 		`SELECT e.id, e.issue_id, e.actor_id, e.actor_name, e.event_type,
 		        CASE WHEN r.id IS NULL THEN NULL ELSE e.pull_id END,
 		        CASE WHEN r.id IS NULL THEN '' ELSE COALESCE(e.commit_sha, '') END,
-		        r.id, e.created_at,
+		        r.id, e.created_at, COALESCE(e.reason, ''),
 		        COALESCE(p.number, 0), COALESCE(r.owner_name, ''), COALESCE(r.name, '')
 		 FROM issue_events e
 		 LEFT JOIN repositories r ON r.id = e.source_repo_id AND r.deleted_at IS NULL AND `+readableBy("r", "$2")+`
@@ -117,7 +117,7 @@ func (s *IssueEventStore) ListByIssue(ctx context.Context, issueID int64, viewer
 		var e model.IssueEvent
 		var pullID, sourceRepoID sql.NullInt64
 		if err := rows.Scan(&e.ID, &e.IssueID, &e.ActorID, &e.ActorName, &e.Type, &pullID,
-			&e.CommitSHA, &sourceRepoID, &e.CreatedAt,
+			&e.CommitSHA, &sourceRepoID, &e.CreatedAt, &e.Reason,
 			&e.PullNumber, &e.SourceOwner, &e.SourceRepo); err != nil {
 			return nil, fmt.Errorf("issue events scan: %w", err)
 		}

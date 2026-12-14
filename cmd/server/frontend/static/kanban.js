@@ -612,20 +612,31 @@ document.addEventListener('alpine:init', () => {
       // Capture the dragged element locally so a concurrent drag started
       // during the awaited fetch doesn't get its state clobbered by finally.
       const dragged = this.dragged;
-      const cardID = dragged.dataset.cardId;
-      const columnID = col.dataset.columnId;
-      const list = col.querySelector('[data-cards]') || col;
-      list.appendChild(dragged);
-      const position = Array.from(list.querySelectorAll('[data-drag="kanban-card"]')).indexOf(dragged);
-
       try {
-        await send('PATCH', projectURL(this.$root, `/cards/${cardID}`), { column_id: Number(columnID), position });
+        await this.placeCard(dragged, col);
+      } finally {
+        if (this.dragged === dragged) this.dragged = null;
+      }
+    },
+
+    // The keyboard and touch twin of dragging: the card's Move menu names the target column.
+    moveCard(item, columnID) {
+      const col = this.$root.querySelector(`[data-drop="kanban-column"][data-column-id="${columnID}"]`);
+      const card = item.closest('[data-drag="kanban-card"]');
+      if (!col || !card || card.closest('[data-drop="kanban-column"]') === col) return;
+      return this.placeCard(card, col);
+    },
+
+    async placeCard(card, col) {
+      const list = col.querySelector('[data-cards]') || col;
+      list.appendChild(card);
+      const position = Array.from(list.querySelectorAll('[data-drag="kanban-card"]')).indexOf(card);
+      try {
+        await send('PATCH', projectURL(this.$root, `/cards/${card.dataset.cardId}`), { column_id: Number(col.dataset.columnId), position });
       } catch (err) {
         console.error('kanban move failed:', err);
         window.alert('Could not move card (' + err.message + '). Reloading.');
         window.location.reload();
-      } finally {
-        if (this.dragged === dragged) this.dragged = null;
       }
     },
   }));

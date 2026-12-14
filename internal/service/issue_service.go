@@ -163,9 +163,24 @@ func (s *IssueService) Get(ctx context.Context, owner, repoName string, number i
 	return s.issues.GetByNumber(ctx, repo.ID, number, visibleToUserID)
 }
 
+// ErrInvalidCloseReason is returned for a close reason other than completed or not planned.
+var ErrInvalidCloseReason = errors.New("close reason must be 'completed' or 'not_planned'")
+
 // SetState opens or closes an issue as actorID, recording the change on its
 // timeline.
 func (s *IssueService) SetState(ctx context.Context, owner, repoName string, number int, state model.IssueState, actorID int64, actorName string) (*model.Issue, error) {
+	return s.SetStateWithReason(ctx, owner, repoName, number, state, "", actorID, actorName)
+}
+
+// SetStateWithReason is SetState for a close that says why. reason is one of the
+// model.IssueClose* values, or "" for none; it is dropped when the issue is opened.
+func (s *IssueService) SetStateWithReason(ctx context.Context, owner, repoName string, number int, state model.IssueState, reason string, actorID int64, actorName string) (*model.Issue, error) {
+	if state != model.IssueStateClosed {
+		reason = ""
+	}
+	if reason != "" && reason != model.IssueCloseCompleted && reason != model.IssueCloseNotPlanned {
+		return nil, ErrInvalidCloseReason
+	}
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
 		return nil, fmt.Errorf("repo not found: %w", err)
@@ -177,7 +192,7 @@ func (s *IssueService) SetState(ctx context.Context, owner, repoName string, num
 	if s.events == nil {
 		err = s.issues.UpdateState(ctx, issue.ID, state)
 	} else {
-		_, err = s.events.SetState(ctx, state, &model.IssueEvent{IssueID: issue.ID, ActorID: actorID, ActorName: actorName})
+		_, err = s.events.SetState(ctx, state, &model.IssueEvent{IssueID: issue.ID, ActorID: actorID, ActorName: actorName, Reason: reason})
 	}
 	if err != nil {
 		return nil, err

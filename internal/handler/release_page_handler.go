@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -22,6 +23,14 @@ const (
 	releaseListLines = 12
 	releaseListBytes = 1200
 )
+
+// leadingWhatsChanged matches the "What's changed" heading generated release notes open with.
+var leadingWhatsChanged = regexp.MustCompile(`(?i)\A\s*#{1,6}[ \t]*what(?:'|’)?s changed:?[ \t]*\r?\n+`)
+
+// releaseListBody drops that heading on the list, where each card's own title already says what the notes are.
+func releaseListBody(body string) string {
+	return leadingWhatsChanged.ReplaceAllString(body, "")
+}
 
 func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
@@ -66,12 +75,21 @@ func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	authors := map[int64]string{}
 	releaseViews := make([]view.ReleaseView, len(rawReleases))
 	for i, rel := range rawReleases {
+		name, seen := authors[rel.AuthorID]
+		if !seen {
+			if u, uErr := h.Services.User.GetByID(r.Context(), rel.AuthorID); uErr == nil {
+				name = u.Username
+			}
+			authors[rel.AuthorID] = name
+		}
 		rv := view.ReleaseView{
-			Release:  rel,
-			BodyHTML: markdown.RenderCtx(r.Context(), rel.Body),
-			Long:     strings.Count(rel.Body, "\n") >= releaseListLines || len(rel.Body) > releaseListBytes,
+			Release:    rel,
+			AuthorName: name,
+			BodyHTML:   markdown.RenderCtx(r.Context(), releaseListBody(rel.Body)),
+			Long:       strings.Count(rel.Body, "\n") >= releaseListLines || len(rel.Body) > releaseListBytes,
 		}
 		if latest != nil && rel.ID == latest.ID {
 			rv.IsLatest = true

@@ -206,7 +206,9 @@ templ milestoneDetailSidebar(data view.MilestoneDetailData, base string) {
 		<section aria-labelledby="ms-progress">
 			<h2 id="ms-progress" class="text-[12px] font-medium text-muted-foreground mb-2">Progress</h2>
 			if issuesTotal > 0 {
-				@components.ProgressBar(data.IssueClosedCount, issuesTotal)
+				<div class="mt-2">
+					@components.ProgressBarBare(data.IssueClosedCount, issuesTotal)
+				</div>
 				<p class="mt-2 text-[20px] font-semibold tracking-tight">
 					{ strconv.Itoa(data.IssueClosedCount * 100 / issuesTotal) }%<span class="text-[13px] text-muted-foreground font-normal ml-1.5">complete</span>
 				</p>
@@ -214,8 +216,8 @@ templ milestoneDetailSidebar(data view.MilestoneDetailData, base string) {
 				<p class="mt-2 text-[13px] text-muted-foreground">No issues assigned yet.</p>
 			}
 			<ul class="mt-2 space-y-1 text-[12px] text-muted-foreground">
-				<li>{ strconv.Itoa(data.IssueClosedCount) } closed · { strconv.Itoa(data.IssueOpenCount) } open issues</li>
-				<li>{ strconv.Itoa(data.PullClosedCount) } closed · { strconv.Itoa(data.PullOpenCount) } open pull requests</li>
+				<li>Issues: { strconv.Itoa(data.IssueClosedCount) } closed · { strconv.Itoa(data.IssueOpenCount) } open</li>
+				<li>Pull requests: { strconv.Itoa(data.PullClosedCount) } closed · { strconv.Itoa(data.PullOpenCount) } open</li>
 			</ul>
 		</section>
 		<div class="border-t border-border pt-5">
@@ -261,7 +263,7 @@ templ milestoneDetailSidebar(data view.MilestoneDetailData, base string) {
 							</button>
 						</form>
 					}
-					<button type="button" onclick="document.getElementById('ms-delete-dialog').showModal()" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] bg-destructive/10 text-destructive border border-destructive/30 hover:bg-destructive/20">
+					<button type="button" onclick="document.getElementById('ms-delete-dialog').showModal()" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] bg-transparent text-destructive border border-destructive/40 hover:bg-destructive/10">
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"></path></svg>
 						<span>Delete milestone</span>
 					</button>

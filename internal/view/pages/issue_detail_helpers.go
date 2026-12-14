@@ -60,9 +60,12 @@ func issueEventSource(owner, repoName string, ev model.IssueEvent) (text, href s
 	return "", ""
 }
 
-func issueEventVerb(t string) string {
-	if t == model.IssueEventReopened {
+func issueEventVerb(ev model.IssueEvent) string {
+	switch {
+	case ev.Type == model.IssueEventReopened:
 		return "reopened this"
+	case ev.Reason == model.IssueCloseNotPlanned:
+		return "closed this as not planned"
 	}
 	return "closed this"
 }

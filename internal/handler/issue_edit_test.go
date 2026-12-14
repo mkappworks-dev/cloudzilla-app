@@ -68,8 +68,9 @@ func TestEditIssueTitleAndBody_OneSaveWritesBoth_ABadTitleWritesNeither(t *testi
 	}
 
 	rr = save("   ", "Changed body")
-	if rr.Header().Get("HX-Retarget") != "#issue-edit-error" || !strings.Contains(rr.Body.String(), "A title is required.") {
-		t.Errorf("a blank title should answer into the error slot: %d %s", rr.Code, rr.Body.String())
+	if rr.Header().Get("HX-Retarget") != "#issue-title-section" || !strings.Contains(rr.Body.String(), "Title is required.") ||
+		!strings.Contains(rr.Body.String(), `aria-invalid="true"`) {
+		t.Errorf("a blank title should re-render the title field with its error: %d %s", rr.Code, rr.Body.String())
 	}
 	if title, body := stored(); title != "New title" || body != "New body" {
 		t.Errorf("a bad title must write neither, stored %q / %q", title, body)

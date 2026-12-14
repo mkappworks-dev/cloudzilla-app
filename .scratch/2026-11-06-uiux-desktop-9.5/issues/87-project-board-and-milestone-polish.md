@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: needs-triage
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -24,8 +24,8 @@ Shot names refer to the wave 7 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -34,3 +34,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-14 (wave 7 re-score): opened by ticket 22.
+
+2026-12-14 (implemented): Board cards wrap on word boundaries (`break-words`; the description's `break-all` is gone). Writers get a grip button on every card that opens a "Move to column" menu naming the other columns, the keyboard and touch twin of dragging (`moveCard` in `kanban.js`, sharing `placeCard` with the drop handler); the remove button moves below it. A late date reads "· Overdue" beside the red date instead of a screen-reader-only word. Decision: the columns keep their names (they are user-defined) and a line under the project description explains that columns are workflow stages and a linked card's badge carries its own issue or pull request state. Milestones: the detail sidebar drops the "x / y issues closed" label (the bar, the percentage and a "Issues: n closed · n open" line remain), which also fixes "1 open issues"; Delete milestone is a transparent outline with a destructive border; the list's progress bars are full width.

@@ -139,7 +139,7 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 					</h2>
 					<div id="discussion-timeline" class="space-y-5">
 						for _, reply := range data.Replies {
-							@discussionReply(data.Owner, data.RepoName, data.Discussion.Number, reply, data.CanWrite, data.BasePage.CurrentUser != nil)
+							@discussionReply(data.Owner, data.RepoName, data.Discussion.Number, reply, data.CanWrite, data.BasePage.CurrentUser != nil, data.Category.AcceptsAnswers())
 						}
 					</div>
 					if data.BasePage.CurrentUser != nil {
@@ -153,20 +153,24 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 								@components.CommentEditorHeader(data.BasePage.CurrentUser.Username)
 								@components.MarkdownEditor("reply-body", "body", "", "Add to the discussion…", 6)
 								@components.CommentEditorActions() {
-									if data.CanWrite {
-										@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
-											"type":                 "button",
-											"hx-patch":             patchURL,
-											"hx-vals":              `{"locked": true}`,
-											"hx-on::after:request": templ.JSUnsafeFuncCall("if(event.target===this&&ctx.response.status<400){location.reload();}"),
-										}) {
-											Lock discussion
-										}
-									}
 									@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 										Comment
 									}
 								}
+							}
+							if data.CanWrite {
+								<div class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border px-4 py-3 text-[13px] text-muted-foreground">
+									<span>Locking stops new replies until the discussion is unlocked.</span>
+									@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+										"type":                 "button",
+										"hx-patch":             patchURL,
+										"hx-vals":              `{"locked": true}`,
+										"hx-on::after:request": templ.JSUnsafeFuncCall("if(event.target===this&&ctx.response.status<400){location.reload();}"),
+									}) {
+										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>
+										Lock discussion
+									}
+								</div>
 							}
 						} else {
 							<div class="rounded-md border border-border bg-muted p-4 text-[13px] text-muted-foreground flex items-center justify-between gap-3">
@@ -265,7 +269,7 @@ templ discussionReplyCount(elemID string, n int, oob bool) {
 
 // discussionReply is one reply card, reused by the timeline loop and by the
 // fragment returned when a new reply is posted.
-templ discussionReply(owner, repoName string, number int, reply view.RenderedDiscussionReply, canWrite, signedIn bool) {
+templ discussionReply(owner, repoName string, number int, reply view.RenderedDiscussionReply, canWrite, signedIn, answerable bool) {
 	{{ patchURL := "/api/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) }}
 	<article
 		id={ "reply-" + strconv.FormatInt(reply.ID, 10) }
@@ -288,7 +292,7 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 		</div>
 		<footer class="px-4 py-2 border-t border-border flex items-center gap-2">
 			@fragments.ReactionBar(patchURL+"/replies/"+strconv.FormatInt(reply.ID, 10)+"/reactions", "reactions-reply-"+strconv.FormatInt(reply.ID, 10), reply.Reactions, signedIn)
-			if canWrite {
+			if canWrite && (answerable || reply.IsAnswer) {
 				<div class="ml-auto flex items-center gap-2">
 					if reply.IsAnswer {
 						<span class="inline-flex items-center gap-1 text-xs text-muted-foreground">
@@ -322,8 +326,8 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 // DiscussionReplyCreated is the response after posting a reply: the new reply
 // card (appended to #discussion-timeline) plus out-of-band swaps refreshing the
 // reply counts in the header and the timeline heading.
-templ DiscussionReplyCreated(owner, repoName string, number int, reply view.RenderedDiscussionReply, replyCount int, canWrite, signedIn bool) {
-	@discussionReply(owner, repoName, number, reply, canWrite, signedIn)
+templ DiscussionReplyCreated(owner, repoName string, number int, reply view.RenderedDiscussionReply, replyCount int, canWrite, signedIn, answerable bool) {
+	@discussionReply(owner, repoName, number, reply, canWrite, signedIn, answerable)
 	@discussionReplyCount("discussion-reply-count-meta", replyCount, true)
 	@discussionReplyCount("discussion-reply-count-heading", replyCount, true)
 }

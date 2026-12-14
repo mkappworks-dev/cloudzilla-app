@@ -66,8 +66,8 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 						}
 					>
 						<header class="px-5 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
-							<h2 id="assets-heading" class="text-[13px] font-medium">Assets</h2>
-							<span class="text-[12px] text-muted-foreground">{ strconv.Itoa(len(data.Assets) + 1) }</span>
+							<h2 id="assets-heading" class="text-[13px] font-medium">Attached files</h2>
+							<span class="text-[12px] text-muted-foreground">{ strconv.Itoa(len(data.Assets)) }</span>
 							if data.CanWrite {
 								<input type="file" x-ref="file" @change="pick($event)" class="sr-only" tabindex="-1" aria-label="Choose a file to add as an asset"/>
 								<button
@@ -82,17 +82,6 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 							}
 						</header>
 						<ul class="divide-y divide-border">
-							<li class="flex items-center gap-3 px-5 py-3">
-								<svg class="text-muted-foreground shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-								<span class="font-mono text-[13px] min-w-0 truncate">Source code (zip)</span>
-								<a
-									href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "archive", data.Release.TagName+".zip", "")) }
-									class="ml-auto h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0"
-								>
-									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-									Download
-								</a>
-							</li>
 							for _, a := range data.Assets {
 								<li class="flex items-center gap-3 px-5 py-3">
 									<svg class="text-muted-foreground shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
@@ -134,9 +123,31 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 									}
 								</li>
 							}
-							if len(data.Assets) == 0 && data.CanWrite {
-								<li class="px-5 py-3 text-[13px] text-muted-foreground">No files attached yet. Add a binary, installer or checksum file.</li>
+							if len(data.Assets) == 0 {
+								<li class="px-5 py-3 text-[13px] text-muted-foreground">
+									if data.CanWrite {
+										No files attached yet. Add a binary, installer or checksum file.
+									} else {
+										No files attached.
+									}
+								</li>
 							}
+						</ul>
+						<div class="border-t border-border bg-muted/50 px-5 py-2">
+							<h3 class="text-[12px] font-medium text-muted-foreground">Source archives</h3>
+						</div>
+						<ul class="divide-y divide-border" aria-label="Source archives">
+							<li class="flex items-center gap-3 px-5 py-3">
+								<svg class="text-muted-foreground shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+								<span class="font-mono text-[13px] min-w-0 truncate">Source code (zip)</span>
+								<a
+									href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "archive", data.Release.TagName+".zip", "")) }
+									class="ml-auto h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0"
+								>
+									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+									Download
+								</a>
+							</li>
 						</ul>
 						if data.CanWrite {
 							<div x-show="uploads.length" x-cloak class="border-t border-border px-5 py-3 flex flex-col gap-2">
@@ -242,7 +253,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 								<button
 									type="button"
 									onclick="document.getElementById('rel-delete-dialog').showModal()"
-									class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] bg-destructive/10 text-destructive border border-destructive/30 hover:bg-destructive/20"
+									class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] bg-transparent text-destructive border border-destructive/40 hover:bg-destructive/10"
 								>
 									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"></path></svg>
 									<span>Delete release</span>

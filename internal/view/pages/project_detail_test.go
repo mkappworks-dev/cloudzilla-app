@@ -90,6 +90,33 @@ func TestProjectDetail_CardFace(t *testing.T) {
 	}
 }
 
+func TestProjectDetail_CardNamesItsOverdueMoveMenuAndWrapsWords(t *testing.T) {
+	data := boardData(true)
+	data.Columns = append(data.Columns, service.KanbanColumnView{ID: 3, Name: "Done"})
+	out := renderBoard(t, data)
+
+	if !strings.Contains(out, "· Overdue") {
+		t.Error("a late card does not say Overdue in words")
+	}
+	for _, want := range []string{`aria-label="Move to column"`, "moveCard($el, 3)", `Move card Ship the beta to another column`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("board missing %q", want)
+		}
+	}
+	if strings.Contains(out, "moveCard($el, 2)") {
+		t.Error("the Move menu offers the card's own column")
+	}
+	if strings.Contains(out, "break-all") {
+		t.Error("card text breaks inside words")
+	}
+	if !strings.Contains(renderBoard(t, boardData(false)), "Columns are workflow stages") {
+		t.Error("the board does not say columns are not issue states")
+	}
+	if strings.Contains(renderBoard(t, boardData(false)), "Move to column") {
+		t.Error("a reader sees the Move menu")
+	}
+}
+
 // The service hands over a hidden card with nothing but its ID, column and position.
 func TestProjectDetail_HiddenCardIsAPlaceholderWithoutEditorOrLink(t *testing.T) {
 	for _, canWrite := range []bool{false, true} {
