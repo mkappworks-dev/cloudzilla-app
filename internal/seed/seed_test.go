@@ -13,6 +13,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/seed"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -245,5 +246,46 @@ func TestRun_SameSeedBuildsTheSameWorld(t *testing.T) {
 				t.Errorf("%s only in the second run: %s", name, line)
 			}
 		}
+	}
+}
+
+func TestRun_SeedsFinishedWorkflowRuns(t *testing.T) {
+	db := testutil.OpenFreshTestDB(t)
+	root := t.TempDir()
+	cfg := &config.Config{
+		Auth: config.AuthConfig{JWTSecret: "seed-test-secret-0123456789abcdef", JWTExpiry: time.Hour, CookieName: "cz_seed_test"},
+		Git:  config.GitConfig{ReposRoot: root},
+		CI:   config.DefaultCI(),
+	}
+	backend, err := storage.NewLocal(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	svcs := service.New(store.New(db), cfg).WithStorage(backend)
+	rep, err := seed.Run(context.Background(), svcs, root, smallWorld(7))
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	if got := count(t, db, `SELECT count(*) FROM workflow_runs`); got != rep.Runs || got == 0 {
+		t.Fatalf("workflow_runs = %d, report says %d", got, rep.Runs)
+	}
+	if n := count(t, db, `SELECT count(DISTINCT r.id) FROM workflow_runs w JOIN repositories r ON r.id = w.repo_id
+		WHERE r.owner_name = 'siteadmin'`); n != 1 {
+		t.Errorf("runs belong to %d of the admin's repositories, want 1", n)
+	}
+	for _, status := range []string{"success", "failure", "cancelled"} {
+		if count(t, db, `SELECT count(*) FROM workflow_runs WHERE status = '`+status+`'`) == 0 {
+			t.Errorf("no %s run", status)
+		}
+	}
+	if n := count(t, db, `SELECT count(*) FROM workflow_runs WHERE status IN ('queued', 'running')`); n != 0 {
+		t.Errorf("%d runs left unfinished", n)
+	}
+	if count(t, db, `SELECT count(*) FROM workflow_log_chunks`) == 0 {
+		t.Error("finished jobs have no logs")
+	}
+	if count(t, db, `SELECT count(*) FROM commit_statuses WHERE context LIKE 'ci/%'`) == 0 {
+		t.Error("no ci/ commit statuses, so pull request checks stay empty")
 	}
 }

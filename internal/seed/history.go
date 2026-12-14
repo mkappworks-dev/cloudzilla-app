@@ -30,6 +30,8 @@ type historySpec struct {
 	MainCommits int
 	Features    []featureSpec
 	Tags        int
+	// Files are added verbatim to the first commit, so every branch carries them.
+	Files map[string]string
 }
 
 type featureSpec struct {
@@ -259,6 +261,9 @@ func initialState(rng *rand.Rand, spec historySpec) *repoState {
 	}}
 	if mp, content := lang.manifest(spec.Module, rng); mp != "" {
 		s.files[mp] = &srcFile{header: content}
+	}
+	for path, content := range spec.Files {
+		s.files[path] = &srcFile{header: content}
 	}
 	s.appendBlock(rng, lang, ident(rng), true)
 	return s
