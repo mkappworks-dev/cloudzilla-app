@@ -9,6 +9,9 @@ func TestCopyButton(t *testing.T) {
 		`getElementById(`,
 		`clone-url`,
 		`x-data="{ copied: false }"`,
+		// A live region beside the button: the icon swap alone tells a screen reader nothing.
+		`role="status" aria-live="polite"`,
+		`x-text="copied ? 'Copied' : ''"`,
 	)
 }
 

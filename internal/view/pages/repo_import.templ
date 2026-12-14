@@ -47,11 +47,16 @@ templ RepoImport(data view.RepoImportData) {
 							</label>
 							<div x-show="mirror" x-cloak class="flex items-center gap-2.5 pl-7">
 								<label for="import-mirror-interval" class="text-[12px] font-medium text-muted-foreground">Sync every</label>
-								<select id="import-mirror-interval" name="mirror_interval" class="bg-field border border-input rounded-md px-2 py-1.5 text-[13px] text-foreground focus:outline-hidden focus:border-ring">
+								@components.Select(templ.Attributes{
+									"id": "import-mirror-interval",
+									"name": "mirror_interval",
+									"class": "text-[13px]",
+									"wrapper": "w-fit",
+								}) {
 									for _, opt := range data.MirrorIntervals {
 										<option value={ opt.Value } selected?={ opt.Selected }>{ opt.Label }</option>
 									}
-								</select>
+								}
 							</div>
 						</div>
 					}

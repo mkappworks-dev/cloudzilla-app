@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: bug
-Status: needs-triage
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -32,8 +32,8 @@ Shot names refer to the wave 6 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -42,3 +42,25 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-14 (wave 6 re-score): opened by ticket 22.
+
+2026-12-14 (triage): ready-for-agent. Decisions:
+
+- The behind row never blocks (no rule kind covers it), so it becomes a note: a muted icon (new `mergeNoteIcon`, the same
+  circle-i glyph as the unresolved-threads row's muted bubble) and the text "N commits ahead, M behind the base branch ·
+  not required to merge" when behind > 0. Behind = 0 keeps the green check and the plain text. Update branch stays in the
+  footer.
+- The unresolved-threads note row (`data-merge-note="unresolved-threads"`) reads "2 unresolved threads · not required to
+  merge" and links to the Files tab at the first unresolved thread: `FilesURL + "#thread-<id>"` (`view.ThreadDOMID`). The
+  id comes from a new `PullReviewThreadStore.FirstUnresolved` (same filter as `CountUnresolved`, `ORDER BY t.id LIMIT 1`)
+  exposed as `PullLineCommentService.FirstUnresolvedThread`, set in `pull_merge_inputs.go` beside `UnresolvedThreads` into
+  a new `MergeabilityBoxData.FirstUnresolvedThreadID`. A rule-blocked row (`BlockerResolvedThreads`) is a blocking row
+  and keeps its destructive icon. Check on the real Files tab that the anchor lands (collapsed file sections).
+- Blocking rows use the destructive icon: `mergeRowIcon` grows a third form (`mergeBlockIcon`, red circle-x) for the
+  conflicts row, `RuleBlocks`, "A reviewer requested changes" and the changes-requested rows. Amber `mergeRowIcon(false)`
+  stays for the pending checks and reviews rows only (they wait, they don't fail).
+- Component tests: behind note wording and icon, link target, conflict row's destructive icon, a rule block staying red.
+- Mocks: `mockups/pr.html` (merge box rows) and the other mocks that embed the box, if any (grep `merge-box`).
+
+2026-12-14 (triage): all of 71–78 ship as one branch and one PR, `fix/uiux-polish-wave-7`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): the behind row is a note (muted icon, "· not required to merge") whenever the branch is behind; the unresolved-threads note says the same and links to the Files tab at the first unresolved thread (`PullReviewThreadStore.FirstUnresolved`, `PullLineCommentService.FirstUnresolvedThread`, `MergeabilityBoxData.FirstUnresolvedThreadID`); the conflict row, branch protection rows and changes-requested rows use a new destructive icon (`mergeBlockIcon`), and amber stays for the pending checks and reviews rows. Component tests cover the note wording, the link target and the red rows; `mockups/pr.html` carries the same rows. Checked on the real app and the mock at 1440 in light and dark.

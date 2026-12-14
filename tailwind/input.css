@@ -213,8 +213,8 @@
     --warning-foreground: 0 0% 0%;
 
     /* HSL with alpha — gives the hairline-on-dark feel from the mockups */
-    --border: 0 0% 100% / 0.10;
-    --border-strong: 0 0% 100% / 0.18;
+    --border: 0 0% 100% / 0.14; /* dividers and board columns still read one step above the card */
+    --border-strong: 0 0% 100% / 0.22;
     --input: 0 0% 100% / 0.35; /* 3:1 against the card (WCAG 1.4.11) */
     --field: 0 0% 100% / 0.04; /* form controls: a step above whatever surface holds them */
     --ring: 222 100% 71%;
@@ -233,6 +233,11 @@
   }
   input:focus-visible, textarea:focus-visible, select:focus-visible, [contenteditable]:focus-visible {
     outline-offset: 0;
+  }
+  /* A focused invalid field keeps its red: the blue ring over a red border read as focused, not invalid. */
+  [aria-invalid="true"]:is(:focus, :focus-visible) {
+    outline-color: hsl(var(--destructive));
+    --tw-ring-color: hsl(var(--destructive)) !important;
   }
   /* An error restates the hint's rule, so the hint steps aside. */
   [data-field]:has([data-field-error]) [data-field-hint] {

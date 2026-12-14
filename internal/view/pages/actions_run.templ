@@ -77,6 +77,7 @@ templ ActionsRun(d view.ActionsRunData) {
 								<a href={ templ.SafeURL(j.URL) } aria-current?={ j.Selected } class={ jobNavClass(j.Selected) }>
 									@components.RunStatusIcon(j.Status)
 									<span class="font-mono truncate">{ j.Name }</span>
+									@components.RunStatusWord(j.Status)
 									if j.Duration != "" {
 										<span class="hidden sm:inline ml-auto font-mono text-[11px] text-muted-foreground">{ j.Duration }</span>
 									}
@@ -138,6 +139,7 @@ templ ActionsRun(d view.ActionsRunData) {
 												<a href={ templ.SafeURL(j.URL) } aria-current?={ j.Selected } class={ jobGraphClass(j.Selected) }>
 													@components.RunStatusIcon(j.Status)
 													<span class="font-mono truncate">{ j.Name }</span>
+													@components.RunStatusWord(j.Status)
 													if j.Duration != "" {
 														<span class="hidden sm:inline ml-auto font-mono text-[11px] text-muted-foreground">{ j.Duration }</span>
 													}

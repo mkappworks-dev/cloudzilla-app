@@ -219,7 +219,13 @@ templ RepoSettings(data view.RepoSettingsData) {
 										<div class="space-y-1.5">
 											<label for="repo-default-branch" class="block text-sm font-medium">Default branch</label>
 											if len(data.Branches) > 0 {
-												<select id="repo-default-branch" name="default_branch" disabled?={ data.Repo.ContentReadOnly() } class="h-9 w-full max-w-xs rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring disabled:text-muted-foreground">
+												@components.Select(templ.Attributes{
+													"id": "repo-default-branch",
+													"name": "default_branch",
+													"disabled": data.Repo.ContentReadOnly(),
+													"class": "h-9 text-sm font-mono",
+													"wrapper": "max-w-xs",
+												}) {
 													for _, b := range data.Branches {
 														if b == data.Repo.DefaultBranch {
 															<option value={ b } selected>{ b }</option>
@@ -227,7 +233,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 															<option value={ b }>{ b }</option>
 														}
 													}
-												</select>
+												}
 											} else {
 												<input id="repo-default-branch" type="text" name="default_branch" value={ data.Repo.DefaultBranch } disabled?={ data.Repo.ContentReadOnly() } class="h-9 w-full max-w-xs rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring disabled:text-muted-foreground"/>
 												<p class="text-xs text-muted-foreground">This repository has no branches yet; the first push creates this one.</p>
@@ -982,11 +988,16 @@ templ mirrorSettingsSection(m view.MirrorSettings) {
 						}
 						<div class="space-y-1.5">
 							<label for="mirror-interval" class="block text-sm font-medium">Sync every</label>
-							<select id="mirror-interval" name="interval" class="h-9 w-full max-w-xs rounded-md border border-input bg-field px-2.5 text-sm shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring">
+							@components.Select(templ.Attributes{
+								"id": "mirror-interval",
+								"name": "interval",
+								"class": "h-9 text-sm",
+								"wrapper": "max-w-xs",
+							}) {
 								for _, opt := range m.Intervals {
 									<option value={ opt.Value } selected?={ opt.Selected }>{ opt.Label }</option>
 								}
-							</select>
+							}
 							<p class="text-xs text-muted-foreground">The token is stored encrypted and never shown again.</p>
 						</div>
 						<div class="flex justify-end">

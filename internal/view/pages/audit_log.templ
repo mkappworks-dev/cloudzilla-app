@@ -88,7 +88,7 @@ templ AuditLog(data view.AuditLogData) {
 							for _, e := range data.Entries {
 								<tr class="hover:bg-muted/40">
 									<td class="px-4 py-3 text-muted-foreground whitespace-nowrap">
-										<time datetime={ timefmt.ISO(e.CreatedAt) }>{ timefmt.DateTime(e.CreatedAt) }</time>
+										<time datetime={ timefmt.ISO(e.CreatedAt) } data-local-time="fixed">{ timefmt.DateTime(e.CreatedAt) }</time>
 									</td>
 									<td class="px-4 py-3 font-medium text-foreground">
 										if e.ActorUsername != "" {
@@ -118,7 +118,7 @@ templ AuditLog(data view.AuditLogData) {
 														<dt class="text-muted-foreground shrink-0">{ d.Key }</dt>
 														<dd class="font-mono text-foreground break-all">
 															if !d.At.IsZero() {
-																<time datetime={ timefmt.ISO(d.At) } title={ timefmt.ISO(d.At) }>{ timefmt.DateTime(d.At) }</time>
+																<time datetime={ timefmt.ISO(d.At) } title={ timefmt.ISO(d.At) } data-local-time="fixed">{ timefmt.DateTime(d.At) }</time>
 															} else {
 																{ d.Value }
 															}

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
@@ -20,5 +21,17 @@ func TestDependencies_EmptyStates(t *testing.T) {
 	generic := renderPage(t, pages.Dependencies(view.DependenciesData{}))
 	if !strings.Contains(generic, "No dependencies found") || !strings.Contains(generic, "Gemfile.lock, Gemfile") {
 		t.Errorf("generic state should list supported manifests incl. Gemfile: %s", generic)
+	}
+}
+
+func TestDependencies_EmptyVersionIsADashWithAnAccessibleName(t *testing.T) {
+	out := renderPage(t, pages.Dependencies(view.DependenciesData{
+		Groups: []components.DependencyGroupData{{PackageMgr: "rubygems", Label: "Ruby", Rows: []components.DependencyRow{{Package: "rubocop"}, {Package: "rails", Version: "7.1.0"}}}},
+	}))
+	if !strings.Contains(out, `<span class="sr-only">any version</span>`) {
+		t.Errorf("an unversioned dependency should say any version: %s", out)
+	}
+	if strings.Count(out, "any version") != 1 || !strings.Contains(out, "7.1.0") {
+		t.Errorf("only the unversioned row gets the dash")
 	}
 }

@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -82,6 +83,23 @@ func (s *PullReviewThreadStore) CountUnresolved(ctx context.Context, pullID int6
 		return 0, fmt.Errorf("pull review threads count unresolved: %w", err)
 	}
 	return n, nil
+}
+
+// FirstUnresolved returns the oldest thread CountUnresolved counts, or 0 when there is none.
+func (s *PullReviewThreadStore) FirstUnresolved(ctx context.Context, pullID int64) (int64, error) {
+	var id int64
+	err := s.db.QueryRowContext(ctx,
+		`SELECT t.id FROM pull_review_threads t WHERE t.pull_id=$1 AND t.resolved_at IS NULL
+		   AND EXISTS (SELECT 1 FROM pull_line_comments c WHERE c.thread_id = t.id AND c.pending_review_id IS NULL)
+		 ORDER BY t.id LIMIT 1`,
+		pullID).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("pull review threads first unresolved: %w", err)
+	}
+	return id, nil
 }
 
 // HasPublishedComment reports whether the thread holds a comment every viewer can see; a thread of pending comments

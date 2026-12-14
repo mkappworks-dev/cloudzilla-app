@@ -32,12 +32,12 @@
       </div>
       <div class="space-y-1.5">
         <label for="explore-language" class="block text-xs font-medium text-muted-foreground">Language</label>
-        <select id="explore-language" name="language" class="h-9 rounded-md border border-input bg-field px-3 text-sm shadow-xs">
+        <div class="relative w-fit"><select id="explore-language" name="language" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
           <option value="">Any language</option>
           <option value="Go">Go</option>
           <option value="Rust">Rust</option>
           <option value="TypeScript">TypeScript</option>
-        </select>
+        </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
       </div>
       <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Search</button>
     </form>

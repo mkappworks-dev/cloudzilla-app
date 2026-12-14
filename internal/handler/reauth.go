@@ -108,12 +108,28 @@ func (h *Handler) confirmAction(w http.ResponseWriter, r *http.Request, userID i
 		slog.Error("confirm sensitive action", "user_id", userID, "error", err)
 		status, code = http.StatusInternalServerError, "reauth_error"
 	}
+	if code == "reauth_failed" {
+		code = reauthFailedCode(h.confirmFactors(r, userID))
+	}
 	if slot != "" && r.Header.Get("HX-Request") == "true" {
 		renderFormError(w, slot, pages.SettingsErrorMessage(code))
 	} else {
 		writeError(w, status, pages.SettingsErrorMessage(code))
 	}
 	return false
+}
+
+// reauthFailedCode names what the form asked for, so a password-only dialog doesn't blame a two-factor code it
+// never showed. An account that gets both fields keeps the generic wording.
+func reauthFailedCode(f components.ConfirmFactors) string {
+	password := f.Password || f.Directory
+	switch {
+	case password && !f.Code && !f.Email && f.Provider == "":
+		return "reauth_failed_password"
+	case !password && (f.Code || f.Email || f.Provider != ""):
+		return "reauth_failed_code"
+	}
+	return "reauth_failed"
 }
 
 // redirectReauthRefusal answers a settings form whose confirmation failed, as

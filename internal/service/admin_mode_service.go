@@ -33,6 +33,9 @@ func NewAdminModeService(s *store.AdminModeStore, audit *AuditService, ttl time.
 	return &AdminModeService{store: s, audit: audit, ttl: ttl, now: time.Now}
 }
 
+// TTL is how long an admin mode lasts once entered.
+func (s *AdminModeService) TTL() time.Duration { return s.ttl }
+
 func (s *AdminModeService) WithClock(now func() time.Time) *AdminModeService {
 	s.now = now
 	return s

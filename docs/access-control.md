@@ -986,11 +986,13 @@ ignoring case (`%` and `_` are literal); `role` (`superadmin`, `user`) and `stat
 `/admin/audit-log` takes the same two parameters over `time`, `actor`, `action` and `target`, and filters by `actor` (a
 case-insensitive name prefix), `action`, `target_type` and `from` / `to` (`YYYY-MM-DD`, both UTC days inclusive; an
 unparsable date is ignored). It shows each entry's metadata in a Details column, where a value that is an RFC 3339 time
-renders as a UTC date and time. The actor links to its profile, and a `user`, `org` or `repo` target to its page, only
-while the row still exists (`AuditLogStore.List` joins them, so there is no per-row lookup). `/admin/users/{username}`
-shows one account (email and verification, role, status, 2FA, sign-in methods, created date, last web sign-in from the
-latest `login` audit entry, organizations it solely owns) and its actions; the action rows say the account is emailed
-only when SMTP is configured. An unknown username or the ghost is a 404.
+renders as a UTC date and time. The row times carry `data-local-time="fixed"`, which `static/local-time.js` skips, so
+the filters, the rows and the labels all name UTC whatever zone the browser is in. The actor links to its profile, and a
+`user`, `org` or `repo` target to its page, only while the row still exists (`AuditLogStore.List` joins them, so there
+is no per-row lookup). `/admin/users/{username}` shows one account (email and verification, role, status, 2FA, sign-in
+methods, created date, last web sign-in from the latest `login` audit entry, organizations it solely owns) and its
+actions; the action rows say the account is emailed only when SMTP is configured. An unknown username or the ghost is
+a 404.
 
 Each action is a `POST /api/admin/users/{username}/…`, needs the acting admin's
 [confirmation](#confirming-sensitive-actions), refuses the admin's own account (`ErrAdminSelf`; use Settings), and

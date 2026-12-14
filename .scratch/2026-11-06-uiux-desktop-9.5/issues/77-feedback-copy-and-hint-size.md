@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: bug
-Status: needs-triage
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -32,8 +32,8 @@ Shot names refer to the wave 6 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -42,3 +42,29 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-14 (wave 6 re-score): opened by ticket 22.
+
+2026-12-14 (triage): ready-for-agent. Decisions:
+
+1. `CopyButton` (`components/copy_button.templ`): add a visually hidden `<span class="sr-only" role="status"
+   aria-live="polite" x-text="copied ? 'Copied' : ''">` inside the button. A live region inside a button isn't announced
+   reliably, so put the status span as a sibling in an `x-data` wrapper: change the root to
+   `<span x-data class="inline-flex">` wrapping the button and the status span. `CopyBlock` positions the button in an
+   absolute div, so the wrapper must not break that. Test: rendered output has the status span and the label.
+2. Reauth wording: `reauthRefusal` has no factors. In `confirmAction` and `redirectReauthRefusal`, when the code is
+   `reauth_failed`, read `h.confirmFactors` and pick `reauth_failed_password` (password only), `reauth_failed_code` (a
+   code only: two-factor, emailed or directory) or keep `reauth_failed` (both asked). Add the two messages to
+   `SettingsErrorMessage` in `pages/settings_helpers.go`; leave `google_reauth_failed` for the Google flow. Keep the edits
+   to these two functions and the two switch cases: `fix/confirm-identity-dialog` reworks the same dialog and files.
+   Update tests that match the old text (`totp_routes_test`, `settings_form_errors_test`).
+3. `admin_mode.templ:19` states the length from config: add `TTL time.Duration` to the page data, set from
+   `cfg.Auth.AdminModeTTL` (default `service.DefaultAdminModeTTL`) in the admin mode page handler, and render "for the next
+   hour" via the existing duration formatter (grep `FormatDuration`/`humanDuration`; add one if none).
+4. Palette footer (`layout/palette.templ:69`, `:72`) and the Author menu's explanation (`account_issues.templ`, grep the
+   menu hint): 11px → 12px, and the muted colour at 4.5:1 (use `text-muted-foreground`; verify the computed ratio in
+   light and dark, it is the token the axe gate checks). `<kbd>` stays 10px, it is a key cap.
+- Tests: copy-button status, the two new messages, admin mode TTL text.
+- Mocks: `admin_mode.html`, the palette in `shell.js`, and wherever the Author menu is mocked (`my_issues.html`).
+
+2026-12-14 (triage): all of 71–78 ship as one branch and one PR, `fix/uiux-polish-wave-7`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): (1) `CopyButton` sits in an `x-data` span with a `role="status"` `aria-live="polite"` sibling that reads "Copied" for the 1.5s the icon is a check (checked in the browser: "Copied", then empty). (2) `confirmAction`, the path the identity dialog uses, picks `reauth_failed_password` ("Your password was incorrect.") or `reauth_failed_code` ("That code was incorrect or expired.") from the account's factors via `reauthFailedCode`, and keeps the generic wording when both fields show. The redirect-style settings forms (`redirectReauthRefusal` and the direct `reauthRefusal` callers) are unchanged, because tests and links depend on the `reauth_failed` code there; the edits in `settings_helpers.go` are two new cases, for `fix/confirm-identity-dialog`'s rebase. (3) The admin mode page says "for 1 hour", from `AdminModeService.TTL()` through `AdminModeData.TTL` and a new `view.Span`. (4) The palette footer, the key cap and the list-filter menu notes (the Author menu's explanation) are 12px/11px; muted text is the same token the axe gate checks, and the gate passes. Tests: copy button status, `reauthFailedCode`, admin mode length. `mockups/admin_mode.html`, `shell.js`, `my_issues.html` and `my_pulls.html` updated. Checked on the real admin mode page (wrong password in the dialog), the palette and a copy button, and on the mock at 1440 in light and dark.

@@ -37,6 +37,14 @@ func WithNext(path, next string) string {
 }
 
 // ThreadDOMID is the DOM id of a thread's row, which is also the anchor `#thread-<id>` links to.
+// PageCount is how many pages of per items hold total.
+func PageCount(total, per int) int {
+	if total <= 0 || per <= 0 {
+		return 0
+	}
+	return (total + per - 1) / per
+}
+
 func ThreadDOMID(id int64) string {
 	return "thread-" + strconv.FormatInt(id, 10)
 }

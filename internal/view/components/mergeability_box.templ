@@ -68,6 +68,8 @@ type MergeabilityBoxData struct {
 	CanUpdateBranch bool
 	// UnresolvedThreads counts open review threads; the box notes them when no branch protection rule blocks on them.
 	UnresolvedThreads int
+	// FirstUnresolvedThreadID anchors the note's link on the Files tab; zero links to the tab itself.
+	FirstUnresolvedThreadID int64
 	// UpdateFromFork says the head is behind base but lives in another repository, which only its owner can update.
 	UpdateFromFork bool
 
@@ -156,8 +158,13 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 		if !d.Unavailable {
 			<ul class="divide-y divide-border text-[13px]">
 				<li class="px-5 py-3 flex items-center gap-3">
-					@mergeRowIcon(d.Behind == 0)
-					<span class="flex-1">{ aheadBehindDescription(d.Ahead, d.Behind) }</span>
+					if d.Behind == 0 {
+						@mergeRowIcon(true)
+						<span class="flex-1">{ aheadBehindDescription(d.Ahead, d.Behind) }</span>
+					} else {
+						@mergeNoteIcon()
+						<span class="flex-1" data-merge-note="behind">{ aheadBehindDescription(d.Ahead, d.Behind) } · not required to merge</span>
+					}
 				</li>
 				if d.RequiredChecks > 0 {
 					<li class="px-5 py-3 flex items-center gap-3">
@@ -173,25 +180,28 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 				}
 				for _, b := range d.RuleBlocks {
 					<li class="px-5 py-3 flex items-center gap-3">
-						@mergeRowIcon(false)
+						@mergeBlockIcon()
 						<span class="flex-1">{ b.Label }</span>
 					</li>
 				}
 				if d.UnresolvedThreads > 0 && !d.hasRuleBlock(BlockerResolvedThreads) {
 					<li class="px-5 py-3 flex items-center gap-3" data-merge-note="unresolved-threads">
 						<svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
-						<span class="flex-1">{ Count(d.UnresolvedThreads, "unresolved thread", "unresolved threads") }</span>
+						<span class="flex-1">
+							<a href={ templ.SafeURL(unresolvedThreadsHref(d)) } class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">{ Count(d.UnresolvedThreads, "unresolved thread", "unresolved threads") }</a>
+							{ " · not required to merge" }
+						</span>
 					</li>
 				}
 				if d.ChangesRequested && len(d.Blockers) == 0 {
 					<li class="px-5 py-3 flex items-center gap-3">
-						@mergeRowIcon(false)
+						@mergeBlockIcon()
 						<span class="flex-1">A reviewer requested changes</span>
 					</li>
 				}
 				for _, b := range d.Blockers {
 					<li class="px-5 py-3 flex items-center gap-3">
-						@mergeRowIcon(false)
+						@mergeBlockIcon()
 						<span class="flex-1">Changes requested by <a href={ templ.SafeURL("/" + b.Reviewer) } class="font-medium hover:underline">{ b.Reviewer }</a></span>
 						if d.CanManage {
 							<button type="button" onclick="document.getElementById(this.dataset.dialog).showModal()" data-dialog={ dismissDialogID(b) } class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Dismiss review</button>
@@ -199,10 +209,11 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 					</li>
 				}
 				<li class="px-5 py-3 flex items-center gap-3">
-					@mergeRowIcon(!d.HasConflicts)
 					if d.HasConflicts {
+						@mergeBlockIcon()
 						<span class="flex-1">This branch has conflicts with <span class="font-mono">{ mergeBase(d) }</span></span>
 					} else {
+						@mergeRowIcon(true)
 						<span class="flex-1">This branch has no conflicts with <span class="font-mono">{ mergeBase(d) }</span></span>
 					}
 				</li>
@@ -271,7 +282,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 						Update branch
 					</button>
 				}
-				<button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive">Close pull request</button>
+				<button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Close pull request</button>
 			</footer>
 		} else {
 			<footer class="px-5 py-4 border-t border-border">
@@ -601,6 +612,23 @@ templ mergeRowIcon(ok bool) {
 	} else {
 		<svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
 	}
+}
+
+// mergeNoteIcon marks a row that informs without holding the merge back.
+templ mergeNoteIcon() {
+	<svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+}
+
+// mergeBlockIcon marks a row that holds the merge back, in the colour of the banner and header chip for the same state.
+templ mergeBlockIcon() {
+	<svg class="text-destructive shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg>
+}
+
+func unresolvedThreadsHref(d MergeabilityBoxData) string {
+	if d.FirstUnresolvedThreadID == 0 {
+		return d.FilesURL
+	}
+	return d.FilesURL + "#thread-" + strconv.FormatInt(d.FirstUnresolvedThreadID, 10)
 }
 
 func mergeBase(d MergeabilityBoxData) string {

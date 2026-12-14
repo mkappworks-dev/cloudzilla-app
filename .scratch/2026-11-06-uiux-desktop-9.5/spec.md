@@ -69,8 +69,8 @@ The current order, updated after each re-score. Rows in one step run as parallel
 | ✅    | 53–61 (wave 5 polish)      | one branch and PR, `fix/uiux-polish-wave-5`, a commit per ticket: 53 → 61 in number order | merged (#375), ticket 62 (VoiceOver pass) included |
 | ✅    | 22 (wave 5)                | after step 11                                   | re-scored at 8.70; merged (#376) |
 | ✅    | 63–70 (wave 6 polish)      | one branch and PR, `fix/uiux-polish-wave-6`, a commit per ticket: 63 → 70 in number order | merged (#377; 70: Packages settings section only) |
-| ✅    | 22 (wave 6)                | after step 13                                   | re-scored at 8.89                           |
-| 15   | 71–78 (wave 7 polish)      | after triage; one branch and PR, `fix/uiux-polish-wave-7`, a commit per ticket in number order | `needs-triage` |
+| ✅    | 22 (wave 6)                | after step 13                                   | re-scored at 8.89; merged (#378)            |
+| 15   | 71–78 (wave 7 polish)      | one branch and PR, `fix/uiux-polish-wave-7`, a commit per ticket: 71 → 78 in number order | done, PR open (plus a test fix for the select attribute order) |
 | —    | 21 mock generator          | —                                               | wontfix: mocks stay hand-written            |
 
 Polish tickets update the hand mocks in `mockups/` in the same PR as the page (ticket 21, the generator, is `wontfix`).
@@ -582,3 +582,9 @@ Harness notes:
   the restored-draft notice instead of the picker.
 
 Opened as tickets: 71–78, all `needs-triage`.
+
+2026-12-14 (wave 7 polish): tickets 71–78 done in `fix/uiux-polish-wave-7`, rebased on main after #378 and #379, a commit
+per ticket plus one test fix (the default-branch select's attribute order under `components.Select`). Ticket 77's reauth
+wording applies on `confirmAction`, the path #379's identity dialog uses; the redirect-style settings forms keep the
+generic `reauth_failed` text. `TestPageSettings_OffersConnectWithReauthentication` fails on main since #379 as well, so
+this branch doesn't touch it.

@@ -28,8 +28,12 @@ func TestAuditLog_TimesLinksAndDateFilter(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := sb.String()
+	// static/local-time.js leaves a time with a mode alone: the filters are UTC days, so the rows must be UTC too.
+	if n := strings.Count(out, "<time "); n == 0 || n != strings.Count(out, `data-local-time="fixed"`) {
+		t.Errorf("every <time> on the audit log should opt out of local-time.js: %d times, %d fixed", n, strings.Count(out, `data-local-time="fixed"`))
+	}
 	for _, want := range []string{
-		`<time datetime="2026-12-13T17:48:34Z" title="2026-12-13T17:48:34Z">`,
+		`<time datetime="2026-12-13T17:48:34Z" title="2026-12-13T17:48:34Z" data-local-time="fixed">`,
 		`href="/ada"`, `href="/bob"`,
 		`name="actor"`, `value="ad"`, `name="from"`, `value="2026-12-01"`, `name="to"`,
 		`actor=ad&amp;`, `from=2026-12-01`,

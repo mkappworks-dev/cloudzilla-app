@@ -160,26 +160,20 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
       <div class="grid grid-cols-2 gap-4">
         <div class="space-y-1.5">
           <label for="saml_nameid_format" class="block text-sm font-medium text-foreground">NameID format</label>
-          <div class="relative">
-            <select id="saml_nameid_format" name="saml_nameid_format" aria-describedby="saml_nameid_format-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+          <div class="relative"><select id="saml_nameid_format" name="saml_nameid_format" aria-describedby="saml_nameid_format-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
               <option value="unspecified" selected>Unspecified (IdP's choice)</option>
               <option value="emailAddress">Email address</option>
               <option value="persistent">Persistent</option>
-            </select>
-            <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
-          </div>
+            </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
           <p id="saml_nameid_format-help" class="text-xs text-muted-foreground">Accounts are linked by NameID. Changing the format changes the NameID the IdP sends, so existing SAML accounts stop matching.</p>
         </div>
         <div class="space-y-1.5">
           <label for="saml_encryption" class="block text-sm font-medium text-foreground">Encrypted assertions</label>
-          <div class="relative">
-            <select id="saml_encryption" name="saml_encryption" aria-describedby="saml_encryption-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+          <div class="relative"><select id="saml_encryption" name="saml_encryption" aria-describedby="saml_encryption-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
               <option value="off" selected>Off</option>
               <option value="optional">Optional</option>
               <option value="required">Required</option>
-            </select>
-            <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
-          </div>
+            </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
           <p id="saml_encryption-help" class="text-xs text-muted-foreground">Optional accepts plain and encrypted assertions; Required refuses plain ones. Saving with encryption on creates the key the IdP encrypts to.</p>
         </div>
       </div>

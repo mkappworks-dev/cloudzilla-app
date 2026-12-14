@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -105,7 +106,7 @@ func (h *Handler) IssueTitleSection(w http.ResponseWriter, r *http.Request) {
 	if claims, found := middleware.ClaimsFromContext(r.Context()); found {
 		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	}
-	h.render(w, r, fragments.IssueTitleSection(owner, repoName, number, issue.Title, canWrite, r.URL.Query().Get("mode") == "edit"))
+	h.render(w, r, fragments.IssueTitleSection(owner, repoName, number, issue.Title, canWrite, r.URL.Query().Get("mode") == "edit", false))
 }
 
 func (h *Handler) EditIssueTitle(w http.ResponseWriter, r *http.Request) {
@@ -135,7 +136,7 @@ func (h *Handler) EditIssueTitle(w http.ResponseWriter, r *http.Request) {
 	// Re-derive canWrite from current claims rather than hardcoding true; this
 	// matters if permissions were revoked between the gate check and now.
 	canWrite := h.Services.Repo.CanWrite(r.Context(), repo, userID)
-	h.render(w, r, fragments.IssueTitleSection(owner, repoName, number, issue.Title, canWrite, false))
+	h.render(w, r, fragments.IssueTitleSection(owner, repoName, number, issue.Title, canWrite, false, false))
 }
 
 func (h *Handler) IssueBodySection(w http.ResponseWriter, r *http.Request) {
@@ -202,6 +203,55 @@ func (h *Handler) EditIssueBody(w http.ResponseWriter, r *http.Request) {
 		CanWrite:    true,
 		Editing:     false,
 	}))
+}
+
+// EditIssueTitleAndBody saves the title and description the edit form sends together. It checks the title first, so a
+// bad one writes neither, and answers a failure into the form's error slot.
+func (h *Handler) EditIssueTitleAndBody(w http.ResponseWriter, r *http.Request) {
+	owner, repoName, number, repo, userID, ok := h.issueWriteContext(w, r)
+	if !ok {
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	const slot = "#issue-edit-error"
+	title := strings.TrimSpace(r.FormValue("title"))
+	switch {
+	case title == "":
+		renderFormError(w, slot, "A title is required.")
+		return
+	case len(title) > service.MaxTitleLen:
+		renderFormError(w, slot, "That title is too long.")
+		return
+	}
+	if _, err := h.Services.Issue.EditTitle(r.Context(), owner, repoName, number, title); err != nil {
+		slog.Error("edit issue title failed", "owner", owner, "repo", repoName, "number", number, "error", err)
+		renderFormError(w, slot, "Couldn't save your changes. Please try again.")
+		return
+	}
+	issue, err := h.Services.Issue.EditBody(r.Context(), owner, repoName, number, r.FormValue("body"))
+	if err != nil {
+		slog.Error("edit issue body failed", "owner", owner, "repo", repoName, "number", number, "error", err)
+		renderFormError(w, slot, "The title was saved but the description wasn't. Please try again.")
+		return
+	}
+	canWrite := h.Services.Repo.CanWrite(r.Context(), repo, userID)
+	r = h.withAvatars(r, issue.AuthorName)
+	h.render(w, r, templ.Join(
+		fragments.IssueBodyCard(view.IssueBodyCardData{
+			Owner:       owner,
+			RepoName:    repoName,
+			IssueNumber: number,
+			AuthorName:  issue.AuthorName,
+			CreatedAt:   issue.CreatedAt,
+			Body:        issue.Body,
+			BodyHTML:    h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), issue.Body)),
+			CanWrite:    canWrite,
+		}),
+		fragments.IssueTitleSection(owner, repoName, number, issue.Title, canWrite, false, true),
+	))
 }
 
 func (h *Handler) LinkIssuePull(w http.ResponseWriter, r *http.Request) {

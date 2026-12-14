@@ -280,7 +280,7 @@ templ adminUserActions(data view.AdminUserData) {
 				} else if !u.Suspended() {
 					@adminActionRow("Make superadmin", "Gives the account full instance administration on its next request.") {
 						@adminActionForm(u.Username, "promote", "Superadmin granted") {
-							@adminActionButton(components.ButtonDestructive, "Make superadmin", "Make @"+u.Username+" a superadmin?", "@"+u.Username+" gets full instance administration, including over your account.", true)
+							@adminActionButton(components.ButtonOutline, "Make superadmin", "Make @"+u.Username+" a superadmin?", "@"+u.Username+" gets full instance administration, including over your account.", true)
 						}
 					}
 				}

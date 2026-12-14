@@ -91,7 +91,7 @@ templ milestoneCard(owner, repoName string, m model.Milestone) {
 				}
 				if total > 0 {
 					<div class="mt-2.5 max-w-md">
-						@components.ProgressBar(m.ClosedCount, total)
+						@components.ProgressBarBare(m.ClosedCount, total)
 					</div>
 					<p class="text-[11px] text-muted-foreground mt-1.5 font-mono">
 						{ strconv.Itoa(m.ClosedCount * 100 / total) }% complete · { strconv.Itoa(m.ClosedCount) } closed · { strconv.Itoa(m.OpenCount) } open

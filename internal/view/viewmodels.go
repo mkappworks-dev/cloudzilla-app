@@ -213,6 +213,8 @@ type ActivityData struct {
 	HasMore     bool
 	PrevURL     string
 	NextURL     string
+	// TotalPages is 0 when the feed's size isn't known, and the pager then shows the page alone.
+	TotalPages int
 }
 
 type AccountReposData struct {

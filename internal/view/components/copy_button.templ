@@ -3,18 +3,20 @@ package components
 // CopyButton copies the text of the element with id sourceID: an input's value, otherwise the element's text. Reading
 // the DOM at click time lets the source be an Alpine-bound node such as a clone URL that follows the protocol tab.
 templ CopyButton(sourceID, label string) {
-	<button
-		type="button"
-		x-data="{ copied: false }"
-		x-on:click={ "const s = document.getElementById(" + JSLiteral(sourceID) + "); navigator.clipboard.writeText((s.value ?? s.innerText).trim()); copied = true; setTimeout(() => copied = false, 1500)" }
-		class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0"
-		:class="copied ? 'text-success' : 'text-muted-foreground'"
-		aria-label={ label }
-		title={ label }
-	>
-		<svg x-show="!copied" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
-		<svg x-show="copied" x-cloak width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
-	</button>
+	<span x-data="{ copied: false }" class="inline-flex shrink-0">
+		<button
+			type="button"
+			x-on:click={ "const s = document.getElementById(" + JSLiteral(sourceID) + "); navigator.clipboard.writeText((s.value ?? s.innerText).trim()); copied = true; setTimeout(() => copied = false, 1500)" }
+			class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0"
+			:class="copied ? 'text-success' : 'text-muted-foreground'"
+			aria-label={ label }
+			title={ label }
+		>
+			<svg x-show="!copied" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
+			<svg x-show="copied" x-cloak width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+		</button>
+		<span class="sr-only" role="status" aria-live="polite" x-text="copied ? 'Copied' : ''"></span>
+	</span>
 }
 
 // CopyBlock is a pre of shell text with a copy button in its corner; attrs go on the wrapper so a tab can x-show it.

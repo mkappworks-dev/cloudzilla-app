@@ -304,7 +304,7 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 							Unmark answer
 						}
 					} else {
-						@components.Button(components.ButtonSuccess, components.ButtonSizeSM, templ.Attributes{
+						@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 							"type":                 "button",
 							"hx-patch":             patchURL,
 							"hx-vals":              `{"answer_id": ` + strconv.FormatInt(reply.ID, 10) + `}`,

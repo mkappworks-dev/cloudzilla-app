@@ -254,17 +254,19 @@ func TestPageSettings_OffersConnectWithReauthentication(t *testing.T) {
 	e := newLinkEnv(t)
 	u := e.user()
 
-	section := e.securitySection(u.session)
+	body := e.settingsBody("/settings", u.session)
+	section := htmlSection(t, body, "security")
 	assertContains(t, section, `id="connected-accounts"`)
 	assertContains(t, section, "Not connected")
 	assertContains(t, section, connectAction)
-	assertContains(t, section, `name="password"`)
-	if strings.Contains(section, `id="google-connect-code"`) {
-		t.Error("the connect form asks for a two-factor code on an account without 2FA")
+	assertContains(t, section, `data-confirm-identity="Connect Google"`)
+	assertContains(t, body, `id="cz-identity-password"`)
+	if strings.Contains(body, `id="cz-identity-code"`) {
+		t.Error("the identity dialog asks for a two-factor code on an account without 2FA")
 	}
 
 	testutil.EnableTOTP(t, e.db, u.id)
-	assertContains(t, e.securitySection(u.session), `id="google-connect-code"`)
+	assertContains(t, e.settingsBody("/settings", u.session), `id="cz-identity-code"`)
 }
 
 func TestPageSettings_HidesConnectWhenGoogleIsNotConfigured(t *testing.T) {

@@ -201,15 +201,16 @@ templ OrgSettings(data view.OrgSettingsData) {
 								<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
 							</div>
 							<label for="org-member-filter-role" class="sr-only">Filter by role</label>
-							<select
-								id="org-member-filter-role"
-								data-org-member-filter-role
-								class="flex h-9 w-40 rounded-md border border-input bg-field px-3 text-[13px] shadow-xs"
-							>
+							@components.Select(templ.Attributes{
+								"id": "org-member-filter-role",
+								"data-org-member-filter-role": true,
+								"class": "h-9 text-[13px]",
+								"wrapper": "w-40",
+							}) {
 								<option value="">All roles</option>
 								<option value="owner">Owners</option>
 								<option value="member">Members</option>
-							</select>
+							}
 						</div>
 
 						@fragments.OrgMembers(view.OrgMembersFragData{
@@ -271,10 +272,14 @@ templ OrgSettings(data view.OrgSettingsData) {
 							<div id="org-repo-defaults-form-error" class="empty:hidden"></div>
 							<div>
 								<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-default-visibility">Default visibility</label>
-								<select id="org-default-visibility" name="default_repo_visibility" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs">
+								@components.Select(templ.Attributes{
+									"id": "org-default-visibility",
+									"name": "default_repo_visibility",
+									"class": "h-9 text-sm",
+								}) {
 									<option value="private" selected?={ data.Org.DefaultRepoVisibility != "public" }>Private</option>
 									<option value="public" selected?={ data.Org.DefaultRepoVisibility == "public" }>Public</option>
-								</select>
+								}
 							</div>
 							<div>
 								<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-default-branch">Default branch name</label>
@@ -561,15 +566,15 @@ templ orgInviteMemberDialog(orgName string, confirm components.ConfirmFactors) {
 					</div>
 					<div>
 						<label for="invite-role" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Role</label>
-						<select
-							id="invite-role"
-							name="role"
-							x-model="role"
-							class="w-full h-9 rounded-md border border-input bg-field px-3 text-[13px] shadow-xs"
-						>
+						@components.Select(templ.Attributes{
+							"id": "invite-role",
+							"name": "role",
+							"x-model": "role",
+							"class": "h-9 text-[13px]",
+						}) {
 							<option value="member" selected>Member</option>
 							<option value="owner">Owner</option>
-						</select>
+						}
 						<p class="mt-1 text-[11.5px] text-muted-foreground">Owners can create repositories and manage settings, members, and ownership. Members need a collaborator role on each repository they work on.</p>
 					</div>
 					if confirm.Any() {
