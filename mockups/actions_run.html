@@ -28,6 +28,7 @@
       <button type="button" data-mock-state="waiting" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Fork PR: approval</button>
       <button type="button" data-mock-state="no-runner" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No runner</button>
       <button type="button" data-mock-state="runner-lost" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Runner lost</button>
+      <button type="button" data-mock-state="no-log" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No log stored</button>
       <button type="button" data-mock-state="truncated" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Log truncated</button>
       <span class="ml-auto"><a href="actions.html" class="underline hover:text-foreground">← runs list</a></span>
     </div>
@@ -52,7 +53,7 @@
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="1"></rect></svg>
             Cancel run
           </button>
-          <div class="inline-flex" data-when="failed success cancelled yaml-error runner-lost truncated">
+          <div class="inline-flex" data-when="failed success cancelled yaml-error runner-lost no-log truncated">
             <button type="button" data-rerun="all" data-f="rerun-main" class="inline-flex items-center justify-center gap-1.5 rounded-l-md rounded-r-none font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"></path></svg>
               <span data-f="rerun-label">Re-run all jobs</span>
@@ -62,7 +63,7 @@
                 <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
               </button>
               <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
-                <button type="button" role="menuitem" data-rerun="failed" data-when="failed cancelled runner-lost" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground">Re-run failed jobs</button>
+                <button type="button" role="menuitem" data-rerun="failed" data-when="failed cancelled runner-lost no-log" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground">Re-run failed jobs</button>
                 <button type="button" role="menuitem" data-rerun="all" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground">Re-run all jobs</button>
               </div>
             </div>
@@ -128,18 +129,18 @@
           <div class="text-sm [&_p]:leading-relaxed opacity-90"><p>Running jobs were stopped and their logs so far are kept. Jobs that hadn't started are skipped.</p></div>
         </div>
 
-        <section data-when="queued running failed success cancelled waiting no-runner runner-lost truncated" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="graph-heading">
+        <section data-when="queued running failed success cancelled waiting no-runner runner-lost no-log truncated" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="graph-heading">
           <header class="px-4 py-3 border-b border-border bg-muted/30 flex items-center gap-2">
             <h2 id="graph-heading" class="text-[13px] font-medium">Jobs</h2>
           </header>
           <div class="p-4 overflow-x-auto">
-            <ol class="flex items-center gap-1.5 w-full sm:gap-3 sm:w-max" aria-label="Job graph" data-f="graph"></ol>
+            <ol class="flex items-center gap-1.5 w-full sm:gap-3" aria-label="Job graph" data-f="graph"></ol>
           </div>
         </section>
 
-        <section data-when="queued running failed success cancelled waiting no-runner runner-lost truncated" data-f="job" class="rounded-md border border-border bg-card divide-y divide-border overflow-hidden" aria-labelledby="job-title"></section>
+        <section data-when="queued running failed success cancelled waiting no-runner runner-lost no-log truncated" data-f="job" class="rounded-md border border-border bg-card divide-y divide-border overflow-hidden" aria-labelledby="job-title"></section>
 
-        <section data-when="failed success truncated" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="artifacts-heading">
+        <section data-when="failed success no-log truncated" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="artifacts-heading">
           <header class="px-5 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
             <h2 id="artifacts-heading" class="text-[13px] font-medium">Artifacts</h2>
             <span class="text-[12px] text-muted-foreground">expire 30 days after the run</span>
@@ -242,6 +243,7 @@
     'no-runner': { wf: 'GPU tests', crumb: '#149', title: 'feat(ml): batch the embedding job', trigger: 'Push by malith', branch: 'main', sha: 'c20a77d', timing: 'started 2 hours ago', run: 'running', label: 'Running', runner: 'docker · runner-01 (lint, vet, migrations)' },
     'runner-lost': { wf: 'CI', crumb: '#150', title: 'perf: stream large diffs', trigger: 'Push by daisy', branch: 'daisy/diff-stream', sha: '6a0d4be', timing: '5m 12s · finished 20 minutes ago', run: 'failure', label: 'Failed', runner: 'docker · runner-02 (lost)' },
     truncated: { wf: 'CI', crumb: '#151', title: 'test: soak the webhook dispatcher', trigger: 'Push by malith', branch: 'main', sha: '1e9b3f0', timing: '9m 40s · finished 1 hour ago', run: 'success', label: 'Succeeded', runner: 'docker · runner-01' },
+    'no-log': { crumb: '#153', title: 'chore: bump the runner image', trigger: 'Push by daisy', branch: 'main', sha: '2d4c9be', timing: '1m 00s · finished 3 minutes ago', run: 'failure', label: 'Failed' },
     'yaml-error': { wf: 'Deploy', crumb: '#152', title: 'ci: add a deploy workflow', trigger: 'Push by malith', branch: 'main', sha: '5be12f0', timing: '2 minutes ago', run: 'failure', label: 'Invalid workflow' },
   };
 
@@ -255,6 +257,7 @@
     waiting: { lint: ['waiting'], vet: ['waiting'], test: ['waiting'], migrations: ['waiting'], build: ['waiting'] },
     'no-runner': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['queued'], migrations: ['success', '1m 10s'], build: ['queued'] },
     'runner-lost': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '5m 12s'], migrations: ['success', '1m 10s'], build: ['skipped'] },
+    'no-log': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '1m 00s'], migrations: ['success', '1m 10s'], build: ['skipped'] },
     truncated: { lint: ['success', '17s'], vet: ['success', '11s'], test: ['success', '9m 02s'], migrations: ['success', '1m 04s'], build: ['success', '34s'] },
   };
 
@@ -332,13 +335,13 @@
   function renderGraph() {
     var j = JOBS[state];
     document.querySelector('[data-f=graph]').innerHTML = STAGES.map(function (stage, i) {
-      var col = '<li class="flex flex-col gap-2 flex-1 min-w-0 sm:flex-none">' + stage.map(function (name) {
+      var col = '<li class="flex flex-col gap-2 flex-1 min-w-0 sm:min-w-44 sm:max-w-80">' + stage.map(function (name) {
         var s = j[name], on = name === job;
-        return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="true"' : '') + ' class="flex items-center gap-1.5 h-8 w-full px-2 sm:gap-2 sm:w-44 sm:px-2.5 rounded-md border border-input text-[12px] sm:text-[12.5px] ' +
+        return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="true"' : '') + ' class="flex items-center gap-1.5 h-8 w-full px-2 sm:gap-2 sm:px-2.5 rounded-md border border-input text-[12px] sm:text-[12.5px] ' +
           (on ? 'bg-accent font-medium text-foreground' : 'bg-background text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
-          icon(s[0]) + '<span class="font-mono truncate">' + name + '</span>' +
+          icon(s[0]) + '<span class="font-mono truncate" title="' + name + '">' + name + '</span>' +
           (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-xs text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
-          (s[1] ? '<span class="hidden sm:inline ml-auto font-mono text-xs text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
+          (s[1] ? '<span class="hidden sm:inline ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
       }).join('') + '</li>';
       var arrow = i < STAGES.length - 1 ? '<li aria-hidden="true" class="shrink-0 text-muted-foreground"><svg class="size-3 sm:size-4" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></li>' : '';
       return col + arrow;
@@ -351,9 +354,9 @@
       var s = j[name], on = name === job;
       return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="page"' : '') + ' class="flex items-center gap-2 px-3 py-1.5 rounded-sm ' +
         (on ? 'bg-accent text-foreground font-medium' : 'text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
-        icon(s[0]) + '<span class="font-mono truncate">' + name + '</span>' +
+        icon(s[0]) + '<span class="font-mono truncate" title="' + name + '">' + name + '</span>' +
         (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-xs text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
-        (s[1] ? '<span class="hidden sm:inline ml-auto font-mono text-xs text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
+        (s[1] ? '<span class="hidden sm:inline ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
     }).join('');
   }
 
@@ -398,6 +401,8 @@
       body = '<div class="p-8 text-center"><p class="text-muted-foreground">Waiting for a runner.</p><p class="text-sm text-muted-foreground mt-2">2 runs are ahead of this one. The page updates when it starts.</p></div>';
     } else if (s[0] === 'queued' || s[0] === 'skipped') {
       body = '<div class="p-8 text-center"><p class="text-muted-foreground">' + (s[0] === 'skipped' ? 'This job didn\'t run.' : 'This job hasn\'t started.') + '</p><p class="text-sm text-muted-foreground mt-2">It needs <span class="font-mono">test</span> and <span class="font-mono">migrations</span>.</p></div>';
+    } else if (state === 'no-log' && s[0] === 'failure') {
+      body = '<div class="p-8 text-center"><p class="text-muted-foreground">No steps or output were stored for this job.</p><p class="text-sm text-muted-foreground mt-2">Re-run it to capture one, or check that a runner is online.</p></div>';
     } else {
       body = stepsFor(job, s[0], r.sha).map(function (st, i) {
         var open = st[1] === 'failure' || st[1] === 'running';
@@ -498,8 +503,8 @@
     document.querySelector('[data-f=wfname]').textContent = wf;
     document.querySelector('[data-f=wfpath]').textContent = '.cloudzilla/workflows/' + (deploy ? 'deploy' : s === 'no-runner' ? 'gpu' : 'ci') + '.yml';
     document.querySelector('[data-f=runner]').textContent = r.runner || 'docker · runner-01';
-    document.querySelector('[data-f=rerun-label]').textContent = (s === 'failed' || s === 'cancelled' || s === 'runner-lost') ? 'Re-run failed jobs' : 'Re-run all jobs';
-    document.querySelector('[data-f=rerun-main]').dataset.rerun = (s === 'failed' || s === 'cancelled' || s === 'runner-lost') ? 'failed' : 'all';
+    document.querySelector('[data-f=rerun-label]').textContent = (s === 'failed' || s === 'cancelled' || s === 'runner-lost' || s === 'no-log') ? 'Re-run failed jobs' : 'Re-run all jobs';
+    document.querySelector('[data-f=rerun-main]').dataset.rerun = (s === 'failed' || s === 'cancelled' || s === 'runner-lost' || s === 'no-log') ? 'failed' : 'all';
     document.querySelectorAll('[data-when]').forEach(function (el) {
       el.toggleAttribute('hidden', el.dataset.when.split(' ').indexOf(s) < 0);
     });
@@ -513,7 +518,7 @@
       job = s === 'queued' || s === 'waiting' ? 'lint' : 'test';
       renderGraph(); renderNav(); renderJob();
     }
-    if (s === 'failed' || s === 'success' || s === 'truncated') renderArtifacts();
+    if (s === 'failed' || s === 'success' || s === 'no-log' || s === 'truncated') renderArtifacts();
     if (s === 'running') startLive();
   }
 
