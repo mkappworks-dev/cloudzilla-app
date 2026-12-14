@@ -337,6 +337,7 @@
         return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="true"' : '') + ' class="flex items-center gap-1.5 h-8 w-full px-2 sm:gap-2 sm:w-44 sm:px-2.5 rounded-md border border-input text-[12px] sm:text-[12.5px] ' +
           (on ? 'bg-accent font-medium text-foreground' : 'bg-background text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
           icon(s[0]) + '<span class="font-mono truncate">' + name + '</span>' +
+          (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-[11px] text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
           (s[1] ? '<span class="hidden sm:inline ml-auto font-mono text-[11px] text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
       }).join('') + '</li>';
       var arrow = i < STAGES.length - 1 ? '<li aria-hidden="true" class="shrink-0 text-muted-foreground"><svg class="size-3 sm:size-4" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></li>' : '';
@@ -351,6 +352,7 @@
       return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="page"' : '') + ' class="flex items-center gap-2 px-3 py-1.5 rounded-sm ' +
         (on ? 'bg-accent text-foreground font-medium' : 'text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
         icon(s[0]) + '<span class="font-mono truncate">' + name + '</span>' +
+        (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-[11px] text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
         (s[1] ? '<span class="hidden sm:inline ml-auto font-mono text-[11px] text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
     }).join('');
   }

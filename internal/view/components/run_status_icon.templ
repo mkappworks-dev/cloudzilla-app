@@ -55,7 +55,7 @@ func runStatusClass(status string) string {
 templ RunStatusWord(status string) {
 	{{ s := NormalizeRunStatus(status) }}
 	if s == "cancelled" || s == "skipped" {
-		<span class="text-[11px] text-muted-foreground" aria-hidden="true">{ RunStatusLabel(s) }</span>
+		<span class="shrink-0 text-[11px] text-muted-foreground" aria-hidden="true">{ RunStatusLabel(s) }</span>
 	}
 }
 
