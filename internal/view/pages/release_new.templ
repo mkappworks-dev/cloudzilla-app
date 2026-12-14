@@ -159,8 +159,14 @@ templ ReleaseNew(data view.ReleaseNewData) {
 								</p>
 							</div>
 							<p class="sr-only" role="status" aria-live="polite" x-text="status"></p>
-							<div class="flex flex-wrap justify-end gap-2 pt-1">
-								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="h-9 px-3 border border-input rounded-md text-sm text-muted-foreground hover:bg-muted inline-flex items-center">Cancel</a>
+							@components.RequiredNote()
+							<div class="flex flex-wrap items-center gap-3 pt-2 border-t border-border">
+								@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{
+									"type":      "submit",
+									":disabled": "busy || created",
+								}) {
+									Publish release
+								}
 								@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
 									"type":       "submit",
 									"data-draft": "true",
@@ -168,11 +174,8 @@ templ ReleaseNew(data view.ReleaseNewData) {
 								}) {
 									Save draft
 								}
-								@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{
-									"type":      "submit",
-									":disabled": "busy || created",
-								}) {
-									Publish release
+								@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/releases", components.ButtonGhost, components.ButtonSizeDefault, nil) {
+									Cancel
 								}
 							</div>
 						</form>

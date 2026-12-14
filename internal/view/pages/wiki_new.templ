@@ -67,7 +67,7 @@ templ WikiNew(data view.WikiNewData) {
 							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 								Create page
 							}
-							@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/wiki", components.ButtonOutline, components.ButtonSizeDefault, nil) {
+							@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/wiki", components.ButtonGhost, components.ButtonSizeDefault, nil) {
 								Cancel
 							}
 						</div>

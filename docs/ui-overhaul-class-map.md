@@ -55,6 +55,16 @@ dark, so a field reads the same on any surface) and `border-input`, which is str
 | `tab-active`           | `text-foreground border-foreground` | apply to active tab anchor                                                                                                                                 |
 | `prose`                | `prose`                             | Long-form Markdown (README, PR description). From `@tailwindcss/typography`, loaded with `@plugin` in `tailwind/input.css`; pair with `dark:prose-invert`. |
 
+A `prose` body that holds user Markdown on a page with its own section headings (the release page) caps its headings
+with `[&_h1]:text-[17px] [&_h2]:text-[15px] [&_h3]:text-sm`, so a body `#` never outranks the page's `h2`s.
+
+### Creation-form footer
+
+A creation form ends with `components.RequiredNote` (`<p class="text-[12px] text-muted-foreground">` with a red `*`)
+above `<div class="flex items-center gap-3 pt-2 border-t border-border">`: the primary button first, any secondary
+(`ButtonOutline`, e.g. Save draft) next, then a `ButtonGhost` Cancel, left-aligned. Settings forms keep a right-aligned
+Save. Copy the markup from `repo_new.templ`; the mocks in `mockups/` use the same classes.
+
 ## Tailwind v4 names
 
 The build runs Tailwind v4, which moved several scales down a step. Mockups and shadcn snippets written for v3 still use

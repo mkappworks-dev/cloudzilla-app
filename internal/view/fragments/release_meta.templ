@@ -148,7 +148,7 @@ templ ReleaseBodyCard(data view.ReleaseBodyCardData) {
 							class="w-full p-3 h-[320px] text-sm font-mono bg-transparent resize-none placeholder:text-muted-foreground focus:outline-hidden"
 						>{ data.Body }</textarea>
 					</div>
-					<div id="release-body-preview" role="tabpanel" x-show="tab === 'preview'" x-cloak class="prose prose-sm dark:prose-invert max-w-none p-4 h-[320px] overflow-y-auto">
+					<div id="release-body-preview" role="tabpanel" x-show="tab === 'preview'" x-cloak class="prose prose-sm dark:prose-invert max-w-none p-4 h-[320px] overflow-y-auto [&_h1]:text-[17px] [&_h2]:text-[15px] [&_h3]:text-sm">
 						@templ.Raw(data.BodyHTML)
 					</div>
 				</div>
@@ -165,7 +165,7 @@ templ ReleaseBodyCard(data view.ReleaseBodyCardData) {
 			</form>
 		} else {
 			if data.BodyHTML != "" {
-				<div class="px-5 py-4 prose prose-sm dark:prose-invert max-w-none">
+				<div class="px-5 py-4 prose prose-sm dark:prose-invert max-w-none [&_h1]:text-[17px] [&_h2]:text-[15px] [&_h3]:text-sm">
 					@templ.Raw(data.BodyHTML)
 				</div>
 			} else {

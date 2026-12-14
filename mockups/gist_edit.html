@@ -197,12 +197,10 @@ func TestDoGivesUp(t *testing.T) {
 
         <button type="button" id="add-file" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">+ Add file</button>
 
-        <div class="border-t border-border pt-5 flex items-center justify-between flex-wrap gap-3">
-          <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
-          <div class="flex items-center gap-2">
-            <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
-            <a href="gist_detail.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</a>
-          </div>
+        <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
+        <div class="border-t border-border pt-5 flex items-center gap-3">
+          <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+          <a href="gist_detail.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</a>
         </div>
       </form>
     </div>

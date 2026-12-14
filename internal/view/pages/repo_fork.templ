@@ -80,12 +80,13 @@ templ RepoFork(data view.RepoForkData) {
 
 						<div id="fork-form-error" role="alert" class="hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2"></div>
 
-						<div class="flex items-center justify-end gap-2">
-							@components.LinkButton("/"+source, components.ButtonOutline, components.ButtonSizeDefault, nil) {
-								Cancel
-							}
+						@components.RequiredNote()
+						<div class="flex items-center gap-3 pt-2 border-t border-border">
 							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "id": "fork-submit"}) {
 								Create fork
+							}
+							@components.LinkButton("/"+source, components.ButtonGhost, components.ButtonSizeDefault, nil) {
+								Cancel
 							}
 						</div>
 					</form>

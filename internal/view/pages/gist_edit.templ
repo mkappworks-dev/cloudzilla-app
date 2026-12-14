@@ -83,16 +83,14 @@ templ GistEdit(data view.GistEditData) {
 							+ Add file
 						}
 
-						<div class="border-t border-border pt-5 flex items-center justify-between flex-wrap gap-3">
-							@components.RequiredNote()
-							<div class="flex items-center gap-3">
-								@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-									Save changes
-								}
-								@components.LinkButton("/gists/"+data.Gist.ID, components.ButtonGhost, components.ButtonSizeDefault, nil) {
-									Cancel
-								}
-							</div>
+						@components.RequiredNote()
+						<div class="border-t border-border pt-5 flex items-center gap-3">
+							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+								Save changes
+							}
+							@components.LinkButton("/gists/"+data.Gist.ID, components.ButtonGhost, components.ButtonSizeDefault, nil) {
+								Cancel
+							}
 						</div>
 					</form>
 				</div>

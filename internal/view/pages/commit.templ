@@ -66,17 +66,17 @@ templ Commit(data view.CommitData) {
 
 			<section class="rounded-md border border-border bg-card px-4 py-3 text-[13px] text-muted-foreground" aria-label="Diff stats">
 				<span class="font-mono">{ strconv.Itoa(len(data.Commit.Files)) }</span>
-				if len(data.Commit.Files) == 1 {
-					file changed,
-				} else {
-					files changed,
+				{ commitFilesChanged(len(data.Commit.Files), data.Commit.TotalAdded+data.Commit.TotalDeleted > 0) }
+				if data.Commit.TotalAdded > 0 {
+					<span class="font-mono text-success font-medium">
+						+{ strconv.Itoa(data.Commit.TotalAdded) }
+					</span>
 				}
-				<span class="font-mono text-success font-medium">
-					+{ strconv.Itoa(data.Commit.TotalAdded) }
-				</span>
-				<span class="font-mono text-destructive font-medium">
-					−{ strconv.Itoa(data.Commit.TotalDeleted) }
-				</span>
+				if data.Commit.TotalDeleted > 0 {
+					<span class="font-mono text-destructive font-medium">
+						−{ strconv.Itoa(data.Commit.TotalDeleted) }
+					</span>
+				}
 			</section>
 
 			for _, f := range data.Commit.Files {
@@ -84,4 +84,16 @@ templ Commit(data view.CommitData) {
 			}
 		</div>
 	}
+}
+
+// commitFilesChanged drops the trailing comma when no +/− counts follow, as for a pure rename or mode change.
+func commitFilesChanged(n int, withCounts bool) string {
+	noun := "files changed"
+	if n == 1 {
+		noun = "file changed"
+	}
+	if withCounts {
+		noun += ","
+	}
+	return noun
 }
