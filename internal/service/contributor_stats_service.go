@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -73,12 +75,19 @@ func (s *ContributorStatsService) ForRepo(ctx context.Context, repoID int64) ([]
 			FirstWeek: minWeek,
 		})
 	}
-	for i := 1; i < len(out); i++ {
-		for j := i; j > 0 && out[j-1].Commits < out[j].Commits; j-- {
-			out[j-1], out[j] = out[j], out[j-1]
-		}
-	}
+	rankContributors(out)
 	return out, nil
+}
+
+// rankContributors orders by commits, most first, then by username: the groups come out of a map, so without the
+// tie-break equal counts swap places on every load.
+func rankContributors(out []ContributorWithTimeline) {
+	slices.SortFunc(out, func(a, b ContributorWithTimeline) int {
+		if a.Commits != b.Commits {
+			return b.Commits - a.Commits
+		}
+		return strings.Compare(a.Username, b.Username)
+	})
 }
 
 func (s *ContributorStatsService) IngestCommit(ctx context.Context, repoID, userID int64, when time.Time, sha string, additions, deletions int) error {
