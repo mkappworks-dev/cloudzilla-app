@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -30,8 +30,8 @@ Shot names refer to the wave 6 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -57,3 +57,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 - Mocks: `issue_detail.html`, `pr.html`, `admin_user.html`, `discussion_detail.html`.
 
 2026-12-14 (triage): all of 71–78 ship as one branch and one PR, `fix/uiux-polish-wave-7`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): Close issue (page trigger and the hx-patch fragment) and Close pull request (merge box footer) are the neutral outline; their dialogs' confirm buttons are the default variant instead of filled red, since closing can be undone. Make superadmin is `ButtonOutline` (its confirm dialog is still `data-confirm-danger`); Suspend, Revoke and Delete stay red. Mark as answer is `ButtonOutline` (SM); the green "Marked as answer" pill stays. Render tests cover each button. Mocks updated: `issue_detail.html`, `pr.html`, `admin_user.html`, `discussion_detail.html` and `discussion_detail_locked.html`. Checked on the real issue, admin user and merge box pages and the mocks at 1440 in light and dark; the real Mark as answer button needs a repo the viewer can write to, so it is checked on the mock and by test.

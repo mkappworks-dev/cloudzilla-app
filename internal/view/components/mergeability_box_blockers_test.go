@@ -84,3 +84,14 @@ func TestMergeabilityBox_UnresolvedThreadsNoteUnlessARuleBlocks(t *testing.T) {
 		t.Errorf("no threads, no note")
 	}
 }
+
+func TestMergeabilityBox_ClosePullRequestIsNotRed(t *testing.T) {
+	out := renderBox(t, MergeabilityBoxData{CanWrite: true, Mergeable: true, Ahead: 1, PatchURL: "/p"})
+	i := strings.Index(out, ">Close pull request</button>")
+	if i < 0 {
+		t.Fatalf("no Close pull request button")
+	}
+	if tag := out[strings.LastIndex(out[:i], "<button"):i]; strings.Contains(tag, "destructive") {
+		t.Errorf("closing is reversible, so the trigger isn't red: %s", tag)
+	}
+}
