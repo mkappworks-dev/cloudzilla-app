@@ -309,7 +309,7 @@
   </div>
 </main>
 
-<dialog id="delete-version-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="delete-version-dialog-title">
+<dialog id="delete-version-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="delete-version-dialog-title">
   <form method="dialog" data-delete-form>
     <div class="flex flex-col gap-1 p-5 border-b border-border">
       <h2 id="delete-version-dialog-title" class="text-base font-semibold leading-tight">Delete <span class="font-mono" data-delete-name>cloudzilla-server:v0.4.0</span>?</h2>
@@ -317,16 +317,16 @@
     </div>
     <div class="p-5 text-sm" data-delete-typed>
       <label for="delete-confirm" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Type <span class="font-mono text-foreground" data-delete-target>v0.4.0</span> to confirm</label>
-      <input id="delete-confirm" type="text" autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors font-mono placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"/>
+      <input id="delete-confirm" type="text" autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors font-mono placeholder:text-muted-foreground disabled:cursor-not-allowed"/>
     </div>
     <div class="flex items-center justify-end gap-2 p-5 border-t border-border">
       <button type="button" data-delete-cancel class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-      <button type="button" data-delete-ok disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-destructive text-destructive-foreground hover:bg-destructive/90 h-9 px-4 text-sm">Delete</button>
+      <button type="button" data-delete-ok disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-destructive text-destructive-foreground hover:bg-destructive/90 h-9 px-4 text-sm">Delete</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="relink-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="relink-dialog-title">
+<dialog id="relink-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="relink-dialog-title">
   <form method="dialog">
     <div class="flex flex-col gap-1 p-5 border-b border-border">
       <h2 id="relink-dialog-title" class="text-base font-semibold leading-tight">Re-link <span class="font-mono">cloudzilla-server</span></h2>
@@ -334,7 +334,7 @@
     </div>
     <div class="p-5 text-sm">
       <label for="relink-repo" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository</label>
-      <div class="relative"><select id="relink-repo" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed disabled:opacity-50 text-[13px] font-mono">
+      <div class="relative"><select id="relink-repo" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed text-[13px] font-mono">
         <option>mkappworks/cloudzilla-docs</option>
         <option>mkappworks/infra</option>
       </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>

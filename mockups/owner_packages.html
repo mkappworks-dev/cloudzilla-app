@@ -80,12 +80,12 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 id="owner-packages" class="text-2xl font-semibold tracking-tight">Packages</h2>
         <div class="flex flex-wrap items-center gap-1.5">
-          <div class="relative w-fit"><select name="type" aria-label="Filter by type" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed disabled:opacity-50 h-8 text-[13px] text-muted-foreground">
+          <div class="relative w-fit"><select name="type" aria-label="Filter by type" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
               <option value="">All types</option>
               <option value="container">Container</option>
               <option value="generic">Generic</option>
             </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-          <div class="relative w-fit"><select name="repo" aria-label="Filter by repository" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed disabled:opacity-50 h-8 text-[13px] text-muted-foreground">
+          <div class="relative w-fit"><select name="repo" aria-label="Filter by repository" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
               <option value="">All repositories</option>
               <option>cloudzilla</option>
               <option>go-service-starter</option>
@@ -203,7 +203,7 @@
 </main>
 
 
-<dialog id="owner-delete-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="owner-delete-title">
+<dialog id="owner-delete-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="owner-delete-title">
   <form method="dialog">
     <div class="flex flex-col gap-1 p-5 border-b border-border">
       <h2 id="owner-delete-title" class="text-base font-semibold leading-tight"><span class="text-destructive">Delete <span class="font-mono" data-name>cloudzilla-server</span>?</span></h2>
@@ -220,7 +220,7 @@
   </form>
 </dialog>
 
-<dialog id="owner-relink-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="owner-relink-title">
+<dialog id="owner-relink-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="owner-relink-title">
   <form method="dialog">
     <div class="flex flex-col gap-1 p-5 border-b border-border">
       <h2 id="owner-relink-title" class="text-base font-semibold leading-tight">Re-link <span class="font-mono" data-name>internal-tools</span></h2>
@@ -228,7 +228,7 @@
     </div>
     <div class="p-5 text-sm">
       <label for="owner-relink-repo" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository</label>
-      <div class="relative"><select id="owner-relink-repo" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed disabled:opacity-50 text-[13px] font-mono">
+      <div class="relative"><select id="owner-relink-repo" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed text-[13px] font-mono">
         <option>mkappworks/cloudzilla</option>
         <option>mkappworks/go-service-starter</option>
       </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>

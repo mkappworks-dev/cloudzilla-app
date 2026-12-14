@@ -51,7 +51,7 @@
             <p id="dispatch-title" class="text-[13px] font-medium">Run a workflow by hand</p>
             <div>
               <label for="dispatch-workflow" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Workflow</label>
-              <div class="relative"><select id="dispatch-workflow" name="workflow" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+              <div class="relative"><select id="dispatch-workflow" name="workflow" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed">
                   <option value="release.yml">Release · release.yml</option>
                   <option value="nightly.yml">Nightly · nightly.yml</option>
                 </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
@@ -59,7 +59,7 @@
             </div>
             <div>
               <label for="dispatch-ref" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Branch or tag</label>
-              <div class="relative"><select id="dispatch-ref" name="ref" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50 font-mono">
+              <div class="relative"><select id="dispatch-ref" name="ref" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed font-mono">
                   <optgroup label="Branches">
                     <option selected>main</option>
                     <option>daisy/webhook-retry</option>
@@ -79,24 +79,24 @@
     </section>
 
     <form onsubmit="return false" class="flex flex-wrap items-center gap-1.5" aria-label="Filter runs" data-when="runs waiting no-runner statuses yaml-error no-match dispatch">
-      <div class="relative w-fit"><select name="source" aria-label="Filter by source" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed disabled:opacity-50 h-8 text-[13px] text-muted-foreground">
+      <div class="relative w-fit"><select name="source" aria-label="Filter by source" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
           <option value="workflows">Workflow runs</option>
           <option value="statuses">Commit statuses (external CI)</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-      <div class="relative w-fit"><select name="workflow" aria-label="Filter by workflow" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed disabled:opacity-50 h-8 text-[13px] text-muted-foreground">
+      <div class="relative w-fit"><select name="workflow" aria-label="Filter by workflow" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
           <option value="">All workflows</option>
           <option value="ci.yml">CI</option>
           <option value="docs.yml">Docs</option>
           <option value="release.yml">Release</option>
           <option value="nightly.yml">Nightly</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-      <div class="relative w-fit"><select name="branch" aria-label="Filter by branch" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed disabled:opacity-50 h-8 text-[13px] text-muted-foreground">
+      <div class="relative w-fit"><select name="branch" aria-label="Filter by branch" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
           <option value="">All branches</option>
           <option value="main">main</option>
           <option value="daisy/webhook-retry">daisy/webhook-retry</option>
           <option value="kiyo/runner-docs">kiyo/runner-docs</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-      <div class="relative w-fit"><select name="status" aria-label="Filter by status" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed disabled:opacity-50 h-8 text-[13px] text-muted-foreground">
+      <div class="relative w-fit"><select name="status" aria-label="Filter by status" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
           <option value="">Any status</option>
           <option value="waiting">Approval required</option>
           <option value="queued">Queued</option>
@@ -105,7 +105,7 @@
           <option value="failure">Failed</option>
           <option value="cancelled">Cancelled</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-      <div class="relative w-fit"><select name="event" aria-label="Filter by trigger" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed disabled:opacity-50 h-8 text-[13px] text-muted-foreground">
+      <div class="relative w-fit"><select name="event" aria-label="Filter by trigger" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px] text-muted-foreground">
           <option value="">Any trigger</option>
           <option value="push">Push</option>
           <option value="pull_request">Pull request</option>

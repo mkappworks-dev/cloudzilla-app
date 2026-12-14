@@ -97,6 +97,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 									Rename
 								}
 							</div>
+							<p x-show="name === current" class="text-[12px] text-muted-foreground">Change the slug to enable Rename.</p>
 						</form>
 
 						<form hx-post={ "/api/orgs/" + data.Org.Name + "/profile" } hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#org-profile-form-error').textContent=''" class="space-y-5" data-toast="Organization saved">

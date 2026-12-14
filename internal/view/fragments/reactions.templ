@@ -22,7 +22,7 @@ templ Reactions(data view.ReactionFragData) {
 templ ReactionBar(endpoint, domID string, reactions []model.ReactionSummary, loggedIn bool) {
 	<div id={ domID } class="flex flex-wrap items-center gap-1 mt-2">
 		for _, r := range reactions {
-			<button hx-post={ endpoint } hx-vals={ `{"emoji":"` + r.Emoji + `"}` } hx-target={ "#" + domID } hx-swap="outerHTML" class={ "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-sm border transition-colors hover:border-primary/40", templ.KV("bg-primary/10 border-primary/40 text-foreground", r.UserReacted), templ.KV("bg-background border-border text-muted-foreground", !r.UserReacted) }>{ view.EmojiChar(r.Emoji) } <span class="text-xs font-medium">{ strconv.Itoa(r.Count) }</span></button>
+			<button hx-post={ endpoint } hx-vals={ `{"emoji":"` + r.Emoji + `"}` } hx-target={ "#" + domID } hx-swap="outerHTML" aria-pressed={ strconv.FormatBool(r.UserReacted) } class={ "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-sm border transition-colors hover:border-primary/40", templ.KV("bg-primary/10 border-primary ring-1 ring-primary text-foreground", r.UserReacted), templ.KV("bg-background border-border text-muted-foreground", !r.UserReacted) }>{ view.EmojiChar(r.Emoji) } <span class="text-xs font-medium">{ strconv.Itoa(r.Count) }</span></button>
 		}
 		if loggedIn {
 			<details class="relative">

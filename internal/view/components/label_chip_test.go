@@ -130,7 +130,7 @@ func TestLabelChip_Render(t *testing.T) {
 	}
 
 	out := render("bug", "#d73a4a")
-	for _, want := range []string{">bug</span>", "--label-bg:#d73a4a;--label-fg:#ffffff;", "--label-dark-bg:#d73a4a2e;", "dark:text-(color:--label-dark-fg)"} {
+	for _, want := range []string{">bug</span>", "--label-bg:#d73a4a;--label-fg:#ffffff;", "--label-dark-bg:#d73a4a38;", "dark:text-(color:--label-dark-fg)"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("chip missing %q: %s", want, out)
 		}

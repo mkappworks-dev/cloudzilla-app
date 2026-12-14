@@ -223,7 +223,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
         <div class="flex-1 min-w-0">
           <p class="text-sm text-muted-foreground">
             <a href="profile.html" class="font-medium text-foreground hover:text-primary">malith</a>
-            added the label <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e;--label-fg:#1f2328;--label-border:#1ead53;--label-dark-bg:#22c55e2e;--label-dark-border:#22c55e66;--label-dark-fg:#22c55e">feature</span>
+            added the label <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e;--label-fg:#1f2328;--label-border:#1ead53;--label-dark-bg:#22c55e38;--label-dark-border:#22c55e8c;--label-dark-fg:#22c55e">feature</span>
             <time class="ml-1" datetime="2026-05-13">May 13, 2026</time>
           </p>
         </div>
@@ -386,7 +386,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
         <div data-when="pr=open pending=no viewer=reviewer,author" class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
           <p data-when="viewer=reviewer" class="text-[13px] text-muted-foreground">Reviewed the changes? Approve, request changes or leave a summary.</p>
           <p data-when="viewer=author" class="text-[13px] text-muted-foreground">You can reply to review comments, but not approve your own pull request.</p>
-          <button type="button" onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">
+          <button type="button" onclick="document.getElementById('review-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
             Review changes
           </button>
@@ -963,7 +963,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
 </div>
           <div class="px-3 py-2 border-t border-border bg-muted/40 flex items-center gap-2">
             <p class="text-[11px] text-muted-foreground font-mono flex-1">Markdown supported · drop files to attach</p>
-            <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Comment</button>
+            <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Comment</button>
           </div>
         </form>
       </section>
@@ -1132,10 +1132,10 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
           </div>
         </div>
           <div class="flex flex-wrap gap-1">
-          <span data-show-for="labels:feature" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e;--label-fg:#1f2328;--label-border:#1ead53;--label-dark-bg:#22c55e2e;--label-dark-border:#22c55e66;--label-dark-fg:#22c55e">feature</span>
-          <span data-show-for="labels:bug" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f15757;--label-fg:#1f2328;--label-border:#d44d4d;--label-dark-bg:#ef44442e;--label-dark-border:#ef444466;--label-dark-fg:#f26969">bug</span>
-          <span data-show-for="labels:auth" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#4588f6;--label-fg:#1f2328;--label-border:#3d78d8;--label-dark-bg:#3b82f62e;--label-dark-border:#3b82f666;--label-dark-fg:#5895f7">auth</span>
-          <span data-show-for="labels:security" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f59e0b;--label-fg:#1f2328;--label-border:#d88b0a;--label-dark-bg:#f59e0b2e;--label-dark-border:#f59e0b66;--label-dark-fg:#f59e0b">security</span>
+          <span data-show-for="labels:feature" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e;--label-fg:#1f2328;--label-border:#1ead53;--label-dark-bg:#22c55e38;--label-dark-border:#22c55e8c;--label-dark-fg:#22c55e">feature</span>
+          <span data-show-for="labels:bug" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f15757;--label-fg:#1f2328;--label-border:#d44d4d;--label-dark-bg:#ef444438;--label-dark-border:#ef44448c;--label-dark-fg:#f26969">bug</span>
+          <span data-show-for="labels:auth" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#4588f6;--label-fg:#1f2328;--label-border:#3d78d8;--label-dark-bg:#3b82f638;--label-dark-border:#3b82f68c;--label-dark-fg:#5895f7">auth</span>
+          <span data-show-for="labels:security" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f59e0b;--label-fg:#1f2328;--label-border:#d88b0a;--label-dark-bg:#f59e0b38;--label-dark-border:#f59e0b8c;--label-dark-fg:#f59e0b">security</span>
             <span data-empty-for="labels" class="text-xs text-muted-foreground">None yet</span>
           </div>
         </div>
@@ -1263,7 +1263,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
       </section>
     </aside>
     </div>
-<dialog id="close-pull-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="close-pull-dialog-title">
+<dialog id="close-pull-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="close-pull-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="close-pull-dialog-title" class="text-base font-semibold leading-tight">Close this pull request?</h2>
     <p class="text-[13px] text-muted-foreground leading-snug">Close pull request <strong class="text-foreground">#341</strong> — <strong class="text-foreground">Add OAuth scopes to access tokens</strong>. You can reopen it later if needed.</p>
@@ -1276,7 +1276,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
   </div>
 </dialog>
 
-<dialog id="review-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="review-dialog-title">
+<dialog id="review-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="review-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="review-dialog-title" class="text-base font-semibold leading-tight"><span data-when="pending=no">Review changes</span><span data-when="pending=yes">Finish your review</span></h2>
     <p class="text-[13px] text-muted-foreground leading-snug"><span data-when="pending=no">Start a review from a line comment on the Files tab to hold comments until you submit. This adds your summary and verdict to <strong class="text-foreground">#341</strong>.</span><span data-when="pending=yes">Your <strong class="text-foreground">3 pending comments</strong> are published with this verdict on <strong class="text-foreground">#341</strong>.</span></p>
@@ -1291,21 +1291,21 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
       </p>
       <div role="radiogroup" aria-label="Review type" class="grid gap-3 mt-4">
       <label class="flex items-start gap-3 cursor-pointer">
-        <input type="radio" name="state" value="commented" checked class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed disabled:opacity-50 mt-0.5" />
+        <input type="radio" name="state" value="commented" checked class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed mt-0.5" />
         <span class="text-sm">
           <span class="font-medium block">Comment</span>
           <span class="text-muted-foreground text-[12px]">General feedback, without approving or blocking.</span>
         </span>
       </label>
       <label class="flex items-start gap-3 cursor-pointer">
-        <input type="radio" name="state" value="approved" class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed disabled:opacity-50 mt-0.5" />
+        <input type="radio" name="state" value="approved" class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed mt-0.5" />
         <span class="text-sm">
           <span class="font-medium block">Approve</span>
           <span class="text-muted-foreground text-[12px]">Counts toward the required approvals for main.</span>
         </span>
       </label>
       <label class="flex items-start gap-3 cursor-pointer">
-        <input type="radio" name="state" value="changes_requested" class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed disabled:opacity-50 mt-0.5" />
+        <input type="radio" name="state" value="changes_requested" class="h-4 w-4 shrink-0 border border-input bg-transparent accent-ring checked:border-ring disabled:cursor-not-allowed mt-0.5" />
         <span class="text-sm">
           <span class="font-medium block">Request changes</span>
           <span class="text-muted-foreground text-[12px]">Blocks merging until you approve or your review is dismissed.</span>
@@ -1323,11 +1323,11 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
     <form method="dialog" class="contents">
       <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
     </form>
-    <button type="submit" form="review-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Submit review</button>
+    <button type="submit" form="review-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Submit review</button>
   </div>
 </dialog>
 
-<dialog id="dismiss-review-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="dismiss-review-dialog-title">
+<dialog id="dismiss-review-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="dismiss-review-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="dismiss-review-dialog-title" class="text-base font-semibold leading-tight">Dismiss review</h2>
     <p class="text-[13px] text-muted-foreground leading-snug">Clears the request for changes from <strong class="text-foreground">ada-silva</strong> so it no longer blocks the merge. Your name and reason show on the review and in the audit log.</p>
@@ -1346,7 +1346,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
   </div>
 </dialog>
 
-<dialog id="merge-confirm-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="merge-confirm-dialog-title">
+<dialog id="merge-confirm-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="merge-confirm-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="merge-confirm-dialog-title" class="text-base font-semibold leading-tight">Confirm merge</h2>
     <p id="merge-note" class="text-[13px] text-muted-foreground leading-snug">Squash and merge into main.</p>

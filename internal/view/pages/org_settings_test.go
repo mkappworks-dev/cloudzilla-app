@@ -44,3 +44,14 @@ func TestOrgSettings_CopyMatchesPermissions(t *testing.T) {
 		}
 	}
 }
+
+func TestOrgSettings_RenameExplainsDisabled(t *testing.T) {
+	var sb strings.Builder
+	data := view.OrgSettingsData{Org: model.Organization{ID: 1, Name: "acme"}}
+	if err := pages.OrgSettings(data).Render(context.Background(), &sb); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	if !strings.Contains(sb.String(), "Change the slug to enable Rename.") {
+		t.Error("the disabled Rename button has no visible reason")
+	}
+}

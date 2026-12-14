@@ -18,7 +18,7 @@
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20">
   <div class="space-y-6 pt-2" id="board-root">
 
-    <dialog id="card-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 m-auto w-[960px] max-w-[calc(100vw-2rem)] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="card-dialog-title">
+    <dialog id="card-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 m-auto w-[960px] max-w-[calc(100vw-2rem)] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="card-dialog-title">
       <form id="card-form" class="flex max-h-[calc(100dvh-4rem)] flex-col">
         <div class="flex items-start justify-between gap-3 border-b border-border p-5">
           <div class="min-w-0 flex-1">
@@ -125,7 +125,7 @@
             <button type="button" id="card-convert" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Convert to issue</button>
             <div id="create-actions" class="ml-auto flex items-center gap-2">
               <button type="button" id="create-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
-              <button type="submit" id="create-submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm disabled:opacity-50 disabled:pointer-events-none">Create card</button>
+              <button type="submit" id="create-submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground">Create card</button>
             </div>
           </div>
           <div id="card-confirm" hidden class="flex w-full flex-wrap items-center justify-end gap-x-2 gap-y-3" role="group" aria-labelledby="card-confirm-text">
@@ -137,7 +137,7 @@
       </form>
     </dialog>
 
-    <dialog id="add-column-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="add-column-dialog-title">
+    <dialog id="add-column-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="add-column-dialog-title">
       <form id="add-column-form">
         <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
           <h2 id="add-column-dialog-title" class="text-base font-semibold leading-tight">Add column</h2>
@@ -147,7 +147,7 @@
           <div class="space-y-3">
             <div>
               <label for="add-column-name" class="block text-[12px] font-medium text-foreground mb-1">Name</label>
-              <input id="add-column-name" type="text" required autofocus autocomplete="off" placeholder="To do" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"/>
+              <input id="add-column-name" type="text" required autofocus autocomplete="off" placeholder="To do" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed"/>
             </div>
           </div>
         </div>
@@ -218,11 +218,11 @@
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   function label(id) { return LABELS.filter(function (l) { return l.id === id; })[0]; }
   var CHIP_STYLES = {
-    '#d73a4a': '--label-bg:#d73a4a;--label-fg:#ffffff;--label-border:#bd3341;--label-dark-bg:#d73a4a2e;--label-dark-border:#d73a4a66;--label-dark-fg:#e16b77',
-    '#fbca04': '--label-bg:#fbca04;--label-fg:#1f2328;--label-border:#ddb204;--label-dark-bg:#fbca042e;--label-dark-border:#fbca0466;--label-dark-fg:#fbca04',
-    '#5319e7': '--label-bg:#5319e7;--label-fg:#ffffff;--label-border:#4916cb;--label-dark-bg:#5319e72e;--label-dark-border:#5319e766;--label-dark-fg:#9875f1',
-    '#0075ca': '--label-bg:#0075ca;--label-fg:#ffffff;--label-border:#0067b2;--label-dark-bg:#0075ca2e;--label-dark-border:#0075ca66;--label-dark-fg:#4098d7',
-    '#7057ff': '--label-bg:#7057ff;--label-fg:#ffffff;--label-border:#634de0;--label-dark-bg:#7057ff2e;--label-dark-border:#7057ff66;--label-dark-fg:#9481ff'
+    '#d73a4a': '--label-bg:#d73a4a;--label-fg:#ffffff;--label-border:#bd3341;--label-dark-bg:#d73a4a38;--label-dark-border:#d73a4a8c;--label-dark-fg:#e16b77',
+    '#fbca04': '--label-bg:#fbca04;--label-fg:#1f2328;--label-border:#ddb204;--label-dark-bg:#fbca0438;--label-dark-border:#fbca048c;--label-dark-fg:#fbca04',
+    '#5319e7': '--label-bg:#5319e7;--label-fg:#ffffff;--label-border:#4916cb;--label-dark-bg:#5319e738;--label-dark-border:#5319e78c;--label-dark-fg:#9875f1',
+    '#0075ca': '--label-bg:#0075ca;--label-fg:#ffffff;--label-border:#0067b2;--label-dark-bg:#0075ca38;--label-dark-border:#0075ca8c;--label-dark-fg:#4098d7',
+    '#7057ff': '--label-bg:#7057ff;--label-fg:#ffffff;--label-border:#634de0;--label-dark-bg:#7057ff38;--label-dark-border:#7057ff8c;--label-dark-fg:#9481ff'
   };
   function chipStyle(color) { return CHIP_STYLES[color]; }
   function avatar(name, cls) {
@@ -249,7 +249,7 @@
 
   function cardHTML(card) {
     var note = card.kind === 'note', linked = !note && card.num;
-    var h = '<li class="group relative rounded-md border border-border bg-card p-3 shadow-xs hover:border-ring/60" data-card-id="' + card.id + '" draggable="true" data-card-open>';
+    var h = '<li class="group relative rounded-md border border-border bg-popover dark:bg-secondary p-3 shadow-xs hover:border-ring/60" data-card-id="' + card.id + '" draggable="true" data-card-open>';
     if (note) {
       h += '<button type="button" data-card-open-trigger class="block w-full text-left text-[13px] font-medium line-clamp-3 break-words rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span>' + esc(card.title) + '</button>';
     } else {

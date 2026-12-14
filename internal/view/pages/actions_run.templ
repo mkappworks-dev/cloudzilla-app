@@ -170,7 +170,7 @@ templ ActionsRun(d view.ActionsRunData) {
 			</div>
 		</div>
 		if d.CanCancel {
-			<dialog id="cancel-run-dialog" aria-labelledby="cancel-run-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs">
+			<dialog id="cancel-run-dialog" aria-labelledby="cancel-run-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
 				<form method="post" action={ templ.SafeURL(d.CancelURL) } class="p-5">
 					<h2 id="cancel-run-title" class="text-base font-semibold tracking-tight mb-1">Cancel this run?</h2>
 					<p class="text-[13px] text-muted-foreground leading-relaxed mb-5">Running jobs are stopped and keep the log they have so far. Jobs that haven't started are skipped. The commit status for each job becomes an error.</p>

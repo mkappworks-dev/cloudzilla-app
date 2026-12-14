@@ -41,7 +41,7 @@
               Base branch <span class="text-muted-foreground">(target)</span>
             </label>
             <div class="relative">
-                            <div class="relative"><select id="base_branch" name="base_branch" required class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50 pl-8 font-mono">
+                            <div class="relative"><select id="base_branch" name="base_branch" required class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed pl-8 font-mono">
               <option value="main" selected>main</option>
               <option value="daisy/oauth-scopes">daisy/oauth-scopes</option>
               <option value="feat/search-as-you-type">feat/search-as-you-type</option>
@@ -53,7 +53,7 @@
             <span class="text-muted-foreground pb-2" aria-hidden="true">←</span>
             <div class="flex-1 min-w-[10rem] space-y-1.5">
               <label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">Head repository</label>
-              <div class="relative"><select id="head_repo" name="head_repo" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50 font-mono">
+              <div class="relative"><select id="head_repo" name="head_repo" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed font-mono">
                 <option value="">mkappworks/cloudzilla</option>
                 <option value="daisy/cloudzilla" selected>daisy/cloudzilla</option>
               </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
@@ -63,7 +63,7 @@
               Head branch <span class="text-muted-foreground">(yours)</span>
             </label>
             <div class="relative">
-                            <div class="relative"><select id="head_branch" name="head_branch" required class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50 pl-8 font-mono">
+                            <div class="relative"><select id="head_branch" name="head_branch" required class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed pl-8 font-mono">
               <option value="main">main</option>
               <option value="daisy/oauth-scopes" selected>daisy/oauth-scopes</option>
               <option value="feat/search-as-you-type">feat/search-as-you-type</option>
@@ -90,7 +90,7 @@
 
         <div class="space-y-1.5">
           <label for="title" class="block text-sm font-medium">Title <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
-          <input id="title" name="title" type="text" required autofocus placeholder="Summary of changes" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
+          <input id="title" name="title" type="text" required autofocus placeholder="Summary of changes" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed" />
         </div>
 
         <div class="space-y-1.5">
@@ -129,8 +129,8 @@
 
         <div class="flex flex-wrap items-center gap-3 pt-2">
           <span id="pr-submit-reason" class="sr-only"></span>
-          <button type="submit" data-needs-commits aria-describedby="pr-submit-reason" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create pull request</button>
-          <button type="submit" name="draft" value="1" data-needs-commits aria-describedby="pr-submit-reason" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Save as draft</button>
+          <button type="submit" data-needs-commits aria-describedby="pr-submit-reason" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create pull request</button>
+          <button type="submit" name="draft" value="1" data-needs-commits aria-describedby="pr-submit-reason" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Save as draft</button>
           <a href="pulls.html" class="text-sm text-muted-foreground hover:underline">Cancel</a>
         </div>
       </section>
@@ -237,10 +237,10 @@
           </div>
         </div>
             <div class="flex flex-wrap gap-1.5">
-            <span data-show-for="labels:feature" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e;--label-fg:#1f2328;--label-border:#1ead53;--label-dark-bg:#22c55e2e;--label-dark-border:#22c55e66;--label-dark-fg:#22c55e">feature</span>
-            <span data-show-for="labels:bug" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f15757;--label-fg:#1f2328;--label-border:#d44d4d;--label-dark-bg:#ef44442e;--label-dark-border:#ef444466;--label-dark-fg:#f26969">bug</span>
-            <span data-show-for="labels:auth" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#4588f6;--label-fg:#1f2328;--label-border:#3d78d8;--label-dark-bg:#3b82f62e;--label-dark-border:#3b82f666;--label-dark-fg:#5895f7">auth</span>
-            <span data-show-for="labels:security" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f59e0b;--label-fg:#1f2328;--label-border:#d88b0a;--label-dark-bg:#f59e0b2e;--label-dark-border:#f59e0b66;--label-dark-fg:#f59e0b">security</span>
+            <span data-show-for="labels:feature" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e;--label-fg:#1f2328;--label-border:#1ead53;--label-dark-bg:#22c55e38;--label-dark-border:#22c55e8c;--label-dark-fg:#22c55e">feature</span>
+            <span data-show-for="labels:bug" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f15757;--label-fg:#1f2328;--label-border:#d44d4d;--label-dark-bg:#ef444438;--label-dark-border:#ef44448c;--label-dark-fg:#f26969">bug</span>
+            <span data-show-for="labels:auth" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#4588f6;--label-fg:#1f2328;--label-border:#3d78d8;--label-dark-bg:#3b82f638;--label-dark-border:#3b82f68c;--label-dark-fg:#5895f7">auth</span>
+            <span data-show-for="labels:security" class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f59e0b;--label-fg:#1f2328;--label-border:#d88b0a;--label-dark-bg:#f59e0b38;--label-dark-border:#f59e0b8c;--label-dark-fg:#f59e0b">security</span>
               <span data-empty-for="labels" class="text-[13px] text-muted-foreground">No labels.</span>
             </div>
           </div>

@@ -150,7 +150,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
           </div>
         </section>
 
-        <dialog id="pin-modal" aria-labelledby="pin-modal-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs">
+        <dialog id="pin-modal" aria-labelledby="pin-modal-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs">
           <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
             <h2 id="pin-modal-title" class="text-base font-semibold leading-tight">Pin repositories</h2>
             <p class="text-[13px] text-muted-foreground leading-snug">Choose up to 6 repositories to feature on your profile. Pinned <span data-pin-count>3</span> / 6.</p>
@@ -263,10 +263,10 @@ I build developer tooling and self-hosted infrastructure.</textarea>
           <input id="repo-search" type="search" name="q" placeholder="Filter by name…" class="w-full h-9 pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:border-border-strong"/>
           <svg class="absolute left-2.5 top-2.5 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
         </div>
-        <div class="relative w-fit"><select name="type" id="repo-type" aria-label="Filter by type" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed disabled:opacity-50 text-[13px]">
+        <div class="relative w-fit"><select name="type" id="repo-type" aria-label="Filter by type" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed text-[13px]">
           <option value="">All types</option><option value="sources">Sources</option><option value="forks">Forks</option><option value="templates">Templates</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-        <div class="relative w-fit"><select name="status" id="repo-status" aria-label="Filter by visibility" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed disabled:opacity-50 text-[13px]">
+        <div class="relative w-fit"><select name="status" id="repo-status" aria-label="Filter by visibility" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed text-[13px]">
           <option value="">All visibility</option><option value="public">Public</option><option value="private">Private</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
       </form>
@@ -455,7 +455,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
   var pinList = document.getElementById('pin-list');
   pinList.innerHTML = PIN_REPOS.map(function (r) {
     return '<li class="px-5 py-2.5 flex items-center gap-3"><span class="shrink-0 text-muted-foreground" aria-hidden="true">' + REPO_SVG + '</span><div class="min-w-0 flex-1"><p class="text-[13px] font-medium leading-snug">' + r[0] +
-      '</p><p class="text-[12px] text-muted-foreground line-clamp-1">' + r[1] + '</p></div><label class="shrink-0 inline-flex items-center cursor-pointer"><input type="checkbox" class="h-4 w-4 cursor-pointer accent-blue-500 disabled:cursor-not-allowed disabled:opacity-50"' + (r[3] ? ' checked' : '') + ' aria-label="Pin ' + r[0] + '"/></label></li>';
+      '</p><p class="text-[12px] text-muted-foreground line-clamp-1">' + r[1] + '</p></div><label class="shrink-0 inline-flex items-center cursor-pointer"><input type="checkbox" class="h-4 w-4 cursor-pointer accent-blue-500 disabled:cursor-not-allowed"' + (r[3] ? ' checked' : '') + ' aria-label="Pin ' + r[0] + '"/></label></li>';
   }).join('');
   pinList.addEventListener('change', function () {
     var n = pinList.querySelectorAll('input:checked').length;

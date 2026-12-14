@@ -64,9 +64,9 @@
     <form id="invite-form" class="flex items-end gap-3 mb-6">
       <div class="flex-1 space-y-1.5">
         <label for="invite-email" class="block text-xs font-medium text-muted-foreground">Invitee email</label>
-        <input id="invite-email" type="email" name="email" placeholder="user@example.com" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 flex-1" />
+        <input id="invite-email" type="email" name="email" placeholder="user@example.com" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed flex-1" />
       </div>
-      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Send invite</button>
+      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Send invite</button>
     </form>
     <div id="admin-invitations-list" class="space-y-2">
       <div class="rounded-md border border-border p-4 flex justify-between items-start">
@@ -78,7 +78,7 @@
             <span class="text-warning">Pending</span>
           </div>
         </div>
-        <button type="button" data-delete-invite data-email="hana@example.test" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px] ml-4 shrink-0">Delete</button>
+        <button type="button" data-delete-invite data-email="hana@example.test" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px] ml-4 shrink-0">Delete</button>
       </div>
       <div class="rounded-md border border-border p-4 flex justify-between items-start">
         <div class="space-y-1">
@@ -109,7 +109,7 @@ These terms apply to everyone who uses this Cloudzilla instance. The instance ad
 ## Your account
 
 You are responsible for activity under your account and for keeping your credentials secret.</textarea>
-      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Save terms</button>
+      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Save terms</button>
     </form>
   </div>
 </div>
@@ -165,14 +165,14 @@ You are responsible for activity under your account and for keeping your credent
           <dt class="text-xs font-medium text-muted-foreground">Public key</dt>
           <dd class="flex flex-wrap items-start gap-2">
             <code id="sk-public" class="min-w-0 flex-1 bg-muted border border-border rounded-sm px-3 py-2 text-[12.5px] font-mono break-all select-all text-foreground">ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK3vQ2xk9mP0dLr7sTn4YhE8uWcJb1aZfGq5oXiRtN6M</code>
-            <button type="button" id="sk-copy" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Copy</button>
+            <button type="button" id="sk-copy" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Copy</button>
           </dd>
           <dd class="text-xs text-muted-foreground">To check a server-made commit with git, add this line to your <code class="font-mono">allowed_signers</code> file, prefixed with <code class="font-mono">noreply@your-host</code> and a space.</dd>
         </div>
       </dl>
       <p id="sk-none" hidden class="text-sm text-muted-foreground">No signing key yet. One is generated the first time the server makes a commit, or now.</p>
       <form id="sk-rotate-form" onsubmit="return false">
-        <button type="submit" id="sk-rotate" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Rotate key</button>
+        <button type="submit" id="sk-rotate" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Rotate key</button>
       </form>
     </div>
   </div>
@@ -187,20 +187,20 @@ You are responsible for activity under your account and for keeping your credent
     <form id="verify-form" class="flex flex-col sm:flex-row sm:items-end gap-3">
       <div class="flex-1 space-y-1.5">
         <label for="verify-username" class="block text-xs font-medium text-muted-foreground">Username</label>
-        <input id="verify-username" type="text" name="username" placeholder="username" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 flex-1" />
+        <input id="verify-username" type="text" name="username" placeholder="username" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed flex-1" />
       </div>
       <div class="flex-1 space-y-1.5">
         <label for="verify-email" class="block text-xs font-medium text-muted-foreground">Email</label>
-        <input id="verify-email" type="email" name="email" placeholder="user@example.com" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 flex-1" />
+        <input id="verify-email" type="email" name="email" placeholder="user@example.com" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed flex-1" />
       </div>
-      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Mark verified</button>
+      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Mark verified</button>
     </form>
   </div>
 </div>
 </div>
 </main>
 
-<dialog id="cz-confirm-dialog" aria-labelledby="cz-confirm-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-black/60 backdrop:backdrop-blur-xs">
+<dialog id="cz-confirm-dialog" aria-labelledby="cz-confirm-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
   <div class="p-5">
     <h2 id="cz-confirm-title" class="text-base font-semibold tracking-tight mb-1"></h2>
     <p id="cz-confirm-msg" class="text-[13px] text-muted-foreground leading-relaxed mb-5"></p>
@@ -287,7 +287,7 @@ You are responsible for activity under your account and for keeping your credent
     del.type = 'button';
     del.setAttribute('data-delete-invite', '');
     del.dataset.email = email;
-    del.className = 'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px] ml-4 shrink-0';
+    del.className = 'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px] ml-4 shrink-0';
     del.textContent = 'Delete';
     row.append(info, del);
     list.prepend(row);
@@ -307,7 +307,7 @@ You are responsible for activity under your account and for keeping your credent
     var gen = 0;
     var OUTLINE = ' border border-input bg-transparent hover:bg-accent hover:text-accent-foreground';
     var PRIMARY = ' bg-primary text-primary-foreground hover:bg-primary/90';
-    var BASE = 'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm';
+    var BASE = 'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm';
     var $ = function (id) { return document.getElementById(id); };
     function show(state) {
       $('sk-key').hidden = state === 'none';

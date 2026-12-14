@@ -94,8 +94,8 @@ const labelMinContrast = 4.5
 
 // Dark chips are the label colour at these alphas over the page, so they sit on any surface like a tint.
 const (
-	labelDarkBgAlpha     = 0x2e
-	labelDarkBorderAlpha = 0x66
+	labelDarkBgAlpha     = 0x38
+	labelDarkBorderAlpha = 0x8c
 )
 
 var (

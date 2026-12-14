@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: needs-triage
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -24,8 +24,8 @@ Shot names refer to the wave 7 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -34,3 +34,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-14 (wave 7 re-score): opened by ticket 22.
+
+2026-12-14 (implemented): dialog scrims use a new `--scrim` token (translucent grey in dark, near-black in light) via `backdrop:bg-scrim`. Dark project cards sit on `bg-secondary` above the column. Label chips keep the computed 4.5:1 pairs (the existing tests still pass); the dark tint and border alphas rose (0x2e to 0x38, 0x66 to 0x8c) so the chip reads as a shape on black. Disabled buttons are muted with a dashed border and no opacity fade; disabled and read-only inputs, selects and textareas get the same muted fill and dashed border from one unlayered rule in `tailwind/input.css`. A selected reaction gets a solid primary border and ring plus `aria-pressed`. The org Rename button now explains itself ("Change the slug to enable Rename.").
