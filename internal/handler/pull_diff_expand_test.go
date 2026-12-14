@@ -94,6 +94,20 @@ func TestPullDiffExpand_RevealsHiddenLinesFromTheFilesPage(t *testing.T) {
 	if !strings.Contains(body, "Show 6 hidden lines") {
 		t.Errorf("expand up: the 6 lines left want one Show button:\n%s", body)
 	}
+	if strings.Contains(body, `<tr class="diff-line diff-expanded focus-visible`) {
+		t.Errorf("expand up: a partial expansion keeps focus on the remaining row, not a line:\n%s", body)
+	}
+
+	restURL := expandURL.FindStringSubmatch(body)
+	if restURL == nil {
+		t.Fatalf("expand up: no URL on the remaining row:\n%s", body)
+	}
+	rr = requestAPI(h, http.MethodGet, html.UnescapeString(restURL[1]), r.owner.token)
+	body = rr.Body.String()
+	if rr.Code != http.StatusOK || strings.Contains(body, "diff-expander") || strings.Count(body, "data-focus-key") != 1 ||
+		strings.Index(body, "data-focus-key") > strings.Index(body, "line 1<") {
+		t.Errorf("expanding the rest: want lines 1-6 with the focus key on the first, got %d:\n%s", rr.Code, body)
+	}
 
 	rr = requestAPI(h, http.MethodGet, down, r.owner.token)
 	body = rr.Body.String()
