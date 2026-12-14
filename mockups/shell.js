@@ -169,11 +169,11 @@
     '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>';
 
   var bell = '<a href="notifications.html" class="relative h-7 w-7 grid place-items-center text-muted-foreground ' +
-    'hover:text-foreground rounded-md hover:bg-accent" aria-label="Notifications, 1492 unread">' +
+    'hover:text-foreground rounded-md hover:bg-accent" aria-label="Notifications, 8 unread">' +
     '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">' +
     '<path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg>' +
     '<span class="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-1 grid place-items-center bg-destructive-fill ' +
-    'text-destructive-fill-foreground text-xs font-medium rounded-full leading-none ring-2 ring-background">99+</span></a>';
+    'text-destructive-fill-foreground text-xs font-medium rounded-full leading-none ring-2 ring-background">8</span></a>';
 
 
   var CREATE_GROUPS = [];
@@ -247,7 +247,7 @@
   }
 
   var REPO_TABS = [
-    ['code', 'Code', 'repo.html', 0], ['pull_requests', 'Pull requests', 'pulls.html', 12],
+    ['code', 'Code', 'repo.html', 0], ['pull_requests', 'Pull requests', 'pulls.html', 3],
     ['issues', 'Issues', 'issues.html', 23], ['milestones', 'Milestones', 'milestones.html', 0],
     ['actions', 'Actions', 'actions.html', 0], ['discussions', 'Discussions', 'discussions.html', 5],
     ['projects', 'Projects', 'project.html', 0], ['wiki', 'Wiki', 'wiki.html', 0],

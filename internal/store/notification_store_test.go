@@ -96,6 +96,33 @@ func TestNotificationStore_CountUnread_IncreasesOnCreate(t *testing.T) {
 	}
 }
 
+// The bell is what the inbox calls Unread: one per thread, however many notifications the thread has.
+func TestNotificationStore_CountUnread_CountsThreadsLikeTheInbox(t *testing.T) {
+	ctx := context.Background()
+	ns, userID, actorID, repoID, owner, repo := seedNotifDeps(t)
+
+	for _, subject := range []int64{1, 1, 1, 2} {
+		n := makeNotif(userID, actorID, repoID, owner, repo)
+		n.SubjectID = subject
+		n.SubjectKind = model.ThreadKindIssue
+		if err := ns.Create(ctx, n); err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+	}
+
+	got, err := ns.CountUnread(ctx, userID)
+	if err != nil {
+		t.Fatalf("CountUnread: %v", err)
+	}
+	inbox, err := ns.CountThreads(ctx, userID, store.NotifFilterUnread, "")
+	if err != nil {
+		t.Fatalf("CountThreads: %v", err)
+	}
+	if got != 2 || got != inbox {
+		t.Errorf("CountUnread = %d, inbox Unread = %d; want both 2 (two threads, four notifications)", got, inbox)
+	}
+}
+
 // TestNotificationStore_MarkRead_DecreasesCount verifies that MarkRead marks a single
 // notification as read, reducing the unread count.
 func TestNotificationStore_MarkRead_DecreasesCount(t *testing.T) {

@@ -162,7 +162,8 @@ carry no session: the CSRF middleware skips that path, and a bad token renders t
 ## Unread Count in Navbar
 
 `basePage()` calls `NotificationService.CountUnread` on every page render and passes the count as
-`BasePage.UnreadNotifCount`. Templates show a badge next to the Notifications link.
+`BasePage.UnreadNotifCount`. Templates show a badge next to the Notifications link. It counts threads with an unread
+notification, the number the inbox shows as Unread, not unread rows.
 
 ## Pages & API
 

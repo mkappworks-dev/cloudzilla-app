@@ -459,10 +459,12 @@ func (s *PullStore) WeeklyCreated(ctx context.Context, repoID int64, weeks int) 
 	return out, rows.Err()
 }
 
+// CountOpen counts a repo's open pull requests that are not drafts: what the list's Open tab shows and the repo's
+// Pull requests tab announces. Drafts have their own tab.
 func (s *PullStore) CountOpen(ctx context.Context, repoID int64) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM pull_requests WHERE repo_id = $1 AND state = 'open'`,
+		`SELECT COUNT(*) FROM pull_requests WHERE repo_id = $1 AND state = 'open' AND NOT is_draft`,
 		repoID,
 	).Scan(&n)
 	return n, err

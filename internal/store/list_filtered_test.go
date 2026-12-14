@@ -221,6 +221,14 @@ func TestPullStore_ListFiltered(t *testing.T) {
 			t.Errorf("counts = %+v err=%v", c, err)
 		}
 	})
+
+	t.Run("CountOpen matches the Open tab, which leaves drafts out", func(t *testing.T) {
+		c, err := s.CountByState(ctx, f.repoID)
+		n, err2 := s.CountOpen(ctx, f.repoID)
+		if err != nil || err2 != nil || c.Draft == 0 || n != c.Open {
+			t.Errorf("CountOpen = %d (err %v), Open tab = %d, drafts = %d (err %v)", n, err2, c.Open, c.Draft, err)
+		}
+	})
 }
 
 func TestPullStore_ReviewFilterAndStates(t *testing.T) {
