@@ -59,9 +59,9 @@ func TestAuditLog_ShowsDetailsAndKeepsSortAcrossPages(t *testing.T) {
 	for _, want := range []string{
 		`>reason</dt>`, `spam &lt;b&gt;`, `>tokens</dt>`, `>3</dd>`,
 		`aria-sort="descending"`,
-		`href="/admin/audit-log?action=login&amp;dir=asc&amp;page=1&amp;sort=actor&amp;target_type="`,
-		`href="/admin/audit-log?action=login&amp;dir=desc&amp;page=3&amp;sort=actor&amp;target_type="`,
-		`href="/admin/audit-log?action=login&amp;dir=desc&amp;page=1&amp;sort=actor&amp;target_type="`,
+		`href="/admin/audit-log?action=login&amp;actor=&amp;dir=asc&amp;page=1&amp;sort=actor&amp;target_type="`,
+		`href="/admin/audit-log?action=login&amp;actor=&amp;dir=desc&amp;page=3&amp;sort=actor&amp;target_type="`,
+		`href="/admin/audit-log?action=login&amp;actor=&amp;dir=desc&amp;page=1&amp;sort=actor&amp;target_type="`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("page lacks %s", want)

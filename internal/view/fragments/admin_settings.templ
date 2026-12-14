@@ -22,7 +22,12 @@ templ AdminSettings(data view.AdminSettingsFragData) {
 					<input type="hidden" name="key" value={ setting.Key }/>
 					<input type="hidden" name="value" value={ settingNextValue(setting.Value) }/>
 					<label class="flex flex-1 items-center justify-between gap-4 cursor-pointer">
-						<span class="text-sm font-medium text-foreground">{ settingLabel(setting.Key) }</span>
+						<span class="min-w-0">
+							<span class="block text-sm font-medium text-foreground">{ settingLabel(setting.Key) }</span>
+							if hint := settingHint(setting.Key); hint != "" {
+								<span class="mt-0.5 block text-xs font-normal text-muted-foreground">{ hint }</span>
+							}
+						</span>
 						@components.Switch(templ.Attributes{
 							"id":       "setting-" + setting.Key,
 							"checked":  setting.Value == "true",
@@ -52,6 +57,16 @@ func settingLabel(key string) string {
 		return "Allow sign-in"
 	}
 	return key
+}
+
+func settingHint(key string) string {
+	switch key {
+	case "allow_registration":
+		return "When off, only people with an invitation can create an account."
+	case "allow_login":
+		return "When off, only superadmins and accounts created from an invitation can still sign in. You can't lock yourself out."
+	}
+	return ""
 }
 
 func settingToggleLabel(current string) string {

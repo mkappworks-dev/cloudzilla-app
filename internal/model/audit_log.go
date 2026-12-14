@@ -16,15 +16,23 @@ type AuditEntry struct {
 	UserAgent  string         `db:"user_agent"  json:"user_agent"`
 	Metadata   map[string]any `db:"-"           json:"metadata"`
 	CreatedAt  time.Time      `db:"created_at"  json:"created_at"`
+	// ActorUsername and TargetPath are set by List while the account or target still exists; they are the link
+	// destinations, so a rename or a delete never leaves a dead link.
+	ActorUsername string `db:"-" json:"-"`
+	TargetPath    string `db:"-" json:"-"`
 }
 
 // AuditFilter restricts which audit entries are returned by List.
 // AuditFilter defines query parameters for filtering audit log entries.
 type AuditFilter struct {
-	ActorID    *int64
+	ActorID *int64
+	// ActorName matches the start of the actor's name, ignoring case.
+	ActorName  string
 	Action     string
 	TargetType string
 	TargetID   *int64
+	// From and To bound the entry's UTC day, both inclusive; the zero time leaves that end open.
+	From, To time.Time
 	// Sort is one of AuditSort's keys; "" orders by time, newest first.
 	Sort string
 	Desc bool

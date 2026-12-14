@@ -120,7 +120,7 @@
         btn(CLS.out, 'Remove superadmin', { act: 'demote', title: 'Remove superadmin from @' + name + '?', msg: '@' + name + ' loses instance administration on their next request.', toast: 'Superadmin removed', danger: true })));
     } else if (!u.susp) {
       rows.push(row('Make superadmin', 'Gives the account full instance administration on its next request.',
-        btn(CLS.out, 'Make superadmin', { act: 'promote', title: 'Make @' + name + ' a superadmin?', msg: '@' + name + ' gets full instance administration, including over your account.', toast: 'Superadmin granted', danger: true })));
+        btn(CLS.des, 'Make superadmin', { act: 'promote', title: 'Make @' + name + ' a superadmin?', msg: '@' + name + ' gets full instance administration, including over your account.', toast: 'Superadmin granted', danger: true })));
     }
     if (u.totp) {
       rows.push(row('Reset two-factor', 'Turns two-factor sign-in off for someone who lost their authenticator and backup codes. They are emailed.',

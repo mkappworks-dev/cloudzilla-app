@@ -65,9 +65,10 @@ func (h *Handler) PageAdminUser(w http.ResponseWriter, r *http.Request) {
 	// A reset link swapped into this page must not come back from the back-forward cache.
 	w.Header().Set("Cache-Control", "no-store")
 	h.render(w, r, pages.AdminUser(view.AdminUserData{
-		BasePage: basePage(r, h.Services),
-		Detail:   *detail,
-		Self:     detail.User.ID == claims.UserID,
-		Confirm:  h.confirmFactors(r, claims.UserID),
+		BasePage:     basePage(r, h.Services),
+		Detail:       *detail,
+		Self:         detail.User.ID == claims.UserID,
+		Confirm:      h.confirmFactors(r, claims.UserID),
+		EmailEnabled: h.Services.Email.Enabled(),
 	}))
 }

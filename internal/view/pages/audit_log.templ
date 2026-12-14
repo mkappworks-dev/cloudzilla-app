@@ -20,6 +20,17 @@ templ AuditLog(data view.AuditLogData) {
 			<div class="rounded-md border border-border bg-card p-4">
 				<form method="GET" action="/admin/audit-log" class="flex flex-wrap gap-4 items-end">
 					<div class="space-y-1.5">
+						<label for="filter-actor" class="block text-xs font-medium text-muted-foreground">Actor starts with</label>
+						@components.Input(templ.Attributes{
+							"id":          "filter-actor",
+							"type":        "text",
+							"name":        "actor",
+							"value":       data.Filter.ActorName,
+							"placeholder": "e.g. alice",
+							"class":       "w-40",
+						})
+					</div>
+					<div class="space-y-1.5">
 						<label for="filter-action" class="block text-xs font-medium text-muted-foreground">Action</label>
 						@components.Input(templ.Attributes{
 							"id":          "filter-action",
@@ -40,6 +51,14 @@ templ AuditLog(data view.AuditLogData) {
 							"placeholder": "e.g. repo, user",
 							"class":       "w-40",
 						})
+					</div>
+					<div class="space-y-1.5">
+						<label for="filter-from" class="block text-xs font-medium text-muted-foreground">From (UTC)</label>
+						@components.Input(templ.Attributes{"id": "filter-from", "type": "date", "name": "from", "value": auditDateValue(data.Filter.From), "class": "w-40"})
+					</div>
+					<div class="space-y-1.5">
+						<label for="filter-to" class="block text-xs font-medium text-muted-foreground">To (UTC)</label>
+						@components.Input(templ.Attributes{"id": "filter-to", "type": "date", "name": "to", "value": auditDateValue(data.Filter.To), "class": "w-40"})
 					</div>
 					<div class="flex gap-2">
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
@@ -71,7 +90,13 @@ templ AuditLog(data view.AuditLogData) {
 									<td class="px-4 py-3 text-muted-foreground whitespace-nowrap">
 										<time datetime={ timefmt.ISO(e.CreatedAt) }>{ timefmt.DateTime(e.CreatedAt) }</time>
 									</td>
-									<td class="px-4 py-3 font-medium text-foreground">{ e.ActorName }</td>
+									<td class="px-4 py-3 font-medium text-foreground">
+										if e.ActorUsername != "" {
+											<a href={ templ.SafeURL("/" + e.ActorUsername) } class="hover:underline">{ e.ActorName }</a>
+										} else {
+											{ e.ActorName }
+										}
+									</td>
 									<td class="px-4 py-3">
 										<code class="text-xs bg-muted border border-border rounded-sm px-1.5 py-0.5 font-mono text-foreground">{ e.Action }</code>
 									</td>
@@ -79,7 +104,11 @@ templ AuditLog(data view.AuditLogData) {
 										if e.TargetType != "" {
 											<span class="text-xs text-muted-foreground mr-1">{ e.TargetType }</span>
 										}
-										{ e.TargetName }
+										if e.TargetPath != "" {
+											<a href={ templ.SafeURL(e.TargetPath) } class="hover:underline">{ e.TargetName }</a>
+										} else {
+											{ e.TargetName }
+										}
 									</td>
 									<td class="px-4 py-3 text-xs">
 										if details := auditDetails(e.Metadata); len(details) > 0 {
@@ -87,7 +116,13 @@ templ AuditLog(data view.AuditLogData) {
 												for _, d := range details {
 													<div class="flex gap-1.5">
 														<dt class="text-muted-foreground shrink-0">{ d.Key }</dt>
-														<dd class="font-mono text-foreground break-all">{ d.Value }</dd>
+														<dd class="font-mono text-foreground break-all">
+															if !d.At.IsZero() {
+																<time datetime={ timefmt.ISO(d.At) } title={ timefmt.ISO(d.At) }>{ timefmt.DateTime(d.At) }</time>
+															} else {
+																{ d.Value }
+															}
+														</dd>
 													</div>
 												}
 											</dl>

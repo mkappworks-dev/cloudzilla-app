@@ -27,6 +27,8 @@ type AdminUserData struct {
 	// Self is set when the admin is looking at their own account, which offers no actions.
 	Self    bool
 	Confirm components.ConfirmFactors
+	// EmailEnabled is set when SMTP is configured, so actions that notify the account can say so.
+	EmailEnabled bool
 }
 
 // AdminResetLinkFragData is the response to POST

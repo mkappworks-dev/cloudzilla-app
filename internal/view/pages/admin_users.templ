@@ -280,12 +280,12 @@ templ adminUserActions(data view.AdminUserData) {
 				} else if !u.Suspended() {
 					@adminActionRow("Make superadmin", "Gives the account full instance administration on its next request.") {
 						@adminActionForm(u.Username, "promote", "Superadmin granted") {
-							@adminActionButton(components.ButtonOutline, "Make superadmin", "Make @"+u.Username+" a superadmin?", "@"+u.Username+" gets full instance administration, including over your account.", true)
+							@adminActionButton(components.ButtonDestructive, "Make superadmin", "Make @"+u.Username+" a superadmin?", "@"+u.Username+" gets full instance administration, including over your account.", true)
 						}
 					}
 				}
 				if u.TOTPEnabled {
-					@adminActionRow("Reset two-factor", "Turns two-factor sign-in off for someone who lost their authenticator and backup codes. They are emailed.") {
+					@adminActionRow("Reset two-factor", "Turns two-factor sign-in off for someone who lost their authenticator and backup codes."+adminNotifiedNote(data, " They are emailed.")) {
 						@adminActionForm(u.Username, "reset-2fa", "Two-factor reset") {
 							@adminActionButton(components.ButtonOutline, "Reset two-factor", "Reset two-factor for @"+u.Username+"?", "@"+u.Username+" will sign in with only their password or provider until they turn it back on.", true)
 						}
@@ -293,14 +293,14 @@ templ adminUserActions(data view.AdminUserData) {
 				}
 				if data.Detail.HasPassword && !u.Suspended() {
 					<div id="admin-user-reset-link">
-						@adminActionRow("Password reset link", "Creates a single-use link that sets a new password, for you to pass on. It lasts 24 hours and replaces any earlier link. The account is emailed a notice, not the link.") {
+						@adminActionRow("Password reset link", "Creates a single-use link that sets a new password, for you to pass on. It lasts 24 hours and replaces any earlier link."+adminNotifiedNote(data, " The account is emailed a notice, not the link.")) {
 							<form hx-post={ adminUserAction(u.Username, "password-reset-link") } data-confirm-identity="Issue link" hx-target="#admin-user-reset-link" hx-swap="outerHTML" class="flex flex-wrap items-end justify-end gap-3">
 								@adminActionButton(components.ButtonOutline, "Issue link", "Issue a password reset link for @"+u.Username+"?", "You'll see the link once. Anyone who has it can set @"+u.Username+"'s password, until it is used or replaced.", false)
 							</form>
 						}
 					</div>
 				}
-				@adminActionRow("Revoke tokens and keys", "Deletes the account's personal access tokens, SSH keys and app authorizations, and signs it out everywhere. Deploy keys stay. They are emailed.") {
+				@adminActionRow("Revoke tokens and keys", "Deletes the account's personal access tokens, SSH keys and app authorizations, and signs it out everywhere. Deploy keys stay."+adminNotifiedNote(data, " They are emailed.")) {
 					@adminActionForm(u.Username, "revoke-credentials", "Tokens and keys revoked") {
 						@adminActionButton(components.ButtonDestructiveOutline, "Revoke", "Revoke @"+u.Username+"'s tokens and keys?", "Every personal access token, SSH key and app authorization of @"+u.Username+" is deleted. This cannot be undone.", true)
 					}

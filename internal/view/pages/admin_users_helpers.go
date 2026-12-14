@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 )
 
 // adminUserSignIn names the ways an account can sign in.
@@ -102,4 +103,12 @@ func adminUsersSortState(f model.AdminUserFilter) (string, bool) {
 func adminUsersAriaSort(f model.AdminUserFilter, key string) string {
 	cur, desc := adminUsersSortState(f)
 	return ariaSort(cur, key, desc)
+}
+
+// adminNotifiedNote is note when the instance can send email, and nothing otherwise: no notice goes out without SMTP.
+func adminNotifiedNote(data view.AdminUserData, note string) string {
+	if data.EmailEnabled {
+		return note
+	}
+	return ""
 }
