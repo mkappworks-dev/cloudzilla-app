@@ -57,3 +57,27 @@ func TestISOAndDayISOAreUTC(t *testing.T) {
 		t.Errorf("DayISO = %q", got)
 	}
 }
+
+func TestAgoAt(t *testing.T) {
+	now := time.Date(2026, 11, 12, 12, 0, 0, 0, time.UTC)
+	day := 24 * time.Hour
+	cases := []struct {
+		age  time.Duration
+		want string
+	}{
+		{3 * day, "3 days ago"},
+		{8 * day, "1 week ago"},
+		{21 * day, "3 weeks ago"},
+		{65 * day, "2 months ago"},
+		{400 * day, "1 year ago"},
+		{800 * day, "2 years ago"},
+	}
+	for _, tc := range cases {
+		if got := agoAt(now.Add(-tc.age), now); got != tc.want {
+			t.Errorf("agoAt(-%s) = %q, want %q", tc.age, got, tc.want)
+		}
+	}
+	if got := agoAt(time.Time{}, now); got != "" {
+		t.Errorf("zero time = %q, want empty", got)
+	}
+}

@@ -16,7 +16,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
 func AccountIssues(data view.AccountIssuesData) templ.Component {
@@ -75,7 +74,8 @@ func AccountIssues(data view.AccountIssuesData) templ.Component {
 						State:     is.State,
 						HideState: is.State == data.StateFilter,
 						Private:   is.Visibility == "private",
-						Time:      timefmt.Relative(is.UpdatedAt),
+						At:        is.UpdatedAt,
+						AtVerb:    "updated",
 						Labels:    issueLabelChips(data.IssueLabels[is.ID]),
 						Priority:  issuePriority(is.Priority),
 						Comments:  data.IssueComments[is.ID],

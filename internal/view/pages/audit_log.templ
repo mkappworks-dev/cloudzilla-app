@@ -1,7 +1,10 @@
 package pages
 
 import (
+	"strings"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
@@ -16,7 +19,6 @@ templ AuditLog(data view.AuditLogData) {
 				<h1 class="text-2xl font-semibold tracking-tight">Audit log</h1>
 				<span class="text-sm text-muted-foreground">{ components.Count(data.TotalCount, "entry", "entries") }</span>
 			</div>
-			<!-- Filter bar -->
 			<div class="rounded-md border border-border bg-card p-4">
 				<form method="GET" action="/admin/audit-log" class="flex flex-wrap gap-4 items-end">
 					<div class="space-y-1.5">
@@ -32,51 +34,50 @@ templ AuditLog(data view.AuditLogData) {
 					</div>
 					<div class="space-y-1.5">
 						<label for="filter-action" class="block text-xs font-medium text-muted-foreground">Action</label>
-						@components.Input(templ.Attributes{
-							"id":          "filter-action",
-							"type":        "text",
-							"name":        "action",
-							"value":       data.Filter.Action,
-							"placeholder": "e.g. login, repo.create",
-							"class":       "w-48",
-						})
+						@components.Select(templ.Attributes{"id": "filter-action", "name": "action", "wrapper": "w-64"}) {
+							<option value="">All actions</option>
+							for _, c := range auditChoices(model.AuditActions, data.Filter.Action) {
+								<option value={ c.Value } selected?={ c.Value == data.Filter.Action }>{ auditActionOption(c) }</option>
+							}
+						}
 					</div>
 					<div class="space-y-1.5">
 						<label for="filter-target-type" class="block text-xs font-medium text-muted-foreground">Target type</label>
-						@components.Input(templ.Attributes{
-							"id":          "filter-target-type",
-							"type":        "text",
-							"name":        "target_type",
-							"value":       data.Filter.TargetType,
-							"placeholder": "e.g. repo, user",
-							"class":       "w-40",
-						})
+						@components.Select(templ.Attributes{"id": "filter-target-type", "name": "target_type", "wrapper": "w-44"}) {
+							<option value="">All targets</option>
+							for _, c := range auditChoices(model.AuditTargetTypes, data.Filter.TargetType) {
+								<option value={ c.Value } selected?={ c.Value == data.Filter.TargetType }>{ c.Label }</option>
+							}
+						}
 					</div>
 					<div class="space-y-1.5">
 						<label for="filter-from" class="block text-xs font-medium text-muted-foreground">From (UTC)</label>
-						@components.Input(templ.Attributes{"id": "filter-from", "type": "date", "name": "from", "value": auditDateValue(data.Filter.From), "class": "w-40"})
+						<div class="w-40">
+							@components.DatePicker(components.DatePickerProps{ID: "filter-from", Name: "from", Label: "From", Value: auditDateValue(data.Filter.From), Placeholder: "Any day"})
+						</div>
 					</div>
 					<div class="space-y-1.5">
-						<label for="filter-to" class="block text-xs font-medium text-muted-foreground">To (UTC)</label>
-						@components.Input(templ.Attributes{"id": "filter-to", "type": "date", "name": "to", "value": auditDateValue(data.Filter.To), "class": "w-40"})
+						<label for="filter-to" class="block text-xs font-medium text-muted-foreground">Through (UTC, day included)</label>
+						<div class="w-40">
+							@components.DatePicker(components.DatePickerProps{ID: "filter-to", Name: "to", Label: "Through", Value: auditDateValue(data.Filter.To), Placeholder: "Any day"})
+						</div>
 					</div>
 					<div class="flex gap-2">
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 							Filter
 						}
-						@components.LinkButton("/admin/audit-log", components.ButtonSecondary, components.ButtonSizeDefault, nil) {
+						@components.LinkButton("/admin/audit-log", components.ButtonOutline, components.ButtonSizeDefault, nil) {
 							Reset
 						}
 					</div>
 				</form>
 			</div>
-			<!-- Entries table -->
 			<div class="rounded-md border border-border bg-card overflow-hidden">
 				if len(data.Entries) > 0 {
 					<table class="w-full text-sm">
 						<thead>
 							<tr class="text-left text-muted-foreground border-b border-border bg-muted">
-								@components.SortHeader("Time", auditSortURL(data.Filter, "time"), auditAriaSort(data.Filter, "time"))
+								@components.SortHeader("Time (UTC)", auditSortURL(data.Filter, "time"), auditAriaSort(data.Filter, "time"))
 								@components.SortHeader("Actor", auditSortURL(data.Filter, "actor"), auditAriaSort(data.Filter, "actor"))
 								@components.SortHeader("Action", auditSortURL(data.Filter, "action"), auditAriaSort(data.Filter, "action"))
 								@components.SortHeader("Target", auditSortURL(data.Filter, "target"), auditAriaSort(data.Filter, "target"))
@@ -88,7 +89,7 @@ templ AuditLog(data view.AuditLogData) {
 							for _, e := range data.Entries {
 								<tr class="hover:bg-muted/40">
 									<td class="px-4 py-3 text-muted-foreground whitespace-nowrap">
-										<time datetime={ timefmt.ISO(e.CreatedAt) } data-local-time="fixed">{ timefmt.DateTime(e.CreatedAt) }</time>
+										<time datetime={ timefmt.ISO(e.CreatedAt) } title={ timefmt.ISO(e.CreatedAt) } data-local-time="fixed">{ timefmt.DateTime(e.CreatedAt) }</time>
 									</td>
 									<td class="px-4 py-3 font-medium text-foreground">
 										if e.ActorUsername != "" {
@@ -98,11 +99,16 @@ templ AuditLog(data view.AuditLogData) {
 										}
 									</td>
 									<td class="px-4 py-3">
-										<code class="text-xs bg-muted border border-border rounded-sm px-1.5 py-0.5 font-mono text-foreground">{ e.Action }</code>
+										if label := model.AuditActionLabel(e.Action); label != "" {
+											<p class="text-foreground">{ label }</p>
+											<code class="text-xs font-mono text-muted-foreground">{ e.Action }</code>
+										} else {
+											<code class="text-xs bg-muted border border-border rounded-sm px-1.5 py-0.5 font-mono text-foreground">{ e.Action }</code>
+										}
 									</td>
 									<td class="px-4 py-3 text-foreground">
 										if e.TargetType != "" {
-											<span class="text-xs text-muted-foreground mr-1">{ e.TargetType }</span>
+											<span class="text-xs text-muted-foreground mr-1">{ auditTargetName(e.TargetType) }</span>
 										}
 										if e.TargetPath != "" {
 											<a href={ templ.SafeURL(e.TargetPath) } class="underline decoration-muted-foreground/40 underline-offset-2 hover:decoration-current">{ e.TargetName }</a>
@@ -137,7 +143,17 @@ templ AuditLog(data view.AuditLogData) {
 					</table>
 				} else {
 					<div class="text-center py-12 text-muted-foreground">
-						<p>No audit log entries found.</p>
+						if active := auditActiveFilters(data.Filter); len(active) > 0 {
+							<p>No entries match these filters:</p>
+							<p class="mt-1 text-sm text-foreground">{ strings.Join(active, " · ") }</p>
+							<div class="mt-4">
+								@components.LinkButton("/admin/audit-log", components.ButtonOutline, components.ButtonSizeDefault, nil) {
+									Clear filters
+								}
+							</div>
+						} else {
+							<p>No audit log entries found.</p>
+						}
 					</div>
 				}
 			</div>
@@ -152,5 +168,6 @@ templ AuditLog(data view.AuditLogData) {
 			}
 			@components.Pager(data.Page, totalPages, auditPrevURL, auditNextURL)
 		</div>
+		<script src={ assets.URL("/static/datepicker.js") } defer></script>
 	}
 }

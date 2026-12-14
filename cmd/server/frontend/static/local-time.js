@@ -34,6 +34,15 @@
     return utcDate(d);
   }
 
+  // Mirrors timefmt.Ago.
+  function ago(d, now) {
+    var ms = now - d;
+    if (ms < 7 * DAY) return past(d, now);
+    if (ms < 30 * DAY) return count(Math.floor(ms / (7 * DAY)), 'week') + ' ago';
+    if (ms < 365 * DAY) return count(Math.floor(ms / (30 * DAY)), 'month') + ' ago';
+    return count(Math.floor(ms / (365 * DAY)), 'year') + ' ago';
+  }
+
   // Mirrors view.In.
   function future(d, now) {
     var ms = d - now;
@@ -51,6 +60,7 @@
     if (attr.indexOf('T') < 0) return;
     var d = new Date(attr);
     if (isNaN(d)) return;
+    if (!el.title) el.title = utcDateTime(d);
     if (!el.dataset.localTime) {
       var text = el.textContent.trim(), m;
       if (DATETIME.test(text)) el.dataset.localTime = 'datetime';
@@ -58,12 +68,12 @@
       else if ((m = text.match(PAST))) { el.dataset.localTime = 'past'; el.dataset.localPrefix = m[1]; }
       else if ((m = text.match(FUTURE))) { el.dataset.localTime = 'future'; el.dataset.localPrefix = m[1]; }
       else el.dataset.localTime = 'fixed';
-      if (!el.title) el.title = utcDateTime(d);
     }
     var now = Date.now();
     switch (el.dataset.localTime) {
       case 'datetime': el.textContent = localDateTime(d); break;
       case 'clock': el.textContent = clock(d); break;
+      case 'ago': el.textContent = ago(d, now); break;
       case 'past': el.textContent = el.dataset.localPrefix + past(d, now); break;
       case 'future': el.textContent = el.dataset.localPrefix + future(d, now); break;
     }
@@ -75,6 +85,6 @@
   document.addEventListener('DOMContentLoaded', function () { run(); });
   document.addEventListener('htmx:after:swap', function () { run(); });
   setInterval(function () {
-    document.querySelectorAll('time[data-local-time="past"], time[data-local-time="future"]').forEach(localize);
+    document.querySelectorAll('time[data-local-time="past"], time[data-local-time="ago"], time[data-local-time="future"]').forEach(localize);
   }, MINUTE);
 })();

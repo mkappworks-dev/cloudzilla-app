@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
 // auditDetailMax keeps one long value (a request path, a reason) from stretching a row.
@@ -113,4 +114,52 @@ func auditSortState(f model.AuditFilter) (string, bool) {
 func auditAriaSort(f model.AuditFilter, key string) string {
 	cur, desc := auditSortState(f)
 	return ariaSort(cur, key, desc)
+}
+
+// auditChoices is the known values plus the filter's own when it is none of them, so a bookmarked URL keeps its
+// selection instead of silently widening to every entry.
+func auditChoices(known []model.AuditChoice, current string) []model.AuditChoice {
+	if current == "" || slices.ContainsFunc(known, func(c model.AuditChoice) bool { return c.Value == current }) {
+		return known
+	}
+	return append(slices.Clone(known), model.AuditChoice{Value: current, Label: current})
+}
+
+func auditActionOption(c model.AuditChoice) string {
+	if c.Label == c.Value {
+		return c.Value
+	}
+	return c.Label + " (" + c.Value + ")"
+}
+
+func auditTargetName(target string) string {
+	if label := model.AuditTargetLabel(target); label != "" {
+		return label
+	}
+	return target
+}
+
+// auditActiveFilters names each filter in force, for the empty result to say why it is empty.
+func auditActiveFilters(f model.AuditFilter) []string {
+	var out []string
+	if f.ActorName != "" {
+		out = append(out, "actor starts with “"+f.ActorName+"”")
+	}
+	if f.Action != "" {
+		label := model.AuditActionLabel(f.Action)
+		if label == "" {
+			label = f.Action
+		}
+		out = append(out, "action: "+label)
+	}
+	if f.TargetType != "" {
+		out = append(out, "target: "+auditTargetName(f.TargetType))
+	}
+	if !f.From.IsZero() {
+		out = append(out, "from "+timefmt.Date(f.From))
+	}
+	if !f.To.IsZero() {
+		out = append(out, "through "+timefmt.Date(f.To))
+	}
+	return out
 }

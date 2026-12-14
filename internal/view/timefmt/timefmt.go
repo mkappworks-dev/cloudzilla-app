@@ -40,6 +40,29 @@ func relativeAt(t, now time.Time) string {
 	}
 }
 
+// Ago is Relative that never falls back to a date, for a column whose rows span years: "3 weeks ago", "2 years ago".
+// Mark the <time> data-local-time="ago" so local-time.js keeps it in this form.
+func Ago(t time.Time) string {
+	return agoAt(t, time.Now())
+}
+
+func agoAt(t, now time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	d := now.Sub(t)
+	switch {
+	case d < relativeWindow:
+		return relativeAt(t, now)
+	case d < 30*24*time.Hour:
+		return plural(int(d/relativeWindow), "week") + " ago"
+	case d < 365*24*time.Hour:
+		return plural(int(d/(30*24*time.Hour)), "month") + " ago"
+	default:
+		return plural(int(d/(365*24*time.Hour)), "year") + " ago"
+	}
+}
+
 // Date is for a calendar day that stays true forever: "Nov 6, 2026".
 func Date(t time.Time) string {
 	if t.IsZero() {

@@ -60,7 +60,7 @@ templ Tree(data view.TreeData) {
 							<a href={ templ.SafeURL(data.LatestCommit.CommitURL) } class="font-mono text-muted-foreground hover:underline shrink-0">{ data.LatestCommit.SHA }</a>
 							@components.SignatureBadgeFloating(data.LatestCommit.Signature)
 							<span class="text-muted-foreground shrink-0">
-								<time datetime={ timefmt.ISO(data.LatestCommit.Timestamp) }>{ timefmt.Relative(data.LatestCommit.Timestamp) }</time>
+								<time datetime={ timefmt.ISO(data.LatestCommit.Timestamp) } data-local-time="ago">{ timefmt.Ago(data.LatestCommit.Timestamp) }</time>
 							</span>
 						</div>
 					} else {
@@ -111,7 +111,7 @@ templ Tree(data view.TreeData) {
 											<div class="flex items-center justify-between gap-3">
 												<span class="max-sm:hidden truncate">{ entry.LastCommit.Message }</span>
 												if !entry.LastCommit.Timestamp.IsZero() {
-													<time datetime={ timefmt.ISO(entry.LastCommit.Timestamp) } class="shrink-0">{ timefmt.Relative(entry.LastCommit.Timestamp) }</time>
+													<time datetime={ timefmt.ISO(entry.LastCommit.Timestamp) } data-local-time="ago" class="shrink-0">{ timefmt.Ago(entry.LastCommit.Timestamp) }</time>
 												}
 											</div>
 										}
