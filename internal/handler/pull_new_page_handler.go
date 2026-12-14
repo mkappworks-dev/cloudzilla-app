@@ -86,7 +86,7 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 		HeadRepo:        hc.repo,
 		HeadRepoChoices: hc.choices,
 		HeadBranches:    hc.branches,
-		Preview:         h.comparePreview(owner, repoName, hc.repo, base, head),
+		Preview:         h.comparePreview(owner, repoName, hc, branches, base, head),
 		Reviewer: components.ReviewerPickerData{
 			Suggested: toReviewerOptions(suggested, nil),
 			All:       append(collaboratorsToReviewerOptions(collaborators, nil), teamOpts...),
@@ -110,16 +110,34 @@ func defaultHead(branches []service.BranchInfo, hc headChoice, base string) stri
 	return branches[0].Name
 }
 
-// comparePreview takes headRepo only from pickHead, which has checked the viewer may use it.
-func (h *Handler) comparePreview(owner, repoName, headRepo, base, head string) *view.PullCompareData {
+// comparePreview takes hc only from pickHead, which has checked the viewer may use it. baseBranches are the base
+// repository's branches, checked first so a stale link is named instead of reported as a failed comparison.
+func (h *Handler) comparePreview(owner, repoName string, hc headChoice, baseBranches []service.BranchInfo, base, head string) *view.PullCompareData {
 	if base == "" || head == "" {
 		return nil
 	}
+	headRepo := hc.repo
 	data := &view.PullCompareData{Owner: owner, RepoName: repoName, Base: base, HeadLabel: head}
 	var headOwner, headName string
 	if headRepo != "" {
 		data.HeadLabel = headRepo + ":" + head
 		headOwner, headName, _ = strings.Cut(headRepo, "/")
+	}
+	headBranches := baseBranches
+	if headRepo != "" {
+		headBranches = hc.branches
+	}
+	// A repository whose refs couldn't be listed gives no branches to check against, and the form already says so.
+	if len(baseBranches) == 0 {
+		return data
+	}
+	switch {
+	case !hasBranch(baseBranches, base):
+		data.Missing = base
+		return data
+	case !hasBranch(headBranches, head):
+		data.Missing, data.MissingIn = head, headRepo
+		return data
 	}
 	cmp, err := h.Services.Code.Compare(owner, repoName, headOwner, headName, base, head)
 	if err != nil {
@@ -128,6 +146,10 @@ func (h *Handler) comparePreview(owner, repoName, headRepo, base, head string) *
 	}
 	data.Comparison = cmp
 	return data
+}
+
+func hasBranch(branches []service.BranchInfo, name string) bool {
+	return slices.ContainsFunc(branches, func(b service.BranchInfo) bool { return b.Name == name })
 }
 
 // PageNewPullCompare renders the comparison fragment for the branches picked on the new pull request form.
@@ -149,7 +171,11 @@ func (h *Handler) PageNewPullCompare(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "head repository not available")
 		return
 	}
-	data := h.comparePreview(owner, repoName, hc.repo, q.Get("base_branch"), q.Get("head_branch"))
+	var baseBranches []service.BranchInfo
+	if refs, err := h.Services.Code.ListRefs(owner, repoName, repo.DefaultBranch); err == nil && refs != nil {
+		baseBranches = refs.Branches
+	}
+	data := h.comparePreview(owner, repoName, hc, baseBranches, q.Get("base_branch"), q.Get("head_branch"))
 	if data == nil {
 		writeError(w, http.StatusBadRequest, "base_branch and head_branch are required")
 		return
@@ -237,7 +263,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 			HeadRepo:        hc.repo,
 			HeadRepoChoices: hc.choices,
 			HeadBranches:    hc.branches,
-			Preview:         h.comparePreview(owner, repoName, hc.repo, baseBranch, headBranch),
+			Preview:         h.comparePreview(owner, repoName, hc, branches, baseBranch, headBranch),
 			Reviewer: components.ReviewerPickerData{
 				Suggested: toReviewerOptions(errSuggested, selectedReviewers),
 				All:       append(collaboratorsToReviewerOptions(errCollaborators, selectedReviewers), errTeamOpts...),
@@ -252,6 +278,11 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 	if hc.unknown {
 		// Falling back to the base would open a pull request from a different branch than the one chosen.
 		renderErr("The head repository is not available to you.")
+		return
+	}
+
+	if p := h.comparePreview(owner, repoName, hc, branches, baseBranch, headBranch); p != nil && p.Missing != "" {
+		renderErr("Pick a base and head branch that exist.")
 		return
 	}
 

@@ -377,8 +377,24 @@ type PullCompareData struct {
 	RepoName  string
 	Base      string
 	HeadLabel string
+	// Missing names the base or head branch the repository doesn't have; the comparison is then never attempted.
+	Missing string
+	// MissingIn is the fork ("owner/name") that lacks Missing, empty for the base repository.
+	MissingIn string
 	// Comparison is nil when it couldn't be computed.
 	Comparison *service.Comparison
+}
+
+// MissingSentence says which branch the repository lacks, or is empty when none is missing.
+func (d *PullCompareData) MissingSentence() string {
+	if d == nil || d.Missing == "" {
+		return ""
+	}
+	where := "this repository"
+	if d.MissingIn != "" {
+		where = d.MissingIn
+	}
+	return "There's no branch " + d.Missing + " in " + where + "."
 }
 
 // ReviewThreadItem is one line of a review's thread list on the Conversation tab.
