@@ -218,7 +218,7 @@ text.
 - `MarkUnread(ctx, userID, ids)` → `error` — ids that aren't the user's are ignored
 - `MatchingIDs(ctx, userID, filter, reason)` → `([]int64, error)` — newest id of every inbox row, all pages
 - `MuteThreads(ctx, userID, ids)` → `error` — see [Pages & API](#pages--api); needs `WithThreadSubscriptions`
-- `CountUnread(ctx, userID)` → `(int, error)`
+- `CountUnread(ctx, userID)` → `(int, error)` — threads with an unread notification, the inbox's Unread count
 - `MarkRead(ctx, id, userID)` → `error`
 - `MarkAllRead(ctx, userID)` → `error`
 - `NotifyIssueComment(ctx, repo, issue, actorID, actorName)` — call from `CreateIssueComment` handler
