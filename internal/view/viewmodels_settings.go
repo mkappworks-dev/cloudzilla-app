@@ -178,6 +178,8 @@ type AdminModeData struct {
 	BasePage
 	Confirm components.ConfirmFactors
 	Next    string
+	// TTL is how long admin mode lasts, so the page can say so before it starts.
+	TTL time.Duration
 }
 
 // SigningKeysFragData holds template data for the signing keys list, the page section and its HTMX fragment.

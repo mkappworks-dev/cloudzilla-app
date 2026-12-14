@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -32,8 +32,8 @@ Shot names refer to the wave 6 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -66,3 +66,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 - Mocks: `admin_mode.html`, the palette in `shell.js`, and wherever the Author menu is mocked (`my_issues.html`).
 
 2026-12-14 (triage): all of 71–78 ship as one branch and one PR, `fix/uiux-polish-wave-7`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): (1) `CopyButton` sits in an `x-data` span with a `role="status"` `aria-live="polite"` sibling that reads "Copied" for the 1.5s the icon is a check (checked in the browser: "Copied", then empty). (2) `confirmAction`, the path the identity dialog uses, picks `reauth_failed_password` ("Your password was incorrect.") or `reauth_failed_code` ("That code was incorrect or expired.") from the account's factors via `reauthFailedCode`, and keeps the generic wording when both fields show. The redirect-style settings forms (`redirectReauthRefusal` and the direct `reauthRefusal` callers) are unchanged, because tests and links depend on the `reauth_failed` code there; the edits in `settings_helpers.go` are two new cases, for `fix/confirm-identity-dialog`'s rebase. (3) The admin mode page says "for 1 hour", from `AdminModeService.TTL()` through `AdminModeData.TTL` and a new `view.Span`. (4) The palette footer, the key cap and the list-filter menu notes (the Author menu's explanation) are 12px/11px; muted text is the same token the axe gate checks, and the gate passes. Tests: copy button status, `reauthFailedCode`, admin mode length. `mockups/admin_mode.html`, `shell.js`, `my_issues.html` and `my_pulls.html` updated. Checked on the real admin mode page (wrong password in the dialog), the palette and a copy button, and on the mock at 1440 in light and dark.

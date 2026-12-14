@@ -41,6 +41,7 @@ func (h *Handler) PageAdminMode(w http.ResponseWriter, r *http.Request) {
 		BasePage: basePage(r, h.Services),
 		Confirm:  h.confirmFactors(r, claims.UserID),
 		Next:     safeNextPath(r.FormValue("next")),
+		TTL:      h.Services.AdminMode.TTL(),
 	}))
 }
 

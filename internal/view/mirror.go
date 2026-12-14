@@ -61,6 +61,9 @@ func In(t time.Time) string {
 	return "in " + roundedSpan(d)
 }
 
+// Span is a duration in words: "1 hour", "40 minutes".
+func Span(d time.Duration) string { return roundedSpan(d) }
+
 // roundedSpan rounds to the minute, then moves up a unit only when the
 // rounded count fills it: 59m59s reads "1 hour", 40m stays "40 minutes".
 func roundedSpan(d time.Duration) string {
