@@ -249,13 +249,12 @@
 
   function cardHTML(card) {
     var note = card.kind === 'note', linked = !note && card.num;
-    var h = '<li class="group relative rounded-md border border-border bg-card p-3 shadow-xs hover:border-ring/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" data-card-id="' + card.id + '" draggable="true"' +
-      ' tabindex="0" role="button">';
+    var h = '<li class="group relative rounded-md border border-border bg-card p-3 shadow-xs hover:border-ring/60" data-card-id="' + card.id + '" draggable="true" data-card-open>';
     if (note) {
-      h += '<p class="text-[13px] font-medium line-clamp-3 break-words"><span class="sr-only">Open card: </span>' + esc(card.title) + '</p>';
+      h += '<button type="button" data-card-open-trigger class="block w-full text-left text-[13px] font-medium line-clamp-3 break-words rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span>' + esc(card.title) + '</button>';
     } else {
       h += '<div class="flex items-start gap-2">' + kindIcon(card.kind) +
-        '<p class="min-w-0 text-[13px] font-medium line-clamp-3 break-words">' + esc(card.title) + '</p></div>';
+        '<button type="button" data-card-open-trigger class="block min-w-0 w-full text-left text-[13px] font-medium line-clamp-3 break-words rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span>' + esc(card.title) + '</button></div>';
     }
     if (card.desc) h += '<p class="mt-1 text-[12px] text-muted-foreground line-clamp-1 break-all">' + esc(card.desc) + '</p>';
     if (card.labels.length) {
@@ -416,16 +415,12 @@
       if (t.closest('[data-col-remove]')) { cols.splice(cols.indexOf(colOf(panel)), 1); render(); }
       return;
     }
-    var li = t.closest('li[role="button"]');
+    var li = t.closest('li[data-card-open]');
     if (li) { var ff = find(+li.getAttribute('data-card-id')); openCard(ff.col, ff.card); }
   });
   document.addEventListener('click', function (e) {
     if (!e.target.closest('[data-col-panel],[data-col-menu]')) board.querySelectorAll('[data-col-panel]').forEach(function (x) { x.hidden = true; });
     if (!e.target.closest('[data-multi]')) dlg.querySelectorAll('[data-multi-list]').forEach(function (x) { x.hidden = true; });
-  });
-  board.addEventListener('keydown', function (e) {
-    var li = e.target.closest('li[role="button"]');
-    if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); li.click(); }
   });
 
   var dragging = null;

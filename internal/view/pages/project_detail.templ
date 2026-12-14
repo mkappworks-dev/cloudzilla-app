@@ -123,7 +123,6 @@ templ ProjectDetail(data view.ProjectDetailData) {
 			@dragover="onDragOver($event)"
 			@drop="onDrop($event)"
 			@click="onCardClick($event)"
-			@keydown="onCardKey($event)"
 		>
 			@cardDialog(data)
 			if data.CanWrite {
@@ -316,7 +315,7 @@ templ addColumnDialog() {
 
 templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, column string) {
 	<li
-		class="group relative rounded-md border border-border bg-card p-3 shadow-xs hover:border-ring/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+		class="group relative rounded-md border border-border bg-card p-3 shadow-xs hover:border-ring/60"
 		data-card-id={ strconv.FormatInt(card.ID, 10) }
 		data-card-kind={ card.Kind }
 		data-drag="kanban-card"
@@ -326,12 +325,10 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 		if opensEditor(card) {
 			data-card-open
 			data-card-json={ cardEditorJSON(card, column) }
-			tabindex="0"
-			role="button"
 		}
 	>
 		if opensEditor(card) {
-			<p class="text-[13px] font-medium line-clamp-3 break-words"><span class="sr-only">Open card: </span>{ card.Title }</p>
+			<button type="button" data-card-open-trigger class="block w-full text-left text-[13px] font-medium line-clamp-3 break-words rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span>{ card.Title }</button>
 		} else if card.Kind == "hidden" {
 			<p class="text-[13px] italic text-muted-foreground">Private issue</p>
 			<p class="mt-1.5 font-mono text-[11px] text-muted-foreground">Hidden</p>

@@ -505,8 +505,9 @@ Harness notes:
 Opened as tickets: 63–70. A browser conflict resolver (Codex, unverified) is a feature, not polish, and has no ticket.
 
 2026-12-14 (wave 6 polish): tickets 63–70 done in `fix/uiux-polish-wave-6`, a commit per ticket plus one review-fix
-commit. Checked on the wave 5 harness at 1440 in light and dark. The local axe gate is green (166 passed); it had been red
+commit. Checked on the wave 5 harness at 1440 in light and dark. The local axe gate is green (169 passed, axe and keyboard specs); it had been red
 on `main` too, because the bell's name carried the exact unread count while its badge showed "99+", and because the
-allowlist keyed on seed-specific selectors. Left open: the kanban `<li role="button">` and the diff file header's
-nested controls are still allowlisted, and search depth (ticket 70 item 3) needs its own spec. Next: the wave 6 re-score
+allowlist keyed on seed-specific selectors. The last two allowlisted findings (the kanban
+`<li role="button">` and the diff file header's nested controls) were fixed too, so the allowlist is empty. Left open:
+search depth (ticket 70 item 3) needs its own spec. Next: the wave 6 re-score
 (ticket 22).
