@@ -9,6 +9,14 @@ import (
 )
 
 // hasActivity is false for a window with no events; an all-zero chart draws only a flat baseline that reads as broken.
+func peakOf(values []int) int {
+	peak := 0
+	for _, n := range values {
+		peak = max(peak, n)
+	}
+	return peak
+}
+
 func hasActivity(chart []int) bool {
 	for _, n := range chart {
 		if n > 0 {
@@ -37,7 +45,11 @@ templ pulseStatCard(label, opened, openedLabel, closed, closedLabel string, char
 					<div class="text-muted-foreground/50">
 						@components.MiniChart(chart, 80, 32, components.ChartSummary(chartMetric+" per week, last 5 weeks", chart))
 					</div>
-					<figcaption class="text-xs text-muted-foreground">{ chartMetric } per week</figcaption>
+					<div class="flex w-[80px] justify-between font-mono text-xs text-muted-foreground" aria-hidden="true">
+						<span>5w ago</span>
+						<span>now</span>
+					</div>
+					<figcaption class="text-xs text-muted-foreground">{ chartMetric } per week · peak { strconv.Itoa(peakOf(chart)) }</figcaption>
 				</figure>
 			}
 		</div>

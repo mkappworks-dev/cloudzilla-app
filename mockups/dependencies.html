@@ -31,74 +31,57 @@
     </section>
     <section class="rounded-md border border-border bg-card" aria-labelledby="dep-go">
       <header class="px-4 py-3 border-b border-border flex items-center justify-between">
-        <h2 id="dep-go" class="font-medium text-sm">go.mod</h2>
-        <span class="text-xs text-muted-foreground font-mono">go</span>
+        <h2 id="dep-go" class="font-medium text-sm">
+          <a href="blob.html" class="font-mono hover:underline">go.mod</a>
+        </h2>
+        <span class="text-xs text-muted-foreground">go · 7 dependencies</span>
       </header>
       <table class="w-full text-sm">
         <thead class="border-b border-border bg-muted/40 text-left text-xs font-mono uppercase tracking-wider text-muted-foreground">
           <tr>
             <th scope="col" class="px-4 py-2 font-medium">Package</th>
             <th scope="col" class="px-4 py-2 font-medium">Version</th>
-            <th scope="col" class="px-4 py-2 font-medium">Type</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-border">
           <tr class="hover:bg-muted/40">
             <td class="px-4 py-2 font-mono break-all">github.com/example/vendored-fork</td>
-            <td class="px-4 py-2 text-xs text-muted-foreground font-mono"><span aria-hidden="true">—</span><span class="sr-only">any version</span></td>
-            <td class="px-4 py-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
-            </td>
+            <td class="px-4 py-2 text-xs text-muted-foreground font-mono"><span title="The manifest doesn't pin a version, so any version is accepted">any version</span></td>
           </tr>
           <tr class="hover:bg-muted/40">
             <td class="px-4 py-2 font-mono break-all">github.com/go-chi/chi/v5</td>
             <td class="px-4 py-2 text-xs text-muted-foreground font-mono">v5.1.0</td>
-            <td class="px-4 py-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
-            </td>
           </tr>
           <tr class="hover:bg-muted/40">
             <td class="px-4 py-2 font-mono break-all">github.com/go-git/go-git/v5</td>
             <td class="px-4 py-2 text-xs text-muted-foreground font-mono">v5.12.0</td>
-            <td class="px-4 py-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
-            </td>
           </tr>
           <tr class="hover:bg-muted/40">
             <td class="px-4 py-2 font-mono break-all">github.com/jmoiron/sqlx</td>
             <td class="px-4 py-2 text-xs text-muted-foreground font-mono">v1.4.0</td>
-            <td class="px-4 py-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
-            </td>
           </tr>
           <tr class="hover:bg-muted/40">
             <td class="px-4 py-2 font-mono break-all">github.com/spf13/cobra</td>
             <td class="px-4 py-2 text-xs text-muted-foreground font-mono">v1.8.1</td>
-            <td class="px-4 py-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
-            </td>
           </tr>
           <tr class="hover:bg-muted/40">
             <td class="px-4 py-2 font-mono break-all">github.com/spf13/viper</td>
             <td class="px-4 py-2 text-xs text-muted-foreground font-mono">v1.19.0</td>
-            <td class="px-4 py-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
-            </td>
           </tr>
           <tr class="hover:bg-muted/40">
             <td class="px-4 py-2 font-mono break-all">github.com/stretchr/testify</td>
             <td class="px-4 py-2 text-xs text-muted-foreground font-mono">v1.9.0</td>
-            <td class="px-4 py-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">dev</span>
-            </td>
           </tr>
         </tbody>
       </table>
+      <p class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground">any version: the manifest doesn't pin a version, so any release is accepted.</p>
     </section>
     <section class="rounded-md border border-border bg-card" aria-labelledby="dep-npm">
       <header class="px-4 py-3 border-b border-border flex items-center justify-between">
-        <h2 id="dep-npm" class="font-medium text-sm">package.json</h2>
-        <span class="text-xs text-muted-foreground font-mono">npm</span>
+        <h2 id="dep-npm" class="font-medium text-sm">
+          <a href="blob.html" class="font-mono hover:underline">package.json</a>
+        </h2>
+        <span class="text-xs text-muted-foreground">npm · 4 dependencies</span>
       </header>
       <table class="w-full text-sm">
         <thead class="border-b border-border bg-muted/40 text-left text-xs font-mono uppercase tracking-wider text-muted-foreground">
@@ -142,8 +125,10 @@
     </section>
     <section class="rounded-md border border-border bg-card" aria-labelledby="dep-rubygems">
       <header class="px-4 py-3 border-b border-border flex items-center justify-between">
-        <h2 id="dep-rubygems" class="font-medium text-sm">Gemfile</h2>
-        <span class="text-xs text-muted-foreground font-mono">rubygems</span>
+        <h2 id="dep-rubygems" class="font-medium text-sm">
+          <a href="blob.html" class="font-mono hover:underline">Gemfile.lock</a>
+        </h2>
+        <span class="text-xs text-muted-foreground">rubygems · 3 dependencies</span>
       </header>
       <table class="w-full text-sm">
         <thead class="border-b border-border bg-muted/40 text-left text-xs font-mono uppercase tracking-wider text-muted-foreground">

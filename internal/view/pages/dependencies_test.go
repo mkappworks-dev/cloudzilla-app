@@ -24,14 +24,14 @@ func TestDependencies_EmptyStates(t *testing.T) {
 	}
 }
 
-func TestDependencies_EmptyVersionIsADashWithAnAccessibleName(t *testing.T) {
+func TestDependencies_EmptyVersionSaysAnyVersionInText(t *testing.T) {
 	out := renderPage(t, pages.Dependencies(view.DependenciesData{
 		Groups: []components.DependencyGroupData{{PackageMgr: "rubygems", Label: "Ruby", Rows: []components.DependencyRow{{Package: "rubocop"}, {Package: "rails", Version: "7.1.0"}}}},
 	}))
-	if !strings.Contains(out, `<span class="sr-only">any version</span>`) {
-		t.Errorf("an unversioned dependency should say any version: %s", out)
+	if !strings.Contains(out, ">any version</span>") || !strings.Contains(out, "any release is accepted") {
+		t.Errorf("an unversioned dependency should say any version and explain it: %s", out)
 	}
-	if strings.Count(out, "any version") != 1 || !strings.Contains(out, "7.1.0") {
-		t.Errorf("only the unversioned row gets the dash")
+	if strings.Count(out, ">any version</span>") != 1 || !strings.Contains(out, "7.1.0") {
+		t.Errorf("only the unversioned row says any version")
 	}
 }

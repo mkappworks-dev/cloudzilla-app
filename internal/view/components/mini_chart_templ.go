@@ -177,12 +177,25 @@ func MiniChart(values []int, width, height int, label string) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" fill=\"currentColor\"></rect>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" fill=\"currentColor\"><title>")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var10 string
+				templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(bar.Value))
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mini_chart.templ`, Line: 20, Col: 203}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</title></rect>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</svg>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</svg>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -225,7 +238,10 @@ func ChartSummary(metric string, values []int) string {
 	return metric + ", oldest first: " + strings.Join(parts, ", ")
 }
 
-type miniBar struct{ X, Y, W, H float64 }
+type miniBar struct {
+	X, Y, W, H float64
+	Value      int
+}
 
 func miniBars(values []int, w, h int) []miniBar {
 	max := 1
@@ -243,7 +259,7 @@ func miniBars(values []int, w, h int) []miniBar {
 		bh := math.Max(float64(v)/float64(max)*float64(h), 1)
 		out = append(out, miniBar{
 			X: float64(i) * bw, Y: float64(h) - bh,
-			W: bw - gap, H: bh,
+			W: bw - gap, H: bh, Value: v,
 		})
 	}
 	return out

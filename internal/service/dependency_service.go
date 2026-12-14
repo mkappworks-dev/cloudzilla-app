@@ -91,6 +91,40 @@ func hasPackageMgr(deps []model.RepoDependency, mgr string) bool {
 	return false
 }
 
+// manifestCandidates lists the root files that feed each package manager, in the order ParseAndStore reads them.
+var manifestCandidates = map[string][]string{
+	"go":       {"go.mod"},
+	"npm":      {"package.json"},
+	"pip":      {"requirements.txt", "pyproject.toml", "Pipfile"},
+	"cargo":    {"Cargo.toml"},
+	"rubygems": {"Gemfile.lock", "Gemfile"},
+}
+
+// ManifestPaths maps each package manager to the root manifest present on the default branch; the dependency rows
+// don't record which file declared them, so a manager with several candidates gets the first one found.
+func (s *DependencyService) ManifestPaths(repo *model.Repository) map[string]string {
+	tree, err := s.code.GetTree(repo.OwnerName, repo.Name, repo.DefaultBranch, "")
+	if err != nil {
+		return nil
+	}
+	present := make(map[string]bool, len(tree.Entries))
+	for _, e := range tree.Entries {
+		if !e.IsDir {
+			present[e.Name] = true
+		}
+	}
+	out := make(map[string]string, len(manifestCandidates))
+	for mgr, names := range manifestCandidates {
+		for _, name := range names {
+			if present[name] {
+				out[mgr] = name
+				break
+			}
+		}
+	}
+	return out
+}
+
 // unsupportedManifests are root files of ecosystems the dependency graph doesn't read yet.
 var unsupportedManifests = []string{
 	"pom.xml", "build.gradle", "build.gradle.kts", "composer.json", "Package.swift", "mix.exs", "pubspec.yaml",

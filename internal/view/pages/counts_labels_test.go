@@ -49,3 +49,14 @@ func TestAttention_SortLabelsOrderByWaiting(t *testing.T) {
 		t.Error("the default sort must be named for what it orders by")
 	}
 }
+
+func TestTopic_HasHeadingAndBreadcrumbToExplore(t *testing.T) {
+	t.Parallel()
+	out := renderPage(t, pages.Topic(view.TopicData{TopicName: "golang", Total: 0}))
+
+	for _, want := range []string{`aria-label="Breadcrumb"`, `href="/explore"`, `>topic</span>`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %s", want)
+		}
+	}
+}

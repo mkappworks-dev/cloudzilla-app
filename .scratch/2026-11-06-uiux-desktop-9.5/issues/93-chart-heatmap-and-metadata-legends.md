@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: needs-triage
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -24,8 +24,8 @@ Shot names refer to the wave 7 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -34,3 +34,17 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-14 (wave 7 re-score): opened by ticket 22.
+
+2026-12-14 (implemented): decisions, since the ticket left them open.
+
+- Heatmaps: Mon/Wed/Fri labels beside the grid, and a numbered legend (0, 1–2, 3–5, 6–9, 10+ commits a day). Exact
+  values stay on hover (`title`) and in the existing hidden table; the month row already marks the date ends.
+- Pulse mini charts: a "5w ago" / "now" axis, the peak in the caption, and each bar's value on hover. Contributors:
+  "oldest → latest week" under the column head, a "peak N per week" note beside each sparkline, and the +/- column is
+  headed "Lines +/−".
+- Dependencies: the rows don't record which file declared them, so the service reads the root tree and names the
+  first present manifest of each manager (`ManifestPaths`); the heading links to it. Go's manifest has no dev/prod
+  split, so its Type column is dropped rather than marking everything "prod". An empty version reads "any version"
+  with a footnote.
+- Topic: the topic name is the heading with a small "topic" chip, and an Explore breadcrumb sits above. The sole-result
+  owner mismatch is data-dependent and not reproduced from the page code, so it is not changed.
