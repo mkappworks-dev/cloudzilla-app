@@ -49,9 +49,11 @@ Mocks score 7.0; mock↔real fidelity 7.6 (Claude 7.0, Codex 8.2). The mocks tra
 
 Measured so far (mean of both reviewers; details under Comments): 7.0 baseline, **7.63** after wave 1, **7.42** after
 wave 2, **8.20** after wave 3 (Claude 7.88, Codex 8.53), **8.67** after wave 4 (Claude 8.41, Codex 8.94), **8.70**
-after wave 5 (Claude 8.44, Codex 8.97), **8.89** after wave 6 (Claude 8.63, Codex 9.16). The wave 2–6 passes used
-full-page shots of every state and both reviewers saw all of them, so they are stricter than wave 1's. No dimension
-reached 9.5 with either reviewer; the wave 6 findings are tickets 71–78.
+after wave 5 (Claude 8.44, Codex 8.97), **8.89** after wave 6 (Claude 8.63, Codex 9.16), **8.31** after wave 7 (Claude 8.13, Codex 8.50). The wave 2–7 passes
+used full-page shots of every state and both reviewers saw all of them, so they are stricter than wave 1's. No dimension
+reached 9.5 with either reviewer; the wave 6 findings are tickets 71–78 and the wave 7 findings are tickets 79–97. Wave
+7's drop is not a regression: its harness was rebuilt after the wave 6 scripts were lost (128 states, not 164), and both
+reviewers scored stricter on small text, icon-only controls and cross-screen consistency (see its Comments entry).
 
 ## Run order
 
@@ -70,7 +72,9 @@ The current order, updated after each re-score. Rows in one step run as parallel
 | ✅    | 22 (wave 5)                | after step 11                                   | re-scored at 8.70; merged (#376) |
 | ✅    | 63–70 (wave 6 polish)      | one branch and PR, `fix/uiux-polish-wave-6`, a commit per ticket: 63 → 70 in number order | merged (#377; 70: Packages settings section only) |
 | ✅    | 22 (wave 6)                | after step 13                                   | re-scored at 8.89; merged (#378)            |
-| 15   | 71–78 (wave 7 polish)      | one branch and PR, `fix/uiux-polish-wave-7`, a commit per ticket: 71 → 78 in number order | done, PR open (plus a test fix for the select attribute order) |
+| ✅    | 71–78 (wave 7 polish)      | one branch and PR, `fix/uiux-polish-wave-7`, a commit per ticket: 71 → 78 in number order | merged (#380, with a test fix for the select attribute order) |
+| ✅    | 22 (wave 7)                | after step 15                                   | re-scored at 8.31 (scored at ef56630f); PR open |
+| 17   | 79–97 (wave 8 polish)      | one branch and PR, `fix/uiux-polish-wave-8`, a commit per ticket: 79 → 97 in number order | `needs-triage` |
 | —    | 21 mock generator          | —                                               | wontfix: mocks stay hand-written            |
 
 Polish tickets update the hand mocks in `mockups/` in the same PR as the page (ticket 21, the generator, is `wontfix`).
@@ -218,6 +222,30 @@ Opened by the wave 6 re-score, all `needs-triage`. Proposed as one branch and PR
 | 15   | 76  | One select style, and invalid fields that look invalid    | `fix/uiux-polish-wave-7`   | —          | Visual +0.2, A11y +0.1                 |
 | 15   | 77  | Copy feedback, the reauth error and small hint text       | `fix/uiux-polish-wave-7`   | —          | A11y +0.1, Content +0.1                |
 | 15   | 78  | Milestones, releases, pagers and board cards              | `fix/uiux-polish-wave-7`   | —          | Visual +0.1, IA +0.1, Content +0.1     |
+
+Opened by the wave 7 re-score, all `needs-triage`. Proposed as one branch and PR with a commit per ticket.
+
+| Step | #   | Ticket                                                              | Branch                   | Depends on | Gain                                   |
+| ---- | --- | ------------------------------------------------------------------- | ------------------------ | ---------- | -------------------------------------- |
+| 17   | 79  | Issue edit: the title error sits at the title                       | `fix/uiux-polish-wave-8` | —          | Interaction +0.1, Edge +0.1, A11y +0.1 |
+| 17   | 80  | Run page: job detail, long names and durations                      | `fix/uiux-polish-wave-8` | —          | Interaction +0.1, Edge +0.1, Visual +0.1 |
+| 17   | 81  | Counts that disagree across screens, and unlabeled scopes           | `fix/uiux-polish-wave-8` | —          | IA +0.2, Content +0.2                  |
+| 17   | 82  | Admin area: say where you are, what applies at once                 | `fix/uiux-polish-wave-8` | —          | IA +0.1, Content +0.2, Interaction +0.1 |
+| 17   | 83  | Audit log filters, sort icons and one time format                   | `fix/uiux-polish-wave-8` | —          | Content +0.2, A11y +0.1, Visual +0.1   |
+| 17   | 84  | Copy confirmation on commit rows, and icon-only controls            | `fix/uiux-polish-wave-8` | —          | A11y +0.2, Interaction +0.1            |
+| 17   | 85  | Forms: required marks, button order, verbs and disabled reasons     | `fix/uiux-polish-wave-8` | —          | Interaction +0.1, A11y +0.1, Content +0.1 |
+| 17   | 86  | Dark mode: surface steps, scrims, chips and disabled controls       | `fix/uiux-polish-wave-8` | —          | Dark +0.2, A11y +0.1                   |
+| 17   | 87  | Project board cards and milestone pages                             | `fix/uiux-polish-wave-8` | —          | Visual +0.1, Content +0.1              |
+| 17   | 88  | Pull request page: repeated status, thread resolve, diff gutters    | `fix/uiux-polish-wave-8` | —          | Visual +0.1, Interaction +0.2, A11y +0.1 |
+| 17   | 89  | Releases, discussions and closed-state wording                      | `fix/uiux-polish-wave-8` | —          | Content +0.2, Visual +0.1              |
+| 17   | 90  | Sign-in recovery: forgot password, invalid links, register          | `fix/uiux-polish-wave-8` | —          | Edge +0.2, Content +0.1                |
+| 17   | 91  | Secondary text size and placeholder contrast                        | `fix/uiux-polish-wave-8` | —          | A11y +0.2, Visual +0.1                 |
+| 17   | 92  | Org, team and settings empty states that point to the next step     | `fix/uiux-polish-wave-8` | —          | Edge +0.2, IA +0.1                     |
+| 17   | 93  | Charts, heatmaps and dependency provenance                          | `fix/uiux-polish-wave-8` | —          | Content +0.2, A11y +0.1                |
+| 17   | 94  | Search, code search and the command palette                         | `fix/uiux-polish-wave-8` | —          | IA +0.1, Content +0.1                  |
+| 17   | 95  | Editor pages: gist, wiki, new file and release form                 | `fix/uiux-polish-wave-8` | —          | Interaction +0.1, Content +0.1         |
+| 17   | 96  | Branches page: default branch, creation and delete                  | `fix/uiux-polish-wave-8` | —          | IA +0.1, Interaction +0.1              |
+| 17   | 97  | Settings pages that don't say what an action does                   | `fix/uiux-polish-wave-8` | —          | Content +0.2                           |
 
 ### Mocks track
 
@@ -588,3 +616,72 @@ per ticket plus one test fix (the default-branch select's attribute order under 
 wording applies on `confirmAction`, the path #379's identity dialog uses; the redirect-style settings forms keep the
 generic `reauth_failed` text. `TestPageSettings_OffersConnectWithReauthentication` fails on main since #379 as well, so
 this branch doesn't touch it.
+
+2026-12-14 (wave 7 re-score, ticket 22): real app, desktop, 1440 light and dark, scored at origin/main ef56630f (tickets
+71–78, #380, squash-merged; the capture ran on the identical tree at 899434fd), seeded throwaway server. The wave 6
+scripts had been cleared from `/tmp`, so the harness was rebuilt from `tests/a11y` (`routes.js` and the fixture
+discovery in `global-setup.js`) plus a new capture script: 128 states per theme (the 81 listed routes, 47 interaction
+and data states), not wave 6's 164. Neither reviewer was told the baseline, target or earlier scores. Codex (GPT-6.1 Sol,
+high) viewed all 128 states in both themes. Claude (Sonnet 5.5, medium) skipped 24 states and one theme of 28 more in its
+first pass, so a second Claude run opened those and finalised the scores; its two reviews together cover all 256 shots.
+
+| Dimension                | Baseline | Wave 1   | Wave 2   | Wave 3   | Wave 4   | Wave 5   | Wave 6   | Target  | Claude   | Codex    | Mean of both |
+| ------------------------ | -------- | -------- | -------- | -------- | -------- | -------- | -------- | ------- | -------- | -------- | ------------ |
+| Visual design            | 7.9      | 8.0      | 7.75     | 8.38     | 8.75     | 8.88     | 9.0      | 9.5     | 8.5      | 8.75     | 8.63         |
+| Information architecture | 7.75     | 7.88     | 7.5      | 8.13     | 8.63     | 8.63     | 8.88     | 9.5     | 8.0      | 8.5      | 8.25         |
+| Interaction & feedback   | 6.0      | 7.38     | 7.13     | 8.13     | 8.63     | 8.75     | 8.88     | 9.5     | 8.0      | 8.25     | 8.13         |
+| Empty / error / edge     | 6.2      | 7.25     | 7.0      | 8.13     | 8.75     | 8.63     | 8.88     | 9.5     | 8.0      | 8.5      | 8.25         |
+| Accessibility            | 6.6      | 7.5      | 6.88     | 7.75     | 8.25     | 8.25     | 8.5      | 9.5     | 7.5      | 8.25     | 7.88         |
+| Content & microcopy      | 6.85     | 7.5      | 7.5      | 8.25     | 8.63     | 8.75     | 8.88     | 9.5     | 8.0      | 8.5      | 8.25         |
+| Dark mode                | 8.25     | 8.25     | 8.25     | 8.75     | 9.0      | 9.0      | 9.13     | 9.5     | 8.5      | 8.75     | 8.63         |
+| Feature completeness     | 6.2      | 7.25     | 7.38     | 8.13     | 8.75     | 8.75     | 9.0      | 9.5     | 8.5      | 8.5      | 8.5          |
+| **Overall**              | **7.0**  | **7.63** | **7.42** | **8.20** | **8.67** | **8.70** | **8.89** | **9.5** | **8.13** | **8.50** | **8.31**     |
+
+Wave 7 scored **0.58 below wave 6** on the mean (Claude -0.50, Codex -0.66), and no dimension reached 9.5. This is not
+evidence that tickets 71–78 made the app worse; two things changed besides the code. First, the state set is different
+and smaller, so the scored surface is not the wave 6 one. Second, both reviewers (new sessions, as every wave) weighted
+small secondary text, icon-only controls, cross-screen count consistency and "does this screen finish its job" more
+heavily, which accounts for Accessibility (7.88) and Information architecture (8.25) being lowest. The tickets' own
+states were confirmed working in the shots: the merge box's muted note rows and red conflict icon, the unresolved-threads
+link landing on the thread (a 2px outline on it), Skipped and Cancelled words on the run page, the issue edit form's one
+Save, the admin mode page's one-hour length and the password-only reauth message, the Close buttons as outlines. Compare
+waves with care: a like-for-like wave 8 re-score should reuse this wave's capture script.
+
+Findings: Claude 30 plus 20 more in its second run, Codex 75. Many are the same issue seen by both (title error placed at
+the foot of the form, run page job detail, copy confirmation, form markers, project cards, closed-state icons, the
+admin area's identity). The ones with the largest score cost: the issue edit error away from its field (both), the run
+page's empty job detail and truncated names (both), counts that disagree between screens (Claude), small text and
+icon-only controls (both), and the pull request page repeating each fact (both).
+
+Harness notes:
+
+- A new database `czui7` in a throwaway container `czui-pg-w7` (port 5617), migrated to 164 and seeded with
+  `cz-admin seed --users 12 --orgs 2 --repos 10`; `czui` in `czui-pg-w5` was not touched. Extra data on the throwaway
+  instance: run 1's jobs set to success, failure, skipped, and a cancelled job with a 52-character name; a release body
+  with `##`, `###` and `#` headings; three unversioned and one versioned Bundler dependencies on sturdy-quill; a pull
+  request behind its base, one with conflicts and a draft with conflicts (branches pushed into the bare repository and
+  opened through the API); a team named Core. Wave 6's `Gemfile` through the editor, its two tokens and its audit rows
+  were not recreated.
+- Built with `make download-mermaid download-htmx build-css build-cli build-backend` first (Tailwind v4.3.4 downloaded to
+  `bin/`); the served `main.css` was 110,233 bytes, the same as the fresh build.
+- Capture ran light then dark, never together. The server died once mid-capture when started as a background task; later
+  runs started it and the capture script in one foreground call.
+- Evidence (not committed; `/tmp` may be cleared): capture script, extras and reviewer files under
+  `/private/tmp/claude-501/-Users-mk--t3-worktrees-cloudzilla-app-tech-uiux-rescore-wave--a46f41aa1009d573/7499a860-f570-4d83-9748-8077dbd809fe/scratchpad/`
+  (`h/capture.js`, `h/extras.js`, `h/shots/{light,dark}/`, `review/BRIEF.md`, `review/codex.md`, `review/claude.md`,
+  `review/claude-part2.md`).
+- Not bugs: the Inbox and Unread counts, the admin pages being linked from the user menu, a failed run with no word in the
+  list, commit history's pager without a total (all as in wave 6); the forgot-password fallback naming the admin was
+  deliberate in ticket 59, but Codex and Claude both found it a dead end for a signed-out user, so ticket 90 asks for the
+  contact to be shown when set.
+- Harness gaps: `pull-files-review-menu` and `repo-settings-selects` show the closed control, not the opened menu;
+  `repo-milestones-closed` shows the Open tab (`?state=closed` is not the closed filter); the topic pager's total was not
+  exercised (one repository on the topic); secret scanning and the wave 6 bulk-menu flip, conflict-box viewport and `Gemfile`
+  states were not captured. Ticket 84 (copy confirmation on commit rows) needs a quick look at the real button first:
+  the capture has no clipboard permission, which may hide the tick.
+- Not polish (no ticket): a browser conflict resolver and a CI log viewer (both reviewers; ticket 80 covers only the
+  empty detail), pull request list readiness and filters, cross-fork compare, branch rows with ahead/behind and
+  last activity, commit history filters and signature badges, project board filters, notification triage and
+  per-row actions, a Follow button, a wiki revision history entry, and repository feature toggles.
+
+Opened as tickets: 79–97, all `needs-triage`.

@@ -1,0 +1,38 @@
+# Admin area: say where you are, what applies at once, and what Send invite does
+
+Created: 2026-12-14
+Category: enhancement
+Status: needs-triage
+
+| Branch | Worktree | PR title | Wave | Effort | Score gain |
+| --- | --- | --- | --- | --- | --- |
+| `fix/uiux-polish-wave-8` | `.worktrees/fix+uiux-polish-wave-8` | — | polish (wave 7 findings) | M | IA +0.1, Content +0.2, Interaction +0.1 |
+
+## Problem
+
+1. The admin tab strip sits under the normal header with no "Administration" label and no sign that admin mode is on or when it ends; the admin mode page is a left-hugging block with the right side empty (`admin-*`, `admin-mode-page`; Claude).
+2. Admin settings and SSO settings run more than two screens with no section index (`admin-settings`, `sso-settings`; Codex). Switches sit above sections with their own Save buttons and nothing says the switches apply at once.
+3. The page says the instance cannot send email, but the button says "Send invite" (`admin-settings`; Codex).
+4. The suspension reason has only a placeholder, and Delete looks armed while its typed confirmation is blank (`admin-user`; Codex).
+
+Shot names refer to the wave 7 capture (spec.md, Comments, 2026-12-14).
+
+## Scope
+
+- A persistent "Admin" label on admin pages, with "admin mode ends in N min" when it is on.
+- Section anchors or a side index on admin settings and SSO; "Changes apply immediately" beside the switches.
+- "Create invitation link" when no email is configured, with where to share it.
+- A persistent label for the suspension reason and a disabled look for Delete until the confirmation matches.
+
+## Acceptance criteria
+
+- [ ] Each item in Scope done
+- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+
+## Verification
+
+Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](../spec.md).
+
+## Comments
+
+2026-12-14 (wave 7 re-score): opened by ticket 22.
