@@ -12,6 +12,7 @@ type PRListRowData struct {
 	Title               string
 	Author              string
 	State               string // "open", "draft", "merged", "closed"
+	HideState           bool   // the list is already filtered to this row's state
 	CIStatus            string
 	CIPassing           int
 	CITotal             int
@@ -31,7 +32,7 @@ type LabelChipData struct {
 }
 
 templ PRListRow(d PRListRowData) {
-	<li class={ "border-b border-border last:border-0", templ.KV("flex has-[:checked]:bg-primary/10", d.SelectID != 0) }>
+	<li class={ "border-b border-border last:border-0", templ.KV("flex has-[:checked]:bg-ring/10", d.SelectID != 0) }>
 		if d.SelectID != 0 {
 			@BulkRowCheckbox(d.SelectID, fmt.Sprintf("Select pull request #%d %s", d.Number, d.Title), d.Bulk)
 		}
@@ -41,7 +42,9 @@ templ PRListRow(d PRListRowData) {
 				@PRStateIcon(d.State)
 				<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
 					<p class="text-[13.5px] font-medium leading-snug group-hover:underline">@Highlight(d.Title, d.Query)</p>
-					@PRStateBadge(d.State)
+					if !d.HideState {
+						@PRStateBadge(d.State)
+					}
 				</div>
 			</div>
 			<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]">

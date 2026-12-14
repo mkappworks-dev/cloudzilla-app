@@ -539,6 +539,17 @@
   }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(null); });
 
+  // Copy buttons that name the element holding the text, as components.CopyButton does.
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-copy-source]');
+    if (!b) return;
+    var src = document.getElementById(b.dataset.copySource);
+    if (navigator.clipboard && src) navigator.clipboard.writeText((src.value || src.innerText).trim());
+    var c = b.querySelector('[data-icon-copy]'), d = b.querySelector('[data-icon-done]');
+    c.hidden = true; d.hidden = false; b.classList.add('text-success');
+    setTimeout(function () { c.hidden = false; d.hidden = true; b.classList.remove('text-success'); }, 1500);
+  });
+
   // Anything left unwired says so instead of failing silently: a `#` link or a button that changed nothing on the
   // page gets a toast. Editor toolbars and copy buttons act on text or the clipboard, which isn't a DOM change.
   function toast(text) {

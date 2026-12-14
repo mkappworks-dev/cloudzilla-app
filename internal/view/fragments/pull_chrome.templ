@@ -67,8 +67,7 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 								@components.DropdownMenuLabel() {
 									{ "Check out — " + data.Pull.HeadBranch }
 								}
-								<pre class="font-mono text-[11px] text-muted-foreground m-1 p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre">git fetch origin
-git checkout { data.Pull.HeadBranch }</pre>
+								@components.CopyBlock(templ.Attributes{"class": "m-1"}, "checkout-commands", "Copy commands", "font-mono text-[11px] text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre", "git fetch origin\ngit checkout "+data.Pull.HeadBranch)
 								@components.DropdownMenuSeparator()
 								@components.DropdownMenuLink(codeurl.Path(data.OwnerName, data.Repo.Name, "tree", data.Pull.HeadBranch, ""), nil) {
 									{ "Browse branch code" }

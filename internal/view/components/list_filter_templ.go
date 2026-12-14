@@ -396,7 +396,7 @@ func listFilterMenu(action string, m ListFilterMenu) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<ul class=\"max-h-64 overflow-y-auto p-1\" x-on:change=\"dirty = true; if ($event.target.type === 'radio') $refs.form.requestSubmit()\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<ul class=\"max-h-64 overflow-y-auto scroll-shadow-b p-1\" x-on:change=\"dirty = true; if ($event.target.type === 'radio') $refs.form.requestSubmit()\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

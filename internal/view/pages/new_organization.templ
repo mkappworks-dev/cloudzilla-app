@@ -26,9 +26,9 @@ templ NewOrganization(data view.NewOrganizationData) {
 						}
 
 						<div class="space-y-1.5">
-							<label for="org-name" class="block text-sm font-medium">
-								Organization name <span class="text-destructive" aria-hidden="true">*</span>
-							</label>
+							@components.Label("org-name", true, templ.Attributes{"class": "block text-sm font-medium"}) {
+								Organization name
+							}
 							@components.Input(templ.Attributes{
 								"type":          "text",
 								"id":            "org-name",

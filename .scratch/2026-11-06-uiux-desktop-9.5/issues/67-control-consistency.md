@@ -2,7 +2,7 @@
 
 Created: 2026-12-13
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -36,8 +36,8 @@ Shot names refer to the wave 5 capture (spec.md, Comments, 2026-12-13).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Comments
 
@@ -56,3 +56,5 @@ Shot names refer to the wave 5 capture (spec.md, Comments, 2026-12-13).
   title's); Delete buttons use the outline destructive variant until the confirm dialog.
 
 2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): Fork, import, new repository, new organization and new release labels all go through `components.Label` (one red "*"). Bulk-selected issue and PR rows use the notifications' `has-[:checked]:bg-ring/10`. The filter and bulk menus got a `scroll-shadow-b` bottom shadow, and the bulk menu measures itself and flips above its trigger or shifts to stay in the viewport; the filter inputs (over 8 items, Label included) already existed in both menus. `components.CopyButton` and `components.CopyBlock` replace the inline copy in `repo.templ` and `package_detail.templ`/`repo_toolbar.templ`, and add copy to the conflict box, the PR checkout menu and the packages how-to blocks. Issue and PR rows drop the state badge when the tab already filters to that state (`HideState`); account PR lists keep the Draft badge on the Open tab. The body's Edit button is gone: the title's Edit now opens the title and the description editors together (the title's Cancel closes both), each still saving on its own. There is no Delete button on issue pages, so the pink wash on those pages was the Close issue trigger, now the outline-destructive variant; the Delete row triggers in the invitations and IP allowlist cards use it too.

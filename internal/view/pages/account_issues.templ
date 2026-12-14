@@ -31,6 +31,7 @@ templ AccountIssues(data view.AccountIssuesData) {
 								Title:    is.Title,
 								Author:   is.AuthorName,
 								State:    is.State,
+								HideState: is.State == data.StateFilter,
 								Private:  is.Visibility == "private",
 								Time:     timefmt.Relative(is.UpdatedAt),
 								Labels:   issueLabelChips(data.IssueLabels[is.ID]),

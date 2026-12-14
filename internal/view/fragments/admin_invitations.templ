@@ -26,7 +26,7 @@ templ AdminInvitations(data view.AdminInvitationsFragData) {
 						</div>
 					</div>
 					if inv.AcceptedAt == nil {
-						@components.Button(components.ButtonDestructive, components.ButtonSizeSM, templ.Attributes{
+						@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
 							"hx-delete":           "/api/admin/invitations/" + strconv.FormatInt(inv.ID, 10),
 							"hx-target":           "#admin-invitations-list",
 							"hx-swap":             "outerHTML",

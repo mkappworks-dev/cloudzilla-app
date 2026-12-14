@@ -41,9 +41,9 @@ templ ReleaseNew(data view.ReleaseNewData) {
 						>
 							<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 								<div class="space-y-1.5" data-field>
-									<label for="r-tag" class="block text-sm font-medium">
-										Tag <span class="text-destructive" aria-hidden="true">*</span>
-									</label>
+									@components.Label("r-tag", true, templ.Attributes{"class": "block text-sm font-medium"}) {
+										Tag
+									}
 									@components.Input(templ.Attributes{
 										"id":          "r-tag",
 										"type":        "text",

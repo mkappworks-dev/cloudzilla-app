@@ -309,7 +309,7 @@ templ conflictGuidance(d MergeabilityBoxData) {
 				}
 			</div>
 		}
-		<pre class="rounded-md border border-border bg-muted/40 px-3 py-2.5 text-[12px] font-mono leading-relaxed overflow-x-auto"><code>{ conflictCommands(d) }</code></pre>
+		@CopyBlock(nil, "conflict-commands", "Copy commands", "rounded-md border border-border bg-muted/40 pl-3 py-2.5 text-[12px] font-mono leading-relaxed overflow-x-auto", conflictCommands(d))
 		<div>
 			<button type="button" onclick="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Check again</button>
 		</div>

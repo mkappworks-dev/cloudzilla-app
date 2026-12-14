@@ -25,7 +25,7 @@
   <div class="min-w-0">
     <form id="import-form" class="border border-border rounded-lg bg-card p-6 space-y-6">
       <div>
-        <label for="import-url" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Source repository URL *</label>
+        <label for="import-url" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Source repository URL<span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
         <input id="import-url" name="clone_url" type="url" required autofocus placeholder="https://github.com/owner/repo.git" value="" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring font-mono" />
         <p class="mt-1 text-[12px] text-muted-foreground">An HTTP or HTTPS clone URL. SSH URLs aren't supported.</p>
       </div>
@@ -73,7 +73,7 @@
 
       <div class="grid grid-cols-[1fr_auto_2fr] gap-3 items-end">
         <div>
-          <label for="import-owner-btn" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Owner *</label>
+          <label for="import-owner-btn" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Owner<span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
           <div class="relative" data-cselect>
           <input type="hidden" id="import-owner" name="owner" value="malith" />
           <button type="button" id="import-owner-btn" aria-expanded="false" aria-haspopup="listbox" class="w-full flex items-center justify-between bg-background border border-border rounded-md px-2.5 py-2 text-[13px] text-foreground hover:border-border-strong focus:outline-hidden focus:border-ring">
@@ -89,7 +89,7 @@
         </div>
         <span class="text-muted-foreground/70 pb-2.5" aria-hidden="true">/</span>
         <div>
-          <label for="import-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository name *</label>
+          <label for="import-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Repository name<span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
           <input id="import-name" name="name" type="text" required pattern="[A-Za-z0-9._\-]+" placeholder="my-repo" value="" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring font-mono" />
         </div>
       </div>

@@ -115,6 +115,7 @@ templ issueRows(data view.IssuesData, selectable bool) {
 				Title:    issue.Title,
 				Author:   issue.AuthorName,
 				State:    string(issue.State),
+				HideState: string(issue.State) == data.StateFilter,
 				Private:  issue.Visibility == "private",
 				Time:     timefmt.Relative(issue.CreatedAt),
 				Labels:   issueLabelChips(data.IssueLabels[issue.ID]),

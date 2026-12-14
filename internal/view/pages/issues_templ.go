@@ -441,18 +441,19 @@ func issueRows(data view.IssuesData, selectable bool) templ.Component {
 		}
 		for _, issue := range data.Issues {
 			templ_7745c5c3_Err = components.IssueListRow(components.IssueListRowData{
-				Href:     "/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(issue.Number),
-				Number:   issue.Number,
-				Title:    issue.Title,
-				Author:   issue.AuthorName,
-				State:    string(issue.State),
-				Private:  issue.Visibility == "private",
-				Time:     timefmt.Relative(issue.CreatedAt),
-				Labels:   issueLabelChips(data.IssueLabels[issue.ID]),
-				Priority: issuePriority(issue.Priority),
-				Comments: data.CommentCounts[issue.ID],
-				SelectID: selectID(selectable, issue.ID),
-				Bulk:     bulkRowState(selectable, data.IssueLabels[issue.ID], data.IssueAssignees[issue.ID]),
+				Href:      "/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(issue.Number),
+				Number:    issue.Number,
+				Title:     issue.Title,
+				Author:    issue.AuthorName,
+				State:     string(issue.State),
+				HideState: string(issue.State) == data.StateFilter,
+				Private:   issue.Visibility == "private",
+				Time:      timefmt.Relative(issue.CreatedAt),
+				Labels:    issueLabelChips(data.IssueLabels[issue.ID]),
+				Priority:  issuePriority(issue.Priority),
+				Comments:  data.CommentCounts[issue.ID],
+				SelectID:  selectID(selectable, issue.ID),
+				Bulk:      bulkRowState(selectable, data.IssueLabels[issue.ID], data.IssueAssignees[issue.ID]),
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

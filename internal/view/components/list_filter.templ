@@ -108,7 +108,7 @@ templ listFilterMenu(action string, m ListFilterMenu) {
 						<input type="text" x-model="q" aria-label={ "Filter " + m.Title } autocomplete="off" placeholder={ "Filter " + m.Title } class="h-8 w-full rounded border border-input bg-field px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 					</div>
 				}
-				<ul class="max-h-64 overflow-y-auto p-1" x-on:change="dirty = true; if ($event.target.type === 'radio') $refs.form.requestSubmit()">
+				<ul class="max-h-64 overflow-y-auto scroll-shadow-b p-1" x-on:change="dirty = true; if ($event.target.type === 'radio') $refs.form.requestSubmit()">
 					for _, o := range m.Options {
 						if o.Divider {
 							<li role="presentation" aria-hidden="true" class="my-1 h-px bg-border"></li>

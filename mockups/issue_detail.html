@@ -60,10 +60,6 @@
             <strong class="text-foreground">yumi</strong>
             <span class="text-muted-foreground">opened</span>
             <time class="text-muted-foreground ml-auto text-xs">May 12, 2026</time>
-            <button type="button" id="desc-edit" class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-muted text-[12px] text-muted-foreground">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-              Edit
-            </button>
           </header>
           <div id="desc-rendered" class="px-4 py-4 prose prose-sm dark:prose-invert max-w-none">
             <p>I rotated the host key on our staging Cloudzilla node yesterday. Now every existing SSH client is throwing <code>REMOTE HOST IDENTIFICATION HAS CHANGED</code> warnings — which is technically correct, but breaks unattended deploy jobs that can't accept the new key interactively.</p>
@@ -206,7 +202,7 @@ Two things would help:
       </div>
             <div class="px-3 py-2 border-t border-border bg-muted/40 flex items-center gap-2">
               <p class="text-[11px] text-muted-foreground font-mono flex-1">Markdown supported · drop files to attach</p>
-              <button type="button" id="close-issue-btn" class="inline-flex items-center gap-1.5 h-9 px-3 text-[13px] rounded-md font-medium border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/20">
+              <button type="button" id="close-issue-btn" class="inline-flex items-center gap-1.5 h-9 px-3 text-[13px] rounded-md font-medium border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9 12l2 2 4-4"></path></svg>
                 Close issue
               </button>
@@ -614,20 +610,21 @@ Two things would help:
     viewEls.forEach(function (el) { el.hidden = on; });
     formEl.hidden = !on;
   }
+  var descEls = [$('desc-rendered')];
   $('title-edit').addEventListener('click', function () {
     swap([$('title-text').parentElement, $('title-edit')], $('title-form'), true);
+    swap(descEls, $('desc-form'), true);
     $('title-input').focus();
   });
   $('title-cancel').addEventListener('click', function () {
     swap([$('title-text').parentElement, $('title-edit')], $('title-form'), false);
+    swap(descEls, $('desc-form'), false);
   });
   $('title-form').addEventListener('submit', function (e) {
     e.preventDefault();
     $('title-text').textContent = $('title-input').value;
     swap([$('title-text').parentElement, $('title-edit')], $('title-form'), false);
   });
-  var descEls = [$('desc-rendered'), $('desc-edit')];
-  $('desc-edit').addEventListener('click', function () { swap(descEls, $('desc-form'), true); });
   $('desc-cancel').addEventListener('click', function () { swap(descEls, $('desc-form'), false); });
   $('desc-form').addEventListener('submit', function (e) { e.preventDefault(); swap(descEls, $('desc-form'), false); });
 

@@ -397,6 +397,13 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
   mask-image: radial-gradient(ellipse at top, black 30%, transparent 70%);
 }
 
+/* Shadow along the bottom edge while a list has more below; the local cover hides it once scrolled to the end. */
+@utility scroll-shadow-b {
+  background:
+    linear-gradient(to bottom, transparent, hsl(var(--popover)) 70%) bottom / 100% 32px no-repeat local,
+    radial-gradient(farthest-side at 50% 100%, hsl(0 0% 0% / 0.28), transparent) bottom / 100% 10px no-repeat scroll;
+}
+
 @utility heatmap-cell-0 { background-color: hsl(var(--heat-0)); }
 @utility heatmap-cell-1 { background-color: hsl(var(--success) / var(--heat-1)); }
 @utility heatmap-cell-2 { background-color: hsl(var(--success) / var(--heat-2)); }
