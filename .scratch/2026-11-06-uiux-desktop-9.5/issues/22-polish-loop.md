@@ -25,7 +25,7 @@ The scoped tickets reach about 8.4. The rest is the long tail the reviewers find
 
 ## Acceptance criteria
 
-- [x] Scores recorded per wave (waves 1–5, spec.md Comments)
+- [x] Scores recorded per wave (waves 1–6, spec.md Comments)
 - [ ] Each dimension ≥ 9.5 by both reviewers after wave 3
 
 ## Verification
@@ -61,3 +61,7 @@ check passes: Enter on Star, Watch, Pin, Lock and Revoke never leaves focus on `
 
 2026-12-13 (wave 5 re-score): 8.70 (Claude 8.44, Codex 8.97), up from 8.67; no dimension at 9.5. Scores and harness
 notes in spec.md Comments; findings opened as tickets 63–70 (`needs-triage`). Stays open for the next wave.
+
+2026-12-14 (wave 6 re-score): 8.89 (Claude 8.63, Codex 9.16), up from 8.70; no dimension at 9.5 (highest Dark mode 9.13,
+lowest Accessibility 8.5). Scores and harness notes in spec.md Comments; findings opened as tickets 71–78
+(`needs-triage`). Stays open for the next wave.
