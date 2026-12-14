@@ -178,13 +178,25 @@ func WikiEdit(data view.WikiEditData) templ.Component {
 				"name":     "new_slug",
 				"type":     "text",
 				"value":    data.Slug,
-				"pattern":  "[A-Za-z0-9_-]{1,100}",
 				"required": true,
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<p class=\"mt-1 text-[12px] text-muted-foreground\">Letters, numbers, hyphens and underscores only. Changing this renames the page.</p></div><div class=\"space-y-1.5\"><label for=\"wiki-content\" class=\"block text-sm font-medium\">Content (Markdown)</label><div class=\"border border-border rounded-md overflow-hidden\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<p class=\"mt-1 text-[12px] text-muted-foreground\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var12 string
+			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(wikiNamingRule)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/wiki_edit.templ`, Line: 46, Col: 73}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, " Changing it renames the page.</p></div><div class=\"space-y-1.5\"><label for=\"wiki-content\" class=\"block text-sm font-medium\">Content (Markdown)</label><div class=\"border border-border rounded-md overflow-hidden\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -192,7 +204,7 @@ func WikiEdit(data view.WikiEditData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</div></div><div><label for=\"wiki-message\" class=\"block text-sm font-medium mb-1.5\">Commit message <span class=\"text-muted-foreground font-normal\">(optional)</span></label>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</div></div><div><label for=\"wiki-message\" class=\"block text-sm font-medium mb-1.5\">Commit message <span class=\"text-muted-foreground font-normal\">(optional)</span></label>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -205,7 +217,7 @@ func WikiEdit(data view.WikiEditData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</div><div id=\"wiki-edit-error\" role=\"alert\" class=\"hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2\"></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</div><div id=\"wiki-edit-error\" role=\"alert\" class=\"hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2\"></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -213,29 +225,7 @@ func WikiEdit(data view.WikiEditData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<div class=\"flex items-center gap-3 pt-1\">")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Var12 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-				if !templ_7745c5c3_IsBuffer {
-					defer func() {
-						templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-						if templ_7745c5c3_Err == nil {
-							templ_7745c5c3_Err = templ_7745c5c3_BufErr
-						}
-					}()
-				}
-				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "Save changes")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				return nil
-			})
-			templ_7745c5c3_Err = components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var12), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<div class=\"flex items-center gap-3 pt-1\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -251,17 +241,39 @@ func WikiEdit(data view.WikiEditData) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "Cancel")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "Save changes")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/wiki/"+data.Slug, components.ButtonGhost, components.ButtonSizeDefault, nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</div></form></article></div></div><script>\n\t\t\t(function() {\n\t\t\t\tvar wrap = document.getElementById('wiki-edit-form');\n\t\t\t\tvar form = wrap && wrap.querySelector('form');\n\t\t\t\tvar errBox = document.getElementById('wiki-edit-error');\n\t\t\t\tif (!form) return;\n\t\t\t\tvar owner = wrap.dataset.owner;\n\t\t\t\tvar repo  = wrap.dataset.repo;\n\t\t\t\tvar slug  = wrap.dataset.slug;\n\t\t\t\tform.addEventListener('submit', async function(e) {\n\t\t\t\t\te.preventDefault();\n\t\t\t\t\terrBox.classList.add('hidden');\n\t\t\t\t\tvar content = form.querySelector('[name=content]').value;\n\t\t\t\t\tvar message = form.querySelector('[name=message]').value;\n\t\t\t\t\tvar newSlug = form.querySelector('[name=new_slug]').value;\n\t\t\t\t\tvar csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';\n\t\t\t\t\tvar body = new URLSearchParams();\n\t\t\t\t\tbody.set('content', content);\n\t\t\t\t\tbody.set('message', message);\n\t\t\t\t\tbody.set('new_slug', newSlug);\n\t\t\t\t\tvar res = await fetch('/api/repos/' + owner + '/' + repo + '/wiki/' + slug, {\n\t\t\t\t\t\tmethod: 'POST',\n\t\t\t\t\t\theaders: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': csrf },\n\t\t\t\t\t\tbody: body.toString(),\n\t\t\t\t\t});\n\t\t\t\t\tif (res.ok || res.redirected) {\n\t\t\t\t\t\tsessionStorage.setItem('cz-toast', JSON.stringify({type: 'success', message: 'Wiki page saved'}));\n\t\t\t\t\t\tif (res.redirected) { window.location.href = res.url; return; }\n\t\t\t\t\t\twindow.location.href = '/' + owner + '/' + repo + '/wiki/' + slug;\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tvar text = await res.text();\n\t\t\t\t\tvar msg = text;\n\t\t\t\t\ttry { msg = JSON.parse(text).error || text; } catch (_) {}\n\t\t\t\t\terrBox.textContent = msg || ('Failed to save page (HTTP ' + res.status + ')');\n\t\t\t\t\terrBox.classList.remove('hidden');\n\t\t\t\t});\n\t\t\t})();\n\t\t</script>")
+			templ_7745c5c3_Var14 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+				if !templ_7745c5c3_IsBuffer {
+					defer func() {
+						templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+						if templ_7745c5c3_Err == nil {
+							templ_7745c5c3_Err = templ_7745c5c3_BufErr
+						}
+					}()
+				}
+				ctx = templ.InitializeContext(ctx)
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "Cancel")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				return nil
+			})
+			templ_7745c5c3_Err = components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/wiki/"+data.Slug, components.ButtonOutline, components.ButtonSizeDefault, nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var14), templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</div></form></article></div></div><script>\n\t\t\t(function() {\n\t\t\t\tvar wrap = document.getElementById('wiki-edit-form');\n\t\t\t\tvar form = wrap && wrap.querySelector('form');\n\t\t\t\tvar errBox = document.getElementById('wiki-edit-error');\n\t\t\t\tif (!form) return;\n\t\t\t\tvar owner = wrap.dataset.owner;\n\t\t\t\tvar repo  = wrap.dataset.repo;\n\t\t\t\tvar slug  = wrap.dataset.slug;\n\t\t\t\tform.addEventListener('submit', async function(e) {\n\t\t\t\t\te.preventDefault();\n\t\t\t\t\terrBox.classList.add('hidden');\n\t\t\t\t\tvar content = form.querySelector('[name=content]').value;\n\t\t\t\t\tvar message = form.querySelector('[name=message]').value;\n\t\t\t\t\tvar newSlug = form.querySelector('[name=new_slug]').value.trim().replace(/\\s+/g, '-');\n\t\t\t\t\tif (!/^[A-Za-z0-9_-]{1,100}$/.test(newSlug)) {\n\t\t\t\t\t\terrBox.textContent = 'The page title can use letters, numbers, hyphens and underscores only, up to 100 characters.';\n\t\t\t\t\t\terrBox.classList.remove('hidden');\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tvar csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';\n\t\t\t\t\tvar body = new URLSearchParams();\n\t\t\t\t\tbody.set('content', content);\n\t\t\t\t\tbody.set('message', message);\n\t\t\t\t\tbody.set('new_slug', newSlug);\n\t\t\t\t\tvar res = await fetch('/api/repos/' + owner + '/' + repo + '/wiki/' + slug, {\n\t\t\t\t\t\tmethod: 'POST',\n\t\t\t\t\t\theaders: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': csrf },\n\t\t\t\t\t\tbody: body.toString(),\n\t\t\t\t\t});\n\t\t\t\t\tif (res.ok || res.redirected) {\n\t\t\t\t\t\tsessionStorage.setItem('cz-toast', JSON.stringify({type: 'success', message: 'Wiki page saved'}));\n\t\t\t\t\t\tif (res.redirected) { window.location.href = res.url; return; }\n\t\t\t\t\t\twindow.location.href = '/' + owner + '/' + repo + '/wiki/' + slug;\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tvar text = await res.text();\n\t\t\t\t\tvar msg = text;\n\t\t\t\t\ttry { msg = JSON.parse(text).error || text; } catch (_) {}\n\t\t\t\t\terrBox.textContent = msg || ('Failed to save page (HTTP ' + res.status + ')');\n\t\t\t\t\terrBox.classList.remove('hidden');\n\t\t\t\t});\n\t\t\t})();\n\t\t</script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

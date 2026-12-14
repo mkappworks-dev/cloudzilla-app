@@ -21,11 +21,21 @@ templ WikiPage(data view.WikiPageData) {
 						}
 					}
 					if data.CanManage && data.Exists {
-						@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-							"type":    "button",
-							"onclick": templ.JSUnsafeFuncCall("document.getElementById('wiki-delete-dialog').showModal()"),
-						}) {
-							Delete
+						@components.DropdownMenu() {
+							@components.DropdownMenuTrigger(templ.Attributes{
+								"aria-label": "More page actions",
+								"class":      "inline-grid h-8 w-8 place-items-center rounded-md border border-input text-muted-foreground hover:bg-accent hover:text-foreground",
+							}) {
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg>
+							}
+							@components.DropdownMenuContent(components.DropdownAlignEnd) {
+								@components.DropdownMenuItem(templ.Attributes{
+									"class":   "text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive",
+									"onclick": templ.JSUnsafeFuncCall("document.getElementById('wiki-delete-dialog').showModal()"),
+								}) {
+									Delete page…
+								}
+							}
 						}
 					}
 				</div>

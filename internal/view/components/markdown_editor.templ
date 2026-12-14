@@ -6,6 +6,7 @@ type mdEditorOpts struct {
 	id, name, content, placeholder string
 	rows                           int
 	compact                        bool
+	plain                          bool
 	textarea                       templ.Attributes
 }
 
@@ -13,6 +14,12 @@ type mdEditorOpts struct {
 // static/markdown-drafts.js and the @ and # suggestions by static/markdown-suggest.js.
 templ MarkdownEditor(id, name, content, placeholder string, rows int) {
 	@markdownEditor(mdEditorOpts{id: id, name: name, content: content, placeholder: placeholder, rows: rows})
+}
+
+// FileEditor is the editor for one file of a gist: it shows the Markdown tools and Preview only while filename is a
+// Markdown file, and file-editor-kind.js keeps that in step with the filename input marked data-file-kind.
+templ FileEditor(id, name, content, placeholder string, rows int, filename string) {
+	@markdownEditor(mdEditorOpts{id: id, name: name, content: content, placeholder: placeholder, rows: rows, plain: !IsMarkdownFilename(filename)})
 }
 
 // MarkdownEditorCompact is for line comments and dialogs: it carries its own border, and textarea takes attributes
@@ -23,8 +30,8 @@ templ MarkdownEditorCompact(id, name, content, placeholder string, rows int, tex
 
 templ markdownEditor(o mdEditorOpts) {
 	{{ paneHeight := mdPaneHeight(o) }}
-	<div class={ "md-editor relative", templ.KV("rounded-sm border border-input bg-background font-sans", o.compact) } data-md-editor>
-		<div class={ "flex items-center gap-2 border-b border-border", templ.KV("px-3", !o.compact), templ.KV("px-1.5", o.compact) }>
+	<div class={ "md-editor group/md relative", templ.KV("rounded-sm border border-input bg-background font-sans", o.compact) } data-md-editor data-md-plain?={ o.plain }>
+		<div class={ "flex items-center gap-2 border-b border-border group-data-[md-plain]/md:hidden", templ.KV("px-3", !o.compact), templ.KV("px-1.5", o.compact) }>
 			<div role="tablist" aria-label="Editor mode" class="flex">
 				<button type="button" role="tab" id={ o.id + "-tab-write" } aria-controls={ o.id + "-pane-write" } tabindex="0" data-md-tab="write" aria-selected="true" class={ mdTabClass(o.compact), "border-foreground text-foreground font-medium" }>Write</button>
 				<button

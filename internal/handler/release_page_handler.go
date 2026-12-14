@@ -136,10 +136,14 @@ func (h *Handler) PageReleaseNew(w http.ResponseWriter, r *http.Request) {
 	canManage := h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
 
 	var branches []service.BranchInfo
+	var tags []string
 	if refs, refsErr := h.Services.Code.ListRefs(owner, repoName, repo.DefaultBranch); refsErr != nil {
 		slog.Warn("release new: list refs failed", "owner", owner, "repo", repoName, "error", refsErr)
 	} else {
 		branches = refs.Branches
+		for _, t := range refs.Tags {
+			tags = append(tags, t.Name)
+		}
 	}
 
 	h.render(w, r, pages.ReleaseNew(view.ReleaseNewData{
@@ -148,6 +152,7 @@ func (h *Handler) PageReleaseNew(w http.ResponseWriter, r *http.Request) {
 		Owner:    owner,
 		RepoName: repoName,
 		Branches: branches,
+		Tags:     tags,
 
 		MaxAssetBytes: h.Cfg.Release.MaxAssetBytes,
 		MaxAssets:     h.Cfg.Release.MaxAssets,

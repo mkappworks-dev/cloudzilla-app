@@ -208,10 +208,12 @@ type ReleasesData struct {
 
 type ReleaseNewData struct {
 	BasePage
-	Repo          model.Repository
-	Owner         string
-	RepoName      string
-	Branches      []service.BranchInfo
+	Repo     model.Repository
+	Owner    string
+	RepoName string
+	Branches []service.BranchInfo
+	// Tags are the repository's existing tag names, which the Tag field offers and checks against.
+	Tags          []string
 	MaxAssetBytes int64
 	MaxAssets     int
 }

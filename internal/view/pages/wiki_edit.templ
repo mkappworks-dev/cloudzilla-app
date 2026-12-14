@@ -41,10 +41,9 @@ templ WikiEdit(data view.WikiEditData) {
 								"name":    "new_slug",
 								"type":    "text",
 								"value":   data.Slug,
-								"pattern": "[A-Za-z0-9_-]{1,100}",
 								"required": true,
 							})
-							<p class="mt-1 text-[12px] text-muted-foreground">Letters, numbers, hyphens and underscores only. Changing this renames the page.</p>
+							<p class="mt-1 text-[12px] text-muted-foreground">{ wikiNamingRule } Changing it renames the page.</p>
 						</div>
 
 						<div class="space-y-1.5">
@@ -72,7 +71,7 @@ templ WikiEdit(data view.WikiEditData) {
 							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 								Save changes
 							}
-							@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/wiki/"+data.Slug, components.ButtonGhost, components.ButtonSizeDefault, nil) {
+							@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/wiki/"+data.Slug, components.ButtonOutline, components.ButtonSizeDefault, nil) {
 								Cancel
 							}
 						</div>
@@ -96,7 +95,12 @@ templ WikiEdit(data view.WikiEditData) {
 					errBox.classList.add('hidden');
 					var content = form.querySelector('[name=content]').value;
 					var message = form.querySelector('[name=message]').value;
-					var newSlug = form.querySelector('[name=new_slug]').value;
+					var newSlug = form.querySelector('[name=new_slug]').value.trim().replace(/\s+/g, '-');
+					if (!/^[A-Za-z0-9_-]{1,100}$/.test(newSlug)) {
+						errBox.textContent = 'The page title can use letters, numbers, hyphens and underscores only, up to 100 characters.';
+						errBox.classList.remove('hidden');
+						return;
+					}
 					var csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
 					var body = new URLSearchParams();
 					body.set('content', content);

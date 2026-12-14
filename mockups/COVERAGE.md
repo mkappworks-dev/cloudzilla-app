@@ -200,6 +200,8 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `org_profile.html?state=empty` shows the overview of an organization with nothing public (an
   owner gets New repository), and `org_team.html?repos=none` the Repositories section when no repository is left to add.
   Removing every token in `account_settings.html` shows the token empty state.
+- **Mock-only state:** `new_file.html#preview` fills a sample file and opens Preview changes, `new_file.html#upload`
+  opens the upload tab. In `gist_new.html` and `gist_edit.html`, type a `.md` filename to get the Markdown tools back.
 - **Mock-only state:** `owner_packages.html?state=list|manage|delete|relink` shows the tab to anyone but the path owner,
   to the path owner (Delete and Re-link per row, and a package in a private repository they cannot read, named but not
   linked), and the two dialogs. Delete and Re-link only toast. The organization bar's Packages tab and

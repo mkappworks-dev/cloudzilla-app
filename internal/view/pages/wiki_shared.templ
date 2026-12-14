@@ -4,6 +4,9 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
+// wikiNamingRule is the one rule for a page title, shown on the new and edit forms.
+const wikiNamingRule = "Letters, numbers, hyphens and underscores, up to 100 characters. Spaces become hyphens in the page URL."
+
 templ wikiSidebar(owner, repoName, activeSlug string, pages []service.WikiPageMeta, canWrite, canReorder bool) {
 	<aside aria-label="Wiki pages" class="order-last lg:order-first">
 		<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Pages</p>

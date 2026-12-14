@@ -40,14 +40,27 @@
           <input id="gist-edit-description" type="text" name="description" value="Go retry helper with jitter" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" />
         </div>
 
+        <fieldset class="space-y-1.5">
+          <legend class="block text-[12px] font-medium text-muted-foreground">Visibility</legend>
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <label class="flex items-center gap-1.5 text-[13px]">
+              <input type="radio" name="visibility" value="private" checked /> Private
+            </label>
+            <label class="flex items-center gap-1.5 text-[13px]">
+              <input type="radio" name="visibility" value="public" /> Public
+            </label>
+          </div>
+          <p class="text-[12px] text-muted-foreground">Private gists are visible only to you. Public gists are listed for everyone.</p>
+        </fieldset>
+
         <div id="file-rows" class="space-y-4">
       <section class="rounded-md border border-border bg-card overflow-hidden" data-gist-file>
         <header class="px-3 py-2 border-b border-border bg-accent flex items-center gap-2">
           <label for="gist-edit-filename-0" class="shrink-0 text-[12px] font-medium text-muted-foreground">Filename <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
-          <input id="gist-edit-filename-0" class="font-mono text-[13px] flex-1 bg-transparent focus:outline-hidden placeholder:text-muted-foreground" type="text" name="filename[]" value="retry.go" required />
+          <input id="gist-edit-filename-0" class="font-mono text-[13px] flex-1 bg-transparent focus:outline-hidden placeholder:text-muted-foreground" type="text" name="filename[]" data-file-kind value="retry.go" required />
         </header>
-        <div class="md-editor" data-md-editor>
-        <div class="flex items-center gap-2 border-b border-border px-3">
+        <div class="md-editor group/md relative" data-md-editor data-md-plain>
+        <div class="flex items-center gap-2 border-b border-border px-3 group-data-[md-plain]/md:hidden">
           <div role="tablist" aria-label="Editor mode" class="flex">
             <button type="button" role="tab" data-md-tab="write" aria-selected="true" class="px-3 py-2 text-[13px] border-b-2 border-foreground text-foreground font-medium -mb-px">Write</button>
             <button type="button" role="tab" data-md-tab="preview" aria-selected="false" class="px-3 py-2 text-[13px] border-b-2 border-transparent text-muted-foreground hover:text-foreground -mb-px">Preview</button>
@@ -116,10 +129,10 @@ func Do(ctx context.Context, attempts int, base time.Duration, fn func() error) 
       <section class="rounded-md border border-border bg-card overflow-hidden" data-gist-file>
         <header class="px-3 py-2 border-b border-border bg-accent flex items-center gap-2">
           <label for="gist-edit-filename-1" class="shrink-0 text-[12px] font-medium text-muted-foreground">Filename <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
-          <input id="gist-edit-filename-1" class="font-mono text-[13px] flex-1 bg-transparent focus:outline-hidden placeholder:text-muted-foreground" type="text" name="filename[]" value="retry_test.go" required />
+          <input id="gist-edit-filename-1" class="font-mono text-[13px] flex-1 bg-transparent focus:outline-hidden placeholder:text-muted-foreground" type="text" name="filename[]" data-file-kind value="retry_test.go" required />
         </header>
-        <div class="md-editor" data-md-editor>
-        <div class="flex items-center gap-2 border-b border-border px-3">
+        <div class="md-editor group/md relative" data-md-editor data-md-plain>
+        <div class="flex items-center gap-2 border-b border-border px-3 group-data-[md-plain]/md:hidden">
           <div role="tablist" aria-label="Editor mode" class="flex">
             <button type="button" role="tab" data-md-tab="write" aria-selected="true" class="px-3 py-2 text-[13px] border-b-2 border-foreground text-foreground font-medium -mb-px">Write</button>
             <button type="button" role="tab" data-md-tab="preview" aria-selected="false" class="px-3 py-2 text-[13px] border-b-2 border-transparent text-muted-foreground hover:text-foreground -mb-px">Preview</button>
@@ -185,15 +198,6 @@ func TestDoGivesUp(t *testing.T) {
         <button type="button" id="add-file" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">+ Add file</button>
 
         <div class="border-t border-border pt-5 flex items-center justify-between flex-wrap gap-3">
-          <fieldset class="flex items-center gap-3">
-          <legend class="sr-only">Visibility</legend>
-          <label class="flex items-center gap-1.5 text-[13px]">
-            <input type="radio" name="visibility" value="public" checked /> Public
-          </label>
-          <label class="flex items-center gap-1.5 text-[13px]">
-            <input type="radio" name="visibility" value="private" /> Private
-          </label>
-        </fieldset>
           <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
           <div class="flex items-center gap-2">
             <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
@@ -246,6 +250,14 @@ func TestDoGivesUp(t *testing.T) {
     ta.setRangeText(p[0] + ta.value.slice(s, en) + p[1], s, en, 'end');
     ta.focus();
   });
+  var markdownName = function (n) { return /\.(md|markdown|mdx)$/i.test(n.trim()); };
+  document.addEventListener('input', function (e) {
+    var input = e.target.closest('input[data-file-kind]');
+    if (!input) return;
+    var ed = input.closest('section').querySelector('[data-md-editor]');
+    ed.toggleAttribute('data-md-plain', !markdownName(input.value));
+    if (!ed.querySelector('[data-md-pane="preview"]').classList.contains('hidden')) mode(ed, 'write');
+  });
   var rows = document.getElementById('file-rows');
   var seq = 0;
   document.getElementById('add-file').addEventListener('click', function () {
@@ -258,6 +270,7 @@ func TestDoGivesUp(t *testing.T) {
     ta.id = 'gist-content-add-' + seq; ta.value = '';
     clone.querySelector('[data-md-pane="write"] label').htmlFor = ta.id;
     mode(clone.querySelector('[data-md-editor]'), 'write');
+    clone.querySelector('[data-md-editor]').setAttribute('data-md-plain', '');
     rows.appendChild(clone);
     name.focus();
   });

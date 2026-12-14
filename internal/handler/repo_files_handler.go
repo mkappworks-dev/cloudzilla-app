@@ -379,6 +379,8 @@ func parseNewFileForm(r *http.Request) error {
 
 const editUnchangedMsg = "Nothing to commit: the path and contents are unchanged."
 
+var newFilePreviewTooLargeMsg = fmt.Sprintf("Previews are limited to %d MB. The file can still be committed.", maxEditFileBytes>>20)
+
 var editFileTooLargeMsg = fmt.Sprintf("files over %d MB can't be edited in the browser", maxEditFileBytes>>20)
 
 // editableRepo loads a repo the signed-in viewer may commit to from the
@@ -804,6 +806,72 @@ func (h *Handler) EditPreview(w http.ResponseWriter, r *http.Request) {
 		Diff:             h.Services.Code.DiffContent(path, newPath, file.Content, []byte(content)),
 		Unchanged:        newPath == path && content == string(file.Content),
 		UnchangedMessage: editUnchangedMsg,
+	}))
+}
+
+// NewFilePreview handles POST /{owner}/{repo}/new-preview/{ref} from the New
+// file page's Preview changes tab: it answers with the pending file as an
+// all-additions diff. Refusals are JSON so htmx shows a toast.
+func (h *Handler) NewFilePreview(w http.ResponseWriter, r *http.Request) {
+	owner := chi.URLParam(r, "owner")
+	repoName := chi.URLParam(r, "repo")
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	repo, ok := h.contentWritableRepoJSON(w, r, owner, repoName, claims.UserID)
+	if !ok {
+		return
+	}
+	ref, _ := h.Services.Code.SplitRefPath(owner, repoName, routeRefPath(r))
+	if ref == "" {
+		ref = repo.DefaultBranch
+	}
+	if r.ContentLength > MaxEditFileBodyBytes {
+		writeError(w, http.StatusRequestEntityTooLarge, newFilePreviewTooLargeMsg)
+		return
+	}
+	if err := parseNewFileForm(r); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			writeError(w, http.StatusRequestEntityTooLarge, newFilePreviewTooLargeMsg)
+			return
+		}
+		writeError(w, http.StatusBadRequest, "invalid form")
+		return
+	}
+	path := strings.TrimSpace(r.FormValue("path"))
+	if path == "" || strings.HasSuffix(path, "/") {
+		writeError(w, http.StatusUnprocessableEntity, "Add a file name to the path to preview it.")
+		return
+	}
+	path, err := service.CleanFilePath(path)
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	content := textareaText(r.FormValue("content"), false)
+	if len(content) > maxEditFileBytes {
+		writeError(w, http.StatusRequestEntityTooLarge, newFilePreviewTooLargeMsg)
+		return
+	}
+	switch _, err := h.Services.Code.GetBranchFile(owner, repoName, ref, path, maxEditFileBytes); {
+	case err == nil:
+		writeError(w, http.StatusConflict, path+" already exists on "+ref+". Pick another path, or edit that file.")
+		return
+	case errors.Is(err, object.ErrFileNotFound), errors.Is(err, service.ErrRefNotFound), errors.Is(err, service.ErrEmptyRepo):
+	default:
+		slog.Error("new file preview: read failed", "owner", owner, "repo", repoName, "ref", ref, "path", path, "error", err)
+		writeError(w, http.StatusInternalServerError, "failed to read the branch")
+		return
+	}
+	diff := h.Services.Code.DiffContent("", path, nil, []byte(content))
+	diff.IsNew = true
+	h.render(w, r, fragments.EditPreview(view.EditPreviewData{
+		Diff:             diff,
+		Unchanged:        content == "",
+		UnchangedMessage: "The file is empty: type some contents to preview them.",
 	}))
 }
 

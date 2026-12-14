@@ -43,7 +43,9 @@
               <label for="r-tag" class="block text-sm font-medium">
                 Tag <span class="text-destructive" aria-hidden="true">*</span>
               </label>
-              <input id="r-tag" type="text" name="tag_name" required placeholder="v1.0.0" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground font-mono" />
+              <input id="r-tag" type="text" name="tag_name" required placeholder="v1.0.0" list="r-tag-options" autocomplete="off" aria-describedby="r-tag-state" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground font-mono" />
+              <datalist id="r-tag-options"><option value="v1.0.0"></option><option value="v1.1.0"></option><option value="v1.2.0"></option></datalist>
+              <p id="r-tag-state" class="text-[12px] text-muted-foreground">Pick an existing tag or type a new one.</p>
             </div>
             <div class="space-y-1.5">
               <label for="r-name" class="block text-sm font-medium">Release title</label>
@@ -66,7 +68,9 @@
           </div>
           <div class="space-y-1.5">
             <label for="r-body" class="block text-sm font-medium">Description</label>
-            <div data-markdown-editor data-rows="8" data-placeholder="What changed, why it matters, upgrade notes…"></div>
+            <div class="rounded-md border border-input bg-field overflow-hidden focus-within:ring-2 focus-within:ring-ring">
+              <div data-markdown-editor data-standalone="false" data-rows="8" data-placeholder="What changed, why it matters, upgrade notes…"></div>
+            </div>
           </div>
           <div class="flex flex-wrap items-center gap-6">
             <label class="flex items-center gap-2 text-sm cursor-pointer">
@@ -173,6 +177,18 @@ document.getElementById('release-form').addEventListener('submit', function (e) 
     q.children[1].querySelector('[data-when=partial]').remove();
     q.children[1].querySelector('.min-w-0').insertAdjacentHTML('beforeend', '<div role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62" class="mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden"><div class="h-full bg-primary" style="width:62%"></div></div>');
   }
+})();
+</script>
+<script>
+(function () {
+  var tags = ['v1.0.0', 'v1.1.0', 'v1.2.0'];
+  var input = document.getElementById('r-tag'), state = document.getElementById('r-tag-state');
+  input.addEventListener('input', function () {
+    var tag = input.value.trim();
+    state.textContent = !tag ? 'Pick an existing tag or type a new one.'
+      : tags.indexOf(tag) >= 0 ? 'Existing tag: the release uses it as it is.'
+      : 'New tag: created on the target branch\u2019s latest commit.';
+  });
 })();
 </script>
 <script src="saved-replies.js"></script>
