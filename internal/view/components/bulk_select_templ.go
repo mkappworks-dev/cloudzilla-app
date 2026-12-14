@@ -86,7 +86,7 @@ func BulkRowCheckbox(id int64, label string, s BulkRowState) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<span class=\"shrink-0 pl-4 pt-[14px]\"><input type=\"checkbox\" name=\"ids\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<span class=\"shrink-0 pl-4 pt-[14px] transition-[padding] group-hover/row:pl-[18px] group-has-[a:focus-visible]/row:pl-[18px]\"><input type=\"checkbox\" name=\"ids\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -946,5 +946,15 @@ func bulkVals(action, field, value string) string {
 	b, _ := json.Marshal(map[string]string{"action": action, field: value})
 	return string(b)
 }
+
+// rowHoverBar is the list-row hover: an accent background and a bar at the row's left edge.
+const rowHoverBar = "relative before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity"
+
+// rowHoverLink puts the hover on a row that is a single link.
+const rowHoverLink = rowHoverBar + " transition-[padding] hover:bg-accent hover:pl-[18px] hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100"
+
+// SelectableRowHover puts it on the <li> of a row that starts with a checkbox, so the bar sits at the row's left edge
+// rather than between the checkbox and the link.
+const SelectableRowHover = rowHoverBar + " group/row hover:bg-accent hover:before:opacity-100 has-[a:focus-visible]:bg-accent has-[a:focus-visible]:before:opacity-100"
 
 var _ = templruntime.GeneratedTemplate

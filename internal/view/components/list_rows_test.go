@@ -74,3 +74,20 @@ func TestPersonListRow(t *testing.T) {
 		`href="/brave-software"`, "Brave Software", "Owner")
 	assertLacks(t, render(t, PersonListRow(PersonListRowData{Name: "brave-software"})), "<p ")
 }
+
+func TestSelectableRows_HoverBarAtTheRowEdge(t *testing.T) {
+	for name, out := range map[string]string{
+		"issue": render(t, IssueListRow(IssueListRowData{Number: 1, Title: "t", State: "open", SelectID: 7})),
+		"pull":  render(t, PRListRow(PRListRowData{OwnerName: "o", RepoName: "r", Number: 1, Title: "t", State: "open", SelectID: 7})),
+	} {
+		li := out[:strings.Index(out, ">")]
+		a := out[strings.Index(out, "<a "):]
+		a = a[:strings.Index(a, ">")]
+		if !strings.Contains(li, "before:left-0") || !strings.Contains(li, "hover:bg-accent") {
+			t.Errorf("%s: a selectable row draws its hover on the <li>, left of the checkbox: %s", name, li)
+		}
+		if strings.Contains(a, "before:left-0") || strings.Contains(a, "hover:bg-accent") {
+			t.Errorf("%s: the link must not draw a second bar beside the checkbox: %s", name, a)
+		}
+	}
+}
