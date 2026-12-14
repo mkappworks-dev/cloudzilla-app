@@ -64,7 +64,7 @@
             </div>
           </div>
         </div>
-        <form onsubmit="return false" class="space-y-5" data-toast="Profile saved">
+        <form id="profile-form" onsubmit="return false" class="space-y-5" data-toast="Profile saved">
           <div id="profile-form-error" class="empty:hidden"></div>
           <div>
             <label for="acct-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Name</label>
@@ -79,13 +79,7 @@
             <label for="acct-email" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Email</label>
             <input id="acct-email" name="email" type="email" value="info.mkappworks@gmail.com" required class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
             <p class="mt-1 text-[11.5px] text-muted-foreground">Used for sign-in and notifications. A new address has to be verified again.</p>
-            <div id="email-confirm" hidden class="mt-3 flex flex-wrap items-end gap-3">
-              <div class="min-w-0">
-                <label for="email-change-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                <input id="email-change-password" name="password" type="password" autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
-              </div>
-              <p class="basis-full text-[11.5px] text-muted-foreground">Changing your email needs your password.</p>
-            </div>
+            <p id="email-confirm" hidden class="mt-3 text-[12px] text-muted-foreground">Changing your email needs your password.</p>
           </div>
           <div>
             <label for="acct-bio" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Bio</label>
@@ -177,11 +171,7 @@
                   <code class="block bg-muted border border-border rounded-sm px-3 py-2 text-[12.5px] font-mono tracking-widest break-all text-foreground">JBSWY3DPEHPK3PXP4GRQ7ZKM</code>
                 </div>
               </div>
-              <form id="totp-enable" onsubmit="return false" class="flex flex-wrap items-end gap-3">
-                <div class="min-w-0">
-                  <label for="totp-enable-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                  <input id="totp-enable-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
-                </div>
+              <form id="totp-enable" data-confirm-identity="Enable 2FA" onsubmit="return false" class="flex flex-wrap items-end gap-3">
                 <div>
                   <label for="totp-enable-code" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Enter the 6-digit code from your app</label>
                   <input id="totp-enable-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autocomplete="one-time-code" placeholder="000000" class="w-32 font-mono text-center text-base bg-field border border-input rounded-md px-3 py-2 text-foreground focus:outline-hidden focus:border-ring"/>
@@ -189,15 +179,7 @@
                 <button type="submit" class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Verify &amp; enable</button>
               </form>
             </div>
-            <form id="totp-disable" hidden onsubmit="return false" class="mt-4 flex flex-wrap items-end gap-3">
-              <div class="min-w-0">
-                <label for="totp-disable-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                <input id="totp-disable-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
-              </div>
-              <div>
-                <label for="totp-disable-code" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Verification code</label>
-                <input id="totp-disable-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autocomplete="one-time-code" placeholder="000000" class="w-32 font-mono text-center text-base bg-field border border-input rounded-md px-3 py-2 text-foreground focus:outline-hidden focus:border-ring"/>
-              </div>
+            <form id="totp-disable" hidden data-confirm-identity="Disable 2FA" onsubmit="return false" class="mt-4 flex flex-wrap items-end gap-3">
               <button type="submit" class="h-9 px-4 text-sm rounded-md border border-destructive/40 text-destructive hover:bg-destructive/10">Disable 2FA</button>
             </form>
           </li>
@@ -216,11 +198,7 @@
                 <span class="text-[10px] px-1.5 py-0.5 rounded-full border border-border bg-muted text-muted-foreground">Not connected</span>
               </p>
               <p class="mt-0.5 text-[12.5px] text-muted-foreground">Confirm it's you, then choose the Google account to connect.</p>
-              <form onsubmit="return false" class="mt-3 flex flex-wrap items-end gap-3">
-                <div class="min-w-0">
-                  <label for="google-connect-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                  <input id="google-connect-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
-                </div>
+              <form data-confirm-identity="Connect Google" onsubmit="return false" class="mt-3 flex flex-wrap items-end gap-3">
                 <button type="submit" class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Connect Google</button>
               </form>
             </div>
@@ -641,11 +619,7 @@
               <span class="text-[10px] px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success">Verified</span>
               <button type="button" data-remove-toggle class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] shrink-0">Remove</button>
             </div>
-            <form onsubmit="return false" hidden class="mt-3 flex flex-wrap items-end gap-3">
-              <div class="min-w-0">
-                <label for="remove-email-1-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                <input id="remove-email-1-password" name="password" type="password" autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
-              </div>
+            <form data-confirm-identity="Remove address" onsubmit="return false" hidden class="mt-3 flex flex-wrap items-end gap-3">
               <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px]">Remove address</button>
               <p class="basis-full text-[12px] text-muted-foreground">Commits pushed with this address stop being credited to you. Removing it needs your password.</p>
             </form>
@@ -660,25 +634,17 @@
               <span class="text-[10px] px-1.5 py-0.5 rounded-full border border-warning/40 bg-warning/10 text-warning">Unverified</span>
               <button type="button" data-remove-toggle class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] shrink-0">Remove</button>
             </div>
-            <form onsubmit="return false" hidden class="mt-3 flex flex-wrap items-end gap-3">
-              <div class="min-w-0">
-                <label for="remove-email-2-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                <input id="remove-email-2-password" name="password" type="password" autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
-              </div>
+            <form data-confirm-identity="Remove address" onsubmit="return false" hidden class="mt-3 flex flex-wrap items-end gap-3">
               <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px]">Remove address</button>
               <p class="basis-full text-[12px] text-muted-foreground">Commits pushed with this address stop being credited to you. Removing it needs your password.</p>
             </form>
           </li>
         </ul>
-        <form onsubmit="return false" id="add-email-form" hidden class="mb-4 border border-border rounded-md bg-muted/30 p-4">
+        <form data-confirm-identity="Send verification link" onsubmit="return false" id="add-email-form" hidden class="mb-4 border border-border rounded-md bg-muted/30 p-4">
           <div class="flex flex-wrap items-end gap-3">
             <div class="min-w-0 basis-full sm:basis-72">
               <label for="additional-email" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Email address</label>
               <input id="additional-email" name="email" type="email" required autocomplete="email" class="w-full h-9 bg-field border border-input rounded-md px-3 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
-            </div>
-            <div class="min-w-0">
-              <label for="additional-email-add-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-              <input id="additional-email-add-password" name="password" type="password" autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
             </div>
             <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Send verification link</button>
           </div>
@@ -726,11 +692,7 @@
               <button type="button" data-export-request data-export-for="idle failed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">Request export</button>
             </div>
             <p data-export-state="requested" hidden role="status" class="mt-3 text-[12.5px] text-muted-foreground">Preparing your export. Reload this page to check on it. We'll email you when it's ready.</p>
-            <form data-export-state="ready" hidden method="POST" action="#" onsubmit="return false" class="mt-3 flex flex-wrap items-end gap-3">
-              <div class="min-w-0">
-                <label for="export-download-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                <input id="export-download-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
-              </div>
+            <form data-export-state="ready" hidden method="POST" action="#" data-confirm-identity="Download" onsubmit="return false" class="mt-3 flex flex-wrap items-end gap-3">
               <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Download zip</button>
               <p class="basis-full text-[12px] text-muted-foreground">Ready since <time datetime="2026-11-12T09:14:00Z">Nov 12, 2026 09:14 UTC</time>; deleted after <time datetime="2026-11-19">Nov 19, 2026</time>. Downloading needs your password.</p>
             </form>
@@ -741,11 +703,7 @@
               <p class="text-[13.5px] font-medium">Delete account</p>
               <p class="mt-0.5 text-[12.5px] text-muted-foreground">Permanently remove your account, your repositories and their wikis, gists, and activity. Issues, comments and reviews you left in other people's repositories stay, credited to ghost. Organization repositories stay with their organization.</p>
             </div>
-            <form method="POST" action="#" onsubmit="return confirm('Permanently delete @mkappworks? This cannot be undone.') && false" class="shrink-0 flex flex-wrap items-end gap-2">
-              <div class="min-w-0">
-                <label for="delete-account-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-                <input id="delete-account-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
-              </div>
+            <form method="POST" action="#" data-confirm-identity="Delete account" onsubmit="return confirm('Permanently delete @mkappworks? This cannot be undone.') && false" class="shrink-0 flex flex-wrap items-end gap-2">
               <div class="space-y-1"><label for="delete-account-username" class="block text-[11.5px] text-muted-foreground">Type your username to confirm</label><input id="delete-account-username" type="text" name="confirm_username" placeholder="mkappworks" required autocomplete="off" class="h-8 w-44 bg-field border border-input rounded-md px-3 text-[12.5px] font-mono text-foreground focus:outline-hidden focus:border-ring"/></div>
               <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Delete account</button>
             </form>
@@ -787,7 +745,7 @@
   </dialog>
 
   <dialog id="add-ssh-key-dialog" aria-labelledby="add-ssh-key-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs">
-    <form id="add-ssh-key-form" onsubmit="return false">
+    <form id="add-ssh-key-form" data-confirm-identity="Add key" onsubmit="return false">
       <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
         <h2 id="add-ssh-key-dialog-title" class="text-base font-semibold leading-tight">Add SSH key</h2>
         <p class="text-[13px] text-muted-foreground leading-snug">A key gives any system holding the private half full git access to your repos.</p>
@@ -802,12 +760,6 @@
             <label for="public-key" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Public key</label>
             <textarea id="public-key" name="public_key" rows="5" required placeholder="ssh-ed25519 AAAA…" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[12px] font-mono text-foreground focus:outline-hidden focus:border-ring"></textarea>
           </div>
-          <div class="flex flex-wrap items-end gap-3">
-            <div class="min-w-0">
-              <label for="ssh-key-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-              <input id="ssh-key-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
-            </div>
-          </div>
         </div>
       </div>
       <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
@@ -818,7 +770,7 @@
   </dialog>
 
   <dialog id="add-signing-key-dialog" aria-labelledby="add-signing-key-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs">
-    <form id="add-signing-key-form" onsubmit="return false">
+    <form id="add-signing-key-form" data-confirm-identity="Add key" onsubmit="return false">
       <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
         <h2 id="add-signing-key-dialog-title" class="text-base font-semibold leading-tight">Add signing key</h2>
         <p class="text-[13px] text-muted-foreground leading-snug">Only the public key. Cloudzilla never needs the private half.</p>
@@ -841,12 +793,6 @@
             <p data-kind-show="gpg" class="text-[12px] text-muted-foreground mt-1">Paste the output of <span class="font-mono">gpg --armor --export &lt;key-id&gt;</span>. The title is the key ID.</p>
             <p data-kind-show="ssh" hidden class="text-[12px] text-muted-foreground mt-1">Paste a <span class="font-mono">.pub</span> file. A key already added under SSH keys can be added here too.</p>
           </div>
-          <div class="flex flex-wrap items-end gap-3">
-            <div class="min-w-0">
-              <label for="signing-key-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-              <input id="signing-key-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
-            </div>
-          </div>
         </div>
       </div>
       <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
@@ -857,20 +803,14 @@
   </dialog>
 
   <dialog id="restore-signing-key-dialog" aria-labelledby="restore-signing-key-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs">
-    <form id="restore-signing-key-form" onsubmit="return false">
+    <form id="restore-signing-key-form" data-confirm-identity="Restore key" onsubmit="return false">
       <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
         <h2 id="restore-signing-key-dialog-title" class="text-base font-semibold leading-tight">Restore this key?</h2>
-        <p class="text-[13px] text-muted-foreground leading-snug">Commits signed with it verify again. You'll confirm with your password.</p>
+        <p class="text-[13px] text-muted-foreground leading-snug">Commits signed with it verify again.</p>
       </div>
       <div class="p-5 text-sm">
         <div class="space-y-4">
           <div data-restore-error class="empty:hidden" aria-live="polite"></div>
-          <div class="flex flex-wrap items-end gap-3">
-            <div class="min-w-0">
-              <label for="signing-key-restore-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-              <input id="signing-key-restore-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
-            </div>
-          </div>
         </div>
       </div>
       <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
@@ -881,7 +821,7 @@
   </dialog>
 
   <dialog id="generate-token-dialog" aria-labelledby="generate-token-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs">
-    <form id="generate-token-form" onsubmit="return false">
+    <form id="generate-token-form" data-confirm-identity="Generate token" onsubmit="return false">
       <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
         <h2 id="generate-token-dialog-title" class="text-base font-semibold leading-tight">Generate personal access token</h2>
         <p class="text-[13px] text-muted-foreground leading-snug">Treat tokens like passwords — they grant API and git access on your behalf.</p>
@@ -919,12 +859,6 @@
             <label for="token-expires" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Expiration (optional)</label>
             <input id="token-expires" name="expires_at" type="date" class="bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
             <p class="text-[11px] text-muted-foreground mt-1">Leave blank for a non-expiring token.</p>
-          </div>
-          <div class="flex flex-wrap items-end gap-3">
-            <div class="min-w-0">
-              <label for="token-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-              <input id="token-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
-            </div>
           </div>
         </div>
       </div>
@@ -1160,7 +1094,12 @@
   });
 
   var email = document.getElementById('acct-email'), original = email.value;
-  email.addEventListener('input', function () { document.getElementById('email-confirm').hidden = email.value === original; });
+  var profileForm = document.getElementById('profile-form');
+  email.addEventListener('input', function () {
+    var changed = email.value !== original;
+    document.getElementById('email-confirm').hidden = !changed;
+    if (changed) profileForm.setAttribute('data-confirm-identity', 'Change email'); else profileForm.removeAttribute('data-confirm-identity');
+  });
 
   var scopes = document.querySelectorAll('#generate-token-form input[name=scopes]'), submit = document.getElementById('generate-token-submit');
   scopes.forEach(function (s) {
@@ -1170,16 +1109,18 @@
   var badge = document.getElementById('totp-badge'), setup = document.getElementById('totp-setup'), pending = document.getElementById('totp-pending'), disable = document.getElementById('totp-disable');
   document.getElementById('totp-start').addEventListener('click', function () { setup.hidden = true; pending.hidden = false; });
   document.getElementById('totp-enable').addEventListener('submit', function () {
-    pending.hidden = true; disable.hidden = false;
+    pending.hidden = true; disable.hidden = false; CzIdentity.factors({ code: true });
     badge.textContent = 'Enabled'; badge.className = 'text-[10px] px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success';
   });
   disable.addEventListener('submit', function () {
-    disable.hidden = true; setup.hidden = false;
+    disable.hidden = true; setup.hidden = false; CzIdentity.factors({});
     badge.textContent = 'Disabled'; badge.className = 'text-[10px] px-1.5 py-0.5 rounded-full border border-border bg-muted text-muted-foreground';
   });
 })();
 </script>
 
+<script src="/assets/field-validation.js"></script>
+<script src="identity-dialog.js"></script>
 <script src="/assets/settings-sections.js" defer></script>
 </body>
 </html>

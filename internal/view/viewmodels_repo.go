@@ -504,7 +504,6 @@ type RepoCollaboratorsFragData struct {
 	TeamGrants []model.TeamRepoGrant
 	CanManage  bool
 	IsOwner    bool
-	Confirm    components.ConfirmFactors
 }
 
 // Repo labels management (settings page)

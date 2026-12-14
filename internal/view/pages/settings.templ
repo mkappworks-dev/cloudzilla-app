@@ -14,6 +14,9 @@ import (
 
 templ Settings(data view.SettingsData) {
 	@layout.Base(data.BasePage, "Account settings") {
+		if data.Confirm.Any() {
+			@components.ConfirmIdentityDialog(data.Confirm)
+		}
 		<section class="mb-8" aria-labelledby="settings-title">
 			<h1 id="settings-title" class="text-2xl font-semibold tracking-tight">Account settings</h1>
 			<p class="mt-1 text-[13px] text-muted-foreground">Profile, appearance, security, access tokens, OAuth apps, notifications, and saved replies.</p>
@@ -98,7 +101,7 @@ templ settingsProfileSection(data view.SettingsData) {
 				ErrorSlot: "avatar-form-error",
 			})
 		</div>
-		<form hx-post="/settings/profile" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#profile-form-error').textContent=''" data-toast="Profile saved" class="space-y-5" x-data={ "{ original: " + components.JSLiteral(data.User.Email) + ", email: " + components.JSLiteral(data.User.Email) + " }" }>
+		<form hx-post="/settings/profile" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#profile-form-error').textContent=''" data-toast="Profile saved" x-bind:data-confirm-identity="email !== original ? 'Change email' : null" class="space-y-5" x-data={ "{ original: " + components.JSLiteral(data.User.Email) + ", email: " + components.JSLiteral(data.User.Email) + " }" }>
 			<div id="profile-form-error" class="empty:hidden"></div>
 			<div>
 				<label for="acct-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Name</label>
@@ -114,10 +117,7 @@ templ settingsProfileSection(data view.SettingsData) {
 				<input id="acct-email" name="email" type="email" value={ data.User.Email } x-model="email" required class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
 				<p class="mt-1 text-[12px] text-muted-foreground">Used for sign-in and notifications. A new address has to be verified again.</p>
 				if data.Confirm.Any() {
-					<div x-show="email !== original" x-cloak class="mt-3 flex flex-wrap items-end gap-3">
-						@components.ConfirmFields("email-change", data.Confirm, false)
-						<p class="basis-full text-[12px] text-muted-foreground">Changing your email needs { data.Confirm.Needs() }.</p>
-					</div>
+					<p x-show="email !== original" x-cloak class="mt-3 text-[12px] text-muted-foreground">Changing your email needs { data.Confirm.Needs() }.</p>
 				}
 			</div>
 			<div>
@@ -238,13 +238,8 @@ templ settingsSecuritySection(data view.SettingsData) {
 					</div>
 				</div>
 				if data.TOTPEnabled {
-					<form hx-post="/api/user/totp/disable" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#totp-disable-form-error').textContent=''" data-toast="Two-factor authentication disabled" class="mt-4 flex flex-wrap items-end gap-3">
+					<form hx-post="/api/user/totp/disable" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#totp-disable-form-error').textContent=''" data-toast="Two-factor authentication disabled" data-confirm-identity="Disable 2FA" class="mt-4 flex flex-wrap items-end gap-3">
 						<div id="totp-disable-form-error" class="basis-full empty:hidden"></div>
-						@components.ConfirmFields("totp-disable", components.ConfirmFactors{Password: data.Confirm.Password}, true)
-						<div>
-							<label for="totp-disable-code" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Verification code</label>
-							<input id="totp-disable-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autocomplete="one-time-code" placeholder="000000" class="w-32 font-mono text-center text-base bg-field border border-input rounded-md px-3 py-2 text-foreground focus:outline-hidden focus:border-ring"/>
-						</div>
 						<button type="submit" class="h-9 px-4 text-sm rounded-md border border-destructive/40 text-destructive hover:bg-destructive/10">Disable 2FA</button>
 					</form>
 				} else if data.TOTPPendingSecret != "" {
@@ -258,10 +253,9 @@ templ settingsSecuritySection(data view.SettingsData) {
 								<code class="block bg-muted border border-border rounded-sm px-3 py-2 text-[12.5px] font-mono tracking-widest break-all text-foreground">{ data.TOTPPendingSecret }</code>
 							</div>
 						</div>
-						<form hx-post="/api/user/totp/enable" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#totp-enable-form-error').textContent=''" data-toast="Two-factor authentication enabled" class="flex flex-wrap items-end gap-3">
+						<form hx-post="/api/user/totp/enable" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#totp-enable-form-error').textContent=''" data-toast="Two-factor authentication enabled" data-confirm-identity="Enable 2FA" class="flex flex-wrap items-end gap-3">
 							<input type="hidden" name="secret" value={ data.TOTPPendingSecret }/>
 							<div id="totp-enable-form-error" class="basis-full empty:hidden"></div>
-							@components.ConfirmFields("totp-enable", data.Confirm, true)
 							<div>
 								<label for="totp-enable-code" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Enter the 6-digit code from your app</label>
 								<input id="totp-enable-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autocomplete="one-time-code" placeholder="000000" class="w-32 font-mono text-center text-base bg-field border border-input rounded-md px-3 py-2 text-foreground focus:outline-hidden focus:border-ring"/>
@@ -341,8 +335,7 @@ templ settingsConnectedAccounts(data view.SettingsData) {
 				</p>
 				if data.GoogleConnected && data.HasPassword {
 					<p class="mt-0.5 text-[12.5px] text-muted-foreground">You can sign in with Google or with your password.</p>
-					<form method="POST" action="/settings/connected-accounts/google/disconnect" class="mt-3 flex flex-wrap items-end gap-3">
-						@settingsReauthFields("google-disconnect", data.TOTPEnabled)
+					<form method="POST" action="/settings/connected-accounts/google/disconnect" data-confirm-identity="Disconnect Google" class="mt-3 flex flex-wrap items-end gap-3">
 						<button type="submit" class="h-9 px-4 text-sm rounded-md border border-destructive/40 text-destructive hover:bg-destructive/10">Disconnect</button>
 					</form>
 				} else if data.GoogleConnected {
@@ -352,8 +345,7 @@ templ settingsConnectedAccounts(data view.SettingsData) {
 					<p class="mt-0.5 text-[12.5px] text-muted-foreground">Google sign-in isn't set up on this instance.</p>
 				} else if data.HasPassword {
 					<p class="mt-0.5 text-[12.5px] text-muted-foreground">Confirm it's you, then choose the Google account to connect.</p>
-					<form method="POST" action="/settings/connected-accounts/google" class="mt-3 flex flex-wrap items-end gap-3">
-						@settingsReauthFields("google-connect", data.TOTPEnabled)
+					<form method="POST" action="/settings/connected-accounts/google" data-confirm-identity="Connect Google" class="mt-3 flex flex-wrap items-end gap-3">
 						<button type="submit" class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Connect Google</button>
 					</form>
 				} else {
@@ -363,11 +355,6 @@ templ settingsConnectedAccounts(data view.SettingsData) {
 			</div>
 		</div>
 	</div>
-}
-
-// settingsReauthFields asks for the password, which the Google connect flow requires.
-templ settingsReauthFields(idPrefix string, withCode bool) {
-	@components.ConfirmFields(idPrefix, components.ConfirmFactors{Password: true, Code: withCode}, true)
 }
 
 templ settingsSSHKeysSection(data view.SettingsData) {
@@ -399,6 +386,7 @@ templ settingsAddSSHKeyDialog(data view.SettingsData) {
 			hx-target="#ssh-keys-list"
 			hx-swap="outerHTML"
 			data-toast="SSH key added"
+			data-confirm-identity="Add key"
 			hx-on::after:request="if(event.target===this&&ctx.response.status<400){this.closest('dialog').close(); this.reset();}"
 		>
 			@components.DialogHeader() {
@@ -418,9 +406,6 @@ templ settingsAddSSHKeyDialog(data view.SettingsData) {
 					<div>
 						<label for="public-key" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Public key</label>
 						<textarea id="public-key" name="public_key" rows="5" required placeholder="ssh-ed25519 AAAA…" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[12px] font-mono text-foreground focus:outline-hidden focus:border-ring"></textarea>
-					</div>
-					<div class="flex flex-wrap items-end gap-3">
-						@components.ConfirmFields("ssh-key", data.Confirm, true)
 					</div>
 				</div>
 			}
@@ -463,6 +448,7 @@ templ settingsAddSigningKeyDialog(data view.SettingsData) {
 			hx-target="#signing-keys-list"
 			hx-swap="outerHTML"
 			data-toast="Signing key added"
+			data-confirm-identity="Add key"
 			hx-on::after:request="if(event.target===this&&!ctx.hx.retarget){this.querySelector('#signing-key-error').textContent=''; this.closest('dialog').close(); this.reset()}"
 		>
 			@components.DialogHeader() {
@@ -491,9 +477,6 @@ templ settingsAddSigningKeyDialog(data view.SettingsData) {
 						<p x-show="kind === 'gpg'" class="text-[12px] text-muted-foreground mt-1">Paste the output of <span class="font-mono">gpg --armor --export &lt;key-id&gt;</span>. The title is the key ID.</p>
 						<p x-show="kind === 'ssh'" x-cloak class="text-[12px] text-muted-foreground mt-1">Paste a <span class="font-mono">.pub</span> file. A key already added under SSH keys can be added here too.</p>
 					</div>
-					<div class="flex flex-wrap items-end gap-3">
-						@components.ConfirmFields("signing-key", data.Confirm, true)
-					</div>
 				</div>
 			}
 			@components.DialogFooter() {
@@ -513,6 +496,7 @@ templ settingsRestoreSigningKeyDialog(data view.SettingsData) {
 			hx-target="#signing-keys-list"
 			hx-swap="outerHTML"
 			data-toast="Signing key restored"
+			data-confirm-identity="Restore key"
 			hx-on::after:request="if(event.target===this&&!ctx.hx.retarget){this.querySelector('[data-restore-error]').textContent=''; this.closest('dialog').close(); this.reset()}"
 		>
 			@components.DialogHeader() {
@@ -520,15 +504,12 @@ templ settingsRestoreSigningKeyDialog(data view.SettingsData) {
 					Restore this key?
 				}
 				@components.DialogDescription() {
-					Commits signed with it verify again. You'll confirm with your password.
+					Commits signed with it verify again.
 				}
 			}
 			@components.DialogBody() {
 				<div class="space-y-4">
 					<div data-restore-error x-bind:id="restoreURL ? 'signing-key-error' : null" class="empty:hidden" aria-live="polite"></div>
-					<div class="flex flex-wrap items-end gap-3">
-						@components.ConfirmFields("signing-key-restore", data.Confirm, true)
-					</div>
 				</div>
 			}
 			@components.DialogFooter() {
@@ -568,7 +549,7 @@ templ settingsTokensSection(data view.SettingsData) {
 
 templ settingsGenerateTokenDialog(data view.SettingsData) {
 	@components.Dialog("generate-token-dialog") {
-		<form hx-post="/api/user/tokens" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#generate-token-form-error').textContent=''" data-toast="Token generated" x-data="{ picked: 0 }" @change="picked = $el.querySelectorAll('input[name=scopes]:checked').length">
+		<form hx-post="/api/user/tokens" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#generate-token-form-error').textContent=''" data-toast="Token generated" data-confirm-identity="Generate token" x-data="{ picked: 0 }" @change="picked = $el.querySelectorAll('input[name=scopes]:checked').length">
 			@components.DialogHeader() {
 				@components.DialogTitle("generate-token-dialog") {
 					Generate personal access token
@@ -611,9 +592,6 @@ templ settingsGenerateTokenDialog(data view.SettingsData) {
 						<label for="token-expires" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Expiration (optional)</label>
 						<input id="token-expires" name="expires_at" type="date" class="bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
 						<p class="text-[12px] text-muted-foreground mt-1">Leave blank for a non-expiring token.</p>
-					</div>
-					<div class="flex flex-wrap items-end gap-3">
-						@components.ConfirmFields("token", data.Confirm, true)
 					</div>
 				</div>
 			}
@@ -852,6 +830,7 @@ templ settingsEmailsSection(data view.SettingsData) {
 				hx-swap="none"
 				hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#additional-email-error').textContent=''"
 				data-toast="Verification email sent"
+				data-confirm-identity="Send verification link"
 				x-show="adding"
 				x-cloak
 				class="mb-4 border border-border rounded-md bg-muted/30 p-4"
@@ -862,9 +841,6 @@ templ settingsEmailsSection(data view.SettingsData) {
 						<label for="additional-email" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Email address</label>
 						<input id="additional-email" name="email" type="email" required autocomplete="email" class="w-full h-9 bg-field border border-input rounded-md px-3 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
 					</div>
-					if data.Confirm.Any() {
-						@components.ConfirmFields("additional-email-add", data.Confirm, false)
-					}
 					@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
 						Send verification link
 					}
@@ -968,14 +944,12 @@ templ settingsAdditionalEmail(e model.UserEmail, confirm components.ConfirmFacto
 			hx-post={ fmt.Sprintf("/settings/emails/%d/remove", e.ID) }
 			hx-swap="none"
 			data-toast="Email address removed"
+			data-confirm-identity="Remove address"
 			x-show="removing"
 			x-cloak
 			class="mt-3 flex flex-wrap items-end gap-3"
 		>
 			<div id={ fmt.Sprintf("additional-email-error-%d", e.ID) } class="basis-full empty:hidden"></div>
-			if confirm.Any() {
-				@components.ConfirmFields(fmt.Sprintf("additional-email-remove-%d", e.ID), confirm, false)
-			}
 			@components.Button(components.ButtonDestructive, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
 				Remove address
 			}
@@ -1028,11 +1002,9 @@ templ settingsDangerSection(data view.SettingsData) {
 							<form
 								method="POST"
 								action={ templ.SafeURL(fmt.Sprintf("/settings/export/%d/download", data.Export.ID)) }
+								data-confirm-identity="Download"
 								class="mt-3 flex flex-wrap items-end gap-3"
 							>
-								if data.Confirm.Any() {
-									@components.ConfirmFields("export-download", data.Confirm, true)
-								}
 								@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
 									Download zip
 								}
@@ -1056,10 +1028,10 @@ templ settingsDangerSection(data view.SettingsData) {
 				<form
 					method="POST"
 					action="/settings/delete-account"
+					data-confirm-identity="Delete account"
 					class="shrink-0 flex flex-wrap items-end gap-2"
 					onsubmit={ confirmDeleteAccount(data.User.Username) }
 				>
-					@components.ConfirmFields("delete-account", data.Confirm, true)
 					<div class="space-y-1">
 						<label for="delete-account-username" class="block text-[11.5px] text-muted-foreground">Type your username to confirm</label>
 						<input

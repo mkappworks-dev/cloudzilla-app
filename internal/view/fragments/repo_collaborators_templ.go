@@ -60,7 +60,7 @@ func RepoCollaborators(data view.RepoCollaboratorsFragData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" hx-target=\"#repo-collaborators\" hx-swap=\"outerHTML\" data-toast=\"Collaborator added\" class=\"flex flex-wrap items-end gap-3 mb-4\"><div class=\"flex-1 space-y-1.5\"><label for=\"collab-username\" class=\"block text-xs font-medium text-muted-foreground\">Username</label>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\" hx-target=\"#repo-collaborators\" hx-swap=\"outerHTML\" data-toast=\"Collaborator added\" data-confirm-identity=\"Add collaborator\" class=\"flex flex-wrap items-end gap-3 mb-4\"><div class=\"flex-1 space-y-1.5\"><label for=\"collab-username\" class=\"block text-xs font-medium text-muted-foreground\">Username</label>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -85,10 +85,6 @@ func RepoCollaborators(data view.RepoCollaboratorsFragData) templ.Component {
 				}
 			}
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</select></div>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = components.ConfirmFields("collab", data.Confirm, true).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

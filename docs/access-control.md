@@ -125,6 +125,18 @@ equal the repository's name (`422` otherwise, or the dialog's error slot over HT
 known to be allowed to act and before the password, so a typo doesn't spend one of the five attempts. A `repo:admin`
 token skips the password but not the name.
 
+Forms ask for these factors in the **Confirm it's you** dialog, not in fields beside the action.
+`components.ConfirmIdentityDialog` is rendered once per page, when `Confirm.Any()`. A form marked
+`data-confirm-identity="<button label>"` is intercepted at submit; the dialog asks for what the account has, then the
+form is submitted again with `password`, `code` and `email_code` merged in, so handlers see the same fields as before.
+An htmx refusal (`HX-Retarget` to the form's error slot) is moved into the dialog; a native form that is refused
+redirects back with its usual error banner. Forms that confirm only some of the time set the attribute only then:
+`x-bind:data-confirm-identity` on the profile form when the email changed, and on the invite form when the role is
+`owner`. Three places keep inline fields: the password change, where the current and new password belong together, and
+the OAuth consent and device approval pages, where the whole page is the confirmation step. Enrolling 2FA asks for the
+password in the dialog, while the authenticator's 6-digit code stays inline because it proves the new device and isn't a
+confirmation factor.
+
 **Accounts without a password or 2FA** (created by Google, LDAP or SAML sign-up) confirm with what they sign in with:
 
 - An **LDAP** account types its directory password, checked by binding as the DN it signs in with.

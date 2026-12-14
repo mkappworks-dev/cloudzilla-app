@@ -58,15 +58,20 @@ func TestRepoSettings_DestructiveDialogsAskForTheName(t *testing.T) {
 	}
 }
 
-// Going public hands the code to everyone, so only that direction also takes the password.
-func TestRepoSettings_VisibilityDialogPasswordOnlyForMakingPublic(t *testing.T) {
+// Going public hands the code to everyone, so only that direction also takes the account's own confirmation.
+func TestRepoSettings_VisibilityDialogConfirmsOnlyForMakingPublic(t *testing.T) {
 	toPublic := dialogOf(t, settingsPage(t, true), "visibility-dialog")
-	if !strings.Contains(toPublic, `name="password"`) || !strings.Contains(toPublic, `name="private" value="false"`) {
-		t.Errorf("making public should ask for the password and post private=false:\n%s", toPublic)
+	if !strings.Contains(toPublic, `data-confirm-identity="Make public"`) || !strings.Contains(toPublic, `name="private" value="false"`) {
+		t.Errorf("making public should confirm in the identity dialog and post private=false:\n%s", toPublic)
 	}
 	toPrivate := dialogOf(t, settingsPage(t, false), "visibility-dialog")
-	if strings.Contains(toPrivate, `name="password"`) || !strings.Contains(toPrivate, `name="private" value="true"`) {
-		t.Errorf("making private should post private=true without a password:\n%s", toPrivate)
+	if strings.Contains(toPrivate, "data-confirm-identity") || !strings.Contains(toPrivate, `name="private" value="true"`) {
+		t.Errorf("making private should post private=true without confirming:\n%s", toPrivate)
+	}
+	for _, dlg := range []string{toPublic, toPrivate} {
+		if strings.Contains(dlg, `name="password"`) {
+			t.Error("the visibility dialog carries its own password field")
+		}
 	}
 }
 

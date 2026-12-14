@@ -133,7 +133,6 @@ type OrgMembersFragData struct {
 	Members   []model.OrgMember
 	CanManage bool
 	ViewerID  int64 // for marking the viewer's own row with a "You" badge
-	Confirm   components.ConfirmFactors
 }
 
 // OrgTeamsFragData holds template data for the org settings team list.

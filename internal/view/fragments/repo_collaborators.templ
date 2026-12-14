@@ -24,6 +24,7 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 				hx-target="#repo-collaborators"
 				hx-swap="outerHTML"
 				data-toast="Collaborator added"
+				data-confirm-identity="Add collaborator"
 				class="flex flex-wrap items-end gap-3 mb-4"
 			>
 				<div class="flex-1 space-y-1.5">
@@ -46,7 +47,6 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 						}
 					</select>
 				</div>
-				@components.ConfirmFields("collab", data.Confirm, true)
 				@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 					Add
 				}

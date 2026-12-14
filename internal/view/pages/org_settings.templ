@@ -217,7 +217,6 @@ templ OrgSettings(data view.OrgSettingsData) {
 							Members:   data.Members,
 							CanManage: true,
 							ViewerID:  viewerUserID(data.BasePage),
-							Confirm:   data.Confirm,
 						})
 
 						<script>
@@ -428,16 +427,16 @@ templ OrgSettings(data view.OrgSettingsData) {
 		</div>
 
 		@orgInviteMemberDialog(data.Org.Name, data.Confirm)
-		@orgWebhookDialog(data.Org.Name, data.Confirm)
+		@orgWebhookDialog(data.Org.Name)
 		@orgTeamDialog(data.Org.Name)
-		@orgTransferDialog(data.Org.Name, data.Confirm)
+		@orgTransferDialog(data.Org.Name)
 		if data.RepoCount == 0 {
-			@orgDeleteDialog(data.Org.Name, data.MemberCount, data.Confirm)
+			@orgDeleteDialog(data.Org.Name, data.MemberCount)
 		}
 	}
 }
 
-templ orgWebhookDialog(orgName string, confirm components.ConfirmFactors) {
+templ orgWebhookDialog(orgName string) {
 	@components.Dialog("webhook-dialog") {
 		@components.DialogHeader() {
 			@components.DialogTitle("webhook-dialog") {
@@ -445,7 +444,7 @@ templ orgWebhookDialog(orgName string, confirm components.ConfirmFactors) {
 			}
 		}
 		@components.DialogBody() {
-			<form id="webhook-form" hx-post={ "/api/orgs/" + orgName + "/hooks" } hx-target="#webhooks-list" hx-swap="outerHTML" hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#webhook-form-error').textContent='';document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Webhook added'}}));}" class="space-y-4">
+			<form id="webhook-form" hx-post={ "/api/orgs/" + orgName + "/hooks" } hx-target="#webhooks-list" hx-swap="outerHTML" hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#webhook-form-error').textContent='';document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Webhook added'}}));}" data-confirm-identity="Add webhook" class="space-y-4">
 				<div id="webhook-form-error"></div>
 				<div class="space-y-1.5">
 					<label for="webhook-url" class="block text-xs font-medium">Payload URL</label>
@@ -475,7 +474,6 @@ templ orgWebhookDialog(orgName string, confirm components.ConfirmFactors) {
 						"value": "push,issues,pull_request",
 					})
 				</div>
-				@components.ConfirmFields("webhook", confirm, true)
 			</form>
 		}
 		@components.DialogFooter() {
@@ -535,6 +533,7 @@ templ orgInviteMemberDialog(orgName string, confirm components.ConfirmFactors) {
 			hx-swap="outerHTML"
 			data-toast="Member invited"
 			x-data="{ role: 'member' }"
+			x-bind:data-confirm-identity="role === 'owner' ? 'Send invitation' : null"
 			hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#invite-member-form-error').textContent='';this.querySelector('#invite-role').dispatchEvent(new Event('change'));}"
 		>
 			@components.DialogHeader() {
@@ -573,11 +572,8 @@ templ orgInviteMemberDialog(orgName string, confirm components.ConfirmFactors) {
 						</select>
 						<p class="mt-1 text-[11.5px] text-muted-foreground">Owners can create repositories and manage settings, members, and ownership. Members need a collaborator role on each repository they work on.</p>
 					</div>
-					if confirm.Password || confirm.Code {
-						<div x-show="role === 'owner'" x-cloak class="space-y-4">
-							<p class="text-[12px] text-muted-foreground">Confirm it's you to add an owner.</p>
-							@components.ConfirmFields("invite-owner", confirm, false)
-						</div>
+					if confirm.Any() {
+						<p x-show="role === 'owner'" x-cloak class="text-[12px] text-muted-foreground">Adding an owner needs { confirm.Needs() }.</p>
 					}
 				</div>
 			}
@@ -589,11 +585,12 @@ templ orgInviteMemberDialog(orgName string, confirm components.ConfirmFactors) {
 	}
 }
 
-templ orgTransferDialog(orgName string, confirm components.ConfirmFactors) {
+templ orgTransferDialog(orgName string) {
 	@components.Dialog("transfer-org-dialog") {
 		<form
 			hx-post={ "/api/orgs/" + orgName + "/transfer" }
 			hx-swap="none"
+			data-confirm-identity="Transfer ownership"
 			{ templ.Attributes{"hx-on::after:request": stashToast("Organization transferred")}... }
 		>
 			@components.DialogHeader() {
@@ -633,7 +630,6 @@ templ orgTransferDialog(orgName string, confirm components.ConfirmFactors) {
 							class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
 						/>
 					</div>
-					@components.ConfirmFields("transfer-org", confirm, true)
 				</div>
 			}
 			@components.DialogFooter() {
@@ -644,11 +640,12 @@ templ orgTransferDialog(orgName string, confirm components.ConfirmFactors) {
 	}
 }
 
-templ orgDeleteDialog(orgName string, memberCount int, confirm components.ConfirmFactors) {
+templ orgDeleteDialog(orgName string, memberCount int) {
 	@components.Dialog("delete-org-dialog") {
 		<form
 			hx-post={ "/api/orgs/" + orgName + "/delete" }
 			hx-swap="none"
+			data-confirm-identity="Delete organization"
 			{ templ.Attributes{"hx-on::after:request": stashToast("Organization deleted")}... }
 		>
 			@components.DialogHeader() {
@@ -686,7 +683,6 @@ templ orgDeleteDialog(orgName string, memberCount int, confirm components.Confir
 						<input type="checkbox" required class="mt-0.5"/>
 						<span>I understand this is permanent and cannot be recovered, even by support.</span>
 					</label>
-					@components.ConfirmFields("delete-org", confirm, true)
 				</div>
 			}
 			@components.DialogFooter() {

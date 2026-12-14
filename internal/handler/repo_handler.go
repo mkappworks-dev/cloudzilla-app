@@ -310,7 +310,6 @@ func (h *Handler) renderRepoCollaborators(w http.ResponseWriter, r *http.Request
 		TeamGrants: h.teamGrantsOf(r.Context(), repo),
 		CanManage:  true,
 		IsOwner:    h.Services.Repo.IsOwner(r.Context(), repo, viewerID),
-		Confirm:    h.confirmFactors(r, viewerID),
 	}))
 }
 

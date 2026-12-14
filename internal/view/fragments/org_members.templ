@@ -12,7 +12,7 @@ templ OrgMembers(data view.OrgMembersFragData) {
 	<div id="org-members-list" class="divide-y divide-border border border-border rounded-md">
 		if len(data.Members) > 0 {
 			for _, m := range data.Members {
-				@orgMemberRow(data.OrgName, m, data.ViewerID, data.CanManage, data.Confirm)
+				@orgMemberRow(data.OrgName, m, data.ViewerID, data.CanManage)
 			}
 		} else {
 			<div class="px-4 py-3 text-muted-foreground text-sm">No members yet.</div>
@@ -20,7 +20,7 @@ templ OrgMembers(data view.OrgMembersFragData) {
 	</div>
 }
 
-templ orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage bool, confirm components.ConfirmFactors) {
+templ orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage bool) {
 	{{ isSelf := m.UserID == viewerID }}
 	{{ roleURL := "/api/orgs/" + orgName + "/members/" + m.Username + "/role" }}
 	{{ promoteID := "org-promote-" + strconv.FormatInt(m.UserID, 10) }}
@@ -56,7 +56,7 @@ templ orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage 
 				<option value="member" selected?={ m.Role == model.OrgRoleMember }>Member</option>
 			</select>
 			if m.Role == model.OrgRoleMember {
-				@orgPromoteDialog(promoteID, roleURL, m, confirm)
+				@orgPromoteDialog(promoteID, roleURL, m)
 			}
 			<button
 				type="button"
@@ -85,9 +85,9 @@ templ orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage 
 
 // Owners get every repository in the org, so promoting one is confirmed like
 // adding a collaborator.
-templ orgPromoteDialog(id, roleURL string, m model.OrgMember, confirm components.ConfirmFactors) {
+templ orgPromoteDialog(id, roleURL string, m model.OrgMember) {
 	@components.Dialog(id) {
-		<form hx-post={ roleURL } hx-target="#org-members-list" hx-swap="outerHTML">
+		<form hx-post={ roleURL } hx-target="#org-members-list" hx-swap="outerHTML" data-confirm-identity="Make owner">
 			<input type="hidden" name="role" value="owner"/>
 			@components.DialogHeader() {
 				@components.DialogTitle(id) {
@@ -100,7 +100,6 @@ templ orgPromoteDialog(id, roleURL string, m model.OrgMember, confirm components
 			@components.DialogBody() {
 				<div class="space-y-4">
 					<div id={ "org-promote-error-" + strconv.FormatInt(m.UserID, 10) }></div>
-					@components.ConfirmFields(id, confirm, true)
 				</div>
 			}
 			@components.DialogFooter() {
