@@ -30,8 +30,9 @@
             <span id="title-text">SSH host key rotation breaks existing client fingerprints</span>
             <span class="text-muted-foreground font-normal" aria-label="Issue number 214">#214</span>
           </h1>
-          <div id="title-form" hidden class="flex flex-1 items-center gap-2 min-w-0">
-            <input type="text" id="title-input" form="desc-form" value="SSH host key rotation breaks existing client fingerprints" required aria-label="Issue title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+          <div id="title-form" hidden data-field class="flex-1 min-w-0 space-y-1.5">
+            <label for="title-input" class="block text-sm font-medium">Title<span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
+            <input type="text" id="title-input" form="desc-form" value="SSH host key rotation breaks existing client fingerprints" required class="w-full h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring aria-invalid:border-destructive"/>
           </div>
           <button type="button" id="title-edit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0">Edit</button>
         </div>
@@ -67,7 +68,7 @@
               <li>Optionally support publishing the new fingerprint via an HTTPS endpoint so CI can auto-update.</li>
             </ul>
           </div>
-          <form id="desc-form" hidden class="px-4 py-4">
+          <form id="desc-form" hidden novalidate class="px-4 py-4">
             <div class="border border-border rounded-md bg-card overflow-hidden">
               <div class="md-editor" data-md-editor>
         <div class="flex items-center gap-2 border-b border-border px-3">
@@ -619,13 +620,29 @@ Two things would help:
     swap([$('title-text').parentElement, $('title-edit')], $('title-form'), false);
     swap(descEls, $('desc-form'), false);
     $('desc-error').innerHTML = '';
+    clearTitleError();
   }
+  function clearTitleError() {
+    var el = $('title-error');
+    if (el) el.remove();
+    $('title-input').removeAttribute('aria-invalid');
+    $('title-input').removeAttribute('aria-describedby');
+  }
+  $('title-input').addEventListener('input', clearTitleError);
   $('desc-cancel').addEventListener('click', closeEditors);
   $('desc-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var title = $('title-input').value.trim();
     if (!title) {
-      $('desc-error').innerHTML = '<div role="alert" class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3">A title is required.</div>';
+      clearTitleError();
+      var p = document.createElement('p');
+      p.id = 'title-error';
+      p.className = 'mt-1.5 text-xs text-destructive';
+      p.textContent = 'Title is required.';
+      $('title-form').appendChild(p);
+      $('title-input').setAttribute('aria-invalid', 'true');
+      $('title-input').setAttribute('aria-describedby', 'title-error');
+      $('title-input').focus();
       return;
     }
     $('title-text').textContent = title;

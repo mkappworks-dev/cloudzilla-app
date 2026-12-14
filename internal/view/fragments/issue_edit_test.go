@@ -11,7 +11,7 @@ import (
 
 func TestIssueEdit_OneFormOwnsSaveAndCancelForTitleAndBody(t *testing.T) {
 	var title, card bytes.Buffer
-	if err := IssueTitleSection("o", "r", 7, "A title", true, true, false).Render(context.Background(), &title); err != nil {
+	if err := IssueTitleSection("o", "r", 7, "A title", true, true, false, "").Render(context.Background(), &title); err != nil {
 		t.Fatal(err)
 	}
 	if err := IssueBodyCard(view.IssueBodyCardData{Owner: "o", RepoName: "r", IssueNumber: 7, AuthorName: "a", Body: "b", CanWrite: true, Editing: true}).Render(context.Background(), &card); err != nil {
@@ -30,5 +30,21 @@ func TestIssueEdit_OneFormOwnsSaveAndCancelForTitleAndBody(t *testing.T) {
 		if !strings.Contains(card.String(), want) {
 			t.Errorf("body card form is missing %q", want)
 		}
+	}
+}
+
+func TestIssueTitleSection_ErrorMarksTheInputAndSitsUnderIt(t *testing.T) {
+	var out bytes.Buffer
+	if err := IssueTitleSection("o", "r", 7, "", true, true, false, "Title is required.").Render(context.Background(), &out); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	for _, want := range []string{`aria-invalid="true"`, `aria-describedby="issue-title-input-error"`, `id="issue-title-input-error"`, `for="issue-title-input"`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q: %s", want, got)
+		}
+	}
+	if strings.Index(got, "<input") > strings.Index(got, "Title is required.") {
+		t.Errorf("the error should follow the input: %s", got)
 	}
 }
