@@ -406,7 +406,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 					<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg>
 				</button>
 				<div x-show="moveOpen" x-cloak role="menu" aria-label="Move to column" class="absolute right-0 top-full mt-1 w-48 rounded-md border border-border bg-popover p-1 shadow-md">
-					<p class="px-2 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Move to column</p>
+					<p class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Move to column</p>
 					for _, target := range data.Columns {
 						if target.ID != columnID {
 							<button
