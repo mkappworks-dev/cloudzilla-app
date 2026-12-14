@@ -27,6 +27,7 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 				data-confirm-identity="Add collaborator"
 				class="flex flex-wrap items-end gap-3 mb-4"
 			>
+				<div id="collab-form-error" class="basis-full empty:hidden"></div>
 				<div class="flex-1 space-y-1.5">
 					<label for="collab-username" class="block text-xs font-medium text-muted-foreground">Username</label>
 					@components.Input(templ.Attributes{

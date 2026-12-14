@@ -68,7 +68,10 @@ func adminUserActionError(err error) (int, string) {
 }
 
 // maxSuspendReason keeps a pasted essay out of the audit log.
-const maxSuspendReason = 500
+const (
+	maxSuspendReason         = 500
+	adminUserDeleteFormError = "#admin-user-delete-error"
+)
 
 func (h *Handler) AdminSuspendUser(w http.ResponseWriter, r *http.Request) {
 	h.adminUserAction(w, r, model.AuditActionAdminUserSuspend, func(c middleware.Claims, username string) (*model.User, map[string]any, error) {
@@ -209,7 +212,7 @@ func (h *Handler) AdminDeleteUser(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "Type the username to confirm.")
 		return
 	}
-	if !h.confirmAction(w, r, claims.UserID, confirmationFrom(r), "") {
+	if !h.confirmAction(w, r, claims.UserID, confirmationFrom(r), adminUserDeleteFormError) {
 		return
 	}
 	u, err := h.Services.AdminUser.Delete(r.Context(), claims.UserID, username, r.FormValue("confirm_username"))

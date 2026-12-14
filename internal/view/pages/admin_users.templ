@@ -386,6 +386,7 @@ templ adminUserDelete(data view.AdminUserData) {
 		}
 		@components.CardContent() {
 			<form hx-post={ adminUserAction(u.Username, "delete") } hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Account deleted")}... } data-confirm-identity="Delete account" class="flex flex-wrap items-end justify-end gap-3">
+				<div id="admin-user-delete-error" class="basis-full empty:hidden"></div>
 				<div class="min-w-0">
 					<label for="delete-user-confirm" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Type <span class="font-mono">{ u.Username }</span> to confirm</label>
 					@components.Input(templ.Attributes{

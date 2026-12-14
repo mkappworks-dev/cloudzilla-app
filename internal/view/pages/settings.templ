@@ -387,7 +387,7 @@ templ settingsAddSSHKeyDialog(data view.SettingsData) {
 			hx-swap="outerHTML"
 			data-toast="SSH key added"
 			data-confirm-identity="Add key"
-			hx-on::after:request="if(event.target===this&&ctx.response.status<400){this.closest('dialog').close(); this.reset();}"
+			hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close(); this.reset();this.querySelector('#ssh-key-form-error').textContent='';}"
 		>
 			@components.DialogHeader() {
 				@components.DialogTitle("add-ssh-key-dialog") {
@@ -399,6 +399,7 @@ templ settingsAddSSHKeyDialog(data view.SettingsData) {
 			}
 			@components.DialogBody() {
 				<div class="space-y-4">
+					<div id="ssh-key-form-error" class="empty:hidden"></div>
 					<div>
 						<label for="key-title" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Title</label>
 						<input id="key-title" name="title" type="text" required placeholder="e.g. laptop" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>

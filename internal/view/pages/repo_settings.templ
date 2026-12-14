@@ -608,6 +608,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 							}
 						}
 					}
+					<div id="webhooks" class="scroll-mt-16 lg:scroll-mt-6"></div>
 					@components.Dialog("webhook-dialog") {
 						@components.DialogHeader() {
 							@components.DialogTitle("webhook-dialog") {
@@ -656,7 +657,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 							}
 						}
 					}
-					<div id="webhooks" class="scroll-mt-16 lg:scroll-mt-6"></div>
 					<!-- Webhooks section -->
 					@components.Card(nil) {
 						@components.CardHeader() {
@@ -809,9 +809,10 @@ templ RepoSettings(data view.RepoSettingsData) {
 										hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/transfer" }
 										hx-swap="none"
 										data-confirm-identity="Transfer"
-										hx-on::after:request="if(event.target===this&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:ctx.response.status===202?'Transfer requested':'Repository transferred'}));}"
+										hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:ctx.response.status===202?'Transfer requested':'Repository transferred'}));}"
 									>
 										<div class="flex flex-wrap items-end gap-3">
+											<div id="transfer-repo-form-error" class="basis-full empty:hidden"></div>
 											<label for="transfer-new-owner" class="sr-only">New owner: user or organization name</label>
 											@components.Input(templ.Attributes{
 												"id":          "transfer-new-owner",

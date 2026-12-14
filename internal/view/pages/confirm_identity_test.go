@@ -173,3 +173,16 @@ func TestAdminUser_DeleteConfirmsInTheIdentityDialog(t *testing.T) {
 	}))
 	assertConfirmedInDialog(t, page, nil, `hx-post="/api/admin/users/bob/delete"`)
 }
+
+// settings-sections.js hides every element between a section's marker and the next one, so a dialog rendered before
+// its marker belongs to the previous section and opens invisible.
+func TestRepoSettings_WebhookDialogFollowsItsSectionMarker(t *testing.T) {
+	page := render(t, pages.RepoSettings(view.RepoSettingsData{
+		Repo: model.Repository{Name: "r"}, Owner: "alice", RepoName: "r", IsOwner: true, CanManage: true,
+	}))
+	marker := strings.Index(page, `<div id="webhooks"`)
+	dialog := strings.Index(page, `<dialog id="webhook-dialog"`)
+	if marker < 0 || dialog < marker {
+		t.Errorf("webhook dialog at %d, before its section marker at %d", dialog, marker)
+	}
+}
