@@ -583,8 +583,9 @@ func TestRender_HighlightsFencedCodeInAKnownLanguage(t *testing.T) {
 }
 
 func TestRender_HighlightingSharesOneBudgetPerDocument(t *testing.T) {
-	// Each fence is under the 256 KiB document cap; together they are over it.
-	fence := "```go\n" + strings.Repeat("// "+strings.Repeat("x", 97)+"\n", 1400) + "```\n\n"
+	markdown.SetHighlightCap(t, 4<<10)
+	// Each fence is under the document cap; together they are over it.
+	fence := "```go\n" + strings.Repeat("// "+strings.Repeat("x", 97)+"\n", 30) + "```\n\n"
 	got := markdown.Render(fence + fence)
 	if n := strings.Count(got, `<pre class="hl"><code class="language-go">`); n != 1 {
 		t.Errorf("%d highlighted fences, want 1: the second is past the budget", n)
@@ -610,7 +611,8 @@ func TestRenderCtx_SharesTheRequestBudgetAcrossDocuments(t *testing.T) {
 }
 
 func TestRenderCtx_KeepsTheDocumentCapUnderARequestBudget(t *testing.T) {
-	fence := "```go\n" + strings.Repeat("// "+strings.Repeat("x", 97)+"\n", 1400) + "```\n\n"
+	markdown.SetHighlightCap(t, 4<<10)
+	fence := "```go\n" + strings.Repeat("// "+strings.Repeat("x", 97)+"\n", 30) + "```\n\n"
 	ctx := highlight.WithBudget(context.Background(), highlight.NewBudget(1<<30, time.Minute))
 	if n := strings.Count(markdown.RenderCtx(ctx, fence+fence), `<pre class="hl">`); n != 1 {
 		t.Errorf("%d highlighted fences, want 1: the second is past the document cap", n)

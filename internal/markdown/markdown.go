@@ -76,7 +76,7 @@ func renderMermaid(next ghtml.NodeRenderer) ghtml.NodeRenderer {
 // Highlighting is capped per document because Render runs uncached on every
 // view of user-written content; a request's budget from highlight.WithBudget
 // caps a page of many documents on top.
-const (
+var (
 	highlightBytes = 256 << 10
 	highlightTime  = 250 * time.Millisecond
 )
