@@ -191,6 +191,7 @@ templ actionsRunRow(row view.RunRow) {
 		<div class="min-w-0 flex-1">
 			<div class="flex flex-wrap items-center gap-2">
 				<a href={ templ.SafeURL(row.URL) } class="text-[13.5px] font-medium hover:underline after:absolute after:inset-0">{ row.Title }</a>
+				@components.RunStatusWord(row.Status)
 				if row.Badge != "" {
 					if row.BadgeWarning {
 						<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">{ row.Badge }</span>
@@ -355,7 +356,10 @@ templ checksCommitCard(owner, repoName string, c service.CommitChecks) {
 				<li class="px-4 py-2.5 flex items-center gap-3">
 					@components.RunStatusIcon(string(s.State))
 					<div class="min-w-0 flex-1">
-						<p class="text-[13px] font-medium font-mono">{ s.Context }</p>
+						<p class="text-[13px] font-medium font-mono flex flex-wrap items-baseline gap-2">
+							{ s.Context }
+							@components.RunStatusWord(string(s.State))
+						</p>
 						if s.Description != "" {
 							<p class="text-[12px] text-muted-foreground mt-0.5">{ s.Description }</p>
 						}

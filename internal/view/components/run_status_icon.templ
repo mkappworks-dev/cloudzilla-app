@@ -50,6 +50,15 @@ func runStatusClass(status string) string {
 	return "shrink-0 text-muted-foreground"
 }
 
+// RunStatusWord is the visible word for the statuses whose icon alone is hard to tell apart. It is hidden from
+// assistive tech because the icon already carries the name.
+templ RunStatusWord(status string) {
+	{{ s := NormalizeRunStatus(status) }}
+	if s == "cancelled" || s == "skipped" {
+		<span class="text-[11px] text-muted-foreground" aria-hidden="true">{ RunStatusLabel(s) }</span>
+	}
+}
+
 // RunStatusIcon is the one status icon of every CI surface: Run, Job, Step and commit-status rows.
 templ RunStatusIcon(status string) {
 	@RunStatusIconSized(status, 14)

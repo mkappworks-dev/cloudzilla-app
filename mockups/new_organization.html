@@ -56,7 +56,8 @@
 
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-border">
           <a href="organizations.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</a>
-          <button type="submit" id="no-submit" disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm opacity-50 cursor-not-allowed">Create organization</button>
+          <span id="org-submit-reason" class="sr-only"></span>
+          <button type="submit" id="no-submit" disabled aria-describedby="org-submit-reason" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm opacity-50 cursor-not-allowed">Create organization</button>
         </div>
       </form>
     </div>
@@ -89,7 +90,10 @@
   var preview = document.getElementById('org-slug-preview');
   function sync() {
     var ok = name.value.trim() !== '' && tos.checked;
+    var why = name.value.trim() === '' ? 'Enter an organization name.' : !tos.checked ? 'Accept the Terms of Service.' : '';
     submit.disabled = !ok;
+    submit.title = why;
+    document.getElementById('org-submit-reason').textContent = why;
     submit.classList.toggle('opacity-50', !ok);
     submit.classList.toggle('cursor-not-allowed', !ok);
     preview.textContent = name.value.trim() || 'my-organization';

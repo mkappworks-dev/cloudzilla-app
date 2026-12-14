@@ -229,7 +229,7 @@ jobs:
       return '<li class="relative px-4 py-3 flex items-start gap-3 hover:bg-muted/40">' +
         '<span class="mt-[3px]" data-status="' + r.status + '"></span>' +
         '<div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2">' +
-        '<a href="' + r.href + '" class="text-[13.5px] font-medium hover:underline after:absolute after:inset-0">' + r.title + '</a>' + badge + note + '</div>' +
+        '<a href="' + r.href + '" class="text-[13.5px] font-medium hover:underline after:absolute after:inset-0">' + r.title + '</a>' + window.czStatusWord(r.status) + badge + note + '</div>' +
         '<p class="mt-0.5 text-[12px] text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1">' + sub +
         '<span aria-hidden="true">·</span><span>' + r.by + '</span><span aria-hidden="true">·</span>' +
         '<span class="' + BRANCH + '">' + r.branch + '</span><a href="#" class="' + STOP + ' font-mono">' + r.sha + '</a></p></div>' +
@@ -238,7 +238,7 @@ jobs:
     }
     function statusRow(x) {
       return '<li class="px-4 py-3 flex items-start gap-3 hover:bg-muted/40"><span class="mt-[3px]" data-status="' + x[0] + '"></span>' +
-        '<div class="min-w-0 flex-1"><p class="text-[13.5px] font-medium font-mono">' + x[1] + '</p>' +
+        '<div class="min-w-0 flex-1"><p class="text-[13.5px] font-medium font-mono flex flex-wrap items-baseline gap-2">' + x[1] + window.czStatusWord(x[0]) + '</p>' +
         '<p class="mt-0.5 text-[12px] text-muted-foreground">' + x[2] + ' · <span class="' + BRANCH + '">main</span> <span class="font-mono">' + x[3] + '</span></p></div>' +
         '<a href="#" class="text-[12px] text-muted-foreground hover:text-foreground shrink-0">Details</a></li>';
     }

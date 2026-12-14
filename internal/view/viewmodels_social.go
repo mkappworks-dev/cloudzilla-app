@@ -69,8 +69,8 @@ type DiscussionNewData struct {
 
 type GistListItem struct {
 	model.GistListRow
-	LanguageLabel string
-	LanguageClass string
+	LanguageLabel   string
+	LanguageVariant components.BadgeVariant
 }
 
 type GistsData struct {

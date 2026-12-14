@@ -128,8 +128,9 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3 pt-2">
-          <button type="submit" data-needs-commits class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create pull request</button>
-          <button type="submit" name="draft" value="1" data-needs-commits class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Save as draft</button>
+          <span id="pr-submit-reason" class="sr-only"></span>
+          <button type="submit" data-needs-commits aria-describedby="pr-submit-reason" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create pull request</button>
+          <button type="submit" name="draft" value="1" data-needs-commits aria-describedby="pr-submit-reason" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Save as draft</button>
           <a href="pulls.html" class="text-sm text-muted-foreground hover:underline ml-auto">Cancel</a>
         </div>
       </section>
@@ -293,7 +294,8 @@
       var empty = head.value === 'main';
       document.querySelector('[data-compare=commits]').hidden = empty;
       document.querySelector('[data-compare=empty]').hidden = !empty;
-      document.querySelectorAll('[data-needs-commits]').forEach(function (b) { b.disabled = empty; });
+      document.querySelectorAll('[data-needs-commits]').forEach(function (b) { b.disabled = empty; b.title = empty ? 'Nothing to compare: pick two branches that differ.' : ''; });
+      document.getElementById('pr-submit-reason').textContent = empty ? 'Nothing to compare: pick two branches that differ.' : '';
       if (empty) head.focus();
     }
     head.addEventListener('change', sync);

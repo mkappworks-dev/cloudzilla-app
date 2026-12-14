@@ -2,7 +2,7 @@
 
 Created: 2026-12-13
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -32,9 +32,9 @@ Shot names refer to the wave 5 capture (spec.md, Comments, 2026-12-13).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
+- [x] Each item in Scope done
 - [ ] The axe gate stays green; any new allowlist entry has a reason
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Comments
 
@@ -55,3 +55,5 @@ Shot names refer to the wave 5 capture (spec.md, Comments, 2026-12-13).
   `components.Badge` so they match the other badges in weight and size.
 
 2026-12-13 (triage): all of 63–70 ship as one branch and one PR, `fix/uiux-polish-wave-6`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): Label menu dot ring, aria-describedby and title on the disabled submits (new pull request, new organization), a visible Cancelled/Skipped word (`RunStatusWord`, hidden from AT) in the Actions run list and the checks lists, and gist language chips through `components.Badge` shipped, with mocks. The dark `LabelChip` already reached 4.5:1 on the page, `bg-muted` and `bg-accent`, so only a test for the selected surface was added. The axe gate was not run locally, so its box stays unticked.

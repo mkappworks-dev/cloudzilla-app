@@ -105,6 +105,21 @@ func TestLabelChip_DarkSurfacesMatchTheme(t *testing.T) {
 	}
 }
 
+// A selected list row is --muted (hover is --accent); the page is --background. The teal chips must read on all three.
+func TestLabelChip_ReadableOnPageAndSelectedRow(t *testing.T) {
+	page, selected := darkSurfaces[0], rgb{0x1f, 0x1f, 0x1f}
+	for _, hex := range []string{"#008672", "#0e8a16", "#006b75", "#bfdadc", "#a2eeef", "#cfd3d7"} {
+		c, _ := parseLabelHex(hex)
+		col := chipColors(c)
+		for _, s := range []rgb{page, selected, labelDarkSurface} {
+			bg := mix(s, col.darkBase, labelDarkBgAlpha/255.0)
+			if r := contrastRatio(col.darkFg, bg); r < 4.5 {
+				t.Errorf("%s dark on %s: %.2f:1", hex, s, r)
+			}
+		}
+	}
+}
+
 func TestLabelChip_Render(t *testing.T) {
 	render := func(name, hex string) string {
 		var buf bytes.Buffer

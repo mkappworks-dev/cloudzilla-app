@@ -129,7 +129,7 @@ templ listFilterMenu(action string, m ListFilterMenu) {
 									}
 								}
 								if o.Color != "" {
-									<span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={ templ.SafeCSS("background-color: " + o.Color) } aria-hidden="true"></span>
+									<span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/15 dark:ring-white/20" style={ templ.SafeCSS("background-color: " + o.Color) } aria-hidden="true"></span>
 								}
 								<span class="min-w-0 flex-1">
 									<span class="block truncate">{ o.Label }</span>

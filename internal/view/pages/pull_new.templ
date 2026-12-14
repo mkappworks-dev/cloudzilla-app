@@ -92,10 +92,11 @@ templ PullNew(data view.PullNewData) {
 						</div>
 
 						<div class="flex flex-wrap items-center gap-3 pt-2">
-							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", ":disabled": "empty"}) {
+							<span id="pr-submit-reason" class="sr-only" x-text="empty ? 'Nothing to compare: pick two branches that differ.' : ''"></span>
+							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", ":disabled": "empty", ":aria-describedby": "empty ? 'pr-submit-reason' : null", ":title": "empty ? 'Nothing to compare: pick two branches that differ.' : null"}) {
 								Create pull request
 							}
-							@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "name": "draft", "value": "1", ":disabled": "empty"}) {
+							@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "name": "draft", "value": "1", ":disabled": "empty", ":aria-describedby": "empty ? 'pr-submit-reason' : null", ":title": "empty ? 'Nothing to compare: pick two branches that differ.' : null"}) {
 								Save as draft
 							}
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/pulls") } class="text-sm text-muted-foreground hover:underline ml-auto">Cancel</a>
