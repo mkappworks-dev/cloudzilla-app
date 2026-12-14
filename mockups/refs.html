@@ -26,23 +26,11 @@
     </section>
 
     <div class="rounded-md border border-border bg-card">
-      <div class="px-4 py-3 border-b border-border">
+      <div class="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
         <h2 class="font-semibold text-foreground">Branches</h2>
+        <button type="button" onclick="document.getElementById('new-branch-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>New branch</button>
       </div>
       <div id="branches-list"></div>
-      <div class="px-4 py-4 border-t border-border bg-muted/40">
-        <form data-create="branch" class="flex flex-wrap gap-2 items-end">
-          <div>
-            <label for="new-branch-name" class="block text-xs font-medium text-muted-foreground mb-1">Branch name</label>
-            <input id="new-branch-name" name="name" placeholder="new-branch-name" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" />
-          </div>
-          <div>
-            <label for="new-branch-from" class="block text-xs font-medium text-muted-foreground mb-1">From ref</label>
-            <input id="new-branch-from" name="from" value="main" placeholder="branch, tag, or SHA" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" />
-          </div>
-          <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Create branch</button>
-        </form>
-      </div>
     </div>
 
     <div class="rounded-md border border-border bg-card">
@@ -67,6 +55,40 @@
   </div>
 </main>
 
+<dialog id="new-branch-dialog" aria-labelledby="new-branch-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
+  <form data-create="branch">
+    <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+      <h2 id="new-branch-dialog-title" class="text-base font-semibold leading-tight">New branch</h2>
+      <p class="text-[13px] text-muted-foreground leading-snug">Starts at the latest commit of the branch or tag you pick.</p>
+    </div>
+    <div class="p-5 text-sm">
+      <div class="flex flex-col gap-4">
+        <div>
+          <label for="new-branch-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Branch name</label>
+          <input id="new-branch-name" name="name" placeholder="new-branch-name" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" />
+        </div>
+        <div>
+          <label for="new-branch-from" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Create from</label>
+          <div class="relative"><select id="new-branch-from" name="from" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+            <optgroup label="Branches">
+              <option value="main" selected>main</option>
+              <option value="feat/phase-12.3-discussions">feat/phase-12.3-discussions</option>
+              <option value="fix/contributor-stats-sha-dedup">fix/contributor-stats-sha-dedup</option>
+            </optgroup>
+            <optgroup label="Tags">
+              <option value="v0.2.0">v0.2.0</option>
+              <option value="v0.1.0">v0.1.0</option>
+            </optgroup>
+          </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+        </div>
+      </div>
+    </div>
+    <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+      <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Create branch</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="cz-confirm-dialog" aria-labelledby="cz-confirm-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
   <div class="p-5">
     <h2 id="cz-confirm-title" class="text-base font-semibold tracking-tight mb-1"></h2>
@@ -84,6 +106,7 @@
 (function () {
   var DEFAULT_BADGE = '<span class="shrink-0"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">default</span></span>';
   var DELETE_CLASS = 'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 w-8';
+  var DELETE_BRANCH_CLASS = 'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 w-[5.25rem] text-[13px] text-destructive hover:bg-destructive/10 hover:text-destructive';
   var TRASH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>';
   var DATA = {
     branch: [
@@ -98,21 +121,25 @@
   };
   function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
   function rowHTML(kind, r) {
-    return '<div data-row class="flex items-center justify-between px-4 py-3 hover:bg-muted/50 border-b border-border last:border-b-0">' +
+    var branch = kind === 'branch';
+    return '<div data-row class="flex items-center justify-between px-4 py-3 border-b border-border last:border-b-0 ' + (r.def ? 'bg-muted/40' : 'hover:bg-muted/50') + '">' +
       '<div class="flex items-center gap-2 min-w-0">' +
       '<a href="tree.html" class="font-mono text-sm text-foreground hover:underline truncate">' + esc(r.name) + '</a>' +
       (r.def ? DEFAULT_BADGE : '') +
       '<span class="text-xs text-muted-foreground font-mono shrink-0">' + r.hash + '</span></div>' +
       '<div class="flex items-center gap-3 ml-4 shrink-0">' +
       '<a href="commits.html" class="text-xs text-muted-foreground hover:text-foreground">commits</a>' +
-      (r.def ? '<span class="h-8 w-8 shrink-0" aria-hidden="true"></span>' : '<button type="button" data-delete="' + esc(r.name) + '" aria-label="Delete ' + kind + ' ' + esc(r.name) + '" title="Delete ' + kind + '" class="' + DELETE_CLASS + '">' + TRASH + '</button>') +
+      (r.def ? '<span class="w-[5.25rem] shrink-0" aria-hidden="true"></span>'
+        : branch ? '<button type="button" data-delete="' + esc(r.name) + '" aria-label="Delete branch ' + esc(r.name) + '" class="' + DELETE_BRANCH_CLASS + '">' + TRASH + 'Delete</button>'
+        : '<button type="button" data-delete="' + esc(r.name) + '" aria-label="Delete ' + kind + ' ' + esc(r.name) + '" title="Delete ' + kind + '" class="' + DELETE_CLASS + '">' + TRASH + '</button>') +
       '</div></div>';
   }
   var PLURAL = { branch: 'branches', tag: 'tags' };
   function render(kind) {
     var list = document.getElementById(PLURAL[kind] + '-list');
-    list.innerHTML = DATA[kind].length
-      ? DATA[kind].map(function (r) { return rowHTML(kind, r); }).join('')
+    var rows = DATA[kind].filter(function (r) { return r.def; }).concat(DATA[kind].filter(function (r) { return !r.def; }));
+    list.innerHTML = rows.length
+      ? rows.map(function (r) { return rowHTML(kind, r); }).join('')
       : '<div class="px-4 py-8 text-center text-muted-foreground text-sm">No ' + PLURAL[kind] + ' yet.</div>';
   }
   render('branch');
@@ -131,6 +158,7 @@
       DATA[kind].push({ name: name, hash: Math.random().toString(16).slice(2, 9).padEnd(7, '0') });
       render(kind);
       form.elements.name.value = '';
+      if (form.closest('dialog')) form.closest('dialog').close();
       window.czToast('Created ' + kind + ' ' + name + '.');
     });
   });
@@ -139,8 +167,11 @@
     if (!b) return;
     var kind = b.closest('#tags-list') ? 'tag' : 'branch';
     var name = b.dataset.delete;
-    document.getElementById('cz-confirm-title').textContent = 'Delete this ' + kind + '?';
-    document.getElementById('cz-confirm-msg').textContent = 'The ' + name + ' ' + kind + ' will be deleted.';
+    document.getElementById('cz-confirm-title').textContent = kind === 'branch' ? 'Delete branch ' + name + '?' : 'Delete this tag?';
+    document.getElementById('cz-confirm-msg').textContent = kind === 'branch'
+      ? 'The ' + name + ' branch is removed from the repository, and open pull requests from forks that use it are closed. Commits that are on no other branch can no longer be reached from any branch.'
+      : 'The ' + name + ' tag will be deleted.';
+    document.getElementById('cz-confirm-ok').textContent = kind === 'branch' ? 'Delete branch' : 'Delete';
     pending = function () {
       DATA[kind] = DATA[kind].filter(function (r) { return r.name !== name; });
       render(kind);

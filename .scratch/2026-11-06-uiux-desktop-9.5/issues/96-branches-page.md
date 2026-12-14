@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: needs-triage
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -20,8 +20,8 @@ Shot names refer to the wave 7 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -30,3 +30,10 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-14 (wave 7 re-score): opened by ticket 22.
+
+2026-12-14 (implemented): The default branch is pinned to the top with a tinted row and its badge. New branch is a button
+in the Branches card header that opens a dialog with "Create from" as a select of the repository's branches and tags
+(the default branch preselected), replacing the free-text field and the form under the list; tags keep their form. A
+branch row's Delete is a labelled destructive button (red text with the trash icon, not an outline) and its
+confirmation is titled "Delete branch <name>?" and says what happens to fork pull requests and unreachable commits; tag
+rows stay quiet icons, so `TestRowDeleteButtons_AreQuietIcons` no longer covers branches.

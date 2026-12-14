@@ -20,7 +20,7 @@ func TestBranchesList_DefaultBranchKeepsTheDeleteColumn(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := buf.String()
-	if got := strings.Count(out, `h-8 w-8 shrink-0" aria-hidden="true"`); got != 1 {
+	if got := strings.Count(out, `w-[5.25rem] shrink-0" aria-hidden="true"`); got != 1 {
 		t.Errorf("want one placeholder for the default branch, got %d", got)
 	}
 	if got := strings.Count(out, `aria-label="Delete branch`); got != 1 {

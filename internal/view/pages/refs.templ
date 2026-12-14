@@ -19,37 +19,19 @@ templ Refs(data view.RefsData) {
 				<h1 id="refs-title" class="text-2xl font-semibold tracking-tight">Branches &amp; tags</h1>
 			</section>
 			<div class="rounded-md border border-border bg-card">
-				<div class="px-4 py-3 border-b border-border">
+				<div class="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
 					<h2 class="font-semibold text-foreground">Branches</h2>
+					if data.CanWrite {
+						@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{
+							"type":    "button",
+							"onclick": templ.JSUnsafeFuncCall("document.getElementById('new-branch-dialog').showModal()"),
+						}) {
+							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
+							New branch
+						}
+					}
 				</div>
 				@fragments.BranchesList(view.BranchesFragData{Owner: data.Owner, RepoName: data.RepoName, Branches: data.Branches, CanWrite: data.CanWrite, DefaultBranch: data.Repo.DefaultBranch})
-				if data.CanWrite {
-					<div class="px-4 py-4 border-t border-border bg-muted/40">
-						<form hx-post={ "/api/repos/"+data.Owner+"/"+data.RepoName+"/branches" } hx-target="#branches-list" hx-swap="outerHTML" class="flex flex-wrap gap-2 items-end">
-							<div>
-								<label for="new-branch-name" class="block text-xs font-medium text-muted-foreground mb-1">Branch name</label>
-								@components.Input(templ.Attributes{
-									"id":          "new-branch-name",
-									"name":        "name",
-									"placeholder": "new-branch-name",
-									"required":    "required",
-								})
-							</div>
-							<div>
-								<label for="new-branch-from" class="block text-xs font-medium text-muted-foreground mb-1">From ref</label>
-								@components.Input(templ.Attributes{
-									"id":          "new-branch-from",
-									"name":        "from",
-									"value":       data.Repo.DefaultBranch,
-									"placeholder": "branch, tag, or SHA",
-								})
-							</div>
-							@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
-								Create branch
-							}
-						</form>
-					</div>
-				}
 			</div>
 			<div class="rounded-md border border-border bg-card">
 				<div class="px-4 py-3 border-b border-border">
@@ -85,5 +67,64 @@ templ Refs(data view.RefsData) {
 				}
 			</div>
 		</div>
+		if data.CanWrite {
+			@newBranchDialog(data)
+		}
+	}
+}
+
+templ newBranchDialog(data view.RefsData) {
+	@components.Dialog("new-branch-dialog") {
+		<form
+			hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/branches" }
+			hx-target="#branches-list"
+			hx-swap="outerHTML"
+			data-toast="Branch created"
+			hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();}"
+		>
+			@components.DialogHeader() {
+				@components.DialogTitle("new-branch-dialog") {
+					New branch
+				}
+				@components.DialogDescription() {
+					Starts at the latest commit of the branch or tag you pick.
+				}
+			}
+			@components.DialogBody() {
+				<div class="flex flex-col gap-4">
+					<div>
+						<label for="new-branch-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Branch name</label>
+						@components.Input(templ.Attributes{
+							"id":           "new-branch-name",
+							"name":         "name",
+							"placeholder":  "new-branch-name",
+							"required":     "required",
+							"autocomplete": "off",
+						})
+					</div>
+					<div>
+						<label for="new-branch-from" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Create from</label>
+						@components.Select(templ.Attributes{"id": "new-branch-from", "name": "from"}) {
+							<optgroup label="Branches">
+								for _, b := range data.Branches {
+									<option value={ b.Name } selected?={ b.Name == data.Repo.DefaultBranch }>{ b.Name }</option>
+								}
+							</optgroup>
+							if len(data.Tags) > 0 {
+								<optgroup label="Tags">
+									for _, t := range data.Tags {
+										<option value={ t.Name }>{ t.Name }</option>
+									}
+								</optgroup>
+							}
+						}
+					</div>
+				</div>
+			}
+			@components.DialogFooter() {
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Create branch</button>
+			}
+		</form>
 	}
 }
