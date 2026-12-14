@@ -172,6 +172,8 @@ type DependenciesData struct {
 	Owner    string
 	RepoName string
 	Groups   []components.DependencyGroupData
+	// UnsupportedManifest names a root manifest the graph can't read, set only when Groups is empty.
+	UnsupportedManifest string
 }
 
 type ProjectsData struct {
