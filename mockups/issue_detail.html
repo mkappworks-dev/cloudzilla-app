@@ -31,9 +31,8 @@
             <span class="text-muted-foreground font-normal" aria-label="Issue number 214">#214</span>
           </h1>
           <div id="title-form" hidden data-field class="flex-1 min-w-0 space-y-1.5">
-            <label for="title-input" class="block text-sm font-medium">Title<span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
+            <label for="title-input" class="block text-sm font-medium">Title</label>
             <input type="text" id="title-input" form="desc-form" value="SSH host key rotation breaks existing client fingerprints" required class="w-full h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring aria-invalid:border-destructive"/>
-            <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
           </div>
           <button type="button" id="title-edit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0">Edit</button>
         </div>
@@ -650,7 +649,7 @@ Two things would help:
       p.id = 'title-error';
       p.className = 'mt-1.5 text-xs text-destructive';
       p.textContent = 'Title is required.';
-      $('title-form').insertBefore(p, $('title-form').lastElementChild);
+      $('title-form').appendChild(p);
       $('title-input').setAttribute('aria-invalid', 'true');
       $('title-input').setAttribute('aria-describedby', 'title-error');
       $('title-input').focus();
