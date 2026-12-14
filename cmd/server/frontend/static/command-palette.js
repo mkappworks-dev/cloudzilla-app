@@ -57,6 +57,11 @@
       return [];
     }
   }
+  // Recents saved before the repository joined the hint carry only "#25"; the repository is in the link.
+  function recentHint(r) {
+    var m = /^#\d+$/.test(r.hint || '') && /^\/([^/]+\/[^/]+)\/(?:issues|pulls)\//.exec(r.href);
+    return m ? r.hint + ' · ' + decodeURIComponent(m[1]) : r.hint;
+  }
   function writeRecents(items) {
     try {
       localStorage.setItem(storageKey, JSON.stringify(items));
@@ -65,7 +70,7 @@
   function recordVisit() {
     var d = dlg.dataset;
     if (!storageKey || !d.visitUrl) return;
-    var visit = { kind: d.visitKind, title: d.visitTitle, href: d.visitUrl, hint: d.visitNumber ? '#' + d.visitNumber : 'Repository' };
+    var visit = { kind: d.visitKind, title: d.visitTitle, href: d.visitUrl, hint: d.visitNumber ? '#' + d.visitNumber + (repoScope ? ' · ' + repoScope : '') : 'Repository' };
     var items = readRecents().filter(function (r) { return r.href !== visit.href; });
     items.unshift(visit);
     writeRecents(items.slice(0, MAX_RECENTS));
@@ -241,7 +246,7 @@
     if (p) return remoteGroups(p, t);
     if (!t) {
       var recent = readRecents().map(function (r) {
-        return { kind: r.kind, title: r.title, href: r.href, hint: r.hint, icon: RECENT_ICON[r.kind] || 'code' };
+        return { kind: r.kind, title: r.title, href: r.href, hint: recentHint(r), icon: RECENT_ICON[r.kind] || 'code' };
       });
       return [['Recent', recent], ['Pages', pages.slice(0, PAGES_PREVIEW)]];
     }
@@ -306,12 +311,30 @@
     var gs = groups();
     // With nothing typed, the viewer's own recents stay on top of the repository's open issues and pull requests.
     if (!input.value) gs.filter(function (g) { return g[0] === 'Recent'; }).forEach(addGroup);
+    // A row already listed under Recent is not repeated under the server's results, nor its heading left empty.
+    var recentHrefs = {};
+    if (!input.value) {
+      gs.filter(function (g) { return g[0] === 'Recent'; }).forEach(function (g) {
+        g[1].forEach(function (r) { recentHrefs[r.href] = true; });
+      });
+    }
+    var pendingHeading = null;
     remoteNodes.forEach(function (node) {
       var c = node.cloneNode(true);
+      var role = c.getAttribute('role');
+      if (role === 'presentation') {
+        pendingHeading = c;
+        return;
+      }
+      if (role === 'option') {
+        if (recentHrefs[c.getAttribute('href')]) return;
+        if (pendingHeading) frag.appendChild(pendingHeading);
+        pendingHeading = null;
+        n++;
+      }
       var icon = c.querySelector('[data-slot=icon][data-icon]');
       if (icon && icons[icon.dataset.icon]) icon.replaceChildren(icons[icon.dataset.icon].cloneNode(true));
       frag.appendChild(c);
-      if (c.getAttribute('role') === 'option') n++;
     });
     gs.filter(function (g) { return input.value || g[0] !== 'Recent'; }).forEach(addGroup);
     var entry = prefixOf(input.value) === '/' && fileLists[fileScopeKey()];

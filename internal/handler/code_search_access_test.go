@@ -90,3 +90,17 @@ func TestCodeSearch_PrivateRepoFilter_FindsItsFilesForAReader(t *testing.T) {
 
 	assertContains(t, got, f.private.name+".go")
 }
+
+func TestCodeSearch_HitShowsItsLineNumber(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	f := seedCodeSearchFixture(t, db)
+	body := "package x\n\nimport \"os\"\n\n// " + f.word + " lives on line five\n"
+	if err := store.NewCodeSearchStore(db).Index(context.Background(), f.public.id, "main", "lines.go", body); err != nil {
+		t.Fatalf("index: %v", err)
+	}
+
+	got := f.search(strings.TrimPrefix(f.public.path, "/"), "")
+
+	assertContains(t, got, `aria-label="Line 5"`)
+	assertContains(t, got, "lines.go#L5")
+}

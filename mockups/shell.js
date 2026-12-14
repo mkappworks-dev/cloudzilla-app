@@ -601,8 +601,8 @@
     var PAL = {
       recent: anon ? [] : [
         ['repo', 'mkappworks/cloudzilla', 'repo.html', 'Repository'],
-        ['issue', 'Reused token target covers new repo', 'issue_detail.html', '#348'],
-        ['pr', 'S3-only object storage', 'pr.html', '#349'],
+        ['issue', 'Palette ignores swapped rows', 'issue_detail.html', '#351 · mkappworks/cloudzilla'],
+        ['pr', 'S3-only object storage', 'pr.html', '#349 · mkappworks/cloudzilla'],
       ],
       repos: [
         ['repo', 'mkappworks/cloudzilla', 'repo.html', 'Self-hosted git forge'],
@@ -677,7 +677,11 @@
       if (p === '@') return [['People', PAL.people.filter(function (r) { return has(r, t); })]];
       if (p === '/') return level === 2 ? [['Files in ' + scopes[2], PAL.files.filter(function (r) { return fuzzy(r[1], t); })]] : [];
       // Inside a repository, an empty palette also lists its latest open issues and pull requests.
-      if (!t) return [['Recent', PAL.recent], ['Issues and pull requests', level === 2 ? items.slice(0, 5) : []], ['Pages', commands.slice(0, 6)]];
+      if (!t) {
+        var seen = PAL.recent.map(function (r) { return r[1]; });
+        var fresh = items.filter(function (r) { return seen.indexOf(r[1]) === -1; });
+        return [['Recent', PAL.recent], ['Issues and pull requests', level === 2 ? fresh.slice(0, 5) : []], ['Pages', commands.slice(0, 6)]];
+      }
       var g = [['Pages', commands.filter(function (r) { return has(r, t); })]];
       if (t.length >= 2) {
         g.unshift(['Issues and pull requests', items], ['Repositories', PAL.repos.filter(function (r) { return has(r, t); })],

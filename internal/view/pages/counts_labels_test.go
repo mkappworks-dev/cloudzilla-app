@@ -60,3 +60,18 @@ func TestTopic_HasHeadingAndBreadcrumbToExplore(t *testing.T) {
 		}
 	}
 }
+
+func TestCodeSearch_PeerTabsAreNotCounted(t *testing.T) {
+	t.Parallel()
+	out := renderPage(t, pages.CodeSearch(view.CodeSearchData{
+		Query: "x", Total: 1, Page: 1,
+		Results: []model.CodeSearchResult{{OwnerName: "a", RepoName: "r", FilePath: "m.go", Snippet: "x", Line: 7}},
+	}))
+
+	if strings.Count(out, `aria-label="1 item"`) != 1 || strings.Contains(out, `aria-label="0 items"`) {
+		t.Error("only the Code tab has a count here; the peers were not searched")
+	}
+	if !strings.Contains(out, `aria-label="Line 7"`) || !strings.Contains(out, "#L7") {
+		t.Error("a hit shows its line number and links to it")
+	}
+}
