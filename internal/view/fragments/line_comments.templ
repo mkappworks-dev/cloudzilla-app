@@ -20,7 +20,7 @@ templ LineThread(data view.ThreadFragData) {
 		x-init={ reveal }
 		x-on:hashchange.window={ reveal }
 	>
-		<td colspan="2" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
+		<td colspan="3" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
 			if threadCollapsed(t) {
 				<div x-show="!open" class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
 					if t.Resolved() {
@@ -43,7 +43,13 @@ templ LineThread(data view.ThreadFragData) {
 					<button type="button" x-on:click="open = true" aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button>
 				</div>
 			}
-			<div x-show="open" class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card [tr:target_&]:ring-2 [tr:target_&]:ring-primary">
+			<div x-show="open" class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring">
+				if t.Resolved() {
+					<p class="flex items-center gap-1.5 px-3 py-1.5 border-b border-border bg-success/10 text-[12px] text-success" data-thread-state="resolved">
+						<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+						Resolved by { t.ResolvedByName }
+					</p>
+				}
 				for i, c := range t.Comments {
 					<div x-data="{ editing: false }" class={ "flex items-start gap-2 px-3 py-2.5", templ.KV("border-t border-border", i > 0) }>
 						<span class="flex shrink-0 mt-0.5">
@@ -129,9 +135,9 @@ templ LineThread(data view.ThreadFragData) {
 							>
 								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 								if t.Resolved() {
-									Unresolve
+									Unresolve conversation
 								} else {
-									Resolve
+									Resolve conversation
 								}
 							</button>
 						}
@@ -198,7 +204,7 @@ func copyLinkScript(threadID int64) string {
 // LineCommentSlot is the empty row a "+" opens its new-thread form in.
 templ LineCommentSlot(key view.LineCommentKey) {
 	<tr id={ view.LineCommentID(key) }>
-		<td colspan="2" class="p-0"><div id={ view.LineCommentFormID(key) }></div></td>
+		<td colspan="3" class="p-0"><div id={ view.LineCommentFormID(key) }></div></td>
 	</tr>
 }
 

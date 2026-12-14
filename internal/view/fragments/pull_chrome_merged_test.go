@@ -8,6 +8,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
 func renderChrome(t *testing.T, d PullChromeData) string {
@@ -50,5 +51,20 @@ func TestPullChrome_OpenAndOlderMergedPRsKeepTheirAuthorAndLiveCount(t *testing.
 	})
 	if !strings.Contains(older, ">@niko</a>") || !strings.Contains(older, "1 commit") {
 		t.Errorf("a merge with no recorded merger or count falls back to author and live count: %s", older)
+	}
+}
+
+func TestPullChrome_BlockerStripShowsOnTabsButNotBesideTheMergeBox(t *testing.T) {
+	d := PullChromeData{
+		Pull:     &model.PullRequest{Number: 4, Title: "T", State: model.PRStateOpen, BaseBranch: "main", HeadBranch: "feat"},
+		Blockers: []components.Blocker{{Kind: components.BlockerConflicts, Label: "Merge conflicts", Href: "#merge-box"}},
+	}
+	d.Active = "conversation"
+	if out := renderChrome(t, d); strings.Contains(out, `aria-label="Merge blockers"`) {
+		t.Errorf("the conversation tab holds the merge box, so the strip repeats it")
+	}
+	d.Active = "files"
+	if out := renderChrome(t, d); !strings.Contains(out, `aria-label="Merge blockers"`) {
+		t.Errorf("other tabs keep the strip")
 	}
 }

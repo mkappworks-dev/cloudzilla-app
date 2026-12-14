@@ -69,7 +69,7 @@ func TestLineThread_OpenThreadOffersReplyAndResolveToWhoMay(t *testing.T) {
 
 	d.CanReply, d.CanResolve = true, true
 	out = renderLineThread(t, d)
-	for _, want := range []string{`name="thread_id" value="9"`, "Reply…", "/pulls/3/review_threads/9/resolve", "Resolve</button>", `id="thread-9"`} {
+	for _, want := range []string{`name="thread_id" value="9"`, "Reply…", "/pulls/3/review_threads/9/resolve", "Resolve conversation</button>", `id="thread-9"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
 		}
@@ -91,7 +91,7 @@ func TestLineThread_ResolvedThreadCollapsesToOneLineNamingTheResolver(t *testing
 	d.CanResolve = true
 
 	out := renderLineThread(t, d)
-	for _, want := range []string{"malith", "resolved a thread by", "yumi", "2 comments", ">Show</button>", "min-h-6 items-center", `x-data="{ open: false, replying: false }"`, "/review_threads/9/unresolve", "Unresolve</button>"} {
+	for _, want := range []string{"malith", "resolved a thread by", "yumi", "2 comments", ">Show</button>", "min-h-6 items-center", `x-data="{ open: false, replying: false }"`, "/review_threads/9/unresolve", "Unresolve conversation</button>", `data-thread-state="resolved"`, "Resolved by malith"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
 		}

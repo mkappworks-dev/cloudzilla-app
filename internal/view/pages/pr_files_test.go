@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"cmp"
 	"context"
 	"html"
 	"net/url"
@@ -137,10 +138,12 @@ func diffRows(t *testing.T, out string) []diffRow {
 			continue
 		}
 		cells := tableCell.FindAllStringSubmatch(inner, -1)
-		if len(cells) != 2 {
-			t.Fatalf("diff row has %d cells, want 2: %s", len(cells), inner)
+		if len(cells) != 3 {
+			t.Fatalf("diff row has %d cells, want old gutter, new gutter and code: %s", len(cells), inner)
 		}
-		row := diffRow{gutter: strings.Fields(text(gutterButton.ReplaceAllString(cells[0][1], "")))[0], code: text(cells[1][1])[1:]}
+		oldNum := strings.TrimSpace(text(gutterButton.ReplaceAllString(cells[0][1], "")))
+		newNum := strings.TrimSpace(text(cells[1][1]))
+		row := diffRow{gutter: cmp.Or(newNum, oldNum), code: text(cells[2][1])[1:]}
 		if b := addCommentBtn.FindStringSubmatch(inner); b != nil {
 			u, err := url.Parse(html.UnescapeString(b[1]))
 			if err != nil {
@@ -585,7 +588,7 @@ func TestPullFiles_SignedInViewerSeesViewedControlsAndCollapsedViewedFiles(t *te
 	if got := strings.Count(out, `class="diff-viewed-box`); got != 3 {
 		t.Errorf("checkboxes = %d, want one per file", got)
 	}
-	if got := strings.Count(out, `accent-ring" checked`); got != 1 {
+	if got := strings.Count(out, `accent-success" checked`); got != 1 {
 		t.Errorf("checked boxes = %d, want only the viewed file's", got)
 	}
 	if got := strings.Count(out, `diff-file-body hidden`); got != 1 {

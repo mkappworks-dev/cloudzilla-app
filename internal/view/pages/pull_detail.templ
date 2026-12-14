@@ -372,10 +372,12 @@ templ pullDetailBody(data view.PullDetailData) {
 templ reviewPrompt(data view.PullDetailData) {
 	<div class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
 		<p class="text-[13px] text-muted-foreground">{ reviewPromptText(data) }</p>
-		@components.ReviewButton(components.ButtonOutline, components.ButtonSizeDefault) {
-			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-			{ components.ReviewButtonLabel(data.PendingCount) }
-			@components.ReviewCount(data.PendingCount)
+		if canSubmitReview(data.BasePage, data.CanWrite, data.Pull) || data.PendingCount > 0 {
+			@components.ReviewButton(components.ButtonOutline, components.ButtonSizeDefault) {
+				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+				{ components.ReviewButtonLabel(data.PendingCount) }
+				@components.ReviewCount(data.PendingCount)
+			}
 		}
 	</div>
 }
@@ -412,6 +414,12 @@ func isPullAuthor(base view.BasePage, pull model.PullRequest) bool {
 // canReviewPull: reviewing needs write access, so a read-only viewer gets neither the prompt nor the dialog.
 func canReviewPull(base view.BasePage, canWrite bool, pull model.PullRequest) bool {
 	return base.CurrentUser != nil && canWrite && pull.State == model.PRStateOpen && !pull.IsDraft
+}
+
+// canSubmitReview is canReviewPull minus the author, who can reply to threads but not approve or block their own pull
+// request; an author with a pending review keeps the button through the pending count.
+func canSubmitReview(base view.BasePage, canWrite bool, pull model.PullRequest) bool {
+	return canReviewPull(base, canWrite, pull) && !isPullAuthor(base, pull)
 }
 
 func reviewDialogData(base view.BasePage, owner, repo string, pull model.PullRequest, pending int) components.ReviewDialogData {
