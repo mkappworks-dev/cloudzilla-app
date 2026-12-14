@@ -29,7 +29,7 @@ templ AdminSettings(data view.AdminSettingsData) {
 			if data.RecoveryGap {
 				@recoveryGapAlert("#recovery-contact")
 			}
-			@adminSectionIndex(adminSettingsSections)
+			@adminSettingsLayout(adminSettingsSections) {
 			@components.Card(templ.Attributes{"id": "instance-settings", "class": "scroll-mt-6"}) {
 				@components.CardHeader() {
 					@components.CardTitle(2) {
@@ -198,6 +198,7 @@ templ AdminSettings(data view.AdminSettingsData) {
 						}
 					</form>
 				}
+			}
 			}
 		</div>
 	}

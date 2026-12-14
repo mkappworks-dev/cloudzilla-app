@@ -63,7 +63,7 @@ func TestAdminSettings_InvitationsAreLinksNotEmail(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 	out := sb.String()
-	for _, want := range []string{"Create invitation link", "Cloudzilla does not email it", `id="invitations"`, `href="#invitations"`, "Changes apply immediately"} {
+	for _, want := range []string{"Create invitation link", "Cloudzilla does not email it", `id="invitations"`, `href="#invitations"`, `aria-label="Settings sections"`, "Changes apply immediately"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("settings page missing %q", want)
 		}

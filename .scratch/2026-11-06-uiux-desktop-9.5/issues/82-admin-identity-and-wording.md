@@ -44,3 +44,7 @@ switches apply immediately. Invitations never send email (the service only store
 "Create invitation link" and the card says to copy and send it, rather than switching on whether SMTP is configured. The
 suspension reason has a visible label and Delete account is disabled (Alpine) until the typed name matches; the server still
 checks it.
+
+2026-12-14 (follow-up): at review, the section index on admin settings and SSO became the settings side menu that
+account, repository and organization settings use (`adminSettingsLayout`), so `settings-sections.js` shows one section
+at a time and a `#section` link opens it.
