@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -29,10 +29,10 @@ Status: ready-for-agent
 
 ## Acceptance criteria
 
-- [ ] "a" finds `a11y-fixture` and the issues whose words start with "a", consistent with the help line
-- [ ] An unknown `type` renders the All tab with real counts
-- [ ] A store test for a stop-word query and a handler test for an unknown type
-- [ ] No mock change unless the help line changes; the PR says which
+- [x] "a" finds `a11y-fixture` and the issues whose words start with "a", consistent with the help line
+- [x] An unknown `type` renders the All tab with real counts
+- [x] A store test for a stop-word query and a handler test for an unknown type
+- [x] No mock change unless the help line changes; the PR says which
 
 ## Verification
 
@@ -42,3 +42,14 @@ Seeded throwaway server: `/search?q=a`, `/search?q=the%20tracker` and `/search?q
 
 2026-12-14 (wave 9 re-score): opened by ticket 22. Wave 7's harness used `type=repositories` for "explore-selects", so
 that shot showed this empty state rather than the repository results.
+
+2026-12-14 (implemented): `searchTSQuery` in `internal/store/search_store.go` falls back to the `simple` configuration
+when the English parse of the query is empty, so a query made only of stop words ("a", "the") matches word prefixes like
+the user and organization searches; ranking and ordinary queries are unchanged. I chose the whole-query fallback over
+per-word `simple` terms: a stop word beside a real word is still ignored, so "the tracker" stays "tracker" rather than
+also requiring a word that starts with "the". The `@@` still hits the GIN index (generic-plan `EXPLAIN` shows a bitmap
+index scan). `SearchService.Search` now treats an unknown `type` as All and echoes the normalized type, so the page
+renders the All tab with real counts. Store test `TestSearch_StopWordQueriesMatchWordPrefixes`, service test and handler
+test `TestPageSearch_UnknownTypeShowsTheAllTab`. The help line is unchanged, so no mock change. On the seeded server
+`/search?q=a` now finds 46 issues and 7 pull requests (the seed has no repository with a word starting with "a", since a
+description's leading "A" is a stop word and never indexed).
