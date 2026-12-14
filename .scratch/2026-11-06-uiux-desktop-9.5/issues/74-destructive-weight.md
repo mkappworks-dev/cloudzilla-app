@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: needs-triage
+Status: ready-for-agent
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -40,3 +40,20 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-14 (wave 6 re-score): opened by ticket 22.
+
+2026-12-14 (triage): ready-for-agent. Decisions:
+
+- Close issue: the page's trigger (`issue_detail.templ:86`) and the hx-patch fragment button
+  (`fragments/issue_detail.templ:31`, hand-rolled) become `components.ButtonOutline`. The dialog's confirm
+  (`issue_detail.templ:198`) and Close pull request's confirm (`pull_detail.templ:367`) are filled red today: closing is
+  reversible ("You can reopen it later"), so they become the default (primary) variant. Close pull request's trigger in the
+  merge box footer (`mergeability_box.templ:274`) becomes the outline classes.
+- Make superadmin: `adminActionButton(components.ButtonOutline, …)` at `admin_users.templ:283`. Its confirm dialog is
+  `data-confirm-danger`, which already names the consequence; keep that. Delete and Suspend stay red.
+- Mark as answer (`discussion_detail.templ:307`): `components.ButtonOutline`, size SM. "Marked as answer" stays the green
+  pill. Audit other `ButtonSuccess` uses for the same repeated-heavy pattern, but change only this one.
+- Tests: a render test per changed button asserting the class contains no `bg-destructive-fill` (issue close, PR close)
+  and that Make superadmin uses the outline classes.
+- Mocks: `issue_detail.html`, `pr.html`, `admin_user.html`, `discussion_detail.html`.
+
+2026-12-14 (triage): all of 71–78 ship as one branch and one PR, `fix/uiux-polish-wave-7`, a commit per ticket in number order. `Blocked by` is that commit order.

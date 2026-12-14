@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: bug
-Status: needs-triage
+Status: ready-for-agent
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -34,3 +34,17 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-14 (wave 6 re-score): opened by ticket 22.
+
+2026-12-14 (triage): ready-for-agent. Decisions:
+
+- The server is already consistent: `timefmt.DateTime` renders UTC with a "UTC" suffix and the filters parse UTC days
+  (`audit_page_handler.go:33`). What differs is `static/local-time.js`, which rewrites every `<time datetime>` into the
+  viewer's zone ("GMT+1"). Choose rows in UTC on this page: set `data-local-time="fixed"` on the two `<time>` elements in
+  `audit_log.templ` (`:91`, `:121`). `localize` skips elements that already carry a mode, so no JS change. The tooltip on
+  the row stays the UTC instant. Filters keep "(UTC)".
+- Docs: `docs/access-control.md:975-977` already says UTC; add that the page keeps the times in UTC whatever the
+  browser's zone. Note the `fixed` opt-out where `local-time.js` is documented, if anywhere.
+- Test: a render test that the audit page's `<time>` carries `data-local-time="fixed"`.
+- Mock: `mockups/audit_log.html`; check `local-time.js` is not rewriting it either.
+
+2026-12-14 (triage): all of 71–78 ship as one branch and one PR, `fix/uiux-polish-wave-7`, a commit per ticket in number order. `Blocked by` is that commit order.
