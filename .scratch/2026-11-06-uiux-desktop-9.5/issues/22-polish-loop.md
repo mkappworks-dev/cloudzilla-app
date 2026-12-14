@@ -65,3 +65,8 @@ notes in spec.md Comments; findings opened as tickets 63–70 (`needs-triage`). 
 2026-12-14 (wave 6 re-score): 8.89 (Claude 8.63, Codex 9.16), up from 8.70; no dimension at 9.5 (highest Dark mode 9.13,
 lowest Accessibility 8.5). Scores and harness notes in spec.md Comments; findings opened as tickets 71–78
 (`needs-triage`). Stays open for the next wave.
+
+2026-12-14 (wave 9 re-score): 8.63 at 1b30b181, one reviewer (Claude Opus 5.5) over 145 states in both themes, up from
+wave 7's 8.31 mean; no dimension at 9.5. Wave 8's tickets hold except ticket 81's project progress label (regression,
+ticket 102) and the forms ticket 85 missed (103). Scores, the per-ticket check and the branch grouping are in
+audit.md; findings opened as tickets 99–108 (`ready-for-agent`). Stays open for the next wave.
