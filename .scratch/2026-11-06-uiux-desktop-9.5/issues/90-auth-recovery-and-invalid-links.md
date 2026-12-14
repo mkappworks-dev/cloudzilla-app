@@ -38,7 +38,10 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 2026-12-14 (implemented): the forgot-password page already showed the configured contact, so the change is the case
 without one: it now says the instance has published no contact and to ask the person who invited you, with the
 administrators' names as before (a signed-out user cannot message them from Cloudzilla, which the copy admits). Invite
-and finish-sign-up give the reasons a link dies and a button for the next step ("Sign in", "Request a new link").
+and finish-sign-up list the reasons a link dies and a button for the next step ("Sign in", "Request a new link"). The
+invite page words the reasons as possibilities, identical for every case, because
+`TestPageInvite_UnusableInvitation_HidesEmail` forbids saying which one applies (it would confirm that an address has an
+account).
 Verify-email's expired and invalid pages say what to do for the viewer's state and, signed in with outgoing email
 available (`VerifyEmailData.CanResend`), show Resend verification email as a plain POST to the settings route, which
 redirects back to settings. Register keeps the password rule beside the error by dropping `data-field-hint` (the

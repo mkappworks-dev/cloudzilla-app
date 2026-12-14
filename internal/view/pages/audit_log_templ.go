@@ -149,7 +149,7 @@ func AuditLog(data view.AuditLogData) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.Select(templ.Attributes{"id": "filter-action", "name": "action", "wrapper": "w-72"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Select(templ.Attributes{"id": "filter-action", "name": "action", "wrapper": "w-80"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

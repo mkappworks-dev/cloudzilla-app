@@ -49,7 +49,7 @@ func Invite(data view.InviteData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if data.Invitation == nil {
-				templ_7745c5c3_Err = authCardHero("Invitation", "This link is no longer valid", "It may have expired, been used already, or been withdrawn by an administrator. Ask an administrator for a new invitation.").Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = authCardHero("Invitation", "This link is no longer valid", "The link may be out of date, already used, or withdrawn by an administrator. Ask an administrator for a new invitation.").Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

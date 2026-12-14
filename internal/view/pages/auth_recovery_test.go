@@ -17,7 +17,7 @@ func TestDeadLinks_GiveReasonsAndANextStep(t *testing.T) {
 	}{
 		"invite": {
 			render(t, pages.Invite(view.InviteData{})),
-			[]string{"expired, been used already, or been withdrawn", "Ask an administrator for a new invitation", ">Sign in<"},
+			[]string{"out of date, already used, or withdrawn", "Ask an administrator for a new invitation", ">Sign in<"},
 		},
 		"finish sign-up": {
 			render(t, pages.RegisterComplete(view.RegisterCompleteData{})),

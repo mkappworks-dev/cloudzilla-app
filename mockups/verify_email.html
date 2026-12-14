@@ -73,10 +73,10 @@
     card.hidden = false;
     if (location.search.indexOf('signed_in=1') !== -1) {
       card.querySelectorAll('span').forEach(function (s) { s.textContent = s.textContent.replace('Sign in to ask for a new one.', 'Send yourself a new one.'); });
-      var a = card.querySelector('a');
+      var a = card.querySelector('a[href="login.html"]');
       var f = document.createElement('form');
       f.className = 'space-y-3';
-      f.innerHTML = '<button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm w-full">Resend verification email</button><a href="account_settings.html#email" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Go to email settings</a>';
+      f.innerHTML = '<button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm w-full">Resend verification email</button><a href="account_settings.html#email" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Go to email settings</a>';
       f.addEventListener('submit', function (e) { e.preventDefault(); czToast('Verification email sent'); });
       a.replaceWith(f);
     }

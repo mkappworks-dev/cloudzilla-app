@@ -34,7 +34,7 @@ templ AuditLog(data view.AuditLogData) {
 					</div>
 					<div class="space-y-1.5">
 						<label for="filter-action" class="block text-xs font-medium text-muted-foreground">Action</label>
-						@components.Select(templ.Attributes{"id": "filter-action", "name": "action", "wrapper": "w-72"}) {
+						@components.Select(templ.Attributes{"id": "filter-action", "name": "action", "wrapper": "w-80"}) {
 							<option value="">All actions</option>
 							for _, c := range auditChoices(model.AuditActions, data.Filter.Action) {
 								<option value={ c.Value } selected?={ c.Value == data.Filter.Action }>{ auditActionOption(c) }</option>
