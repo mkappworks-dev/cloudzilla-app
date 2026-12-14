@@ -85,7 +85,8 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 			// finally:request, not after:request: htmx skips after:request when the fetch itself throws.
 			document.addEventListener('htmx:finally:request', function (e) {
 				var ctx = e.detail.ctx;
-				if (!waitingForError || ctx.sourceElement !== waitingForError) return;
+				// A swap that replaces the form with its list leaves sourceElement pointing at the new markup.
+				if (!waitingForError || (ctx.sourceElement !== waitingForError && waitingForError.isConnected)) return;
 				okBtn.disabled = false;
 				if (ctx.hx && ctx.hx.retarget) return;
 				finish();

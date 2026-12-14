@@ -132,6 +132,12 @@ Mocks show the happy path. These real states are not drawn:
   "Enter admin mode" from the user menu. `forbidden.html` draws the 403 page, with the superadmin hint behind
   `?admin_hint=1`. The identity dialog that "Enter admin mode" opens is drawn with its password factor only (type
   `wrong` for the inline refusal, or open `?identity_error=1`).
+- **Confirming in the identity dialog.** `settings.html`, `org_settings.html`, `account_settings.html` and
+  `admin_user.html` load `identity-dialog.js`, which draws the same dialog for every form marked `data-confirm-identity`
+  (password only, plus a two-factor code on `admin_user.html` and once 2FA is on in `account_settings.html`). Any
+  password but `wrong` confirms; `wrong` shows the refusal inside the dialog, and `?identity_error=1` opens it that way.
+  Not drawn: the provider and emailed-code factors, and the password change, OAuth consent and device approval pages,
+  which keep their fields inline.
 - **Admin.** The identity-confirm dialog (password, two-factor and provider factors), the SSO success and error banners,
   and users and audit-log pages beyond the first. The mock uses the generic confirm dialog instead.
 

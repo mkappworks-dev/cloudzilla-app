@@ -503,7 +503,7 @@
 </div>
 
 <dialog id="invite-member-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="invite-member-dialog-title">
-  <form method="dialog">
+  <form id="invite-form" method="dialog">
     <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
       <h2 id="invite-member-dialog-title" class="text-base font-semibold leading-tight">Invite member to acme-corp</h2>
       <p class="text-[13px] text-muted-foreground leading-snug">By @handle. They'll get access to org-wide resources immediately. If you also want them on a team, add them there afterward.</p>
@@ -522,13 +522,7 @@
           </select>
           <p class="mt-1 text-[11.5px] text-muted-foreground">Owners can create repositories and manage settings, members, and ownership. Members need a collaborator role on each repository they work on.</p>
         </div>
-        <div id="invite-owner-confirm" class="space-y-4 hidden">
-          <p class="text-[12px] text-muted-foreground">Confirm it's you to add an owner.</p>
-          <div>
-            <label for="invite-owner-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-            <div class="relative"><input type="password" id="invite-owner-password" name="password" autocomplete="current-password" class="h-9 w-full border border-input rounded-md pl-3 pr-10 text-foreground [&::-ms-reveal]:hidden bg-field text-[13px] focus:outline-hidden focus:border-ring" /><button type="button" aria-label="Show password" title="Show password" aria-pressed="false" onclick="var i=this.previousElementSibling,show=i.type==='password';i.type=show?'text':'password';this.setAttribute('aria-pressed',show);this.setAttribute('aria-label',show?'Hide password':'Show password');this.title=this.getAttribute('aria-label');" class="group absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="group-aria-pressed:hidden"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="hidden group-aria-pressed:block"><path d="M17.94 17.94A10.07 10.07 0 0112 19c-6.4 0-10-7-10-7a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c6.4 0 10 7 10 7a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"></path><line x1="2" y1="2" x2="22" y2="22"></line></svg></button></div>
-          </div>
-        </div>
+        <p id="invite-owner-confirm" class="hidden text-[12px] text-muted-foreground">Adding an owner needs your password.</p>
       </div>
     </div>
     <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
@@ -539,7 +533,7 @@
 </dialog>
 
 <dialog id="transfer-org-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="transfer-org-dialog-title">
-  <form method="dialog">
+  <form method="dialog" data-confirm-identity="Transfer ownership">
     <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
       <h2 id="transfer-org-dialog-title" class="text-base font-semibold leading-tight"><span class="text-destructive">Transfer acme-corp</span></h2>
       <p class="text-[13px] text-muted-foreground leading-snug">Ownership moves to the new user immediately. You'll be downgraded to Member and lose owner access.</p>
@@ -553,10 +547,6 @@
         <div>
           <label for="transfer-confirm" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Type <span class="font-mono text-foreground">acme-corp</span> to confirm</label>
           <input id="transfer-confirm" name="confirm_name" type="text" required pattern="acme-corp" autocomplete="off" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
-        </div>
-        <div>
-          <label for="transfer-org-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-          <div class="relative"><input type="password" id="transfer-org-password" name="password" required autocomplete="current-password" class="h-9 w-full border border-input rounded-md pl-3 pr-10 text-foreground [&::-ms-reveal]:hidden bg-field text-[13px] focus:outline-hidden focus:border-ring" /><button type="button" aria-label="Show password" title="Show password" aria-pressed="false" onclick="var i=this.previousElementSibling,show=i.type==='password';i.type=show?'text':'password';this.setAttribute('aria-pressed',show);this.setAttribute('aria-label',show?'Hide password':'Show password');this.title=this.getAttribute('aria-label');" class="group absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="group-aria-pressed:hidden"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="hidden group-aria-pressed:block"><path d="M17.94 17.94A10.07 10.07 0 0112 19c-6.4 0-10-7-10-7a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c6.4 0 10 7 10 7a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"></path><line x1="2" y1="2" x2="22" y2="22"></line></svg></button></div>
         </div>
       </div>
     </div>
@@ -598,7 +588,7 @@
     <h2 id="webhook-dialog-title" class="text-base font-semibold leading-tight">Add webhook</h2>
   </div>
   <div class="p-5 text-sm">
-    <form id="webhook-form" class="space-y-4" onsubmit="return false">
+    <form id="webhook-form" class="space-y-4" data-confirm-identity="Add webhook" onsubmit="return false">
       <div class="space-y-1.5">
         <label for="webhook-url" class="block text-xs font-medium">Payload URL</label>
         <input id="webhook-url" type="url" name="url" placeholder="https://example.com/webhook" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
@@ -611,10 +601,6 @@
         <label for="webhook-events" class="block text-xs font-medium">Events (comma-separated)</label>
         <input id="webhook-events" type="text" name="events" value="push,issues,pull_request" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
       </div>
-      <div class="min-w-0">
-            <label for="webhook-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-            <input id="webhook-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring" />
-          </div>
     </form>
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
@@ -809,7 +795,10 @@
 
   var invRole = document.getElementById('invite-role');
   invRole.addEventListener('change', function () {
-    document.getElementById('invite-owner-confirm').classList.toggle('hidden', invRole.value !== 'owner');
+    var owner = invRole.value === 'owner';
+    document.getElementById('invite-owner-confirm').classList.toggle('hidden', !owner);
+    var inviteForm = document.getElementById('invite-form');
+    if (owner) inviteForm.setAttribute('data-confirm-identity', 'Send invitation'); else inviteForm.removeAttribute('data-confirm-identity');
   });
 })();
 </script>
@@ -867,6 +856,8 @@
   });
 })();
 </script>
+<script src="/assets/field-validation.js"></script>
+<script src="identity-dialog.js"></script>
 <script src="/assets/settings-sections.js" defer></script>
 </body>
 </html>

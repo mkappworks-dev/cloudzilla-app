@@ -63,10 +63,6 @@
       <div id="repo-rename-form-error" class="empty:hidden"></div>
       <div class="flex flex-wrap items-end gap-3">
         <input id="repo-name" type="text" name="name" value="cloudzilla" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" />
-        <div class="min-w-0">
-          <label for="rename-repo-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-          <input id="rename-repo-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring" />
-        </div>
         <button type="submit" id="rename-btn" disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Rename</button>
       </div>
     </form>
@@ -232,7 +228,7 @@
   </div>
   <div class="p-5">
     <div id="repo-collaborators" class="space-y-2">
-      <form class="flex flex-wrap items-end gap-3 mb-4" onsubmit="return false">
+      <form class="flex flex-wrap items-end gap-3 mb-4" data-confirm-identity="Add collaborator" onsubmit="return false">
         <div class="flex-1 space-y-1.5">
           <label for="collab-username" class="block text-xs font-medium text-muted-foreground">Username</label>
           <input id="collab-username" type="text" name="username" placeholder="e.g. ada-silva" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 flex-1" />
@@ -244,10 +240,6 @@
             <option value="writer">Writer</option>
             <option value="admin">Admin</option>
           </select>
-        </div>
-        <div class="min-w-0">
-          <label for="collab-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-          <input id="collab-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring" />
         </div>
         <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add</button>
       </form>
@@ -642,14 +634,10 @@
     <p class="text-[12px] text-muted-foreground">Transfer this repository to another user, who has 7 days to accept it, or at once to an organization you own. You keep owner access only if the new owner is you or an organization you own.</p>
   </div>
   <div class="p-5">
-    <form onsubmit="return false">
+    <form data-confirm-identity="Transfer" onsubmit="return false">
       <div class="flex flex-wrap items-end gap-3">
         <label for="transfer-new-owner" class="sr-only">New owner: user or organization name</label>
         <input id="transfer-new-owner" type="text" name="new_owner" placeholder="User or organization name" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 flex-1" />
-        <div class="min-w-0">
-            <label for="transfer-repo-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-            <input id="transfer-repo-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring" />
-          </div>
         <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-9 px-4 text-sm">Transfer</button>
       </div>
     </form>
@@ -676,7 +664,7 @@
     <h2 id="deploy-key-dialog-title" class="text-base font-semibold leading-tight">Add deploy key</h2>
   </div>
   <div class="p-5 text-sm">
-    <form id="deploy-key-form" class="space-y-4" onsubmit="return false">
+    <form id="deploy-key-form" class="space-y-4" data-confirm-identity="Add deploy key" onsubmit="return false">
       <div class="space-y-1.5">
         <label for="deploy-key-title" class="block text-xs font-medium">Title</label>
         <input id="deploy-key-title" type="text" name="title" placeholder="e.g., CI server" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
@@ -689,10 +677,6 @@
         <input type="checkbox" name="read_only" value="true" checked class="rounded-sm border-input accent-foreground" />
         Read-only (uncheck to allow push access)
       </label>
-      <div class="min-w-0">
-            <label for="deploy-key-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-            <input id="deploy-key-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring" />
-          </div>
     </form>
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
@@ -813,7 +797,7 @@
     <h2 id="webhook-dialog-title" class="text-base font-semibold leading-tight">Add webhook</h2>
   </div>
   <div class="p-5 text-sm">
-    <form id="webhook-form" class="space-y-4" onsubmit="return false">
+    <form id="webhook-form" class="space-y-4" data-confirm-identity="Add webhook" onsubmit="return false">
       <div class="space-y-1.5">
         <label for="webhook-url" class="block text-xs font-medium">Payload URL</label>
         <input id="webhook-url" type="url" name="url" placeholder="https://example.com/webhook" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
@@ -826,10 +810,6 @@
         <label for="webhook-events" class="block text-xs font-medium">Events (comma-separated)</label>
         <input id="webhook-events" type="text" name="events" value="push,issues,pull_request" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50" />
       </div>
-      <div class="min-w-0">
-            <label for="webhook-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password</label>
-            <input id="webhook-password" name="password" type="password" required autocomplete="current-password" class="h-9 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring" />
-          </div>
     </form>
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
@@ -1053,21 +1033,6 @@
           </label>
           <input id="visibility-confirm-name" name="confirm_name" type="text" required pattern="cloudzilla" autocomplete="off" spellcheck="false" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
         </div>
-        <div class="flex flex-wrap items-end gap-3 hidden" id="visibility-pw">
-          <div data-field class="min-w-0 basis-full">
-            <label for="visibility-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">
-              Current password
-              <span class="text-destructive" aria-hidden="true">*</span>
-            </label>
-            <div class="relative">
-              <input type="password" id="visibility-password" name="password" required autocomplete="current-password" class="h-9 w-full bg-field border border-input rounded-md pl-3 pr-10 text-[13px] text-foreground focus:outline-hidden focus:border-ring aria-invalid:border-destructive aria-invalid:focus:border-destructive [&::-ms-reveal]:hidden" />
-              <button type="button" data-password-reveal aria-label="Show password" title="Show password" aria-pressed="false" onclick="var i=this.previousElementSibling,show=i.type==='password';i.type=show?'text':'password';this.setAttribute('aria-pressed',show);this.setAttribute('aria-label',show?'Hide password':'Show password');this.title=this.getAttribute('aria-label');" class="group absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="group-aria-pressed:hidden"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="hidden group-aria-pressed:block"><path d="M17.94 17.94A10.07 10.07 0 0112 19c-6.4 0-10-7-10-7a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c6.4 0 10 7 10 7a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"></path><line x1="2" y1="2" x2="22" y2="22"></line></svg>
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
     <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
@@ -1102,7 +1067,7 @@
 </dialog>
 
 <dialog id="delete-repo-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-black/60 backdrop:backdrop-blur-xs" aria-labelledby="delete-repo-dialog-title">
-  <form id="delete-repo-dialog-form" onsubmit="return false">
+  <form id="delete-repo-dialog-form" data-confirm-identity="Delete repository" onsubmit="return false">
     <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
       <h2 id="delete-repo-dialog-title" class="text-base font-semibold leading-tight"><span class="text-destructive">Delete this repository?</span></h2>
       <p class="text-[13px] text-muted-foreground leading-snug">This permanently removes cloudzilla and all of its data — issues, pull requests, and history. This cannot be undone.</p>
@@ -1115,21 +1080,6 @@
             <span class="text-destructive" aria-hidden="true">*</span>
           </label>
           <input id="delete-repo-confirm-name" name="confirm_name" type="text" required pattern="cloudzilla" autocomplete="off" spellcheck="false" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
-        </div>
-        <div class="flex flex-wrap items-end gap-3">
-          <div data-field class="min-w-0 basis-full">
-            <label for="delete-repo-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">
-              Current password
-              <span class="text-destructive" aria-hidden="true">*</span>
-            </label>
-            <div class="relative">
-              <input type="password" id="delete-repo-password" name="password" required autocomplete="current-password" class="h-9 w-full bg-field border border-input rounded-md pl-3 pr-10 text-[13px] text-foreground focus:outline-hidden focus:border-ring aria-invalid:border-destructive aria-invalid:focus:border-destructive [&::-ms-reveal]:hidden" />
-              <button type="button" data-password-reveal aria-label="Show password" title="Show password" aria-pressed="false" onclick="var i=this.previousElementSibling,show=i.type==='password';i.type=show?'text':'password';this.setAttribute('aria-pressed',show);this.setAttribute('aria-label',show?'Hide password':'Show password');this.title=this.getAttribute('aria-label');" class="group absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="group-aria-pressed:hidden"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="hidden group-aria-pressed:block"><path d="M17.94 17.94A10.07 10.07 0 0112 19c-6.4 0-10-7-10-7a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c6.4 0 10 7 10 7a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"></path><line x1="2" y1="2" x2="22" y2="22"></line></svg>
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -1218,8 +1168,7 @@
       ? 'Only collaborators with access will be able to view cloudzilla. Stars and forks by others stay.'
       : 'Anyone on the internet will be able to view and clone cloudzilla, including its history.';
     document.getElementById('visibility-dialog-submit').textContent = pub ? 'Make private' : 'Make public';
-    document.getElementById('visibility-pw').classList.toggle('hidden', pub);
-    document.getElementById('visibility-password').required = !pub;
+    if (pub) visForm.removeAttribute('data-confirm-identity'); else visForm.setAttribute('data-confirm-identity', 'Make public');
   }
   visBtn.addEventListener('click', function () {
     visForm.reset();
@@ -1290,13 +1239,14 @@
     renameBtn.setAttribute('data-confirm-danger', 'true');
     czConfirm(renameBtn, function () {
       if (!renameForm.reportValidity()) return;
-      var msg = renameRefusal(renameInput.value);
-      renameError(msg);
-      if (msg) return;
-      repoName = renameInput.value;
-      renameBtn.disabled = true;
-      document.getElementById('rename-repo-password').value = '';
-      czToast('Repository renamed');
+      CzIdentity.ask('Rename', function () {
+        var msg = renameRefusal(renameInput.value);
+        renameError(msg);
+        if (msg) return;
+        repoName = renameInput.value;
+        renameBtn.disabled = true;
+        czToast('Repository renamed');
+      });
     });
   });
   // Mock-only: ?rename=error shows a refused rename.
@@ -1411,6 +1361,8 @@
   });
 })();
 </script>
+<script src="/assets/field-validation.js"></script>
+<script src="identity-dialog.js"></script>
 <script src="/assets/settings-sections.js" defer></script>
 </body>
 </html>

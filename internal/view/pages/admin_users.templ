@@ -354,7 +354,6 @@ templ adminActionRow(title, description string) {
 	</div>
 }
 
-// The forms share the confirmation fields above them through hx-include.
 templ adminActionForm(username, action, toast string) {
 	<form hx-post={ adminUserAction(username, action) } data-confirm-identity="Confirm" hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast(toast)}... } class="flex flex-wrap items-end justify-end gap-3">
 		{ children... }
@@ -386,7 +385,8 @@ templ adminUserDelete(data view.AdminUserData) {
 			}
 		}
 		@components.CardContent() {
-			<form hx-post={ adminUserAction(u.Username, "delete") } hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Account deleted")}... } class="flex flex-wrap items-end justify-end gap-3">
+			<form hx-post={ adminUserAction(u.Username, "delete") } hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Account deleted")}... } data-confirm-identity="Delete account" class="flex flex-wrap items-end justify-end gap-3">
+				<div id="admin-user-delete-error" class="basis-full empty:hidden"></div>
 				<div class="min-w-0">
 					<label for="delete-user-confirm" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Type <span class="font-mono">{ u.Username }</span> to confirm</label>
 					@components.Input(templ.Attributes{
@@ -398,7 +398,6 @@ templ adminUserDelete(data view.AdminUserData) {
 						"class":        "w-56",
 					})
 				</div>
-				@components.ConfirmFields("delete-user", data.Confirm, true)
 				@components.Button(components.ButtonDestructive, components.ButtonSizeDefault, templ.Attributes{
 					"type":                "submit",
 					"data-confirm-action": "true",

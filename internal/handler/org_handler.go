@@ -186,7 +186,6 @@ func (h *Handler) AddOrgMember(w http.ResponseWriter, r *http.Request) {
 			Members:   members,
 			CanManage: canManage,
 			ViewerID:  claims.UserID,
-			Confirm:   h.confirmFactors(r, claims.UserID),
 		}))
 		return
 	}
@@ -231,7 +230,6 @@ func (h *Handler) RemoveOrgMember(w http.ResponseWriter, r *http.Request) {
 			Members:   members,
 			CanManage: canManage,
 			ViewerID:  claims.UserID,
-			Confirm:   h.confirmFactors(r, claims.UserID),
 		}))
 		return
 	}
@@ -287,7 +285,6 @@ func (h *Handler) UpdateOrgMemberRole(w http.ResponseWriter, r *http.Request) {
 			Members:   members,
 			CanManage: true,
 			ViewerID:  claims.UserID,
-			Confirm:   h.confirmFactors(r, claims.UserID),
 		}))
 		return
 	}

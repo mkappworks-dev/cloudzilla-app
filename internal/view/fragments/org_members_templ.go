@@ -40,7 +40,7 @@ func OrgMembers(data view.OrgMembersFragData) templ.Component {
 		}
 		if len(data.Members) > 0 {
 			for _, m := range data.Members {
-				templ_7745c5c3_Err = orgMemberRow(data.OrgName, m, data.ViewerID, data.CanManage, data.Confirm).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = orgMemberRow(data.OrgName, m, data.ViewerID, data.CanManage).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -59,7 +59,7 @@ func OrgMembers(data view.OrgMembersFragData) templ.Component {
 	})
 }
 
-func orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage bool, confirm components.ConfirmFactors) templ.Component {
+func orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -249,7 +249,7 @@ func orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage b
 				return templ_7745c5c3_Err
 			}
 			if m.Role == model.OrgRoleMember {
-				templ_7745c5c3_Err = orgPromoteDialog(promoteID, roleURL, m, confirm).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = orgPromoteDialog(promoteID, roleURL, m).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -332,7 +332,7 @@ func orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage b
 
 // Owners get every repository in the org, so promoting one is confirmed like
 // adding a collaborator.
-func orgPromoteDialog(id, roleURL string, m model.OrgMember, confirm components.ConfirmFactors) templ.Component {
+func orgPromoteDialog(id, roleURL string, m model.OrgMember) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -374,7 +374,7 @@ func orgPromoteDialog(id, roleURL string, m model.OrgMember, confirm components.
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\" hx-target=\"#org-members-list\" hx-swap=\"outerHTML\"><input type=\"hidden\" name=\"role\" value=\"owner\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\" hx-target=\"#org-members-list\" hx-swap=\"outerHTML\" data-confirm-identity=\"Make owner\"><input type=\"hidden\" name=\"role\" value=\"owner\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -470,15 +470,7 @@ func orgPromoteDialog(id, roleURL string, m model.OrgMember, confirm components.
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "\"></div>")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = components.ConfirmFields(id, confirm, true).Render(ctx, templ_7745c5c3_Buffer)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "</div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "\"></div></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -500,7 +492,7 @@ func orgPromoteDialog(id, roleURL string, m model.OrgMember, confirm components.
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "<button type=\"button\" onclick=\"this.closest('dialog').close()\" class=\"inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4\">Cancel</button> <button type=\"submit\" class=\"inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90\">Make owner</button>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<button type=\"button\" onclick=\"this.closest('dialog').close()\" class=\"inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4\">Cancel</button> <button type=\"submit\" class=\"inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90\">Make owner</button>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -510,7 +502,7 @@ func orgPromoteDialog(id, roleURL string, m model.OrgMember, confirm components.
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "</form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "</form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

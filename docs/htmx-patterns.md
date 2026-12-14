@@ -107,10 +107,10 @@ handler through `templ.Attributes{…}...` instead, as `repo_transfers.templ` do
 - **Across a reload or redirect:** stash the toast in `sessionStorage` under `cz-toast`, and the next page shows it. An
   `hx-on::after:request` handler that stashes one should look for `ctx.hx.redirect` or `ctx.hx.refresh` rather than
   trust the status alone, because form errors come back as 200 swaps. It should also check `event.target===this`, which
-  skips requests that bubble up from controls inside the element, like the `ConfirmFields` email-code button.
-  `stashToast` in `internal/view/pages/repo_transfers.templ` does both. A plain `<form method="POST" data-toast="…">` is
-  stashed on submit, before the server answers, so a failed save still shows it on the next page: give a form whose
-  handler can fail `hx-post` instead.
+  skips requests that bubble up from controls inside the element, like the "Email me a code" button in the identity
+  dialog. `stashToast` in `internal/view/pages/repo_transfers.templ` does both. A plain
+  `<form method="POST" data-toast="…">` is stashed on submit, before the server answers, so a failed save still shows it
+  on the next page: give a form whose handler can fail `hx-post` instead.
 
 ## Bulk Selection on Lists
 

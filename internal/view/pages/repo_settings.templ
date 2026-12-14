@@ -48,7 +48,7 @@ func settingsNavItems(d view.RepoSettingsData) []components.SettingsSidebarItem 
 	return items
 }
 
-templ visibilitySection(owner, repoName string, private bool, confirm components.ConfirmFactors) {
+templ visibilitySection(owner, repoName string, private bool) {
 	<div id="visibility" class="scroll-mt-16 lg:scroll-mt-6"></div>
 	@components.Card(templ.Attributes{"class": "border-destructive/40"}) {
 		@components.CardHeader() {
@@ -82,14 +82,18 @@ templ visibilitySection(owner, repoName string, private bool, confirm components
 			</div>
 		}
 	}
-	@visibilityDialog(owner, repoName, private, confirm)
+	@visibilityDialog(owner, repoName, private)
 }
 
 // Making a private repository public gives its code to everyone, for good, so
 // it also takes the account's own confirmation.
-templ visibilityDialog(owner, repoName string, private bool, confirm components.ConfirmFactors) {
+templ visibilityDialog(owner, repoName string, private bool) {
 	@components.Dialog("visibility-dialog") {
-		<form hx-post={ "/" + owner + "/" + repoName + "/settings/visibility" } hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Visibility changed")}... }>
+		<form hx-post={ "/" + owner + "/" + repoName + "/settings/visibility" } hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Visibility changed")}... }
+			if private {
+				data-confirm-identity="Make public"
+			}
+		>
 			<input type="hidden" name="private" value={ strconv.FormatBool(!private) }/>
 			@components.DialogHeader() {
 				@components.DialogTitle("visibility-dialog") {
@@ -111,11 +115,6 @@ templ visibilityDialog(owner, repoName string, private bool, confirm components.
 				<div class="space-y-4">
 					<div id="visibility-form-error"></div>
 					@components.ConfirmNameField("visibility", repoName)
-					if private {
-						<div class="flex flex-wrap items-end gap-3">
-							@components.ConfirmFields("visibility", confirm, true)
-						</div>
-					}
 				</div>
 			}
 			@components.DialogFooter() {
@@ -316,7 +315,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 								TeamGrants: data.TeamGrants,
 								CanManage: data.CanManage,
 								IsOwner:   data.IsOwner,
-								Confirm:   data.Confirm,
 							})
 						}
 					}
@@ -356,7 +354,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 								}
 							}
 							@components.DialogBody() {
-								<form id="deploy-key-form" hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/keys" } hx-target="#deploy-keys-list" hx-swap="outerHTML" hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#deploy-key-form-error').textContent='';document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Deploy key added'}}));}" class="space-y-4">
+								<form id="deploy-key-form" hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/keys" } hx-target="#deploy-keys-list" hx-swap="outerHTML" hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#deploy-key-form-error').textContent='';document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Deploy key added'}}));}" data-confirm-identity="Add deploy key" class="space-y-4">
 									<div id="deploy-key-form-error"></div>
 									<div class="space-y-1.5">
 										<label for="deploy-key-title" class="block text-xs font-medium">Title</label>
@@ -383,7 +381,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 										<input type="checkbox" name="read_only" value="true" checked class="rounded-sm border-input accent-foreground"/>
 										Read-only (uncheck to allow push access)
 									</label>
-									@components.ConfirmFields("deploy-key", data.Confirm, true)
 								</form>
 							}
 							@components.DialogFooter() {
@@ -611,6 +608,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 							}
 						}
 					}
+					<div id="webhooks" class="scroll-mt-16 lg:scroll-mt-6"></div>
 					@components.Dialog("webhook-dialog") {
 						@components.DialogHeader() {
 							@components.DialogTitle("webhook-dialog") {
@@ -618,7 +616,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 							}
 						}
 						@components.DialogBody() {
-							<form id="webhook-form" hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/hooks" } hx-target="#webhooks-list" hx-swap="outerHTML" hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#webhook-form-error').textContent='';document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Webhook added'}}));}" class="space-y-4">
+							<form id="webhook-form" hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/hooks" } hx-target="#webhooks-list" hx-swap="outerHTML" hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#webhook-form-error').textContent='';document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Webhook added'}}));}" data-confirm-identity="Add webhook" class="space-y-4">
 								<div id="webhook-form-error"></div>
 								<div class="space-y-1.5">
 									<label for="webhook-url" class="block text-xs font-medium">Payload URL</label>
@@ -648,7 +646,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 										"value": "push,issues,pull_request",
 									})
 								</div>
-								@components.ConfirmFields("webhook", data.Confirm, true)
 							</form>
 						}
 						@components.DialogFooter() {
@@ -660,7 +657,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 							}
 						}
 					}
-					<div id="webhooks" class="scroll-mt-16 lg:scroll-mt-6"></div>
 					<!-- Webhooks section -->
 					@components.Card(nil) {
 						@components.CardHeader() {
@@ -738,7 +734,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 						}
 					}
 					if data.CanManage {
-						@visibilitySection(data.Owner, data.RepoName, data.Repo.Private, data.Confirm)
+						@visibilitySection(data.Owner, data.RepoName, data.Repo.Private)
 					}
 					if data.IsOwner {
 						<div id="archive" class="scroll-mt-16 lg:scroll-mt-6"></div>
@@ -812,9 +808,11 @@ templ RepoSettings(data view.RepoSettingsData) {
 									<form
 										hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/transfer" }
 										hx-swap="none"
-										hx-on::after:request="if(event.target===this&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:ctx.response.status===202?'Transfer requested':'Repository transferred'}));}"
+										data-confirm-identity="Transfer"
+										hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:ctx.response.status===202?'Transfer requested':'Repository transferred'}));}"
 									>
 										<div class="flex flex-wrap items-end gap-3">
+											<div id="transfer-repo-form-error" class="basis-full empty:hidden"></div>
 											<label for="transfer-new-owner" class="sr-only">New owner: user or organization name</label>
 											@components.Input(templ.Attributes{
 												"id":          "transfer-new-owner",
@@ -824,7 +822,6 @@ templ RepoSettings(data view.RepoSettingsData) {
 												"required":    "required",
 												"class":       "flex-1",
 											})
-											@components.ConfirmFields("transfer-repo", data.Confirm, true)
 											@components.Button(components.ButtonDestructive, components.ButtonSizeDefault, templ.Attributes{
 												"type":                "submit",
 												"data-confirm-action": "true",
@@ -857,7 +854,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 								</div>
 							}
 						}
-						@deleteRepoDialog(data.Owner, data.RepoName, data.Confirm)
+						@deleteRepoDialog(data.Owner, data.RepoName)
 					}
 				</div>
 			</div>
@@ -891,9 +888,9 @@ templ archiveDialog(owner, repoName string) {
 	}
 }
 
-templ deleteRepoDialog(owner, repoName string, confirm components.ConfirmFactors) {
+templ deleteRepoDialog(owner, repoName string) {
 	@components.Dialog("delete-repo-dialog") {
-		<form hx-post={ "/api/repos/" + owner + "/" + repoName + "/delete" } hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Repository deleted")}... }>
+		<form hx-post={ "/api/repos/" + owner + "/" + repoName + "/delete" } hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Repository deleted")}... } data-confirm-identity="Delete repository">
 			@components.DialogHeader() {
 				@components.DialogTitle("delete-repo-dialog") {
 					<span class="text-destructive">Delete this repository?</span>
@@ -906,9 +903,6 @@ templ deleteRepoDialog(owner, repoName string, confirm components.ConfirmFactors
 				<div class="space-y-4">
 					<div id="delete-repo-form-error"></div>
 					@components.ConfirmNameField("delete-repo", repoName)
-					<div class="flex flex-wrap items-end gap-3">
-						@components.ConfirmFields("delete-repo", confirm, true)
-					</div>
 				</div>
 			}
 			@components.DialogFooter() {

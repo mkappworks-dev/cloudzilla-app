@@ -154,7 +154,7 @@ func (h *Handler) AddCollaborator(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "username and role are required")
 		return
 	}
-	if !h.confirmGrant(w, r, claims.UserID, confirmationFrom(r), "") {
+	if !h.confirmGrant(w, r, claims.UserID, confirmationFrom(r), collaboratorFormError) {
 		return
 	}
 
@@ -207,7 +207,7 @@ func (h *Handler) TransferRepo(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, middleware.TargetRefusal)
 		return
 	}
-	if !h.confirmGrant(w, r, claims.UserID, confirmationFrom(r), "") {
+	if !h.confirmGrant(w, r, claims.UserID, confirmationFrom(r), transferRepoFormError) {
 		return
 	}
 
@@ -310,11 +310,14 @@ func (h *Handler) renderRepoCollaborators(w http.ResponseWriter, r *http.Request
 		TeamGrants: h.teamGrantsOf(r.Context(), repo),
 		CanManage:  true,
 		IsOwner:    h.Services.Repo.IsOwner(r.Context(), repo, viewerID),
-		Confirm:    h.confirmFactors(r, viewerID),
 	}))
 }
 
-const repoRenameFormError = "#repo-rename-form-error"
+const (
+	repoRenameFormError   = "#repo-rename-form-error"
+	collaboratorFormError = "#collab-form-error"
+	transferRepoFormError = "#transfer-repo-form-error"
+)
 
 // RenameRepoSettings handles POST /{owner}/{repo}/settings/rename, the settings
 // page's Rename form. PATCH /api/repos/{owner}/{repo} is the JSON counterpart.
