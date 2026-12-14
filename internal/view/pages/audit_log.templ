@@ -34,7 +34,7 @@ templ AuditLog(data view.AuditLogData) {
 					</div>
 					<div class="space-y-1.5">
 						<label for="filter-action" class="block text-xs font-medium text-muted-foreground">Action</label>
-						@components.Select(templ.Attributes{"id": "filter-action", "name": "action", "wrapper": "w-64"}) {
+						@components.Select(templ.Attributes{"id": "filter-action", "name": "action", "wrapper": "w-72"}) {
 							<option value="">All actions</option>
 							for _, c := range auditChoices(model.AuditActions, data.Filter.Action) {
 								<option value={ c.Value } selected?={ c.Value == data.Filter.Action }>{ auditActionOption(c) }</option>
@@ -52,13 +52,13 @@ templ AuditLog(data view.AuditLogData) {
 					</div>
 					<div class="space-y-1.5">
 						<label for="filter-from" class="block text-xs font-medium text-muted-foreground">From (UTC)</label>
-						<div class="w-40">
+						<div class="w-36">
 							@components.DatePicker(components.DatePickerProps{ID: "filter-from", Name: "from", Label: "From", Value: auditDateValue(data.Filter.From), Placeholder: "Any day"})
 						</div>
 					</div>
 					<div class="space-y-1.5">
 						<label for="filter-to" class="block text-xs font-medium text-muted-foreground">Through (UTC, day included)</label>
-						<div class="w-40">
+						<div class="w-36">
 							@components.DatePicker(components.DatePickerProps{ID: "filter-to", Name: "to", Label: "Through", Value: auditDateValue(data.Filter.To), Placeholder: "Any day"})
 						</div>
 					</div>

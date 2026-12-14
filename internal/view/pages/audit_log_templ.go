@@ -149,7 +149,7 @@ func AuditLog(data view.AuditLogData) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.Select(templ.Attributes{"id": "filter-action", "name": "action", "wrapper": "w-64"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Select(templ.Attributes{"id": "filter-action", "name": "action", "wrapper": "w-72"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -221,7 +221,7 @@ func AuditLog(data view.AuditLogData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</div><div class=\"space-y-1.5\"><label for=\"filter-from\" class=\"block text-xs font-medium text-muted-foreground\">From (UTC)</label><div class=\"w-40\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</div><div class=\"space-y-1.5\"><label for=\"filter-from\" class=\"block text-xs font-medium text-muted-foreground\">From (UTC)</label><div class=\"w-36\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -229,7 +229,7 @@ func AuditLog(data view.AuditLogData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</div></div><div class=\"space-y-1.5\"><label for=\"filter-to\" class=\"block text-xs font-medium text-muted-foreground\">Through (UTC, day included)</label><div class=\"w-40\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</div></div><div class=\"space-y-1.5\"><label for=\"filter-to\" class=\"block text-xs font-medium text-muted-foreground\">Through (UTC, day included)</label><div class=\"w-36\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -176,8 +176,8 @@ Some controls and forms have no behaviour. In particular:
   menus; the first row has labels `bug` and `db` and assignee `daisy`, the second only `db`, so the menus show all, some
   and none). In the real app the checkboxes and the bar are drawn only for a viewer who can write to the repository. A
   menu item in the mock only flips its tick; nothing is saved.
-- **Mock-only state:** `audit_log.html` filters its sample rows in the page. Pick an action that no sample row has, or
-  a day range outside them, to see the filtered empty state with "Clear filters". The date fields open the browser's
+- **Mock-only state:** `audit_log.html` filters its sample rows in the page. Pick an action that no sample row has, or a
+  day range outside them, to see the filtered empty state with "Clear filters". The date fields open the browser's
   native picker where the app has the calendar field, and the sample has 11 rows, not 126.
 - **Mock-only state:** `invite.html?state=invalid` and `signup_complete.html?state=invalid` draw the dead-link pages;
   `verify_email.html?state=expired` and `?state=invalid` draw the dead verification link, signed out, and with
