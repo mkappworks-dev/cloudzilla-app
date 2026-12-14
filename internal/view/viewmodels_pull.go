@@ -480,6 +480,12 @@ type DiffExpander struct {
 	Blob     string
 	Header   string
 	Gap      DiffGap
+	// Detached marks a row with revealed lines between it and its hunk, so the hunk's header, which names a start line
+	// now on screen below the row, is left out of it.
+	Detached bool
+	// FocusDir names the button this row's single "all" button stands in for, when a partial click left a gap small
+	// enough to expand whole: the keyboard user pressed Up or Down, and focus-restore.js looks that key up.
+	FocusDir string
 }
 
 // CanUp reports whether lines can be revealed upward from the hunk below the gap.
@@ -499,11 +505,20 @@ func (e DiffExpander) URL(dir string) string {
 		"delta":  {strconv.Itoa(e.Gap.Delta)},
 		"dir":    {dir},
 	}
+	if e.Detached {
+		q.Set("detached", "1")
+	}
+	if e.FocusDir != "" {
+		q.Set("fdir", e.FocusDir)
+	}
 	return e.Endpoint + "?" + q.Encode()
 }
 
 // FocusKey survives the swap that replaces the row with a smaller gap's row, so focus stays on the same control.
 func (e DiffExpander) FocusKey(dir string) string {
+	if dir == "all" && e.FocusDir != "" {
+		dir = e.FocusDir
+	}
 	return "expand:" + e.Layout + ":" + e.Path + ":" + e.Header + ":" + dir
 }
 

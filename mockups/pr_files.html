@@ -1532,22 +1532,25 @@ Suggested change
     function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function len(g) { return Math.max(0, g.to - g.from + 1); }
     function noun(n) { return n === 1 ? 'line' : 'lines'; }
-    function button(dir, label) {
-      return '<button type="button" data-dir="' + dir + '" class="h-6 w-full inline-grid place-items-center text-muted-foreground hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2" aria-label="' + label + '" title="' + label + '">' +
-        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + ICONS[dir] + '</svg></button>';
-    }
-    function fill(tr, g) {
+    function line(g, dir, label, text, last) {
       var split = g.layout === 'split';
-      var n = len(g), buttons = '';
-      if (n <= STEP) buttons = button('all', 'Show ' + n + ' hidden ' + noun(n));
+      var hdr = last && g.header && !g.detached ? '<span class="px-3 truncate select-none">' + esc(g.header) + '</span>' : '';
+      return '<div class="flex items-center min-w-0 text-muted-foreground">' +
+        '<button type="button" data-dir="' + dir + '" class="h-6 shrink-0 inline-flex items-center hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2" aria-label="' + label + '" title="' + label + '">' +
+        '<span class="grid place-items-center ' + (split ? 'w-12' : 'w-24') + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + ICONS[dir] + '</svg></span>' +
+        '<span class="pr-3 font-medium" aria-hidden="true">' + text + '</span></button>' + hdr + '</div>';
+    }
+    // A row with lines revealed between it and its hunk (g.detached) leaves the hunk header out: it names a start line now on screen.
+    function fill(tr, g) {
+      var n = len(g), rows = '';
+      var up = !!g.header;
+      if (n <= STEP) rows = line(g, 'all', 'Show ' + n + ' hidden ' + noun(n), n + ' hidden ' + noun(n), true);
       else {
-        if (g.from > 1) buttons += button('down', 'Show ' + STEP + ' more lines below');
-        if (g.header) buttons += button('up', 'Show ' + STEP + ' more lines above');
+        if (g.from > 1) rows += line(g, 'down', 'Show ' + STEP + ' more lines below', STEP + ' more lines', !up);
+        if (up) rows += line(g, 'up', 'Show ' + STEP + ' more lines above', STEP + ' more lines', true);
       }
       tr.className = 'diff-expander';
-      tr.innerHTML = '<td' + (split ? '' : ' colspan="2"') + ' class="bg-primary/5 border-y border-r border-border p-0 align-middle"><div class="flex flex-col">' + buttons + '</div></td>' +
-        '<td' + (split ? ' colspan="3"' : '') + ' class="bg-primary/5 text-muted-foreground px-3 py-1 select-none border-y border-border">' +
-        (g.header ? esc(g.header) : '<span class="sr-only">' + n + ' unchanged ' + noun(n) + ' to the end of the file</span>') + '</td>';
+      tr.innerHTML = '<td colspan="' + (g.layout === 'split' ? 4 : 3) + '" class="bg-primary/5 border-y border-border p-0 align-middle"><div class="flex flex-col">' + rows + '</div></td>';
       tr._gap = g;
     }
     var NUM = 'w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top';
@@ -1575,7 +1578,7 @@ Suggested change
       if (!b) return;
       var tr = b.closest('tr'), g = tr._gap, dir = b.dataset.dir;
       var shown = { from: g.from, to: g.to }, rest = null;
-      if (len(g) > STEP && dir === 'up') { shown.from = g.to - STEP + 1; rest = Object.assign({}, g, { to: g.to - STEP }); }
+      if (len(g) > STEP && dir === 'up') { shown.from = g.to - STEP + 1; rest = Object.assign({}, g, { to: g.to - STEP, detached: true }); }
       if (len(g) > STEP && dir === 'down') { shown.to = g.from + STEP - 1; rest = Object.assign({}, g, { from: g.from + STEP }); }
       var frag = document.createDocumentFragment();
       for (var n = shown.from; n <= shown.to; n++) frag.appendChild(lineRow(g, n));

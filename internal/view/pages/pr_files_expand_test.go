@@ -90,7 +90,7 @@ func TestPRFileDiff_ExpandersStandInForHiddenLines(t *testing.T) {
 		if !strings.Contains(tc.out, "/fragments/acme/widgets/pulls/7/expand?") || !strings.Contains(tc.out, "layout="+layout) {
 			t.Errorf("%s: expand URL missing:\n%s", layout, tc.out)
 		}
-		if n := strings.Count(tc.out, ">@@ -8,6 +8,7 @@</td>") + strings.Count(tc.out, ">@@ -37,7 +38,7 @@</td>"); n != 2 {
+		if n := strings.Count(tc.out, ">@@ -8,6 +8,7 @@</span>") + strings.Count(tc.out, ">@@ -37,7 +38,7 @@</span>"); n != 2 {
 			t.Errorf("%s: hunk headers shown %d times, want 2", layout, n)
 		}
 	}

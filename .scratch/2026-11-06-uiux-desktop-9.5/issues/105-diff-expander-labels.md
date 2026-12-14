@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -24,10 +24,10 @@ describes the rows by those words. After "Show 20 more lines above", lines 47–
 
 ## Acceptance criteria
 
-- [ ] Every expander shows its action in text at rest, in unified and split layouts
-- [ ] No hunk header contradicts the lines shown below it after an expansion
-- [ ] Focus behaviour from ticket 98 unchanged (keyboard check in both layouts)
-- [ ] `pr_files.html` in `mockups/` matches, checked at 1440 in light and dark
+- [x] Every expander shows its action in text at rest, in unified and split layouts
+- [x] No hunk header contradicts the lines shown below it after an expansion
+- [x] Focus behaviour from ticket 98 unchanged (keyboard check in both layouts)
+- [x] `pr_files.html` in `mockups/` matches, checked at 1440 in light and dark
 
 ## Verification
 
@@ -37,3 +37,12 @@ both layouts, both themes, before and after each expander.
 ## Comments
 
 2026-12-14 (wave 9 re-score): opened by ticket 22.
+
+2026-12-14 (Claude, fixed): each expander row is now one cell holding a button per action: the chevron in a
+gutter-wide box, then "6 hidden lines" or "20 more lines" in text (the `aria-label`s stay), with the hunk header after
+the last button. A click on "above" leaves a row that no longer touches its hunk, so the handler marks it `detached`
+(carried in the URL as `detached=1`) and the row omits the header; a click on "below" keeps it. Keyboard check on a
+120-line file edited at lines 10 and 70, unified and split, light and dark: focus stays on the same button through
+"above" twice and lands on the first revealed row after the last step. That check caught a hole in ticket 98's
+behaviour: when a partial click left 20 or fewer lines, the lone "Show N hidden lines" button had a different focus key
+and focus fell to `<body>`. The remaining row now carries the clicked key (`fdir=` in the URL). `pr_files.html` matches.

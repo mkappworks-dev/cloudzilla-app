@@ -769,7 +769,14 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 		Blob:     blob,
 		Header:   q.Get("header"),
 		Gap:      view.DiffGap{From: from, To: to, Delta: delta},
+		Detached: q.Get("detached") == "1",
+		// Set only by a row that was itself the remainder of a partial click, so its "all" button keeps that key.
+		FocusDir: q.Get("fdir"),
 	}
+	if e.FocusDir != "up" && e.FocusDir != "down" {
+		e.FocusDir = ""
+	}
+	clicked := e.FocusKey(dir)
 	shown, rest := e.Gap.Split(dir)
 	lines, err := h.Services.Code.ContextLines(owner, repoName, head, path, blob, shown.From, shown.To, delta)
 	switch {
@@ -787,10 +794,15 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 
 	data := view.DiffExpansion{Layout: layout, Lines: lines}
 	if rest.Len() == 0 {
-		data.FocusKey = e.FocusKey(dir)
+		data.FocusKey = clicked
 	} else {
 		e.Gap = rest
+		e.FocusDir = ""
+		if rest.Len() <= view.DiffExpandStep {
+			e.FocusDir = dir
+		}
 		if dir == "up" {
+			e.Detached = true
 			data.Above = &e
 		} else {
 			data.Below = &e

@@ -13,58 +13,58 @@ import (
 templ DiffExpanderRow(e view.DiffExpander) {
 	<tr class="diff-expander">
 		<td
-			if e.Layout != "split" {
-				colspan="2"
-			}
-			class="bg-primary/5 border-y border-r border-border p-0 align-middle"
+			colspan={ strconv.Itoa(expanderColumns(e.Layout)) }
+			class="bg-primary/5 border-y border-border p-0 align-middle"
 		>
 			<div class="flex flex-col">
 				if e.Gap.Len() <= view.DiffExpandStep {
-					@diffExpandButton(e, "all", "Show "+strconv.Itoa(e.Gap.Len())+" hidden "+lineNoun(e.Gap.Len()))
+					@diffExpandLine(e, "all", "Show "+strconv.Itoa(e.Gap.Len())+" hidden "+lineNoun(e.Gap.Len()), strconv.Itoa(e.Gap.Len())+" hidden "+lineNoun(e.Gap.Len()), true)
 				} else {
 					if e.CanDown() {
-						@diffExpandButton(e, "down", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines below")
+						@diffExpandLine(e, "down", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines below", strconv.Itoa(view.DiffExpandStep)+" more lines", !e.CanUp())
 					}
 					if e.CanUp() {
-						@diffExpandButton(e, "up", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines above")
+						@diffExpandLine(e, "up", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines above", strconv.Itoa(view.DiffExpandStep)+" more lines", true)
 					}
 				}
 			</div>
 		</td>
-		<td
-			if e.Layout == "split" {
-				colspan="3"
-			}
-			class="bg-primary/5 text-muted-foreground px-3 py-1 select-none border-y border-border"
-		>
-			if e.Header != "" {
-				{ e.Header }
-			} else {
-				<span class="sr-only">{ strconv.Itoa(e.Gap.Len()) } unchanged { lineNoun(e.Gap.Len()) } to the end of the file</span>
-			}
-		</td>
 	</tr>
 }
 
-templ diffExpandButton(e view.DiffExpander, dir, label string) {
+// diffExpandLine is one expander button with its visible text; the last line of the row also carries the hunk header,
+// unless lines revealed above the hunk have left it naming a start line that is now on screen.
+templ diffExpandLine(e view.DiffExpander, dir, label, text string, last bool) {
+	<div class="flex items-center min-w-0 text-muted-foreground">
+		@diffExpandButton(e, dir, label, text)
+		if last && e.Header != "" && !e.Detached {
+			<span class="px-3 truncate select-none">{ e.Header }</span>
+		}
+	</div>
+}
+
+templ diffExpandButton(e view.DiffExpander, dir, label, text string) {
 	<button
 		type="button"
 		hx-get={ e.URL(dir) }
 		hx-target="closest tr"
 		hx-swap="outerHTML"
 		data-focus-key={ e.FocusKey(dir) }
-		class="h-6 w-full inline-grid place-items-center text-muted-foreground hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2"
+		class="h-6 shrink-0 inline-flex items-center hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2"
 		aria-label={ label }
 		title={ label }
 	>
-		switch dir {
-			case "up":
-				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 15l-6-6-6 6"></path></svg>
-			case "down":
-				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
-			default:
-				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 9l5-5 5 5"></path><path d="M7 15l5 5 5-5"></path></svg>
-		}
+		<span class={ "grid place-items-center", templ.KV("w-12", e.Layout == "split"), templ.KV("w-24", e.Layout != "split") }>
+			switch dir {
+				case "up":
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 15l-6-6-6 6"></path></svg>
+				case "down":
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+				default:
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 9l5-5 5 5"></path><path d="M7 15l5 5 5-5"></path></svg>
+			}
+		</span>
+		<span class="pr-3 font-medium" aria-hidden="true">{ text }</span>
 	</button>
 }
 
@@ -126,4 +126,11 @@ func lineNoun(n int) string {
 		return "line"
 	}
 	return "lines"
+}
+
+func expanderColumns(layout string) int {
+	if layout == "split" {
+		return 4
+	}
+	return 3
 }

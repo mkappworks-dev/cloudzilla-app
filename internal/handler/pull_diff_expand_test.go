@@ -119,6 +119,52 @@ func TestPullDiffExpand_RevealsHiddenLinesFromTheFilesPage(t *testing.T) {
 	}
 }
 
+func TestPullDiffExpand_UpDropsTheHeaderNamingAStartLineNowOnScreen(t *testing.T) {
+	h, r, _ := seedExpandPull(t, false)
+	urls := pageExpandURLs(t, h, r)
+	page := requestAPI(h, http.MethodGet, r.path+"/pulls/1/files", r.owner.token).Body.String()
+	if !strings.Contains(page, `>@@ -27,7 +27,7 @@</span>`) {
+		t.Fatalf("the row above the hunk should show its header before any expansion:\n%s", page)
+	}
+
+	body := requestAPI(h, http.MethodGet, urls["up:1"], r.owner.token).Body.String()
+	if strings.Contains(body, "@@ -27,7 +27,7 @@</span>") {
+		t.Errorf("expand up: the remaining row still names the hunk's start line:\n%s", body)
+	}
+	restURL := expandURL.FindStringSubmatch(body)
+	if restURL == nil || !strings.Contains(html.UnescapeString(restURL[1]), "detached=1") {
+		t.Fatalf("expand up: the remaining row's URL should carry detached=1:\n%s", body)
+	}
+
+	down := requestAPI(h, http.MethodGet, urls["down:34"], r.owner.token).Body.String()
+	if strings.Contains(down, "detached=1") {
+		t.Errorf("expand down: the row after the revealed lines is still next to nothing above it, got detached:\n%s", down)
+	}
+}
+
+func TestPullDiffExpand_RemainderButtonKeepsTheClickedFocusKey(t *testing.T) {
+	h, r, _ := seedExpandPull(t, false)
+	page := requestAPI(h, http.MethodGet, r.path+"/pulls/1/files", r.owner.token).Body.String()
+	keyOf := regexp.MustCompile(`(?s)<button[^>]*hx-get="([^"]*dir=up[^"]*from=1[^"]*|[^"]*from=1[^"]*dir=up[^"]*)"[^>]*data-focus-key="([^"]*)"`)
+	m := keyOf.FindStringSubmatch(page)
+	if m == nil {
+		t.Fatalf("no up button for the gap from line 1 on the files page:\n%s", page)
+	}
+	clicked := html.UnescapeString(m[2])
+
+	// 26 hidden lines: Up reveals 20 and leaves 6, which the row offers as one "Show 6 hidden lines" button.
+	body := requestAPI(h, http.MethodGet, html.UnescapeString(m[1]), r.owner.token).Body.String()
+
+	if !strings.Contains(body, "Show 6 hidden lines") || !strings.Contains(body, `data-focus-key="`+html.EscapeString(clicked)+`"`) {
+		t.Errorf("the remaining button should carry the clicked key %q so focus stays on it:\n%s", clicked, body)
+	}
+	rest := html.UnescapeString(expandURL.FindStringSubmatch(body)[1])
+	full := requestAPI(h, http.MethodGet, rest, r.owner.token).Body.String()
+	if !strings.Contains(full, `data-focus-key="`+html.EscapeString(clicked)+`"`) {
+		t.Errorf("expanding the remainder should put the same key on the first revealed row:\n%s", full)
+	}
+}
+
 func TestPullDiffExpand_RefusesStaleUnreadableAndBadRequests(t *testing.T) {
 	h, r, code := seedExpandPull(t, true)
 	up := pageExpandURLs(t, h, r)["up:1"]
