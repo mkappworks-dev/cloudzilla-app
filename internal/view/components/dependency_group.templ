@@ -30,7 +30,14 @@ templ DependencyGroup(d DependencyGroupData) {
 				for _, r := range d.Rows {
 					<tr class="hover:bg-muted/40">
 						<td class="px-4 py-2 font-mono break-all">{ r.Package }</td>
-						<td class="px-4 py-2 text-xs text-muted-foreground font-mono">{ r.Version }</td>
+						<td class="px-4 py-2 text-xs text-muted-foreground font-mono">
+							if r.Version == "" {
+								<span aria-hidden="true">—</span>
+								<span class="sr-only">any version</span>
+							} else {
+								{ r.Version }
+							}
+						</td>
 						<td class="px-4 py-2">
 							if r.IsDev {
 								<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">dev</span>

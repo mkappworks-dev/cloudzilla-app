@@ -46,12 +46,13 @@ func (h *Handler) PageTopic(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.render(w, r, pages.Topic(view.TopicData{
-		BasePage:  basePage(r, h.Services),
-		TopicName: topicName,
-		Repos:     repos,
-		Total:     total,
-		Sort:      sort,
-		Page:      page,
-		HasNext:   page*topicPageSize < total,
+		BasePage:   basePage(r, h.Services),
+		TopicName:  topicName,
+		Repos:      repos,
+		Total:      total,
+		Sort:       sort,
+		Page:       page,
+		HasNext:    page*topicPageSize < total,
+		TotalPages: view.PageCount(total, topicPageSize),
 	}))
 }

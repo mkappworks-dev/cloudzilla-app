@@ -141,6 +141,8 @@ type TopicData struct {
 	Sort      string
 	Page      int
 	HasNext   bool
+	// TotalPages lets the pager say "Page 1 of 3".
+	TotalPages int
 }
 
 type CodeSearchData struct {

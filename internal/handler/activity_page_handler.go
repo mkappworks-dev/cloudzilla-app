@@ -58,6 +58,16 @@ func (h *Handler) PageActivity(w http.ResponseWriter, r *http.Request) {
 		scopeCounts = nil
 	}
 
+	totalPages := 0
+	if !loadFailed && scopeCounts != nil {
+		totalPages = view.PageCount(scopeCounts[filter], pageSize)
+		if hasMore {
+			// A count that lags the feed mustn't claim the page after this one doesn't exist.
+			totalPages = max(totalPages, page+1)
+		}
+		totalPages = max(totalPages, page)
+	}
+
 	actors := make([]string, len(events))
 	for i, e := range events {
 		actors[i] = e.ActorName
@@ -73,6 +83,7 @@ func (h *Handler) PageActivity(w http.ResponseWriter, r *http.Request) {
 		HasMore:     hasMore,
 		PrevURL:     prevURL,
 		NextURL:     nextURL,
+		TotalPages:  totalPages,
 	}))
 }
 

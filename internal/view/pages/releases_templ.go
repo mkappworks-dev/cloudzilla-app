@@ -272,7 +272,7 @@ func Releases(data view.ReleasesData) templ.Component {
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}
-							var templ_7745c5c3_Var13 = []any{"mt-3 prose prose-sm dark:prose-invert max-w-none [&_a]:relative [&_a]:z-10", templ.KV("max-h-64 overflow-hidden mask-b-from-70%", release.Long)}
+							var templ_7745c5c3_Var13 = []any{"mt-3 prose prose-sm dark:prose-invert max-w-none [&_a]:relative [&_a]:z-10 [&_:is(h1,h2,h3)]:text-base", templ.KV("max-h-64 overflow-hidden mask-b-from-70%", release.Long)}
 							templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var13...)
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err

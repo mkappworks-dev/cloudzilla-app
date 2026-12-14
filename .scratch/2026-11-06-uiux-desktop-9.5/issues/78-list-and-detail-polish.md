@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -39,8 +39,8 @@ Shot names refer to the wave 6 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -74,3 +74,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
   `commits.html`, `dependencies.html`.
 
 2026-12-14 (triage): all of 71–78 ship as one branch and one PR, `fix/uiux-polish-wave-7`, a commit per ticket in number order. `Blocked by` is that commit order.
+
+2026-12-14 (implemented): (1) `MilestoneStore.ListByRepo` orders `(due_date IS NULL), due_date, created_at DESC`, so the soonest due date comes first and undated milestones come last. The list card draws a new `ProgressBarBare` and keeps the one "X% complete · N closed · M open" line; milestone detail keeps `ProgressBar`. (2) Release bodies in the list cap `h1`–`h3` at `text-base`, below the `text-lg` title. (3) Topic and activity pass `TotalPages` (a new `view.PageCount`; activity uses the scope count for the current filter and never claims fewer pages than `HasMore` implies), so they read "Page 1 of N". Commit history stays open-ended. (4) Board card descriptions use `line-clamp-3`. (5) Repository commit rows get the pull request list's copy-SHA button (`copySha`). (6) An empty dependency version shows "—" with a screen-reader "any version". Tests: a store integration test for milestone order, the dependency cell, `PageCount` and the activity pager. Mocks: `milestones.html`, `releases.html`, `topic.html`, `activity.html`, `project_board.html`, `commits.html`, `dependencies.html`. Checked on the real milestones, commits and activity pages and on the mocks at 1440 in light and dark.

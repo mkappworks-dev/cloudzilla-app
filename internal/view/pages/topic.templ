@@ -60,7 +60,7 @@ templ Topic(data view.TopicData) {
 				if data.HasNext {
 					{{ nextURL = "?page=" + strconv.Itoa(data.Page+1) + "&sort=" + data.Sort }}
 				}
-				@components.Pager(data.Page, 0, prevURL, nextURL)
+				@components.Pager(data.Page, data.TotalPages, prevURL, nextURL)
 			} else {
 				@components.EmptyState("No public repositories for this topic yet.")
 			}

@@ -51,7 +51,7 @@ RETURNING id, number, created_at, updated_at`
 
 func (s *MilestoneStore) ListByRepo(ctx context.Context, repoID int64, visibleToUserID *int64) ([]model.Milestone, error) {
 	rows, err := s.db.QueryContext(ctx,
-		milestoneCountsSQL("$2")+` WHERE m.repo_id = $1 ORDER BY m.created_at DESC`,
+		milestoneCountsSQL("$2")+` WHERE m.repo_id = $1 ORDER BY (m.due_date IS NULL), m.due_date ASC, m.created_at DESC`,
 		repoID, viewerID(visibleToUserID),
 	)
 	if err != nil {

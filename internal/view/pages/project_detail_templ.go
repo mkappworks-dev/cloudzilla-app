@@ -1048,7 +1048,7 @@ func kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, column
 			}
 		}
 		if card.Description != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 72, "<p class=\"mt-1 text-[12px] text-muted-foreground line-clamp-1 break-all\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 72, "<p class=\"mt-1 text-[12px] text-muted-foreground line-clamp-3 break-all\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

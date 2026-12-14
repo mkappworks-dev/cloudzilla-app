@@ -128,3 +128,43 @@ func seedMilestone(t *testing.T, db *sql.DB, repoID int64) int64 {
 	})
 	return id
 }
+
+func TestMilestoneStore_ListByRepo_DueDatesFirstSoonestFirstUndatedLast(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	ctx := context.Background()
+	suffix := testutil.UniqueSuffix(t)
+	ownerID := testutil.SeedUser(t, db, suffix)
+	repo := testutil.SeedRepo(t, db, ownerID, "owner_"+suffix, suffix)
+
+	add := func(title, due string) {
+		var dueArg any
+		if due != "" {
+			dueArg = due
+		}
+		testutil.Exec(t, db, `INSERT INTO milestones (repo_id, number, title, description, state, due_date)
+			VALUES ($1, (SELECT COALESCE(MAX(number), 0) + 1 FROM milestones WHERE repo_id = $1), $2, '', 'open', $3)`, repo, title, dueArg)
+	}
+	add("undated, made first", "")
+	add("due late", "2027-03-01")
+	add("due soon", "2027-01-15")
+	add("undated, made last", "")
+	t.Cleanup(func() { testutil.Exec(t, db, `DELETE FROM milestones WHERE repo_id = $1`, repo) })
+
+	got, err := store.NewMilestoneStore(db).ListByRepo(ctx, repo, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var titles []string
+	for _, m := range got {
+		titles = append(titles, m.Title)
+	}
+	want := []string{"due soon", "due late", "undated, made last", "undated, made first"}
+	if len(titles) != len(want) {
+		t.Fatalf("got %v", titles)
+	}
+	for i := range want {
+		if titles[i] != want[i] {
+			t.Fatalf("order %v, want %v", titles, want)
+		}
+	}
+}
