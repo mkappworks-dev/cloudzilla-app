@@ -58,6 +58,8 @@ type FileDiff struct {
 	Added    int
 	Deleted  int
 	Hunks    []DiffHunk
+	// NewLines counts the new side's lines; only pull request diffs set it, for expanding past the last hunk.
+	NewLines int
 	// OldBlob and NewBlob are zero on the side a new or deleted file lacks.
 	OldBlob plumbing.Hash
 	NewBlob plumbing.Hash

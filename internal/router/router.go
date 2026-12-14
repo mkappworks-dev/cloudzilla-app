@@ -785,6 +785,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Use(optAuthMW)
 		r.Get("/{owner}/{repo}/issues/{number}/comments", h.IssueCommentsFragment)
 		r.Get("/{owner}/{repo}/tree/{ref}/*", h.FileTreeChildrenFragment)
+		r.Get("/{owner}/{repo}/pulls/{number}/expand", h.PullDiffExpandFragment)
 	})
 
 	// Markdown preview for editor Preview tabs

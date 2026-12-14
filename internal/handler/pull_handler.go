@@ -18,6 +18,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
 // crossRepoUpdateMessage explains why a pull request from another repository's branch can't be changed here.
@@ -718,4 +720,79 @@ func (h *Handler) hidePullHead(r *http.Request, pr *model.PullRequest) {
 		viewerID = &claims.UserID
 	}
 	h.Services.Pull.HideUnreadableHead(r.Context(), pr, viewerID)
+}
+
+// maxExpandGap bounds one expand request; the diff only asks for a whole gap when it is at most DiffExpandStep lines.
+const maxExpandGap = 100_000
+
+// PullDiffExpandFragment answers a diff's expand control with the hidden lines it reveals, read at the pull request's
+// head, and the rest of the gap's expander row.
+func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request) {
+	owner := chi.URLParam(r, "owner")
+	repoName := chi.URLParam(r, "repo")
+	if _, ok := h.readableRepoJSON(w, r, owner, repoName); !ok {
+		return
+	}
+	number, err := strconv.Atoi(chi.URLParam(r, "number"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid pull number")
+		return
+	}
+	q := r.URL.Query()
+	from, errFrom := strconv.Atoi(q.Get("from"))
+	to, errTo := strconv.Atoi(q.Get("to"))
+	delta, errDelta := strconv.Atoi(q.Get("delta"))
+	dir, layout, path, blob := q.Get("dir"), q.Get("layout"), q.Get("path"), q.Get("blob")
+	if errFrom != nil || errTo != nil || errDelta != nil || from < 1 || to < from || to-from >= maxExpandGap ||
+		(dir != "up" && dir != "down" && dir != "all") || (layout != "unified" && layout != "split") ||
+		path == "" || !plumbing.IsHash(blob) {
+		writeError(w, http.StatusBadRequest, "invalid expand request")
+		return
+	}
+
+	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "pull request not found")
+		return
+	}
+	h.hidePullHead(r, pull)
+	_, head, known := pullDiffRefs(pull)
+	if !known {
+		writeError(w, http.StatusNotFound, "pull request diff unavailable")
+		return
+	}
+
+	e := view.DiffExpander{
+		Endpoint: view.PullDiffExpandEndpoint(owner, repoName, number),
+		Layout:   layout,
+		Path:     path,
+		Blob:     blob,
+		Header:   q.Get("header"),
+		Gap:      view.DiffGap{From: from, To: to, Delta: delta},
+	}
+	shown, rest := e.Gap.Split(dir)
+	lines, err := h.Services.Code.ContextLines(owner, repoName, head, path, blob, shown.From, shown.To, delta)
+	switch {
+	case errors.Is(err, service.ErrDiffStale):
+		writeError(w, http.StatusConflict, "This file changed since the page loaded. Reload to see the latest diff.")
+		return
+	case errors.Is(err, service.ErrLineRange):
+		writeError(w, http.StatusBadRequest, "invalid expand request")
+		return
+	case err != nil:
+		slog.Warn("pull diff expand: read lines failed", "owner", owner, "repo", repoName, "pull_number", number, "path", path, "error", err)
+		writeError(w, http.StatusNotFound, "file not found")
+		return
+	}
+
+	data := view.DiffExpansion{Layout: layout, Lines: lines}
+	if rest.Len() > 0 {
+		e.Gap = rest
+		if dir == "up" {
+			data.Above = &e
+		} else {
+			data.Below = &e
+		}
+	}
+	h.render(w, r, fragments.DiffExpansion(data))
 }

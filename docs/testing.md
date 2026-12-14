@@ -64,9 +64,11 @@ npx playwright install chromium
 CZ_A11Y_BASE_URL=http://127.0.0.1:18631 npm test
 ```
 
-Use a throwaway instance: setup creates wiki pages and a gist. When fixing an allow-listed finding, remove its entry;
-new exceptions should identify the affected node and explain why the issue remains. `MAX_ALLOWED` in the allowlist caps
-its length and `axe.spec.js` fails above it, so the list only shrinks; lower the cap with each removal.
+Seed the same database the server reads: a server on an unseeded one sends `/login` to `/setup`, and global setup stops
+there with that message. Use a throwaway instance: setup creates wiki pages and a gist. When fixing an allow-listed
+finding, remove its entry; new exceptions should identify the affected node and explain why the issue remains.
+`MAX_ALLOWED` in the allowlist caps its length and `axe.spec.js` fails above it, so the list only shrinks; lower the cap
+with each removal.
 
 A route may carry an `open(page)` hook that runs before axe, for markup that exists only while a menu is open (the issue
 and pull request filter menus).

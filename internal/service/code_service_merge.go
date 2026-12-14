@@ -128,6 +128,7 @@ func diffCommits(repo *gogit.Repository, baseCommit, headCommit *object.Commit) 
 		}
 		if !fp.IsBinary() {
 			fd.Hunks = buildHunks(fp.Chunks())
+			fd.NewLines = newLineCount(fp.Chunks())
 			for _, h := range fd.Hunks {
 				for _, l := range h.Lines {
 					switch l.Type {

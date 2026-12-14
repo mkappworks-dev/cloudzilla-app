@@ -1,6 +1,8 @@
 package view
 
 import (
+	"net/url"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -431,4 +433,110 @@ func reviewExcerpt(body string) string {
 		return text
 	}
 	return string([]rune(text)[:reviewExcerptRunes]) + "…"
+}
+
+// DiffExpandStep is how many hidden lines one expand click reveals; a smaller gap expands whole.
+const DiffExpandStep = 20
+
+// DiffGap is a run of unchanged lines a pull request's diff leaves out, by new-side line number. Unchanged lines number
+// New-Delta on the old side.
+type DiffGap struct{ From, To, Delta int }
+
+func (g DiffGap) Len() int { return max(0, g.To-g.From+1) }
+
+// Split is the part of g one click in dir reveals and the part still hidden.
+func (g DiffGap) Split(dir string) (shown, rest DiffGap) {
+	if g.Len() <= DiffExpandStep || dir == "all" {
+		return g, DiffGap{From: 1, To: 0, Delta: g.Delta}
+	}
+	if dir == "up" {
+		return DiffGap{g.To - DiffExpandStep + 1, g.To, g.Delta}, DiffGap{g.From, g.To - DiffExpandStep, g.Delta}
+	}
+	return DiffGap{g.From, g.From + DiffExpandStep - 1, g.Delta}, DiffGap{g.From + DiffExpandStep, g.To, g.Delta}
+}
+
+// DiffExpander is the row standing where a pull request's diff hides lines: the gap above a hunk, carrying the hunk's
+// header, or the gap after the last hunk, with no header.
+type DiffExpander struct {
+	Endpoint string
+	Layout   string // "unified" or "split"
+	Path     string
+	Blob     string
+	Header   string
+	Gap      DiffGap
+}
+
+// CanUp reports whether lines can be revealed upward from the hunk below the gap.
+func (e DiffExpander) CanUp() bool { return e.Header != "" }
+
+// CanDown reports whether lines can be revealed downward from the hunk above the gap.
+func (e DiffExpander) CanDown() bool { return e.Gap.From > 1 }
+
+func (e DiffExpander) URL(dir string) string {
+	q := url.Values{
+		"layout": {e.Layout},
+		"path":   {e.Path},
+		"blob":   {e.Blob},
+		"header": {e.Header},
+		"from":   {strconv.Itoa(e.Gap.From)},
+		"to":     {strconv.Itoa(e.Gap.To)},
+		"delta":  {strconv.Itoa(e.Gap.Delta)},
+		"dir":    {dir},
+	}
+	return e.Endpoint + "?" + q.Encode()
+}
+
+// FocusKey survives the swap that replaces the row with a smaller gap's row, so focus stays on the same control.
+func (e DiffExpander) FocusKey(dir string) string {
+	return "expand:" + e.Layout + ":" + e.Path + ":" + e.Header + ":" + dir
+}
+
+// DiffExpansion is what one expand click swaps in for its row: the lines it reveals, with the rest of the gap's row
+// above them (expanding up) or below them (expanding down).
+type DiffExpansion struct {
+	Layout string
+	Above  *DiffExpander
+	Lines  []service.DiffLine
+	Below  *DiffExpander
+}
+
+// PullDiffExpandEndpoint is where a pull request's diff loads hidden lines from.
+func PullDiffExpandEndpoint(owner, repo string, number int) string {
+	return "/fragments/" + owner + "/" + repo + "/pulls/" + strconv.Itoa(number) + "/expand"
+}
+
+// HunkGapAbove is the hidden run between hunk i and the one before it (or the file's start). It is empty when the
+// hunk starts at line 1, the only case where a hunk doesn't open with a context line.
+func HunkGapAbove(f service.FileDiff, i int) DiffGap {
+	if !expandable(f) {
+		return DiffGap{From: 1}
+	}
+	first := f.Hunks[i].Lines[0]
+	if first.Type != "ctx" {
+		return DiffGap{From: 1}
+	}
+	from := 1
+	if i > 0 {
+		prev := f.Hunks[i-1].Lines
+		from = prev[len(prev)-1].NewNum + 1
+	}
+	return DiffGap{From: from, To: first.NewNum - 1, Delta: first.NewNum - first.OldNum}
+}
+
+// GapAfterHunks is the hidden run between the last hunk and the end of the file. A last hunk that doesn't close with a
+// context line ends at the end of the file.
+func GapAfterHunks(f service.FileDiff) DiffGap {
+	if !expandable(f) || len(f.Hunks) == 0 {
+		return DiffGap{From: 1}
+	}
+	lines := f.Hunks[len(f.Hunks)-1].Lines
+	last := lines[len(lines)-1]
+	if last.Type != "ctx" {
+		return DiffGap{From: 1}
+	}
+	return DiffGap{From: last.NewNum + 1, To: f.NewLines, Delta: last.NewNum - last.OldNum}
+}
+
+func expandable(f service.FileDiff) bool {
+	return !f.IsBinary && !f.IsNew && !f.IsDelete && !f.NewBlob.IsZero() && f.NewLines > 0
 }
