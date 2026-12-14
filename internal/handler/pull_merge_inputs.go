@@ -87,6 +87,13 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 		box.RequiredReviews, box.ApprovedReviews, box.StaleApprovals = required, approved, stale
 	}
 	box.RuleBlocks = h.ruleBlocks(ctx, repo, pull, box, warn)
+	if pull.State == model.PRStateOpen {
+		if n, err := h.Services.PullLineComment.CountUnresolved(ctx, pull.ID); err != nil {
+			warn("unresolved thread count failed; the merge box won't note them", err)
+		} else {
+			box.UnresolvedThreads = n
+		}
+	}
 	return box
 }
 

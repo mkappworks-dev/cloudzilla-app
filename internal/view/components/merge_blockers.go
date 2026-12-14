@@ -34,16 +34,17 @@ type Blocker struct {
 }
 
 // MergeBlockers lists what holds the merge back, most urgent first. Its first item is the merge box's first-match
-// state; a draft, an up-to-date branch and a ready one stop the list early exactly where the box stops.
+// state. A draft leads the list and the others follow, since the box shows a draft's conflicts and checks too; an
+// up-to-date branch has nothing left to merge, so the list stops there.
 func MergeBlockers(d MergeabilityBoxData, pullURL string) []Blocker {
 	box := pullURL + "#merge-box"
+	var out []Blocker
 	if d.Draft {
-		return []Blocker{{BlockerDraft, "Draft", box}}
+		out = append(out, Blocker{BlockerDraft, "Draft", box})
 	}
 	if d.UpToDate {
-		return nil
+		return out
 	}
-	var out []Blocker
 	if d.HasConflicts {
 		label := "Conflicts"
 		if d.BaseBranch != "" {

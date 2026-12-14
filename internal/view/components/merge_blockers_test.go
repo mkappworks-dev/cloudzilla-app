@@ -75,19 +75,19 @@ func TestMergeBlockers_FirstItemMatchesMergeBoxState(t *testing.T) {
 				}
 			}
 		case d.Unavailable:
-			if got[0].Kind != BlockerDraft || len(got) != 1 {
-				t.Errorf("%s: draft should list only Draft, got %+v", name, got)
+			if got[0].Kind != BlockerDraft {
+				t.Errorf("%s: draft should list Draft first, got %+v", name, got)
 			}
 		default:
 			if want := wantState[got[0].Kind]; want != st {
 				t.Errorf("%s: first blocker %q is box state %d, but the box is in %d", name, got[0].Kind, want, st)
 			}
 		}
-		if d.Draft && (len(got) != 1 || got[0].Kind != BlockerDraft) {
-			t.Errorf("%s: a draft lists only Draft, got %+v", name, got)
+		if d.Draft && (len(got) == 0 || got[0].Kind != BlockerDraft) {
+			t.Errorf("%s: a draft lists Draft first, got %+v", name, got)
 		}
-		if !d.Draft && d.UpToDate && len(got) != 0 {
-			t.Errorf("%s: up to date lists nothing, got %+v", name, got)
+		if d.UpToDate && len(got) != btoi(d.Draft) {
+			t.Errorf("%s: up to date lists nothing but Draft, got %+v", name, got)
 		}
 	}
 }
@@ -174,5 +174,33 @@ func TestMergeabilityBox_NotOnTheMergeListDisablesMerge(t *testing.T) {
 	}
 	if strings.Contains(html, "data-merge-toggle") {
 		t.Error("box still offers the merge strategy menu")
+	}
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func TestMergeBlockers_DraftLeadsThenListsTheRest(t *testing.T) {
+	d := MergeabilityBoxData{
+		BaseBranch: "main", Draft: true, HasConflicts: true,
+		ChangesRequested: true, Blockers: []BlockingReview{{Reviewer: "ada"}},
+	}
+	got := MergeBlockers(d, "/o/r/pulls/1")
+	want := []Blocker{
+		{BlockerDraft, "Draft", "/o/r/pulls/1#merge-box"},
+		{BlockerConflicts, "Conflicts with main", "/o/r/pulls/1#merge-box"},
+		{BlockerChangesRequested, "ada requested changes", "/o/r/pulls/1#merge-box"},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("item %d = %+v, want %+v", i, got[i], want[i])
+		}
 	}
 }

@@ -54,7 +54,7 @@ templ pullFilesBody(data view.PullFilesData) {
 				<span aria-hidden="true" class="opacity-50">·</span>
 				<span class="font-mono text-success">+{ strconv.Itoa(data.Diff.TotalAdded) }</span>
 				<span class="font-mono text-destructive">−{ strconv.Itoa(data.Diff.TotalDeleted) }</span>
-				if data.Unresolved > 0 {
+				if data.Unresolved > 0 && data.Pull.State == model.PRStateOpen {
 					<span aria-hidden="true" class="opacity-50">·</span>
 					<span><strong class="text-foreground">{ strconv.Itoa(data.Unresolved) }</strong> unresolved</span>
 				}
