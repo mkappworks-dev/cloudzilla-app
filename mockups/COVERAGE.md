@@ -197,6 +197,9 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `org_settings.html?teams=none` shows the Teams empty state, and `org_team.html?viewer=member` the
   read-only page a member who is not an owner gets (no Settings tab, no Repositories section: grants name private
   repositories).
+- **Mock-only state:** `org_profile.html?state=empty` shows the overview of an organization with nothing public (an
+  owner gets New repository), and `org_team.html?repos=none` the Repositories section when no repository is left to add.
+  Removing every token in `account_settings.html` shows the token empty state.
 - **Mock-only state:** `owner_packages.html?state=list|manage|delete|relink` shows the tab to anyone but the path owner,
   to the path owner (Delete and Re-link per row, and a package in a private repository they cannot read, named but not
   linked), and the two dialogs. Delete and Re-link only toast. The organization bar's Packages tab and

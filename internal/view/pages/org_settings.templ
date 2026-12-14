@@ -25,9 +25,9 @@ templ OrgSettings(data view.OrgSettingsData) {
 						<span class="opacity-40" aria-hidden="true">/</span>
 						<a href={ templ.SafeURL("/" + data.Org.Name) } class="hover:text-foreground">{ data.Org.Name }</a>
 						<span class="opacity-40" aria-hidden="true">/</span>
-						<span class="text-foreground">Manage</span>
+						<span class="text-foreground">Settings</span>
 					</p>
-					<h1 class="text-2xl font-semibold tracking-tight">Manage { data.Org.Name }</h1>
+					<h1 class="text-2xl font-semibold tracking-tight">{ data.Org.Name } settings</h1>
 					<p class="mt-1 text-[13px] text-muted-foreground">Members, teams, repository defaults, webhooks, and danger zone.</p>
 				</div>
 			</section>

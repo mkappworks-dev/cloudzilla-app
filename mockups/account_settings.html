@@ -410,6 +410,14 @@
             <span class="text-xs text-muted-foreground font-mono">…47d2e8f0</span>
             <button type="button" data-remove data-confirm-title="Revoke this token?" data-confirm-label="Revoke" data-confirm-msg="The cz CLI token will immediately lose access. Any script or integration using it will stop working." data-toast="Token revoked" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-destructive shrink-0">Revoke</button>
           </div>
+          <div id="tokens-empty" class="hidden py-6 px-4 border border-dashed border-border rounded-md text-center flex-col items-center gap-1.5">
+            <p class="text-[13px] font-medium">No tokens yet.</p>
+            <p class="text-[12.5px] text-muted-foreground max-w-md">
+              Generate one to give a script or CI job its own access. Pick only the scopes it needs, such as
+              <span class="font-mono">repo:read</span> or <span class="font-mono">packages:write</span>.
+              <a href="https://github.com/mkappworks-dev/cloudzilla-app/blob/main/docs/api-reference.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-foreground">API reference</a>
+            </p>
+          </div>
         </div>
       </section>
 
@@ -417,6 +425,12 @@
         <h2 class="text-base font-semibold tracking-tight mb-1">Packages</h2>
         <p class="text-[12.5px] text-muted-foreground mb-4">Container images and generic files published to your account count against its package storage.</p>
         <p id="package-usage" class="text-[13px] mb-4">Package storage: 38 MiB of 1 GiB used</p>
+        <p class="text-[12.5px] text-muted-foreground mb-4">
+          Publish with <span class="font-mono">docker push</span> or a file upload, signed in with a
+          <a href="account_settings.html#tokens" class="underline underline-offset-2 hover:text-foreground">personal access token</a>
+          that has the <span class="font-mono">packages:write</span> scope.
+          <a href="https://github.com/mkappworks-dev/cloudzilla-app/blob/main/docs/package-registry.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-foreground">Publishing guide</a>
+        </p>
         <a href="/mkappworks?tab=packages" class="text-[13px] font-medium underline underline-offset-2 hover:text-muted-foreground">View packages</a>
       </section>
 
@@ -1045,6 +1059,12 @@
 </script>
 <script>
 (function () {
+  new MutationObserver(function () {
+    var list = document.getElementById('tokens-list'), none = document.getElementById('tokens-empty');
+    var empty = !list.querySelector(':scope > .border.rounded-md[class*="p-3"]');
+    none.classList.toggle('hidden', !empty);
+    none.classList.toggle('flex', empty);
+  }).observe(document.getElementById('tokens-list'), { childList: true });
   document.addEventListener('click', function (e) {
     var open = e.target.closest('[data-open]');
     if (open) document.getElementById(open.dataset.open).showModal();

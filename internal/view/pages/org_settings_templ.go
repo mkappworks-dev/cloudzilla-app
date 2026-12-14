@@ -85,20 +85,20 @@ func OrgSettings(data view.OrgSettingsData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</a> <span class=\"opacity-40\" aria-hidden=\"true\">/</span> <span class=\"text-foreground\">Manage</span></p><h1 class=\"text-2xl font-semibold tracking-tight\">Manage ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</a> <span class=\"opacity-40\" aria-hidden=\"true\">/</span> <span class=\"text-foreground\">Settings</span></p><h1 class=\"text-2xl font-semibold tracking-tight\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(data.Org.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 30, Col: 77}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/org_settings.templ`, Line: 30, Col: 70}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</h1><p class=\"mt-1 text-[13px] text-muted-foreground\">Members, teams, repository defaults, webhooks, and danger zone.</p></div></section><div class=\"grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8\"><aside class=\"col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent\" aria-label=\"Settings sections\"><nav class=\"lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden\"><a href=\"#general\" class=\"shrink-0 px-2.5 py-1.5 rounded-md bg-accent text-foreground font-medium\" aria-current=\"true\">General</a> <a href=\"#members\" class=\"shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2\">Members <span class=\"ml-auto font-mono text-xs text-muted-foreground\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, " settings</h1><p class=\"mt-1 text-[13px] text-muted-foreground\">Members, teams, repository defaults, webhooks, and danger zone.</p></div></section><div class=\"grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8\"><aside class=\"col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent\" aria-label=\"Settings sections\"><nav class=\"lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden\"><a href=\"#general\" class=\"shrink-0 px-2.5 py-1.5 rounded-md bg-accent text-foreground font-medium\" aria-current=\"true\">General</a> <a href=\"#members\" class=\"shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2\">Members <span class=\"ml-auto font-mono text-xs text-muted-foreground\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

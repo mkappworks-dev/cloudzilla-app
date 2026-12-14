@@ -220,7 +220,7 @@ func TokensList(data view.TokensListFragData) templ.Component {
 				}
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<div class=\"text-center py-6 border border-dashed border-border rounded-md text-[13px] text-muted-foreground\">No tokens yet.</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<div class=\"py-6 px-4 border border-dashed border-border rounded-md text-center flex flex-col items-center gap-1.5\"><p class=\"text-[13px] font-medium\">No tokens yet.</p><p class=\"text-[12.5px] text-muted-foreground max-w-md\">Generate one to give a script or CI job its own access. Pick only the scopes it needs, such as <span class=\"font-mono\">repo:read</span> or <span class=\"font-mono\">packages:write</span>. <a href=\"https://github.com/mkappworks-dev/cloudzilla-app/blob/main/docs/api-reference.md\" target=\"_blank\" rel=\"noopener\" class=\"underline underline-offset-2 hover:text-foreground\">API reference</a></p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

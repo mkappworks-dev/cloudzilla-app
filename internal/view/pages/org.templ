@@ -71,7 +71,7 @@ templ Org(data view.OrgData) {
 						}
 						@components.LinkButton("/orgs/"+data.Org.Name+"/settings", components.ButtonOutline, components.ButtonSizeSM, nil) {
 							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"></path></svg>
-							Manage
+							Settings
 						}
 					}
 				</div>
@@ -175,7 +175,11 @@ templ Org(data view.OrgData) {
 						}
 
 						if data.ProfileReadme == "" && len(data.PinnedRepos) == 0 && len(data.RecentRepos) == 0 && data.RepoQuery == "" {
-							@components.EmptyStateWithHint("No public repositories yet.", "Public repositories created in this organization show up here.")
+							if data.CanManage {
+								@components.EmptyStateAction("No public repositories yet.", "Public repositories created in this organization show up here.", "/repos/new?owner="+url.QueryEscape(data.Org.Name), "New repository")
+							} else {
+								@components.EmptyStateWithHint("No public repositories yet.", "Public repositories created in this organization show up here.")
+							}
 						}
 					}
 				</div>
@@ -248,6 +252,9 @@ templ orgPeopleList(data view.OrgData) {
 	<section aria-labelledby="all-people-heading">
 		<div class="flex items-baseline justify-between mb-3">
 			<h2 id="all-people-heading" class="text-sm font-semibold tracking-tight">People</h2>
+			if data.CanManage {
+				<a href={ templ.SafeURL("/orgs/" + data.Org.Name + "/settings#members") } class="text-[12px] text-primary hover:underline">Invite people →</a>
+			}
 		</div>
 		<ul class="divide-y divide-border rounded-md border border-border bg-card overflow-hidden">
 			for _, m := range data.Members {

@@ -84,6 +84,12 @@ templ packagesSectionBody(whose, owner, usage string) {
 	if usage != "" {
 		<p id="package-usage" class="text-[13px] mb-4">{ usage }</p>
 	}
+	<p class="text-[12.5px] text-muted-foreground mb-4">
+		Publish with <span class="font-mono">docker push</span> or a file upload, signed in with a
+		<a href="/settings#tokens" class="underline underline-offset-2 hover:text-foreground">personal access token</a>
+		that has the <span class="font-mono">packages:write</span> scope.
+		<a href="https://github.com/mkappworks-dev/cloudzilla-app/blob/main/docs/package-registry.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-foreground">Publishing guide</a>
+	</p>
 	<a href={ templ.SafeURL("/" + owner + "?tab=packages") } class="text-[13px] font-medium underline underline-offset-2 hover:text-muted-foreground">View packages</a>
 }
 
