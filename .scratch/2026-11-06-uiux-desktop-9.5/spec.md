@@ -74,7 +74,7 @@ The current order, updated after each re-score. Rows in one step run as parallel
 | ✅    | 22 (wave 6)                | after step 13                                   | re-scored at 8.89; merged (#378)            |
 | ✅    | 71–78 (wave 7 polish)      | one branch and PR, `fix/uiux-polish-wave-7`, a commit per ticket: 71 → 78 in number order | merged (#380, with a test fix for the select attribute order) |
 | ✅    | 22 (wave 7)                | after step 15                                   | re-scored at 8.31 (scored at ef56630f); PR open |
-| 17   | 79–97 (wave 8 polish)      | one branch and PR, `fix/uiux-polish-wave-8`, a commit per ticket: 79 → 97 in number order | `needs-triage` |
+| 17   | 79–97 (wave 8 polish)      | six branches and PRs, grouped by the files they touch (table under Polish findings), a commit per ticket in number order; `fix/controls-and-dark-surfaces` (84, 85, 86, 91) first, the other five in parallel after it | `needs-triage` |
 | —    | 21 mock generator          | —                                               | wontfix: mocks stay hand-written            |
 
 Polish tickets update the hand mocks in `mockups/` in the same PR as the page (ticket 21, the generator, is `wontfix`).
@@ -223,29 +223,29 @@ Opened by the wave 6 re-score, all `needs-triage`. Proposed as one branch and PR
 | 15   | 77  | Copy feedback, the reauth error and small hint text       | `fix/uiux-polish-wave-7`   | —          | A11y +0.1, Content +0.1                |
 | 15   | 78  | Milestones, releases, pagers and board cards              | `fix/uiux-polish-wave-7`   | —          | Visual +0.1, IA +0.1, Content +0.1     |
 
-Opened by the wave 7 re-score, all `needs-triage`. Proposed as one branch and PR with a commit per ticket.
+Opened by the wave 7 re-score, all `needs-triage`. Proposed as six branches and PRs, a commit per ticket in number order. The first lands before the others start, because it changes the shared tokens and components.
 
 | Step | #   | Ticket                                                              | Branch                   | Depends on | Gain                                   |
 | ---- | --- | ------------------------------------------------------------------- | ------------------------ | ---------- | -------------------------------------- |
-| 17   | 79  | Issue edit: the title error sits at the title                       | `fix/uiux-polish-wave-8` | —          | Interaction +0.1, Edge +0.1, A11y +0.1 |
-| 17   | 80  | Run page: job detail, long names and durations                      | `fix/uiux-polish-wave-8` | —          | Interaction +0.1, Edge +0.1, Visual +0.1 |
-| 17   | 81  | Counts that disagree across screens, and unlabeled scopes           | `fix/uiux-polish-wave-8` | —          | IA +0.2, Content +0.2                  |
-| 17   | 82  | Admin area: say where you are, what applies at once                 | `fix/uiux-polish-wave-8` | —          | IA +0.1, Content +0.2, Interaction +0.1 |
-| 17   | 83  | Audit log filters, sort icons and one time format                   | `fix/uiux-polish-wave-8` | —          | Content +0.2, A11y +0.1, Visual +0.1   |
-| 17   | 84  | Copy confirmation on commit rows, and icon-only controls            | `fix/uiux-polish-wave-8` | —          | A11y +0.2, Interaction +0.1            |
-| 17   | 85  | Forms: required marks, button order, verbs and disabled reasons     | `fix/uiux-polish-wave-8` | —          | Interaction +0.1, A11y +0.1, Content +0.1 |
-| 17   | 86  | Dark mode: surface steps, scrims, chips and disabled controls       | `fix/uiux-polish-wave-8` | —          | Dark +0.2, A11y +0.1                   |
-| 17   | 87  | Project board cards and milestone pages                             | `fix/uiux-polish-wave-8` | —          | Visual +0.1, Content +0.1              |
-| 17   | 88  | Pull request page: repeated status, thread resolve, diff gutters    | `fix/uiux-polish-wave-8` | —          | Visual +0.1, Interaction +0.2, A11y +0.1 |
-| 17   | 89  | Releases, discussions and closed-state wording                      | `fix/uiux-polish-wave-8` | —          | Content +0.2, Visual +0.1              |
-| 17   | 90  | Sign-in recovery: forgot password, invalid links, register          | `fix/uiux-polish-wave-8` | —          | Edge +0.2, Content +0.1                |
-| 17   | 91  | Secondary text size and placeholder contrast                        | `fix/uiux-polish-wave-8` | —          | A11y +0.2, Visual +0.1                 |
-| 17   | 92  | Org, team and settings empty states that point to the next step     | `fix/uiux-polish-wave-8` | —          | Edge +0.2, IA +0.1                     |
-| 17   | 93  | Charts, heatmaps and dependency provenance                          | `fix/uiux-polish-wave-8` | —          | Content +0.2, A11y +0.1                |
-| 17   | 94  | Search, code search and the command palette                         | `fix/uiux-polish-wave-8` | —          | IA +0.1, Content +0.1                  |
-| 17   | 95  | Editor pages: gist, wiki, new file and release form                 | `fix/uiux-polish-wave-8` | —          | Interaction +0.1, Content +0.1         |
-| 17   | 96  | Branches page: default branch, creation and delete                  | `fix/uiux-polish-wave-8` | —          | IA +0.1, Interaction +0.1              |
-| 17   | 97  | Settings pages that don't say what an action does                   | `fix/uiux-polish-wave-8` | —          | Content +0.2                           |
+| 17   | 79  | Issue edit: the title error sits at the title                       | `fix/work-item-page-polish` | —          | Interaction +0.1, Edge +0.1, A11y +0.1 |
+| 17   | 80  | Run page: job detail, long names and durations                      | `fix/pr-and-run-page-polish` | —          | Interaction +0.1, Edge +0.1, Visual +0.1 |
+| 17   | 81  | Counts that disagree across screens, and unlabeled scopes           | `fix/counts-labels-and-legends` | —          | IA +0.2, Content +0.2                  |
+| 17   | 82  | Admin area: say where you are, what applies at once                 | `fix/admin-and-auth-polish` | —          | IA +0.1, Content +0.2, Interaction +0.1 |
+| 17   | 83  | Audit log filters, sort icons and one time format                   | `fix/admin-and-auth-polish` | —          | Content +0.2, A11y +0.1, Visual +0.1   |
+| 17   | 84  | Copy confirmation on commit rows, and icon-only controls            | `fix/controls-and-dark-surfaces` | —          | A11y +0.2, Interaction +0.1            |
+| 17   | 85  | Forms: required marks, button order, verbs and disabled reasons     | `fix/controls-and-dark-surfaces` | —          | Interaction +0.1, A11y +0.1, Content +0.1 |
+| 17   | 86  | Dark mode: surface steps, scrims, chips and disabled controls       | `fix/controls-and-dark-surfaces` | —          | Dark +0.2, A11y +0.1                   |
+| 17   | 87  | Project board cards and milestone pages                             | `fix/work-item-page-polish` | —          | Visual +0.1, Content +0.1              |
+| 17   | 88  | Pull request page: repeated status, thread resolve, diff gutters    | `fix/pr-and-run-page-polish` | —          | Visual +0.1, Interaction +0.2, A11y +0.1 |
+| 17   | 89  | Releases, discussions and closed-state wording                      | `fix/work-item-page-polish` | —          | Content +0.2, Visual +0.1              |
+| 17   | 90  | Sign-in recovery: forgot password, invalid links, register          | `fix/admin-and-auth-polish` | —          | Edge +0.2, Content +0.1                |
+| 17   | 91  | Secondary text size and placeholder contrast                        | `fix/controls-and-dark-surfaces` | —          | A11y +0.2, Visual +0.1                 |
+| 17   | 92  | Org, team and settings empty states that point to the next step     | `fix/settings-and-editor-polish` | —          | Edge +0.2, IA +0.1                     |
+| 17   | 93  | Charts, heatmaps and dependency provenance                          | `fix/counts-labels-and-legends` | —          | Content +0.2, A11y +0.1                |
+| 17   | 94  | Search, code search and the command palette                         | `fix/counts-labels-and-legends` | —          | IA +0.1, Content +0.1                  |
+| 17   | 95  | Editor pages: gist, wiki, new file and release form                 | `fix/settings-and-editor-polish` | —          | Interaction +0.1, Content +0.1         |
+| 17   | 96  | Branches page: default branch, creation and delete                  | `fix/settings-and-editor-polish` | —          | IA +0.1, Interaction +0.1              |
+| 17   | 97  | Settings pages that don't say what an action does                   | `fix/settings-and-editor-polish` | —          | Content +0.2                           |
 
 ### Mocks track
 
