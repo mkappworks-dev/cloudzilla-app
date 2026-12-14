@@ -30,6 +30,9 @@ templ AdminMode(data view.AdminModeData) {
 						<li>Every change made because of it is written to the audit log.</li>
 						<li>It never applies to API tokens, git or SSH.</li>
 					</ul>
+					if data.AdminMode == nil {
+						<p class="text-sm">You are a normal user right now.</p>
+					}
 				</div>
 				@components.Card(nil) {
 					@components.CardContent() {
@@ -47,7 +50,6 @@ templ AdminMode(data view.AdminModeData) {
 						} else {
 							<form id="admin-mode-form" hx-post="/admin/mode" hx-swap="none" data-confirm-identity="Enter admin mode" class="space-y-3">
 								<input type="hidden" name="next" value={ data.Next }/>
-								<p class="text-sm text-muted-foreground">You are a normal user right now.</p>
 								<div id="admin-mode-error" class="empty:hidden"></div>
 								@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 									Enter admin mode

@@ -1094,9 +1094,8 @@ organization settings page). [ADR 1](./adr/0001-superadmin-admin-mode.md) record
   browser has admin rights.
 - **Length.** `auth.admin_mode_ttl`, one hour by default ([configuration](./configuration.md)).
 - **Ending.** `POST /admin/mode/leave`, logout, a `session_version` bump (**Sign out other sessions**, a password change
-  or reset, suspension), losing the superadmin role, or the expiry. The banner, the admin-mode page and the
-  "Administration" line above every admin tab strip show when it ends; outside admin mode that line says it is off and
-  links to `/admin/mode`.
+  or reset, suspension), losing the superadmin role, or the expiry. The banner, the admin-mode page and the **Admin
+  mode** tab at the end of the admin tab strip show when it ends; outside admin mode the tab says it is off.
 - **Cookie sessions only.** `middleware.WithAdminMode` is on `authMW` and `optAuthMW`; it skips PATs, OAuth-app tokens
   and a session JWT sent as a bearer header, and the git smart-HTTP routes use an auth middleware without it. SSH never
   sees it. See [git-transport](./git-transport.md#repository-permission-rules).

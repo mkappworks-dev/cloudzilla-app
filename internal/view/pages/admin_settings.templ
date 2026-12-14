@@ -22,13 +22,13 @@ templ AdminSettings(data view.AdminSettingsData) {
 			if data.Confirm.Any() {
 				@components.ConfirmIdentityDialog(data.Confirm)
 			}
+			if data.RecoveryGap {
+				@recoveryGapAlert("#recovery-contact")
+			}
 			@adminTabs(data.BasePage, "/admin/settings")
 			<div class="flex justify-between items-center">
 				<h1 class="text-2xl font-semibold tracking-tight">Admin settings</h1>
 			</div>
-			if data.RecoveryGap {
-				@recoveryGapAlert("#recovery-contact")
-			}
 			@adminSettingsLayout(adminSettingsSections) {
 			@components.Card(templ.Attributes{"id": "instance-settings", "class": "scroll-mt-6"}) {
 				@components.CardHeader() {

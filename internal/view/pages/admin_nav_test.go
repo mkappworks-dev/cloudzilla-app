@@ -39,7 +39,7 @@ func TestAdminPages_LinkEachOther(t *testing.T) {
 	}
 }
 
-func TestAdminTabs_LabelTheAreaAndAdminMode(t *testing.T) {
+func TestAdminTabs_AdminModeTabShowsItsState(t *testing.T) {
 	render := func(base view.BasePage) string {
 		var sb strings.Builder
 		if err := pages.AdminSettings(view.AdminSettingsData{BasePage: base}).Render(context.Background(), &sb); err != nil {
@@ -48,12 +48,12 @@ func TestAdminTabs_LabelTheAreaAndAdminMode(t *testing.T) {
 		return sb.String()
 	}
 	off := render(view.BasePage{})
-	if !strings.Contains(off, "Administration") || !strings.Contains(off, "Admin mode is off") {
-		t.Errorf("an admin page names the area and says admin mode is off: %s", off)
+	if !strings.Contains(off, `href="/admin/mode"`) || !strings.Contains(off, ">off</span>") {
+		t.Errorf("the tab strip ends with an Admin mode tab that says it is off: %s", off)
 	}
 	on := render(view.BasePage{AdminMode: &view.AdminModeInfo{ExpiresAt: time.Now().Add(40 * time.Minute)}})
-	if !strings.Contains(on, "Admin mode ends") || !strings.Contains(on, "in 40 minutes") {
-		t.Errorf("admin mode shows when it ends: %s", on)
+	if !strings.Contains(on, "ends <time") || !strings.Contains(on, "in 40 minutes") {
+		t.Errorf("the Admin mode tab shows when admin mode ends: %s", on)
 	}
 }
 

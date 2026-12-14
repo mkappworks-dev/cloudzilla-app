@@ -16,13 +16,6 @@
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
 <div class="space-y-6">
-<div class="space-y-1">
-<div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-  <span class="font-semibold">Administration</span>
-  <span id="admin-mode-off" class="text-muted-foreground">· Admin mode is off.</span>
-  <a id="admin-mode-off-link" href="admin_mode.html" class="underline underline-offset-2">Enter admin mode</a>
-  <span id="admin-mode-on" hidden class="text-muted-foreground">· Admin mode ends <time datetime="2026-11-07T15:32:00Z" title="15:32 UTC">in 1 hour</time></span>
-</div>
 <nav aria-label="Admin sections" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
   <a href="admin_settings.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Settings</a>
   <a href="admin_users.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Users</a>
@@ -30,8 +23,8 @@
   <a href="sso_settings.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Single sign-on</a>
 <a href="admin_access_policies.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Access policies</a>
   <a href="admin_mirrors.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Mirrors</a>
+  <a href="admin_mode.html" aria-current="page" class="px-3 py-2.5 border-b -mb-px border-foreground text-foreground font-medium inline-flex items-center gap-1.5">Admin mode <span id="admin-mode-off" class="text-xs font-normal text-muted-foreground">off</span><span id="admin-mode-on" hidden class="text-xs font-normal text-warning">ends <time datetime="2026-11-07T15:32:00Z" title="15:32 UTC">in 1 hour</time></span></a>
 </nav>
-</div>
 <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
 <div class="space-y-4">
   <div>
@@ -47,13 +40,13 @@
     <li>Every change made because of it is written to the audit log.</li>
     <li>It never applies to API tokens, git or SSH.</li>
   </ul>
+  <p id="admin-mode-normal" class="text-sm">You are a normal user right now.</p>
 
 </div>
 <div class="rounded-lg border border-border bg-card text-card-foreground"><div class="p-5">
   <!-- Mock only: ?admin_mode=1 shows the state after entering, the one the real page renders while it is running. -->
   <form id="admin-mode-enter" method="GET" action="admin_mode.html" class="space-y-3">
     <input type="hidden" name="admin_mode" value="1" />
-    <p class="text-sm text-muted-foreground">You are a normal user right now.</p>
     <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-9 px-4 py-2 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Enter admin mode</button>
   </form>
   <form id="admin-mode-leave" method="GET" action="admin_mode.html" class="space-y-3" hidden>
@@ -105,8 +98,8 @@
     document.getElementById('admin-mode-enter').hidden = true;
     document.getElementById('admin-mode-leave').hidden = false;
     document.getElementById('admin-mode-off').hidden = true;
-    document.getElementById('admin-mode-off-link').hidden = true;
     document.getElementById('admin-mode-on').hidden = false;
+    document.getElementById('admin-mode-normal').hidden = true;
   }
 </script>
 </body>

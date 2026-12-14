@@ -14,14 +14,14 @@ import (
 templ AdminUsers(data view.AdminUsersData) {
 	@layout.Base(data.BasePage, "Users") {
 		<div class="space-y-6">
+			if data.RecoveryGap {
+				@recoveryGapAlert("/admin/settings#recovery-contact")
+			}
 			@adminTabs(data.BasePage, "/admin/users")
 			<div class="flex justify-between items-center">
 				<h1 class="text-2xl font-semibold tracking-tight">Users</h1>
 				<span class="text-sm text-muted-foreground">{ components.Count(data.TotalCount, "account", "accounts") }</span>
 			</div>
-			if data.RecoveryGap {
-				@recoveryGapAlert("/admin/settings#recovery-contact")
-			}
 			<div class="rounded-md border border-border bg-card p-4">
 				<form method="GET" action="/admin/users" class="flex flex-wrap gap-4 items-end">
 					<div class="space-y-1.5">
