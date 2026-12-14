@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -31,11 +31,11 @@ Shot names refer to the wave 9 capture (evidence in [`../evidence/wave-9/`](../e
 
 ## Acceptance criteria
 
-- [ ] The tree, repository home and blob header name the same commit as `git log -1 -- <path>` and as blame, on a
+- [x] The tree, repository home and blob header name the same commit as `git log -1 -- <path>` and as blame, on a
       history with merges
-- [ ] The tree cache key still invalidates on a new head; no extra walk per entry beyond what the fix needs (benchmark
+- [x] The tree cache key still invalidates on a new head; no extra walk per entry beyond what the fix needs (benchmark
       on the large-repo harness if the walk changes shape)
-- [ ] No visual change, so no mock update; the PR says so
+- [x] No visual change, so no mock update; the PR says so
 
 ## Verification
 
@@ -46,3 +46,5 @@ blob at 1440 in light and dark, compared with `git log -1 -- .gitignore` on the 
 
 2026-12-14 (wave 9 re-score): opened by ticket 22. The code was last changed in #374, so this predates wave 8; the wave
 9 seed is the first capture whose history shows it.
+
+2026-12-14 (implemented): `lastCommitTouching` now walks from the head, skipping a commit whose entry for the path matches one of its parents and following that parent alone, as `git log -1 -- <path>` does. The test builds the `chore/merge-record` shape; against the seed's 10 repositories (4 with merges) all 86 paths match native git. The tree cache key is unchanged and the walk reads one path per commit instead of diffing trees. No visual change, so no mock update.

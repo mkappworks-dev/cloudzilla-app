@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -23,8 +23,8 @@ ending in a newline is one over.
 
 ## Acceptance criteria
 
-- [ ] A gist file and the same content as a repository blob report the same line count
-- [ ] No mock change (the mocks' sample counts are already right); the PR says so
+- [x] A gist file and the same content as a repository blob report the same line count
+- [x] No mock change (the mocks' sample counts are already right); the PR says so
 
 ## Verification
 
@@ -33,3 +33,5 @@ Open the seeded `a11y fixture` gist; it says "3 lines".
 ## Comments
 
 2026-12-14 (wave 9 re-score): opened by ticket 22.
+
+2026-12-14 (implemented): `gistFileStats` no longer counts the newline ending the last line; a table test covers empty, trailing-newline and no-trailing-newline content, and a seeded gist's header matches its raw file. No mock change.

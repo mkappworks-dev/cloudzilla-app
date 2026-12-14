@@ -60,20 +60,20 @@ func NewProjectService(projects *store.ProjectStore, repos *RepoService) *Projec
 // ProjectListView is a project board plus card stats for the list page.
 type ProjectListView struct {
 	model.Project
-	CardCount   int
-	LinkedCount int
-	DoneCount   int
+	CardCount  int
+	DoneCount  int
+	DoneColumn string
 }
 
 func (v ProjectListView) IsClosed() bool { return v.ClosedAt != nil }
 
-// Progress is the percentage of linked cards that are done. It is 0 when the
-// board has no issue/PR-linked cards, in which case the bar is hidden.
+// Progress is the percentage of cards in the board's last column. It is 0 when
+// the board has no cards, in which case the bar is hidden.
 func (v ProjectListView) Progress() int {
-	if v.LinkedCount == 0 {
+	if v.CardCount == 0 {
 		return 0
 	}
-	return v.DoneCount * 100 / v.LinkedCount
+	return v.DoneCount * 100 / v.CardCount
 }
 
 // ProjectList is a repo's project boards plus the open/closed tab counts.
@@ -102,10 +102,10 @@ func (s *ProjectService) ListByRepoWithStats(ctx context.Context, owner, repoNam
 	out := make([]ProjectListView, len(rows))
 	for i, r := range rows {
 		out[i] = ProjectListView{
-			Project:     r.Project,
-			CardCount:   r.CardCount,
-			LinkedCount: r.LinkedCount,
-			DoneCount:   r.DoneCount,
+			Project:    r.Project,
+			CardCount:  r.CardCount,
+			DoneCount:  r.DoneCount,
+			DoneColumn: r.DoneColumn,
 		}
 	}
 	return &ProjectList{Projects: out, OpenCount: open, ClosedCount: closed}, nil

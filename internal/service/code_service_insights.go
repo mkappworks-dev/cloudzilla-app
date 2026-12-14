@@ -88,7 +88,10 @@ func (s *CodeService) GetContributors(owner, repoName, ref string) ([]Contributo
 		out = append(out, *s)
 	}
 	sort.Slice(out, func(i, j int) bool {
-		return out[i].Commits > out[j].Commits
+		if out[i].Commits != out[j].Commits {
+			return out[i].Commits > out[j].Commits
+		}
+		return out[i].Email < out[j].Email
 	})
 	if len(out) > 100 {
 		out = out[:100]

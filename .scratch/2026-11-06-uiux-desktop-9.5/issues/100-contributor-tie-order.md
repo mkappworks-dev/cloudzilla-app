@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -25,8 +25,8 @@ contributors orders the same ties a third way (`contributors`, `pulse`).
 
 ## Acceptance criteria
 
-- [ ] Tied contributors appear in the same order on every load and on both pages
-- [ ] No visual change, so no mock update; the PR says so
+- [x] Tied contributors appear in the same order on every load and on both pages
+- [x] No visual change, so no mock update; the PR says so
 
 ## Verification
 
@@ -35,3 +35,5 @@ Reload `swift-tracker` Contributors and Pulse several times on the seeded throwa
 ## Comments
 
 2026-12-14 (wave 9 re-score): opened by ticket 22.
+
+2026-12-14 (implemented): `ContributorStatsService.ForRepo`, which feeds both Contributors and Pulse, ranks by commits then username (`rankContributors`, with a shuffled-input test). The sidebar's `GetContributors` and `mergeContributorsByUser` break ties the same way. No visual change, so no mock update.

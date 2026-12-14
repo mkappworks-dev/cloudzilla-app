@@ -13,7 +13,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
-	"github.com/go-git/go-git/v5/plumbing/storer"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
@@ -189,39 +188,74 @@ func (s *CodeService) LastCommitForPath(ctx context.Context, owner, repoName, re
 	return s.lastCommitTouching(ctx, repo, commit, path)
 }
 
-// lastCommitTouching returns the most recent commit whose tree changed path,
-// walked from headCommit via PathFilter. Aborts on ctx cancellation.
+// lastCommitTouching returns the newest commit whose entry for path differs from its parents', as `git log -1 -- path`
+// does: a commit whose entry matches a parent's is skipped and the walk follows that parent alone. go-git's PathFilter
+// log is no substitute, since it reports the commit after a merge for paths that commit left alone.
 func (s *CodeService) lastCommitTouching(ctx context.Context, repo *gogit.Repository, headCommit *object.Commit, path string) (*object.Commit, error) {
-	prefix := path
-	if prefix != "" {
-		prefix = prefix + "/"
-	}
-	iter, err := repo.Log(&gogit.LogOptions{
-		From: headCommit.Hash,
-		PathFilter: func(p string) bool {
-			if p == path {
-				return true
-			}
-			return prefix != "" && strings.HasPrefix(p, prefix)
-		},
-	})
+	names := strings.Split(path, "/")
+	c := headCommit
+	entry, err := entryAt(repo, c, names)
 	if err != nil {
 		return nil, err
 	}
-	defer iter.Close()
-
-	var found *object.Commit
-	err = iter.ForEach(func(c *object.Commit) error {
-		if ctx.Err() != nil {
-			return ctx.Err()
+	for {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		found = c
-		return storer.ErrStop
-	})
-	if err != nil && err != storer.ErrStop {
-		return nil, err
+		var next *object.Commit
+		var nextEntry object.TreeEntry
+		for _, ph := range c.ParentHashes {
+			parent, err := repo.CommitObject(ph)
+			if err != nil {
+				return nil, err
+			}
+			pe, err := entryAt(repo, parent, names)
+			if err != nil {
+				return nil, err
+			}
+			if pe == entry {
+				next, nextEntry = parent, pe
+				break
+			}
+		}
+		if next == nil {
+			if len(c.ParentHashes) == 0 && entry == (object.TreeEntry{}) {
+				return nil, nil
+			}
+			return c, nil
+		}
+		c, entry = next, nextEntry
 	}
-	return found, nil
+}
+
+// entryAt is path's tree entry in c, or the zero entry when c has none. Names are not part of the comparison.
+func entryAt(repo *gogit.Repository, c *object.Commit, names []string) (object.TreeEntry, error) {
+	tree, err := c.Tree()
+	if err != nil {
+		return object.TreeEntry{}, err
+	}
+	for i, name := range names {
+		var found *object.TreeEntry
+		for j := range tree.Entries {
+			if tree.Entries[j].Name == name {
+				found = &tree.Entries[j]
+				break
+			}
+		}
+		if found == nil {
+			return object.TreeEntry{}, nil
+		}
+		if i == len(names)-1 {
+			return object.TreeEntry{Mode: found.Mode, Hash: found.Hash}, nil
+		}
+		if found.Mode != filemode.Dir {
+			return object.TreeEntry{}, nil
+		}
+		if tree, err = object.GetTree(repo.Storer, found.Hash); err != nil {
+			return object.TreeEntry{}, err
+		}
+	}
+	return object.TreeEntry{}, nil
 }
 
 func joinPath(dir, name string) string {

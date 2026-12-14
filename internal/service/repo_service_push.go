@@ -60,7 +60,12 @@ func (s *RepoService) mergeContributorsByUser(ctx context.Context, stats []Contr
 		indexByUser[u.ID] = len(merged)
 		merged = append(merged, c)
 	}
-	sort.SliceStable(merged, func(i, j int) bool { return merged[i].Commits > merged[j].Commits })
+	sort.SliceStable(merged, func(i, j int) bool {
+		if merged[i].Commits != merged[j].Commits {
+			return merged[i].Commits > merged[j].Commits
+		}
+		return merged[i].Name < merged[j].Name
+	})
 	return merged, nil
 }
 

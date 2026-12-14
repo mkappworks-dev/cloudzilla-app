@@ -204,6 +204,8 @@ func TestProjectService_ListByRepoWithStats(t *testing.T) {
 		}
 	}
 	e.note(t, alpha.ID, col.ID, "just a note")
+	doneCol := e.column(t, alpha.ID, "Done")
+	e.note(t, alpha.ID, doneCol.ID, "shipped")
 
 	tests := []struct {
 		name, status, query string
@@ -244,8 +246,9 @@ func TestProjectService_ListByRepoWithStats(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := list.Projects[0]
-	if a.CardCount != 3 || a.LinkedCount != 2 || a.DoneCount != 1 || a.Progress() != 50 || !a.IsClosed() {
-		t.Errorf("alpha stats = card %d linked %d done %d progress %d closed %v", a.CardCount, a.LinkedCount, a.DoneCount, a.Progress(), a.IsClosed())
+	// Both issue cards sit in Todo, so the closed one doesn't count: only the card in the last column does.
+	if a.CardCount != 4 || a.DoneCount != 1 || a.DoneColumn != "Done" || a.Progress() != 25 || !a.IsClosed() {
+		t.Errorf("alpha stats = card %d done %d in %q progress %d closed %v", a.CardCount, a.DoneCount, a.DoneColumn, a.Progress(), a.IsClosed())
 	}
 
 	if _, err := e.svc.ListByRepoWithStats(ctx, e.owner, "nope", "", ""); err == nil || !strings.Contains(err.Error(), "repo not found") {

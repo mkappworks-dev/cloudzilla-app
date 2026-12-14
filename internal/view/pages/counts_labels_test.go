@@ -29,12 +29,23 @@ func TestProjects_ProgressNamesTheDoneColumn(t *testing.T) {
 	out := renderPage(t, pages.Projects(view.ProjectsData{
 		Owner: "acme", RepoName: "widgets", StateFilter: "open", CanWrite: true, OpenCount: 1,
 		Items: []service.ProjectListView{{
-			Project: model.Project{ID: 3, Name: "Roadmap"}, CardCount: 8, LinkedCount: 8, DoneCount: 2,
+			Project: model.Project{ID: 3, Name: "Roadmap"}, CardCount: 8, DoneCount: 2, DoneColumn: "Done",
+		}, {
+			Project: model.Project{ID: 4, Name: "Backlog"}, CardCount: 5, DoneCount: 1, DoneColumn: "Shipped",
 		}},
 	}))
 
 	if !strings.Contains(out, "2 of 8 in Done") {
 		t.Error("progress must say how many cards are in the Done column")
+	}
+	for _, want := range []string{
+		`aria-label="Progress: 2 of 8 in Done"`,
+		"1 of 5 in Shipped",
+		`aria-label="Progress: 1 of 5 in Shipped"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %s", want)
+		}
 	}
 	if strings.Contains(out, ">25%<") {
 		t.Error("progress must not show a bare percentage")
