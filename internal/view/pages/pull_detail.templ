@@ -52,7 +52,7 @@ templ pullDetailBody(data view.PullDetailData) {
 						opened this pull request
 						<time datetime={ timefmt.ISO(data.Pull.CreatedAt) }>{ timefmt.Date(data.Pull.CreatedAt) }</time>
 					</span>
-					<span class="ml-auto text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Author</span>
+					<span class="ml-auto text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Author</span>
 					if data.CanWrite {
 						<button type="button" id="edit-desc-btn" class="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-accent text-[12px] text-muted-foreground">
 							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
@@ -178,7 +178,7 @@ templ pullDetailBody(data view.PullDetailData) {
 								aria-label="Request review from"
 								class="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto"
 							>
-								<div class="px-2 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Request review from</div>
+								<div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Request review from</div>
 								for _, c := range data.Collaborators {
 									{{ requested := reviewerRequested(data.Reviews, c) }}
 									<button
@@ -335,7 +335,7 @@ templ pullDetailBody(data view.PullDetailData) {
 						<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
 						Convert to draft
 					</button>
-					<p class="mt-1 text-[11px] text-muted-foreground">Blocks merging and auto-merge until it's marked ready again.</p>
+					<p class="mt-1 text-xs text-muted-foreground">Blocks merging and auto-merge until it's marked ready again.</p>
 				</section>
 			}
 		</aside>
@@ -492,15 +492,15 @@ templ reviewThreadList(threads []view.ReviewThreadItem, owner, repo string, pull
 					<span class="flex items-center gap-2 min-w-0">
 						<span class="font-mono text-[12px] text-foreground truncate min-w-0 flex-1">{ t.Path }:{ strconv.Itoa(t.Line) }</span>
 						if t.Resolved {
-							<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Resolved</span>
+							<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Resolved</span>
 						}
 						if t.Outdated {
-							<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
+							<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
 						}
 					</span>
 					<span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0">
 						<span class="truncate min-w-0 flex-1">{ t.Excerpt }</span>
-						<span class="shrink-0 text-[11px]">{ replyCountLabel(t.Replies) }</span>
+						<span class="shrink-0 text-xs">{ replyCountLabel(t.Replies) }</span>
 					</span>
 				</a>
 			</li>
@@ -555,7 +555,7 @@ templ pullEventEntry(ev model.PullEvent) {
 				if ev.Detail != "" {
 					switch ev.Type {
 						case model.PullEventLabeled, model.PullEventUnlabeled:
-							<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-muted border border-border text-foreground">{ ev.Detail }</span>
+							<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-muted border border-border text-foreground">{ ev.Detail }</span>
 						case model.PullEventRenamed:
 							<span class="text-foreground font-medium">{ ev.Detail }</span>
 						case model.PullEventHeadDeleted, model.PullEventHeadRestored:

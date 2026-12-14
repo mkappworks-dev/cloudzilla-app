@@ -18,7 +18,7 @@
   <div class="flex flex-col gap-6">
 
     <div class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground" aria-label="Mock state">
-      <span class="font-mono text-[10px] uppercase tracking-wider">Mock state</span>
+      <span class="font-mono text-xs uppercase tracking-wider">Mock state</span>
       <button type="button" data-mock-state="list" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Packages</button>
       <button type="button" data-mock-state="publish" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Publish panel open</button>
       <button type="button" data-mock-state="empty" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Empty</button>
@@ -41,13 +41,13 @@
             <button type="button" role="tab" data-ptab="container" aria-selected="true" class="flex-1 px-2.5 py-1 rounded-sm text-[12px] bg-card text-foreground shadow-xs">Container</button>
             <button type="button" role="tab" data-ptab="generic" aria-selected="false" class="flex-1 px-2.5 py-1 rounded-sm text-[12px] text-muted-foreground hover:text-foreground">Generic file</button>
           </div>
-          <div data-ppanel="container" class="relative"><pre id="publish-container-cmd" class="pr-12 font-mono text-[11px] text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre">docker login localhost:8080 -u malith
+          <div data-ppanel="container" class="relative"><pre id="publish-container-cmd" class="pr-12 font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre">docker login localhost:8080 -u malith
 docker tag myapp localhost:8080/mkappworks/myapp:1.0.0
 docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="publish-container-cmd" class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
-          <div data-ppanel="generic" hidden class="relative"><pre id="publish-generic-cmd" class="pr-12 font-mono text-[11px] text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre">curl -X PUT -H "Authorization: Bearer $CZ_TOKEN" \
+          <div data-ppanel="generic" hidden class="relative"><pre id="publish-generic-cmd" class="pr-12 font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre">curl -X PUT -H "Authorization: Bearer $CZ_TOKEN" \
   --upload-file dist/app.tar.gz \
   http://localhost:8080/api/repos/mkappworks/cloudzilla/packages/generic/app/1.0.0/app.tar.gz</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="publish-generic-cmd" class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy commands" title="Copy commands"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
-          <p class="text-[11px] text-muted-foreground mt-2">Sign in with a personal access token that has <span class="font-mono">packages:write</span> as the password. <a href="#" class="text-foreground hover:underline">Create a token</a></p>
+          <p class="text-xs text-muted-foreground mt-2">Sign in with a personal access token that has <span class="font-mono">packages:write</span> as the password. <a href="#" class="text-foreground hover:underline">Create a token</a></p>
         </div>
       </div>
     </section>
@@ -57,15 +57,15 @@ docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute righ
         <nav class="flex flex-wrap items-center gap-1 border-b border-border text-sm" aria-label="Package type">
           <a href="#" aria-current="page" class="px-3 py-2.5 border-b -mb-px border-foreground text-foreground font-medium inline-flex items-center gap-1.5">
             All
-            <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="4 items">4</span>
+            <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="4 items">4</span>
           </a>
           <a href="#" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">
             Container
-            <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="2 items">2</span>
+            <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="2 items">2</span>
           </a>
           <a href="#" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">
             Generic
-            <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="2 items">2</span>
+            <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="2 items">2</span>
           </a>
           <div class="ml-auto pb-1.5 hidden sm:block">
             <label for="pkg-filter" class="sr-only">Filter packages by name</label>
@@ -82,11 +82,11 @@ docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute righ
         <table class="w-full caption-bottom text-sm">
           <thead class="[&_tr]:border-b [&_tr]:border-border">
             <tr class="border-b border-border">
-              <th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider">Package</th>
-              <th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider hidden md:table-cell">Type</th>
-              <th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider">Latest</th>
-              <th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider text-right hidden sm:table-cell">Downloads</th>
-              <th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider text-right hidden sm:table-cell">Updated</th>
+              <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Package</th>
+              <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden md:table-cell">Type</th>
+              <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Latest</th>
+              <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider text-right hidden sm:table-cell">Downloads</th>
+              <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider text-right hidden sm:table-cell">Updated</th>
             </tr>
           </thead>
           <tbody class="[&_tr:last-child]:border-0">
@@ -99,7 +99,7 @@ docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute righ
                   </div>
                 </div>
               </th>
-              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium border-border text-foreground">Container</span></td>
+              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">Container</span></td>
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.4.1</code></td>
               <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">1,284</td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-11-05T16:20:00Z">yesterday</time></td>
@@ -113,7 +113,7 @@ docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute righ
                   </div>
                 </div>
               </th>
-              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium border-border text-foreground">Generic</span></td>
+              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">Generic</span></td>
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">0.4.1</code></td>
               <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell text-muted-foreground">—</td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-11-05T16:24:00Z">yesterday</time></td>
@@ -127,7 +127,7 @@ docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute righ
                   </div>
                 </div>
               </th>
-              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium border-border text-foreground">Container</span></td>
+              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">Container</span></td>
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.5.0-rc.1</code></td>
               <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">212</td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-11-03T10:00:00Z">3 days ago</time></td>
@@ -141,7 +141,7 @@ docker push localhost:8080/mkappworks/myapp:1.0.0</pre><div class="absolute righ
                   </div>
                 </div>
               </th>
-              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium border-border text-foreground">Generic</span></td>
+              <td class="p-4 align-middle hidden md:table-cell"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">Generic</span></td>
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">2026.11.02</code></td>
               <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell text-muted-foreground">—</td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-11-02T10:00:00Z">4 days ago</time></td>

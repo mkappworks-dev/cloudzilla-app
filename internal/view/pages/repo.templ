@@ -143,7 +143,7 @@ templ Repo(data view.RepoData) {
 						CloneSSH:   data.CloneSSH,
 						ZipRef:     data.Repo.DefaultBranch,
 					}) {
-						<span class="text-[11px] text-muted-foreground">
+						<span class="text-xs text-muted-foreground">
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs") } class="hover:underline">{ strconv.Itoa(data.BranchCount) } branches</a>
 							<span aria-hidden="true">·</span>
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs") } class="hover:underline">{ strconv.Itoa(data.TagCount) } tags</a>
@@ -308,7 +308,7 @@ templ Repo(data view.RepoData) {
 							aria-label="Topics"
 						>
 							for _, t := range data.Topics {
-								<a href={ templ.SafeURL("/topic/" + t.Name) } class="text-[11px] px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground">{ t.Name }</a>
+								<a href={ templ.SafeURL("/topic/" + t.Name) } class="text-xs px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground">{ t.Name }</a>
 							}
 						</div>
 					</section>
@@ -318,7 +318,7 @@ templ Repo(data view.RepoData) {
 						<h2 id="releases-heading" class="text-[13px] font-medium mb-3 flex items-center justify-between">
 							<span>
 								Releases
-								<span class="font-mono text-muted-foreground ml-0.5 text-[11px]" aria-label={ components.Count(len(data.Releases), "release", "releases") }>{ strconv.Itoa(len(data.Releases)) }</span>
+								<span class="font-mono text-muted-foreground ml-0.5 text-xs" aria-label={ components.Count(len(data.Releases), "release", "releases") }>{ strconv.Itoa(len(data.Releases)) }</span>
 							</span>
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="text-[12px] text-muted-foreground hover:text-foreground">All</a>
 						</h2>
@@ -345,7 +345,7 @@ templ Repo(data view.RepoData) {
 						<h2 id="contrib-heading" class="text-[13px] font-medium mb-3 flex items-center justify-between">
 							<span>
 								Contributors
-								<span class="font-mono text-muted-foreground ml-0.5 text-[11px]" aria-label={ components.Count(len(data.TopContribs), "contributor", "contributors") }>{ strconv.Itoa(len(data.TopContribs)) }</span>
+								<span class="font-mono text-muted-foreground ml-0.5 text-xs" aria-label={ components.Count(len(data.TopContribs), "contributor", "contributors") }>{ strconv.Itoa(len(data.TopContribs)) }</span>
 							</span>
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/graphs/contributors") } class="text-[12px] text-muted-foreground hover:text-foreground">All</a>
 						</h2>
@@ -355,7 +355,7 @@ templ Repo(data view.RepoData) {
 									<li>
 										<a
 											href={ templ.SafeURL("/" + contributorSlug(c)) }
-											class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-[11px] font-medium hover:border-border-strong"
+											class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-xs font-medium hover:border-border-strong"
 											aria-label={ contributorAriaLabel(c) }
 											title={ contributorTooltip(c) }
 										>{ contributorInitial(c) }</a>
@@ -374,7 +374,7 @@ templ Repo(data view.RepoData) {
 							<p class="text-[12px] text-muted-foreground mb-3">Past 90 days of commit activity</p>
 							<div class="rounded-md border border-border bg-card p-3.5">
 								@components.HeatmapLarge(data.Heatmap, time.Now(), 13)
-								<div class="flex items-center justify-between mt-3 text-[10px] text-muted-foreground">
+								<div class="flex items-center justify-between mt-3 text-xs text-muted-foreground">
 									<span><strong class="text-foreground font-medium">{ strconv.Itoa(heatmapTotal(data.Heatmap)) }</strong> commits</span>
 									@components.HeatmapLegend()
 								</div>
@@ -453,17 +453,17 @@ templ releaseCard(data view.RepoData, rel model.Release) {
 				}
 			</span>
 			if !rel.IsDraft && !rel.IsPrerelease {
-				<span class="text-[10px] px-1.5 py-0.5 rounded-sm border border-success/30 bg-success/10 text-success font-mono">Latest</span>
+				<span class="text-xs px-1.5 py-0.5 rounded-sm border border-success/30 bg-success/10 text-success font-mono">Latest</span>
 			}
 			if rel.IsPrerelease {
-				<span class="text-[10px] px-1.5 py-0.5 rounded-sm border border-warning/30 bg-warning/10 text-warning font-mono">Pre-release</span>
+				<span class="text-xs px-1.5 py-0.5 rounded-sm border border-warning/30 bg-warning/10 text-warning font-mono">Pre-release</span>
 			}
 			if rel.IsDraft {
-				<span class="text-[10px] px-1.5 py-0.5 rounded-sm border border-border bg-muted text-muted-foreground font-mono">Draft</span>
+				<span class="text-xs px-1.5 py-0.5 rounded-sm border border-border bg-muted text-muted-foreground font-mono">Draft</span>
 			}
 		</p>
 		<p class="text-[12px] text-muted-foreground mt-0.5 font-mono">{ rel.TagName }</p>
-		<p class="text-[11px] text-muted-foreground mt-1">
+		<p class="text-xs text-muted-foreground mt-1">
 			Released
 			<time datetime={ timefmt.ISO(releaseDisplayTime(rel)) }>{ timefmt.Relative(releaseDisplayTime(rel)) }</time>
 		</p>

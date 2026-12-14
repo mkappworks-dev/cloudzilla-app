@@ -136,7 +136,7 @@ func TestHeatmapLarge_RendersOneMonthRowAtEachMonthStart(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 	out := buf.String()
-	if n := strings.Count(out, "mb-1 text-[10px]"); n != 1 {
+	if n := strings.Count(out, "mb-1 text-xs"); n != 1 {
 		t.Fatalf("got %d month rows, want 1", n)
 	}
 	const cell = `<div class="whitespace-nowrap">`

@@ -47,7 +47,7 @@ func OAuthAuthorize(data view.OAuthAuthorizeData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"max-w-md mx-auto py-12\"><div class=\"rounded-md border border-border bg-card p-6 space-y-5\"><div><p class=\"font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-1\">Authorization</p><h1 class=\"text-xl font-semibold tracking-tight\">Authorize <span class=\"font-semibold\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"max-w-md mx-auto py-12\"><div class=\"rounded-md border border-border bg-card p-6 space-y-5\"><div><p class=\"font-mono text-xs text-muted-foreground uppercase tracking-wider mb-1\">Authorization</p><h1 class=\"text-xl font-semibold tracking-tight\">Authorize <span class=\"font-semibold\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -266,7 +266,7 @@ func OAuthAuthorize(data view.OAuthAuthorizeData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</div></form><p class=\"text-[11px] text-muted-foreground\">Authorizing will redirect to <span class=\"font-mono\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</div></form><p class=\"text-xs text-muted-foreground\">Authorizing will redirect to <span class=\"font-mono\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

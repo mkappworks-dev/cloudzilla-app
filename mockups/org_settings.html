@@ -20,7 +20,7 @@
 
   <section class="flex flex-wrap items-start justify-between gap-4">
     <div class="min-w-0">
-      <p class="font-mono text-[11px] uppercase tracking-wider text-muted-foreground mb-1 inline-flex items-center gap-2">
+      <p class="font-mono text-xs uppercase tracking-wider text-muted-foreground mb-1 inline-flex items-center gap-2">
         <a href="organizations.html" class="hover:text-foreground">Organizations</a>
         <span class="opacity-40" aria-hidden="true">/</span>
         <a href="org_profile.html" class="hover:text-foreground">acme-corp</a>
@@ -37,14 +37,14 @@
     <aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
       <nav class="lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <a href="#general" class="shrink-0 px-2.5 py-1.5 rounded-md bg-accent text-foreground font-medium" aria-current="true">General</a>
-        <a href="#members" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2">Members <span id="member-count-nav" class="ml-auto font-mono text-[11px] text-muted-foreground">47</span></a>
+        <a href="#members" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2">Members <span id="member-count-nav" class="ml-auto font-mono text-xs text-muted-foreground">47</span></a>
         <a href="#teams" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Teams</a>
         <a href="#repo-defaults" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Repository defaults</a>
         <a href="#webhooks" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Webhooks</a>
         <a href="#ci" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">CI/CD</a>
         <a href="#packages" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Packages</a>
         <a href="#audit" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Audit log</a>
-        <p class="hidden lg:block font-mono text-[10px] uppercase tracking-wider text-muted-foreground mt-4 mb-1 px-2.5">Danger zone</p>
+        <p class="hidden lg:block font-mono text-xs uppercase tracking-wider text-muted-foreground mt-4 mb-1 px-2.5">Danger zone</p>
         <a href="#transfer" class="shrink-0 px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent">Transfer ownership</a>
         <a href="#delete" class="shrink-0 px-2.5 py-1.5 rounded-md text-destructive hover:bg-accent">Delete organization</a>
       </nav>
@@ -64,7 +64,7 @@
               <input id="org-avatar-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="peer sr-only" />
               <label for="org-avatar-file" class="inline-flex items-center h-8 px-3 text-[13px] rounded-md border border-border bg-card hover:bg-accent cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring">Upload new picture</label>
             </div>
-            <p class="text-[11.5px] text-muted-foreground">PNG, JPEG, GIF or WebP, max 2 MB.</p>
+            <p class="text-xs text-muted-foreground">PNG, JPEG, GIF or WebP, max 2 MB.</p>
           </div>
         </div>
         </div>
@@ -107,7 +107,7 @@
           <div>
             <label for="org-contact-email" class="block text-[12px] font-medium text-muted-foreground mb-1.5 ">Contact email</label>
             <input id="org-contact-email" type="email" name="contact_email" value="hello@acme.example.com" placeholder="hello@example.com" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed font-mono" />
-            <p class="mt-1 text-[11.5px] text-muted-foreground">Shown on the public organization profile.</p>
+            <p class="mt-1 text-xs text-muted-foreground">Shown on the public organization profile.</p>
           </div>
 
           <div class="flex items-center justify-end gap-2">
@@ -146,9 +146,9 @@
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
               <a href="profile.html" class="text-[13.5px] font-medium hover:underline">mkappworks</a>
-              <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium border-border text-foreground">You</span>
+              <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">You</span>
             </div>
-            <p class="text-[11.5px] text-muted-foreground font-mono">@mkappworks</p>
+            <p class="text-xs text-muted-foreground font-mono">@mkappworks</p>
           </div>
           <span class="text-[12px] text-muted-foreground capitalize w-[110px] text-center">owner</span><button type="button" disabled title="You can't remove yourself" class="h-8 px-2.5 text-[12px] rounded-md border border-input text-muted-foreground opacity-60 shrink-0 cursor-not-allowed">Remove</button>
         </div>
@@ -159,7 +159,7 @@
               <a href="profile.html" class="text-[13.5px] font-medium hover:underline">daisy</a>
               
             </div>
-            <p class="text-[11.5px] text-muted-foreground font-mono">@daisy</p>
+            <p class="text-xs text-muted-foreground font-mono">@daisy</p>
           </div>
           <div class="relative w-[110px]"><select name="role" aria-label="Role of daisy" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="owner" selected>Owner</option><option value="member">Member</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><button type="button" data-remove-member data-confirm-title="Remove mkappworks from this organization?" data-confirm="mkappworks will lose access to all repos in acme-corp. You can invite them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Member removed" class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0">Remove</button>
         </div>
@@ -170,7 +170,7 @@
               <a href="profile.html" class="text-[13.5px] font-medium hover:underline">rchen</a>
               
             </div>
-            <p class="text-[11.5px] text-muted-foreground font-mono">@rchen</p>
+            <p class="text-xs text-muted-foreground font-mono">@rchen</p>
           </div>
           <div class="relative w-[110px]"><select name="role" aria-label="Role of rchen" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="owner">Owner</option><option value="member" selected>Member</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><button type="button" class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0">Remove</button>
         </div>
@@ -181,7 +181,7 @@
               <a href="profile.html" class="text-[13.5px] font-medium hover:underline">tomas</a>
               
             </div>
-            <p class="text-[11.5px] text-muted-foreground font-mono">@tomas</p>
+            <p class="text-xs text-muted-foreground font-mono">@tomas</p>
           </div>
           <div class="relative w-[110px]"><select name="role" aria-label="Role of tomas" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="owner">Owner</option><option value="member" selected>Member</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><button type="button" class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0">Remove</button>
         </div>
@@ -192,7 +192,7 @@
               <a href="profile.html" class="text-[13.5px] font-medium hover:underline">priya</a>
               
             </div>
-            <p class="text-[11.5px] text-muted-foreground font-mono">@priya</p>
+            <p class="text-xs text-muted-foreground font-mono">@priya</p>
           </div>
           <div class="relative w-[110px]"><select name="role" aria-label="Role of priya" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="owner">Owner</option><option value="member" selected>Member</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><button type="button" class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0">Remove</button>
         </div>
@@ -214,20 +214,20 @@
               <a href="org_team.html" class="text-[13.5px] font-medium hover:underline">Platform</a>
               <p class="text-[12px] text-muted-foreground truncate">Build, CI and release tooling.</p>
             </div>
-            <span class="font-mono text-[11.5px] text-muted-foreground shrink-0">6 members</span>
+            <span class="font-mono text-xs text-muted-foreground shrink-0">6 members</span>
           </li>
           <li class="px-4 py-3 flex items-center gap-3">
             <div class="min-w-0 flex-1">
               <a href="org_team.html" class="text-[13.5px] font-medium hover:underline">Docs</a>
             </div>
-            <span class="font-mono text-[11.5px] text-muted-foreground shrink-0">3 members</span>
+            <span class="font-mono text-xs text-muted-foreground shrink-0">3 members</span>
           </li>
           <li class="px-4 py-3 flex items-center gap-3">
             <div class="min-w-0 flex-1">
               <a href="org_team.html" class="text-[13.5px] font-medium hover:underline">Design</a>
               <p class="text-[12px] text-muted-foreground truncate">Brand and product design.</p>
             </div>
-            <span class="font-mono text-[11.5px] text-muted-foreground shrink-0">1 member</span>
+            <span class="font-mono text-xs text-muted-foreground shrink-0">1 member</span>
           </li>
           </ul>
           <div id="teams-empty" hidden class="bg-background border border-border rounded-lg p-8 text-center">
@@ -252,7 +252,7 @@
           <div>
             <label for="org-default-branch" class="block text-[12px] font-medium text-muted-foreground mb-1.5 ">Default branch name</label>
             <input id="org-default-branch" type="text" name="default_branch_name" value="main" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed font-mono" />
-            <p class="mt-1 text-[11.5px] text-muted-foreground">Used as the initial branch when an owner creates a repo here.</p>
+            <p class="mt-1 text-xs text-muted-foreground">Used as the initial branch when an owner creates a repo here.</p>
           </div>
 
           <div class="flex items-center justify-end gap-2">
@@ -418,14 +418,14 @@
                   <tr>
                     <td class="py-3 font-mono font-medium text-foreground">build-box-01</td>
                     <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span></span></td>
-                    <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Online</span></td>
+                    <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Online</span></td>
                     <td class="py-3 text-muted-foreground text-xs">12 seconds ago</td>
                     <td class="py-3 text-right"><button type="button" data-ci-confirm data-confirm-title="Revoke build-box-01?" data-confirm="Its token stops working on the next request. A Job it is running fails with runner lost." data-confirm-label="Revoke" data-confirm-danger data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
                   </tr>
                   <tr>
                     <td class="py-3 font-mono font-medium text-foreground">arm-runner</td>
                     <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">arm64</span></span></td>
-                    <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">Offline</span></td>
+                    <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">Offline</span></td>
                     <td class="py-3 text-muted-foreground text-xs">3 days ago</td>
                     <td class="py-3 text-right"><button type="button" data-ci-confirm data-confirm-title="Revoke arm-runner?" data-confirm="Its token stops working on the next request." data-confirm-label="Revoke" data-confirm-danger data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
                   </tr>
@@ -451,27 +451,27 @@
         <ul class="divide-y divide-border border border-border rounded-md font-mono text-[12px]">
         <li class="py-2.5 px-4 flex items-center gap-3">
           <time datetime="2026-10-28T14:02:00Z" class="text-muted-foreground shrink-0 w-32">Oct 28, 2026 14:02 UTC</time>
-          <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] border bg-accent text-foreground border-border">org.profile.update</span>
+          <span class="shrink-0 px-2 py-0.5 rounded-full text-xs border bg-accent text-foreground border-border">org.profile.update</span>
           <span class="truncate text-muted-foreground"><a href="profile.html" class="text-foreground hover:underline">@mkappworks</a> updated profile on <span class="text-foreground">acme-corp</span></span>
         </li>
         <li class="py-2.5 px-4 flex items-center gap-3">
           <time datetime="2026-10-21T09:47:00Z" class="text-muted-foreground shrink-0 w-32">Oct 21, 2026 09:47 UTC</time>
-          <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] border bg-success/15 text-success border-success/30">repo.create</span>
+          <span class="shrink-0 px-2 py-0.5 rounded-full text-xs border bg-success/15 text-success border-success/30">repo.create</span>
           <span class="truncate text-muted-foreground"><a href="profile.html" class="text-foreground hover:underline">@daisy</a> created <span class="text-foreground">acme-corp/runner</span></span>
         </li>
         <li class="py-2.5 px-4 flex items-center gap-3">
           <time datetime="2026-10-15T17:30:00Z" class="text-muted-foreground shrink-0 w-32">Oct 15, 2026 17:30 UTC</time>
-          <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] border bg-accent text-foreground border-border">org.defaults.update</span>
+          <span class="shrink-0 px-2 py-0.5 rounded-full text-xs border bg-accent text-foreground border-border">org.defaults.update</span>
           <span class="truncate text-muted-foreground"><a href="profile.html" class="text-foreground hover:underline">@mkappworks</a> updated repository defaults on <span class="text-foreground">acme-corp</span></span>
         </li>
         <li class="py-2.5 px-4 flex items-center gap-3">
           <time datetime="2026-09-30T11:12:00Z" class="text-muted-foreground shrink-0 w-32">Sep 30, 2026 11:12 UTC</time>
-          <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] border bg-primary/15 text-primary border-primary/30">repo.transfer</span>
+          <span class="shrink-0 px-2 py-0.5 rounded-full text-xs border bg-primary/15 text-primary border-primary/30">repo.transfer</span>
           <span class="truncate text-muted-foreground"><a href="profile.html" class="text-foreground hover:underline">@mkappworks</a> transferred <span class="text-foreground">legacy-site</span></span>
         </li>
         <li class="py-2.5 px-4 flex items-center gap-3">
           <time datetime="2026-09-12T08:00:00Z" class="text-muted-foreground shrink-0 w-32">Sep 12, 2026 08:00 UTC</time>
-          <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] border bg-destructive/15 text-destructive border-destructive/30">repo.delete</span>
+          <span class="shrink-0 px-2 py-0.5 rounded-full text-xs border bg-destructive/15 text-destructive border-destructive/30">repo.delete</span>
           <span class="truncate text-muted-foreground"><a href="profile.html" class="text-foreground hover:underline">@daisy</a> deleted <span class="text-foreground">scratch-pad</span></span>
         </li>
         </ul>
@@ -521,7 +521,7 @@
             <option value="member" selected>Member</option>
             <option value="owner">Owner</option>
           </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-          <p class="mt-1 text-[11.5px] text-muted-foreground">Owners can create repositories and manage settings, members, and ownership. Members need a collaborator role on each repository they work on.</p>
+          <p class="mt-1 text-xs text-muted-foreground">Owners can create repositories and manage settings, members, and ownership. Members need a collaborator role on each repository they work on.</p>
         </div>
         <p id="invite-owner-confirm" class="hidden text-[12px] text-muted-foreground">Adding an owner needs your password.</p>
       </div>

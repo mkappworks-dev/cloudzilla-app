@@ -48,7 +48,7 @@ func DeviceEntry(data view.DeviceEntryData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"max-w-md mx-auto py-12\"><div class=\"rounded-md border border-border bg-card p-6 space-y-5\"><div><p class=\"font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-1\">Device login</p><h1 class=\"text-xl font-semibold tracking-tight\">Connect a device</h1><p class=\"mt-2 text-[13px] text-muted-foreground\">Enter the code shown in your terminal.</p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"max-w-md mx-auto py-12\"><div class=\"rounded-md border border-border bg-card p-6 space-y-5\"><div><p class=\"font-mono text-xs text-muted-foreground uppercase tracking-wider mb-1\">Device login</p><h1 class=\"text-xl font-semibold tracking-tight\">Connect a device</h1><p class=\"mt-2 text-[13px] text-muted-foreground\">Enter the code shown in your terminal.</p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -140,7 +140,7 @@ func DeviceConfirm(data view.DeviceConfirmData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div class=\"max-w-md mx-auto py-12\"><div class=\"rounded-md border border-border bg-card p-6 space-y-5\"><div><p class=\"font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-1\">Device login</p><h1 class=\"text-xl font-semibold tracking-tight\">Authorize cz</h1>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div class=\"max-w-md mx-auto py-12\"><div class=\"rounded-md border border-border bg-card p-6 space-y-5\"><div><p class=\"font-mono text-xs text-muted-foreground uppercase tracking-wider mb-1\">Device login</p><h1 class=\"text-xl font-semibold tracking-tight\">Authorize cz</h1>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -200,7 +200,7 @@ func DeviceConfirm(data view.DeviceConfirmData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<span class=\"ml-1.5 text-[11px] text-muted-foreground border border-border rounded px-1.5 py-0.5\">unverified</span></dd></div><div class=\"flex items-center justify-between gap-3 px-3 py-2\"><dt class=\"text-muted-foreground\">Requested from</dt><dd>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<span class=\"ml-1.5 text-xs text-muted-foreground border border-border rounded px-1.5 py-0.5\">unverified</span></dd></div><div class=\"flex items-center justify-between gap-3 px-3 py-2\"><dt class=\"text-muted-foreground\">Requested from</dt><dd>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -334,7 +334,7 @@ func DeviceConfirm(data view.DeviceConfirmData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<p class=\"text-[11.5px] text-muted-foreground\">Untick to give less. You can't add access here.</p></fieldset>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<p class=\"text-xs text-muted-foreground\">Untick to give less. You can't add access here.</p></fieldset>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -400,7 +400,7 @@ func DeviceConfirm(data view.DeviceConfirmData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "</div></form><p class=\"text-[11px] text-muted-foreground\">You can revoke this token any time under Settings → Access tokens.</p></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "</div></form><p class=\"text-xs text-muted-foreground\">You can revoke this token any time under Settings → Access tokens.</p></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

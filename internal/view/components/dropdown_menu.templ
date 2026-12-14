@@ -76,7 +76,7 @@ templ DropdownMenuLink(href string, attrs templ.Attributes) {
 }
 
 templ DropdownMenuLabel() {
-	<div class="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+	<div class="px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground">
 		{ children... }
 	</div>
 }
@@ -86,5 +86,5 @@ templ DropdownMenuSeparator() {
 }
 
 templ DropdownMenuShortcut() {
-	<span class="ml-auto text-[11px] tracking-wider text-muted-foreground">{ children... }</span>
+	<span class="ml-auto text-xs tracking-wider text-muted-foreground">{ children... }</span>
 }

@@ -49,7 +49,7 @@ func Commit(data view.CommitData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-6\"><section aria-labelledby=\"commit-title\"><p class=\"font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2\"><a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-6\"><section aria-labelledby=\"commit-title\"><p class=\"font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2\"><a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -323,7 +323,7 @@ func Commit(data view.CommitData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(data.Statuses) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<section class=\"rounded-md border border-border bg-card\" aria-labelledby=\"checks-heading\"><header class=\"px-4 py-3 border-b border-border\"><h2 id=\"checks-heading\" class=\"font-mono text-[11px] text-muted-foreground uppercase tracking-wider\">Checks</h2></header><div class=\"p-4 space-y-2\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<section class=\"rounded-md border border-border bg-card\" aria-labelledby=\"checks-heading\"><header class=\"px-4 py-3 border-b border-border\"><h2 id=\"checks-heading\" class=\"font-mono text-xs text-muted-foreground uppercase tracking-wider\">Checks</h2></header><div class=\"p-4 space-y-2\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

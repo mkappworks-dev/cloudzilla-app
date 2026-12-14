@@ -90,7 +90,7 @@ func BlameRow(line BlameLine) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "><td class=\"w-[280px] px-3 py-0 align-middle text-[11px] border-r border-border bg-card whitespace-nowrap\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "><td class=\"w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

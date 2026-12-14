@@ -44,7 +44,7 @@ func MilestoneNew(data view.MilestoneNewData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-6\"><section aria-labelledby=\"new-title\"><p class=\"font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2\"><a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-6\"><section aria-labelledby=\"new-title\"><p class=\"font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2\"><a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -176,7 +176,7 @@ func MilestoneNew(data view.MilestoneNewData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div><p class=\"text-[11px] text-muted-foreground\">Leave blank for an open-ended milestone.</p></div><div class=\"space-y-1.5\"><p class=\"block text-sm font-medium\">Description <span class=\"text-muted-foreground font-normal\">(optional)</span></p><div class=\"rounded-md border border-input bg-field overflow-hidden\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div><p class=\"text-xs text-muted-foreground\">Leave blank for an open-ended milestone.</p></div><div class=\"space-y-1.5\"><p class=\"block text-sm font-medium\">Description <span class=\"text-muted-foreground font-normal\">(optional)</span></p><div class=\"rounded-md border border-input bg-field overflow-hidden\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -46,7 +46,7 @@ templ RepoToolbar(p RepoToolbarProps) {
 					placeholder="Go to file"
 					class="w-48 h-8 pl-3 pr-9 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
 				/>
-				<kbd class="font-mono absolute right-2 top-1.5 text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground" aria-hidden="true">T</kbd>
+				<kbd class="font-mono absolute right-2 top-1.5 text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground" aria-hidden="true">T</kbd>
 			</div>
 
 			if p.CanAddFile {
@@ -117,7 +117,7 @@ templ RepoToolbar(p RepoToolbarProps) {
 						<input id="clone-url" type="text" readonly :value="proto === 'https' ? urls.https : urls.ssh" class="flex-1 min-w-0 h-8 px-2.5 text-[12px] font-mono bg-field border border-input rounded-md text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 						@components.CopyButton("clone-url", "Copy clone URL")
 					</div>
-					<p class="text-[11px] text-muted-foreground mt-2">Clone with Git over HTTPS or SSH.</p>
+					<p class="text-xs text-muted-foreground mt-2">Clone with Git over HTTPS or SSH.</p>
 					<div role="separator" class="my-2 h-px bg-border"></div>
 					<a href={ templ.SafeURL(codeurl.Path(p.Owner, p.RepoName, "archive", p.ZipRef+".zip", "")) } class="flex items-center gap-2 px-2 py-1.5 rounded-xs text-[13px] hover:bg-accent">
 						<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>

@@ -45,7 +45,7 @@ func Organizations(data view.OrgListData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-8\"><div class=\"flex flex-wrap items-start justify-between gap-3\"><div><p class=\"font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5\">Account</p><h1 class=\"text-2xl font-semibold tracking-tight\">Your organizations</h1></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-8\"><div class=\"flex flex-wrap items-start justify-between gap-3\"><div><p class=\"font-mono text-xs text-muted-foreground uppercase tracking-wider mb-1.5\">Account</p><h1 class=\"text-2xl font-semibold tracking-tight\">Your organizations</h1></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

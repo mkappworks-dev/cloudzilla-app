@@ -357,7 +357,7 @@ func MultiSelect(p MultiSelectProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "<span class=\"min-w-0 flex-1 truncate\" x-text=\"o.label\"></span> <span class=\"shrink-0 text-[11px] text-muted-foreground\">not a collaborator</span></li></template><li x-show=\"!hasMatch\" x-cloak class=\"px-2 py-1.5 text-[12px] text-muted-foreground\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "<span class=\"min-w-0 flex-1 truncate\" x-text=\"o.label\"></span> <span class=\"shrink-0 text-xs text-muted-foreground\">not a collaborator</span></li></template><li x-show=\"!hasMatch\" x-cloak class=\"px-2 py-1.5 text-[12px] text-muted-foreground\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

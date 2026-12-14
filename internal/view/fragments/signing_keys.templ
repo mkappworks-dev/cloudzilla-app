@@ -172,7 +172,7 @@ templ signingKeyRestore(kind, path, id string) {
 }
 
 templ revokedBadge() {
-	<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-destructive/15 text-destructive border-destructive/30">Revoked</span>
+	<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Revoked</span>
 }
 
 templ gpgKeyRow(k model.GPGKey, data view.SigningKeysFragData) {
@@ -184,25 +184,25 @@ templ gpgKeyRow(k model.GPGKey, data view.SigningKeysFragData) {
 				if k.Status == model.SigningKeyRevoked {
 					@revokedBadge()
 				} else if gpgExpired(k) {
-					<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-destructive/15 text-destructive border-destructive/30">Expired</span>
+					<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Expired</span>
 				}
 			</div>
-			<p class="text-[11.5px] text-muted-foreground font-mono break-all">{ gpgFingerprint(k.Fingerprint) }</p>
+			<p class="text-xs text-muted-foreground font-mono break-all">{ gpgFingerprint(k.Fingerprint) }</p>
 			if len(k.Emails) > 0 {
 				<div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
 					for _, email := range k.Emails {
 						<span class="inline-flex flex-wrap items-center gap-1.5">
 							<span class="text-[12px]">{ email }</span>
 							if data.VerifiedEmails[strings.ToLower(email)] {
-								<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Verified email</span>
+								<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Verified email</span>
 							} else {
-								<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">Not on your account</span>
+								<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Not on your account</span>
 							}
 						</span>
 					}
 				</div>
 			}
-			<p class="text-[11.5px] text-muted-foreground mt-1">
+			<p class="text-xs text-muted-foreground mt-1">
 				if sub := gpgSigningSubkey(k); sub != "" {
 					Signing subkey <span class="font-mono">{ sub }</span> ·
 				}
@@ -235,8 +235,8 @@ templ sshSigningKeyRow(k model.SSHSigningKey, data view.SigningKeysFragData) {
 					@revokedBadge()
 				}
 			</div>
-			<p class="text-[11.5px] text-muted-foreground font-mono break-all">{ k.Fingerprint }</p>
-			<p class="text-[11.5px] text-muted-foreground mt-0.5">
+			<p class="text-xs text-muted-foreground font-mono break-all">{ k.Fingerprint }</p>
+			<p class="text-xs text-muted-foreground mt-0.5">
 				Added <time datetime={ timefmt.ISO(k.CreatedAt) }>{ timefmt.Date(k.CreatedAt) }</time>
 				if data.AuthFingerprints[k.Fingerprint] {
 					· also an auth key
@@ -257,9 +257,9 @@ templ removedGPGKeyRow(k model.GPGKey) {
 		@keyIcon("")
 		<div class="min-w-0 flex-1">
 			<p class="text-[13.5px] font-medium">Key ID <span class="font-mono">{ k.KeyID }</span></p>
-			<p class="text-[11.5px] text-muted-foreground font-mono break-all">{ gpgFingerprint(k.Fingerprint) }</p>
+			<p class="text-xs text-muted-foreground font-mono break-all">{ gpgFingerprint(k.Fingerprint) }</p>
 			if k.RemovedAt != nil {
-				<p class="text-[11.5px] text-muted-foreground mt-0.5">Removed <time datetime={ timefmt.ISO(*k.RemovedAt) }>{ timefmt.Date(*k.RemovedAt) }</time></p>
+				<p class="text-xs text-muted-foreground mt-0.5">Removed <time datetime={ timefmt.ISO(*k.RemovedAt) }>{ timefmt.Date(*k.RemovedAt) }</time></p>
 			}
 		</div>
 		<div class="flex items-center gap-2 shrink-0">
@@ -274,9 +274,9 @@ templ removedSSHKeyRow(k model.SSHSigningKey) {
 		@keyIcon("")
 		<div class="min-w-0 flex-1">
 			<p class="text-[13.5px] font-medium">{ k.Title }</p>
-			<p class="text-[11.5px] text-muted-foreground font-mono break-all">{ k.Fingerprint }</p>
+			<p class="text-xs text-muted-foreground font-mono break-all">{ k.Fingerprint }</p>
 			if k.RemovedAt != nil {
-				<p class="text-[11.5px] text-muted-foreground mt-0.5">Removed <time datetime={ timefmt.ISO(*k.RemovedAt) }>{ timefmt.Date(*k.RemovedAt) }</time></p>
+				<p class="text-xs text-muted-foreground mt-0.5">Removed <time datetime={ timefmt.ISO(*k.RemovedAt) }>{ timefmt.Date(*k.RemovedAt) }</time></p>
 			}
 		</div>
 		<div class="flex items-center gap-2 shrink-0">

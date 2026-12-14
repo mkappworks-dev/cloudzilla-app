@@ -19,7 +19,7 @@
   <div class="flex flex-col gap-6">
 
     <div class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground" aria-label="Mock state">
-      <span class="font-mono text-[10px] uppercase tracking-wider">Mock state</span>
+      <span class="font-mono text-xs uppercase tracking-wider">Mock state</span>
       <button type="button" data-mock-state="runs" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Runs</button>
       <button type="button" data-mock-state="waiting" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Fork run waiting</button>
       <button type="button" data-mock-state="no-runner" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No runner</button>
@@ -28,7 +28,7 @@
       <button type="button" data-mock-state="no-match" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Filters match nothing</button>
       <button type="button" data-mock-state="empty" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No workflows</button>
       <button type="button" data-mock-state="dispatch" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Run workflow open</button>
-      <span class="font-mono text-[10px] uppercase tracking-wider ml-2">Viewing as</span>
+      <span class="font-mono text-xs uppercase tracking-wider ml-2">Viewing as</span>
       <button type="button" data-mock-role="reader" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Reader</button>
       <button type="button" data-mock-role="writer" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Writer</button>
       <button type="button" data-mock-role="admin" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Admin</button>
@@ -55,7 +55,7 @@
                   <option value="release.yml">Release · release.yml</option>
                   <option value="nightly.yml">Nightly · nightly.yml</option>
                 </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-              <p class="text-[11px] text-muted-foreground mt-1">Only workflows with <span class="font-mono">on: workflow_dispatch</span> are listed. CI and Docs run on push and pull request only.</p>
+              <p class="text-xs text-muted-foreground mt-1">Only workflows with <span class="font-mono">on: workflow_dispatch</span> are listed. CI and Docs run on push and pull request only.</p>
             </div>
             <div>
               <label for="dispatch-ref" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Branch or tag</label>
@@ -70,7 +70,7 @@
                     <option>v0.4.0</option>
                   </optgroup>
                 </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-              <p class="text-[11px] text-muted-foreground mt-1">The workflow file is read from this ref.</p>
+              <p class="text-xs text-muted-foreground mt-1">The workflow file is read from this ref.</p>
             </div>
             <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Run workflow</button>
           </form>
@@ -169,10 +169,10 @@ jobs:
 <script src="actions_status_icons.js"></script>
 <script>
   (function () {
-    var BRANCH = 'font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[11px]';
+    var BRANCH = 'font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-xs';
     var CLOCK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>';
     var STOP = 'relative z-10 hover:text-foreground hover:underline';
-    var PILL = 'inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium ';
+    var PILL = 'inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium ';
     var BADGE = {
       warning: PILL + 'bg-warning/15 text-warning border-warning/30',
       destructive: PILL + 'bg-destructive/15 text-destructive border-destructive/30'

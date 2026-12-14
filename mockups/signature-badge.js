@@ -56,7 +56,7 @@
     var isIcon = 'icon' in host.dataset, floating = isIcon || 'floating' in host.dataset;
     host.outerHTML =
       '<div class="relative inline-block" data-sig>' +
-        '<button type="button" data-sig-btn aria-expanded="false" aria-haspopup="dialog" ' + (isIcon ? 'aria-label="' + d.label + ' signature" title="' + d.label + '" class="inline-flex items-center justify-center h-5 w-5 rounded-full border ' : 'class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium ') + BTN[d.tone] + '">' + (isIcon ? glyph(12, '') : d.label) + '</button>' +
+        '<button type="button" data-sig-btn aria-expanded="false" aria-haspopup="dialog" ' + (isIcon ? 'aria-label="' + d.label + ' signature" title="' + d.label + '" class="inline-flex items-center justify-center h-5 w-5 rounded-full border ' : 'class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium ') + BTN[d.tone] + '">' + (isIcon ? glyph(12, '') : d.label) + '</button>' +
         '<div hidden data-sig-panel role="dialog" aria-label="Commit signature" class="' + (floating ? 'fixed' : 'absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5') + ' z-50 w-[340px] max-w-[calc(100vw-3rem)] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-3 text-left font-normal whitespace-normal">' +
           '<p class="flex items-start gap-2 text-[13px] font-medium">' + glyph(14, 'shrink-0 mt-[3px] ' + icon[0]) + '<span>' + d.head + '</span></p>' +
           d.who + dl(d.rows) + (d.hint ? '<p class="mt-2 text-[12px] text-muted-foreground">' + d.hint + '</p>' : '') +

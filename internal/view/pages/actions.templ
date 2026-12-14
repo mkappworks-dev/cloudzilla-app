@@ -13,7 +13,7 @@ import (
 
 const (
 	actionsBtnPrimary = "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90"
-	actionsBranchPill = "font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[11px]"
+	actionsBranchPill = "font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-xs"
 )
 
 func selectedIf(on bool) templ.Attributes {
@@ -198,9 +198,9 @@ templ actionsRunRow(row view.RunRow) {
 				@components.RunStatusWord(row.Status)
 				if row.Badge != "" {
 					if row.BadgeWarning {
-						<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30">{ row.Badge }</span>
+						<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">{ row.Badge }</span>
 					} else {
-						<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-destructive/15 text-destructive border-destructive/30">{ row.Badge }</span>
+						<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">{ row.Badge }</span>
 					}
 				}
 				if row.Note != "" {
@@ -294,7 +294,7 @@ templ dispatchPopover(d view.DispatchData) {
 									<option value={ dispatchFile(w) }>{ w.Name } · { dispatchFile(w) }</option>
 								}
 						}
-						<p class="text-[11px] text-muted-foreground mt-1">Only workflows with <span class="font-mono">on: workflow_dispatch</span> are listed.</p>
+						<p class="text-xs text-muted-foreground mt-1">Only workflows with <span class="font-mono">on: workflow_dispatch</span> are listed.</p>
 					</div>
 					<div>
 						<label for="dispatch-ref" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Branch or tag</label>
@@ -316,7 +316,7 @@ templ dispatchPopover(d view.DispatchData) {
 									</optgroup>
 								}
 						}
-						<p class="text-[11px] text-muted-foreground mt-1">The workflow file is read from this ref.</p>
+						<p class="text-xs text-muted-foreground mt-1">The workflow file is read from this ref.</p>
 					</div>
 					<button type="submit" class={ actionsBtnPrimary + " h-8 px-3 text-[13px]" }>Run workflow</button>
 				}

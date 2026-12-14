@@ -36,7 +36,7 @@ templ Commits(data view.CommitsData) {
 				<div class="rounded-md border border-border bg-card overflow-hidden" aria-label="Commit history grouped by date">
 					for i, day := range commitDays(data.Log.Commits) {
 						<section aria-labelledby={ "commits-" + timefmt.DayISO(day.Date) }>
-							<h2 id={ "commits-" + timefmt.DayISO(day.Date) } class={ "px-4 py-2 border-b border-border bg-muted/40 text-[11.5px] font-mono text-muted-foreground uppercase tracking-wider", templ.KV("border-t", i > 0) }>
+							<h2 id={ "commits-" + timefmt.DayISO(day.Date) } class={ "px-4 py-2 border-b border-border bg-muted/40 text-xs font-mono text-muted-foreground uppercase tracking-wider", templ.KV("border-t", i > 0) }>
 								Commits on <time datetime={ timefmt.DayISO(day.Date) }>{ timefmt.Date(day.Date) }</time>
 							</h2>
 							<ol class="divide-y divide-border">

@@ -8,7 +8,7 @@ templ SortHeader(label, href, dir string) {
 	}>
 		<a href={ templ.SafeURL(href) } class={ "inline-flex items-center gap-1 hover:text-foreground", templ.KV("text-foreground", dir != "") }>
 			{ label }
-			<span aria-hidden="true" class="text-[10px]">
+			<span aria-hidden="true" class="text-xs">
 				switch dir {
 					case "ascending":
 						↑

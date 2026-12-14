@@ -20,9 +20,9 @@ templ SettingsSidebar(d SettingsSidebarData) {
 				if it.GroupLabel != "" {
 					<li role="presentation" aria-hidden="true" class="hidden lg:block">
 						if it.Danger {
-							<p class="font-mono text-[10px] uppercase tracking-wider mt-4 mb-1 px-2.5 text-destructive">{ it.GroupLabel }</p>
+							<p class="font-mono text-xs uppercase tracking-wider mt-4 mb-1 px-2.5 text-destructive">{ it.GroupLabel }</p>
 						} else {
-							<p class="font-mono text-[10px] uppercase tracking-wider mt-4 mb-1 px-2.5 text-muted-foreground">{ it.GroupLabel }</p>
+							<p class="font-mono text-xs uppercase tracking-wider mt-4 mb-1 px-2.5 text-muted-foreground">{ it.GroupLabel }</p>
 						}
 					</li>
 				}

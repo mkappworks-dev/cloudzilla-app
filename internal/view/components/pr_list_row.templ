@@ -128,17 +128,17 @@ templ prReviewBadge(state string) {
 	case "approved":
 		<span class="text-success inline-flex items-center gap-1" title="Approved" aria-label="Review approved">
 			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
-			<span class="text-[11px]">Approved</span>
+			<span class="text-xs">Approved</span>
 		</span>
 	case "changes_requested":
 		<span class="text-destructive inline-flex items-center gap-1" title="Changes requested" aria-label="Review changes requested">
 			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
-			<span class="text-[11px]">Changes requested</span>
+			<span class="text-xs">Changes requested</span>
 		</span>
 	case "required":
 		<span class="text-warning inline-flex items-center gap-1" title="Review required" aria-label="Review required">
 			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
-			<span class="text-[11px]">Review required</span>
+			<span class="text-xs">Review required</span>
 		</span>
 	}
 }
@@ -149,17 +149,17 @@ templ prCIBadge(state string, passing, total int) {
 		case "success":
 			<span class="text-success inline-flex items-center gap-1" title="All checks passing" aria-label="CI passing">
 				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
-				<span class="font-mono text-[11px]">{ fmt.Sprintf("%d/%d", passing, total) }</span>
+				<span class="font-mono text-xs">{ fmt.Sprintf("%d/%d", passing, total) }</span>
 			</span>
 		case "failure", "error":
 			<span class="text-destructive inline-flex items-center gap-1" title="Some checks failing" aria-label="CI failing">
 				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
-				<span class="font-mono text-[11px]">{ fmt.Sprintf("%d/%d", passing, total) }</span>
+				<span class="font-mono text-xs">{ fmt.Sprintf("%d/%d", passing, total) }</span>
 			</span>
 		default:
 			<span class="text-warning inline-flex items-center gap-1" title="Checks in progress" aria-label="CI pending">
 				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
-				<span class="font-mono text-[11px]">{ fmt.Sprintf("%d/%d", passing, total) }</span>
+				<span class="font-mono text-xs">{ fmt.Sprintf("%d/%d", passing, total) }</span>
 			</span>
 		}
 	}

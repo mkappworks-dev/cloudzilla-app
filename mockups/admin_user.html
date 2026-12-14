@@ -65,7 +65,7 @@
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function badge(cls, text) {
-    return '<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium ' + cls + '">' + text + '</span>';
+    return '<span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium ' + cls + '">' + text + '</span>';
   }
   function roleBadge() { return u.sa ? badge(CLS.badgeSuper, 'Superadmin') : badge(CLS.badgeUser, 'User'); }
   function statusBadge() { return u.susp ? badge(CLS.badgeSusp, 'Suspended') : badge(CLS.badgeActive, 'Active'); }

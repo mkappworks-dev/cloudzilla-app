@@ -24,7 +24,7 @@
   }
   window.czStatusIcon = icon;
   window.czStatusWord = function (s) {
-    return s === 'cancelled' || s === 'skipped' ? '<span class="text-[11px] text-muted-foreground" aria-hidden="true">' + SET[s].label + '</span>' : '';
+    return s === 'cancelled' || s === 'skipped' ? '<span class="text-xs text-muted-foreground" aria-hidden="true">' + SET[s].label + '</span>' : '';
   };
   window.czStatusLabel = function (s) { return SET[s].label; };
   window.czFillStatusIcons = fill;

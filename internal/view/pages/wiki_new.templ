@@ -11,7 +11,7 @@ templ WikiNew(data view.WikiNewData) {
 		<div class="space-y-6">
 
 			<section class="mb-6" aria-labelledby="wiki-title">
-				<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
 					<span aria-hidden="true">·</span>
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/wiki") } class="hover:underline">Wiki</a>

@@ -18,7 +18,7 @@
   <div class="flex flex-col gap-8">
 
     <div class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground" aria-label="Mock state">
-      <span class="font-mono text-[10px] uppercase tracking-wider">Mock state</span>
+      <span class="font-mono text-xs uppercase tracking-wider">Mock state</span>
       <button type="button" data-mock-state="list" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Anyone else</button>
       <button type="button" data-mock-state="manage" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Path owner</button>
       <button type="button" data-mock-state="delete" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Delete dialog</button>
@@ -55,7 +55,7 @@
           </div>
           <div>
             <dt class="sr-only">Role</dt>
-            <dd><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium border-border text-foreground">Superadmin</span></dd>
+            <dd><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">Superadmin</span></dd>
           </div>
         </dl>
       </div>
@@ -70,10 +70,10 @@
 
     <nav aria-label="Profile sections" class="flex flex-wrap items-center gap-1 text-sm">
       <a href="profile.html" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Overview</a>
-      <a href="profile.html?tab=repositories" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Repositories <span class="font-mono text-[11px] text-muted-foreground ml-0.5">14</span></a>
-      <a href="owner_packages.html" aria-current="page" class="px-3 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5">Packages <span class="font-mono text-[11px] text-muted-foreground ml-0.5"><span data-when="list">4</span><span data-when="manage delete relink" hidden>6</span></span></a>
-      <a href="profile.html?tab=stars" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Stars <span class="font-mono text-[11px] text-muted-foreground ml-0.5">6</span></a>
-      <a href="profile.html?tab=gists" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Gists <span class="font-mono text-[11px] text-muted-foreground ml-0.5">3</span></a>
+      <a href="profile.html?tab=repositories" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Repositories <span class="font-mono text-xs text-muted-foreground ml-0.5">14</span></a>
+      <a href="owner_packages.html" aria-current="page" class="px-3 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5">Packages <span class="font-mono text-xs text-muted-foreground ml-0.5"><span data-when="list">4</span><span data-when="manage delete relink" hidden>6</span></span></a>
+      <a href="profile.html?tab=stars" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Stars <span class="font-mono text-xs text-muted-foreground ml-0.5">6</span></a>
+      <a href="profile.html?tab=gists" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Gists <span class="font-mono text-xs text-muted-foreground ml-0.5">3</span></a>
     </nav>
 
     <section class="flex flex-col gap-4" aria-labelledby="owner-packages">
@@ -97,11 +97,11 @@
         <table class="w-full caption-bottom text-sm">
           <thead class="[&_tr]:border-b [&_tr]:border-border">
             <tr class="border-b border-border">
-              <th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider">Package</th>
-              <th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider hidden md:table-cell">Repository</th>
-              <th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider">Latest</th>
-              <th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider text-right hidden sm:table-cell">Updated</th>
-              <th scope="col" class="h-10 px-4 text-right align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider" data-when="manage delete relink" hidden><span class="sr-only">Actions</span></th>
+              <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Package</th>
+              <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden md:table-cell">Repository</th>
+              <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Latest</th>
+              <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider text-right hidden sm:table-cell">Updated</th>
+              <th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider" data-when="manage delete relink" hidden><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody class="[&_tr:last-child]:border-0">
@@ -172,7 +172,7 @@
                   <a href="package_detail.html?state=container" class="text-[13px] font-medium hover:underline font-mono">go-service-starter</a>
                 </div>
               </th>
-              <td class="p-4 align-middle hidden md:table-cell"><a href="repo.html" class="text-[13px] text-muted-foreground hover:text-foreground hover:underline">go-service-starter</a> <span class="ml-1 text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Private</span></td>
+              <td class="p-4 align-middle hidden md:table-cell"><a href="repo.html" class="text-[13px] text-muted-foreground hover:text-foreground hover:underline">go-service-starter</a> <span class="ml-1 text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Private</span></td>
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">main</code></td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-10-12T10:00:00Z">Oct 12, 2026</time></td>
               <td class="p-4 align-middle text-right whitespace-nowrap" data-when="manage delete relink" hidden>
@@ -187,7 +187,7 @@
                   <span class="text-[13px] font-medium font-mono">internal-tools</span>
                 </div>
               </th>
-              <td class="p-4 align-middle hidden md:table-cell"><span class="text-[13px] text-muted-foreground">ops-private</span> <span class="ml-1 text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Private</span></td>
+              <td class="p-4 align-middle hidden md:table-cell"><span class="text-[13px] text-muted-foreground">ops-private</span> <span class="ml-1 text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Private</span></td>
               <td class="p-4 align-middle"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v2.3.0</code></td>
               <td class="p-4 align-middle text-right text-[12px] text-muted-foreground hidden sm:table-cell"><time datetime="2026-09-30T10:00:00Z">Sep 30, 2026</time></td>
               <td class="p-4 align-middle text-right whitespace-nowrap" data-when="manage delete relink" hidden>

@@ -111,7 +111,7 @@ func AvatarControl(d AvatarControlData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div><p class=\"text-[11.5px] text-muted-foreground\">PNG, JPEG, GIF or WebP, max 2 MB.</p><div id=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div><p class=\"text-xs text-muted-foreground\">PNG, JPEG, GIF or WebP, max 2 MB.</p><div id=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

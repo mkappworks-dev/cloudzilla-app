@@ -95,7 +95,7 @@ templ pullFilesBody(data view.PullFilesData) {
 						class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]"
 					>
 						Commit suggestions
-						<span class="font-mono text-[11px] text-muted-foreground" x-text="$store.suggestionBatch.ids.length"></span>
+						<span class="font-mono text-xs text-muted-foreground" x-text="$store.suggestionBatch.ids.length"></span>
 					</button>
 					<script>
 						document.addEventListener('alpine:init', function () {
@@ -115,8 +115,8 @@ templ pullFilesBody(data view.PullFilesData) {
 		<div id="diff-root" data-view="unified" class="grid lg:grid-cols-[260px_1fr] gap-4">
 			<aside class="border border-border rounded-md bg-card p-3 lg:sticky lg:top-4 self-start max-h-[80vh] overflow-auto" aria-label="Files in this pull request">
 				<div class="flex items-center justify-between gap-2 px-1">
-					<p class="max-lg:hidden font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Changed files</p>
-					<button type="button" id="diff-files-toggle" aria-expanded="false" aria-controls="diff-files-body" class="lg:hidden -ml-1 h-6 px-1 inline-flex items-center gap-1.5 rounded-sm font-mono text-[10px] text-muted-foreground uppercase tracking-wider hover:text-foreground">
+					<p class="max-lg:hidden font-mono text-xs text-muted-foreground uppercase tracking-wider">Changed files</p>
+					<button type="button" id="diff-files-toggle" aria-expanded="false" aria-controls="diff-files-body" class="lg:hidden -ml-1 h-6 px-1 inline-flex items-center gap-1.5 rounded-sm font-mono text-xs text-muted-foreground uppercase tracking-wider hover:text-foreground">
 						<svg id="diff-files-caret" class="-rotate-90 transition-transform" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
 						Changed files
 					</button>
@@ -132,7 +132,7 @@ templ pullFilesBody(data view.PullFilesData) {
 				<div id="diff-files-body" class="max-lg:hidden mt-2">
 				if prTracksViews(data) {
 					<div class="px-1 mb-2">
-						<p id="diff-viewed-count" class="font-mono text-[10px] text-muted-foreground mb-1">{ strconv.Itoa(prViewedCount(data)) } / { strconv.Itoa(prMarkableCount(data)) } viewed</p>
+						<p id="diff-viewed-count" class="font-mono text-xs text-muted-foreground mb-1">{ strconv.Itoa(prViewedCount(data)) } / { strconv.Itoa(prMarkableCount(data)) } viewed</p>
 						<div class="h-1 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label="Files viewed" aria-valuemin="0" aria-valuemax={ strconv.Itoa(prMarkableCount(data)) } aria-valuenow={ strconv.Itoa(prViewedCount(data)) }><div id="diff-viewed-bar" class="h-full bg-success" style={ "width: " + strconv.Itoa(prViewedPercent(data)) + "%" }></div></div>
 					</div>
 				}
@@ -143,10 +143,10 @@ templ pullFilesBody(data view.PullFilesData) {
 								@prViewMark(prTracksViews(data), item.View)
 								<span class="truncate flex-1 font-mono">{ item.Path }</span>
 								if item.Added > 0 {
-									<span class="font-mono text-[10px] text-success">+{ strconv.Itoa(item.Added) }</span>
+									<span class="font-mono text-xs text-success">+{ strconv.Itoa(item.Added) }</span>
 								}
 								if item.Deleted > 0 {
-									<span class="font-mono text-[10px] text-destructive">−{ strconv.Itoa(item.Deleted) }</span>
+									<span class="font-mono text-xs text-destructive">−{ strconv.Itoa(item.Deleted) }</span>
 								}
 								@prUnresolvedBadge(item.Unresolved)
 							</a>
@@ -171,10 +171,10 @@ templ pullFilesBody(data view.PullFilesData) {
 								<span class={ "font-mono font-medium truncate min-w-0", templ.KV("text-muted-foreground", viewState == "viewed") }>{ f.DisplayPath() }</span>
 							</button>
 							if prTracksViews(data) {
-								<span class={ "diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-[11px] font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning", templ.KV("hidden", viewState != "changed"), templ.KV("inline-flex", viewState == "changed") }><span class="max-sm:sr-only">Changed since you viewed</span></span>
+								<span class={ "diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning", templ.KV("hidden", viewState != "changed"), templ.KV("inline-flex", viewState == "changed") }><span class="max-sm:sr-only">Changed since you viewed</span></span>
 							}
 							if !f.IsBinary {
-								<span class="ml-auto font-mono text-[11px] shrink-0">
+								<span class="ml-auto font-mono text-xs shrink-0">
 									if f.Added > 0 {
 										<span class="text-success">+{ strconv.Itoa(f.Added) }</span>
 									}
@@ -492,7 +492,7 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 								}
 							>
 								if commentable {
-									<button type="button" hx-get={ prLineCommentFormURL(data, filePath, lineNum, gutterKey.Side) } hx-target={ "#" + view.LineCommentFormID(gutterKey) } hx-swap="innerHTML" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-[11px] leading-none" aria-label={ prGutterLabel(line, lineNum) }>+</button>
+									<button type="button" hx-get={ prLineCommentFormURL(data, filePath, lineNum, gutterKey.Side) } hx-target={ "#" + view.LineCommentFormID(gutterKey) } hx-swap="innerHTML" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label={ prGutterLabel(line, lineNum) }>+</button>
 								}
 								{ strconv.Itoa(lineNum) }
 							</td>
@@ -603,7 +603,7 @@ func prViewedURL(data view.PullFilesData, f service.FileDiff, withBlob bool) str
 
 templ prUnresolvedBadge(n int) {
 	if n > 0 {
-		<span class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-[10px]" aria-label={ strconv.Itoa(n) + " unresolved " + threadNoun(n) }>{ strconv.Itoa(n) }</span>
+		<span class="inline-grid place-items-center h-4 min-w-4 px-1 rounded-full bg-primary/15 text-primary font-mono text-xs" aria-label={ strconv.Itoa(n) + " unresolved " + threadNoun(n) }>{ strconv.Itoa(n) }</span>
 	}
 }
 
@@ -867,10 +867,10 @@ templ prFileTreeNodes(nodes []*prFileTreeNode, depth int, tracked bool) {
 					@prViewMark(tracked, n.Item.View)
 					<span class="truncate flex-1 font-mono">{ n.Name }</span>
 					if n.Item.Added > 0 {
-						<span class="font-mono text-[10px] text-success">+{ strconv.Itoa(n.Item.Added) }</span>
+						<span class="font-mono text-xs text-success">+{ strconv.Itoa(n.Item.Added) }</span>
 					}
 					if n.Item.Deleted > 0 {
-						<span class="font-mono text-[10px] text-destructive">−{ strconv.Itoa(n.Item.Deleted) }</span>
+						<span class="font-mono text-xs text-destructive">−{ strconv.Itoa(n.Item.Deleted) }</span>
 					}
 					@prUnresolvedBadge(n.Item.Unresolved)
 				</a>

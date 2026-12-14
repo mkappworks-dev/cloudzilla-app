@@ -38,7 +38,7 @@ func badgeVariantClass(v BadgeVariant) string {
 
 // Badge renders a small pill-shaped label.
 templ Badge(variant BadgeVariant) {
-	<span class={ "inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium", badgeVariantClass(variant) }>
+	<span class={ "inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium", badgeVariantClass(variant) }>
 		{ children... }
 	</span>
 }

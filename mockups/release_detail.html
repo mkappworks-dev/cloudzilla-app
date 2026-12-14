@@ -19,7 +19,7 @@
 <div class="space-y-6">
 
   <section aria-labelledby="rel-title">
-    <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+    <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
       <a href="repo.html" class="hover:underline">cloudzilla</a>
       <span aria-hidden="true">·</span>
       <a href="releases.html" class="hover:underline">Releases</a>
@@ -29,7 +29,7 @@
     <div id="release-title-section" class="flex flex-wrap items-center gap-2">
       <h1 id="rel-title" class="text-2xl font-semibold tracking-tight">Phase 15.3 — Dependency graph</h1>
       <code id="title-tag" class="font-mono px-2 py-0.5 border border-border bg-muted rounded-sm text-[12px]">v0.2.0</code>
-      <span id="title-badge" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Latest</span>
+      <span id="title-badge" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Latest</span>
       <button type="button" id="edit-title-btn" class="ml-auto h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0">Edit</button>
       <form id="title-form" class="hidden flex-1 items-center gap-2 min-w-0">
         <input type="text" id="title-input" value="Phase 15.3 — Dependency graph" placeholder="v0.2.0" aria-label="Release title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring" />
@@ -122,7 +122,7 @@ No migrations are required. The dependency graph is computed on first view and c
             <svg class="text-muted-foreground shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
             <div class="min-w-0">
               <p class="font-mono text-[13px] truncate">cloudzilla-0.2.0-linux-amd64.tar.gz</p>
-              <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+              <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                 <span>18.4 MB</span>
                 <span aria-hidden="true">·</span>
                 <time datetime="2026-11-10T09:30:00Z">Nov 10, 2026</time>
@@ -144,7 +144,7 @@ No migrations are required. The dependency graph is computed on first view and c
             <svg class="text-muted-foreground shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
             <div class="min-w-0">
               <p class="font-mono text-[13px] truncate">SHA256SUMS</p>
-              <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+              <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                 <span>412 B</span>
                 <span aria-hidden="true">·</span>
                 <time datetime="2026-11-10T09:30:00Z">Nov 10, 2026</time>
@@ -195,14 +195,14 @@ No migrations are required. The dependency graph is computed on first view and c
       <section aria-labelledby="rel-status-heading" class="border-t border-border pt-5">
         <h2 id="rel-status-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Status</h2>
         <p>
-          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Latest</span>
+          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Latest</span>
         </p>
       </section>
 
       <section aria-labelledby="rel-contributors-heading" class="border-t border-border pt-5">
         <h2 id="rel-contributors-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Contributors</h2>
         <div class="flex items-center gap-1.5">
-          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-[10px]" role="img" aria-label="malith">M</span>
+          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
         </div>
       </section>
 
@@ -218,7 +218,7 @@ No migrations are required. The dependency graph is computed on first view and c
             <span>Delete release</span>
           </button>
         </div>
-        <p class="mt-2 text-[11px] text-muted-foreground leading-relaxed">Deleting a release removes the notes and metadata. The git tag itself stays in the repository.</p>
+        <p class="mt-2 text-xs text-muted-foreground leading-relaxed">Deleting a release removes the notes and metadata. The git tag itself stays in the repository.</p>
       </section>
 
     </aside>

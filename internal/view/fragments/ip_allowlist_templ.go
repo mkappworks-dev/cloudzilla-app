@@ -510,7 +510,7 @@ func IPAllowlist(data view.IPAllowlistFragData) templ.Component {
 									return templ_7745c5c3_Err
 								}
 								if row.CoversClient {
-									templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<span class=\"ml-2 font-sans text-[11px] font-normal text-muted-foreground\">your address</span>")
+									templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<span class=\"ml-2 font-sans text-xs font-normal text-muted-foreground\">your address</span>")
 									if templ_7745c5c3_Err != nil {
 										return templ_7745c5c3_Err
 									}

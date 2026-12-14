@@ -27,7 +27,7 @@
 </nav>
 
 <div class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground" aria-label="Mock state">
-  <span class="font-mono text-[10px] uppercase tracking-wider">Mock state</span>
+  <span class="font-mono text-xs uppercase tracking-wider">Mock state</span>
   <a href="?state=runners" data-mock-state="runners" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Runners</a>
   <a href="?state=empty" data-mock-state="empty" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Empty</a>
   <a href="?state=new-runner" data-mock-state="new-runner" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">New runner</a>
@@ -67,7 +67,7 @@
               <td class="py-3 font-mono font-medium text-foreground">runner-01</td>
               <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span></span></td>
               <td class="py-3 font-mono text-xs text-muted-foreground">v0.5.0</td>
-              <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Online</span></td>
+              <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Online</span></td>
               <td class="py-3 text-muted-foreground text-xs">4 seconds ago</td>
               <td class="py-3 text-xs"><a href="actions_run.html?state=running" class="font-mono hover:underline">mkappworks/cloudzilla · CI #146 · test</a></td>
               <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke runner-01?" data-msg="Its token stops working on the next request. The Job it is running fails with runner lost." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
@@ -76,7 +76,7 @@
               <td class="py-3 font-mono font-medium text-foreground">runner-02</td>
               <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span></span></td>
               <td class="py-3 font-mono text-xs text-muted-foreground">v0.5.0</td>
-              <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Online</span></td>
+              <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Online</span></td>
               <td class="py-3 text-muted-foreground text-xs">9 seconds ago</td>
               <td class="py-3 text-xs text-muted-foreground">Idle</td>
               <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke runner-02?" data-msg="Its token stops working on the next request." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
@@ -85,7 +85,7 @@
               <td class="py-3 font-mono font-medium text-foreground">arm-runner</td>
               <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">arm64</span></span></td>
               <td class="py-3 font-mono text-xs text-muted-foreground">v0.4.2</td>
-              <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">Offline</span></td>
+              <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">Offline</span></td>
               <td class="py-3 text-muted-foreground text-xs">3 days ago</td>
               <td class="py-3 text-xs text-muted-foreground">None</td>
               <td class="py-3 text-right"><button type="button" data-confirm-open data-title="Revoke arm-runner?" data-msg="Its token stops working on the next request." data-label="Revoke" data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>

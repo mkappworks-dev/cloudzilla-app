@@ -114,7 +114,7 @@
   var ROW_LINK = 'group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[\'\'] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100';
   var SEP = '<span class="opacity-50" aria-hidden="true">·</span>';
   var COMMENT_ICON = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>';
-  var BADGE = 'inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium ';
+  var BADGE = 'inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium ';
   var BADGES = {
     open: [BADGE + 'bg-success/15 text-success border-success/30', 'Open'],
     closed: [BADGE + 'bg-destructive/15 text-destructive border-destructive/30', 'Closed'],
@@ -128,7 +128,7 @@
     '#ef4444': '--label-bg:#f15757;--label-fg:#1f2328;--label-border:#d44d4d;--label-dark-bg:#ef444438;--label-dark-border:#ef44448c;--label-dark-fg:#f26969'
   };
   function chip(c) {
-    return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="' + CHIP_STYLES[c[1]] + '">' + esc(c[0]) + '</span>';
+    return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="' + CHIP_STYLES[c[1]] + '">' + esc(c[0]) + '</span>';
   }
 
   var ISSUE_ICON = {
@@ -147,8 +147,8 @@
       '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>' +
       '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + hl(r.owner + '/' + r.name, q) + '</p>' +
       (r.priv
-        ? '<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-[10px] font-medium bg-warning/15 text-warning border-warning/30">Private</span>'
-        : '<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-[10px] font-medium bg-success/15 text-success border-success/30">Public</span>') +
+        ? '<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Private</span>'
+        : '<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Public</span>') +
       '</div></div>' +
       '<p class="pl-[27px] mb-1.5 text-[12.5px] text-muted-foreground truncate">' + esc(r.desc) + '</p>' +
       '<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">' +
@@ -237,7 +237,7 @@
       var href = t[0] === 'code' ? 'code_search.html?q=' + encodeURIComponent(query) : 'search.html?q=' + encodeURIComponent(query) + '&type=' + t[0];
       return '<a href="' + href + '" data-type="' + t[0] + '"' + (active ? ' aria-current="page"' : '') +
         ' class="' + cls + (active ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground') + '">' + t[1] +
-        (n ? '<span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="' + n + (n === 1 ? ' item' : ' items') + '">' + n + '</span>' : '') + '</a>';
+        (n ? '<span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="' + n + (n === 1 ? ' item' : ' items') + '">' + n + '</span>' : '') + '</a>';
     }).join('') + '</nav>';
   }
 

@@ -36,10 +36,10 @@
 
     <div class="mb-4">
       <nav aria-label="Section navigation" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" id="type-tabs">
-        <a href="#all" data-type="all" aria-current="page" class="px-3 py-2.5 border-b -mb-px border-foreground text-foreground font-medium inline-flex items-center gap-1.5">All types <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="14 items">14</span></a>
-        <a href="#owned" data-type="owned" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Owned <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="10 items">10</span></a>
-        <a href="#collaborator" data-type="collaborator" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Collaborator <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="4 items">4</span></a>
-        <a href="#forks" data-type="forks" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Forks <span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label="2 items">2</span></a>
+        <a href="#all" data-type="all" aria-current="page" class="px-3 py-2.5 border-b -mb-px border-foreground text-foreground font-medium inline-flex items-center gap-1.5">All types <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="14 items">14</span></a>
+        <a href="#owned" data-type="owned" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Owned <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="10 items">10</span></a>
+        <a href="#collaborator" data-type="collaborator" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Collaborator <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="4 items">4</span></a>
+        <a href="#forks" data-type="forks" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Forks <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="2 items">2</span></a>
       </nav>
     </div>
 
@@ -97,7 +97,7 @@
     { o: ME, n: 'cloudzilla-docs', priv: false, lang: 'Shell', time: 'Oct 12, 2026', stars: 1, forks: 0, commits: 96, topics: [], fork: true }
   ];
   var DOT = { Go: 'bg-[#00ADD8]', TypeScript: 'bg-[#3178C6]', Rust: 'bg-[#DEA584]', Lua: 'bg-[#000080]', Shell: 'bg-[#89E051]' };
-  var LABEL = 'inline-flex items-center text-[10px] leading-[1.4] px-[7px] py-px rounded-full border whitespace-nowrap ';
+  var LABEL = 'inline-flex items-center text-xs leading-[1.4] px-[7px] py-px rounded-full border whitespace-nowrap ';
   var STAT = 'inline-flex items-center gap-1';
   var type = 'all', lang = '', sort = 'updated';
   var SORTS = [['updated', 'Sort: last updated'], ['name', 'Name'], ['stars', 'Stars'], ['created', 'Created']];
@@ -107,7 +107,7 @@
     return '<li><a href="repo.html" class="group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[\'\'] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100">' +
       '<div class="flex items-start gap-3 mb-1.5"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"></path><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"></path></svg>' +
       '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap"><p class="text-[13.5px] font-medium leading-snug group-hover:underline">' + r.o + '/' + r.n + '</p>' +
-      '<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-[10px] font-medium ' + (r.priv ? 'bg-warning/15 text-warning border-warning/30' : 'bg-success/15 text-success border-success/30') + '">' + (r.priv ? 'Private' : 'Public') + '</span>' +
+      '<span class="inline-flex items-center shrink-0 h-[20px] px-2 rounded-full border text-xs font-medium ' + (r.priv ? 'bg-warning/15 text-warning border-warning/30' : 'bg-success/15 text-success border-success/30') + '">' + (r.priv ? 'Private' : 'Public') + '</span>' +
       (r.tmpl ? '<span class="' + LABEL + 'bg-warning/15 text-warning border-warning/30">Template</span>' : '') +
       (r.archived ? '<span class="' + LABEL + 'border-border bg-accent text-muted-foreground">Archived</span>' : '') +
       '</div></div><div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pl-[27px]"><div class="flex items-center gap-1.5 text-[12px] text-muted-foreground min-w-0 flex-wrap">' +
@@ -125,7 +125,7 @@
     return '<a href="#" role="menuitem" ' + attr + ' class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent hover:text-foreground ' + (active ? 'text-foreground font-medium' : 'text-muted-foreground') + '">' + label +
       (active ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>' : '') + '</a>';
   }
-  function head(t) { return '<div class="px-2 pt-1 pb-0.5 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">' + t + '</div>'; }
+  function head(t) { return '<div class="px-2 pt-1 pb-0.5 text-xs font-mono uppercase tracking-wider text-muted-foreground">' + t + '</div>'; }
   var langs = ['Go', 'Lua', 'Rust', 'Shell', 'TypeScript'];
 
   function render() {

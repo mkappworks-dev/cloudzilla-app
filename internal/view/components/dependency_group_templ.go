@@ -90,7 +90,7 @@ func DependencyGroup(d DependencyGroupData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</span></header><table class=\"w-full text-sm\"><thead class=\"border-b border-border bg-muted/40 text-left text-[11px] font-mono uppercase tracking-wider text-muted-foreground\"><tr><th scope=\"col\" class=\"px-4 py-2 font-medium\">Package</th><th scope=\"col\" class=\"px-4 py-2 font-medium\">Version</th><th scope=\"col\" class=\"px-4 py-2 font-medium\">Type</th></tr></thead> <tbody class=\"divide-y divide-border\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</span></header><table class=\"w-full text-sm\"><thead class=\"border-b border-border bg-muted/40 text-left text-xs font-mono uppercase tracking-wider text-muted-foreground\"><tr><th scope=\"col\" class=\"px-4 py-2 font-medium\">Package</th><th scope=\"col\" class=\"px-4 py-2 font-medium\">Version</th><th scope=\"col\" class=\"px-4 py-2 font-medium\">Type</th></tr></thead> <tbody class=\"divide-y divide-border\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -133,12 +133,12 @@ func DependencyGroup(d DependencyGroupData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if r.IsDev {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<span class=\"inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent\">dev</span>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<span class=\"inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent\">dev</span>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<span class=\"inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30\">prod</span>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<span class=\"inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30\">prod</span>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

@@ -57,10 +57,10 @@ templ ActivityRow(a ActivityRowData) {
 			if a.Kind == "push" && len(a.Commits) > 0 {
 				<ul class="mt-1 text-[12.5px] text-muted-foreground space-y-0.5">
 					for _, c := range a.Commits {
-						<li class="truncate"><span class="font-mono text-[11px] text-muted-foreground mr-1">{ c.SHA }</span>{ c.Message }</li>
+						<li class="truncate"><span class="font-mono text-xs text-muted-foreground mr-1">{ c.SHA }</span>{ c.Message }</li>
 					}
 					if !a.Grouped && a.CommitTotal > len(a.Commits) {
-						<li class="text-[11px] text-muted-foreground">{ "and " + Count(a.CommitTotal-len(a.Commits), "more commit", "more commits") }</li>
+						<li class="text-xs text-muted-foreground">{ "and " + Count(a.CommitTotal-len(a.Commits), "more commit", "more commits") }</li>
 					}
 				</ul>
 			} else if a.Kind == "comment" && a.Quote != "" {
@@ -68,7 +68,7 @@ templ ActivityRow(a ActivityRowData) {
 			} else if a.Title != "" {
 				<p class="mt-0.5 text-[12.5px] text-muted-foreground truncate">{ a.Title }</p>
 			}
-			<p class="mt-1 text-[11px] text-muted-foreground"><time datetime={ a.WhenISO } title={ a.WhenTitle }>{ a.When }</time></p>
+			<p class="mt-1 text-xs text-muted-foreground"><time datetime={ a.WhenISO } title={ a.WhenTitle }>{ a.When }</time></p>
 		</div>
 		if !a.Compact {
 			@activityIcon(a.Kind)

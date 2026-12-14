@@ -15,7 +15,7 @@ templ MilestoneDetail(data view.MilestoneDetailData) {
 	{{ base := "/" + data.Owner + "/" + data.RepoName + "/milestones/" + strconv.Itoa(data.Milestone.Number) }}
 	@layout.Base(data.BasePage, data.Milestone.Title+" · "+data.Owner+"/"+data.RepoName) {
 		<div class="space-y-6">
-			<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider">
+			<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider">
 				<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
 				<span aria-hidden="true">·</span>
 				<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/milestones") } class="hover:underline">Milestones</a>
@@ -96,13 +96,13 @@ templ milestoneItemsSection(data view.MilestoneDetailData, base string) {
 				href={ templ.SafeURL(base + "?tab=issues&state=" + data.State) }
 				class={ "px-3 py-2.5 -mb-px border-b-2", templ.KV("border-foreground font-medium text-foreground", data.Tab == "issues"), templ.KV("border-transparent text-muted-foreground hover:text-foreground", data.Tab != "issues") }
 			>
-				Issues <span class="font-mono text-[11px] text-muted-foreground ml-0.5">{ strconv.Itoa(issuesTotal) }</span>
+				Issues <span class="font-mono text-xs text-muted-foreground ml-0.5">{ strconv.Itoa(issuesTotal) }</span>
 			</a>
 			<a
 				href={ templ.SafeURL(base + "?tab=pulls&state=" + data.State) }
 				class={ "px-3 py-2.5 -mb-px border-b-2", templ.KV("border-foreground font-medium text-foreground", data.Tab == "pulls"), templ.KV("border-transparent text-muted-foreground hover:text-foreground", data.Tab != "pulls") }
 			>
-				Pull requests <span class="font-mono text-[11px] text-muted-foreground ml-0.5">{ strconv.Itoa(pullsTotal) }</span>
+				Pull requests <span class="font-mono text-xs text-muted-foreground ml-0.5">{ strconv.Itoa(pullsTotal) }</span>
 			</a>
 			<div class="ml-auto flex items-center py-1.5">
 				<div class="inline-flex border border-border rounded-md overflow-hidden text-[12px]" role="group" aria-label="Filter by state">
@@ -266,7 +266,7 @@ templ milestoneDetailSidebar(data view.MilestoneDetailData, base string) {
 						<span>Delete milestone</span>
 					</button>
 				</div>
-				<p class="mt-2 text-[11px] text-muted-foreground leading-relaxed">Deleting a milestone unassigns it from all issues and pull requests. This cannot be undone.</p>
+				<p class="mt-2 text-xs text-muted-foreground leading-relaxed">Deleting a milestone unassigns it from all issues and pull requests. This cannot be undone.</p>
 			</section>
 		}
 	</aside>

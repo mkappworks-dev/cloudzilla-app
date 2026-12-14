@@ -16,7 +16,7 @@ templ SearchInput(attrs templ.Attributes, kbdHint string) {
 			{ withClass(attrs, "flex h-9 w-full rounded-md border border-input bg-field pl-8 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed", templ.KV("pr-12", kbdHint != ""), templ.KV("pr-3", kbdHint == ""))... }
 		/>
 		if kbdHint != "" {
-			<kbd class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground font-mono" aria-hidden="true">{ kbdHint }</kbd>
+			<kbd class="absolute right-2 top-1/2 -translate-y-1/2 text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground font-mono" aria-hidden="true">{ kbdHint }</kbd>
 		}
 	</div>
 }

@@ -18,7 +18,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 		<div class="space-y-6">
 
 			<section aria-labelledby="rel-title">
-				<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
 					<span aria-hidden="true">·</span>
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="hover:underline">Releases</a>
@@ -98,7 +98,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 									<svg class="text-muted-foreground shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
 									<div class="min-w-0">
 										<p class="font-mono text-[13px] truncate">{ a.Name }</p>
-										<p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+										<p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
 											<span>{ humanBytes(a.Size) }</span>
 											<span aria-hidden="true">·</span>
 											<time datetime={ timefmt.ISO(a.CreatedAt) }>{ timefmt.Date(a.CreatedAt) }</time>
@@ -248,7 +248,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 									<span>Delete release</span>
 								</button>
 							</div>
-							<p class="mt-2 text-[11px] text-muted-foreground leading-relaxed">Deleting a release removes the notes and metadata. The git tag itself stays in the repository.</p>
+							<p class="mt-2 text-xs text-muted-foreground leading-relaxed">Deleting a release removes the notes and metadata. The git tag itself stays in the repository.</p>
 						</section>
 					}
 

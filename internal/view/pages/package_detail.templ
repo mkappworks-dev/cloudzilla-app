@@ -16,7 +16,7 @@ templ PackageDetail(data view.PackageDetailData) {
 	@layout.Base(data.BasePage, data.Pkg.Name+" · Packages · "+data.Repo.OwnerName+"/"+data.Repo.Name) {
 		<div class="flex flex-col gap-6">
 			<section aria-labelledby="pkg-title">
-				<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href={ templ.SafeURL("/" + data.Repo.OwnerName + "/" + data.Repo.Name) } class="hover:underline">{ data.Repo.Name }</a>
 					<span aria-hidden="true">·</span>
 					<a href={ templ.SafeURL("/" + data.Repo.OwnerName + "/" + data.Repo.Name + "/packages") } class="hover:underline">Packages</a>
@@ -75,9 +75,9 @@ templ PackageDetail(data view.PackageDetailData) {
 								</div>
 							}
 							if data.Pkg.Type == model.PackageTypeContainer && len(data.Tags) > 0 {
-								<p class="text-[11px] text-muted-foreground">Pin a digest instead of a tag to get exactly this build: <span class="font-mono break-all">{ data.Pkg.Name + "@" + packageShortDigest(data.Tags[0].Digest) }</span></p>
+								<p class="text-xs text-muted-foreground">Pin a digest instead of a tag to get exactly this build: <span class="font-mono break-all">{ data.Pkg.Name + "@" + packageShortDigest(data.Tags[0].Digest) }</span></p>
 							} else if data.Pkg.Type == model.PackageTypeGeneric {
-								<p class="text-[11px] text-muted-foreground">Add <span class="font-mono">-H "Authorization: Bearer $CZ_TOKEN"</span> when the repository is private.</p>
+								<p class="text-xs text-muted-foreground">Add <span class="font-mono">-H "Authorization: Bearer $CZ_TOKEN"</span> when the repository is private.</p>
 							}
 						</div>
 					</section>
@@ -208,7 +208,7 @@ templ packageTagsCard(data view.PackageDetailData) {
 	<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="tags-heading">
 		<header class="px-5 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
 			<h2 id="tags-heading" class="text-[13px] font-medium">Tags</h2>
-			<span class="ml-0.5 text-[11px] text-muted-foreground font-mono">{ strconv.Itoa(len(data.Tags)) }</span>
+			<span class="ml-0.5 text-xs text-muted-foreground font-mono">{ strconv.Itoa(len(data.Tags)) }</span>
 		</header>
 		if len(data.Tags) == 0 && len(data.Untagged) == 0 {
 			<p class="p-6 text-center text-sm text-muted-foreground">No tags pushed yet.</p>
@@ -217,12 +217,12 @@ templ packageTagsCard(data view.PackageDetailData) {
 				<table class="w-full caption-bottom text-sm">
 					<thead class="[&_tr]:border-b [&_tr]:border-border">
 						<tr class="border-b border-border">
-							<th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider">Tag</th>
-							<th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider">Digest</th>
-							<th scope="col" class="h-10 px-4 text-right align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider">Size</th>
-							<th scope="col" class="h-10 px-4 text-right align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider hidden sm:table-cell">Pulls</th>
-							<th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider hidden md:table-cell">Published</th>
-							<th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider"><span class="sr-only">Actions</span></th>
+							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Tag</th>
+							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Digest</th>
+							<th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Size</th>
+							<th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden sm:table-cell">Pulls</th>
+							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden md:table-cell">Published</th>
+							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider"><span class="sr-only">Actions</span></th>
 						</tr>
 					</thead>
 					<tbody class="[&_tr:last-child]:border-0">
@@ -278,7 +278,7 @@ templ packageFilesCard(data view.PackageDetailData) {
 						<svg class="text-muted-foreground shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
 						<div class="min-w-0 flex-1">
 							<p class="font-mono text-[13px] truncate">{ f.Filename }</p>
-							<p class="font-mono text-[11px] text-muted-foreground truncate" title={ "sha256:" + f.SHA256 }>{ "sha256:" + f.SHA256[:12] + "…" + f.SHA256[len(f.SHA256)-4:] } · { service.FormatBytes(f.Size) }</p>
+							<p class="font-mono text-xs text-muted-foreground truncate" title={ "sha256:" + f.SHA256 }>{ "sha256:" + f.SHA256[:12] + "…" + f.SHA256[len(f.SHA256)-4:] } · { service.FormatBytes(f.Size) }</p>
 						</div>
 						<a href={ templ.SafeURL(packageFileHref(data, data.Versions[0].Version, f.Filename)) } class="h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] shrink-0">
 							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
@@ -295,16 +295,16 @@ templ packageVersionsCard(data view.PackageDetailData) {
 	<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="versions-heading">
 		<header class="px-5 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
 			<h2 id="versions-heading" class="text-[13px] font-medium">Versions</h2>
-			<span class="ml-0.5 text-[11px] text-muted-foreground font-mono">{ strconv.Itoa(len(data.Versions)) }</span>
+			<span class="ml-0.5 text-xs text-muted-foreground font-mono">{ strconv.Itoa(len(data.Versions)) }</span>
 		</header>
 		<div class="relative overflow-x-auto">
 			<table class="w-full caption-bottom text-sm">
 				<thead class="[&_tr]:border-b [&_tr]:border-border">
 					<tr class="border-b border-border">
-						<th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider">Version</th>
-						<th scope="col" class="h-10 px-4 text-right align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider">Files</th>
-						<th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider hidden md:table-cell">Published</th>
-						<th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider"><span class="sr-only">Actions</span></th>
+						<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Version</th>
+						<th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Files</th>
+						<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden md:table-cell">Published</th>
+						<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider"><span class="sr-only">Actions</span></th>
 					</tr>
 				</thead>
 				<tbody class="[&_tr:last-child]:border-0">

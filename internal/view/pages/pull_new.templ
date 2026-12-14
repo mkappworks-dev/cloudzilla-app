@@ -14,7 +14,7 @@ templ PullNew(data view.PullNewData) {
 		<div class="space-y-6">
 
 			<section aria-labelledby="new-title">
-				<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
 					<span aria-hidden="true">·</span>
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/pulls") } class="hover:underline">Pull requests</a>
@@ -55,7 +55,7 @@ templ PullNew(data view.PullNewData) {
 					<section class="rounded-md border border-border bg-card p-6 space-y-5 min-w-0">
 
 						<fieldset class="rounded-md border border-border bg-card p-4">
-							<legend class="px-2 font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Compare</legend>
+							<legend class="px-2 font-mono text-xs text-muted-foreground uppercase tracking-wider">Compare</legend>
 							<div class="flex flex-wrap items-end gap-3">
 								@pullNewBranchSelect("base_branch", "Base branch", "(target)", data.Branches, data.Base, data)
 								<span class="text-muted-foreground pb-2" aria-hidden="true">←</span>
@@ -88,7 +88,7 @@ templ PullNew(data view.PullNewData) {
 							<div class="rounded-md border border-border bg-card overflow-hidden">
 								@components.MarkdownEditor("body", "body", data.TemplateBody, "What does this change, and why? Reference any related issues with #number.", 12)
 							</div>
-							<p class="text-[11px] text-muted-foreground">Markdown is supported. <kbd class="font-mono text-[10px] px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues and pull requests.</p>
+							<p class="text-xs text-muted-foreground">Markdown is supported. <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues and pull requests.</p>
 						</div>
 
 						@components.RequiredNote()
@@ -226,7 +226,7 @@ templ pullNewReviewers(data view.PullNewData) {
 							@components.Avatar(o.Username, components.AvatarSizeSM, o.Username)
 							<a href={ templ.SafeURL("/" + o.Username) } class="font-medium hover:underline truncate">{ o.Username }</a>
 						}
-						<span class="ml-auto text-[10px] font-mono text-muted-foreground">Pending</span>
+						<span class="ml-auto text-xs font-mono text-muted-foreground">Pending</span>
 					</li>
 				}
 			</ul>

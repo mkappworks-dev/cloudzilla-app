@@ -64,7 +64,7 @@ templ SearchSuggestions(data view.SearchSuggestionsData) {
 		<div role="listbox" aria-label="Search suggestions" class="py-1">
 			for i, row := range rows {
 				if i == 0 || rows[i-1].Kind != row.Kind {
-					<div role="presentation" class="px-3 pt-1.5 pb-0.5 text-[11px] uppercase tracking-wide text-muted-foreground">{ suggestKindLabel(row.Kind) }</div>
+					<div role="presentation" class="px-3 pt-1.5 pb-0.5 text-xs uppercase tracking-wide text-muted-foreground">{ suggestKindLabel(row.Kind) }</div>
 				}
 				<a id={ suggestOptionID(data.ListID, i) } role="option" aria-selected="false" :aria-selected={ suggestActive(i) } x-on:mouseenter={ suggestHover(i) } data-suggest-item href={ templ.SafeURL(row.Href) } class="flex items-center gap-2 px-3 py-1.5 text-[13px] hover:bg-accent aria-selected:bg-accent">
 					if row.Kind == "repo" {
@@ -74,7 +74,7 @@ templ SearchSuggestions(data view.SearchSuggestionsData) {
 					}
 					<span class="shrink-0 truncate font-medium max-w-[65%]">{ row.Title }</span>
 					if row.Private {
-						<span class="shrink-0 text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Private</span>
+						<span class="shrink-0 text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground">Private</span>
 					}
 					if row.Detail != "" {
 						<span class="truncate text-muted-foreground">{ row.Detail }</span>

@@ -157,7 +157,7 @@ func Commits(data view.CommitsData) templ.Component {
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						var templ_7745c5c3_Var8 = []any{"px-4 py-2 border-b border-border bg-muted/40 text-[11.5px] font-mono text-muted-foreground uppercase tracking-wider", templ.KV("border-t", i > 0)}
+						var templ_7745c5c3_Var8 = []any{"px-4 py-2 border-b border-border bg-muted/40 text-xs font-mono text-muted-foreground uppercase tracking-wider", templ.KV("border-t", i > 0)}
 						templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var8...)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err

@@ -18,7 +18,7 @@ templ Org(data view.OrgData) {
 			<section class="flex flex-wrap items-start gap-6 pb-6 border-b border-border" aria-labelledby="org-name">
 				@components.Avatar(data.Org.Name, components.AvatarSizeLG, data.Org.Name)
 				<div class="min-w-0 flex-1 basis-56">
-					<p class="font-mono text-[11px] uppercase tracking-wider text-muted-foreground mb-1 inline-flex items-center gap-2">
+					<p class="font-mono text-xs uppercase tracking-wider text-muted-foreground mb-1 inline-flex items-center gap-2">
 						<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 21h18M3 7h18M5 21V7l7-4 7 4v14"></path></svg>
 						Organization
 						if data.ViewerRole != nil {
@@ -152,7 +152,7 @@ templ Org(data view.OrgData) {
 													if repo.Description != "" {
 														<p class="text-xs text-muted-foreground line-clamp-1 mt-0.5">{ repo.Description }</p>
 													}
-													<div class="mt-1.5 flex items-center gap-3 text-[11.5px] text-muted-foreground">
+													<div class="mt-1.5 flex items-center gap-3 text-xs text-muted-foreground">
 														if repo.Language != "" {
 															<span class="inline-flex items-center gap-1">
 																<span class="w-2 h-2 rounded-full" style={ "background:" + repo.LanguageColor }></span>
@@ -183,11 +183,11 @@ templ Org(data view.OrgData) {
 				<aside class="space-y-7">
 					<section id="org-people-heading" aria-labelledby="people-heading">
 						<div class="flex items-baseline justify-between mb-2">
-							<h2 id="people-heading" class="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">
+							<h2 id="people-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground">
 								People <span class="text-muted-foreground">· { strconv.Itoa(data.MemberCount) }</span>
 							</h2>
 							if data.MemberCount > 12 && !data.ShowAllPeople {
-								<a href={ templ.SafeURL("/" + data.Org.Name + "?tab=people") } class="text-[11px] text-primary hover:underline">View all</a>
+								<a href={ templ.SafeURL("/" + data.Org.Name + "?tab=people") } class="text-xs text-primary hover:underline">View all</a>
 							}
 						</div>
 						if len(data.Members) > 0 {
@@ -200,7 +200,7 @@ templ Org(data view.OrgData) {
 									}
 								}
 								if data.MemberCount > 12 {
-									<span class="inline-grid place-items-center h-7 w-7 rounded-sm bg-accent border border-border text-[10px] text-muted-foreground">
+									<span class="inline-grid place-items-center h-7 w-7 rounded-sm bg-accent border border-border text-xs text-muted-foreground">
 										+{ strconv.Itoa(data.MemberCount - 12) }
 									</span>
 								}
@@ -212,26 +212,26 @@ templ Org(data view.OrgData) {
 
 					if len(data.TopLangs) > 0 {
 						<section aria-labelledby="org-langs-heading">
-							<h2 id="org-langs-heading" class="font-mono uppercase tracking-wider text-[10px] text-muted-foreground mb-2">Top languages</h2>
+							<h2 id="org-langs-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Top languages</h2>
 							@components.LanguagesBar(data.TopLangs)
 						</section>
 					}
 
 					<section aria-labelledby="org-created-heading">
-						<h2 id="org-created-heading" class="font-mono uppercase tracking-wider text-[10px] text-muted-foreground mb-2">Created</h2>
+						<h2 id="org-created-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Created</h2>
 						<p class="text-[12.5px]"><time datetime={ timefmt.ISO(data.Org.CreatedAt) }>{ timefmt.MonthYear(data.Org.CreatedAt) }</time></p>
 					</section>
 
 					if data.ViewerRole != nil {
 						<section aria-labelledby="viewer-role-heading">
-							<h2 id="viewer-role-heading" class="font-mono uppercase tracking-wider text-[10px] text-muted-foreground mb-2">Your role</h2>
+							<h2 id="viewer-role-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Your role</h2>
 							<p class="inline-flex items-center gap-2 text-[12.5px]">
 								@components.Badge(components.BadgeOutline) {
 									{ orgRoleDisplay(*data.ViewerRole) }
 								}
 							</p>
 							if data.ViewerJoined != nil {
-								<p class="mt-1.5 text-[11.5px] text-muted-foreground">
+								<p class="mt-1.5 text-xs text-muted-foreground">
 									Joined <time datetime={ timefmt.ISO(*data.ViewerJoined) }>{ timefmt.Date(*data.ViewerJoined) }</time>
 								</p>
 							}
@@ -284,7 +284,7 @@ templ orgTeamsList(data view.OrgData) {
 									<p class="text-xs text-muted-foreground truncate mt-0.5">{ t.Description }</p>
 								}
 							</div>
-							<span class="font-mono text-[11.5px] text-muted-foreground shrink-0">
+							<span class="font-mono text-xs text-muted-foreground shrink-0">
 								{ strconv.Itoa(t.MemberCount) } { components.Pluralize(t.MemberCount, "member", "members") }
 							</span>
 						</a>

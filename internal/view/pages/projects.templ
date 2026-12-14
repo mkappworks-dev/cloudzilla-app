@@ -102,11 +102,11 @@ templ Projects(data view.ProjectsData) {
 					<nav class="flex items-center gap-1 border-b border-border text-sm" aria-label="Project filters">
 						@components.TabLink("/"+data.Owner+"/"+data.RepoName+"/projects?state=open", data.StateFilter == "open") {
 							Open
-							<span class="ml-0.5 font-mono text-[11px] text-muted-foreground" aria-label={ strconv.Itoa(data.OpenCount) + " open" }>{ strconv.Itoa(data.OpenCount) }</span>
+							<span class="ml-0.5 font-mono text-xs text-muted-foreground" aria-label={ strconv.Itoa(data.OpenCount) + " open" }>{ strconv.Itoa(data.OpenCount) }</span>
 						}
 						@components.TabLink("/"+data.Owner+"/"+data.RepoName+"/projects?state=closed", data.StateFilter == "closed") {
 							Closed
-							<span class="ml-0.5 font-mono text-[11px] text-muted-foreground" aria-label={ strconv.Itoa(data.ClosedCount) + " closed" }>{ strconv.Itoa(data.ClosedCount) }</span>
+							<span class="ml-0.5 font-mono text-xs text-muted-foreground" aria-label={ strconv.Itoa(data.ClosedCount) + " closed" }>{ strconv.Itoa(data.ClosedCount) }</span>
 						}
 						<div class="ml-auto flex items-center gap-1.5 pb-1.5">
 							<label for="filter-search" class="sr-only">Search projects</label>
@@ -151,11 +151,11 @@ templ Projects(data view.ProjectsData) {
 										if p.Description != "" {
 											<p class="mt-0.5 text-[12px] text-muted-foreground">{ p.Description }</p>
 										}
-										<p class="mt-1.5 font-mono text-[11px] text-muted-foreground">{ components.Count(p.CardCount, "item", "items") } · Updated { timefmt.Relative(p.UpdatedAt) }</p>
+										<p class="mt-1.5 font-mono text-xs text-muted-foreground">{ components.Count(p.CardCount, "item", "items") } · Updated { timefmt.Relative(p.UpdatedAt) }</p>
 									</div>
 									if p.LinkedCount > 0 {
 										<div class="hidden sm:block w-40 shrink-0 pt-0.5" role="progressbar" aria-valuenow={ strconv.Itoa(p.Progress()) } aria-valuemin="0" aria-valuemax="100" aria-label={ "Progress: " + strconv.Itoa(p.Progress()) + "%" }>
-											<div class="flex items-center justify-between text-[11px] text-muted-foreground mb-1">
+											<div class="flex items-center justify-between text-xs text-muted-foreground mb-1">
 												<span>Progress</span>
 												<span class="font-mono">{ strconv.Itoa(p.Progress()) }%</span>
 											</div>

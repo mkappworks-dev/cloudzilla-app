@@ -434,7 +434,7 @@ templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 				aria-label="Merge strategy"
 				class="absolute left-0 top-full mt-1.5 z-50 min-w-[18rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"
 			>
-				<div class="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">Merge strategy</div>
+				<div class="px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground">Merge strategy</div>
 				if d.CanSquash {
 					@mergeStrategyMenuItem("squash", "Squash and merge", "Collapse the commits into one new commit")
 				}
@@ -539,7 +539,7 @@ templ mergeStrategyMenuItem(key, label, desc string) {
 		</span>
 		<span class="flex-1 min-w-0">
 			<span class="block">{ label }</span>
-			<span class="block text-[11px] text-muted-foreground">{ desc }</span>
+			<span class="block text-xs text-muted-foreground">{ desc }</span>
 		</span>
 		<svg x-show={ "strategy === '" + key + "'" } x-cloak class="mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
 	</button>

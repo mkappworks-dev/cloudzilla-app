@@ -44,12 +44,12 @@ templ Releases(data view.ReleasesData) {
 							<div class="grid sm:grid-cols-[180px_1fr] gap-0">
 								<aside class="border-b sm:border-b-0 sm:border-r border-border p-5 bg-card">
 									if release.PublishedAt != nil {
-										<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Published</p>
+										<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Published</p>
 										<p class="mt-1 text-[13px] text-muted-foreground">
 											<time datetime={ timefmt.ISO(*release.PublishedAt) }>{ timefmt.Date(*release.PublishedAt) }</time>
 										</p>
 									} else {
-										<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Status</p>
+										<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Status</p>
 										<p class="mt-1 text-[13px] text-muted-foreground">Not yet published</p>
 									}
 								</aside>

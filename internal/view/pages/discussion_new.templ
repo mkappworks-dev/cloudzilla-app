@@ -18,7 +18,7 @@ templ DiscussionNew(data view.DiscussionNewData) {
 		<div class="space-y-6">
 
 			<section aria-labelledby="new-title">
-				<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
 					<span aria-hidden="true">·</span>
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/discussions") } class="hover:underline">Discussions</a>
@@ -41,7 +41,7 @@ templ DiscussionNew(data view.DiscussionNewData) {
 				<div class="min-w-0 space-y-10">
 
 					<section aria-labelledby="categories">
-						<h2 id="categories" class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-3">Category</h2>
+						<h2 id="categories" class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-3">Category</h2>
 						if len(data.Categories) > 0 {
 							<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 								for _, cat := range data.Categories {
@@ -75,7 +75,7 @@ templ DiscussionNew(data view.DiscussionNewData) {
 								<div class="rounded-md border border-border bg-card overflow-hidden">
 									@components.MarkdownEditor("body", "body", data.Body, "Share the context, your question, or your idea.", 12)
 								</div>
-								<p class="text-[11px] text-muted-foreground">Markdown is supported. <kbd class="font-mono text-[10px] px-1 py-0.5 bg-muted border border-border rounded-sm">{ "@" }</kbd> mentions notify users; <kbd class="font-mono text-[10px] px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues/PRs.</p>
+								<p class="text-xs text-muted-foreground">Markdown is supported. <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">{ "@" }</kbd> mentions notify users; <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues/PRs.</p>
 							</div>
 
 							@components.RequiredNote()

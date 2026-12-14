@@ -30,9 +30,9 @@ templ Packages(data view.PackagesData) {
 								<button type="button" role="tab" x-on:click="tab = 'container'" :aria-selected="tab === 'container'" :class="tab === 'container' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="flex-1 px-2.5 py-1 rounded-sm text-[12px]">Container</button>
 								<button type="button" role="tab" x-on:click="tab = 'generic'" :aria-selected="tab === 'generic'" :class="tab === 'generic' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="flex-1 px-2.5 py-1 rounded-sm text-[12px]">Generic file</button>
 							</div>
-							@components.CopyBlock(templ.Attributes{"x-show": "tab === 'container'"}, "publish-container-cmd", "Copy commands", "font-mono text-[11px] text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre", packageDockerHowTo(data))
-							@components.CopyBlock(templ.Attributes{"x-show": "tab === 'generic'", "x-cloak": true}, "publish-generic-cmd", "Copy commands", "font-mono text-[11px] text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre", packageCurlHowTo(data))
-							<p class="text-[11px] text-muted-foreground mt-2">
+							@components.CopyBlock(templ.Attributes{"x-show": "tab === 'container'"}, "publish-container-cmd", "Copy commands", "font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre", packageDockerHowTo(data))
+							@components.CopyBlock(templ.Attributes{"x-show": "tab === 'generic'", "x-cloak": true}, "publish-generic-cmd", "Copy commands", "font-mono text-xs text-muted-foreground p-2 rounded-sm border border-border bg-muted overflow-x-auto whitespace-pre", packageCurlHowTo(data))
+							<p class="text-xs text-muted-foreground mt-2">
 								Sign in with a personal access token that has <span class="font-mono">packages:write</span> as the password.
 								<a href="/settings/tokens" class="text-foreground hover:underline">Create a token</a>
 							</p>
@@ -88,11 +88,11 @@ templ Packages(data view.PackagesData) {
 							<table class="w-full caption-bottom text-sm">
 								<thead class="[&_tr]:border-b [&_tr]:border-border">
 									<tr class="border-b border-border">
-										<th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider">Package</th>
-										<th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider hidden md:table-cell">Type</th>
-										<th scope="col" class="h-10 px-4 text-left align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider">Latest</th>
-										<th scope="col" class="h-10 px-4 text-right align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider hidden sm:table-cell">Downloads</th>
-										<th scope="col" class="h-10 px-4 text-right align-middle text-[11px] font-medium text-muted-foreground font-mono uppercase tracking-wider hidden sm:table-cell">Updated</th>
+										<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Package</th>
+										<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden md:table-cell">Type</th>
+										<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Latest</th>
+										<th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden sm:table-cell">Downloads</th>
+										<th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden sm:table-cell">Updated</th>
 									</tr>
 								</thead>
 								<tbody class="[&_tr:last-child]:border-0">
@@ -140,12 +140,12 @@ templ packageTypeTab(data view.PackagesData, typ, label string, count int) {
 	if data.Type == typ || typ == "" && data.Type != model.PackageTypeContainer && data.Type != model.PackageTypeGeneric {
 		<a href={ templ.SafeURL(packageTabHref(data, typ)) } aria-current="page" class="px-3 py-2.5 border-b -mb-px border-foreground text-foreground font-medium inline-flex items-center gap-1.5">
 			{ label }
-			<span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label={ strconv.Itoa(count) + " items" }>{ strconv.Itoa(count) }</span>
+			<span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label={ strconv.Itoa(count) + " items" }>{ strconv.Itoa(count) }</span>
 		</a>
 	} else {
 		<a href={ templ.SafeURL(packageTabHref(data, typ)) } class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">
 			{ label }
-			<span class="ml-0.5 text-[11px] text-muted-foreground font-mono" aria-label={ strconv.Itoa(count) + " items" }>{ strconv.Itoa(count) }</span>
+			<span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label={ strconv.Itoa(count) + " items" }>{ strconv.Itoa(count) }</span>
 		</a>
 	}
 }

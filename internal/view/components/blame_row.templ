@@ -30,7 +30,7 @@ type BlameLine struct {
 
 templ BlameRow(line BlameLine) {
 	<tr class={ "h-6 hover:bg-muted/50", templ.KV("border-t border-border", line.HunkStart && line.LineNumber > 1) }>
-		<td class="w-[280px] px-3 py-0 align-middle text-[11px] border-r border-border bg-card whitespace-nowrap">
+		<td class="w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
 			if line.HunkStart {
 				<div class="flex items-center gap-2 overflow-hidden">
 					<a href={ templ.SafeURL(line.CommitURL) } class="font-mono font-medium hover:underline shrink-0">{ line.ShortSHA }</a>

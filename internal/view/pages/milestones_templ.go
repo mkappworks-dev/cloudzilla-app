@@ -92,27 +92,27 @@ func Milestones(data view.MilestonesData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<div class=\"flex items-center gap-1 border-b border-border text-sm\" role=\"tablist\" aria-label=\"Milestone state\"><button type=\"button\" id=\"ms-tab-open\" role=\"tab\" aria-selected=\"true\" aria-controls=\"ms-list-open\" class=\"cz-ms-tab px-3 py-2.5 -mb-px border-b-2 border-foreground font-medium text-foreground\">Open <span class=\"font-mono text-[11px] text-muted-foreground ml-0.5\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<div class=\"flex items-center gap-1 border-b border-border text-sm\" role=\"tablist\" aria-label=\"Milestone state\"><button type=\"button\" id=\"ms-tab-open\" role=\"tab\" aria-selected=\"true\" aria-controls=\"ms-list-open\" class=\"cz-ms-tab px-3 py-2.5 -mb-px border-b-2 border-foreground font-medium text-foreground\">Open <span class=\"font-mono text-xs text-muted-foreground ml-0.5\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var4 string
 				templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(data.OpenMilestones)))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/milestones.templ`, Line: 38, Col: 116}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/milestones.templ`, Line: 38, Col: 112}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</span></button> <button type=\"button\" id=\"ms-tab-closed\" tabindex=\"-1\" role=\"tab\" aria-selected=\"false\" aria-controls=\"ms-list-closed\" class=\"cz-ms-tab px-3 py-2.5 -mb-px border-b-2 border-transparent text-muted-foreground hover:text-foreground\">Closed <span class=\"font-mono text-[11px] text-muted-foreground ml-0.5\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</span></button> <button type=\"button\" id=\"ms-tab-closed\" tabindex=\"-1\" role=\"tab\" aria-selected=\"false\" aria-controls=\"ms-list-closed\" class=\"cz-ms-tab px-3 py-2.5 -mb-px border-b-2 border-transparent text-muted-foreground hover:text-foreground\">Closed <span class=\"font-mono text-xs text-muted-foreground ml-0.5\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var5 string
 				templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(len(data.ClosedMilestones)))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/milestones.templ`, Line: 41, Col: 120}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/milestones.templ`, Line: 41, Col: 116}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 				if templ_7745c5c3_Err != nil {
@@ -469,7 +469,7 @@ func milestoneCard(owner, repoName string, m model.Milestone) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "</div><p class=\"text-[11px] text-muted-foreground mt-1.5 font-mono\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "</div><p class=\"text-xs text-muted-foreground mt-1.5 font-mono\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -513,7 +513,7 @@ func milestoneCard(owner, repoName string, m model.Milestone) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "<p class=\"text-[11px] text-muted-foreground mt-1.5 font-mono\">No issues or pull requests assigned</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "<p class=\"text-xs text-muted-foreground mt-1.5 font-mono\">No issues or pull requests assigned</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

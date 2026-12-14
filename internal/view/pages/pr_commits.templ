@@ -54,7 +54,7 @@ templ pullCommitsBody(data view.PullCommitsData) {
 		<section class="rounded-md border border-border bg-card" aria-label="Commits in this pull request">
 			{{ days := commitDays(data.Commits) }}
 			for i, day := range days {
-				<p class={ "px-4 py-2 border-b border-border bg-muted/40 text-[11.5px] font-mono text-muted-foreground uppercase tracking-wider", templ.KV("border-t", i > 0), templ.KV("rounded-t-md", i == 0) }>
+				<p class={ "px-4 py-2 border-b border-border bg-muted/40 text-xs font-mono text-muted-foreground uppercase tracking-wider", templ.KV("border-t", i > 0), templ.KV("rounded-t-md", i == 0) }>
 					Commits on { timefmt.Date(day.Date) }
 				</p>
 				<ol class={ "divide-y divide-border", templ.KV("[&>li:last-child]:rounded-b-md", i == len(days)-1) }>
@@ -69,7 +69,7 @@ templ pullCommitsBody(data view.PullCommitsData) {
 									<time datetime={ timefmt.ISO(c.AuthorTime) }>{ timefmt.Relative(c.AuthorTime) }</time>
 								</p>
 							</div>
-							<a href={ templ.SafeURL(repoBase + "/commit/" + c.FullHash) } class="text-[11.5px] font-mono text-muted-foreground hover:underline shrink-0">{ c.Hash }</a>
+							<a href={ templ.SafeURL(repoBase + "/commit/" + c.FullHash) } class="text-xs font-mono text-muted-foreground hover:underline shrink-0">{ c.Hash }</a>
 							@components.SignatureBadge(c.Signature)
 							@components.CopyText(c.FullHash, "Copy commit SHA")
 							@components.BrowseAtCommit(codeurl.Path(data.OwnerName, data.Repo.Name, "tree", c.FullHash, ""))

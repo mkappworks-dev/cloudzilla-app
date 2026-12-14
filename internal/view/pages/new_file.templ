@@ -12,7 +12,7 @@ templ NewFile(data view.NewFileData) {
 	@layout.Base(data.BasePage, "New file · "+data.Owner+"/"+data.RepoName) {
 		<div class="space-y-6 max-w-5xl">
 			<section aria-labelledby="newfile-title">
-				<p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
 					<span aria-hidden="true">·</span>
 					New file
@@ -58,7 +58,7 @@ templ NewFile(data view.NewFileData) {
 							required
 							class="w-full h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
 						/>
-						<p class="text-[11px] text-muted-foreground mt-1">Directories in the path are created automatically.</p>
+						<p class="text-xs text-muted-foreground mt-1">Directories in the path are created automatically.</p>
 					</div>
 					<div>
 						<label for="nf-content" class="block text-[12px] font-medium mb-1.5">Contents</label>

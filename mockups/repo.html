@@ -80,10 +80,10 @@
           <label for="branch-filter" class="sr-only">Find a branch or tag</label>
           <input id="branch-filter" type="search" data-ref-filter placeholder="Find a branch or tag…" class="w-full h-7 px-2.5 text-[12px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
         </div>
-        <p class="px-2.5 pt-1 pb-0.5 text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Branches</p>
+        <p class="px-2.5 pt-1 pb-0.5 text-xs uppercase tracking-wider text-muted-foreground font-medium">Branches</p>
         <a href="repo.html" role="menuitem" data-ref="main" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent bg-accent">
           <span class="flex-1 font-mono text-[12px] truncate">main</span>
-          <span class="text-[10px] text-muted-foreground">default</span>
+          <span class="text-xs text-muted-foreground">default</span>
         </a>
         <a href="repo.html" role="menuitem" data-ref="feat/phase-12.3-discussions" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent">
           <span class="flex-1 font-mono text-[12px] truncate">feat/phase-12.3-discussions</span>
@@ -93,7 +93,7 @@
           <span class="flex-1 font-mono text-[12px] truncate">fix/contributor-stats-sha-dedup</span>
           
         </a>
-        <p class="px-2.5 pt-1 pb-0.5 text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Tags</p>
+        <p class="px-2.5 pt-1 pb-0.5 text-xs uppercase tracking-wider text-muted-foreground font-medium">Tags</p>
         <a href="repo.html" role="menuitem" data-ref="v0.2.0" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs hover:bg-accent">
           <span class="flex-1 font-mono text-[12px] truncate">v0.2.0</span>
           
@@ -106,7 +106,7 @@
         <a href="refs.html" role="menuitem" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xs text-[13px] hover:bg-accent">View all branches</a>
       </div>
     </div>
-          <span class="text-[11px] text-muted-foreground">
+          <span class="text-xs text-muted-foreground">
             <a href="refs.html" class="hover:underline">3 branches</a>
             <span aria-hidden="true">·</span>
             <a href="refs.html#tags-list" class="hover:underline">2 tags</a>
@@ -116,7 +116,7 @@
             <div class="relative">
               <label for="file-finder" class="sr-only">Go to file</label>
               <input id="file-finder" type="search" placeholder="Go to file" class="w-48 h-8 pl-3 pr-9 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-              <kbd class="font-mono absolute right-2 top-1.5 text-[10px] px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground" aria-hidden="true">T</kbd>
+              <kbd class="font-mono absolute right-2 top-1.5 text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground" aria-hidden="true">T</kbd>
             </div>
 
             <div class="relative" data-dropdown>
@@ -156,7 +156,7 @@
                     <svg data-icon-done hidden class="text-success" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
                   </button>
                 </div>
-                <p class="text-[11px] text-muted-foreground mt-2">Clone with Git over HTTPS or SSH.</p>
+                <p class="text-xs text-muted-foreground mt-2">Clone with Git over HTTPS or SSH.</p>
                 <div role="separator" class="my-2 h-px bg-border"></div>
                 <a href="#" data-download class="flex items-center gap-2 px-2 py-1.5 rounded-xs text-[13px] hover:bg-accent">
                   <svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
@@ -453,10 +453,10 @@ make dev</code></pre>
           </ul>
 
           <div id="repo-topics" class="flex flex-wrap gap-1.5" aria-label="Topics">
-            <a href="topic.html" class="text-[11px] px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground">git</a>
-            <a href="topic.html" class="text-[11px] px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground">golang</a>
-            <a href="topic.html" class="text-[11px] px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground">self-hosted</a>
-            <a href="topic.html" class="text-[11px] px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground">htmx</a>
+            <a href="topic.html" class="text-xs px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground">git</a>
+            <a href="topic.html" class="text-xs px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground">golang</a>
+            <a href="topic.html" class="text-xs px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground">self-hosted</a>
+            <a href="topic.html" class="text-xs px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground">htmx</a>
           </div>
         </section>
 
@@ -464,17 +464,17 @@ make dev</code></pre>
           <h2 id="releases-heading" class="text-[13px] font-medium mb-3 flex items-center justify-between">
             <span>
               Releases
-              <span class="font-mono text-muted-foreground ml-0.5 text-[11px]" aria-label="3 releases">3</span>
+              <span class="font-mono text-muted-foreground ml-0.5 text-xs" aria-label="3 releases">3</span>
             </span>
             <a href="releases.html" class="text-[12px] text-muted-foreground hover:text-foreground">All</a>
           </h2>
           <a href="release_detail.html" class="block rounded-md border border-border bg-card p-4 hover:border-foreground/30">
             <p class="text-[13px] font-medium flex items-center gap-2">
               <span class="truncate">v0.2.0</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded-sm border border-success/30 bg-success/10 text-success font-mono">Latest</span>
+              <span class="text-xs px-1.5 py-0.5 rounded-sm border border-success/30 bg-success/10 text-success font-mono">Latest</span>
             </p>
             <p class="text-[12px] text-muted-foreground mt-0.5 font-mono">v0.2.0</p>
-            <p class="text-[11px] text-muted-foreground mt-1">
+            <p class="text-xs text-muted-foreground mt-1">
               Released
               <time datetime="2026-05-12T10:00:00Z">yesterday</time>
             </p>
@@ -522,22 +522,22 @@ make dev</code></pre>
           <h2 id="contrib-heading" class="text-[13px] font-medium mb-3 flex items-center justify-between">
             <span>
               Contributors
-              <span class="font-mono text-muted-foreground ml-0.5 text-[11px]" aria-label="4 contributors">4</span>
+              <span class="font-mono text-muted-foreground ml-0.5 text-xs" aria-label="4 contributors">4</span>
             </span>
             <a href="contributors.html" class="text-[12px] text-muted-foreground hover:text-foreground">All</a>
           </h2>
           <ul class="flex flex-wrap gap-1.5">
             <li>
-              <a href="profile.html" class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-[11px] font-medium hover:border-border-strong" aria-label="malith, 245 commits" title="malith — 245 commits">M</a>
+              <a href="profile.html" class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-xs font-medium hover:border-border-strong" aria-label="malith, 245 commits" title="malith — 245 commits">M</a>
             </li>
             <li>
-              <a href="profile.html" class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-[11px] font-medium hover:border-border-strong" aria-label="daisy, 87 commits" title="daisy — 87 commits">D</a>
+              <a href="profile.html" class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-xs font-medium hover:border-border-strong" aria-label="daisy, 87 commits" title="daisy — 87 commits">D</a>
             </li>
             <li>
-              <a href="profile.html" class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-[11px] font-medium hover:border-border-strong" aria-label="yumi, 41 commits" title="yumi — 41 commits">Y</a>
+              <a href="profile.html" class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-xs font-medium hover:border-border-strong" aria-label="yumi, 41 commits" title="yumi — 41 commits">Y</a>
             </li>
             <li>
-              <a href="profile.html" class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-[11px] font-medium hover:border-border-strong" aria-label="kiyo, 23 commits" title="kiyo — 23 commits">K</a>
+              <a href="profile.html" class="bg-muted border border-input h-8 w-8 rounded-full grid place-items-center text-xs font-medium hover:border-border-strong" aria-label="kiyo, 23 commits" title="kiyo — 23 commits">K</a>
             </li>
           </ul>
         </section>
@@ -546,7 +546,7 @@ make dev</code></pre>
           <h2 id="activity-heading" class="text-[13px] font-medium mb-1">Activity heatmap</h2>
           <p class="text-[12px] text-muted-foreground mb-3">Past 90 days of commit activity</p>
           <div class="rounded-md border border-border bg-card p-3.5">
-            <div class="grid w-full grid-flow-col gap-[3px] mb-1 text-[10px] leading-none text-muted-foreground" style="grid-auto-columns: minmax(0, 1fr);" aria-hidden="true">
+            <div class="grid w-full grid-flow-col gap-[3px] mb-1 text-xs leading-none text-muted-foreground" style="grid-auto-columns: minmax(0, 1fr);" aria-hidden="true">
               <div class="whitespace-nowrap"></div><div class="whitespace-nowrap">Feb</div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap">Mar</div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap">Apr</div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap"></div><div class="whitespace-nowrap"></div>
             </div>
             <div role="img" aria-label="Commit activity over the past 13 weeks" class="grid w-full grid-flow-col gap-[3px]" style="grid-template-rows: repeat(7, 1fr); grid-auto-columns: minmax(0, 1fr); height: 150px;">
@@ -642,7 +642,7 @@ make dev</code></pre>
               <div class="rounded-[2px] heatmap-cell-1" title="1 commit"></div>
               <div class="rounded-[2px] heatmap-cell-0" title="0 commits"></div>
             </div>
-            <div class="flex items-center justify-between mt-3 text-[10px] text-muted-foreground">
+            <div class="flex items-center justify-between mt-3 text-xs text-muted-foreground">
               <span><strong class="text-foreground font-medium">87</strong> commits</span>
               <span class="flex items-center gap-1">
                 Less

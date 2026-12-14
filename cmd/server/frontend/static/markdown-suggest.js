@@ -61,7 +61,7 @@
       li.setAttribute('role', 'option');
       li.className = cls;
       var lead = document.createElement('span');
-      lead.className = 'shrink-0 font-mono text-[11px] text-muted-foreground';
+      lead.className = 'shrink-0 font-mono text-xs text-muted-foreground';
       lead.textContent = it.lead;
       var label = document.createElement('span');
       label.className = 'truncate';

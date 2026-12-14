@@ -35,19 +35,19 @@ templ Pulls(data view.PullsData) {
 				<nav class="flex items-center gap-1 border-b border-border text-sm" aria-label="Pull request state">
 					@components.TabLink(data.OpenURL, data.StateFilter == "open") {
 						Open
-						<span class="ml-0.5 font-mono text-[11px] text-muted-foreground" aria-label={ strconv.Itoa(data.OpenCount) + " open" }>{ strconv.Itoa(data.OpenCount) }</span>
+						<span class="ml-0.5 font-mono text-xs text-muted-foreground" aria-label={ strconv.Itoa(data.OpenCount) + " open" }>{ strconv.Itoa(data.OpenCount) }</span>
 					}
 					@components.TabLink(data.DraftURL, data.StateFilter == "draft") {
 						Draft
-						<span class="ml-0.5 font-mono text-[11px] text-muted-foreground" aria-label={ strconv.Itoa(data.DraftCount) + " draft" }>{ strconv.Itoa(data.DraftCount) }</span>
+						<span class="ml-0.5 font-mono text-xs text-muted-foreground" aria-label={ strconv.Itoa(data.DraftCount) + " draft" }>{ strconv.Itoa(data.DraftCount) }</span>
 					}
 					@components.TabLink(data.MergedURL, data.StateFilter == "merged") {
 						Merged
-						<span class="ml-0.5 font-mono text-[11px] text-muted-foreground" aria-label={ strconv.Itoa(data.MergedCount) + " merged" }>{ strconv.Itoa(data.MergedCount) }</span>
+						<span class="ml-0.5 font-mono text-xs text-muted-foreground" aria-label={ strconv.Itoa(data.MergedCount) + " merged" }>{ strconv.Itoa(data.MergedCount) }</span>
 					}
 					@components.TabLink(data.ClosedURL, data.StateFilter == "closed") {
 						Closed
-						<span class="ml-0.5 font-mono text-[11px] text-muted-foreground" aria-label={ strconv.Itoa(data.ClosedCount) + " closed" }>{ strconv.Itoa(data.ClosedCount) }</span>
+						<span class="ml-0.5 font-mono text-xs text-muted-foreground" aria-label={ strconv.Itoa(data.ClosedCount) + " closed" }>{ strconv.Itoa(data.ClosedCount) }</span>
 					}
 				</nav>
 				@components.ListFilterBar(data.Filter)

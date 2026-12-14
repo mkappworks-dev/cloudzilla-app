@@ -54,7 +54,7 @@ templ LinkedIssuesSidebar(data view.LinkedIssuesSidebarData) {
 						aria-label="Link an issue"
 						class="absolute right-0 top-full mt-1.5 z-50 w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto"
 					>
-						<div class="px-2 pt-1 pb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Link an issue</div>
+						<div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Link an issue</div>
 						for _, iss := range data.AllIssues {
 							{{ linked := linkedIssueLinked(data.Linked, iss.Number) }}
 							<button

@@ -15,7 +15,7 @@ templ AttentionRow(item service.AttentionItem) {
 		</span>
 		<div class="min-w-0 flex-1">
 			<p class="text-[13px] truncate">{ attentionRowKindLabel(item.Kind) + ": " + item.Title }</p>
-			<p class="text-[11px] text-muted-foreground mt-0.5">
+			<p class="text-xs text-muted-foreground mt-0.5">
 				<span class="font-mono">{ item.RepoName }</span>
 				<span aria-hidden="true"> · </span>
 				<span class="font-mono">{ "#" + strconv.Itoa(item.Number) }</span>

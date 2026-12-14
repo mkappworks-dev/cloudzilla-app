@@ -163,7 +163,7 @@ templ settingsKeyboardSection(data view.SettingsData) {
 	<section id="keyboard" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
 		<h2 class="text-base font-semibold tracking-tight mb-1">Keyboard shortcuts</h2>
 		<p class="text-[12.5px] text-muted-foreground mb-6">
-			Press <kbd class="font-mono text-[11px] px-1 py-px bg-muted border border-border rounded-sm">?</kbd> on any page to list them. Changes save automatically.
+			Press <kbd class="font-mono text-xs px-1 py-px bg-muted border border-border rounded-sm">?</kbd> on any page to list them. Changes save automatically.
 		</p>
 		<form
 			hx-post="/settings/keyboard"
@@ -1034,7 +1034,7 @@ templ settingsDangerSection(data view.SettingsData) {
 					onsubmit={ confirmDeleteAccount(data.User.Username) }
 				>
 					<div class="space-y-1">
-						<label for="delete-account-username" class="block text-[11.5px] text-muted-foreground">Type your username to confirm</label>
+						<label for="delete-account-username" class="block text-xs text-muted-foreground">Type your username to confirm</label>
 						<input
 							id="delete-account-username"
 							type="text"

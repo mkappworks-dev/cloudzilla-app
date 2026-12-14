@@ -32,9 +32,9 @@ func avatarSizeClass(s AvatarSize) string {
 	case AvatarSizeXS:
 		return "h-5 w-5 text-[10px]"
 	case AvatarSizeSM:
-		return "h-6 w-6 text-[10px]"
+		return "h-6 w-6 text-xs"
 	case AvatarSizeMD:
-		return "h-8 w-8 text-[11px]"
+		return "h-8 w-8 text-xs"
 	case AvatarSizeLG:
 		return "h-10 w-10 text-sm"
 	case AvatarSizeXL:
@@ -455,14 +455,14 @@ func AvatarStack(names []string, noun, nounPlural string) templ.Component {
 				}
 			}
 			if len(names) > avatarStackShown {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<span class=\"inline-grid place-items-center h-6 min-w-6 px-1 rounded-full bg-muted border border-border ring-2 ring-card text-[10px] font-medium text-muted-foreground\" title=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<span class=\"inline-grid place-items-center h-6 min-w-6 px-1 rounded-full bg-muted border border-border ring-2 ring-card text-xs font-medium text-muted-foreground\" title=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var20 string
 				templ_7745c5c3_Var20, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strings.Join(names[avatarStackShown:], ", ")).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/avatar.templ`, Line: 142, Col: 224}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/avatar.templ`, Line: 142, Col: 220}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var20)
 				if templ_7745c5c3_Err != nil {

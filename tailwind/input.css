@@ -83,9 +83,12 @@
     border-color: var(--color-gray-200, currentcolor);
   }
 
+  /* A hint, not a value: muted-foreground clears 4.5:1 (gray-400 was about 2.5:1), and the sans face keeps a
+     monospaced field's example from reading as entered text. */
   input::placeholder,
   textarea::placeholder {
-    color: var(--color-gray-400);
+    color: hsl(var(--muted-foreground));
+    font-family: var(--font-sans);
   }
 
   button:not(:disabled),

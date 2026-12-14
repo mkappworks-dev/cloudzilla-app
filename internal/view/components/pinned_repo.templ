@@ -20,7 +20,7 @@ templ PinnedRepo(d PinnedRepoData) {
 		if d.Description != "" {
 			<p class="text-xs text-muted-foreground mt-2 line-clamp-2">{ d.Description }</p>
 		}
-		<div class="flex items-center gap-3 mt-2 text-[11px] text-muted-foreground">
+		<div class="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
 			if d.Language != "" {
 				<span class="flex items-center gap-1">
 					<span class="inline-block w-2 h-2 rounded-full" style={ "background-color: " + d.LanguageColor } aria-hidden="true"></span>

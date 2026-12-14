@@ -208,7 +208,7 @@ func signatureWidget(r service.SignatureResult, floating bool, icon bool) templ.
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var9 = []any{"inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium", signatureBadgeClass(r.Status)}
+					var templ_7745c5c3_Var9 = []any{"inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium", signatureBadgeClass(r.Status)}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var9...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err

@@ -36,11 +36,11 @@ templ Blob(data view.BlobData) {
 						RefsURL:  "/" + data.Owner + "/" + data.RepoName + "/refs",
 					})
 					if data.LFSOID != "" {
-						<span class="font-mono text-[11px] text-muted-foreground">LFS · { humanBytes(data.Size) }</span>
+						<span class="font-mono text-xs text-muted-foreground">LFS · { humanBytes(data.Size) }</span>
 					} else if !data.IsBinary {
-						<span class="font-mono text-[11px] text-muted-foreground">{ components.Count(len(data.Lines), "line", "lines") } · { humanBytes(data.Size) }</span>
+						<span class="font-mono text-xs text-muted-foreground">{ components.Count(len(data.Lines), "line", "lines") } · { humanBytes(data.Size) }</span>
 					} else {
-						<span class="font-mono text-[11px] text-muted-foreground">binary · { humanBytes(data.Size) }</span>
+						<span class="font-mono text-xs text-muted-foreground">binary · { humanBytes(data.Size) }</span>
 					}
 				</div>
 			</section>
@@ -134,7 +134,7 @@ templ Blob(data view.BlobData) {
 						if data.LFSOID != "" {
 							<div class="px-4 py-12 text-center text-sm text-muted-foreground flex flex-col items-center gap-3">
 								<p>Stored with Git LFS.</p>
-								<p class="font-mono text-[11px] break-all">sha256:{ data.LFSOID }</p>
+								<p class="font-mono text-xs break-all">sha256:{ data.LFSOID }</p>
 								@components.LinkButton(data.RawURL, components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"download": ""}) {
 									Download
 								}

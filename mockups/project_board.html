@@ -22,7 +22,7 @@
       <form id="card-form" class="flex max-h-[calc(100dvh-4rem)] flex-col">
         <div class="flex items-start justify-between gap-3 border-b border-border p-5">
           <div class="min-w-0 flex-1">
-            <p id="card-column" class="mb-1 truncate font-mono text-[11px] uppercase tracking-wider text-muted-foreground"></p>
+            <p id="card-column" class="mb-1 truncate font-mono text-xs uppercase tracking-wider text-muted-foreground"></p>
             <div id="title-view" class="flex items-start gap-1">
               <div class="min-w-0 pt-1">
                 <h2 id="card-dialog-title" class="text-base font-semibold leading-tight"><span id="card-heading" class="block break-words"></span></h2>
@@ -160,7 +160,7 @@
 
     <section class="flex flex-wrap items-start justify-between gap-4" aria-labelledby="project-title">
       <div class="min-w-0">
-        <p class="font-mono text-[11px] text-muted-foreground uppercase tracking-wider mb-2">
+        <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
           <a href="repo.html" class="hover:underline">cloudzilla</a>
           <span aria-hidden="true">·</span>
           <a href="project.html" class="hover:underline">Projects</a>
@@ -169,7 +169,7 @@
         </p>
         <div class="flex items-center gap-2">
           <h1 id="project-title" class="text-2xl font-semibold tracking-tight">Roadmap Q2</h1>
-          <span id="closed-badge" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-muted text-muted-foreground border-transparent">Closed</span>
+          <span id="closed-badge" hidden class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">Closed</span>
         </div>
         <p class="mt-1 text-[13px] text-muted-foreground max-w-2xl">Phase 16–17 work — performance, search, and the new SSO settings UI.</p>
       </div>
@@ -231,7 +231,7 @@
   function dueLabel(d) {
     return new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
-  var BADGE = 'inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium ';
+  var BADGE = 'inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium ';
   function stateBadge(card) {
     var s = card.state;
     var cls = s === 'open' ? 'bg-success/15 text-success border-success/30'
@@ -260,23 +260,23 @@
     if (card.labels.length) {
       h += '<div class="mt-2 flex flex-wrap gap-1">' + card.labels.map(function (id) {
         var l = label(id);
-        return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="' + chipStyle(l.color) + '">' + esc(l.name) + '</span>';
+        return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="' + chipStyle(l.color) + '">' + esc(l.name) + '</span>';
       }).join('') + '</div>';
     }
     if (card.num) {
       h += '<div class="mt-2 flex items-center gap-2">' + (note ? kindIcon(card.kind) : '') +
-        '<span class="font-mono text-[11px] text-muted-foreground">#' + card.num + '</span>' + stateBadge(card) + '</div>';
+        '<span class="font-mono text-xs text-muted-foreground">#' + card.num + '</span>' + stateBadge(card) + '</div>';
     }
     if (card.due || card.assignees.length) {
       var overdue = card.due && card.due < TODAY;
       h += '<div class="mt-2 flex items-center justify-between gap-2">';
       h += card.due
-        ? '<span class="inline-flex items-center gap-1 text-[11px] ' + (overdue ? 'text-destructive font-medium' : 'text-muted-foreground') + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><time datetime="' + card.due + '">' + dueLabel(card.due) + '</time>' + (overdue ? '<span class="sr-only">(overdue)</span>' : '') + '</span>'
+        ? '<span class="inline-flex items-center gap-1 text-xs ' + (overdue ? 'text-destructive font-medium' : 'text-muted-foreground') + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><time datetime="' + card.due + '">' + dueLabel(card.due) + '</time>' + (overdue ? '<span class="sr-only">(overdue)</span>' : '') + '</span>'
         : '<span></span>';
       if (card.assignees.length) {
         h += '<span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="' + card.assignees.length + (card.assignees.length === 1 ? ' assignee' : ' assignees') + ': ' + card.assignees.map(esc).join(', ') + '">' + card.assignees.slice(0, 2).map(function (a) {
-          return '<span class="rounded-full ring-2 ring-card" title="' + esc(a) + '">' + avatar(a, 'h-6 w-6 text-[10px]') + '</span>';
-        }).join('') + (card.assignees.length > 2 ? '<span class="inline-grid place-items-center h-6 min-w-6 px-1 rounded-full bg-muted border border-border ring-2 ring-card text-[10px] font-medium text-muted-foreground" title="' + card.assignees.slice(2).map(esc).join(', ') + '">+' + (card.assignees.length - 2) + '</span>' : '') + '</span>';
+          return '<span class="rounded-full ring-2 ring-card" title="' + esc(a) + '">' + avatar(a, 'h-6 w-6 text-xs') + '</span>';
+        }).join('') + (card.assignees.length > 2 ? '<span class="inline-grid place-items-center h-6 min-w-6 px-1 rounded-full bg-muted border border-border ring-2 ring-card text-xs font-medium text-muted-foreground" title="' + card.assignees.slice(2).map(esc).join(', ') + '">+' + (card.assignees.length - 2) + '</span>' : '') + '</span>';
       }
       h += '</div>';
     }
@@ -288,7 +288,7 @@
     return '<section class="flex-none w-72 rounded-md border border-border-strong bg-muted/50" data-column-id="' + col.id + '" aria-labelledby="col-' + col.id + '">' +
       '<header class="px-3 py-2.5 flex items-center justify-between gap-2">' +
       '<h2 id="col-' + col.id + '" class="flex items-center gap-2 min-w-0 text-[13px] font-semibold"><span class="truncate">' + esc(col.name) + '</span>' +
-      '<span class="shrink-0 rounded-full bg-muted px-1.5 font-mono text-[11px] font-normal text-muted-foreground">' + col.cards.length + '</span></h2>' +
+      '<span class="shrink-0 rounded-full bg-muted px-1.5 font-mono text-xs font-normal text-muted-foreground">' + col.cards.length + '</span></h2>' +
       '<div class="relative"><button type="button" data-col-menu aria-label="Actions for column ' + esc(col.name) + '" aria-haspopup="menu" aria-expanded="false" class="rounded px-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">⋯</button>' +
       '<div hidden data-col-panel class="absolute right-0 top-full z-20 mt-1 w-56 rounded-md border border-border bg-popover p-1 shadow-md">' +
       '<div data-col-ask role="menu"><button type="button" role="menuitem" data-col-delete class="w-full rounded px-2 py-1.5 text-left text-[13px] text-destructive hover:bg-muted">Delete column</button></div>' +
@@ -322,7 +322,7 @@
     return selected.map(function (v) {
       if (kind === 'assignees') return '<span class="inline-flex min-w-0 items-center gap-1">' + avatar(v) + '<span class="truncate">' + esc(v) + '</span></span>';
       var l = label(v);
-      return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="' + chipStyle(l.color) + '">' + esc(l.name) + '</span>';
+      return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="' + chipStyle(l.color) + '">' + esc(l.name) + '</span>';
     }).join('');
   }
   function renderMulti(kind) {
@@ -332,7 +332,7 @@
     box.querySelector('[data-multi-list]').innerHTML = (kind === 'assignees' ? PEOPLE : LABELS.map(function (l) { return l.id; })).map(function (v) {
       var on = sel.indexOf(v) !== -1;
       var inner = kind === 'assignees' ? avatar(v) + '<span class="flex-1 truncate">' + esc(v) + '</span>'
-        : '<span class="flex-1"><span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-[11px] leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="' + chipStyle(label(v).color) + '">' + esc(label(v).name) + '</span></span>';
+        : '<span class="flex-1"><span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="' + chipStyle(label(v).color) + '">' + esc(label(v).name) + '</span></span>';
       return '<li role="option" aria-selected="' + on + '"><button type="button" data-multi-opt="' + esc(v) + '" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted">' + inner +
         (on ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>' : '') + '</button></li>';
     }).join('');
@@ -343,7 +343,7 @@
     $('link-picker').hidden = !!l;
     if (l) {
       $('link-anchor').href = l.kind === 'pull' ? 'pr.html' : 'issue_detail.html';
-      $('link-anchor').innerHTML = '<span class="shrink-0 font-mono text-[11px] text-muted-foreground">' + (l.kind === 'pull' ? 'PR #' : '#') + l.num + '</span><span class="min-w-0 flex-1 truncate">' + esc(l.title) + '</span><span class="shrink-0 text-[11px] text-muted-foreground">' + l.state + '</span>';
+      $('link-anchor').innerHTML = '<span class="shrink-0 font-mono text-xs text-muted-foreground">' + (l.kind === 'pull' ? 'PR #' : '#') + l.num + '</span><span class="min-w-0 flex-1 truncate">' + esc(l.title) + '</span><span class="shrink-0 text-xs text-muted-foreground">' + l.state + '</span>';
     }
   }
   function renderDesc() {

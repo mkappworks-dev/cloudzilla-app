@@ -52,7 +52,7 @@ templ signatureWidget(r service.SignatureResult, floating bool, icon bool) {
 					title={ signatureLabel(r.Status) }
 					class={ "inline-flex items-center justify-center h-5 w-5 rounded-full border", signatureBadgeClass(r.Status) }
 				} else {
-					class={ "inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium", signatureBadgeClass(r.Status) }
+					class={ "inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium", signatureBadgeClass(r.Status) }
 				}
 			>
 				if icon {
