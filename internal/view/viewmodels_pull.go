@@ -377,8 +377,24 @@ type PullCompareData struct {
 	RepoName  string
 	Base      string
 	HeadLabel string
+	// Missing names the base or head branch the repository doesn't have; the comparison is then never attempted.
+	Missing string
+	// MissingIn is the fork ("owner/name") that lacks Missing, empty for the base repository.
+	MissingIn string
 	// Comparison is nil when it couldn't be computed.
 	Comparison *service.Comparison
+}
+
+// MissingSentence says which branch the repository lacks, or is empty when none is missing.
+func (d *PullCompareData) MissingSentence() string {
+	if d == nil || d.Missing == "" {
+		return ""
+	}
+	where := "this repository"
+	if d.MissingIn != "" {
+		where = d.MissingIn
+	}
+	return "There's no branch " + d.Missing + " in " + where + "."
 }
 
 // ReviewThreadItem is one line of a review's thread list on the Conversation tab.
@@ -464,6 +480,12 @@ type DiffExpander struct {
 	Blob     string
 	Header   string
 	Gap      DiffGap
+	// Detached marks a row with revealed lines between it and its hunk, so the hunk's header, which names a start line
+	// now on screen below the row, is left out of it.
+	Detached bool
+	// FocusDir names the button this row's single "all" button stands in for, when a partial click left a gap small
+	// enough to expand whole: the keyboard user pressed Up or Down, and focus-restore.js looks that key up.
+	FocusDir string
 }
 
 // CanUp reports whether lines can be revealed upward from the hunk below the gap.
@@ -483,11 +505,20 @@ func (e DiffExpander) URL(dir string) string {
 		"delta":  {strconv.Itoa(e.Gap.Delta)},
 		"dir":    {dir},
 	}
+	if e.Detached {
+		q.Set("detached", "1")
+	}
+	if e.FocusDir != "" {
+		q.Set("fdir", e.FocusDir)
+	}
 	return e.Endpoint + "?" + q.Encode()
 }
 
 // FocusKey survives the swap that replaces the row with a smaller gap's row, so focus stays on the same control.
 func (e DiffExpander) FocusKey(dir string) string {
+	if dir == "all" && e.FocusDir != "" {
+		dir = e.FocusDir
+	}
 	return "expand:" + e.Layout + ":" + e.Path + ":" + e.Header + ":" + dir
 }
 

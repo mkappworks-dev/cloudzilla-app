@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -25,9 +25,9 @@ reads like a transient load failure.
 
 ## Acceptance criteria
 
-- [ ] An unknown head or base names the missing branch and disables both submit buttons
-- [ ] The select and the "Comparing" line never disagree
-- [ ] `pull_new.html` in `mockups/` gains the missing-branch state, listed in `COVERAGE.md`, checked at 1440 in light
+- [x] An unknown head or base names the missing branch and disables both submit buttons
+- [x] The select and the "Comparing" line never disagree
+- [x] `pull_new.html` in `mockups/` gains the missing-branch state, listed in `COVERAGE.md`, checked at 1440 in light
       and dark
 
 ## Verification
@@ -38,3 +38,12 @@ Open the URL above on the seeded throwaway server in both themes.
 
 2026-12-14 (wave 9 re-score): opened by ticket 22. Wave 7's harness linked `chore/apply-session` because its seed had
 that branch; the wave 9 seed doesn't, which is how the state turned up.
+
+2026-12-14 (Claude, fixed): `comparePreview` now checks the base and head against the repository's branch list (the
+fork's, for a fork head) before comparing, and sets `PullCompareData.Missing`. The summary names the branch ("There's no
+branch X in this repository." or the fork's name), the select keeps the requested name as a selected "X (missing)"
+option so it and the "Comparing" line agree, and the form's Alpine `reason` (which replaces `empty`) turns both submit
+buttons off with that sentence. "Couldn't be loaded" stays for a real compare error. Submitting a missing head used to
+open a pull request from it (a 303); the POST handler now re-renders the form instead. Checked on a throwaway server in
+light and dark: a missing head and a missing base each name the branch and disable both buttons, and picking a real
+branch re-enables them. `pull_new.html#missing` draws the state.

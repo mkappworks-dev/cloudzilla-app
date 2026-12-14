@@ -22,13 +22,27 @@ func pullCompareEmpty(data *view.PullCompareData) bool {
 	return data != nil && data.Comparison != nil && data.Comparison.TotalCommits == 0
 }
 
-// pullCompareInit runs in the new pull request form's Alpine scope each time the summary is swapped in, so the submit
-// buttons follow the comparison; an empty one also moves focus to the head selector.
-func pullCompareInit(data *view.PullCompareData) string {
-	if pullCompareEmpty(data) {
-		return "empty = true; $nextTick(() => document.getElementById('head_branch')?.focus())"
+const nothingToCompare = "Nothing to compare: pick two branches that differ."
+
+// pullCompareReason is why the submit buttons are off for this comparison, or empty when they are on.
+func pullCompareReason(data *view.PullCompareData) string {
+	if s := data.MissingSentence(); s != "" {
+		return s
 	}
-	return "empty = false"
+	if pullCompareEmpty(data) {
+		return nothingToCompare
+	}
+	return ""
+}
+
+// pullCompareInit runs in the new pull request form's Alpine scope each time the summary is swapped in, so the submit
+// buttons follow the comparison; one that can't be opened also moves focus to the head selector.
+func pullCompareInit(data *view.PullCompareData) string {
+	reason := pullCompareReason(data)
+	if reason == "" {
+		return "reason = ''"
+	}
+	return "reason = " + components.JSLiteral(reason) + "; $nextTick(() => document.getElementById('head_branch')?.focus())"
 }
 
 // PullCompareFragment swaps the summary under the pickers and, out of band, the changes under the form.
@@ -42,7 +56,9 @@ templ pullCompareSummary(data *view.PullCompareData, oob bool) {
 		<p>
 			Comparing <span class="font-mono text-foreground">{ data.HeadLabel }</span> → <span class="font-mono text-foreground">{ data.Base }</span>.
 		</p>
-		if c := data.Comparison; c == nil {
+		if data.Missing != "" {
+			<p class="text-destructive">There's no branch <span class="font-mono">{ data.Missing }</span> in { missingWhere(data) }.</p>
+		} else if c := data.Comparison; c == nil {
 			<p class="text-destructive">The comparison couldn't be loaded. You can still create the pull request.</p>
 		} else if c.TotalCommits == 0 {
 			<p><span class="font-mono text-foreground">{ data.Base }</span> already has everything on this branch. Pick a different head branch.</p>
@@ -73,6 +89,13 @@ templ pullCompareSummary(data *view.PullCompareData, oob bool) {
 			</p>
 		}
 	</div>
+}
+
+func missingWhere(data *view.PullCompareData) string {
+	if data.MissingIn != "" {
+		return data.MissingIn
+	}
+	return "this repository"
 }
 
 templ pullCompareChanges(data *view.PullCompareData, oob bool) {
@@ -135,6 +158,8 @@ func compareFiles(files []service.FileDiff) []compareFile {
 	out := make([]compareFile, len(files))
 	total := 0
 	for i, f := range files {
+		// The expander endpoint belongs to a pull request, which doesn't exist yet; a zero count keeps the diff whole.
+		f.NewLines = 0
 		lines := 0
 		for _, h := range f.Hunks {
 			lines += len(h.Lines)

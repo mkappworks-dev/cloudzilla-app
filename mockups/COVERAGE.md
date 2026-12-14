@@ -106,10 +106,16 @@ Mocks show the happy path. These real states are not drawn:
   in step; following a link to a thread inside a collapsed file expands it. The signed-out view shows none of it and has
   no mock.
 - **Expanding hunks.** In both layouts of `pr_files.html`, hidden unchanged lines sit behind an expander row in place of
-  the hunk header: "Show N hidden lines" when 20 or fewer are hidden, otherwise "Show 20 more lines above" and, between
-  two hunks, "… below". The row after a file's last hunk has only "… below". The mock fills the revealed rows with
-  placeholder text; the app reads them from the pull request's head and answers a moved branch with a toast asking to
-  reload.
+  the hunk header. Each button reads in text beside its chevron: "6 hidden lines" when 20 or fewer are hidden, otherwise
+  "20 more lines" with the hunk header after the "above" one (and, between two hunks, a "… below" button over it). The
+  row after a file's last hunk has only "… below". The aria-labels say "Show N hidden lines" or "Show 20 more lines
+  above". After a "above" click the row left over drops the hunk header, which would name a start line now on screen.
+  The mock fills the revealed rows with placeholder text; the app reads them from the pull request's head and answers a
+  moved branch with a toast asking to reload.
+- **New pull request.** `pull_new.html#empty` is the head that adds nothing to the base ("… already has everything on
+  this branch"), and `#missing` a stale link to a head branch the repository doesn't have: the select lists it as
+  "chore/apply-session (missing)", the summary names it ("There's no branch … in daisy/cloudzilla."), and Create pull
+  request and Save as draft are off with that reason. A missing base reads the same in the app and has no mock.
 - **Other states.** Archived and mirror repo banners; binary file in `blob`; a Markdown file in `blob`
   (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create page but
   `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on `login.html`,
