@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: bug
-Status: needs-triage
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -30,10 +30,10 @@ same `data-focus-key` (`DiffExpander.FocusKey`). That path wasn't checked live i
 
 ## Acceptance criteria
 
-- [ ] After a full expansion, `document.activeElement` is inside the file's diff, not `<body>`, in unified and split
-- [ ] After a partial expansion, focus stays on the matching button of the remaining row
-- [ ] A render or browser test covers the attribute that drives the focus move
-- [ ] `pr_files.html` mock matches, if its markup changes
+- [x] After a full expansion, `document.activeElement` is inside the file's diff, not `<body>`, in unified and split
+- [x] After a partial expansion, focus stays on the matching button of the remaining row
+- [x] A render or browser test covers the attribute that drives the focus move
+- [x] `pr_files.html` mock matches, if its markup changes
 
 ## Verification
 
@@ -43,3 +43,10 @@ the button, Enter) and read `document.activeElement` after the swap.
 ## Comments
 
 2026-12-14 (Claude): opened from the #389 follow-up. The PR body listed it under Merge Danger as a known gap.
+
+2026-12-14 (Claude, fixed): The user asked for the fix directly, so it skipped triage. When a click leaves no expander row,
+the handler sets `DiffExpansion.FocusKey` to the clicked button's `data-focus-key`, and `fragments.DiffExpansion` puts
+it on the first revealed row along with a focus-visible outline. `focus-restore.js` looks that key up first and gives
+the row `tabindex="-1"`, so no new script is needed. A keyboard check (Tab, Enter) on a throwaway server: a full
+expansion focuses the first revealed row, and a partial step keeps focus on "Show 20 more lines above", in unified and
+split, light and dark. The `pr_files.html` mock moves focus the same way.

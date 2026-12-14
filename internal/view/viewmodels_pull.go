@@ -498,6 +498,9 @@ type DiffExpansion struct {
 	Above  *DiffExpander
 	Lines  []service.DiffLine
 	Below  *DiffExpander
+	// FocusKey goes on the first revealed row when the click left no expander row, so focus-restore.js lands there
+	// instead of on <body>.
+	FocusKey string
 }
 
 // PullDiffExpandEndpoint is where a pull request's diff loads hidden lines from.

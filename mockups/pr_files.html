@@ -1585,7 +1585,11 @@ Suggested change
         var again = tr.querySelector('button[data-dir="' + dir + '"]') || tr.querySelector('button');
         if (again) again.focus();
       } else {
+        var first = frag.firstChild;
+        first.classList.add('focus-visible:outline-2', 'focus-visible:outline-solid', 'focus-visible:outline-ring', 'focus-visible:-outline-offset-2');
+        first.tabIndex = -1;
         tr.replaceWith(frag);
+        first.focus({ preventScroll: true });
       }
     });
   })();

@@ -786,7 +786,9 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 	}
 
 	data := view.DiffExpansion{Layout: layout, Lines: lines}
-	if rest.Len() > 0 {
+	if rest.Len() == 0 {
+		data.FocusKey = e.FocusKey(dir)
+	} else {
 		e.Gap = rest
 		if dir == "up" {
 			data.Above = &e

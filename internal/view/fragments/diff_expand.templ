@@ -73,14 +73,28 @@ templ DiffExpansion(data view.DiffExpansion) {
 	if data.Above != nil {
 		@DiffExpanderRow(*data.Above)
 	}
-	for _, line := range data.Lines {
+	for i, line := range data.Lines {
+		{{ focusKey := "" }}
+		if i == 0 {
+			{{ focusKey = data.FocusKey }}
+		}
 		if data.Layout == "split" {
-			<tr class="diff-expanded">
+			<tr
+				class={ "diff-expanded", templ.KV(expandedFocusClass, focusKey != "") }
+				if focusKey != "" {
+					data-focus-key={ focusKey }
+				}
+			>
 				@diffContextCells(line.OldNum, line, false)
 				@diffContextCells(line.NewNum, line, true)
 			</tr>
 		} else {
-			<tr class="diff-line diff-expanded">
+			<tr
+				class={ "diff-line diff-expanded", templ.KV(expandedFocusClass, focusKey != "") }
+				if focusKey != "" {
+					data-focus-key={ focusKey }
+				}
+			>
 				@diffLineNum(line.OldNum)
 				@diffLineNum(line.NewNum)
 				@diffContextCode(line, false)
@@ -104,6 +118,8 @@ templ diffLineNum(num int) {
 templ diffContextCode(line service.DiffLine, right bool) {
 	<td class={ "diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden", templ.KV("border-l border-border", right), templ.KV("text-foreground/85", line.HTML == "") }>@components.DiffCode("ctx", line.Content, line.HTML)</td>
 }
+
+const expandedFocusClass = "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2"
 
 func lineNoun(n int) string {
 	if n == 1 {
