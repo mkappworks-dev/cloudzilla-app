@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: needs-triage
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -26,8 +26,8 @@ Shot names refer to the wave 7 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -36,3 +36,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-14 (wave 7 re-score): opened by ticket 22.
+
+2026-12-14 (implemented): Release detail: the card is "Attached files" (count excludes the source archive) with the source zip under its own "Source archives" sub-heading; an empty list says so for readers too; Delete release is a transparent destructive outline. Release list: the tag chip shows only when the name differs from the tag, a line adds author and attached-file count, and a leading "What's changed" heading is stripped from the list body (the detail page keeps it). The "one date for all" finding is not changed: the date column already reads each release's own `published_at`, so identical dates came from the seed. Issues: the closed icon is a muted check-circle instead of a red cross, the private-issue padlock emoji is a line icon, and the close dialog asks for a reason. Decision: the reason is stored on the close event (`issue_events.reason`, migration 165; `PATCH .../issues/:number` takes an optional `reason` of `completed` or `not_planned`) and the timeline reads "closed this as not planned"; the issue's own state is unchanged. Discussions: Mark as answer shows only in the Q&A category (an existing answer can still be unmarked after a category change); Lock moved out of the composer into its own row saying "Locking stops new replies until the discussion is unlocked", with a line lock icon; the bare "+" reaction trigger now reads "+ React" with an accessible name. Reply actions were not otherwise hidden in the markup, so that finding is covered by the labelled reaction trigger.

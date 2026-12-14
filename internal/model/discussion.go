@@ -11,6 +11,11 @@ type DiscussionCategory struct {
 	Description string `db:"description" json:"description"`
 }
 
+// QACategoryName is the one category whose replies can be marked as the answer.
+const QACategoryName = "Q&A"
+
+func (c DiscussionCategory) AcceptsAnswers() bool { return c.Name == QACategoryName }
+
 // Discussion represents a threaded discussion post in a repository.
 type Discussion struct {
 	ID         int64         `db:"id"          json:"id"`

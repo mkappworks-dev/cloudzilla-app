@@ -283,3 +283,23 @@ func mapsEqual(a, b map[int64]string) bool {
 	}
 	return true
 }
+
+func TestIssueEventStore_SetStateKeepsTheCloseReason(t *testing.T) {
+	db := openStoreDB(t)
+	ctx := context.Background()
+	pullID, repoID := seedPull(t, db)
+	var authorID int64
+	if err := db.QueryRow(`SELECT author_id FROM pull_requests WHERE id = $1`, pullID).Scan(&authorID); err != nil {
+		t.Fatal(err)
+	}
+	issueID := seedNumberedIssue(t, db, repoID, authorID, 77)
+	events := store.NewIssueEventStore(db)
+
+	if _, err := events.SetState(ctx, model.IssueStateClosed, &model.IssueEvent{IssueID: issueID, ActorID: authorID, ActorName: "a", Reason: model.IssueCloseNotPlanned}); err != nil {
+		t.Fatal(err)
+	}
+	list, err := events.ListByIssue(ctx, issueID, &authorID)
+	if err != nil || len(list) != 1 || list[0].Reason != model.IssueCloseNotPlanned {
+		t.Fatalf("events = %+v, %v; want one close with reason not_planned", list, err)
+	}
+}

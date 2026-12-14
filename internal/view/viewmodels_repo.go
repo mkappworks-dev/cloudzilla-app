@@ -188,9 +188,10 @@ type RepoForkData struct {
 
 type ReleaseView struct {
 	model.Release
-	IsLatest bool   // true for the single newest published, non-draft, non-prerelease release
-	DiffURL  string // compare URL vs the previous release; "" if no compare route
-	BodyHTML string
+	AuthorName string
+	IsLatest   bool   // true for the single newest published, non-draft, non-prerelease release
+	DiffURL    string // compare URL vs the previous release; "" if no compare route
+	BodyHTML   string
 	// Long notes are cut off on the list, with a link to the release.
 	Long   bool
 	Assets []model.ReleaseAsset

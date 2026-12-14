@@ -204,7 +204,7 @@ func ReactionBar(endpoint, domID string, reactions []model.ReactionSummary, logg
 			}
 		}
 		if loggedIn {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<details class=\"relative\"><summary aria-label=\"Add reaction\" title=\"Add reaction\" class=\"list-none inline-flex items-center justify-center w-7 h-7 rounded-full border border-input text-foreground/70 hover:border-primary/40 hover:text-foreground hover:bg-accent cursor-pointer text-sm transition-colors\">+</summary><div class=\"absolute z-10 left-0 top-8 bg-background border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<details class=\"relative\"><summary title=\"Add reaction\" class=\"list-none inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-full border border-input text-foreground/70 hover:border-primary/40 hover:text-foreground hover:bg-accent cursor-pointer text-xs transition-colors\"><span aria-hidden=\"true\">+</span> React</summary><div class=\"absolute z-10 left-0 top-8 bg-background border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

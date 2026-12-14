@@ -1,0 +1,2 @@
+ALTER TABLE issue_events
+    ADD COLUMN IF NOT EXISTS reason TEXT;

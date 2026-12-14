@@ -14,7 +14,7 @@ import (
 func renderReplyFragment(t *testing.T, reply view.RenderedDiscussionReply, count int, canWrite bool) string {
 	t.Helper()
 	var sb strings.Builder
-	if err := pages.DiscussionReplyCreated("acme", "widgets", 2, reply, count, canWrite, true).Render(context.Background(), &sb); err != nil {
+	if err := pages.DiscussionReplyCreated("acme", "widgets", 2, reply, count, canWrite, true, true).Render(context.Background(), &sb); err != nil {
 		t.Fatalf("render: %v", err)
 	}
 	return sb.String()
@@ -61,5 +61,22 @@ func TestDiscussionReplyCreated_NoWriteAccessHidesControls(t *testing.T) {
 	}
 	if !strings.Contains(out, "1 reply") {
 		t.Errorf("singular count expected\n%s", out)
+	}
+}
+
+func TestDiscussionReplyCreated_AnswerControlsOnlyInQACategories(t *testing.T) {
+	reply := view.RenderedDiscussionReply{
+		DiscussionReply: model.DiscussionReply{ID: 9, AuthorName: "yumi", Body: "hi", CreatedAt: time.Now()},
+		BodyHTML:        "<p>hi</p>",
+	}
+	var sb strings.Builder
+	if err := pages.DiscussionReplyCreated("acme", "widgets", 2, reply, 1, true, true, false).Render(context.Background(), &sb); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(sb.String(), "Mark as answer") {
+		t.Error("a reply outside a Q&A category offers Mark as answer")
+	}
+	if !(model.DiscussionCategory{Name: "Q&A"}).AcceptsAnswers() || (model.DiscussionCategory{Name: "Ideas"}).AcceptsAnswers() {
+		t.Error("only Q&A should accept answers")
 	}
 }

@@ -7,6 +7,12 @@ const (
 	IssueEventReopened = "reopened"
 )
 
+// Why an issue was closed by hand. A close with no reason reads as completed.
+const (
+	IssueCloseCompleted  = "completed"
+	IssueCloseNotPlanned = "not_planned"
+)
+
 // IssueEvent is an entry on an issue's timeline. A close made by a closing
 // keyword names the PR it was merged with or the commit that was pushed.
 type IssueEvent struct {
@@ -17,6 +23,7 @@ type IssueEvent struct {
 	Type      string    `db:"event_type" json:"event_type"`
 	PullID    *int64    `db:"pull_id"    json:"pull_id,omitempty"`
 	CommitSHA string    `db:"commit_sha" json:"commit_sha,omitempty"`
+	Reason    string    `db:"reason"     json:"reason,omitempty"`
 	CreatedAt time.Time `db:"created_at" json:"created_at"`
 
 	// SourceRepoID is the repo the PR or commit belongs to. The rest are read

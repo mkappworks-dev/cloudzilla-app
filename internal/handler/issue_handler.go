@@ -28,7 +28,8 @@ type createIssueRequest struct {
 }
 
 type updateIssueRequest struct {
-	State string `json:"state"`
+	State  string `json:"state"`
+	Reason string `json:"reason"`
 }
 
 func (h *Handler) ListIssues(w http.ResponseWriter, r *http.Request) {
@@ -172,20 +173,20 @@ func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var state string
+	var state, reason string
 	if r.Header.Get("HX-Request") == "true" {
 		if err := r.ParseForm(); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid request body")
 			return
 		}
-		state = r.FormValue("state")
+		state, reason = r.FormValue("state"), r.FormValue("reason")
 	} else {
 		var req updateIssueRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid request body")
 			return
 		}
-		state = req.State
+		state, reason = req.State, req.Reason
 	}
 
 	if state != "open" && state != "closed" {
@@ -193,8 +194,12 @@ func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	issue, err := h.Services.Issue.SetState(r.Context(), owner, repoName, number, model.IssueState(state), claims.UserID, claims.Username)
+	issue, err := h.Services.Issue.SetStateWithReason(r.Context(), owner, repoName, number, model.IssueState(state), reason, claims.UserID, claims.Username)
 	if err != nil {
+		if errors.Is(err, service.ErrInvalidCloseReason) {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
 		if errors.Is(err, sql.ErrNoRows) {
 			writeError(w, http.StatusNotFound, "issue not found")
 			return

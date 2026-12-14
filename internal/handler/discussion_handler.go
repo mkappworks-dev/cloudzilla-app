@@ -131,7 +131,11 @@ func (h *Handler) CreateReply(w http.ResponseWriter, r *http.Request) {
 			DiscussionReply: *reply,
 			BodyHTML:        markdown.RenderCtx(r.Context(), reply.Body),
 		}
-		h.render(w, h.withAvatars(r, reply.AuthorName), pages.DiscussionReplyCreated(owner, repoName, number, rendered, len(allReplies), canWrite, true))
+		answerable := false
+		if c, err := h.Services.Discussion.GetCategory(r.Context(), discussion.CategoryID); err == nil {
+			answerable = c.AcceptsAnswers()
+		}
+		h.render(w, h.withAvatars(r, reply.AuthorName), pages.DiscussionReplyCreated(owner, repoName, number, rendered, len(allReplies), canWrite, true, answerable))
 		return
 	}
 	writeJSON(w, http.StatusCreated, reply)
