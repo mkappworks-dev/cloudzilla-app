@@ -652,7 +652,7 @@ func IssueDetail(data view.IssueDetailData) templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = components.RadioGroup("Reason for closing", templ.Attributes{"class": "px-0"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var27), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = components.RadioGroup("Reason for closing", templ.Attributes{"class": "px-5 py-4"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var27), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

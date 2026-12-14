@@ -183,7 +183,7 @@ templ IssueDetail(data view.IssueDetailData) {
 					Close issue <strong class="text-foreground">#{ strconv.Itoa(data.Issue.Number) }</strong> — <strong class="text-foreground">{ data.Issue.Title }</strong>. You can reopen it later if needed.
 				}
 			}
-			@components.RadioGroup("Reason for closing", templ.Attributes{"class": "px-0"}) {
+			@components.RadioGroup("Reason for closing", templ.Attributes{"class": "px-5 py-4"}) {
 				<label class="flex items-start gap-2.5 text-[13px]">
 					@components.Radio(templ.Attributes{"name": "close-reason", "value": model.IssueCloseCompleted, "checked": true, "class": "mt-0.5"})
 					<span><span class="font-medium text-foreground">Close as completed</span><span class="block text-muted-foreground">Done, fixed or resolved.</span></span>
