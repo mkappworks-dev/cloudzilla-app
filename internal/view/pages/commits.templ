@@ -55,17 +55,8 @@ templ Commits(data view.CommitsData) {
 										@components.CommitCIBadge(data.CI[c.FullHash], 14)
 										@components.SignatureBadge(c.Signature)
 										<a href={ commitURL } class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title={ c.FullHash }>{ c.FullHash[:7] }</a>
-										<button type="button" onclick={ copySha(c.FullHash) } class="h-7 w-7 rounded-md hover:bg-accent grid place-items-center text-muted-foreground shrink-0" aria-label="Copy commit SHA" title="Copy commit SHA">
-											<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
-										</button>
-										<a
-											href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "tree", c.FullHash, "")) }
-											class="h-7 w-7 rounded-md hover:bg-accent grid place-items-center text-muted-foreground shrink-0"
-											aria-label="Browse files at this commit"
-											title="Browse files at this commit"
-										>
-											<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-										</a>
+										@components.CopyText(c.FullHash, "Copy commit SHA")
+										@components.BrowseAtCommit(codeurl.Path(data.Owner, data.RepoName, "tree", c.FullHash, ""))
 									</li>
 								}
 							</ol>

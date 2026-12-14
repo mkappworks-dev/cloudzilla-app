@@ -15,6 +15,24 @@ func TestCopyButton(t *testing.T) {
 	)
 }
 
+func TestCopyText(t *testing.T) {
+	out := render(t, CopyText("9c8e2a41f0b7", "Copy commit SHA"))
+	assertHas(t, out,
+		`aria-label="Copy commit SHA"`,
+		`navigator.clipboard.writeText(`,
+		`9c8e2a41f0b7`,
+		`x-data="{ copied: false }"`,
+		`x-show="copied"`,
+		`role="status" aria-live="polite"`,
+		`x-text="copied ? 'Copied' : ''"`,
+	)
+}
+
+func TestBrowseAtCommit(t *testing.T) {
+	out := render(t, BrowseAtCommit("/o/r/tree/abc"))
+	assertHas(t, out, `href="/o/r/tree/abc"`, `aria-label="Browse files at this commit"`, `group-focus-visible:block`)
+}
+
 func TestCopyBlock(t *testing.T) {
 	out := render(t, CopyBlock(nil, "cmds", "Copy commands", "font-mono", "git fetch origin\ngit push"))
 	assertHas(t, out, `<pre id="cmds"`, "git fetch origin\ngit push", `aria-label="Copy commands"`)

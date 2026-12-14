@@ -539,12 +539,13 @@
   }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(null); });
 
-  // Copy buttons that name the element holding the text, as components.CopyButton does.
+  // Copy buttons that name the element holding the text (components.CopyButton) or carry it (components.CopyText).
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-copy-source]');
+    var b = e.target.closest && e.target.closest('[data-copy-source], [data-copy-text]');
     if (!b) return;
     var src = document.getElementById(b.dataset.copySource);
-    if (navigator.clipboard && src) navigator.clipboard.writeText((src.value || src.innerText).trim());
+    var text = b.dataset.copyText !== undefined ? b.dataset.copyText : src && (src.value || src.innerText).trim();
+    if (navigator.clipboard && text) navigator.clipboard.writeText(text);
     var c = b.querySelector('[data-icon-copy]'), d = b.querySelector('[data-icon-done]');
     c.hidden = true; d.hidden = false; b.classList.add('text-success');
     setTimeout(function () { c.hidden = false; d.hidden = true; b.classList.remove('text-success'); }, 1500);

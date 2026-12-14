@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: bug
-Status: needs-triage
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -22,8 +22,8 @@ Shot names refer to the wave 7 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -32,3 +32,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-14 (wave 7 re-score): opened by ticket 22.
+
+2026-12-14 (implemented): the commit rows (repo commits and PR commits) used a bare `copySha` script with no feedback, so the wave 7 capture was a real bug, not missing clipboard permission. Both now use `components.CopyText` (check swap plus the live "Copied" region). Icon-only controls share `components.IconControlClass` (a transparent border that hover and focus fill, `text-foreground/70` at rest); browse-at-commit became `components.BrowseAtCommit` with a caption on hover and keyboard focus; the reaction-add summary gained a label.
