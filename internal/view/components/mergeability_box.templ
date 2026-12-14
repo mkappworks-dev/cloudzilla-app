@@ -70,6 +70,8 @@ type MergeabilityBoxData struct {
 	UnresolvedThreads int
 	// FirstUnresolvedThreadID anchors the note's link on the Files tab; zero links to the tab itself.
 	FirstUnresolvedThreadID int64
+	// NoChecks is set when no check ran on the head commit and none is required, so a green box isn't read as "CI passed".
+	NoChecks bool
 	// UpdateFromFork says the head is behind base but lives in another repository, which only its owner can update.
 	UpdateFromFork bool
 
@@ -163,9 +165,31 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 						<span class="flex-1">{ aheadBehindDescription(d.Ahead, d.Behind) }</span>
 					} else {
 						@mergeNoteIcon()
-						<span class="flex-1" data-merge-note="behind">{ aheadBehindDescription(d.Ahead, d.Behind) } · not required to merge</span>
+						<span class="flex-1" data-merge-note="behind">
+							{ aheadBehindDescription(d.Ahead, d.Behind) } · not required to merge
+							if d.CanUpdateBranch {
+								<span class="block text-[12px] text-muted-foreground mt-0.5">Update branch merges <span class="font-mono">{ mergeBase(d) }</span> into <span class="font-mono">{ d.HeadBranch }</span>.</span>
+							}
+						</span>
+						if d.CanUpdateBranch {
+							<button
+								type="button"
+								hx-post={ d.PatchURL + "/update-branch" }
+								hx-swap="none"
+								hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch updated'}));location.reload();}"
+								class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0"
+							>
+								Update branch
+							</button>
+						}
 					}
 				</li>
+				if d.NoChecks {
+					<li class="px-5 py-3 flex items-center gap-3" data-merge-note="no-checks">
+						@mergeNoteIcon()
+						<span class="flex-1">No checks configured for this repository</span>
+					</li>
+				}
 				if d.RequiredChecks > 0 {
 					<li class="px-5 py-3 flex items-center gap-3">
 						@mergeRowIcon(d.PassingChecks >= d.RequiredChecks)
@@ -232,10 +256,13 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 							hx-vals={ `{"is_draft":"false"}` }
 							hx-swap="none"
 							hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Marked ready for review'}));location.reload();}"
-							class="h-9 px-4 text-[13px] font-medium rounded-md bg-success-fill text-success-fill-foreground hover:bg-success-fill/90"
+							class={ readyForReviewClass(d.HasConflicts) }
 						>
 							Ready for review
 						</button>
+						if d.HasConflicts {
+							<span class="text-[12px] text-muted-foreground">It can't merge until the conflicts are resolved.</span>
+						}
 					case d.AutoMergeEnabled:
 						<p class="text-[13px] text-muted-foreground inline-flex items-center gap-2">
 							<svg class="text-success shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -270,17 +297,6 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 				}
 				if d.UpdateFromFork {
 					<span class="text-[12px] text-muted-foreground">The head branch is behind and lives in another repository: update it there.</span>
-				}
-				if d.CanUpdateBranch {
-					<button
-						type="button"
-						hx-post={ d.PatchURL + "/update-branch" }
-						hx-swap="none"
-						hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch updated'}));location.reload();}"
-						class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-accent"
-					>
-						Update branch
-					</button>
 				}
 				<button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto h-9 px-3 text-[13px] rounded-md border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Close pull request</button>
 			</footer>
@@ -664,6 +680,13 @@ func mergeIconClass(st mergeState) string {
 	}
 }
 
+func readyForReviewClass(conflicts bool) string {
+	if conflicts {
+		return "h-9 px-4 text-[13px] font-medium rounded-md border border-input bg-transparent hover:bg-accent"
+	}
+	return "h-9 px-4 text-[13px] font-medium rounded-md bg-success-fill text-success-fill-foreground hover:bg-success-fill/90"
+}
+
 func mergeTitleClass(st mergeState) string {
 	switch st {
 	case mergeReady:
@@ -709,9 +732,9 @@ func mergeTitle(st mergeState) string {
 func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	switch st {
 	case mergeReady:
-		return "This branch has no conflicts with the base and can be merged."
+		return "Nothing blocks this pull request."
 	case mergeConflicts:
-		return "Resolve the conflicts on the head branch before this can merge."
+		return "Merging is blocked until they are resolved."
 	case mergeUpToDate:
 		return "This branch is already up to date with the base."
 	case mergeWaitingMaintainer:

@@ -471,7 +471,11 @@ func runTiming(run *model.WorkflowRun) string {
 	if run.Status == model.CIStatusCancelled {
 		verb = "cancelled "
 	}
-	return runDuration(run) + " · " + verb + timefmt.Relative(runEnd(run))
+	when := verb + timefmt.Relative(runEnd(run))
+	if run.StartedAt == nil {
+		return when
+	}
+	return runDuration(run) + " · " + when
 }
 
 func cancelledNote(run *model.WorkflowRun, refs service.RunRefs) string {
@@ -480,6 +484,9 @@ func cancelledNote(run *model.WorkflowRun, refs service.RunRefs) string {
 		if n, ok := refs.Users[*run.CancelledBy]; ok {
 			who = n
 		}
+	}
+	if run.StartedAt == nil {
+		return "Cancelled by " + who + " before it started"
 	}
 	return "Cancelled by " + who + " after " + runDuration(run)
 }
@@ -613,6 +620,13 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 	case model.CIStatusRunning:
 		jd.Subtitle = "Running for " + dur + onRunner
 		jd.Live = true
+	case model.CIStatusCancelled:
+		if job.StartedAt == nil {
+			jd.Subtitle = "Cancelled before it started"
+			jd.Placeholder, jd.PlaceholderDetail = "This job didn't run.", ""
+			return jd, runner
+		}
+		fallthrough
 	default:
 		jd.Subtitle = statusLabel(job.Status) + " after " + dur + onRunner
 		if job.Message != "" {
@@ -633,6 +647,14 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 		page = &model.WorkflowLogPage{}
 	}
 	jd.Steps = stepViews(steps, page.Lines, 0)
+	if !jd.Live {
+		switch {
+		case len(jd.Steps) == 0:
+			jd.Placeholder, jd.PlaceholderDetail = noStepsText, noLogHint
+		case len(page.Lines) == 0:
+			jd.NoLogNote = noLogText + " " + noLogHint
+		}
+	}
 	jd.More = page.TotalLines > page.NextOffset
 	if page.Truncated {
 		jd.TruncatedMsg = "The log hit its size limit and the rest of this job's output was dropped."
@@ -644,6 +666,12 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 	_ = run
 	return jd, runner
 }
+
+const (
+	noStepsText = "No steps or output were stored for this job."
+	noLogText   = "No log was stored for this job."
+	noLogHint   = "Re-run it to capture one, or check that a runner is online."
+)
 
 func needsText(needs []string) string {
 	if len(needs) == 0 {

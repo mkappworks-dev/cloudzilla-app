@@ -22,8 +22,12 @@ templ DiffFileHeader(f service.FileDiff) {
 		</code>
 		if !f.IsBinary {
 			<div class="text-xs text-muted-foreground ml-4 shrink-0">
-				<span class="text-success">+{ strconv.Itoa(f.Added) }</span>
-				<span class="text-destructive ml-1">-{ strconv.Itoa(f.Deleted) }</span>
+				if f.Added > 0 {
+					<span class="text-success">+{ strconv.Itoa(f.Added) }</span>
+				}
+				if f.Deleted > 0 {
+					<span class="text-destructive ml-1">-{ strconv.Itoa(f.Deleted) }</span>
+				}
 			</div>
 		}
 	</div>

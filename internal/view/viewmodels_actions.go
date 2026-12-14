@@ -197,7 +197,9 @@ type JobDetail struct {
 	Placeholder       string
 	PlaceholderDetail string
 	// NoRunner names the label no online runner has, when that is why the Job is queued.
-	NoRunner     string
+	NoRunner string
+	// NoLogNote says why a finished Job's Steps have no output; Steps still list with their status.
+	NoLogNote    string
 	SettingsURL  string
 	Steps        []StepView
 	DownloadURL  string

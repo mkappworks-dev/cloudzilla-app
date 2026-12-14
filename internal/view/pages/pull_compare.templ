@@ -64,8 +64,12 @@ templ pullCompareSummary(data *view.PullCompareData, oob bool) {
 					<strong class="text-foreground">{ components.Count(c.TotalCommits, "commit", "commits") }</strong>,
 					<strong class="text-foreground">{ components.Count(len(c.Diff.Files), "changed file", "changed files") }</strong>
 				</a>
-				<span class="font-mono text-success">+{ strconv.Itoa(c.Diff.TotalAdded) }</span>
-				<span class="font-mono text-destructive">−{ strconv.Itoa(c.Diff.TotalDeleted) }</span>
+				if c.Diff.TotalAdded > 0 {
+					<span class="font-mono text-success">+{ strconv.Itoa(c.Diff.TotalAdded) }</span>
+				}
+				if c.Diff.TotalDeleted > 0 {
+					<span class="font-mono text-destructive">−{ strconv.Itoa(c.Diff.TotalDeleted) }</span>
+				}
 			</p>
 		}
 	</div>
@@ -99,8 +103,12 @@ templ pullCompareChanges(data *view.PullCompareData, oob bool) {
 					<summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer">
 						<span class="font-mono font-medium truncate">{ f.File.DisplayPath() }</span>
 						<span class="ml-auto font-mono text-xs shrink-0">
-							<span class="text-success">+{ strconv.Itoa(f.File.Added) }</span>
-							<span class="text-destructive ml-1">−{ strconv.Itoa(f.File.Deleted) }</span>
+							if f.File.Added > 0 {
+								<span class="text-success">+{ strconv.Itoa(f.File.Added) }</span>
+							}
+							if f.File.Deleted > 0 {
+								<span class="text-destructive ml-1">−{ strconv.Itoa(f.File.Deleted) }</span>
+							}
 						</span>
 					</summary>
 					<div class="border-t border-border">

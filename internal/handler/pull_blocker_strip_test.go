@@ -10,7 +10,7 @@ import (
 
 var blockerStrip = regexp.MustCompile(`(?s)<div[^>]*aria-label="Merge blockers".*?</div>`)
 
-func TestPullTabs_RenderTheSameBlockerStrip(t *testing.T) {
+func TestPullTabs_RenderTheSameBlockerStripExceptConversation(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	f := newBoxFixture(t, db)
 
@@ -31,15 +31,21 @@ func TestPullTabs_RenderTheSameBlockerStrip(t *testing.T) {
 					t.Fatalf("GET %s: want 200, got %d", tab, rr.Code)
 				}
 				strip := blockerStrip.FindString(rr.Body.String())
+				if tab == "" {
+					if strip != "" {
+						t.Errorf("the Conversation tab holds the merge box, so it renders no blocker strip: %s", strip)
+					}
+					continue
+				}
 				if strip == "" {
 					t.Fatalf("tab %q renders no blocker strip", tab)
 				}
-				if tab == "" {
+				if want == "" {
 					want = strip
 					assertContains(t, strip, f.reviewer.name+" requested changes")
 					assertContains(t, strip, "#merge-box")
 				} else if strip != want {
-					t.Errorf("tab %q strip differs from Conversation:\n got %s\nwant %s", tab, strip, want)
+					t.Errorf("tab %q strip differs from the other tabs:\n got %s\nwant %s", tab, strip, want)
 				}
 			}
 		})

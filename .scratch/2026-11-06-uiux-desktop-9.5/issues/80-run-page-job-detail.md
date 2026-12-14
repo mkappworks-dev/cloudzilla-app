@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: needs-triage
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -24,8 +24,8 @@ Shot names refer to the wave 7 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -34,3 +34,10 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-14 (wave 7 re-score): opened by ticket 22.
+
+2026-12-14 (implemented): A finished job with no stored steps shows "No steps or output were stored for this job." with
+a re-run / runner-online hint; a job with steps but no output keeps its step list under a one-line note. A job
+cancelled before it started says so instead of "after —". The same empty-duration dash is gone from the run header
+("cancelled 20 minutes ago") and the cancelled banner. Graph stages now share the card width (`sm:min-w-44 sm:max-w-80`)
+instead of a fixed 11rem, so long names keep more of themselves; the sidebar is a fixed 260px column, so the name still
+truncates there with the full name in a `title`. The mock gains a "No log stored" state.

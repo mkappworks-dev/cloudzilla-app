@@ -454,7 +454,7 @@ func PullChrome(data PullChromeData, children templ.Component) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if len(data.Blockers) > 0 {
+		if len(data.Blockers) > 0 && data.Active != "conversation" {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<div class=\"mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]\" role=\"group\" aria-label=\"Merge blockers\"><span class=\"font-mono text-xs text-muted-foreground uppercase tracking-wider\">Blocked</span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

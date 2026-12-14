@@ -2,7 +2,7 @@
 
 Created: 2026-12-14
 Category: enhancement
-Status: needs-triage
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -26,8 +26,8 @@ Shot names refer to the wave 7 capture (spec.md, Comments, 2026-12-14).
 
 ## Acceptance criteria
 
-- [ ] Each item in Scope done
-- [ ] Mocks updated in the same PR, checked at 1440 in light and dark
+- [x] Each item in Scope done, except expand-hunk controls (see Comments)
+- [x] Mocks updated in the same PR, checked at 1440 in light and dark
 
 ## Verification
 
@@ -36,3 +36,17 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 ## Comments
 
 2026-12-14 (wave 7 re-score): opened by ticket 22.
+
+2026-12-14 (implemented): The conversation tab no longer shows the header BLOCKED strip (the merge box is right below
+it); other tabs keep it. The Ready-to-merge subtitle and the conflicts subtitle no longer restate the "no conflicts" /
+"conflicts" row. Update branch moved from the footer into the "behind" row, with a line saying it merges the base into
+the head. A draft with conflicts gets a neutral Ready for review plus "It can't merge until the conflicts are
+resolved" (warn, not disabled: marking ready is still allowed). "No checks configured for this repository" shows when
+no check ran and none is required. Review changes is hidden from the pull request's author unless a review is pending
+(Files tab button and the Conversation prompt, which keeps its explanatory text). Threads already had a Resolve button
+for the starter, author and writers; it now reads "Resolve conversation", resolved threads show "Resolved by X" inside
+the expanded card, and the linked-thread ring is 1px `ring-ring` instead of 2px primary. The unified diff has old and
+new gutters, `-0`/`+0` are hidden in the summary, file headers and compare page, and the Viewed label turns green via
+`has-checked`. The "+" already appears on row hover and focus; it now also has a `title`. Not done: expand-hunk
+controls need an endpoint that reads context lines outside the hunks, a new feature beyond a polish ticket; left for a
+follow-up.
