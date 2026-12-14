@@ -263,7 +263,8 @@ func TestSettings_EmailSectionPrivacyToggle(t *testing.T) {
 		if !strings.Contains(html, "42+alice@users.noreply.example.com") {
 			t.Errorf("keep=%v: noreply address not shown", keep)
 		}
-		checked := regexp.MustCompile(`<input[^>]*name="keep_email_private"[^>]*checked`).MatchString(html)
+		tag := regexp.MustCompile(`<input[^>]*name="keep_email_private"[^>]*>`).FindString(html)
+		checked := regexp.MustCompile(`\schecked[\s/>]`).MatchString(tag)
 		if checked != keep {
 			t.Errorf("keep=%v: toggle checked = %v", keep, checked)
 		}

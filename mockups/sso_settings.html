@@ -277,7 +277,7 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
   });
 
   var READY = ['ring-2', 'ring-switch', 'ring-offset-2', 'ring-offset-card'];
-  var SWITCH_TRACK = "relative w-9 h-5 bg-input dark:bg-border-strong rounded-full transition-colors peer-checked:bg-switch dark:peer-checked:bg-switch peer-focus-visible:outline-solid peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed after:absolute after:content-[''] after:top-0.5 after:left-0.5 after:bg-white after:shadow-sm after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:after:translate-x-4";
+  var SWITCH_TRACK = "absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success peer-focus-visible:outline-solid peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed";
   // saved is what the server holds; the form fields are what's typed. The switch follows saved, the hint follows typed.
   var P = {
     ldap: { name: 'LDAP', saved: { required: ['ldap_host', 'ldap_bind_dn_tmpl'] }, ready: true, enabled: true },
@@ -294,16 +294,17 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
   function renderSwitch(p) {
     var s = P[p];
     var box = document.getElementById(p + '-switch');
-    var track = '<span aria-hidden="true" class="' + SWITCH_TRACK + '"></span>';
+    var track = '<span aria-hidden="true" class="' + SWITCH_TRACK + '"></span>' +
+      '<span aria-hidden="true" class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4 peer-disabled:opacity-50"></span>';
     var state = '<span aria-hidden="true" class="w-6 text-[12px] font-medium text-muted-foreground group-has-checked:hidden">Off</span><span aria-hidden="true" class="hidden w-6 text-[12px] font-medium text-foreground group-has-checked:inline">On</span>';
     var html = '';
     if (!s.ready) html += '<span id="' + p + '-switch-needs" aria-live="polite" class="text-[12px] text-muted-foreground text-right"></span>';
     if (s.ready || s.enabled) {
       html += '<form onsubmit="return false"><label class="group flex items-center gap-2 cursor-pointer"><span class="sr-only">Enable ' + s.name + ' authentication</span>' +
-        '<span class="relative inline-flex items-center"><input type="checkbox" role="switch" id="' + p + '_enabled" class="peer sr-only"' + (s.enabled ? ' checked' : '') + ' />' + track + '</span>' + state + '</label></form>';
+        '<span class="relative inline-flex h-5 w-9 shrink-0 items-center"><input type="checkbox" role="switch" id="' + p + '_enabled" class="peer sr-only"' + (s.enabled ? ' checked' : '') + ' />' + track + '</span>' + state + '</label></form>';
     } else {
       html += '<label class="group flex items-center gap-2"><span class="sr-only">Enable ' + s.name + ' authentication</span>' +
-        '<span class="relative inline-flex items-center"><input type="checkbox" role="switch" id="' + p + '_enabled" disabled aria-describedby="' + p + '-switch-needs" class="peer sr-only" />' + track + '</span>' + state + '</label>';
+        '<span class="relative inline-flex h-5 w-9 shrink-0 items-center"><input type="checkbox" role="switch" id="' + p + '_enabled" disabled aria-describedby="' + p + '-switch-needs" class="peer sr-only" />' + track + '</span>' + state + '</label>';
     }
     box.innerHTML = html;
     var sw = document.getElementById(p + '_enabled');
