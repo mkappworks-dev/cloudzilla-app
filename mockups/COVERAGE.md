@@ -240,6 +240,9 @@ Some controls and forms have no behaviour. In particular:
 
 ## Deliberate differences from the real app
 
+- **Projects list progress.** `project.html` writes "2 of 8 in Done" as fixed text. The real page counts the cards in
+  the board's last column against all its cards and names that column, so a board whose last column is "Shipped" reads
+  "N of M in Shipped"; the bar is hidden for a board with no cards.
 - **Project board cards.** Every card opens the card dialog, with the linked issue or PR shown as a link inside it. In
   the real app only note cards open the dialog; a linked issue or PR card navigates straight to that item.
 - **CI mocks.** `actions.html`, `actions_run.html`, `pr_checks.html` and `repo_settings_ci.html` carry a dashed "Mock
