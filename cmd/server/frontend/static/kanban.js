@@ -9,6 +9,9 @@
 // the card, since Firefox won't start a drag from a button. Each column's "+ Add item" button carries data-add-card and
 // data-column-name.
 //
+// A board filter (boardFilter, below) hides cards and sets data-filtering on the board root while a filter is active;
+// each card carries its searchable fields in data-filter.
+//
 // The dialog creates a card in one POST, or shows a card whose fields a writer edits and
 // saves one at a time through PATCH .../fields.
 document.addEventListener('alpine:init', () => {
@@ -594,6 +597,10 @@ document.addEventListener('alpine:init', () => {
     onDragStart(e) {
       const t = e.target.closest('[data-drag="kanban-card"]');
       if (!t) return;
+      if (this.$root.hasAttribute('data-filtering')) {
+        e.preventDefault();
+        return;
+      }
       this.dragged = t;
       if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
     },
@@ -630,6 +637,7 @@ document.addEventListener('alpine:init', () => {
     async placeCard(card, col) {
       const list = col.querySelector('[data-cards]') || col;
       list.appendChild(card);
+      this.$root.dispatchEvent(new CustomEvent('board-changed'));
       const position = Array.from(list.querySelectorAll('[data-drag="kanban-card"]')).indexOf(card);
       try {
         await send('PATCH', projectURL(this.$root, `/cards/${card.dataset.cardId}`), { column_id: Number(col.dataset.columnId), position });
@@ -638,6 +646,177 @@ document.addEventListener('alpine:init', () => {
         window.alert('Could not move card (' + err.message + '). Reloading.');
         window.location.reload();
       }
+    },
+  }));
+
+  // The board filter. Search, Assignee, Label and Type narrow every column at once, in the browser, over the cards the
+  // page already holds. A card must match every menu that is set, and any one of the choices in a menu. The state is the
+  // URL hash (#q=assignee:daisy label:bug type:pull text), so a filtered board can be shared. Dragging is paused while
+  // a filter is active: a drop position counts the whole column, which a filtered column hides.
+  Alpine.data('boardFilter', () => ({
+    options: { assignees: [], labels: [] },
+    text: '',
+    draft: '',
+    assignee: [],
+    label: [],
+    kind: '',
+    menu: '',
+    total: 0,
+    shown: 0,
+    announce: '',
+    cards: [],
+
+    init() {
+      try {
+        this.options = JSON.parse(this.$el.dataset.options || '{}');
+      } catch (_) {}
+      this.board = this.$el.closest('[data-project-id]');
+      this.readHash();
+      this.apply();
+      window.addEventListener('hashchange', () => {
+        this.readHash();
+        this.apply();
+      });
+      // A card moved with its Move menu changes the counts.
+      this.board.addEventListener('board-changed', () => this.apply());
+    },
+
+    get filtering() {
+      return !!(this.text || this.assignee.length || this.label.length || this.kind);
+    },
+
+    get chips() {
+      const c = [];
+      this.assignee.forEach((a) => c.push({ key: 'assignee', value: a, text: a === '-' ? 'no:assignee' : 'assignee:' + a }));
+      this.label.forEach((l) => c.push({ key: 'label', value: l, text: 'label:' + l }));
+      if (this.kind) c.push({ key: 'kind', value: this.kind, text: 'type:' + this.kind });
+      return c;
+    },
+
+    menuOptions(key) {
+      if (key === 'assignee') return [{ value: '-', label: 'Unassigned' }].concat(this.options.assignees.map((a) => ({ value: a, label: a })));
+      if (key === 'label') return this.options.labels.map((l) => ({ value: l.name, label: l.name, color: l.color }));
+      return [
+        { value: 'issue', label: 'Issue' },
+        { value: 'pull', label: 'Pull request' },
+        { value: 'note', label: 'Note' },
+      ];
+    },
+
+    isOn(key, value) {
+      return key === 'kind' ? this.kind === value : this[key].includes(value);
+    },
+
+    toggle(key, value) {
+      if (key === 'kind') {
+        this.kind = value;
+        this.menu = '';
+      } else {
+        this[key] = this[key].includes(value) ? this[key].filter((v) => v !== value) : this[key].concat(value);
+      }
+      this.sync();
+    },
+
+    remove(chip) {
+      if (chip.key === 'kind') this.kind = '';
+      else this[chip.key] = this[chip.key].filter((v) => v !== chip.value);
+      this.sync();
+    },
+
+    clear() {
+      this.text = this.draft = this.kind = '';
+      this.assignee = [];
+      this.label = [];
+      this.sync();
+    },
+
+    // The search field takes qualifiers; what it sets joins the menus' choices, and the rest is the text.
+    submitSearch() {
+      const q = this.parse(this.draft);
+      this.assignee = [...new Set(this.assignee.concat(q.assignee))];
+      this.label = [...new Set(this.label.concat(q.label))];
+      this.kind = q.kind || this.kind;
+      this.text = q.text;
+      this.draft = q.text;
+      this.sync();
+    },
+
+    parse(raw) {
+      const q = { text: '', assignee: [], label: [], kind: '' };
+      const rest = [];
+      (raw.match(/(?:[^\s"]+|"[^"]*")+/g) || []).forEach((tok) => {
+        const m = tok.match(/^(\w+):(.+)$/);
+        const k = m && m[1].toLowerCase();
+        const v = m && m[2].replace(/^"|"$/g, '');
+        if (k === 'assignee') q.assignee.push(v);
+        else if (k === 'no' && v.toLowerCase() === 'assignee') q.assignee.push('-');
+        else if (k === 'label') q.label.push(v);
+        else if (k === 'type' && ['issue', 'pull', 'note'].includes(v.toLowerCase())) q.kind = v.toLowerCase();
+        else rest.push(tok.replace(/"/g, ''));
+      });
+      q.text = rest.join(' ');
+      return q;
+    },
+
+    readHash() {
+      const m = location.hash.match(/^#q=(.*)$/);
+      const q = this.parse(m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '');
+      this.assignee = q.assignee;
+      this.label = q.label;
+      this.kind = q.kind;
+      this.text = this.draft = q.text;
+    },
+
+    queryString() {
+      const quote = (v) => (/\s/.test(v) ? '"' + v + '"' : v);
+      const parts = [];
+      this.assignee.forEach((a) => parts.push(a === '-' ? 'no:assignee' : 'assignee:' + quote(a)));
+      this.label.forEach((l) => parts.push('label:' + quote(l)));
+      if (this.kind) parts.push('type:' + this.kind);
+      if (this.text) parts.push(this.text);
+      return parts.join(' ');
+    },
+
+    sync() {
+      const q = this.queryString();
+      history.replaceState(null, '', location.pathname + location.search + (q ? '#q=' + encodeURIComponent(q) : ''));
+      this.apply();
+    },
+
+    matches(f) {
+      if (this.kind && f.k !== this.kind) return false;
+      if (this.assignee.length && !this.assignee.some((a) => (a === '-' ? !f.a.length : f.a.includes(a)))) return false;
+      if (this.label.length && !this.label.some((l) => f.l.includes(l))) return false;
+      return !this.text || f.t.toLowerCase().includes(this.text.toLowerCase());
+    },
+
+    apply() {
+      const on = this.filtering;
+      this.board.toggleAttribute('data-filtering', on);
+      let total = 0;
+      let shown = 0;
+      this.board.querySelectorAll('[data-drop="kanban-column"]').forEach((col) => {
+        const cards = Array.from(col.querySelectorAll('[data-drag="kanban-card"]'));
+        let visible = 0;
+        cards.forEach((card) => {
+          let f = { t: '', a: [], l: [], k: '' };
+          try {
+            f = JSON.parse(card.dataset.filter);
+          } catch (_) {}
+          const show = !on || this.matches(f);
+          card.hidden = !show;
+          if (show) visible++;
+        });
+        total += cards.length;
+        shown += visible;
+        const count = col.querySelector('[data-column-count]');
+        if (count) count.textContent = on ? visible + ' of ' + cards.length : String(cards.length);
+        const empty = col.querySelector('[data-filter-empty]');
+        if (empty) empty.hidden = !(on && cards.length > 0 && visible === 0);
+      });
+      this.total = total;
+      this.shown = shown;
+      this.announce = on ? shown + ' of ' + total + ' cards match' : '';
     },
   }));
 

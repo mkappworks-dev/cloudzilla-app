@@ -3,6 +3,7 @@ package pages
 import (
 	"encoding/json"
 	"regexp"
+	"sort"
 	"strconv"
 	"time"
 
@@ -164,6 +165,7 @@ templ ProjectDetail(data view.ProjectDetailData) {
 					</button>
 				}
 			</section>
+			@boardFilterBar(data.Columns)
 			<div class="flex items-start gap-4 overflow-x-auto pb-6">
 				for _, col := range data.Columns {
 					<section
@@ -175,7 +177,7 @@ templ ProjectDetail(data view.ProjectDetailData) {
 						<header class="px-3 py-2.5 flex items-center justify-between gap-2">
 							<h2 id={ "col-" + strconv.FormatInt(col.ID, 10) } class="flex items-center gap-2 min-w-0 text-[13px] font-semibold">
 								<span class="truncate">{ col.Name }</span>
-								<span class="shrink-0 rounded-full bg-muted px-1.5 font-mono text-xs font-normal text-muted-foreground">{ strconv.Itoa(len(col.Cards)) }</span>
+								<span data-column-count class="shrink-0 rounded-full bg-muted px-1.5 font-mono text-xs font-normal text-muted-foreground">{ strconv.Itoa(len(col.Cards)) }</span>
 							</h2>
 							if data.CanWrite {
 								<div
@@ -231,6 +233,7 @@ templ ProjectDetail(data view.ProjectDetailData) {
 								@kanbanCard(data, card, col.ID, col.Name)
 							}
 						</ul>
+						<p data-filter-empty hidden class="px-3 pb-2 text-[12px] text-muted-foreground">No matching cards</p>
 						if data.CanWrite {
 							<div class="px-2 pb-2">
 								<button
@@ -269,6 +272,68 @@ func columnDeletePrompt(cards int) string {
 		return "Delete this column and its 1 card?"
 	}
 	return "Delete this column and its " + strconv.Itoa(cards) + " cards?"
+}
+
+// boardFilterBar filters the board's cards in the browser (boardFilter in kanban.js), over what the page already holds:
+// the search field and the Assignee, Label and Type menus. The state is kept in the URL hash.
+templ boardFilterBar(cols []service.KanbanColumnView) {
+	<div x-data="boardFilter" data-options={ boardFilterOptionsJSON(cols) } class="space-y-2" @click.outside="menu = ''" @keydown.escape="menu = ''">
+		<div class="relative flex flex-wrap items-center gap-2">
+			<form role="search" @submit.prevent="submitSearch()" class="relative min-w-56 flex-1 sm:max-w-sm">
+				<label for="board-search" class="sr-only">Search or filter cards</label>
+				<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+				<input id="board-search" type="search" x-model="draft" placeholder="Search or filter, e.g. assignee:daisy label:bug" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"/>
+			</form>
+			<div class="sm:relative">
+				@boardFilterMenu("Assignee", "assignee", "assignee.length")
+			</div>
+			<div class="sm:relative" x-show="options.labels.length" x-cloak>
+				@boardFilterMenu("Label", "label", "label.length")
+			</div>
+			<div class="sm:relative">
+				@boardFilterMenu("Type", "kind", "kind ? 1 : 0")
+			</div>
+		</div>
+		<div x-show="filtering" x-cloak class="flex flex-wrap items-center gap-1.5 text-[12px]">
+			<template x-for="c in chips" x-bind:key="c.key + c.value">
+				<button type="button" @click="remove(c)" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" x-bind:aria-label="'Remove filter ' + c.text">
+					<span x-text="c.text"></span>
+					<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+				</button>
+			</template>
+			<span class="text-muted-foreground">
+				<span x-text="shown + ' of ' + total + ' cards'"></span>
+				<span aria-hidden="true">·</span>
+				<button type="button" @click="clear()" class="text-primary hover:underline">Clear filters</button>
+				<span class="ml-2">Dragging is paused while filtered; use a card's Move menu.</span>
+			</span>
+		</div>
+		<p class="sr-only" role="status" aria-live="polite" x-text="announce"></p>
+	</div>
+}
+
+// boardFilterMenu is one menu of boardFilterBar. Assignee and Label tick any number; Type picks one.
+templ boardFilterMenu(title, key, count string) {
+	<details x-bind:open="menu === key" x-data={ "{ key: '" + key + "' }" } x-on:toggle="menu = $el.open ? key : (menu === key ? '' : menu)">
+		<summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
+			{ title }
+			<span x-show={ count } x-cloak class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground" x-text={ count }></span>
+			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+		</summary>
+		<div class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+			<ul class="max-h-64 overflow-y-auto scroll-shadow-b p-1">
+				<template x-for="o in menuOptions(key)" x-bind:key="o.value">
+					<li>
+						<label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground">
+							<input x-bind:type="key === 'kind' ? 'radio' : 'checkbox'" x-bind:name="'board-filter-' + key" x-bind:value="o.value" x-bind:checked="isOn(key, o.value)" @change="toggle(key, o.value)" class="h-4 w-4 shrink-0 border-input"/>
+							<span x-show="o.color" class="inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/15 dark:ring-white/20" x-bind:style="o.color ? 'background-color:' + o.color : ''" aria-hidden="true"></span>
+							<span class="min-w-0 flex-1 truncate" x-text="o.label"></span>
+						</label>
+					</li>
+				</template>
+			</ul>
+		</div>
+	</details>
 }
 
 templ addColumnDialog() {
@@ -319,6 +384,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 		class={ "group relative rounded-md border border-border bg-popover dark:bg-secondary p-3 shadow-xs hover:border-ring/60", templ.KV("pr-14", data.CanWrite) }
 		data-card-id={ strconv.FormatInt(card.ID, 10) }
 		data-card-kind={ card.Kind }
+		data-filter={ cardFilterJSON(card) }
 		data-drag="kanban-card"
 		if data.CanWrite {
 			draggable="true"
@@ -389,7 +455,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 		}
 		if data.CanWrite {
 			<div class="absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5">
-				<span class="grid h-6 w-4 cursor-grab place-items-center text-muted-foreground/70" aria-hidden="true">
+				<span class="in-data-filtering:hidden grid h-6 w-4 cursor-grab place-items-center text-muted-foreground/70" aria-hidden="true">
 					<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" focusable="false"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg>
 				</span>
 				<div
@@ -932,6 +998,69 @@ script setProjectClosedJS(owner, repoName string, projectID int64, closed bool) 
 	}, function(){
 		document.dispatchEvent(new CustomEvent('toast', {detail: {type: 'error', message: 'The project could not be updated. Check your connection and try again.'}}));
 	});
+}
+
+// boardFilterCard is what the board filter reads off a card: its searchable text, assignee usernames, label names and
+// kind ("issue", "pull" or "note").
+type boardFilterCard struct {
+	Text      string   `json:"t"`
+	Assignees []string `json:"a"`
+	Labels    []string `json:"l"`
+	Kind      string   `json:"k"`
+}
+
+func cardFilterJSON(card service.KanbanCardView) string {
+	text := card.Title + " " + card.Description
+	if card.LinkNumber != 0 {
+		text += " #" + strconv.Itoa(card.LinkNumber)
+	}
+	f := boardFilterCard{Text: text, Assignees: cardAssigneeNames(card), Labels: []string{}, Kind: card.Kind}
+	for _, l := range card.Labels {
+		f.Labels = append(f.Labels, l.Name)
+	}
+	b, _ := json.Marshal(f)
+	return string(b)
+}
+
+type boardFilterLabel struct {
+	Name  string `json:"name"`
+	Color string `json:"color"`
+}
+
+type boardFilterOptions struct {
+	Assignees []string           `json:"assignees"`
+	Labels    []boardFilterLabel `json:"labels"`
+}
+
+// boardFilterOptionsJSON lists the assignees and labels on the board's cards, so the menus offer only what filters
+// something. It reads the cards, not the repository, because a reader has no label or people list loaded.
+func boardFilterOptionsJSON(cols []service.KanbanColumnView) string {
+	opts := boardFilterOptions{Assignees: []string{}, Labels: []boardFilterLabel{}}
+	seenA, seenL := map[string]bool{}, map[string]bool{}
+	for _, col := range cols {
+		for _, c := range col.Cards {
+			for _, a := range c.Assignees {
+				if !seenA[a.Username] {
+					seenA[a.Username] = true
+					opts.Assignees = append(opts.Assignees, a.Username)
+				}
+			}
+			for _, l := range c.Labels {
+				if !seenL[l.Name] {
+					seenL[l.Name] = true
+					color := l.Color
+					if !hexColor.MatchString(color) {
+						color = ""
+					}
+					opts.Labels = append(opts.Labels, boardFilterLabel{Name: l.Name, Color: color})
+				}
+			}
+		}
+	}
+	sort.Strings(opts.Assignees)
+	sort.Slice(opts.Labels, func(i, j int) bool { return opts.Labels[i].Name < opts.Labels[j].Name })
+	b, _ := json.Marshal(opts)
+	return string(b)
 }
 
 func cardAssigneeNames(card service.KanbanCardView) []string {

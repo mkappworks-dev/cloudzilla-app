@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Parent: "Feature gaps" 3, 4 and 7 (project board filters) in the wave 10 re-score of
 [the UI/UX audit](../2026-11-06-uiux-desktop-9.5/audit.md). Earlier work:
@@ -51,8 +51,8 @@ Where each list lands:
 
 | List | Filter | Act per row | Select many |
 | --- | --- | --- | --- |
-| Repository pull requests | adds `is:ready`, `ci:`; Status and Checks menus | none (open the row) | unchanged: the existing bulk bar |
-| `/pulls` | same; rows become `PRListRow` with branch and review state | none | none (see decisions) |
+| Repository pull requests | adds `ci:` and a Checks menu (`is:ready` is its Open tab) | none (open the row) | unchanged: the existing bulk bar |
+| `/pulls` | adds `is:ready`, `ci:`, Status and Checks menus; rows become `PRListRow` with branch and review state | none | none (see decisions) |
 | Inbox | `q` with `repo:`, `reason:`, `is:saved`, free text; Reason and Repository menus replace the reason chips | Mark as read, **Save**, Unsubscribe | adds Save and Unsave to the existing bar |
 | Board | search, Assignee, Label, Type menus, client-side | existing card menu | none |
 
@@ -97,7 +97,7 @@ Where each list lands:
 
 1. `01-list-qualifiers-and-pattern-doc` — parser additions, glossary, `docs/list-pattern.md`. No UI.
 2. `02-pr-rows-branch-and-review` — branch on `PRListRow`; `/pulls` uses it and shows review state.
-3. `03-pr-ready-and-checks-filters` — `is:ready`, `ci:`, Status and Checks menus on both lists. Blocked by 01, 02.
+3. `03-pr-ready-and-checks-filters` — `is:ready`, `ci:`, a Status menu on `/pulls`, a Checks menu on both lists. Blocked by 01, 02.
 4. `04-notification-save` — saved threads, sweep exemption, row and bulk Save, the Saved view. Blocked by 01.
 5. `05-notification-filter-bar` — inbox on `ListFilterBar`: search, Reason and Repository menus. Blocked by 01, 04.
 6. `06-board-filters` — client-side board filter. Blocked by 01.

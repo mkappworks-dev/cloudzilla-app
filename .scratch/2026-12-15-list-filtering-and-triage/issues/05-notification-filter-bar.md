@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 04
 
 Spec: [../spec.md](../spec.md).
@@ -25,8 +25,8 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] `repo:`, `reason:`, `is:saved` and free text filter correctly, singly and together, in SQL
-- [ ] Select-all-across-pages under a filter acts on exactly the filtered set
-- [ ] Works without JavaScript for the filter; back/forward and shared URLs reproduce the view
-- [ ] Row and bulk actions keep the filter after the swap
-- [ ] Standing mock updated; verified at 1440 in light and dark
+- [x] `repo:`, `reason:`, `is:saved` and free text filter correctly, singly and together, in SQL
+- [x] Select-all-across-pages under a filter acts on exactly the filtered set
+- [x] Works without JavaScript for the filter; back/forward and shared URLs reproduce the view
+- [x] Row and bulk actions keep the filter after the swap
+- [x] Standing mock updated; verified at 1440 in light and dark

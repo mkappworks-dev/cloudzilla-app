@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md).
@@ -24,8 +24,8 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] Each filter and their combinations hide non-matching cards and update counts; Clear filters restores the board
-- [ ] A shared `#q=` URL reproduces the view; the card dialog, add card and Move menu still work while filtered
-- [ ] No drag is possible while filtered; dragging works again after clearing
-- [ ] Menus and chips are keyboard operable; the count is announced
-- [ ] Standing mock updated; verified at 1440 in light and dark
+- [x] Each filter and their combinations hide non-matching cards and update counts; Clear filters restores the board
+- [x] A shared `#q=` URL reproduces the view; the card dialog, add card and Move menu still work while filtered
+- [x] No drag is possible while filtered; dragging works again after clearing
+- [x] Menus and chips are keyboard operable (`<details>` menus, button chips); the count is announced in a polite live region
+- [x] Standing mock updated; verified at 1440 in light and dark

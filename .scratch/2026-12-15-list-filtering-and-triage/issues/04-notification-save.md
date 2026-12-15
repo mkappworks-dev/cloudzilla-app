@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md).
@@ -27,9 +27,9 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] Saving a thread keeps it through `DeleteReadBefore`; unsaving lets it expire; a later notification on a saved
+- [x] Saving a thread keeps it through `DeleteReadBefore`; unsaving lets it expire; a later notification on a saved
       thread is saved too
-- [ ] Save, Unsave and the bulk action ignore other users' ids and rows with no thread
-- [ ] Saved view lists saved threads read or unread; counts match
-- [ ] Row, bulk and keyboard paths all work with the HTMX swap and keep `q`/`page`
-- [ ] Docs updated; standing mock updated; verified at 1440 in light and dark
+- [x] Save, Unsave and the bulk action ignore other users' ids and rows with no thread
+- [x] Saved view lists saved threads read or unread; counts match
+- [x] Row, bulk and keyboard paths all work with the HTMX swap and keep `q`/`page`
+- [x] Docs updated; standing mock updated; verified at 1440 in light and dark
