@@ -5,7 +5,7 @@ Category: enhancement
 Status: ready-for-agent
 Blocked by: 01, 02, 05
 
-See [spec](../spec.md). Layout: [`mockups/dependencies_advisories.html`](../../../mockups/dependencies_advisories.html).
+See [spec](../spec.md). Layout: [`mockups/dependencies.html`](../../../mockups/dependencies.html).
 
 ## What to build
 
@@ -31,8 +31,9 @@ Show each dependency's advisory verdict, a summary and the feed state on `PageDe
   load an advisory feed" for others); feed older than `advisories.stale_after` ("Advisory data last updated <date>").
 - Colour is never the only signal: severity is also in the badge text; the not-checked marker has text; focus and
   keyboard work on the `<details>`.
-- Fold the layout into `mockups/dependencies.html` (the standing mock, with its states), delete
-  `mockups/dependencies_advisories.html`, update `mockups/COVERAGE.md` and `mockups/index.html` if a state is listed.
+- `mockups/dependencies.html` already holds the target layout and its states (`?state=no-feed`, `stale`, `no-revision`,
+  `?show=vulnerable`); match the page to it, and update `mockups/COVERAGE.md` and `mockups/index.html` if a state is
+  listed. This ticket is the last of the stream, so the mock and the page agree when it is done.
 - Handler tests for each notice, the filter and an unchecked row; a templ render test per verdict. Update
   `docs/dependency-advisories.md` "Page" section.
 - Verify on a throwaway server seeded with a repository whose `package.json` and `go.mod` pin a known-vulnerable version

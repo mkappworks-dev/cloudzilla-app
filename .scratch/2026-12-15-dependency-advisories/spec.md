@@ -110,5 +110,7 @@ ignore lists.
 
 ## Mock
 
-[`mockups/dependencies_advisories.html`](../../mockups/dependencies_advisories.html) shows the layout (`?state=no-feed`,
-`stale`, `no-revision`; `?show=vulnerable` filters). Ticket 07 folds it into `mockups/dependencies.html` and deletes it.
+[`mockups/dependencies.html`](../../mockups/dependencies.html) was replaced with the target layout of the whole feature
+(`?state=no-feed`, `stale`, `no-revision`; `?show=vulnerable` filters), so until ticket 07 lands it is ahead of the
+app: it shows the revision line, registry links, the Advisories column and the Type-before-Version order. Tickets 01 and
+02 match their slice of it; ticket 07 finishes the match.

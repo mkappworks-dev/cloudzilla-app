@@ -22,7 +22,7 @@ Each package name on the Dependencies page links to its public registry page, bu
   and plain text when the URL is empty.
 - `docs/configuration.md` rows for the three keys; a "Registry links" section in `docs/dependency-advisories.md`
   (create it; add it to the subsystem list in `CLAUDE.md`).
-- Mock the link in `mockups/dependencies.html`.
+- `mockups/dependencies.html` already shows the link and icon; match the page to it.
 
 ## Acceptance criteria
 

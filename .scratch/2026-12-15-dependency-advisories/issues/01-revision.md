@@ -24,8 +24,8 @@ Make the Dependencies page say which commit its list was read from.
   `/{owner}/{repo}/commit/{sha}`. With no scan row it says "Revision not recorded".
 - `view.DependenciesData` gains a `Revision` view-model; `dependencies.templ` renders it. Do not touch the advisory
   columns (ticket 07).
-- Fold the revision line into `mockups/dependencies.html` (copy the markup from
-  `mockups/dependencies_advisories.html`'s revision line) and `mockups/COVERAGE.md` if a state is added.
+- `mockups/dependencies.html` already shows the revision line and its "Revision not recorded" state
+  (`?state=no-revision`); match the page to it, and `mockups/COVERAGE.md` if a state is added.
 - `docs/code-browser.md` or a new `docs/dependency-advisories.md` section "Revision" records the rule.
 
 ## Acceptance criteria

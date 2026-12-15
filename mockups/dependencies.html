@@ -26,156 +26,224 @@
     </aside>
     <div class="col-span-12 lg:col-span-1 min-w-0">
   <div class="space-y-6">
-    <section aria-labelledby="deps-title">
+    <section aria-labelledby="deps-title" class="flex flex-col gap-2">
       <h1 id="deps-title" class="text-2xl font-semibold tracking-tight">Dependencies</h1>
+      <p id="deps-revision" class="text-xs text-muted-foreground">
+        Read from <a href="commit.html" class="font-mono hover:underline">a3f9c21</a> on <span class="font-mono">main</span>, 3 hours ago
+      </p>
+      <p id="deps-summary" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <span class="font-medium">2 vulnerable dependencies</span>
+        <span class="text-muted-foreground">3 advisories · 1 critical, 1 high, 1 moderate</span>
+        <a href="?show=vulnerable" class="text-xs text-muted-foreground underline hover:text-foreground">Vulnerable only</a>
+      </p>
     </section>
+
+    <div id="notice-no-feed" role="status" class="rounded-md border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground" hidden>
+      No advisory feed is loaded, so vulnerabilities are not checked. Run <code class="font-mono text-foreground">cz-admin advisories sync --from &lt;path&gt;</code> to load one.
+    </div>
+    <div id="notice-stale" role="status" class="rounded-md border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning" hidden>
+      Advisory data was last updated on Oct 19, 2026, more than 30 days ago. New advisories may be missing.
+    </div>
+
     <section class="rounded-md border border-border bg-card" aria-labelledby="dep-go">
       <header class="px-4 py-3 border-b border-border flex items-center justify-between">
         <h2 id="dep-go" class="font-medium text-sm">
           <a href="blob.html" class="font-mono hover:underline">go.mod</a>
         </h2>
-        <span class="text-xs text-muted-foreground">go · 7 dependencies</span>
+        <span class="text-xs text-muted-foreground">go · 3 dependencies</span>
       </header>
-      <table class="w-full text-sm">
+      <table class="w-full table-fixed text-sm">
         <thead class="border-b border-border bg-muted/40 text-left text-xs font-mono uppercase tracking-wider text-muted-foreground">
           <tr>
-            <th scope="col" class="px-4 py-2 font-medium">Package</th>
-            <th scope="col" class="px-4 py-2 font-medium">Version</th>
+            <th scope="col" class="px-4 py-2 font-medium w-[50%]">Package</th>
+            <th scope="col" class="px-4 py-2 w-24"><span class="sr-only">Type</span></th>
+            <th scope="col" class="px-4 py-2 font-medium w-40">Version</th>
+            <th scope="col" class="px-4 py-2 font-medium adv-col">Advisories</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-border">
-          <tr class="hover:bg-muted/40">
-            <td class="px-4 py-2 font-mono break-all">github.com/example/vendored-fork</td>
-            <td class="px-4 py-2 text-xs text-muted-foreground font-mono"><span title="The manifest doesn't pin a version, so any version is accepted">any version</span></td>
+          <tr class="hover:bg-muted/40 align-top">
+            <td class="px-4 py-2 font-mono break-all">
+              <a href="https://pkg.go.dev/github.com/go-git/go-git/v5" target="_blank" rel="noopener noreferrer" class="hover:underline inline-flex items-center gap-1">github.com/go-git/go-git/v5
+                <svg class="size-3 text-muted-foreground" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"/></svg>
+              </a>
+            </td>
+            <td class="px-4 py-2"></td>
+            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">v5.4.2</td>
+            <td class="px-4 py-2 adv-col">
+              <details class="group">
+                <summary class="flex flex-wrap items-center gap-2 cursor-pointer list-none">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">1 · critical</span>
+                  <span class="text-xs text-success">Fix: v5.11.0</span>
+                  <span class="text-xs text-muted-foreground underline">Details</span>
+                </summary>
+                <div class="mt-2 rounded-md border border-border bg-background p-3 text-xs">
+                  <p class="font-medium"><a href="https://osv.dev/vulnerability/GHSA-449p-3h89-pw88" target="_blank" rel="noopener noreferrer" class="font-mono hover:underline">GHSA-449p-3h89-pw88</a> <span class="text-muted-foreground">· critical</span></p>
+                  <p class="mt-1 text-muted-foreground">Path traversal in go-git allows reading and writing outside the worktree.</p>
+                  <p class="mt-1 text-muted-foreground">Affected: <span class="font-mono">&lt; v5.11.0</span> · Fixed in <span class="font-mono">v5.11.0</span></p>
+                </div>
+              </details>
+            </td>
           </tr>
-          <tr class="hover:bg-muted/40">
-            <td class="px-4 py-2 font-mono break-all">github.com/go-chi/chi/v5</td>
+          <tr class="hover:bg-muted/40 align-top">
+            <td class="px-4 py-2 font-mono break-all">
+              <a href="https://pkg.go.dev/github.com/go-chi/chi/v5" target="_blank" rel="noopener noreferrer" class="hover:underline inline-flex items-center gap-1">github.com/go-chi/chi/v5
+                <svg class="size-3 text-muted-foreground" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"/></svg>
+              </a>
+            </td>
+            <td class="px-4 py-2"></td>
             <td class="px-4 py-2 text-xs text-muted-foreground font-mono">v5.1.0</td>
+            <td class="px-4 py-2 adv-col"><span class="text-xs text-muted-foreground">No known advisories</span></td>
           </tr>
-          <tr class="hover:bg-muted/40">
-            <td class="px-4 py-2 font-mono break-all">github.com/go-git/go-git/v5</td>
-            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">v5.12.0</td>
-          </tr>
-          <tr class="hover:bg-muted/40">
-            <td class="px-4 py-2 font-mono break-all">github.com/jmoiron/sqlx</td>
-            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">v1.4.0</td>
-          </tr>
-          <tr class="hover:bg-muted/40">
-            <td class="px-4 py-2 font-mono break-all">github.com/spf13/cobra</td>
-            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">v1.8.1</td>
-          </tr>
-          <tr class="hover:bg-muted/40">
-            <td class="px-4 py-2 font-mono break-all">github.com/spf13/viper</td>
-            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">v1.19.0</td>
-          </tr>
-          <tr class="hover:bg-muted/40">
-            <td class="px-4 py-2 font-mono break-all">github.com/stretchr/testify</td>
-            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">v1.9.0</td>
+          <tr class="hover:bg-muted/40 align-top">
+            <td class="px-4 py-2 font-mono break-all">
+              <a href="https://pkg.go.dev/github.com/example/vendored-fork" target="_blank" rel="noopener noreferrer" class="hover:underline inline-flex items-center gap-1">github.com/example/vendored-fork
+                <svg class="size-3 text-muted-foreground" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"/></svg>
+              </a>
+            </td>
+            <td class="px-4 py-2"></td>
+            <td class="px-4 py-2 text-xs text-muted-foreground font-mono"><span title="The manifest doesn't pin a version, so any version is accepted">any version</span></td>
+            <td class="px-4 py-2 adv-col"><span class="text-xs text-muted-foreground" title="The manifest doesn't pin a version">Not checked</span></td>
           </tr>
         </tbody>
       </table>
-      <p class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground">any version: the manifest doesn't pin a version, so any release is accepted.</p>
     </section>
+
     <section class="rounded-md border border-border bg-card" aria-labelledby="dep-npm">
       <header class="px-4 py-3 border-b border-border flex items-center justify-between">
         <h2 id="dep-npm" class="font-medium text-sm">
           <a href="blob.html" class="font-mono hover:underline">package.json</a>
         </h2>
-        <span class="text-xs text-muted-foreground">npm · 4 dependencies</span>
+        <span class="text-xs text-muted-foreground">npm · 3 dependencies</span>
       </header>
-      <table class="w-full text-sm">
+      <table class="w-full table-fixed text-sm">
         <thead class="border-b border-border bg-muted/40 text-left text-xs font-mono uppercase tracking-wider text-muted-foreground">
           <tr>
-            <th scope="col" class="px-4 py-2 font-medium">Package</th>
-            <th scope="col" class="px-4 py-2 font-medium">Version</th>
-            <th scope="col" class="px-4 py-2 font-medium">Type</th>
+            <th scope="col" class="px-4 py-2 font-medium w-[50%]">Package</th>
+            <th scope="col" class="px-4 py-2 font-medium w-24">Type</th>
+            <th scope="col" class="px-4 py-2 font-medium w-40">Version</th>
+            <th scope="col" class="px-4 py-2 font-medium adv-col">Advisories</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-border">
-          <tr class="hover:bg-muted/40">
-            <td class="px-4 py-2 font-mono break-all">tailwindcss</td>
-            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">^4.1.0</td>
-            <td class="px-4 py-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">dev</span>
+          <tr class="hover:bg-muted/40 align-top">
+            <td class="px-4 py-2 font-mono break-all">
+              <a href="https://www.npmjs.com/package/mermaid" target="_blank" rel="noopener noreferrer" class="hover:underline inline-flex items-center gap-1">mermaid
+                <svg class="size-3 text-muted-foreground" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"/></svg>
+              </a>
+            </td>
+            <td class="px-4 py-2"><span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span></td>
+            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">10.9.0</td>
+            <td class="px-4 py-2 adv-col">
+              <details class="group">
+                <summary class="flex flex-wrap items-center gap-2 cursor-pointer list-none">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">2 · high</span>
+                  <span class="text-xs text-success">Fix: 10.9.3</span>
+                  <span class="text-xs text-muted-foreground underline">Details</span>
+                </summary>
+                <div class="mt-2 flex flex-col gap-3 rounded-md border border-border bg-background p-3 text-xs">
+                  <div>
+                    <p class="font-medium"><a href="https://osv.dev/vulnerability/GHSA-p6mc-m468-83gw" target="_blank" rel="noopener noreferrer" class="font-mono hover:underline">GHSA-p6mc-m468-83gw</a> <span class="text-muted-foreground">· high</span></p>
+                    <p class="mt-1 text-muted-foreground">Cross-site scripting through crafted diagram labels.</p>
+                    <p class="mt-1 text-muted-foreground">Affected: <span class="font-mono">≥ 10.0.0, &lt; 10.9.3</span> · Fixed in <span class="font-mono">10.9.3</span></p>
+                  </div>
+                  <div>
+                    <p class="font-medium"><a href="https://osv.dev/vulnerability/GHSA-x4f2-8c6v-3j5q" target="_blank" rel="noopener noreferrer" class="font-mono hover:underline">GHSA-x4f2-8c6v-3j5q</a> <span class="text-muted-foreground">· moderate</span></p>
+                    <p class="mt-1 text-muted-foreground">Regular expression denial of service in the parser.</p>
+                    <p class="mt-1 text-muted-foreground">Affected: <span class="font-mono">&lt; 10.9.1</span> · Fixed in <span class="font-mono">10.9.1</span></p>
+                  </div>
+                </div>
+              </details>
             </td>
           </tr>
-          <tr class="hover:bg-muted/40">
-            <td class="px-4 py-2 font-mono break-all">htmx.org</td>
-            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">^2.0.4</td>
-            <td class="px-4 py-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
+          <tr class="hover:bg-muted/40 align-top">
+            <td class="px-4 py-2 font-mono break-all">
+              <a href="https://www.npmjs.com/package/htmx.org" target="_blank" rel="noopener noreferrer" class="hover:underline inline-flex items-center gap-1">htmx.org
+                <svg class="size-3 text-muted-foreground" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"/></svg>
+              </a>
             </td>
+            <td class="px-4 py-2"><span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span></td>
+            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">2.0.4</td>
+            <td class="px-4 py-2 adv-col"><span class="text-xs text-muted-foreground">No known advisories</span></td>
           </tr>
-          <tr class="hover:bg-muted/40">
-            <td class="px-4 py-2 font-mono break-all">alpinejs</td>
-            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">^3.14.1</td>
-            <td class="px-4 py-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
+          <tr class="hover:bg-muted/40 align-top">
+            <td class="px-4 py-2 font-mono break-all">
+              <a href="https://www.npmjs.com/package/tailwindcss" target="_blank" rel="noopener noreferrer" class="hover:underline inline-flex items-center gap-1">tailwindcss
+                <svg class="size-3 text-muted-foreground" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"/></svg>
+              </a>
             </td>
-          </tr>
-          <tr class="hover:bg-muted/40">
-            <td class="px-4 py-2 font-mono break-all">mermaid</td>
-            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">^11.3.0</td>
-            <td class="px-4 py-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
-            </td>
+            <td class="px-4 py-2"><span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">dev</span></td>
+            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">4.1.0</td>
+            <td class="px-4 py-2 adv-col"><span class="text-xs text-muted-foreground" title="The version is a range">Not checked</span></td>
           </tr>
         </tbody>
       </table>
+      <p class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground adv-col">Not checked: the manifest gives a version range or no version, so no single release can be compared with an advisory.</p>
     </section>
-    <section class="rounded-md border border-border bg-card" aria-labelledby="dep-rubygems">
+
+    <section class="rounded-md border border-border bg-card" aria-labelledby="dep-pip">
       <header class="px-4 py-3 border-b border-border flex items-center justify-between">
-        <h2 id="dep-rubygems" class="font-medium text-sm">
-          <a href="blob.html" class="font-mono hover:underline">Gemfile.lock</a>
+        <h2 id="dep-pip" class="font-medium text-sm">
+          <a href="blob.html" class="font-mono hover:underline">requirements.txt</a>
         </h2>
-        <span class="text-xs text-muted-foreground">rubygems · 3 dependencies</span>
+        <span class="text-xs text-muted-foreground">pip · 1 dependency</span>
       </header>
-      <table class="w-full text-sm">
+      <table class="w-full table-fixed text-sm">
         <thead class="border-b border-border bg-muted/40 text-left text-xs font-mono uppercase tracking-wider text-muted-foreground">
           <tr>
-            <th scope="col" class="px-4 py-2 font-medium">Package</th>
-            <th scope="col" class="px-4 py-2 font-medium">Version</th>
-            <th scope="col" class="px-4 py-2 font-medium">Type</th>
+            <th scope="col" class="px-4 py-2 font-medium w-[50%]">Package</th>
+            <th scope="col" class="px-4 py-2 font-medium w-24">Type</th>
+            <th scope="col" class="px-4 py-2 font-medium w-40">Version</th>
+            <th scope="col" class="px-4 py-2 font-medium adv-col">Advisories</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-border">
-          <tr class="hover:bg-muted/40">
-            <td class="px-4 py-2 font-mono break-all">rails</td>
-            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">7.1.3</td>
-            <td class="px-4 py-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
+          <tr class="hover:bg-muted/40 align-top">
+            <td class="px-4 py-2 font-mono break-all">
+              <a href="https://pypi.org/project/jinja2" target="_blank" rel="noopener noreferrer" class="hover:underline inline-flex items-center gap-1">jinja2
+                <svg class="size-3 text-muted-foreground" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"/></svg>
+              </a>
             </td>
-          </tr>
-          <tr class="hover:bg-muted/40">
-            <td class="px-4 py-2 font-mono break-all">puma</td>
-            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">6.4.2</td>
-            <td class="px-4 py-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
-            </td>
-          </tr>
-          <tr class="hover:bg-muted/40">
-            <td class="px-4 py-2 font-mono break-all">rspec</td>
-            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">3.13.0</td>
-            <td class="px-4 py-2">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">dev</span>
-            </td>
+            <td class="px-4 py-2"><span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span></td>
+            <td class="px-4 py-2 text-xs text-muted-foreground font-mono">3.1.4</td>
+            <td class="px-4 py-2 adv-col"><span class="text-xs text-muted-foreground" title="No PyPI advisory feed is loaded">Not checked: no PyPI feed</span></td>
           </tr>
         </tbody>
       </table>
     </section>
+
+    <div id="vuln-empty" class="bg-background border border-border rounded-lg p-8 text-center" hidden>
+      <p class="text-muted-foreground">No vulnerable dependencies in the checked versions. 3 dependencies were not checked.</p>
+    </div>
     <div id="deps-empty" class="bg-background border border-border rounded-lg p-8 text-center" hidden>
-      <p class="text-muted-foreground" id="deps-empty-msg"></p>
+      <p class="text-muted-foreground">No dependencies found. Cloudzilla scans the default branch root for: go.mod, package.json, requirements.txt, pyproject.toml, Pipfile, Cargo.toml, Gemfile.lock, Gemfile.</p>
     </div>
     <script>
       (function () {
-        var state = new URLSearchParams(location.search).get('state');
-        if (!state) return;
-        document.querySelectorAll('section[aria-labelledby^="dep-"]').forEach(function (el) { el.remove(); });
-        var box = document.getElementById('deps-empty');
-        document.getElementById('deps-empty-msg').textContent = state === 'unsupported'
-          ? "Found pom.xml, which the dependency graph doesn't read yet."
-          : 'No dependencies found. Cloudzilla scans the default branch root for: go.mod, package.json, requirements.txt, pyproject.toml, Pipfile, Cargo.toml, Gemfile.lock, Gemfile.';
-        box.hidden = false;
+        var params = new URLSearchParams(location.search);
+        var state = params.get('state');
+        var show = function (id) { document.getElementById(id).hidden = false; };
+        var hideCols = function () { document.querySelectorAll('.adv-col').forEach(function (el) { el.hidden = true; }); };
+        if (state === 'no-feed') {
+          show('notice-no-feed');
+          hideCols();
+          document.getElementById('deps-summary').hidden = true;
+        } else if (state === 'stale') {
+          show('notice-stale');
+        } else if (state === 'no-revision') {
+          document.getElementById('deps-revision').textContent = 'Revision not recorded. It is read again on the next push.';
+        }
+        if (params.get('show') === 'vulnerable') {
+          document.querySelectorAll('tbody tr').forEach(function (tr) {
+            if (!tr.querySelector('details')) tr.remove();
+          });
+          document.querySelectorAll('section[aria-labelledby^="dep-"]').forEach(function (s) {
+            if (!s.querySelector('tbody tr')) s.remove();
+          });
+          var link = document.querySelector('#deps-summary a');
+          link.textContent = 'All dependencies';
+          link.setAttribute('href', '?');
+        }
       })();
     </script>
   </div>
