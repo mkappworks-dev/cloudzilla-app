@@ -272,9 +272,16 @@ templ runJob(d view.ActionsRunData) {
 				<label for="log-search" class="sr-only">Search this job's log</label>
 				<div class="relative">
 				<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
-				<input id="log-search" type="search" placeholder="Search log" autocomplete="off" class="w-44 h-8 pl-8 pr-3 text-[13px] bg-card border border-border rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+				<input id="log-search" type="search" placeholder="Search log" autocomplete="off" data-url={ j.SearchURL } data-mark-class="bg-warning/30 text-foreground rounded-xs" data-mark-current-class="bg-warning/70 text-foreground ring-1 ring-warning rounded-xs" class="w-44 h-8 pl-8 pr-3 text-[13px] bg-card border border-border rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 				</div>
-				<span data-match-count role="status" class="text-[12px] text-muted-foreground font-mono empty:hidden"></span>
+				<span data-match-count role="status" class="min-w-[4.5rem] text-[12px] text-muted-foreground font-mono empty:hidden"></span>
+				<button type="button" data-search-prev disabled aria-label="Previous match" class={ runDownloadButton + " px-2 disabled:opacity-50 disabled:pointer-events-none" }>
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="18 15 12 9 6 15"></polyline></svg>
+				</button>
+				<button type="button" data-search-next disabled aria-label="Next match" class={ runDownloadButton + " px-2 disabled:opacity-50 disabled:pointer-events-none" }>
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"></polyline></svg>
+				</button>
+				<button type="button" data-search-case aria-pressed="false" aria-label="Match case" title="Match case" class={ runDownloadButton + " px-2 font-mono aria-pressed:bg-accent aria-pressed:border-foreground/40" }>Aa</button>
 				<span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
 				if j.FailureLine > 0 {
 					<button type="button" data-jump-failure data-failure-line={ strconv.Itoa(j.FailureLine) } class={ runDownloadButton + " text-destructive border-destructive/40 hover:bg-destructive/10" }>

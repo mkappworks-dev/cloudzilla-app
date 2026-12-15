@@ -222,7 +222,7 @@ type JobDetail struct {
 	// WindowStart and WindowEnd are the line offsets (end exclusive) the page renders out of TotalLines; WindowURL is the
 	// route that renders another window.
 	WindowStart, WindowEnd, TotalLines int
-	WindowURL                          string
+	WindowURL, SearchURL               string
 	// FailureLine is the 1-based line Jump to failure goes to; 0 when the Job did not fail or no Step wrote a line.
 	FailureLine int
 }

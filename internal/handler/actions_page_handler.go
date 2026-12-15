@@ -670,6 +670,7 @@ func (h *Handler) fillLog(ctx context.Context, jd *view.JobDetail, job *model.Wo
 	}
 	jd.WindowStart, jd.WindowEnd, jd.TotalLines = start, page.NextOffset, page.TotalLines
 	jd.WindowURL = runURL + "/jobs/" + strconv.FormatInt(job.ID, 10) + "/log-window"
+	jd.SearchURL = runURL + "/jobs/" + strconv.FormatInt(job.ID, 10) + "/log-search"
 	if page.Truncated {
 		jd.TruncatedMsg = "The log hit its size limit and the rest of this job's output was dropped."
 	}
