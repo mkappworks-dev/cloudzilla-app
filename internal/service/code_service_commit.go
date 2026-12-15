@@ -22,7 +22,11 @@ type CommitSummary struct {
 	Author     string
 	AuthorTime time.Time
 	Signature  SignatureResult
+	// Parents are full hashes, first parent first.
+	Parents []string
 }
+
+func (c CommitSummary) IsMerge() bool { return len(c.Parents) > 1 }
 
 // CommitLog holds a paginated list of commits for a ref.
 type CommitLog struct {
@@ -301,12 +305,17 @@ func summarizeCommit(c *object.Commit) CommitSummary {
 	if idx := strings.Index(msg, "\n"); idx >= 0 {
 		firstLine = strings.TrimSpace(msg[:idx])
 	}
+	var parents []string
+	for _, p := range c.ParentHashes {
+		parents = append(parents, p.String())
+	}
 	return CommitSummary{
 		Hash:       shortHash,
 		FullHash:   hash,
 		Message:    firstLine,
 		Author:     c.Author.Name,
 		AuthorTime: c.Author.When,
+		Parents:    parents,
 	}
 }
 
