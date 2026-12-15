@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 
@@ -17,11 +18,21 @@ func (h *Handler) PageForgotPassword(w http.ResponseWriter, r *http.Request) {
 		Available: h.Services.PasswordReset.Available(),
 	}
 	if !data.Available {
-		data.Admins = h.Services.PasswordReset.AdminContacts(r.Context())
-		data.Contact = h.Services.SiteSetting.RecoveryContact(r.Context())
-		data.ContactHref = service.RecoveryContactHref(data.Contact)
+		c := h.authContact(r.Context())
+		data.Admins, data.Contact, data.ContactHref = c.Admins, c.Contact, c.Href
 	}
 	h.render(w, r, pages.ForgotPassword(data))
+}
+
+// authContact is the instance's recovery contact and its administrators, for pages a signed-out visitor lands on
+// when a link has died.
+func (h *Handler) authContact(ctx context.Context) view.AuthContact {
+	contact := h.Services.SiteSetting.RecoveryContact(ctx)
+	return view.AuthContact{
+		Contact: contact,
+		Href:    service.RecoveryContactHref(contact),
+		Admins:  h.Services.PasswordReset.AdminContacts(ctx),
+	}
 }
 
 // PageResetPassword handles GET /auth/password/reset/{token}. It only checks

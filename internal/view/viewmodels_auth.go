@@ -36,11 +36,20 @@ type SetupData struct {
 	AskContact bool
 }
 
-// InviteData holds template data for the invitation acceptance page.
+// AuthContact is who a signed-out visitor can reach when a link has died. Admins names the people to ask when the
+// instance has published no Contact.
+type AuthContact struct {
+	Contact string
+	Href    string
+	Admins  []string
+}
+
+// InviteData holds template data for the invitation acceptance page. Help is drawn only when Invitation is nil.
 type InviteData struct {
 	BasePage
 	Invitation *model.Invitation
 	Error      string
+	Help       AuthContact
 }
 
 // TOTPVerifyPageData is the view model for GET /auth/2fa.
@@ -79,6 +88,7 @@ type RegisterCompleteData struct {
 	Signup   *model.SignupToken
 	Username string
 	Error    string
+	Help     AuthContact
 }
 
 // ForgotPasswordData holds template data for the forgot-password form. Sent

@@ -65,18 +65,20 @@
 <script>
 (function () {
   // Mock only: ?state=expired or ?state=invalid draws a dead link; add &signed_in=1 for the signed-in version, which
-  // offers Resend verification email instead of Sign in.
+  // offers Send a new link instead of Sign in; add &nosmtp=1 for an instance that can't send email.
   var q = location.search.match(/state=(expired|invalid)/);
   if (q) {
     document.getElementById('pending').hidden = true;
     var card = document.getElementById(q[1]);
     card.hidden = false;
     if (location.search.indexOf('signed_in=1') !== -1) {
-      card.querySelectorAll('span').forEach(function (s) { s.textContent = s.textContent.replace('Sign in to ask for a new one.', 'Send yourself a new one.'); });
+      var nosmtp = location.search.indexOf('nosmtp=1') !== -1;
+      card.querySelectorAll('span').forEach(function (s) { s.textContent = s.textContent.replace('Sign in to ask for a new one.', nosmtp ? 'This instance can\u2019t send email, so ask an administrator to mark your address verified.' : 'Send a new link below. If that doesn\u2019t work, ask an administrator to mark your address verified.'); });
       var a = card.querySelector('a[href="login.html"]');
       var f = document.createElement('form');
       f.className = 'space-y-3';
-      f.innerHTML = '<button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm w-full">Resend verification email</button><a href="account_settings.html#email" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Go to email settings</a>';
+      var settings = '<a href="account_settings.html#email" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Go to email settings</a>';
+      f.innerHTML = (nosmtp ? '' : '<button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm w-full">Send a new link</button>') + settings;
       f.addEventListener('submit', function (e) { e.preventDefault(); czToast('Verification email sent'); });
       a.replaceWith(f);
     }

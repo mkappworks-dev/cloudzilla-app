@@ -68,11 +68,12 @@
 <script src="/assets/field-validation.js"></script>
 <script>
 (function () {
-  // Mock only: ?error=1 draws the page after a failed sign-in, with the email kept and the error on the password field.
+  // Mock only: ?error=1 draws the page after a failed sign-in, with the email kept and a form-level error above the form.
   if (location.search.indexOf('error=1') !== -1) {
     document.getElementById('email').value = 'ada@example.com';
-    CzFields.show(document.getElementById('password'), 'Invalid credentials');
-    document.getElementById('password').focus();
+    var err = document.getElementById('error');
+    err.textContent = 'Email or password is incorrect.';
+    err.hidden = false;
   }
   if (location.search.indexOf('reset=1') !== -1) document.getElementById('notice').hidden = false;
   document.querySelectorAll('[data-toast]').forEach(function (a) {

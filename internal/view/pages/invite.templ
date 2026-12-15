@@ -10,7 +10,8 @@ templ Invite(data view.InviteData) {
 	@layout.Base(data.BasePage, "Accept invitation") {
 		<div class="max-w-md mx-auto mt-16 rounded-md border border-border bg-card p-6">
 			if data.Invitation == nil {
-				@authCardHero("Invitation", "This link is no longer valid", "The link may be out of date, already used, or withdrawn by an administrator. Ask an administrator for a new invitation.")
+				@authCardHero("Invitation", "This link is no longer valid", "The link may be out of date, already used, or withdrawn by an administrator.")
+				@deadLinkContact(data.Help, "Ask an administrator for a new invitation")
 				@components.LinkButton("/login", components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
 					Sign in
 				}
