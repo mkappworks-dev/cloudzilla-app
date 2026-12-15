@@ -82,7 +82,8 @@ Rules (migration 173: `advisories`, `advisory_affected`, `advisory_feeds`):
 
 - **Replace per ecosystem.** Each ecosystem found in the input replaces that ecosystem's `advisory_affected` rows and
   its `advisory_feeds` row in one transaction; a failure leaves the previous feed. Ecosystems absent from the input are
-  untouched. An advisory left with no affected rows is deleted. A sync is idempotent.
+  untouched. An ecosystem whose documents are all withdrawn or GIT-only still counts as found and is emptied. An
+  advisory left with no affected rows is deleted. A sync is idempotent.
 - **Skipped and counted:** `withdrawn` advisories, `affected` entries whose only ranges are of type `GIT`, entries in an
   ecosystem not in the table above, and documents that do not parse (or exceed 16 MiB). A bad document never aborts a
   sync.

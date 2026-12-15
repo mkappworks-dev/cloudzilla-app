@@ -43,7 +43,7 @@ ON CONFLICT (repo_id) DO UPDATE SET commit_sha = EXCLUDED.commit_sha, branch = E
 		return tx.Commit()
 	}
 
-	// 6 params per row: 500 rows is 3000 parameters, far under PostgreSQL's 65535 limit.
+	// PostgreSQL caps one statement at 65535 parameters.
 	const chunkSize = 500
 	for start := 0; start < len(deps); start += chunkSize {
 		chunk := deps[start:min(start+chunkSize, len(deps))]
