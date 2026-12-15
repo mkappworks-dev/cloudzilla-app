@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -26,9 +26,9 @@ has measured it.
 
 ## Acceptance criteria
 
-- [ ] The before and after plans and timings are in the ticket's comments
-- [ ] The count still equals the inbox's unread thread count; the existing equality test still passes
-- [ ] Any new index comes in a migration with the next sequential number
+- [x] The before and after plans and timings are in the ticket's comments
+- [x] The count still equals the inbox's unread thread count; the existing equality test still passes
+- [x] ~~Any new index comes in a migration with the next sequential number~~
 
 ## Verification
 
@@ -38,3 +38,17 @@ has measured it.
 
 2026-12-15 (wave 9 post-merge review): opened from the read-only review of the merged wave 9 PRs.
 
+
+2026-12-15 (Claude): measured, no code change. Scratch Postgres 18, one user with 5,400 notifications: 4,629 unread over
+387 threads (300 issue threads plus 87 NULL-`subject_kind` rows that count alone via `solo`), after `ANALYZE`.
+`CountUnread` runs the existing `SELECT COUNT(*) FROM (SELECT DISTINCT … ) g` as a prepared statement:
+
+| Query                                    | Plan                                                       | Execution       |
+| ---------------------------------------- | ---------------------------------------------------------- | --------------- |
+| current (`COUNT(*)` over `DISTINCT`)     | Seq Scan, 4,629 rows → HashAggregate → 387 rows            | 0.80–0.82 ms    |
+| `COUNT(DISTINCT (…))` directly           | Seq Scan → Sort (626 kB, quicksort) → Aggregate            | 3.6–3.7 ms      |
+
+Both return 387. The current form is already the cheaper one, and a few milliseconds is the threshold the ticket set, so
+nothing is worth changing: `COUNT(DISTINCT row)` sorts instead of hashing and is about 4× slower. The planner chose a
+sequential scan because the one seeded user owns the whole table; with other users' rows present it uses
+`idx_notifications_user`, and the aggregate still runs over only this user's unread rows. No migration added.
