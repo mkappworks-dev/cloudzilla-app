@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md)
@@ -23,8 +23,12 @@ Server-side search over a Job's entire stored log.
 
 ## Acceptance criteria
 
-- [ ] Matches across chunk borders, a match split by ANSI codes, case folding on and off
-- [ ] The 1,000 cap sets `capped` and is documented
-- [ ] Unreadable repo, unknown Job and a Job of another repo all `404` alike
-- [ ] A 20 MiB log is searched in one pass without loading it whole (benchmark or allocation test)
-- [ ] `docs/api-reference.md` lists the endpoint
+- [x] Matches across chunk borders, a match split by ANSI codes, case folding on and off
+- [x] The 1,000 cap sets `capped` and is documented
+- [x] Unreadable repo, unknown Job and a Job of another repo all `404` alike
+- [x] A 20 MiB log is searched in one pass without loading it whole (benchmark or allocation test)
+- [x] `docs/api-reference.md` lists the endpoint
+
+## Comments
+
+2026-12-15 (implemented): the viewer's own copy of the route, `/jobs/{id}/log-search`, answers JSON as well (the page script reads it) and has its own 60-per-minute limit; the JSON API route sits under the API rate limit. A test checks that a 20 MiB search holds one chunk object at a time.

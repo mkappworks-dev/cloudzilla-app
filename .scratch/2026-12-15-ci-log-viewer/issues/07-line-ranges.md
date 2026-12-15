@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md)
@@ -20,7 +20,11 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] Click, Shift+click, and loading a range URL give the same highlight
-- [ ] The copied URL, pasted into a new tab, reproduces the selection (live check)
-- [ ] Keyboard: the line-number links stay focusable and Enter selects
-- [ ] Both themes at 1440; the highlight is distinguishable from the error-row tint
+- [x] Click, Shift+click, and loading a range URL give the same highlight
+- [x] The copied URL, pasted into a new tab, reproduces the selection (live check)
+- [x] Keyboard: the line-number links stay focusable and Enter selects
+- [x] Both themes at 1440; the highlight is distinguishable from the error-row tint
+
+## Comments
+
+2026-12-15 (implemented): selection is `data-sel` rows set by the script (`history.replaceState`, so Back is not flooded), replacing the `:target` style. The copy button comes from a `<template>` in the page so its classes are generated.

@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Parent: feature gap 2 of the wave 10 re-score ([audit](../2026-11-06-uiux-desktop-9.5/audit.md), "Feature gaps"). Builds on
 tickets [80](../2026-11-06-uiux-desktop-9.5/issues/80-run-page-job-detail.md) and
@@ -120,3 +120,7 @@ mapped onto the app's tokens, and `\r` overwrites for progress bars.
 Service tests with the in-memory storage backend and a fake chunk series (windows across chunk borders, expired chunks,
 search cap, case folding, failure line). Handler tests for each new route's `CanRead` / `404` behaviour, and a
 Playwright-style live check on a seeded throwaway server with a 20,000-line log, in light and dark at 1440.
+
+## Comments
+
+2026-12-15 (implemented): all eight tickets on `feat/ci-log-viewer`. Checked live on a seeded throwaway server with a 20,000-line log, light and dark at 1440 (and the bar at 1024): jump to failure, windows, search past the window, ranges, copy link, timestamps, expand and collapse, keyboard.

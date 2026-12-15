@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md)
@@ -22,8 +22,12 @@ The Timestamps toggle (ticket 136) shows a time on every line, not only on each 
 
 ## Acceptance criteria
 
-- [ ] Every rendered line has a time when its chunk exists; lines of one chunk share it
-- [ ] The toggle shows and hides all cells at once, in light and dark, with `aria-pressed`
-- [ ] Rows appended by the tail or a window load follow the toggle
-- [ ] JSON `times` documented in `docs/api-reference.md` (done in ticket 08 if this lands first)
-- [ ] Tests: `ReadLog` times across two chunks; view test for the dimmed repeat
+- [x] Every rendered line has a time when its chunk exists; lines of one chunk share it
+- [x] The toggle shows and hides all cells at once, in light and dark, with `aria-pressed`
+- [x] Rows appended by the tail or a window load follow the toggle
+- [x] JSON `times` documented in `docs/api-reference.md` (done in ticket 08 if this lands first)
+- [x] Tests: `ReadLog` times across two chunks; view test for the dimmed repeat
+
+## Comments
+
+2026-12-15 (implemented): `WorkflowLogPage.Times` (JSON `times`) carries each line's chunk `created_at`. The Timestamps toggle is a `data-ts` attribute on `#job`, so rows from a window load or the tail follow it with no script.

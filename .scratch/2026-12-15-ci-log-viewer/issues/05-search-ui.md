@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 04
 
 Spec: [../spec.md](../spec.md)
@@ -23,8 +23,12 @@ Replace the DOM-only search in `cmd/server/frontend/static/actions_run.js` with 
 
 ## Acceptance criteria
 
-- [ ] A hit on line 9,204 of a 41,230-line log is found, counted, loaded and scrolled to
-- [ ] "No matches" shows only when the server says zero
-- [ ] Previous/next wrap around; the count and the current mark agree
-- [ ] Keyboard-only use works; the count is a `role=status` region
-- [ ] Checked in light and dark at 1440 with the mark colour legible on error rows
+- [x] A hit on line 9,204 of a 41,230-line log is found, counted, loaded and scrolled to
+- [x] "No matches" shows only when the server says zero
+- [x] Previous/next wrap around; the count and the current mark agree
+- [x] Keyboard-only use works; the count is a `role=status` region
+- [x] Checked in light and dark at 1440 with the mark colour legible on error rows
+
+## Comments
+
+2026-12-15 (implemented): the mark classes ride on the input as `data-mark-class` and `data-mark-current-class` so Tailwind generates them. The total is the server's, `+` when capped; marks cover the rows on the page.

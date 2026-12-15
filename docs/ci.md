@@ -333,6 +333,9 @@ reply tells the runner to stop sending.
 | `GET /api/repos/{owner}/{repo}/actions/runs/{number}/artifacts`      | JSON list with `download_url`                                                               |
 | `GET /{owner}/{repo}/actions/runs/{number}/artifacts/{artifact id}`  | The artifact's zip as a download                                                            |
 
+| `GET /api/repos/{owner}/{repo}/actions/runs/{number}/jobs/{id}/logs/search` | JSON
+`{matches: [{line, snippet}], total, capped}`; `?q=` `?case=1` `?limit=` (at most 1000) |
+
 `limit` defaults to 1000 lines and is at most 5000. A reader polls with `offset=<next_offset>` until `complete` is true
 and a page comes back empty. Everything needs `CanRead` on every request. A viewer who can't read the repo gets the same
 `404` as for a repo that doesn't exist (`repo not found` from the JSON API, an empty-bodied `404` on the downloads).
@@ -341,6 +344,26 @@ and a page comes back empty. Everything needs `CanRead` on every request. A view
 the runner copies each path out of the Job's container, rewrites it as a zip (directories and regular files only: a
 symlink would point out of the archive when unpacked) and uploads it. A path that does not exist, or an upload the
 server refuses, fails the Job with a message naming the artifact. The archive is downloaded as `<name>.zip`.
+
+**The Job page.** It opens on the first 5,000 lines of the log and says "Showing lines 1–5,000 of 41,230" when there are
+more. Load earlier lines and Load later lines add 1,000 at a time (never more than 5,000 on the page), and a link to a
+line past the window (`#L9204`) loads the window around it. A Step whose lines are outside the window says so and offers
+to load them. The sticky log bar holds:
+
+- **Search** over the whole log, on the server (`logs/search`; the Job page's own copy is
+  `/{owner}/{repo}/actions/runs/{number}/jobs/{id}/log-search`, limited to 60 requests a minute per client). It matches
+  the text the page shows: colour codes are ignored and a line rewritten with `\r` counts only its last state. Next and
+  previous load the window around a match that is not on the page. The count reads `n of m`, with `+` when the 1,000
+  match cap stopped the scan.
+- **Jump to failure** on a failed Job: the first line the page marks as an error in the Job's first failed Step, or that
+  Step's last line when none is marked, however far into the log it is.
+- **Expand all** and **Collapse all** for the Steps.
+- **Timestamps**, a time on every line. It is the time the server received the chunk holding the line, so the lines of
+  one chunk (about a second of output) share a time and repeats are dimmed. A Job whose chunks have expired shows none.
+
+A line number selects its line, and Shift+click extends a range; the address becomes `#L10-L25` and a "Copy link" button
+appears on the range. Colour covers SGR foreground and background, bold, dim, italic and underline, and 256-colour and
+24-bit colours are mapped to the nearest of the theme's colours; every other escape sequence is dropped.
 
 ## Limits and retention
 

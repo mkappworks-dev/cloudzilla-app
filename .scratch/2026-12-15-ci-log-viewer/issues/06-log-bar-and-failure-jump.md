@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md)
@@ -24,8 +24,12 @@ The sticky log bar of mock layout A, and the controls that live on it.
 
 ## Acceptance criteria
 
-- [ ] Jump to failure lands on the first marked line of the first failed Step, or the Step's last line when none is
+- [x] Jump to failure lands on the first marked line of the first failed Step, or the Step's last line when none is
       marked; tests for the line choice
-- [ ] The bar stays visible while scrolling a 5,000-line Step and does not cover the anchor target
-- [ ] A running or successful Job shows no Jump to failure
-- [ ] Both themes at 1440; the bar wraps cleanly at 1024
+- [x] The bar stays visible while scrolling a 5,000-line Step and does not cover the anchor target
+- [x] A running or successful Job shows no Jump to failure
+- [x] Both themes at 1440; the bar wraps cleanly at 1024
+
+## Comments
+
+2026-12-15 (implemented): layout A. `#job` is `overflow-clip` instead of `overflow-hidden`, because `overflow-hidden` makes the card the scroll container and the bar would never stick. The failure line is found by reading the first failed Step in windows of 5,000 lines, once per page view of a failed Job.

@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md)
@@ -24,7 +24,11 @@ Extend `view.ParseANSI` (`internal/view/ansi.go`) beyond 8 foreground hues and b
 
 ## Acceptance criteria
 
-- [ ] Table-driven tests in `internal/view/ansi_test.go` for each attribute, background, 256 and 24-bit code and `\r`
-- [ ] No class emitted by `ParseANSI` is missing from the generated CSS (test)
-- [ ] A sample log with all of them reads correctly in light and dark at 1440
-- [ ] `ESC[2J`, `ESC[?25l` and a lone `ESC` are still dropped
+- [x] Table-driven tests in `internal/view/ansi_test.go` for each attribute, background, 256 and 24-bit code and `\r`
+- [x] No class emitted by `ParseANSI` is missing from the generated CSS (test)
+- [x] A sample log with all of them reads correctly in light and dark at 1440
+- [x] `ESC[2J`, `ESC[?25l` and a lone `ESC` are still dropped
+
+## Comments
+
+2026-12-15 (implemented): `view.ANSIClasses()` lists every emitted class and a test checks each appears in a `.templ` file (the background classes are listed in a comment in `actions_run.templ`). Extended colours map by hue onto the existing tokens.

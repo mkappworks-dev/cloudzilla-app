@@ -563,3 +563,52 @@ func TestWorkflowLog_EachLineCarriesTheTimeItsChunkArrived(t *testing.T) {
 		}
 	}
 }
+
+// openCounter records how many chunk objects are open at once.
+type openCounter struct {
+	storage.Backend
+	mu        sync.Mutex
+	open, max int
+}
+
+type countedBody struct {
+	io.ReadCloser
+	c *openCounter
+}
+
+func (b countedBody) Close() error {
+	b.c.mu.Lock()
+	b.c.open--
+	b.c.mu.Unlock()
+	return b.ReadCloser.Close()
+}
+
+func (c *openCounter) Get(ctx context.Context, key string) (io.ReadCloser, error) {
+	body, err := c.Backend.Get(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	c.mu.Lock()
+	c.open++
+	c.max = max(c.max, c.open)
+	c.mu.Unlock()
+	return countedBody{body, c}, nil
+}
+
+func TestWorkflowLog_SearchOfATwentyMiBLogHoldsOneChunkAtATime(t *testing.T) {
+	e := newLogEnv(t, nil)
+	const lineWidth, perChunk, chunks = 100, 10000, 20 // 20 chunks of 1 MB
+	for seq := range chunks {
+		e.append(seq, 0, lineBlock(seq*perChunk, perChunk, lineWidth))
+	}
+	counted := &openCounter{Backend: e.backend}
+	e.svcs.WithStorage(counted)
+
+	res := searchLines(t, e, "0199999", false, 10)
+	if len(res.Matches) != 1 || res.Matches[0].Line != 200000 {
+		t.Fatalf("matches = %+v, want the last line, 200000", res.Matches)
+	}
+	if counted.max != 1 {
+		t.Errorf("%d chunk objects were open at once, want 1: the scan must not hold the log in memory", counted.max)
+	}
+}

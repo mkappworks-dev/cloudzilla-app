@@ -138,7 +138,7 @@
           </div>
         </section>
 
-        <section data-when="queued running failed success cancelled waiting no-runner runner-lost no-log truncated" data-f="job" class="rounded-md border border-border bg-card divide-y divide-border overflow-hidden" aria-labelledby="job-title"></section>
+        <section data-when="queued running failed success cancelled waiting no-runner runner-lost no-log truncated" data-f="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-clip" aria-labelledby="job-title"></section>
 
         <section data-when="failed success no-log truncated" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="artifacts-heading">
           <header class="px-5 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
@@ -363,14 +363,16 @@
   function logTable(stepIdx, lines, offset) {
     var gap = offset > 0 ? '<p class="min-w-max border-t border-border px-4 py-1 font-mono text-[12px] text-muted-foreground bg-muted/30">' + (offset === 1 ? 'Line 1 is in an earlier step' : 'Lines 1–' + offset + ' are in earlier steps') + '</p>' : '';
     return '<div class="overflow-x-auto bg-background">' + gap + '<table class="w-full border-t border-border font-mono text-[12px] leading-[1.6]"><tbody data-log="' + stepIdx + '" data-offset="' + offset + '">' +
-      lines.map(function (l, n) { return logRow(stepIdx, n + 1, l, offset); }).join('') + '</tbody></table></div>';
+      lines.map(function (l, n) { return logRow(stepIdx, n + 1, l, offset, lines[n - 1]); }).join('') + '</tbody></table></div>';
   }
   var FAIL_LINE = /^\s*(--- )?(FAIL|ERROR)\b|exit (status|code)[: ]+[1-9]|Error: process exited|runner lost/;
-  function logRow(stepIdx, n, l, offset) {
+  function logRow(stepIdx, n, l, offset, prev) {
     var id = job + '-' + stepIdx + '-L' + n;
     var err = FAIL_LINE.test(l[1].replace(/<[^>]*>/g, ''));
-    return '<tr id="' + id + '" class="target:bg-accent/30 hover:bg-muted/50' + (err ? ' bg-destructive/10' : '') + '">' +
-      '<td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border"><a href="#' + id + '" class="hover:text-foreground">' + (n + (offset || 0)) + '</a></td>' +
+    var t = l[0].slice(0, 8), same = prev && prev[0].slice(0, 8) === t;
+    return '<tr id="' + id + '" class="data-[sel]:bg-ring/15 data-[sel]:shadow-[inset_2px_0_0_var(--color-ring)] hover:bg-muted/50' + (err ? ' bg-destructive/10' : '') + '">' +
+      '<td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border"><a href="#' + id + '" data-ln class="hover:text-foreground">' + (n + (offset || 0)) + '</a></td>' +
+      '<td class="hidden group-data-[ts]/job:table-cell select-none w-[4.75rem] pl-3 py-0 align-top tabular-nums ' + (same ? 'text-muted-foreground/40' : 'text-muted-foreground') + '">' + t + '</td>' +
       '<td data-line class="pl-4 pr-4 py-0 whitespace-pre' + (err ? ' text-destructive' : '') + '">' + l[1] + '</td></tr>';
   }
 
@@ -383,17 +385,25 @@
     var header = '<header class="px-4 py-3 bg-muted/30 flex flex-wrap items-center gap-3">' + icon(s[0], 16) +
       '<div class="min-w-0"><h2 id="job-title" class="text-[13.5px] font-medium font-mono">' + job + '</h2><p class="text-[12px] text-muted-foreground mt-0.5">' + sub + '</p></div>' +
       (s[0] === 'running' ? '<span class="inline-flex items-center gap-1.5 text-[12px] text-warning"><span class="h-2 w-2 rounded-full bg-warning motion-safe:animate-pulse" aria-hidden="true"></span>Live</span>' : '') +
-      '<div class="ml-auto flex flex-wrap items-center gap-1.5">' +
+      '<div class="ml-auto flex items-center gap-1.5">%%DL%%</div></header>';
+    var BTN = 'h-8 px-3 text-[13px] border border-border rounded-md hover:bg-accent inline-flex items-center gap-1.5';
+    var failed = s[0] === 'failure';
+    var bar = '<div id="log-bar" class="sticky top-0 z-20 flex flex-wrap items-center gap-1.5 px-4 py-2 bg-card/95 backdrop-blur">' +
       '<label for="log-search" class="sr-only">Search this job\'s log</label><div class="relative">' +
       '<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>' +
       '<input id="log-search" type="search" placeholder="Search log" class="w-44 h-8 pl-8 pr-3 text-[13px] bg-card border border-border rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/></div>' +
-      '<span data-match-count role="status" class="text-[12px] text-muted-foreground font-mono empty:hidden"></span>' +
-      '<button type="button" data-ts-toggle aria-pressed="' + showTs + '" class="h-8 px-3 text-[13px] border border-border rounded-md hover:bg-accent aria-pressed:bg-accent aria-pressed:border-foreground/40 inline-flex items-center gap-1.5">' +
-      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>Timestamps</button>' +
-      '<a href="#" data-download class="h-8 px-3 text-[13px] border border-border rounded-md hover:bg-accent inline-flex items-center gap-1.5">' +
-      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>Download log</a>' +
-      '</div></header>';
-    var body;
+      '<span data-match-count role="status" class="min-w-[4.5rem] text-[12px] text-muted-foreground font-mono empty:hidden"></span>' +
+      '<button type="button" data-search-prev aria-label="Previous match" class="' + BTN + ' px-2"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="18 15 12 9 6 15"></polyline></svg></button>' +
+      '<button type="button" data-search-next aria-label="Next match" class="' + BTN + ' px-2"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"></polyline></svg></button>' +
+      '<button type="button" data-search-case aria-pressed="false" aria-label="Match case" title="Match case" class="' + BTN + ' px-2 font-mono aria-pressed:bg-accent aria-pressed:border-foreground/40">Aa</button>' +
+      '<span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>' +
+      (failed ? '<button type="button" data-jump-failure class="' + BTN + ' text-destructive border-destructive/40 hover:bg-destructive/10"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>Jump to failure</button>' : '') +
+      '<button type="button" data-expand-all class="' + BTN + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline></svg>Expand all</button>' +
+      '<button type="button" data-collapse-all class="' + BTN + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="17 11 12 6 7 11"></polyline><polyline points="17 18 12 13 7 18"></polyline></svg>Collapse all</button>' +
+      '<button type="button" data-ts-toggle aria-pressed="' + showTs + '" class="' + BTN + ' ml-auto aria-pressed:bg-accent aria-pressed:border-foreground/40">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>Timestamps</button></div>';
+    var download = '<a href="#" data-download class="' + BTN + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>Download log</a>';
+    var body, hasLog = false;
     if (s[0] === 'waiting') {
       body = '<div class="p-8 text-center"><p class="text-muted-foreground">Nothing has run.</p><p class="text-sm text-muted-foreground mt-2">A writer has to approve this fork pull request first.</p></div>';
     } else if (noRunner) {
@@ -406,6 +416,7 @@
     } else if (state === 'no-log' && s[0] === 'failure') {
       body = '<div class="p-8 text-center"><p class="text-muted-foreground">No steps or output were stored for this job.</p><p class="text-sm text-muted-foreground mt-2">Re-run it to capture one, or check that a runner is online.</p></div>';
     } else {
+      hasLog = true;
       var lineOffset = 0;
       body = stepsFor(job, s[0], r.sha).map(function (st, i) {
         var offset = lineOffset;
@@ -414,12 +425,15 @@
         return '<details class="group" data-step="' + i + '"' + (open ? ' open' : '') + '>' +
           '<summary class="flex w-full items-center justify-between px-4 py-3 text-sm font-medium cursor-pointer hover:bg-muted/50 transition-colors list-none [&::-webkit-details-marker]:hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring">' +
           '<span class="flex items-center gap-2 min-w-0">' + icon(st[1]) + '<span class="truncate">' + esc(st[0]) + '</span></span>' +
-          '<span class="flex items-center gap-3 shrink-0">' + (st[3].length ? '<span data-ts class="font-mono text-xs text-muted-foreground"' + (showTs ? '' : ' hidden') + '>' + st[3][0][0].slice(0, 8) + '</span>' : '') + '<span class="font-mono text-xs text-muted-foreground">' + st[2] + '</span>' +
+          '<span class="flex items-center gap-3 shrink-0">' + (st[3].length ? '<span class="hidden group-data-[ts]/job:inline font-mono text-xs text-muted-foreground">' + st[3][0][0].slice(0, 8) + '</span>' : '') + '<span class="font-mono text-xs text-muted-foreground">' + st[2] + '</span>' +
           '<svg class="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"></polyline></svg></span>' +
           '</summary>' + (st[3].length ? logTable(i, st[3], offset) : '<p class="px-4 pb-3 text-[12px] text-muted-foreground">No output.</p>') + '</details>';
       }).join('');
+      body = bar + '<div id="job-steps" class="divide-y divide-border">' + body + '</div>' +
+        (state === 'truncated' ? '<div class="px-4 py-2.5 text-[13px] flex flex-wrap items-center gap-x-4 gap-y-1"><span class="font-mono text-[12px] text-muted-foreground">Showing lines 1–5,000 of 41,230</span><button type="button" class="text-foreground underline underline-offset-2 hover:no-underline">Load later lines</button><a href="#" data-download class="text-foreground underline underline-offset-2">Download the full log</a></div>' : '');
     }
-    sec.innerHTML = header + body;
+    sec.toggleAttribute('data-ts', showTs);
+    sec.innerHTML = header.replace('%%DL%%', hasLog ? download : '') + body;
     sec.querySelector('#log-search').value = query;
     applySearch();
   }
@@ -441,8 +455,26 @@
     }).join('');
   }
 
+  var selAnchor = null, hit = 0, matchCase = false;
+  // Marks the rows from a to b (inclusive, in document order) and puts a copy-link button on the first.
+  function select(a, b) {
+    document.querySelectorAll('[data-sel]').forEach(function (r) { r.removeAttribute('data-sel'); });
+    document.querySelectorAll('[data-copy-link]').forEach(function (x) { x.remove(); });
+    var rows = Array.prototype.slice.call(a.closest('tbody').querySelectorAll('tr'));
+    var i = rows.indexOf(a), j = rows.indexOf(b), lo = Math.min(i, j), hi = Math.max(i, j);
+    rows.slice(lo, hi + 1).forEach(function (r) { r.setAttribute('data-sel', ''); });
+    var first = rows[lo], n1 = first.querySelector('[data-ln]').textContent, n2 = rows[hi].querySelector('[data-ln]').textContent;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('data-copy-link', '');
+    btn.className = 'sticky right-3 float-right mr-3 mt-px inline-flex h-[22px] items-center gap-1.5 rounded-md border border-border bg-popover px-2.5 font-sans text-[12px] leading-none text-popover-foreground shadow-sm hover:bg-accent';
+    btn.textContent = hi > lo ? 'Copy link to lines ' + n1 + '–' + n2 : 'Copy link to line ' + n1;
+    first.querySelector('[data-line]').appendChild(btn);
+  }
+
   function applySearch() {
-    var count = 0, q = query.toLowerCase();
+    var count = 0, q = matchCase ? query : query.toLowerCase();
+    hit = 0;
     document.querySelectorAll('[data-line]').forEach(function (td) {
       if (!td.dataset.orig) td.dataset.orig = td.innerHTML;
       td.innerHTML = td.dataset.orig;
@@ -450,7 +482,7 @@
       var walker = document.createTreeWalker(td, NodeFilter.SHOW_TEXT), nodes = [], n;
       while ((n = walker.nextNode())) nodes.push(n);
       nodes.forEach(function (node) {
-        var t = node.nodeValue, i = t.toLowerCase().indexOf(q);
+        var t = node.nodeValue, hay = matchCase ? t : t.toLowerCase(), i = hay.indexOf(q);
         if (i < 0) return;
         var frag = document.createDocumentFragment(), last = 0;
         while (i >= 0) {
@@ -461,7 +493,7 @@
           frag.appendChild(m);
           count++;
           last = i + q.length;
-          i = t.toLowerCase().indexOf(q, last);
+          i = hay.indexOf(q, last);
         }
         frag.appendChild(document.createTextNode(t.slice(last)));
         node.parentNode.replaceChild(frag, node);
@@ -469,7 +501,7 @@
       if (td.querySelector('mark')) td.closest('details').open = true;
     });
     var c = document.querySelector('[data-match-count]');
-    if (c) c.textContent = q ? count + (count === 1 ? ' match' : ' matches') : '';
+    if (c) c.textContent = !q ? '' : count ? '1 of ' + count : 'No matches';
   }
 
   function stopLive() { if (liveTimer) { clearInterval(liveTimer); liveTimer = null; } }
@@ -534,7 +566,33 @@
     if (t) {
       showTs = !showTs;
       t.setAttribute('aria-pressed', String(showTs));
-      document.querySelectorAll('[data-ts]').forEach(function (td) { td.hidden = !showTs; });
+      document.querySelector('[data-f=job]').toggleAttribute('data-ts', showTs);
+      return;
+    }
+    if (e.target.closest('[data-expand-all]')) { document.querySelectorAll('#job-steps details').forEach(function (d) { d.open = true; }); return; }
+    if (e.target.closest('[data-collapse-all]')) { document.querySelectorAll('#job-steps details').forEach(function (d) { d.open = false; }); return; }
+    if (e.target.closest('[data-jump-failure]')) {
+      var bad = document.querySelector('#job-steps details[data-step] tr.bg-destructive\\/10');
+      if (bad) { bad.closest('details').open = true; select(bad, bad); bad.scrollIntoView({ block: 'center' }); }
+      return;
+    }
+    var ln = e.target.closest('[data-ln]');
+    if (ln) {
+      e.preventDefault();
+      var row = ln.closest('tr');
+      select(e.shiftKey && selAnchor && selAnchor.closest('tbody') === row.closest('tbody') ? selAnchor : row, row);
+      if (!e.shiftKey) selAnchor = row;
+      return;
+    }
+    var cs = e.target.closest('[data-search-case]');
+    if (cs) { matchCase = cs.getAttribute('aria-pressed') !== 'true'; cs.setAttribute('aria-pressed', String(matchCase)); applySearch(); return; }
+    if (e.target.closest('[data-copy-link]')) { window.czToast('Link copied.'); return; }
+    var nav = e.target.closest('[data-search-next], [data-search-prev]');
+    if (nav) {
+      var marks = Array.prototype.slice.call(document.querySelectorAll('[data-line] mark'));
+      if (!marks.length) return;
+      hit = (hit + (nav.hasAttribute('data-search-next') ? 1 : -1) + marks.length) % marks.length;
+      marks[hit].scrollIntoView({ block: 'center' });
       return;
     }
     var m = e.target.closest('[data-mock-state]');

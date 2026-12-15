@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md)
@@ -29,10 +29,14 @@ The Job page stops being "the first 5,000 lines or nothing". It opens on a windo
 
 ## Acceptance criteria
 
-- [ ] `#L9204` on a 41,230-line log opens a window around it, opens its Step, highlights and scrolls to the row
-- [ ] Load earlier / later extend the window without losing the open Steps or the scroll position
-- [ ] A window starting mid-Step says "Lines 1–N are in earlier steps" correctly
-- [ ] A private repo, a soft-deleted repo and a viewer who cannot read all get the same `404`
-- [ ] An expired chunk ends a window early with the existing "no log" wording, not a 500
-- [ ] Tests: service window reads across chunk borders; handler `CanRead` / `404`
-- [ ] Checked on a seeded throwaway server with a 20,000-line log, light and dark at 1440
+- [x] `#L9204` on a 41,230-line log opens a window around it, opens its Step, highlights and scrolls to the row
+- [x] Load earlier / later extend the window without losing the open Steps or the scroll position
+- [x] A window starting mid-Step says "Lines 1–N are in earlier steps" correctly
+- [x] A private repo, a soft-deleted repo and a viewer who cannot read all get the same `404`
+- [x] An expired chunk ends a window early with the existing "no log" wording, not a 500
+- [x] Tests: service window reads across chunk borders; handler `CanRead` / `404`
+- [x] Checked on a seeded throwaway server with a 20,000-line log, light and dark at 1440
+
+## Comments
+
+2026-12-15 (implemented): the window route is `log-window` (`?start=&end=&dir=` or `?around=<line>`), rendering the `#job-log` body that `actions_run.js` swaps in, keeping the open Steps, and replacing the tail poll out of band so it only runs when the window reaches the end of the log. A Step outside the window says which lines it holds and offers to load them.
