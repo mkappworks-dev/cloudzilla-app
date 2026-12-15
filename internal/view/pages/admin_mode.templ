@@ -25,7 +25,7 @@ templ AdminMode(data view.AdminModeData) {
 				</div>
 				<ul class="list-disc pl-5 text-sm text-muted-foreground space-y-1">
 					<li>It needs your password or second factor again.</li>
-					<li>It applies to this browser only, and ends when you leave it, sign out or change your password.</li>
+					<li>It applies to this browser only. It ends { adminModeEnds(data.TTL) }, or sooner when you select Leave admin mode, sign out or change your password.</li>
 					<li>Every change made because of it is written to the audit log.</li>
 					<li>It never applies to API tokens, git or SSH.</li>
 				</ul>
@@ -53,6 +53,13 @@ templ AdminMode(data view.AdminModeData) {
 			</div>
 		</div>
 	}
+}
+
+func adminModeEnds(ttl time.Duration) string {
+	if ttl <= 0 {
+		return "when it times out"
+	}
+	return "after " + view.Span(ttl)
 }
 
 func adminModeLength(ttl time.Duration) string {

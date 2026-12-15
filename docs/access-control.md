@@ -726,7 +726,11 @@ Superadmin generates token link → shares manually. No SMTP required.
 
 An invite is usable only while unaccepted, unexpired, and no account has its email (case-insensitive). Every other
 token, unknown ones included, gets the same generic "no longer valid" page without the invitation, because accepted
-invitations stay in the table and their email now belongs to a registered account.
+invitations stay in the table and their email now belongs to a registered account. That page, and the dead self-service
+sign-up link's, show the same recovery contact box as the forgot-password page (the published contact, else "ask the
+person who runs it"; never a list of administrators, since any token reaches the page), because a signed-out visitor has
+no other way to ask for a new link. A wrong email or password on `/login` is one form-level alert, "Email or password is
+incorrect.", and marks no field, since it can't say which was wrong.
 
 ## Self-Service Signup
 
@@ -805,8 +809,9 @@ request. A delivery error is only logged and the token stays, since the server m
 failing the session. The email and the confirm page name the account (username and address). An address's owner can then
 refuse to vouch for an account someone else registered with it, which would otherwise let that account take over their
 later Google sign-in. Settings → Email says whether a live link for the current address is out. An expired or invalid
-link's page offers **Resend verification email** (a plain `POST` to the settings route) to a signed-in user while SMTP
-is on; otherwise it says to sign in first, or to ask an administrator to mark the address verified.
+link's page offers **Send a new link** (a plain `POST` to the settings route) to a signed-in user while SMTP is on, and
+says to ask an administrator second; without SMTP it says the instance can't send email, so an administrator has to mark
+the address verified. Signed out, it says to sign in first.
 
 **Rate limit.** One link a minute per user and per address (case-insensitive), counted across resends, invite acceptance
 and email changes. It is checked under a lock on the user row and an advisory lock on the address, so concurrent
@@ -1092,7 +1097,8 @@ organization settings page). [ADR 1](./adr/0001-superadmin-admin-mode.md) record
   failure limit. It sets an HttpOnly `<auth.cookie_name>_admin` cookie holding a random token; `admin_modes`
   (migration 117) keeps its SHA-256, the user, the `session_version` at entry, `expires_at` and `ended_at`. Only that
   browser has admin rights.
-- **Length.** `auth.admin_mode_ttl`, one hour by default ([configuration](./configuration.md)).
+- **Length.** `auth.admin_mode_ttl`, one hour by default ([configuration](./configuration.md)). The admin-mode page says
+  so: it ends after that time, or sooner on Leave admin mode, sign-out or a password change.
 - **Ending.** `POST /admin/mode/leave`, logout, a `session_version` bump (**Sign out other sessions**, a password change
   or reset, suspension), losing the superadmin role, or the expiry. The banner, the admin-mode page and the **Admin
   mode** tab at the end of the admin tab strip show when it ends; outside admin mode the tab says it is off.

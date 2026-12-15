@@ -158,7 +158,11 @@ Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.<
           </li>
         </ol>
 
-        <section aria-label="Add a comment">
+        <div id="comment-editing-bar" hidden class="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
+          <p class="text-[13px] text-muted-foreground flex-1">Finish editing to comment.</p>
+          <button type="button" disabled class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium h-9 px-3 text-[13px] border border-transparent bg-muted text-muted-foreground pointer-events-none">Reopen issue</button>
+        </div>
+        <section id="comment-composer" aria-label="Add a comment">
           <form class="rounded-md border border-border bg-card overflow-hidden" onsubmit="return false">
             <header class="px-3 py-2 border-b border-border bg-background flex items-center gap-2">
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span>
@@ -601,6 +605,10 @@ Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.<
   function swap(viewEls, formEl, on) {
     viewEls.forEach(function (el) { el.hidden = on; });
     formEl.hidden = !on;
+    if (formEl.id === 'desc-form') {
+      $('comment-composer').hidden = on;
+      $('comment-editing-bar').hidden = !on;
+    }
   }
   var descEls = [$('desc-rendered')];
   $('title-edit').addEventListener('click', function () {

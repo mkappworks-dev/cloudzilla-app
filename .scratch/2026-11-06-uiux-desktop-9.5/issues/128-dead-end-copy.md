@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -26,8 +26,8 @@ Shot names refer to the wave 10 capture; the screenshots are not kept in the rep
 
 ## Acceptance criteria
 
-- [ ] The states named above are fixed in light and dark at 1440
-- [ ] The matching page in `mockups/` changes in the same PR when the layout or copy does
+- [x] The states named above are fixed in light and dark at 1440
+- [x] The matching page in `mockups/` changes in the same PR when the layout or copy does
 
 ## Verification
 
@@ -36,3 +36,5 @@ Seeded throwaway server, the named states at 1440 in light and dark, checked aga
 ## Comments
 
 2026-12-15 (wave 10 re-score): opened by ticket 22.
+
+2026-12-15 (implementation): verify-email says "Send a new link" first and the administrator second (without SMTP it says the instance cannot send email); the dead invitation and finish-sign-up pages show the recovery contact box the forgot-password page uses; a wrong email or password is one form-level alert, "Email or password is incorrect.". The header's Create account button on those pages is left alone. Checked on a seeded throwaway server at 1440 in light and dark.

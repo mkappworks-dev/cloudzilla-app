@@ -39,13 +39,13 @@ func TestVerifyEmail_DeadLinkOffersResendWhenSignedIn(t *testing.T) {
 		return render(t, pages.VerifyEmail(view.VerifyEmailData{BasePage: base, CanResend: canResend, Link: model.EmailVerificationLink{State: state}}))
 	}
 	for _, state := range []model.EmailVerificationState{model.EmailVerificationExpired, model.EmailVerificationInvalid} {
-		if out := dead(signedIn, true, state); !strings.Contains(out, `action="/settings/email/resend-verification"`) || !strings.Contains(out, ">Resend verification email<") {
-			t.Errorf("%v: a signed-in user with email available gets Resend verification email: %s", state, out)
+		if out := dead(signedIn, true, state); !strings.Contains(out, `action="/settings/email/resend-verification"`) || !strings.Contains(out, ">Send a new link<") || !strings.Contains(out, "Send a new link below.") {
+			t.Errorf("%v: a signed-in user with email available is offered Send a new link first: %s", state, out)
 		}
-		if out := dead(signedIn, false, state); strings.Contains(out, "Resend verification email") || !strings.Contains(out, "Go to email settings") {
-			t.Errorf("%v: no outgoing email means no resend button", state)
+		if out := dead(signedIn, false, state); strings.Contains(out, "Send a new link") || !strings.Contains(out, "Go to email settings") || !strings.Contains(out, "This instance can&#39;t send email") {
+			t.Errorf("%v: no outgoing email means no resend button, and the page says why: %s", state, out)
 		}
-		if out := dead(view.BasePage{}, true, state); strings.Contains(out, "Resend verification email") || !strings.Contains(out, "Sign in to ask for a new one") {
+		if out := dead(view.BasePage{}, true, state); strings.Contains(out, "Send a new link<") || !strings.Contains(out, "Sign in to ask for a new one") {
 			t.Errorf("%v: signed out, the page says to sign in first", state)
 		}
 	}
@@ -63,5 +63,22 @@ func TestRegister_KeepsRulesBesideErrorsAndOffersGoogle(t *testing.T) {
 	}
 	if email := render(t, pages.RegisterEmail(view.RegisterEmailData{})); !strings.Contains(email, "Continue with Google") {
 		t.Errorf("the email-first sign-up card needs the Google option too")
+	}
+}
+
+func TestDeadLinks_ShowTheInstanceContact(t *testing.T) {
+	help := view.AuthContact{Contact: "help@example.test", Href: "mailto:help@example.test"}
+	invite := render(t, pages.Invite(view.InviteData{Help: help}))
+	signup := render(t, pages.RegisterComplete(view.RegisterCompleteData{Help: help}))
+	for name, out := range map[string]string{"invite": invite, "signup": signup} {
+		for _, want := range []string{"help@example.test", `href="mailto:help@example.test"`} {
+			if !strings.Contains(out, want) {
+				t.Errorf("%s dead end lacks %q", name, want)
+			}
+		}
+	}
+	noContact := render(t, pages.Invite(view.InviteData{}))
+	if strings.Contains(noContact, "href=\"/") && strings.Contains(noContact, "outside Cloudzilla") || !strings.Contains(noContact, "hasn't published a contact address") {
+		t.Errorf("with no contact the dead end says so and names no account: %s", noContact)
 	}
 }

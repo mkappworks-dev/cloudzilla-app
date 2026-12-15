@@ -29,7 +29,12 @@
       <h1 class="mt-1 text-xl font-semibold tracking-tight">This link is no longer valid</h1>
       <p class="mt-2 text-[13px] text-muted-foreground">It may have expired, been used already, or been replaced by a newer link. Request a new one to finish creating your account.</p>
     </div>
-    <a href="register.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Request a new link</a>
+    <a href="register.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm w-full mb-4">Request a new link</a>
+    <div id="contact" class="mb-4 rounded-md border border-border bg-muted/40 p-4 text-sm space-y-2">
+      <p class="font-medium">Not getting the email?</p>
+      <p class="break-all font-mono text-[12px] text-muted-foreground">it-help@example.com</p>
+      <a href="mailto:it-help@example.com" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Email the administrator</a>
+    </div>
     <p class="mt-5 text-center text-[12px] text-muted-foreground">Already have an account? <a href="login.html" class="text-foreground underline underline-offset-2 hover:no-underline">Sign in</a></p>
   </div>
     <div id="live">
@@ -52,6 +57,11 @@
     document.getElementById('live').hidden = true;
     document.getElementById('live-hero').hidden = true;
     document.getElementById('dead').hidden = false;
+  // Mock only: &contact=none draws the box for an instance with no recovery contact set.
+  if (new URLSearchParams(location.search).get('contact') === 'none') {
+    document.querySelector('#contact').innerHTML =
+      '<p class="font-medium">Not getting the email?</p><p class="text-muted-foreground">This instance hasn\u2019t published a contact address. Ask the person who runs it.</p>';
+  }
   }
   document.getElementById('form').addEventListener('submit', function (e) {
     e.preventDefault();

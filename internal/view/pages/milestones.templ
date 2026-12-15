@@ -43,7 +43,12 @@ templ Milestones(data view.MilestonesData) {
 				</div>
 				<div id="ms-list-open" role="tabpanel" aria-labelledby="ms-tab-open" class="space-y-3">
 					if len(data.OpenMilestones) == 0 {
-						<p class="text-sm text-muted-foreground text-center py-6">No open milestones.</p>
+						<p class="text-sm text-muted-foreground text-center py-6">
+							No open milestones.
+							if data.CanWrite {
+								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/milestones/new") } class="text-primary hover:underline">Create one</a>
+							}
+						</p>
 					}
 					for _, m := range data.OpenMilestones {
 						@milestoneCard(data.Owner, data.RepoName, m)
@@ -51,7 +56,7 @@ templ Milestones(data view.MilestonesData) {
 				</div>
 				<div id="ms-list-closed" role="tabpanel" aria-labelledby="ms-tab-closed" class="space-y-3 hidden">
 					if len(data.ClosedMilestones) == 0 {
-						<p class="text-sm text-muted-foreground text-center py-6">No closed milestones.</p>
+						<p class="text-sm text-muted-foreground text-center py-6">No closed milestones. A milestone you close moves here.</p>
 					}
 					for _, m := range data.ClosedMilestones {
 						@milestoneCard(data.Owner, data.RepoName, m)
@@ -123,6 +128,7 @@ templ milestonesTabScript() {
 					tabs[k].classList.toggle('text-muted-foreground', !active);
 				});
 			}
+			if (location.hash === '#closed') show('closed');
 			tabs.open.addEventListener('click', function () { show('open'); });
 			tabs.closed.addEventListener('click', function () { show('closed'); });
 			['open', 'closed'].forEach(function (key) {

@@ -1,6 +1,10 @@
 package pages
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+)
 
 func TestGistFileStats_CountsLinesLikeABlob(t *testing.T) {
 	t.Parallel()
@@ -20,5 +24,19 @@ func TestGistFileStats_CountsLinesLikeABlob(t *testing.T) {
 				t.Errorf("gistFileStats(%q) = %q, want %q", tt.content, got, tt.want)
 			}
 		})
+	}
+}
+
+func TestGistLabel_PrefersDescriptionThenFirstFilename(t *testing.T) {
+	t.Parallel()
+	files := []model.GistFile{{Filename: "main.go"}, {Filename: "go.mod"}}
+	if got := gistLabel(model.Gist{ID: "ABC", Description: "Retry helper"}, files); got != "Retry helper" {
+		t.Errorf("description first: got %q", got)
+	}
+	if got := gistLabel(model.Gist{ID: "ABC"}, files); got != "main.go" {
+		t.Errorf("first filename next: got %q", got)
+	}
+	if got := gistLabel(model.Gist{ID: "ABC"}, nil); got != "ABC" {
+		t.Errorf("id as the last resort: got %q", got)
 	}
 }

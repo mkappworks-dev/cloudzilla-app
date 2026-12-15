@@ -43,16 +43,16 @@ func verifyEmailNextStep(data view.VerifyEmailData) string {
 	case data.CurrentUser == nil:
 		return "Sign in to ask for a new one."
 	case data.CanResend:
-		return "Send yourself a new one."
+		return "Send a new link below. If that doesn't work, ask an administrator to mark your address verified."
 	}
-	return "Ask an administrator to mark your address verified."
+	return "This instance can't send email, so ask an administrator to mark your address verified."
 }
 
 templ verifyEmailNextLink(data view.VerifyEmailData) {
 	if data.CurrentUser != nil && data.CanResend && data.Link.State != model.EmailVerificationVerified {
 		<form method="POST" action="/settings/email/resend-verification" class="space-y-3">
 			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "w-full"}) {
-				Resend verification email
+				Send a new link
 			}
 			@components.LinkButton("/settings#email", components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
 				Go to email settings

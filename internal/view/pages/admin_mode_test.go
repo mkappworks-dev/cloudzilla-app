@@ -24,3 +24,10 @@ func TestAdminMode_PageStatesTheSessionLength(t *testing.T) {
 		t.Errorf("an unknown length falls back to the old wording")
 	}
 }
+
+func TestAdminMode_NamesWhatEndsIt(t *testing.T) {
+	out := render(t, pages.AdminMode(view.AdminModeData{TTL: time.Hour, Confirm: components.ConfirmFactors{Password: true}}))
+	if !strings.Contains(out, "It ends after 1 hour, or sooner when you select Leave admin mode, sign out or change your password.") {
+		t.Errorf("the page should say what ends admin mode and when: %s", out)
+	}
+}

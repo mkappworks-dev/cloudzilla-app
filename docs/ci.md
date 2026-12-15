@@ -55,10 +55,12 @@ it with the same 404 as a repository that does not exist.
 | Organization secrets and organization runners                    | org owner   |
 | Instance runners and the read-only CI limits at `/admin/runners` | superadmin  |
 
-Scheduling limits (`ci.*`) are in [configuration](./configuration.md) (the `ci.*` rows). A new Run past
-`ci.max_queued_runs_per_repo` cancels the repository's oldest `queued` Run. A new push cancels the older queued Runs of
-the same Workflow and ref, and `concurrency` with `cancel-in-progress` also stops running ones in the same group. A Job
-queued for more than 24 hours is cancelled as "no runner".
+Scheduling limits (`ci.*`) are in [configuration](./configuration.md) (the `ci.*` rows). `/admin/runners` lists the five
+scheduling limits read-only, each under a plain label with its unit (**Longest job, minutes** for `ci.max_job_minutes`)
+and the key beneath it, with a link to that reference for changing one. A new Run past `ci.max_queued_runs_per_repo`
+cancels the repository's oldest `queued` Run. A new push cancels the older queued Runs of the same Workflow and ref, and
+`concurrency` with `cancel-in-progress` also stops running ones in the same group. A Job queued for more than 24 hours
+is cancelled as "no runner".
 
 ## Supported keys
 

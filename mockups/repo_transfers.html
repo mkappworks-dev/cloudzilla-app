@@ -15,6 +15,11 @@
 <div id="cz-header" data-account-tab="repositories"></div>
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
+  <nav aria-label="Breadcrumb" class="mb-3 flex items-center gap-1 text-sm">
+    <a href="my_repositories.html" class="flex items-center px-2 h-7 rounded-md hover:bg-accent font-medium">Repositories</a>
+    <svg class="text-muted-foreground mx-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" focusable="false"><path d="M16 4L8 20"/></svg>
+    <span class="px-2 h-7 inline-flex items-center font-medium" aria-current="page">Transfers</span>
+  </nav>
   <section class="mb-6" aria-labelledby="transfers-title">
     <h1 id="transfers-title" class="text-2xl font-semibold tracking-tight">Repository transfers</h1>
     <p class="mt-1 text-[13px] text-muted-foreground">
@@ -62,8 +67,10 @@
     </li>
   </ol>
 
-  <div id="empty" hidden class="bg-background border border-border rounded-lg p-8 text-center">
-    <p class="text-muted-foreground">No repositories are waiting for you.</p>
+  <div id="empty" hidden class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2">
+    <p class="text-foreground font-medium">No repositories are waiting for you.</p>
+    <p class="text-sm text-muted-foreground max-w-md">When another user offers you a repository it is listed here, and nothing moves until you accept.</p>
+    <div class="mt-2"><a href="my_repositories.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Back to Repositories</a></div>
   </div>
 </main>
 

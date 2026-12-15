@@ -30,9 +30,9 @@
             <span id="title-text">SSH host key rotation breaks existing client fingerprints</span>
             <span class="text-muted-foreground font-normal" aria-label="Issue number 214">#214</span>
           </h1>
-          <div id="title-form" hidden data-field class="flex-1 min-w-0 space-y-1.5">
+          <div id="title-form" hidden data-field class="relative flex-1 min-w-0 space-y-1.5 pb-4 [&>[data-field-error]]:absolute [&>[data-field-error]]:bottom-0 [&>[data-field-error]]:left-0">
             <label for="title-input" class="block text-sm font-medium">Title</label>
-            <input type="text" id="title-input" form="desc-form" value="SSH host key rotation breaks existing client fingerprints" required class="w-full h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring aria-invalid:border-destructive"/>
+            <input type="text" id="title-input" form="desc-form" value="SSH host key rotation breaks existing client fingerprints" required class="mb-1.5 w-full h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring aria-invalid:border-destructive"/>
           </div>
           <button type="button" id="title-edit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0">Edit</button>
         </div>
@@ -152,7 +152,11 @@ Two things would help:
           </li>
         </ol>
 
-        <section aria-label="Add a comment">
+        <div id="comment-editing-bar" hidden class="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
+          <p class="text-[13px] text-muted-foreground flex-1">Finish editing to comment.</p>
+          <button type="button" disabled class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium h-9 px-3 text-[13px] border border-transparent bg-muted text-muted-foreground pointer-events-none">Close issue</button>
+        </div>
+        <section id="comment-composer" aria-label="Add a comment">
           <form class="rounded-md border border-border bg-card overflow-hidden" onsubmit="return false">
             <header class="px-3 py-2 border-b border-border bg-background flex items-center gap-2">
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span>
@@ -621,14 +625,20 @@ Two things would help:
     formEl.hidden = !on;
   }
   var descEls = [$('desc-rendered')];
+  function composer(editing) {
+    $('comment-composer').hidden = editing;
+    $('comment-editing-bar').hidden = !editing;
+  }
   $('title-edit').addEventListener('click', function () {
     swap([$('title-text').parentElement, $('title-edit')], $('title-form'), true);
     swap(descEls, $('desc-form'), true);
+    composer(true);
     $('title-input').focus();
   });
   function closeEditors() {
     swap([$('title-text').parentElement, $('title-edit')], $('title-form'), false);
     swap(descEls, $('desc-form'), false);
+    composer(false);
     $('desc-error').innerHTML = '';
     clearTitleError();
   }
@@ -647,6 +657,7 @@ Two things would help:
       clearTitleError();
       var p = document.createElement('p');
       p.id = 'title-error';
+      p.setAttribute('data-field-error', '');
       p.className = 'mt-1.5 text-xs text-destructive';
       p.textContent = 'Title is required.';
       $('title-form').appendChild(p);

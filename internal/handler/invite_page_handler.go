@@ -70,5 +70,5 @@ func (h *Handler) usableInvitation(w http.ResponseWriter, r *http.Request) (*mod
 // The invitation is withheld: its email may belong to a registered account,
 // and the link is unauthenticated.
 func (h *Handler) renderInvalidInvitation(w http.ResponseWriter, r *http.Request) {
-	h.render(w, r, pages.Invite(view.InviteData{BasePage: basePage(r, h.Services)}))
+	h.render(w, r, pages.Invite(view.InviteData{BasePage: basePage(r, h.Services), Help: h.authContact(r.Context())}))
 }

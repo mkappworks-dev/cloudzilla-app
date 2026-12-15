@@ -35,8 +35,9 @@ type RunnerTokenFragData struct {
 	Org string
 }
 
-// CILimit is one read-only ci.* setting.
+// CILimit is one read-only ci.* setting: Label names it with its unit, Key is the config key behind it.
 type CILimit struct {
+	Label string
 	Key   string
 	Value string
 }

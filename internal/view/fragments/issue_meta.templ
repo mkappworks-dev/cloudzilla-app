@@ -248,7 +248,7 @@ templ IssueTitleSection(owner, repoName string, number int, title string, canWri
 		}
 	>
 		if editing {
-			<div data-field class="flex-1 min-w-0 space-y-1.5">
+			<div data-field class="relative flex-1 min-w-0 space-y-1.5 pb-4 [&>[data-field-error]]:absolute [&>[data-field-error]]:bottom-0 [&>[data-field-error]]:left-0">
 				@components.Label("issue-title-input", false, templ.Attributes{"class": "block text-sm font-medium"}) {
 					Title
 				}
@@ -261,7 +261,7 @@ templ IssueTitleSection(owner, repoName string, number int, title string, canWri
 					required
 					autofocus
 					{ components.Invalid(templ.Attributes{}, "issue-title-input", titleErr)... }
-					class="w-full h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring aria-invalid:border-destructive"
+					class="mb-1.5 w-full h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring aria-invalid:border-destructive"
 				/>
 				@components.FieldError("issue-title-input", titleErr)
 			</div>
@@ -318,59 +318,9 @@ templ IssueBodyCard(data view.IssueBodyCardData) {
 			<time class="text-muted-foreground ml-auto text-xs" datetime={ timefmt.ISO(data.CreatedAt) } title={ timefmt.DateTime(data.CreatedAt) }>{ timefmt.Date(data.CreatedAt) }</time>
 		</header>
 		if data.Editing {
-			<form id={ IssueEditFormID } data-validate novalidate hx-patch={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/edit" } hx-target="#issue-body-card" hx-swap="outerHTML" class="px-4 py-4" x-data="{ tab: 'write', wrap(b, a) { const t = $refs.body, s = t.selectionStart, e = t.selectionEnd; t.setRangeText(b + t.value.slice(s, e) + a, s, e, 'end'); t.focus(); } }">
-				<label for="issue-body-textarea" class="sr-only">Issue description</label>
+			<form id={ IssueEditFormID } data-validate novalidate hx-patch={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/edit" } hx-target="#issue-body-card" hx-swap="outerHTML" class="px-4 py-4">
 				<div class="border border-border rounded-md bg-card overflow-hidden">
-					<header class="px-3 border-b border-border bg-background flex items-center gap-3">
-						<div role="tablist" aria-label="Description editor mode" class="flex">
-							<button
-								type="button"
-								role="tab"
-								x-on:click="tab = 'write'"
-								:aria-selected="tab === 'write' ? 'true' : 'false'"
-								class="px-3 py-2.5 border-b -mb-px text-[13px]"
-								:class="tab === 'write' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'"
-							>Write</button>
-							<button
-								type="button"
-								role="tab"
-								x-on:click="tab = 'preview'"
-								:aria-selected="tab === 'preview' ? 'true' : 'false'"
-								hx-post="/api/markdown/preview"
-								hx-vals="js:{body: document.getElementById('issue-body-textarea').value}"
-								hx-target="#issue-body-preview"
-								hx-swap="innerHTML"
-								class="px-3 py-2.5 border-b -mb-px text-[13px]"
-								:class="tab === 'preview' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'"
-							>Preview</button>
-						</div>
-						<div class="ml-auto flex items-center gap-1 text-muted-foreground" aria-label="Formatting toolbar">
-							@mdToolbarButton("Bold", "wrap('**', '**')") {
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 4h8a4 4 0 014 4 4 4 0 01-4 4H6zM6 12h9a4 4 0 014 4 4 4 0 01-4 4H6z"></path></svg>
-							}
-							@mdToolbarButton("Italic", "wrap('*', '*')") {
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg>
-							}
-							@mdToolbarButton("Code", "wrap('`', '`')") {
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-							}
-							@mdToolbarButton("Insert link", "wrap('[', '](url)')") {
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1 1"></path><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1-1"></path></svg>
-							}
-						</div>
-					</header>
-					<div role="tabpanel" x-show="tab === 'write'">
-						<textarea
-							id="issue-body-textarea"
-							x-ref="body"
-							name="body"
-							rows="10"
-							class="w-full p-3 h-[240px] text-sm font-mono bg-transparent resize-none placeholder:text-muted-foreground focus:outline-hidden"
-						>{ data.Body }</textarea>
-					</div>
-					<div id="issue-body-preview" role="tabpanel" x-show="tab === 'preview'" x-cloak class="prose prose-sm dark:prose-invert max-w-none p-4 h-[240px] overflow-y-auto">
-						@templ.Raw(data.BodyHTML)
-					</div>
+					@components.MarkdownEditor("issue-body-textarea", "body", data.Body, "Issue description", 10)
 				</div>
 				<div class="flex items-start justify-end gap-2 mt-3">
 					<div id="issue-edit-error" class="mr-auto min-w-0 empty:hidden"></div>

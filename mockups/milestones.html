@@ -153,6 +153,19 @@
       tabs[k].classList.toggle('text-muted-foreground', !active);
     });
   }
+  // Mock only: ?empty=open or ?empty=closed empties that tab; #closed opens the Closed tab.
+  var emptied = (location.search.match(/[?&]empty=(open|closed)\b/) || [])[1];
+  if (emptied) {
+    lists[emptied].replaceChildren();
+    var msg = document.createElement('p');
+    msg.className = 'text-sm text-muted-foreground text-center py-6';
+    msg.innerHTML = emptied === 'open'
+      ? 'No open milestones. <a href="milestone_new.html" class="text-primary hover:underline">Create one</a>'
+      : 'No closed milestones. A milestone you close moves here.';
+    lists[emptied].append(msg);
+    tabs[emptied].querySelector('span').textContent = '0';
+  }
+  if (emptied === 'closed' || location.hash === '#closed') show('closed');
   tabs.open.addEventListener('click', function () { show('open'); });
   tabs.closed.addEventListener('click', function () { show('closed'); });
 			['open', 'closed'].forEach(function (key) {

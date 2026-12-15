@@ -30,10 +30,11 @@ func TestPageLoginSubmit_WrongPassword_KeepsEmailAndMarksPassword(t *testing.T) 
 	if !strings.Contains(body, `value="`+email+`"`) {
 		t.Errorf("a failed login must keep the email; body:\n%s", body)
 	}
-	for _, want := range []string{"Invalid credentials", `aria-invalid="true"`, `aria-describedby="password-error"`} {
-		if !strings.Contains(body, want) {
-			t.Errorf("want %q on the password field; body:\n%s", want, body)
-		}
+	if !strings.Contains(body, "Email or password is incorrect.") || !strings.Contains(body, `role="alert"`) {
+		t.Errorf("want a form-level alert; body:\n%s", body)
+	}
+	if strings.Contains(body, `aria-invalid="true"`) {
+		t.Errorf("the error covers the email too, so it must not mark one field; body:\n%s", body)
 	}
 }
 

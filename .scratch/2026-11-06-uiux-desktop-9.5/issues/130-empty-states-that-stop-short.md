@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -26,8 +26,8 @@ Shot names refer to the wave 10 capture; the screenshots are not kept in the rep
 
 ## Acceptance criteria
 
-- [ ] The states named above are fixed in light and dark at 1440
-- [ ] The matching page in `mockups/` changes in the same PR when the layout or copy does
+- [x] The states named above are fixed in light and dark at 1440
+- [x] The matching page in `mockups/` changes in the same PR when the layout or copy does
 
 ## Verification
 
@@ -36,3 +36,5 @@ Seeded throwaway server, the named states at 1440 in light and dark, checked aga
 ## Comments
 
 2026-12-15 (wave 10 re-score): opened by ticket 22.
+
+2026-12-15 (implementation): transfers gets a breadcrumb and a way back to Repositories; the team page says "No repositories in <org> are available to add" with a Create a repository link; an empty pull request tab names the states that hold pull requests ("Also here: 1 draft, 3 merged"); the Open milestones tab offers Create one to a writer and the Closed tab says where closed milestones go. `#closed` on the milestones page opens the Closed tab, so that state is reachable by URL for the next capture (it was checked here at 1440 in light and dark). Checked on a seeded throwaway server.

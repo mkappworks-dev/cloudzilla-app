@@ -17,11 +17,12 @@ templ GistEdit(data view.GistEditData) {
 				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href="/gists" class="hover:underline">Gists</a>
 					<span aria-hidden="true">·</span>
-					<a href={ templ.SafeURL("/gists/" + data.Gist.ID) } class="hover:underline">{ data.Gist.ID }</a>
+					<a href={ templ.SafeURL("/gists/" + data.Gist.ID) } class="hover:underline normal-case tracking-normal">{ gistLabel(data.Gist, data.Files) }</a>
 					<span aria-hidden="true">·</span>
 					Edit
 				</p>
 				<h1 id="edit-title" class="text-2xl font-semibold tracking-tight">Edit gist</h1>
+				<p class="mt-1 font-mono text-xs text-muted-foreground">{ data.Gist.ID }</p>
 			</section>
 
 			<div class="grid lg:grid-cols-[1fr_280px] gap-8">
@@ -56,18 +57,7 @@ templ GistEdit(data view.GistEditData) {
 						<div id="file-rows" class="space-y-4">
 							for i, f := range data.Files {
 								<section class="rounded-md border border-border bg-card overflow-hidden">
-									<header class="px-3 py-2 border-b border-border bg-accent flex items-center gap-2">
-										<label for={ "gist-edit-filename-" + strconv.Itoa(i) } class="shrink-0 text-[12px] font-medium text-muted-foreground">Filename <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
-										<input
-											id={ "gist-edit-filename-" + strconv.Itoa(i) }
-											class="font-mono text-[13px] flex-1 bg-transparent focus:outline-hidden placeholder:text-muted-foreground"
-											type="text"
-											name="filename[]"
-											value={ f.Filename }
-											data-file-kind
-											required
-										/>
-									</header>
+									@components.GistFilenameHeader("gist-edit-filename-"+strconv.Itoa(i), f.Filename, "filename.ext")
 									@components.FileEditor("gist-edit-content-"+strconv.Itoa(i), "content[]", f.Content, "File contents…", 8, f.Filename)
 								</section>
 							}

@@ -172,9 +172,9 @@ func verifyEmailNextStep(data view.VerifyEmailData) string {
 	case data.CurrentUser == nil:
 		return "Sign in to ask for a new one."
 	case data.CanResend:
-		return "Send yourself a new one."
+		return "Send a new link below. If that doesn't work, ask an administrator to mark your address verified."
 	}
-	return "Ask an administrator to mark your address verified."
+	return "This instance can't send email, so ask an administrator to mark your address verified."
 }
 
 func verifyEmailNextLink(data view.VerifyEmailData) templ.Component {
@@ -211,7 +211,7 @@ func verifyEmailNextLink(data view.VerifyEmailData) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "Resend verification email")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "Send a new link")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

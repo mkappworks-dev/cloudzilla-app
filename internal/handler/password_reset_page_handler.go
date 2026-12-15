@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 
@@ -17,11 +18,21 @@ func (h *Handler) PageForgotPassword(w http.ResponseWriter, r *http.Request) {
 		Available: h.Services.PasswordReset.Available(),
 	}
 	if !data.Available {
+		c := h.authContact(r.Context())
 		data.Admins = h.Services.PasswordReset.AdminContacts(r.Context())
-		data.Contact = h.Services.SiteSetting.RecoveryContact(r.Context())
-		data.ContactHref = service.RecoveryContactHref(data.Contact)
+		data.Contact, data.ContactHref = c.Contact, c.Href
 	}
 	h.render(w, r, pages.ForgotPassword(data))
+}
+
+// authContact is the instance's published recovery contact. It never names administrators: the dead-link pages that
+// use it answer any token to anyone, so listing accounts there would be an open directory of superadmins.
+func (h *Handler) authContact(ctx context.Context) view.AuthContact {
+	contact := h.Services.SiteSetting.RecoveryContact(ctx)
+	return view.AuthContact{
+		Contact: contact,
+		Href:    service.RecoveryContactHref(contact),
+	}
 }
 
 // PageResetPassword handles GET /auth/password/reset/{token}. It only checks

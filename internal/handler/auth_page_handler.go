@@ -60,7 +60,7 @@ func (h *Handler) PageLoginSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		renderLogin(view.LoginData{PasswordError: "Invalid credentials"})
+		renderLoginError("Email or password is incorrect.")
 		return
 	}
 

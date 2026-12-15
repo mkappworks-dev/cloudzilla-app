@@ -46,7 +46,7 @@ func (h *Handler) runnersFrag(ctx context.Context, runners []model.CIRunner, bas
 }
 
 const (
-	instanceRunnersDesc = "Claim Jobs from every repository that has CI on. A repository's own runners are managed in its Settings."
+	instanceRunnersDesc = "Claim jobs from every repository that has CI on. Jobs stay queued until a runner claims them. A repository's own runners are managed in its Settings."
 	repoRunnersDesc     = "Machines that run this repository's Jobs. Instance runners registered by an administrator also pick up its Jobs."
 )
 
@@ -78,11 +78,11 @@ func (h *Handler) PageAdminRunners(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.AdminRunners(view.AdminRunnersData{
 		BasePage: basePage(r, h.Services), Runners: frag, ServerURL: h.Cfg.Server.BaseURL,
 		Limits: []view.CILimit{
-			{Key: "ci.max_jobs_per_run", Value: strconv.Itoa(ci.MaxJobsPerRun)},
-			{Key: "ci.max_steps_per_run", Value: strconv.Itoa(ci.MaxStepsPerRun)},
-			{Key: "ci.max_queued_runs_per_repo", Value: strconv.Itoa(ci.MaxQueuedRunsPerRepo)},
-			{Key: "ci.max_concurrent_runs_per_repo", Value: strconv.Itoa(ci.MaxConcurrentRunsPerRepo)},
-			{Key: "ci.max_job_minutes", Value: strconv.Itoa(ci.MaxJobMinutes)},
+			{Label: "Most jobs per run", Key: "ci.max_jobs_per_run", Value: strconv.Itoa(ci.MaxJobsPerRun)},
+			{Label: "Most steps per run", Key: "ci.max_steps_per_run", Value: strconv.Itoa(ci.MaxStepsPerRun)},
+			{Label: "Most queued runs per repository", Key: "ci.max_queued_runs_per_repo", Value: strconv.Itoa(ci.MaxQueuedRunsPerRepo)},
+			{Label: "Most concurrent runs per repository", Key: "ci.max_concurrent_runs_per_repo", Value: strconv.Itoa(ci.MaxConcurrentRunsPerRepo)},
+			{Label: "Longest job, minutes", Key: "ci.max_job_minutes", Value: strconv.Itoa(ci.MaxJobMinutes)},
 		},
 	}))
 }
