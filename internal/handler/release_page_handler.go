@@ -95,6 +95,9 @@ func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 			rv.IsLatest = true
 		}
 		rv.Assets = releaseAssetsWithURLs(owner, repoName, rel.TagName, assets[rel.ID])
+		for _, a := range rv.Assets {
+			rv.TotalDownloads += a.DownloadCount
+		}
 		releaseViews[i] = rv
 	}
 

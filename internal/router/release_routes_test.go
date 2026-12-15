@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -424,4 +425,53 @@ func TestReleases_NewPage(t *testing.T) {
 
 	e.archive(t)
 	wantStatus(t, e.page(t, e.pagePath("/releases/new"), e.owner.token, false), http.StatusForbidden)
+}
+
+func (e metaEnv) seedAsset(t *testing.T, releaseID int64, name string, downloads int64) {
+	t.Helper()
+	if _, err := e.db.Exec(`INSERT INTO release_assets (release_id, repo_id, name, size, sha256, storage_key, download_count)
+		VALUES ($1, $2, $3, 10, 'x', 'k/'||$3, $4)`, releaseID, e.repoID, name, downloads); err != nil {
+		t.Fatalf("seed asset: %v", err)
+	}
+}
+
+func TestReleases_VersionIndex(t *testing.T) {
+	e := newGitMetaEnv(t)
+	rr := e.page(t, e.pagePath("/releases"), e.owner.token, false)
+	wantStatus(t, rr, http.StatusOK)
+	if strings.Contains(rr.Body.String(), "Release versions") {
+		t.Error("a repository without releases shows the version index")
+	}
+
+	old := e.seedRelease(t, "v1.0", false, false)
+	e.seedAsset(t, old, "a.tar.gz", 1204)
+	e.seedAsset(t, old, "SHA256SUMS", 96)
+	quiet := e.seedRelease(t, "v1.1-rc", false, true)
+	draft := e.seedRelease(t, "v2-draft", true, false)
+	if _, err := e.db.Exec(`UPDATE releases SET published_at = published_at - interval '1 day' WHERE id = $1`, old); err != nil {
+		t.Fatal(err)
+	}
+
+	rr = e.page(t, e.pagePath("/releases"), e.owner.token, false)
+	wantStatus(t, rr, http.StatusOK)
+	body := rr.Body.String()
+	bodyHas(t, rr, `aria-label="Release versions"`)
+	bodyHas(t, rr, "Versions (3)")
+	for _, id := range []int64{old, quiet, draft} {
+		anchor := `href="#rel-` + strconv.FormatInt(id, 10) + `"`
+		if n := strings.Count(body, anchor); n != 2 {
+			t.Errorf("%s appears %d times, want 2 (aside and disclosure)", anchor, n)
+		}
+		bodyHas(t, rr, `id="rel-`+strconv.FormatInt(id, 10)+`"`)
+	}
+	if strings.Index(body, "#rel-"+strconv.FormatInt(draft, 10)) > strings.Index(body, "#rel-"+strconv.FormatInt(old, 10)) {
+		t.Error("the index is not in list order")
+	}
+	bodyHas(t, rr, "1,300 ↓")
+	bodyHas(t, rr, "Not published</span>")
+	bodyHas(t, rr, `text-success">Latest</span>`)
+	bodyHas(t, rr, `text-warning">Pre</span>`)
+	if strings.Contains(body, " · 0 ↓") {
+		t.Error("a release without downloads shows a count")
+	}
 }

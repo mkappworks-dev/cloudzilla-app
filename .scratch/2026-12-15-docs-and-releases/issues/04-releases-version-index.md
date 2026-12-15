@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md)
@@ -23,10 +23,10 @@ A "Versions" index for the releases list, per `mockups/releases.html`.
 
 ## Acceptance criteria
 
-- [ ] The index lists every release on the page in list order with the right marker, date and total
-- [ ] A draft shows "Not published" and no date; a release with no downloads shows no count
-- [ ] Clicking a row scrolls to its card without the sticky header covering it
-- [ ] Below 1024 px the disclosure replaces the aside and nothing overflows horizontally (checked at 390 and 820)
-- [ ] An empty repository's page is unchanged
-- [ ] Checked live at 1440, light and dark, against `mockups/releases.html`; the mock is updated in the same PR if the
+- [x] The index lists every release on the page in list order with the right marker, date and total
+- [x] A draft shows "Not published" and no date; a release with no downloads shows no count
+- [x] Clicking a row scrolls to its card without the sticky header covering it
+- [x] Below 1024 px the disclosure replaces the aside and nothing overflows horizontally (checked at 390 and 820)
+- [x] An empty repository's page is unchanged
+- [x] Checked live at 1440, light and dark, against `mockups/releases.html`; the mock is updated in the same PR if the
       template departs from it
