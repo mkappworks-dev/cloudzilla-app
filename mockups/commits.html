@@ -224,6 +224,7 @@
   var q = document.getElementById('history-q');
   var chips = document.getElementById('history-chips');
   var X = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
+  function esc(v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function parse(raw) {
     var o = { text: [], author: '', since: '', until: '', merges: '' }, bad = [];
     (raw.match(/(?:[^\s"]+|"[^"]*")+/g) || []).forEach(function (t) {
@@ -263,8 +264,8 @@
     list.querySelectorAll('section').forEach(function (sec) { sec.hidden = !sec.querySelector('li:not([hidden])'); });
     var keys = ['author', 'since', 'until', 'merges'].filter(function (k) { return o[k]; });
     var filtered = keys.length || o.text;
-    var html = keys.map(function (k) { return '<a href="#" data-drop="' + k + '" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" aria-label="Remove filter ' + k + ':' + o[k] + '">' + k + ':' + o[k] + ' ' + X + '</a>'; });
-    if (o.text) html.push('<a href="#" data-drop="text" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" aria-label="Remove filter ' + o.text + '">&ldquo;' + o.text + '&rdquo; ' + X + '</a>');
+    var html = keys.map(function (k) { return '<a href="#" data-drop="' + k + '" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" aria-label="Remove filter ' + esc(k + ':' + o[k]) + '">' + esc(k + ':' + o[k]) + ' ' + X + '</a>'; });
+    if (o.text) html.push('<a href="#" data-drop="text" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" aria-label="Remove filter ' + esc(o.text) + '">&ldquo;' + esc(o.text) + '&rdquo; ' + X + '</a>');
     var forced = /state=empty/.test(location.hash);
     var empty = forced || (filtered && shown === 0);
     chips.classList.toggle('hidden', !filtered);
