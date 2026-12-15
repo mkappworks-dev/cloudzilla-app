@@ -143,6 +143,19 @@
           </form>
         </details>
         <details class="sm:relative">
+          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">Checks <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></summary>
+          <form method="GET" action="pulls.html" onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+            <fieldset class="m-0 min-w-0 border-0 p-0"><legend class="sr-only">Filter by Checks</legend>
+              <ul class="max-h-64 overflow-y-auto scroll-shadow-b p-1">
+                <li data-name="Passing"><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="ci:passing" class="h-4 w-4 shrink-0 border-input"/><span class="min-w-0 flex-1"><span class="block truncate">Passing</span></span></label></li>
+                <li data-name="Failing"><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="ci:failing" class="h-4 w-4 shrink-0 border-input"/><span class="min-w-0 flex-1"><span class="block truncate">Failing</span></span></label></li>
+                <li data-name="Pending"><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="ci:pending" class="h-4 w-4 shrink-0 border-input"/><span class="min-w-0 flex-1"><span class="block truncate">Pending</span></span></label></li>
+              </ul>
+            </fieldset>
+            <div class="flex justify-end border-t border-border p-1.5" hidden><button type="submit" class="h-7 rounded-md border border-input bg-accent px-3 text-[12px] text-accent-foreground hover:bg-accent/80">Apply</button></div>
+          </form>
+        </details>
+        <details class="sm:relative">
           <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">Sort <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></summary>
           <form method="GET" action="pulls.html" onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
             <fieldset class="m-0 min-w-0 border-0 p-0"><legend class="sr-only">Filter by Sort</legend>

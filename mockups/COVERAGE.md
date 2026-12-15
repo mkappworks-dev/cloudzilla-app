@@ -193,11 +193,10 @@ Some controls and forms have no behaviour. In particular:
   states (it names them: "Also here: 1 draft, 2 merged, 1 closed"). `milestones.html?empty=open` and `?empty=closed`
   draw each tab's empty message (`#closed` opens the Closed tab). `repo_transfers.html` ends with its empty state once
   every offer is accepted or declined.
-- **Mock-only state (ahead of the app, spec `2026-12-15-list-filtering-and-triage`):**
-  `my_pulls.html#q=is:ready+ci:passing` applies a search on load (Status and Checks menus, branch and review state on
-  rows); `notifications.html#q=is:saved` or `#q=reason:review_requested` applies one to the inbox (search bar, Reason
-  and Repository menus, Save star and Saved view); `project_board.html#q=label:ui` filters the board in the browser
-  (also `assignee:`, `no:assignee`, `type:`). These pages show the planned layout until the tickets land.
+- **Mock-only state (spec `2026-12-15-list-filtering-and-triage`):** `my_pulls.html#q=is:ready+ci:passing` applies a
+  search on load (Status and Checks menus, branch and review state on rows); `notifications.html#q=is:saved` or
+  `#q=reason:review_requested` applies one to the inbox (search bar, Reason and Repository menus, Save star and Saved
+  view); `project_board.html#q=label:ui` filters the board in the browser (also `assignee:`, `no:assignee`, `type:`).
 - **Mock-only state:** `issues.html?selected=1`, `issues_closed.html?selected=1` and `pulls.html?selected=1` open with
   the first two rows ticked, which shows the bulk selection bar (Close or Reopen, then Label, Assignee and Milestone
   menus; the first row has labels `bug` and `db` and assignee `daisy`, the second only `db`, so the menus show all, some

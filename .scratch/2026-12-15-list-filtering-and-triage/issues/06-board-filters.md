@@ -19,7 +19,7 @@ Spec: [../spec.md](../spec.md).
 - While a filter is active, cards are not draggable and the grip is hidden; the card's Move menu is unchanged. A
   one-line note beside the count says so. Cards a filter hides are still counted in column deletion prompts.
 - Announce the result count in an `aria-live="polite"` region.
-- Docs: a short section in the projects doc (or `docs/list-pattern.md` if none); standing mock `project_board.html`,
+- Docs: `docs/list-pattern.md` (there is no projects doc); standing mock `project_board.html`,
   `COVERAGE.md`.
 
 ## Acceptance criteria
