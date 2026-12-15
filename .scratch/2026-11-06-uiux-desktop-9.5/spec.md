@@ -78,7 +78,9 @@ The current order, updated after each re-score. Rows in one step run as parallel
 | ✅    | 22 (wave 7)                | after step 15                                   | re-scored at 8.31 (scored at ef56630f); merged (#381) |
 | ✅    | 79–98 (wave 8 polish)      | six branches and PRs, grouped by the files they touch (table under Polish findings), a commit per ticket in number order; `fix/controls-and-dark-surfaces` (84, 85, 86, 91) first, the other five in parallel after it | merged (#383–#390; 98 opened and fixed in #390) |
 | ✅    | 22 (wave 9)                | after step 17                                   | re-scored at 8.63 (one reviewer, scored at 1b30b181); see audit.md |
-| 19   | 99–108 (wave 9 polish)     | four branches and PRs, grouped by the code they touch (table under Polish findings), a commit per ticket in number order; all four in parallel | `ready-for-agent` |
+| ✅    | 99–108 (wave 9 polish)     | four branches and PRs, grouped by the code they touch (table under Polish findings), a commit per ticket in number order; all four in parallel | merged (#392–#395) |
+| ✅    | 109–117 (wave 9 review)    | four branches and PRs from the post-merge review of #392–#395; each PR adds its own tickets | merged (#397–#400; 109, 110, 117 measured, no code change) |
+| 20   | 118 (last-commit walk)     | one branch and PR, `fix/last-commit-shared-walk`; the ticket lands with its PR | `ready-for-agent` |
 | —    | 21 mock generator          | —                                               | wontfix: mocks stay hand-written            |
 
 Polish tickets update the hand mocks in `mockups/` in the same PR as the page (ticket 21, the generator, is `wontfix`).
@@ -266,6 +268,22 @@ share no files, so all four run in parallel.
 | 19   | 106 | Search drops stop words and single letters; unknown type shows zeros | `fix/wave-9-search-and-counts`  | —          | Edge +0.1, Content +0.05     |
 | 19   | 107 | The bell and the pull request tab count something other than their page | `fix/wave-9-search-and-counts` | —        | IA +0.1, Content +0.1        |
 | 19   | 108 | Comment timestamps, "−0" counts and a release heading               | `fix/wave-9-forms-and-content`   | —          | Content +0.1, Visual +0.05   |
+
+Opened by the post-merge review of #392–#395 (read-only, one Sonnet reviewer per PR). Each branch's PR added its own
+tickets, so the files arrived with the fixes.
+
+| Step | #   | Ticket                                                                 | Branch                             | Result                         |
+| ---- | --- | ---------------------------------------------------------------------- | ---------------------------------- | ------------------------------ |
+| ✅   | 109 | Bell unread count cost                                                 | `tech/wave-9-query-cost`           | measured 0.8 ms, no change     |
+| ✅   | 110 | Search parses the tsquery per ranked row                               | `tech/wave-9-query-cost`           | measured ~1 ms, no change      |
+| ✅   | 111 | Count edge-case tests                                                  | `tech/wave-9-query-cost`           | tests added (#400)             |
+| ✅   | 112 | Pull create compares twice; a failed branch listing skips the check    | `fix/wave-9-pull-create`           | fixed (#399)                   |
+| ✅   | 113 | `highlightTime` back to a constant                                     | `fix/wave-9-pull-create`           | fixed (#399)                   |
+| ✅   | 114 | Gist and wiki form footers                                             | `fix/wave-9-form-and-table-polish` | fixed (#397)                   |
+| ✅   | 115 | Contributor row with no line changes                                   | `fix/wave-9-form-and-table-polish` | fixed (#397)                   |
+| ✅   | 116 | One contributor tie-break order                                        | `fix/wave-9-insights-followups`    | fixed (#398)                   |
+| ✅   | 117 | Last-commit walk benchmark                                             | `fix/wave-9-insights-followups`    | 134 s on main vs 304 s before #393; opened 118 |
+| 20   | 118 | Listing a wide directory walks the whole history once per untouched entry | `fix/last-commit-shared-walk`   | `ready-for-agent`              |
 
 ### Mocks track
 
@@ -711,3 +729,7 @@ states per theme on wave 7's harness plus 17 states. One reviewer (Claude Opus 5
 a like-for-like trend point; the per-page table in [audit.md](./audit.md#wave-9-re-score-2026-12-14) scores wave 7's own
 captures with the same reviewer for that. One regression (102, from ticket 81). Opened as tickets: 99–108, all
 `ready-for-agent`, in four branches.
+
+2026-12-15 (wave 9 post-merge review): #392–#395 merged before review, so each squash commit was reviewed read-only
+against its tickets. Nothing important; the follow-ups became tickets 109–117, merged as #397–#400. Ticket 117's
+benchmark showed a 100k-commit directory listing taking 134 s uncached, which opened ticket 118.
