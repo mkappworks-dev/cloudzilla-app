@@ -5,6 +5,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
@@ -27,13 +28,6 @@ func wikiSearchStatus(data view.WikiSearchData) string {
 	}
 }
 
-func wikiMatchCount(n int) string {
-	if n == 1 {
-		return "1 match"
-	}
-	return strconv.Itoa(n) + " matches"
-}
-
 templ wikiMarked(segs []service.WikiTextSegment) {
 	for _, seg := range segs {
 		if seg.Match {
@@ -52,7 +46,7 @@ templ WikiSearch(data view.WikiSearchData) {
 				<p class="mt-1 text-[13px] text-muted-foreground" role="status">{ wikiSearchStatus(data) }</p>
 			</section>
 			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
-				@wikiSidebar(data.Owner, data.RepoName, "", data.Query, data.PageList, data.CanWrite, false)
+				@wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, Query: data.Query, Pages: data.PageList, CanWrite: data.CanWrite})
 				<div class="min-w-0 space-y-4">
 					<form role="search" action={ templ.SafeURL(wikiSearchURL(data.Owner, data.RepoName)) } method="get" class="hidden lg:flex items-center gap-2">
 						<label for="wiki-search-main" class="sr-only">Search the wiki</label>
@@ -64,7 +58,7 @@ templ WikiSearch(data view.WikiSearchData) {
 							<ul class="divide-y divide-border" aria-label="Matching pages">
 								for _, hit := range data.Hits {
 									<li class="px-4 py-3">
-										<h3 class="text-[14px] font-medium"><a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/wiki/" + hit.Slug) } class="hover:underline">@wikiMarked(hit.TitleSegments)</a> <span class="ml-1 font-mono text-[12px] font-normal text-muted-foreground">{ hit.Slug }</span></h3>
+										<h3 class="text-[14px] font-medium"><a href={ templ.SafeURL(view.WikiPageURL(data.Owner, data.RepoName, hit.Slug)) } class="hover:underline">@wikiMarked(hit.TitleSegments)</a> <span class="ml-1 font-mono text-[12px] font-normal text-muted-foreground">{ hit.Slug }</span></h3>
 										if len(hit.Snippet) > 0 {
 											<p class="mt-1 text-[13px] text-muted-foreground">@wikiMarked(hit.Snippet)</p>
 										}
@@ -72,7 +66,7 @@ templ WikiSearch(data view.WikiSearchData) {
 											if hit.LastEdit != nil {
 												Last edited by { wikiRevisionAuthor(*hit.LastEdit) } on <time datetime={ timefmt.ISO(hit.LastEdit.AuthorTime) } title={ timefmt.DateTime(hit.LastEdit.AuthorTime) }>{ timefmt.Date(hit.LastEdit.AuthorTime) }</time> ·{ " " }
 											}
-											{ wikiMatchCount(hit.Matches) }
+											{ components.Count(hit.Matches, "match", "matches") }
 										</p>
 									</li>
 								}

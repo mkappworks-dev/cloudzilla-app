@@ -2,14 +2,11 @@ package service
 
 import (
 	"errors"
-	"fmt"
-	"io"
+	"log/slog"
 	"regexp"
 	"sort"
 	"strings"
 	"unicode/utf8"
-
-	"github.com/go-git/go-git/v5/plumbing"
 )
 
 var (
@@ -42,6 +39,8 @@ type WikiSearchHit struct {
 	Matches int
 	// TitleMatch is true when a word matched the title or the slug.
 	TitleMatch bool
+	// LastEdit is nil when the history could not be read.
+	LastEdit *WikiRevision
 }
 
 type WikiSearchResult struct {
@@ -80,15 +79,8 @@ func (s *CodeService) WikiSearch(owner, repoName, query string) (WikiSearchResul
 	if err != nil || repo == nil {
 		return res, err
 	}
-	head, err := repo.Head()
-	if err != nil {
-		if errors.Is(err, plumbing.ErrReferenceNotFound) {
-			return res, nil
-		}
-		return res, fmt.Errorf("wiki head: %w", err)
-	}
-	commit, err := repo.CommitObject(head.Hash())
-	if err != nil {
+	commit, err := wikiHeadCommit(repo)
+	if err != nil || commit == nil {
 		return res, err
 	}
 	tree, err := commit.Tree()
@@ -111,16 +103,11 @@ func (s *CodeService) WikiSearch(owner, repoName, query string) (WikiSearchResul
 		if blob.Size > wikiSearchMaxBlob {
 			continue
 		}
-		r, err := blob.Reader()
+		content, err := readBlobString(blob)
 		if err != nil {
 			return res, err
 		}
-		b, err := io.ReadAll(r)
-		_ = r.Close()
-		if err != nil {
-			return res, err
-		}
-		if hit, ok := matchWikiPage(slug, string(b), wordREs, anyRE); ok {
+		if hit, ok := matchWikiPage(slug, content, wordREs, anyRE); ok {
 			hits = append(hits, hit)
 		}
 	}
@@ -142,6 +129,20 @@ func (s *CodeService) WikiSearch(owner, repoName, query string) (WikiSearchResul
 	})
 	if len(hits) > wikiSearchMaxHits {
 		hits = hits[:wikiSearchMaxHits]
+	}
+	found := make([]string, len(hits))
+	for i, hit := range hits {
+		found[i] = hit.Slug
+	}
+	// A failed history walk costs only the results' last edits, not the search.
+	if edits, err := wikiPageLastEdits(repo, found); err != nil {
+		slog.Error("failed to read wiki last edits", "owner", owner, "repo", repoName, "error", err)
+	} else {
+		for i := range hits {
+			if rev, ok := edits[hits[i].Slug]; ok {
+				hits[i].LastEdit = &rev
+			}
+		}
 	}
 	res.Hits = hits
 	return res, nil

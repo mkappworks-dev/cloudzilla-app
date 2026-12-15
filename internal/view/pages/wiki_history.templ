@@ -18,7 +18,7 @@ func wikiHistoryPageURL(owner, repoName, slug string, page int) string {
 }
 
 templ wikiCrumbs(owner, repoName, slug string) {
-	<a href={ templ.SafeURL("/" + owner + "/" + repoName) } class="hover:underline">{ repoName }</a> <span aria-hidden="true">·</span> <a href={ templ.SafeURL("/" + owner + "/" + repoName + "/wiki") } class="hover:underline">Wiki</a> <span aria-hidden="true">·</span> <a href={ templ.SafeURL("/" + owner + "/" + repoName + "/wiki/" + slug) } class="hover:underline">{ slug }</a> <span aria-hidden="true">·</span>{ " " }
+	<a href={ templ.SafeURL("/" + owner + "/" + repoName) } class="hover:underline">{ repoName }</a> <span aria-hidden="true">·</span> <a href={ templ.SafeURL("/" + owner + "/" + repoName + "/wiki") } class="hover:underline">Wiki</a> <span aria-hidden="true">·</span> <a href={ templ.SafeURL(view.WikiPageURL(owner, repoName, slug)) } class="hover:underline">{ slug }</a> <span aria-hidden="true">·</span>{ " " }
 }
 
 templ wikiRevisionAvatar(rev view.WikiRevisionView) {
@@ -38,15 +38,16 @@ templ WikiHistory(data view.WikiHistoryData) {
 					History
 				</p>
 				<h1 id="hist-title" class="text-2xl font-semibold tracking-tight">History: { data.Slug }</h1>
-				<p class="mt-1 text-[13px] text-muted-foreground">{ wikiRevisionCount(data.Total) }, newest first. A rename keeps the history of the page's earlier name.</p>
+				<p class="mt-1 text-[13px] text-muted-foreground">{ components.Count(data.Total, "revision", "revisions") }, newest first. A rename keeps the history of the page's earlier name.</p>
 			</section>
 			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
-				@wikiSidebar(data.Owner, data.RepoName, data.Slug, "", data.PageList, data.CanWrite, false)
+				@wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, ActiveSlug: data.Slug, Pages: data.PageList, CanWrite: data.CanWrite})
 				<div class="min-w-0">
 					<div class="rounded-md border border-border bg-card overflow-hidden">
 						<ol class="divide-y divide-border" aria-label={ "Revisions of " + data.Slug }>
 							for i, rev := range data.Revisions {
-								{{ revURL := wikiRevisionURL(data.Owner, data.RepoName, data.Slug, rev.SHA[:7]) }}
+								{{ revSHA := shortSHA(rev.SHA) }}
+								{{ revURL := wikiRevisionURL(data.Owner, data.RepoName, data.Slug, revSHA) }}
 								<li class="px-4 py-2.5 flex items-center gap-3 hover:bg-muted/40">
 									@wikiRevisionAvatar(rev)
 									<div class="min-w-0 flex-1">
@@ -57,16 +58,12 @@ templ WikiHistory(data view.WikiHistoryData) {
 											}
 										</p>
 										<p class="text-[12px] text-muted-foreground">
-											if rev.AuthorUsername != "" {
-												<a href={ templ.SafeURL("/" + rev.AuthorUsername) } title={ rev.AuthorName } class="font-medium hover:underline">{ rev.AuthorUsername }</a>
-											} else {
-												<span class="font-medium">{ rev.AuthorName }</span>
-											}
+											@wikiAuthorName(rev, "font-medium")
 											edited <time datetime={ timefmt.ISO(rev.AuthorTime) } title={ timefmt.DateTime(rev.AuthorTime) }>{ timefmt.Date(rev.AuthorTime) }</time>
 										</p>
 									</div>
-									<a href={ templ.SafeURL(revURL) } class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title={ rev.SHA }>{ rev.SHA[:7] }</a>
-									@components.LinkButton(revURL, components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"class": "shrink-0", "aria-label": "Changes in " + rev.SHA[:7]}) {
+									<a href={ templ.SafeURL(revURL) } class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title={ rev.SHA }>{ revSHA }</a>
+									@components.LinkButton(revURL, components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"class": "shrink-0", "aria-label": "Changes in " + revSHA}) {
 										Changes
 									}
 								</li>
@@ -88,20 +85,20 @@ templ WikiHistory(data view.WikiHistoryData) {
 }
 
 templ WikiRevision(data view.WikiRevisionData) {
-	{{ shortSHA := data.Revision.SHA[:7] }}
-	{{ pageURL := "/" + data.Owner + "/" + data.RepoName + "/wiki/" + data.Slug }}
+	{{ revSHA := shortSHA(data.Revision.SHA) }}
+	{{ pageURL := view.WikiPageURL(data.Owner, data.RepoName, data.Slug) }}
 	{{ historyURL := wikiHistoryURL(data.Owner, data.RepoName, data.Slug) }}
-	@layout.Base(data.BasePage, shortSHA+" — "+data.Slug+" — Wiki — "+data.RepoName) {
+	@layout.Base(data.BasePage, revSHA+" — "+data.Slug+" — Wiki — "+data.RepoName) {
 		<div class="space-y-6">
 			<section class="mb-6 flex flex-wrap items-start justify-between gap-4" aria-labelledby="rev-title">
 				<div class="min-w-0">
 					<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 						@wikiCrumbs(data.Owner, data.RepoName, data.Slug)
-						<a href={ templ.SafeURL(historyURL) } class="hover:underline">History</a> <span aria-hidden="true">·</span> <span class="font-mono normal-case">{ shortSHA }</span>
+						<a href={ templ.SafeURL(historyURL) } class="hover:underline">History</a> <span aria-hidden="true">·</span> <span class="font-mono normal-case">{ revSHA }</span>
 					</p>
 					<h1 id="rev-title" class="text-2xl font-semibold tracking-tight">{ commitSubject(data.Revision.Message) }</h1>
 					<p class="mt-1 text-[13px] text-muted-foreground">
-						@wikiAuthorName(data.Revision)
+						@wikiAuthorName(data.Revision, "font-medium text-foreground")
 						{ " " }edited <time datetime={ timefmt.ISO(data.Revision.AuthorTime) } title={ timefmt.DateTime(data.Revision.AuthorTime) }>{ timefmt.Date(data.Revision.AuthorTime) }</time> · revision { strconv.Itoa(data.Number) } of { strconv.Itoa(data.Total) }
 					</p>
 				</div>
@@ -115,7 +112,7 @@ templ WikiRevision(data view.WikiRevisionData) {
 				</div>
 			</section>
 			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
-				@wikiSidebar(data.Owner, data.RepoName, data.Slug, "", data.PageList, data.CanWrite, false)
+				@wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, ActiveSlug: data.Slug, Pages: data.PageList, CanWrite: data.CanWrite})
 				<div class="min-w-0 space-y-4">
 					if data.Number < data.Total {
 						<div role="note" class="rounded-md border border-warning/30 bg-warning/10 px-4 py-2.5 text-[13px]">
@@ -126,7 +123,7 @@ templ WikiRevision(data view.WikiRevisionData) {
 						<h2 class="px-4 py-2 border-b border-border bg-muted/40 text-[13px] font-medium">
 							Changes <span class="ml-2 font-mono text-xs"><span class="text-success">+{ strconv.Itoa(data.Diff.Added) }</span> <span class="text-destructive">−{ strconv.Itoa(data.Diff.Deleted) }</span></span>
 							if data.Previous != nil {
-								<span class="ml-2 font-normal text-muted-foreground">compared with <a href={ templ.SafeURL(wikiRevisionURL(data.Owner, data.RepoName, data.Slug, data.Previous.SHA[:7])) } class="font-mono hover:underline">{ data.Previous.SHA[:7] }</a></span>
+								<span class="ml-2 font-normal text-muted-foreground">compared with <a href={ templ.SafeURL(wikiRevisionURL(data.Owner, data.RepoName, data.Slug, shortSHA(data.Previous.SHA))) } class="font-mono hover:underline">{ shortSHA(data.Previous.SHA) }</a></span>
 							} else {
 								<span class="ml-2 font-normal text-muted-foreground">the first revision of this page</span>
 							}

@@ -57,6 +57,11 @@ func TestWikiSearch_TitleMatchesRankFirst(t *testing.T) {
 	if got.Pages != 4 {
 		t.Errorf("Pages = %d, want 4", got.Pages)
 	}
+	for _, hit := range got.Hits {
+		if hit.LastEdit == nil || hit.LastEdit.Message != "Add "+hit.Slug {
+			t.Errorf("%s LastEdit = %+v, want its creating commit", hit.Slug, hit.LastEdit)
+		}
+	}
 }
 
 func TestWikiSearch_EveryWordMustMatchIgnoringCase(t *testing.T) {

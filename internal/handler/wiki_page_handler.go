@@ -21,21 +21,21 @@ func (h *Handler) PageWikiHome(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
 	if !r.URL.Query().Has("q") {
-		http.Redirect(w, r, "/"+owner+"/"+repoName+"/wiki/Home", http.StatusFound)
+		http.Redirect(w, r, view.WikiPageURL(owner, repoName, "Home"), http.StatusFound)
 		return
 	}
-	acc, ok := h.readableWiki(w, r, owner, repoName)
+	access, ok := h.readableWiki(w, r, owner, repoName)
 	if !ok {
 		return
 	}
 
 	data := view.WikiSearchData{
-		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), acc.repo, "wiki", acc.canManage),
-		Repo:     *acc.repo,
+		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), access.repo, "wiki", access.canManage),
+		Repo:     *access.repo,
 		Owner:    owner,
 		RepoName: repoName,
 		PageList: h.wikiPageList(owner, repoName),
-		CanWrite: acc.canWrite,
+		CanWrite: access.canWrite,
 	}
 	result, err := h.Services.Code.WikiSearch(owner, repoName, r.URL.Query().Get("q"))
 	data.Query, data.Pages = result.Query, result.Pages
@@ -49,66 +49,55 @@ func (h *Handler) PageWikiHome(w http.ResponseWriter, r *http.Request) {
 		h.ServerError(w, r)
 		return
 	default:
-		data.Hits = h.wikiSearchHits(r, owner, repoName, result.Hits)
+		data.Hits = h.wikiSearchHits(r.Context(), result.Hits)
 	}
 	h.render(w, r, pages.WikiSearch(data))
 }
 
-func (h *Handler) wikiSearchHits(r *http.Request, owner, repoName string, hits []service.WikiSearchHit) []view.WikiSearchHitView {
+func (h *Handler) wikiSearchHits(ctx context.Context, hits []service.WikiSearchHit) []view.WikiSearchHitView {
 	out := make([]view.WikiSearchHitView, len(hits))
-	slugs := make([]string, len(hits))
+	var revs []service.WikiRevision
+	var edited []int
 	for i, hit := range hits {
 		out[i].WikiSearchHit = hit
-		slugs[i] = hit.Slug
-	}
-	edits, err := h.Services.Code.WikiPageLastEdits(owner, repoName, slugs)
-	if err != nil {
-		slog.Error("failed to read wiki last edits", "owner", owner, "repo", repoName, "error", err)
-		return out
-	}
-	revs := make([]service.WikiRevision, 0, len(edits))
-	for _, hit := range hits {
-		if rev, ok := edits[hit.Slug]; ok {
-			revs = append(revs, rev)
+		if hit.LastEdit != nil {
+			revs = append(revs, *hit.LastEdit)
+			edited = append(edited, i)
 		}
 	}
-	views := h.wikiRevisionViews(r.Context(), revs)
-	bySlug := make(map[string]*view.WikiRevisionView, len(views))
-	for i := range views {
-		bySlug[views[i].Slug] = &views[i]
-	}
-	for i := range out {
-		out[i].LastEdit = bySlug[out[i].Slug]
+	views := h.wikiRevisionViews(ctx, revs)
+	for j, i := range edited {
+		out[i].LastEdit = &views[j]
 	}
 	return out
 }
 
-// wikiReader is the viewer's access to a readable wiki.
-type wikiReader struct {
+// wikiAccess is what the viewer may do in a wiki they can read.
+type wikiAccess struct {
 	repo      *model.Repository
 	canWrite  bool
 	canManage bool
 }
 
 // readableWiki answers 404 for a disabled wiki and for one the viewer cannot read, so a private wiki is not revealed.
-func (h *Handler) readableWiki(w http.ResponseWriter, r *http.Request, owner, repoName string) (wikiReader, bool) {
+func (h *Handler) readableWiki(w http.ResponseWriter, r *http.Request, owner, repoName string) (wikiAccess, bool) {
 	repo, err := h.Services.Repo.Get(r.Context(), owner, repoName)
 	if err != nil || !h.Services.Repo.WikiEnabled(r.Context(), repo) {
 		http.Error(w, "not found", http.StatusNotFound)
-		return wikiReader{}, false
+		return wikiAccess{}, false
 	}
-	acc := wikiReader{repo: repo}
+	access := wikiAccess{repo: repo}
 	var uid *int64
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		uid = &claims.UserID
-		acc.canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
-		acc.canManage = h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
+		access.canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
+		access.canManage = h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
 	}
 	if !h.Services.Repo.CanRead(r.Context(), repo, uid) {
 		http.Error(w, "not found", http.StatusNotFound)
-		return wikiReader{}, false
+		return wikiAccess{}, false
 	}
-	return acc, true
+	return access, true
 }
 
 func (h *Handler) wikiPageList(owner, repoName string) []service.WikiPageMeta {
@@ -131,11 +120,11 @@ func (h *Handler) PageWikiPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	acc, ok := h.readableWiki(w, r, owner, repoName)
+	access, ok := h.readableWiki(w, r, owner, repoName)
 	if !ok {
 		return
 	}
-	repo, canWrite, canManage := acc.repo, acc.canWrite, acc.canManage
+	repo, canWrite, canManage := access.repo, access.canWrite, access.canManage
 
 	pageList := h.wikiPageList(owner, repoName)
 
@@ -302,13 +291,13 @@ func (h *Handler) PageWikiHistory(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid page name", http.StatusBadRequest)
 		return
 	}
-	acc, ok := h.readableWiki(w, r, owner, repoName)
+	access, ok := h.readableWiki(w, r, owner, repoName)
 	if !ok {
 		return
 	}
 
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	list, err := h.Services.Code.WikiPageRevisions(owner, repoName, slug, page, wikiRevisionsPerPage)
+	list, err := h.Services.Code.WikiPageRevisions(owner, repoName, slug, page, service.WikiRevisionsPerPage)
 	if err != nil {
 		slog.Error("failed to read wiki page history", "owner", owner, "repo", repoName, "slug", slug, "error", err)
 		h.ServerError(w, r)
@@ -321,13 +310,13 @@ func (h *Handler) PageWikiHistory(w http.ResponseWriter, r *http.Request) {
 
 	revs := h.wikiRevisionViews(r.Context(), list.Revisions)
 	h.render(w, h.withAvatars(r, wikiRevisionUsernames(revs)...), pages.WikiHistory(view.WikiHistoryData{
-		BasePage:   h.withRepoSubnav(r.Context(), basePage(r, h.Services), acc.repo, "wiki", acc.canManage),
-		Repo:       *acc.repo,
+		BasePage:   h.withRepoSubnav(r.Context(), basePage(r, h.Services), access.repo, "wiki", access.canManage),
+		Repo:       *access.repo,
 		Owner:      owner,
 		RepoName:   repoName,
 		Slug:       slug,
 		PageList:   h.wikiPageList(owner, repoName),
-		CanWrite:   acc.canWrite,
+		CanWrite:   access.canWrite,
 		Revisions:  revs,
 		Total:      list.Total,
 		Page:       list.Page,
@@ -344,7 +333,7 @@ func (h *Handler) PageWikiRevision(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid page name", http.StatusBadRequest)
 		return
 	}
-	acc, ok := h.readableWiki(w, r, owner, repoName)
+	access, ok := h.readableWiki(w, r, owner, repoName)
 	if !ok {
 		return
 	}
@@ -362,13 +351,13 @@ func (h *Handler) PageWikiRevision(w http.ResponseWriter, r *http.Request) {
 
 	rev := h.wikiRevisionViews(r.Context(), []service.WikiRevision{detail.Revision})[0]
 	h.render(w, r, pages.WikiRevision(view.WikiRevisionData{
-		BasePage:    h.withRepoSubnav(r.Context(), basePage(r, h.Services), acc.repo, "wiki", acc.canManage),
-		Repo:        *acc.repo,
+		BasePage:    h.withRepoSubnav(r.Context(), basePage(r, h.Services), access.repo, "wiki", access.canManage),
+		Repo:        *access.repo,
 		Owner:       owner,
 		RepoName:    repoName,
 		Slug:        slug,
 		PageList:    h.wikiPageList(owner, repoName),
-		CanWrite:    acc.canWrite,
+		CanWrite:    access.canWrite,
 		Revision:    rev,
 		Number:      detail.Number,
 		Total:       detail.Total,
@@ -377,8 +366,6 @@ func (h *Handler) PageWikiRevision(w http.ResponseWriter, r *http.Request) {
 		ContentHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), detail.Content)),
 	}))
 }
-
-const wikiRevisionsPerPage = 30
 
 func wikiRevisionUsernames(revs []view.WikiRevisionView) []string {
 	var names []string

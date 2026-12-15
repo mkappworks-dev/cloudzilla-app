@@ -38,7 +38,8 @@ type WikiRevisionList struct {
 	TotalPages int
 }
 
-const defaultWikiRevisionsPerPage = 30
+// WikiRevisionsPerPage is the page size of a wiki page's history.
+const WikiRevisionsPerPage = 30
 
 func newWikiRevision(c *object.Commit, slug string) WikiRevision {
 	return WikiRevision{
@@ -75,20 +76,25 @@ func wikiRootEntries(c *object.Commit) (map[string]plumbing.Hash, error) {
 	return entries, nil
 }
 
+// wikiHeadCommit returns a nil commit, without error, for a wiki with no commits yet.
+func wikiHeadCommit(repo *gogit.Repository) (*object.Commit, error) {
+	head, err := repo.Head()
+	if err != nil {
+		if errors.Is(err, plumbing.ErrReferenceNotFound) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("wiki head: %w", err)
+	}
+	return repo.CommitObject(head.Hash())
+}
+
 // walkWikiHistory visits each commit from HEAD with its root entries and its
 // parent's (nil for the root commit) until visit returns false. Each commit and
 // tree is read once and no blob is read. Only the web editor writes the wiki, one
 // parent per commit, so following the first parent walks the whole history.
 func walkWikiHistory(repo *gogit.Repository, visit func(c *object.Commit, entries, parentEntries map[string]plumbing.Hash) bool) error {
-	head, err := repo.Head()
-	if err != nil {
-		if errors.Is(err, plumbing.ErrReferenceNotFound) {
-			return nil
-		}
-		return fmt.Errorf("wiki head: %w", err)
-	}
-	c, err := repo.CommitObject(head.Hash())
-	if err != nil {
+	c, err := wikiHeadCommit(repo)
+	if err != nil || c == nil {
 		return err
 	}
 	entries, err := wikiRootEntries(c)
@@ -169,9 +175,6 @@ func wikiPageHistory(repo *gogit.Repository, slug string) ([]WikiRevision, error
 // WikiPageRevisions returns one page of a wiki page's revisions, newest first;
 // a page past the end is clamped to the last one. A missing page or wiki has none.
 func (s *CodeService) WikiPageRevisions(owner, repoName, slug string, page, perPage int) (WikiRevisionList, error) {
-	if perPage <= 0 {
-		perPage = defaultWikiRevisionsPerPage
-	}
 	list := WikiRevisionList{Page: 1, TotalPages: 1}
 	repo, err := s.openWikiHistory(owner, repoName)
 	if err != nil || repo == nil {
@@ -192,16 +195,23 @@ func (s *CodeService) WikiPageRevisions(owner, repoName, slug string, page, perP
 // WikiPageLastEdits maps each slug that exists at HEAD to its newest revision,
 // from a single walk that stops once every slug has one.
 func (s *CodeService) WikiPageLastEdits(owner, repoName string, slugs []string) (map[string]WikiRevision, error) {
-	out := make(map[string]WikiRevision, len(slugs))
 	repo, err := s.openWikiHistory(owner, repoName)
-	if err != nil || repo == nil || len(slugs) == 0 {
-		return out, err
+	if err != nil || repo == nil {
+		return map[string]WikiRevision{}, err
+	}
+	return wikiPageLastEdits(repo, slugs)
+}
+
+func wikiPageLastEdits(repo *gogit.Repository, slugs []string) (map[string]WikiRevision, error) {
+	out := make(map[string]WikiRevision, len(slugs))
+	if len(slugs) == 0 {
+		return out, nil
 	}
 	pending := make(map[string]bool, len(slugs))
 	for _, slug := range slugs {
 		pending[slug] = true
 	}
-	err = walkWikiHistory(repo, func(c *object.Commit, entries, parentEntries map[string]plumbing.Hash) bool {
+	err := walkWikiHistory(repo, func(c *object.Commit, entries, parentEntries map[string]plumbing.Hash) bool {
 		for slug := range pending {
 			h, ok := entries[slug+".md"]
 			if !ok {
@@ -294,6 +304,10 @@ func readWikiBlob(repo *gogit.Repository, hash plumbing.Hash) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return readBlobString(blob)
+}
+
+func readBlobString(blob *object.Blob) (string, error) {
 	r, err := blob.Reader()
 	if err != nil {
 		return "", err

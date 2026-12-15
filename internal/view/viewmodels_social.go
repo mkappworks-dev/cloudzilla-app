@@ -251,19 +251,25 @@ type WikiRevisionData struct {
 	PageList []service.WikiPageMeta
 	CanWrite bool
 	Revision WikiRevisionView
-	// Number counts from 1 for the page's first revision.
-	Number int
-	Total  int
+	Number   int
+	Total    int
 	// Previous is nil for the page's first revision.
 	Previous    *service.WikiRevision
 	Diff        service.FileDiff
 	ContentHTML string
 }
 
-// Reasons a wiki search was not run.
+// WikiPageURL is a wiki page's read view.
+func WikiPageURL(owner, repoName, slug string) string {
+	return "/" + owner + "/" + repoName + "/wiki/" + slug
+}
+
+// WikiSearchRefusal is the reason a wiki search was not run.
+type WikiSearchRefusal string
+
 const (
-	WikiSearchBlank    = "blank"
-	WikiSearchTooShort = "short"
+	WikiSearchBlank    WikiSearchRefusal = "blank"
+	WikiSearchTooShort WikiSearchRefusal = "short"
 )
 
 type WikiSearchData struct {
@@ -274,8 +280,8 @@ type WikiSearchData struct {
 	PageList []service.WikiPageMeta
 	CanWrite bool
 	Query    string
-	// Refused is the reason a query was not run, "" when it was.
-	Refused string
+	// Refused is "" when the query was run.
+	Refused WikiSearchRefusal
 	Hits    []WikiSearchHitView
 	// Pages counts the wiki's pages; 0 means there was nothing to search.
 	Pages int

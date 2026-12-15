@@ -17,10 +17,10 @@ templ WikiPage(data view.WikiPageData) {
 					if data.LastEdit != nil {
 						<p class="mt-1 text-[13px] text-muted-foreground">
 							Last edited by{ " " }
-							@wikiAuthorName(*data.LastEdit)
+							@wikiAuthorName(*data.LastEdit, "font-medium text-foreground")
 							{ " " }
 							<time datetime={ timefmt.ISO(data.LastEdit.AuthorTime) } title={ timefmt.DateTime(data.LastEdit.AuthorTime) }>on { timefmt.Date(data.LastEdit.AuthorTime) }</time>
-							· <a href={ templ.SafeURL(wikiHistoryURL(data.Owner, data.RepoName, data.Slug)) } class="hover:text-foreground hover:underline">History ({ wikiRevisionCount(data.RevisionCount) })</a>
+							· <a href={ templ.SafeURL(wikiHistoryURL(data.Owner, data.RepoName, data.Slug)) } class="hover:text-foreground hover:underline">History ({ components.Count(data.RevisionCount, "revision", "revisions") })</a>
 						</p>
 					}
 				</div>
@@ -52,7 +52,7 @@ templ WikiPage(data view.WikiPageData) {
 			</section>
 
 			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
-				@wikiSidebar(data.Owner, data.RepoName, data.Slug, "", data.PageList, data.CanWrite, data.CanWrite && len(data.PageList) > 1)
+				@wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, ActiveSlug: data.Slug, Pages: data.PageList, CanWrite: data.CanWrite, CanReorder: data.CanWrite && len(data.PageList) > 1})
 
 				<article class="rounded-md border border-border bg-card p-6">
 					if data.Exists {

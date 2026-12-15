@@ -49,8 +49,8 @@ route still redirects to `Home`.
 - There is no index: the HEAD tree is read per request, pages over 1 MiB are skipped, at most 50 results are shown, and
   the query is cut at 200 characters.
 - Each result shows its title, slug, a snippet (the first matching line after the title, cut to about 160 characters
-  around the match), the match count and the page's last edit, from one `WikiPageLastEdits` walk for all results. The
-  title and snippet are text segments with a match flag, so the template marks matches without `templ.Raw`.
+  around the match), the match count and the page's last edit, which `WikiSearch` fills from one history walk for all
+  results. The title and snippet are text segments with a match flag, so the template marks matches without `templ.Raw`.
 - Access is the page's: `CanRead`, 404 for a private wiki the viewer cannot read and for a disabled wiki.
 
 ## Access
