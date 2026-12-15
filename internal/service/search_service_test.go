@@ -79,13 +79,16 @@ func TestSearch_TypeSelectsEntityKinds(t *testing.T) {
 		}
 	})
 
-	t.Run("unknown type searches nothing", func(t *testing.T) {
+	t.Run("unknown type searches like All", func(t *testing.T) {
 		got, err := svc.Search(ctx, service.SearchParams{Query: word, Type: "bogus"})
 		if err != nil {
 			t.Fatalf("Search: %v", err)
 		}
-		if len(got.Repos)+len(got.Issues)+len(got.Pulls)+len(got.Users) != 0 {
-			t.Errorf("unexpected results: %+v", got)
+		if len(got.Repos) != 1 || len(got.Issues) != 1 || len(got.Pulls) != 1 || got.Type != "" {
+			t.Errorf("repos=%d issues=%d pulls=%d type=%q, want the All results", len(got.Repos), len(got.Issues), len(got.Pulls), got.Type)
+		}
+		if got.Totals.Repos != 1 || got.Totals.Issues != 1 || got.Totals.Pulls != 1 {
+			t.Errorf("totals = %+v, want real counts", got.Totals)
 		}
 	})
 }

@@ -39,6 +39,7 @@ func (h *Handler) PageSearch(w http.ResponseWriter, r *http.Request) {
 		}
 		data.Results = results
 		data.Sort = results.Sort
+		data.Type = results.Type
 	}
 
 	var avatars map[string]string

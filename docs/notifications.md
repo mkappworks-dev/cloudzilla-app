@@ -162,7 +162,8 @@ carry no session: the CSRF middleware skips that path, and a bad token renders t
 ## Unread Count in Navbar
 
 `basePage()` calls `NotificationService.CountUnread` on every page render and passes the count as
-`BasePage.UnreadNotifCount`. Templates show a badge next to the Notifications link.
+`BasePage.UnreadNotifCount`. Templates show a badge next to the Notifications link. It counts threads with an unread
+notification, the number the inbox shows as Unread, not unread rows.
 
 ## Pages & API
 
@@ -217,7 +218,7 @@ text.
 - `MarkUnread(ctx, userID, ids)` → `error` — ids that aren't the user's are ignored
 - `MatchingIDs(ctx, userID, filter, reason)` → `([]int64, error)` — newest id of every inbox row, all pages
 - `MuteThreads(ctx, userID, ids)` → `error` — see [Pages & API](#pages--api); needs `WithThreadSubscriptions`
-- `CountUnread(ctx, userID)` → `(int, error)`
+- `CountUnread(ctx, userID)` → `(int, error)` — threads with an unread notification, the inbox's Unread count
 - `MarkRead(ctx, id, userID)` → `error`
 - `MarkAllRead(ctx, userID)` → `error`
 - `NotifyIssueComment(ctx, repo, issue, actorID, actorName)` — call from `CreateIssueComment` handler

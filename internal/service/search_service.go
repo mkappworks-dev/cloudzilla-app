@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -30,6 +31,9 @@ const (
 	SearchSortNewest  = store.SearchSortNewest
 	SearchSortUpdated = store.SearchSortUpdated
 )
+
+// searchTypes are the tab values Search honors; anything else, from a hand-typed or stale link, searches All.
+var searchTypes = []string{"all", "repos", "issues", "pulls", "users", "orgs"}
 
 // SearchParams is one search request. Page applies to a single type; the All tab shows each type's first page.
 type SearchParams struct {
@@ -97,6 +101,9 @@ func (s *SearchService) Search(ctx context.Context, p SearchParams) (*SearchResu
 	if p.Sort != SearchSortNewest && p.Sort != SearchSortUpdated {
 		p.Sort = SearchSortBest
 	}
+	if !slices.Contains(searchTypes, p.Type) {
+		p.Type = ""
+	}
 	all := p.Type == "all" || p.Type == ""
 	page := 1
 	if !all {
@@ -120,13 +127,6 @@ func (s *SearchService) Search(ctx context.Context, p SearchParams) (*SearchResu
 			}
 			return nil
 		})
-	}
-	known := all
-	for _, kind := range []string{"repos", "issues", "pulls", "users", "orgs"} {
-		known = known || p.Type == kind
-	}
-	if !known {
-		return results, nil
 	}
 	q, viewer, t := p.Query, p.Viewer, &results.Totals
 

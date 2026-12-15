@@ -103,16 +103,10 @@ func (s *NotificationStore) ListByUser(ctx context.Context, userID int64) ([]mod
 	return notifs, rows.Err()
 }
 
+// CountUnread counts threads with an unread notification, the number the inbox shows as Unread, so the header bell
+// and the page it opens agree.
 func (s *NotificationStore) CountUnread(ctx context.Context, userID int64) (int, error) {
-	var count int
-	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND read = FALSE`,
-		userID,
-	).Scan(&count)
-	if err != nil {
-		return 0, fmt.Errorf("notification count unread: %w", err)
-	}
-	return count, nil
+	return s.CountThreads(ctx, userID, NotifFilterUnread, "")
 }
 
 func (s *NotificationStore) MarkRead(ctx context.Context, id, userID int64) error {

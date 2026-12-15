@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -117,7 +118,7 @@ func TestSearch_MatchesWordPrefixes(t *testing.T) {
 	})
 
 	t.Run("query syntax is data, not tsquery", func(t *testing.T) {
-		for _, q := range []string{"& | ! ( ) : * '", "-", "   ", `\`, "foo' & (bar", "!!", "the", "a for the"} {
+		for _, q := range []string{"& | ! ( ) : * '", "-", "   ", `\`, "foo' & (bar", "!!"} {
 			if got := repoIDs(t, q, &ownerID); len(got) != 0 {
 				t.Errorf("SearchRepos(%q) = %v, want none", q, got)
 			}
@@ -127,6 +128,68 @@ func TestSearch_MatchesWordPrefixes(t *testing.T) {
 			if pulls, err := search.SearchPulls(ctx, q, &ownerID, store.SearchOpts{Limit: 100}); err != nil || len(pulls) != 0 {
 				t.Errorf("SearchPulls(%q) = %d rows, err %v", q, len(pulls), err)
 			}
+		}
+	})
+}
+
+// English drops stop words from a query, which left "a" matching nothing though users and organizations found it.
+func TestSearch_StopWordQueriesMatchWordPrefixes(t *testing.T) {
+	db := openTestDB(t)
+	t.Cleanup(func() { db.Close() })
+	ctx := context.Background()
+	suffix := testutil.UniqueSuffix(t)
+	word := "stp" + strings.ReplaceAll(suffix, "_", "x")
+
+	ownerName := "stpowner_" + suffix
+	ownerID := testutil.SeedUser(t, db, ownerName)
+	t.Cleanup(func() { testutil.DeleteUsers(t, db, ownerID) })
+
+	var repoID int64
+	if err := db.QueryRowContext(ctx,
+		`INSERT INTO repositories (owner_id, owner_name, name, private) VALUES ($1, $2, $3, false) RETURNING id`,
+		ownerID, "testuser_"+ownerName, "a11y-"+word,
+	).Scan(&repoID); err != nil {
+		t.Fatalf("insert repo: %v", err)
+	}
+	testutil.Exec(t, db,
+		`INSERT INTO issues (repo_id, number, author_id, title, body, state, visibility) VALUES ($1, 1, $2, $3, '', 'open', 'public')`,
+		repoID, ownerID, "Add "+word+" support")
+	testutil.Exec(t, db,
+		`INSERT INTO pull_requests (repo_id, number, author_id, title, body, head_branch, base_branch) VALUES ($1, 100, $2, $3, '', 'feature', 'main')`,
+		repoID, ownerID, "Add "+word+" fixture")
+
+	search := store.NewSearchStore(db)
+	opts := store.SearchOpts{Limit: 100000}
+
+	for _, q := range []string{"a", "A", "a "} {
+		repos, err := search.SearchRepos(ctx, q, &ownerID, opts)
+		if err != nil {
+			t.Fatalf("SearchRepos(%q): %v", q, err)
+		}
+		if !slices.ContainsFunc(repos, func(r model.Repository) bool { return r.ID == repoID }) {
+			t.Errorf("SearchRepos(%q) missed the a11y repo among %d rows", q, len(repos))
+		}
+		issues, err := search.SearchIssues(ctx, q, &ownerID, opts)
+		if err != nil || !slices.ContainsFunc(issues, func(i model.Issue) bool { return i.RepoID == repoID }) {
+			t.Errorf("SearchIssues(%q) missed the issue starting with a word (err %v)", q, err)
+		}
+		pulls, err := search.SearchPulls(ctx, q, &ownerID, opts)
+		if err != nil || !slices.ContainsFunc(pulls, func(p model.PullRequest) bool { return p.RepoID == repoID }) {
+			t.Errorf("SearchPulls(%q) missed the pull request (err %v)", q, err)
+		}
+		for name, count := range map[string]func(context.Context, string, *int64) (int, error){
+			"repos": search.CountRepos, "issues": search.CountIssues, "pulls": search.CountPulls,
+		} {
+			if n, err := count(ctx, q, &ownerID); err != nil || n == 0 {
+				t.Errorf("Count %s(%q) = %d, err %v; want a hit", name, q, n, err)
+			}
+		}
+	}
+
+	t.Run("a stop word beside a real word is still ignored", func(t *testing.T) {
+		repos, err := search.SearchRepos(ctx, "the "+word, &ownerID, opts)
+		if err != nil || len(repos) != 1 || repos[0].ID != repoID {
+			t.Errorf("SearchRepos(the %s) = %d rows, err %v; want the one repo", word, len(repos), err)
 		}
 	})
 }

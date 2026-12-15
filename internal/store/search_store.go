@@ -23,6 +23,14 @@ func prefixTSQuery(q string) string {
 	return strings.Join(words, " & ")
 }
 
+// searchTSQuery is the tsquery for the prefix string in param. The English dictionary discards stop words, so a query
+// made only of them ("a", "the") parses to nothing and matches nothing; that case falls back to the simple
+// configuration, which keeps every word. A stop word beside a real word is still ignored, so "the tracker" is "tracker".
+func searchTSQuery(param string) string {
+	return "(CASE WHEN numnode(to_tsquery('english', " + param + ")) = 0 THEN to_tsquery('simple', " + param +
+		") ELSE to_tsquery('english', " + param + ") END)"
+}
+
 // SearchStore provides full-text search queries across repos, issues, PRs, and users.
 type SearchStore struct{ db *sql.DB }
 
@@ -52,22 +60,22 @@ func searchOrder(sort, alias, best string) string {
 	return best + ", " + alias + ".id DESC"
 }
 
-const (
+var (
 	searchReposFrom = `
 FROM repositories r
-WHERE r.search_vector @@ to_tsquery('english', $1)
+WHERE r.search_vector @@ ` + searchTSQuery("$1") + `
   AND r.deleted_at IS NULL`
 	searchIssuesFrom = `
 FROM issues i
 JOIN users u ON u.id = i.author_id
 JOIN repositories r ON r.id = i.repo_id
-WHERE i.search_vector @@ to_tsquery('english', $1)
+WHERE i.search_vector @@ ` + searchTSQuery("$1") + `
   AND r.deleted_at IS NULL`
 	searchPullsFrom = `
 FROM pull_requests p
 JOIN users u ON u.id = p.author_id
 JOIN repositories r ON r.id = p.repo_id
-WHERE p.search_vector @@ to_tsquery('english', $1)
+WHERE p.search_vector @@ ` + searchTSQuery("$1") + `
   AND r.deleted_at IS NULL`
 	searchUsersFrom = `
 FROM users
@@ -86,7 +94,7 @@ func (s *SearchStore) SearchRepos(ctx context.Context, query string, requestingU
 SELECT r.id, r.owner_id, r.owner_name, r.org_id, r.name, r.description, r.private,
        r.default_branch, r.created_at, r.updated_at, r.is_fork, r.fork_of_id, r.fork_count` + searchReposFrom + `
   AND ` + readableBy("r", "$2") + `
-ORDER BY ` + searchOrder(opts.Sort, "r", "ts_rank(r.search_vector, to_tsquery('english', $1)) DESC") + `
+ORDER BY ` + searchOrder(opts.Sort, "r", "ts_rank(r.search_vector, "+searchTSQuery("$1")+") DESC") + `
 LIMIT $3 OFFSET $4`
 
 	rows, err := s.db.QueryContext(ctx, q, tsq, viewerID(requestingUserID), opts.Limit, opts.Offset)
@@ -115,7 +123,7 @@ SELECT i.id, i.repo_id, i.number, i.author_id, u.username, i.title, i.body, i.st
        i.created_at, i.updated_at, i.closed_at, i.visibility, r.owner_name, r.name` + searchIssuesFrom + `
   AND ` + readableBy("r", "$2") + `
   AND ` + issueVisibleTo("i", "$2") + `
-ORDER BY ` + searchOrder(opts.Sort, "i", "ts_rank(i.search_vector, to_tsquery('english', $1)) DESC") + `
+ORDER BY ` + searchOrder(opts.Sort, "i", "ts_rank(i.search_vector, "+searchTSQuery("$1")+") DESC") + `
 LIMIT $3 OFFSET $4`
 	rows, err := s.db.QueryContext(ctx, q, tsq, viewerID(requestingUserID), opts.Limit, opts.Offset)
 	if err != nil {
@@ -145,7 +153,7 @@ SELECT p.id, p.repo_id, p.number, p.author_id, u.username, p.title, p.body, p.st
        p.head_branch, p.base_branch, p.created_at, p.updated_at, p.merged_at, p.closed_at,
        p.is_draft, r.owner_name, r.name` + searchPullsFrom + `
   AND ` + readableBy("r", "$2") + `
-ORDER BY ` + searchOrder(opts.Sort, "p", "ts_rank(p.search_vector, to_tsquery('english', $1)) DESC") + `
+ORDER BY ` + searchOrder(opts.Sort, "p", "ts_rank(p.search_vector, "+searchTSQuery("$1")+") DESC") + `
 LIMIT $3 OFFSET $4`
 	rows, err := s.db.QueryContext(ctx, q, tsq, viewerID(requestingUserID), opts.Limit, opts.Offset)
 	if err != nil {
@@ -415,6 +423,6 @@ func paletteMatch(a, query string, number int) (match, order string, arg any) {
 	if tsq == "" {
 		return "", "", nil
 	}
-	return a + ".search_vector @@ to_tsquery('english', $5)",
-		"ts_rank(" + a + ".search_vector, to_tsquery('english', $5)) DESC", tsq
+	return a + ".search_vector @@ " + searchTSQuery("$5"),
+		"ts_rank(" + a + ".search_vector, " + searchTSQuery("$5") + ") DESC", tsq
 }

@@ -92,11 +92,18 @@ func (e *notifAccessEnv) watch(t *testing.T, repoID int64, userIDs ...int64) {
 	}
 }
 
+// count is the user's unread notification rows; CountUnread counts threads, which these tests don't mean.
 func (e *notifAccessEnv) count(t *testing.T, userID int64) int {
 	t.Helper()
-	n, err := e.svc.CountUnread(context.Background(), userID)
+	notifs, err := e.svc.List(context.Background(), userID)
 	if err != nil {
-		t.Fatalf("CountUnread: %v", err)
+		t.Fatalf("List: %v", err)
+	}
+	n := 0
+	for _, x := range notifs {
+		if !x.Read {
+			n++
+		}
 	}
 	return n
 }
