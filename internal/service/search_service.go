@@ -14,6 +14,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/listquery"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -101,6 +102,22 @@ func NewSearchService(search *store.SearchStore) *SearchService {
 	return &SearchService{search: search}
 }
 
+// SearchCloseQualifier takes a close:completed or close:not_planned token out of a search, the one qualifier the search
+// page reads; it narrows the issues to closed ones and every other kind ignores it. Any other token stays text.
+func SearchCloseQualifier(query string) (text, closeReason string) {
+	var words []string
+	for _, w := range strings.Fields(query) {
+		if key, val, ok := strings.Cut(w, ":"); ok && strings.EqualFold(key, listquery.KeyClose) {
+			if v := strings.ToLower(val); v == model.IssueCloseCompleted || v == model.IssueCloseNotPlanned {
+				closeReason = v
+				continue
+			}
+		}
+		words = append(words, w)
+	}
+	return strings.Join(words, " "), closeReason
+}
+
 // Search returns what it could find even when a query fails; the error joins every failure.
 func (s *SearchService) Search(ctx context.Context, p SearchParams) (*SearchResults, error) {
 	if p.Sort != SearchSortNewest && p.Sort != SearchSortUpdated {
@@ -138,10 +155,13 @@ func (s *SearchService) Search(ctx context.Context, p SearchParams) (*SearchResu
 			return nil
 		})
 	}
-	q, viewer, t := p.Query, p.Viewer, &results.Totals
+	q, closeReason := SearchCloseQualifier(p.Query)
+	viewer, t := p.Viewer, &results.Totals
+	issueOpts := opts
+	issueOpts.CloseReason = closeReason
 
 	run("count repos", func() (err error) { t.Repos, err = s.search.CountRepos(ctx, q, viewer); return })
-	run("count issues", func() (err error) { t.Issues, err = s.search.CountIssues(ctx, q, viewer); return })
+	run("count issues", func() (err error) { t.Issues, err = s.search.CountIssues(ctx, q, viewer, closeReason); return })
 	run("count pulls", func() (err error) { t.Pulls, err = s.search.CountPulls(ctx, q, viewer); return })
 	run("count users", func() (err error) { t.Users, err = s.search.CountUsers(ctx, q); return })
 	run("count orgs", func() (err error) { t.Orgs, err = s.search.CountOrgs(ctx, q); return })
@@ -149,7 +169,7 @@ func (s *SearchService) Search(ctx context.Context, p SearchParams) (*SearchResu
 		run("repos", func() (err error) { results.Repos, err = s.search.SearchRepos(ctx, q, viewer, opts); return })
 	}
 	if lists("issues") {
-		run("issues", func() (err error) { results.Issues, err = s.search.SearchIssues(ctx, q, viewer, opts); return })
+		run("issues", func() (err error) { results.Issues, err = s.search.SearchIssues(ctx, q, viewer, issueOpts); return })
 	}
 	if lists("pulls") {
 		run("pulls", func() (err error) { results.Pulls, err = s.search.SearchPulls(ctx, q, viewer, opts); return })

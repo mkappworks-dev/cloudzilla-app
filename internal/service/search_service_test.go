@@ -231,3 +231,17 @@ func repoIDs(repos []model.Repository) []int64 {
 	}
 	return ids
 }
+
+func TestSearchCloseQualifier(t *testing.T) {
+	for _, tt := range []struct{ in, text, reason string }{
+		{"crash close:not_planned", "crash", "not_planned"},
+		{"CLOSE:Completed crash  now", "crash now", "completed"},
+		{"close:maybe crash", "close:maybe crash", ""},
+		{"crash", "crash", ""},
+	} {
+		text, reason := service.SearchCloseQualifier(tt.in)
+		if text != tt.text || reason != tt.reason {
+			t.Errorf("SearchCloseQualifier(%q) = %q, %q; want %q, %q", tt.in, text, reason, tt.text, tt.reason)
+		}
+	}
+}
