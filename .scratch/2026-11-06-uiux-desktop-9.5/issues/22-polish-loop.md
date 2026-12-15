@@ -70,3 +70,8 @@ lowest Accessibility 8.5). Scores and harness notes in spec.md Comments; finding
 wave 7's 8.31 mean; no dimension at 9.5. Wave 8's tickets hold except ticket 81's project progress label (regression,
 ticket 102) and the forms ticket 85 missed (103). Scores, the per-ticket check and the branch grouping are in
 audit.md; findings opened as tickets 99–108 (`ready-for-agent`). Stays open for the next wave.
+
+2026-12-15 (wave 10 re-score): 8.46 at 6ef1050e (Claude 8.38, Codex 8.53), two reviewers over 161 states in both themes;
+no dimension at 9.5. Tickets 99–118 hold except the account Pull requests count of 107 (ticket 122); ticket 98's keyboard
+pass passes. Scores, the per-ticket check, feature gaps and the branch grouping are in audit.md; findings opened as
+tickets 119–137 (`ready-for-agent`). Stays open for the next wave.
