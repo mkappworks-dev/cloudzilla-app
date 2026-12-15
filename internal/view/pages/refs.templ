@@ -31,44 +31,27 @@ templ Refs(data view.RefsData) {
 						}
 					}
 				</div>
-				@fragments.BranchesList(view.BranchesFragData{Owner: data.Owner, RepoName: data.RepoName, Branches: data.Branches, CanWrite: data.CanWrite, DefaultBranch: data.Repo.DefaultBranch})
+				@fragments.BranchesList(data.BranchList)
 			</div>
 			<div class="rounded-md border border-border bg-card">
-				<div class="px-4 py-3 border-b border-border">
+				<div class="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
 					<h2 class="font-semibold text-foreground">Tags</h2>
+					if data.CanWrite {
+						@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{
+							"type":    "button",
+							"onclick": templ.JSUnsafeFuncCall("document.getElementById('new-tag-dialog').showModal()"),
+						}) {
+							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
+							New tag
+						}
+					}
 				</div>
 				@fragments.TagsList(view.TagsFragData{Owner: data.Owner, RepoName: data.RepoName, Tags: data.Tags, CanWrite: data.CanWrite})
-				if data.CanWrite {
-					<div class="px-4 py-4 border-t border-border bg-muted/40">
-						<form hx-post={ "/api/repos/"+data.Owner+"/"+data.RepoName+"/tags" } hx-target="#tags-list" hx-swap="outerHTML" class="flex flex-wrap gap-2 items-end">
-							<div>
-								<label for="new-tag-name" class="block text-xs font-medium text-muted-foreground mb-1">Tag name</label>
-								@components.Input(templ.Attributes{
-									"id":          "new-tag-name",
-									"name":        "name",
-									"placeholder": "tag name",
-									"required":    "required",
-								})
-							</div>
-							<div>
-								<label for="new-tag-from" class="block text-xs font-medium text-muted-foreground mb-1">From ref</label>
-								@components.Input(templ.Attributes{
-									"id":          "new-tag-from",
-									"name":        "from",
-									"value":       data.Repo.DefaultBranch,
-									"placeholder": "branch, tag, or SHA",
-								})
-							</div>
-							@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
-								Create tag
-							}
-						</form>
-					</div>
-				}
 			</div>
 		</div>
 		if data.CanWrite {
 			@newBranchDialog(data)
+			@newTagDialog(data)
 		}
 	}
 }
@@ -79,8 +62,9 @@ templ newBranchDialog(data view.RefsData) {
 			hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/branches" }
 			hx-target="#branches-list"
 			hx-swap="outerHTML"
+			hx-vals={ branchListVals(data.BranchList) }
 			data-toast="Branch created"
-			hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();}"
+			hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.querySelector('[data-form-error]').replaceChildren();this.closest('dialog').close();this.reset();}"
 		>
 			@components.DialogHeader() {
 				@components.DialogTitle("new-branch-dialog") {
@@ -92,6 +76,7 @@ templ newBranchDialog(data view.RefsData) {
 			}
 			@components.DialogBody() {
 				<div class="flex flex-col gap-4">
+					<div id="new-branch-error" data-form-error class="empty:hidden"></div>
 					<div>
 						<label for="new-branch-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Branch name</label>
 						@components.Input(templ.Attributes{
@@ -124,6 +109,61 @@ templ newBranchDialog(data view.RefsData) {
 			@components.DialogFooter() {
 				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Create branch</button>
+			}
+		</form>
+	}
+}
+
+templ newTagDialog(data view.RefsData) {
+	@components.Dialog("new-tag-dialog") {
+		<form
+			hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/tags" }
+			hx-target="#tags-list"
+			hx-swap="outerHTML"
+			data-toast="Tag created"
+			hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.querySelector('[data-form-error]').replaceChildren();this.closest('dialog').close();this.reset();}"
+		>
+			@components.DialogHeader() {
+				@components.DialogTitle("new-tag-dialog") {
+					New tag
+				}
+				@components.DialogDescription() {
+					Marks the commit that the branch, tag or SHA you name points to.
+				}
+			}
+			@components.DialogBody() {
+				<div class="flex flex-col gap-4">
+					<div id="new-tag-error" data-form-error class="empty:hidden"></div>
+					<div>
+						<label for="new-tag-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Tag name</label>
+						@components.Input(templ.Attributes{
+							"id":           "new-tag-name",
+							"name":         "name",
+							"placeholder":  "v1.0.0",
+							"required":     "required",
+							"autocomplete": "off",
+						})
+					</div>
+					<div>
+						<label for="new-tag-from" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Target</label>
+						@components.Input(templ.Attributes{
+							"id":               "new-tag-from",
+							"name":             "from",
+							"value":            data.Repo.DefaultBranch,
+							"placeholder":      "branch, tag, or SHA",
+							"required":         "required",
+							"autocomplete":     "off",
+							"spellcheck":       "false",
+							"aria-describedby": "new-tag-from-hint",
+							"class":            "font-mono",
+						})
+						<p id="new-tag-from-hint" class="mt-1 text-xs text-muted-foreground">A branch, tag or full commit SHA.</p>
+					</div>
+				</div>
+			}
+			@components.DialogFooter() {
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Create tag</button>
 			}
 		</form>
 	}

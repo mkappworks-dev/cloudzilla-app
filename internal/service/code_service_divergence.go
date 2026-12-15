@@ -14,8 +14,11 @@ import (
 // DivergenceLimit is how many commits a branch row's divergence walk visits on either side before it reports capped.
 const DivergenceLimit = 2000
 
-// divergenceCacheMax bounds the divergence cache by entry count.
-const divergenceCacheMax = 4096
+// divergenceCacheMax and tipCacheMax bound their caches by entry count.
+const (
+	divergenceCacheMax = 4096
+	tipCacheMax        = 8192
+)
 
 // DivergenceResult is one tip's divergence from DivergenceMany. Err is ErrNoCommonAncestor for a tip with no shared
 // history and ErrRefNotFound for a missing branch; neither fails the other tips.
@@ -37,31 +40,39 @@ type divergenceEntry struct {
 	capped, unrelated bool
 }
 
-type divergenceCache struct {
+// boundedCache is a map that drops an arbitrary entry once it holds max.
+type boundedCache[K comparable, V any] struct {
 	mu      sync.Mutex
-	entries map[divergenceKey]divergenceEntry
+	max     int
+	entries map[K]V
 }
 
-func (c *divergenceCache) get(k divergenceKey) (divergenceEntry, bool) {
+func (c *boundedCache[K, V]) get(k K) (V, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	e, ok := c.entries[k]
-	return e, ok
+	v, ok := c.entries[k]
+	return v, ok
 }
 
-func (c *divergenceCache) put(k divergenceKey, e divergenceEntry) {
+func (c *boundedCache[K, V]) put(k K, v V) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.entries == nil {
-		c.entries = map[divergenceKey]divergenceEntry{}
+		c.entries = map[K]V{}
 	}
-	if len(c.entries) >= divergenceCacheMax {
+	if len(c.entries) >= c.max {
 		for old := range c.entries {
 			delete(c.entries, old)
 			break
 		}
 	}
-	c.entries[k] = e
+	c.entries[k] = v
+}
+
+func (c *boundedCache[K, V]) len() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return len(c.entries)
 }
 
 // Divergence counts the commits tip has that baseTip lacks (ahead) and the reverse (behind), as
@@ -105,20 +116,32 @@ func (s *CodeService) DivergenceMany(ctx context.Context, owner, repoName, base 
 	if err != nil {
 		return nil, err
 	}
+	hashes := make([]plumbing.Hash, len(tips))
 	out := make([]DivergenceResult, len(tips))
 	for i, name := range tips {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
 		ref, err := repo.Reference(plumbing.NewBranchReferenceName(name), true)
 		if err != nil {
 			out[i].Err = fmt.Errorf("%w: %s", ErrRefNotFound, name)
 			continue
 		}
-		r := &out[i]
-		r.Ahead, r.Behind, r.Capped, r.Err = s.Divergence(ctx, repo, baseCommit.Hash, ref.Hash(), DivergenceLimit)
+		hashes[i] = ref.Hash()
 	}
-	return out, nil
+	return out, s.divergeEach(ctx, repo, baseCommit.Hash, hashes, out)
+}
+
+// divergeEach fills out[i] for each non-zero hashes[i].
+func (s *CodeService) divergeEach(ctx context.Context, repo *gogit.Repository, base plumbing.Hash, hashes []plumbing.Hash, out []DivergenceResult) error {
+	for i, h := range hashes {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if h.IsZero() {
+			continue
+		}
+		r := &out[i]
+		r.Ahead, r.Behind, r.Capped, r.Err = s.Divergence(ctx, repo, base, h, DivergenceLimit)
+	}
+	return nil
 }
 
 // walkDivergence paints from both tips at once (fromA for tip, fromB for base), newest first, and counts the commits

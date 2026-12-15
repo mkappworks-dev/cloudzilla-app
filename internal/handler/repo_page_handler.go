@@ -489,15 +489,21 @@ func (h *Handler) PageRefs(w http.ResponseWriter, r *http.Request) {
 
 	canWrite := userID != nil && !repo.ContentReadOnly() && h.Services.Repo.CanWrite(r.Context(), repo, *userID)
 	canManage := userID != nil && h.Services.Repo.CanManage(r.Context(), repo, *userID)
+	list, err := h.branchList(r, owner, repoName, repo, canWrite)
+	if err != nil {
+		h.NotFound(w, r)
+		return
+	}
 
 	h.render(w, r, pages.Refs(view.RefsData{
-		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
-		Repo:     *repo,
-		Owner:    owner,
-		RepoName: repoName,
-		Branches: result.Branches,
-		Tags:     result.Tags,
-		CanWrite: canWrite,
+		BasePage:   h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
+		Repo:       *repo,
+		Owner:      owner,
+		RepoName:   repoName,
+		Branches:   result.Branches,
+		BranchList: list,
+		Tags:       result.Tags,
+		CanWrite:   canWrite,
 	}))
 }
 

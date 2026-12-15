@@ -36,7 +36,7 @@
           <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
           <input id="branch-q" type="search" name="q" placeholder="Search branches" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
         </form>
-        <p id="branch-count" class="text-[12px] text-muted-foreground" aria-live="polite"></p>
+        <p id="branch-count" class="text-[12px] text-muted-foreground empty:hidden" aria-live="polite"></p>
       </div>
       <div id="branches-list"></div>
       <nav id="branches-pager" class="px-4 py-3 border-t border-border flex items-center justify-center gap-4 text-[12px]" aria-label="Branches pagination"></nav>
@@ -132,16 +132,16 @@
   var TRASH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>';
   var DATA = {
     branch: [
-      { name: 'main', hash: '420b44b', def: true, subject: 'feat: add publish step to promote draft releases to published', author: 'Malith Kuruppu', when: '2 hours ago' },
-      { name: 'feat/phase-12.3-discussions', hash: '9f3c1ae', subject: 'feat(discussions): threaded replies and answer marking', author: 'Daisy K.', when: '3 days ago', ahead: 14, behind: 3 },
-      { name: 'fix/contributor-stats-sha-dedup', hash: '5d82e07', subject: 'fix(insights): count a commit once across merged branches', author: 'Rhea', when: '5 days ago', ahead: 2, behind: 0 },
-      { name: 'feat/release-assets', hash: 'a1c9d02', subject: 'feat(releases): asset download counts', author: 'Malith Kuruppu', when: '9 days ago', ahead: 6, behind: 41 },
-      { name: 'tech/storage-backends', hash: '77e0b13', subject: 'tech: move avatars behind the storage Backend', author: 'Daisy K.', when: '3 weeks ago', ahead: 0, behind: 126 },
-      { name: 'legacy/importer-v1', hash: '0c4f6aa', subject: 'chore: snapshot before the importer rewrite', author: 'Rhea', when: '2 years ago', ahead: 3, behind: 2000, capped: true },
-      { name: 'experiment/orphan-site', hash: 'e5b7210', subject: 'Initial commit', author: 'Rhea', when: '4 months ago', noBase: true }
+      { name: 'main', hash: '420b44b', def: true, subject: 'feat: add publish step to promote draft releases to published', author: 'Malith Kuruppu', when: '2 hours ago', days: 0 },
+      { name: 'feat/phase-12.3-discussions', hash: '9f3c1ae', subject: 'feat(discussions): threaded replies and answer marking', author: 'Daisy K.', when: '3 days ago', days: 3, ahead: 14, behind: 3 },
+      { name: 'fix/contributor-stats-sha-dedup', hash: '5d82e07', subject: 'fix(insights): count a commit once across merged branches', author: 'Rhea', when: '5 days ago', days: 5, ahead: 2, behind: 0 },
+      { name: 'feat/release-assets', hash: 'a1c9d02', subject: 'feat(releases): asset download counts', author: 'Malith Kuruppu', when: '9 days ago', days: 9, ahead: 6, behind: 41 },
+      { name: 'tech/storage-backends', hash: '77e0b13', subject: 'tech: move avatars behind the storage Backend', author: 'Daisy K.', when: '3 weeks ago', days: 21, ahead: 0, behind: 126 },
+      { name: 'legacy/importer-v1', hash: '0c4f6aa', subject: 'chore: snapshot before the importer rewrite', author: 'Rhea', when: '2 years ago', days: 730, ahead: 0, behind: 2000, capped: true },
+      { name: 'experiment/orphan-site', hash: 'e5b7210', subject: 'Initial commit', author: 'Rhea', when: '4 months ago', days: 120, noBase: true }
     ].concat(Array.from({ length: 19 }, function (_, i) {
       var n = i + 1;
-      return { name: 'dependabot/npm_and_yarn/lib-' + n, hash: ('b' + n + 'd3f9a0').slice(0, 7), subject: 'build(deps): bump lib-' + n + ' from 1.' + n + '.0 to 1.' + (n + 1) + '.0', author: 'dependabot', when: (n + 1) + ' weeks ago', ahead: 1, behind: n * 4 };
+      return { name: 'dependabot/npm_and_yarn/lib-' + n, hash: ('b' + n + 'd3f9a0').slice(0, 7), subject: 'build(deps): bump lib-' + n + ' from 1.' + n + '.0 to 1.' + (n + 1) + '.0', author: 'dependabot', when: (n + 1) + ' weeks ago', days: (n + 1) * 7, ahead: 1, behind: n * 4 };
     })),
     tag: [
       { name: 'v0.2.0', hash: '420b44b' },
@@ -153,8 +153,12 @@
     if (r.def) return '<span class="text-xs text-muted-foreground">Default branch</span>';
     if (r.noBase) return '<span class="text-xs text-muted-foreground">No shared history</span>';
     if (!r.ahead && !r.behind) return '<span class="text-xs text-muted-foreground">Up to date</span>';
-    function n(v, label) { return '<span class="whitespace-nowrap"><span class="font-mono text-foreground tabular-nums">' + (r.capped && label === 'behind' ? v.toLocaleString() + '+' : v) + '</span> <span class="text-muted-foreground">' + label + '</span></span>'; }
-    return '<span class="text-xs inline-flex items-center gap-1.5" title="Compared with main' + (r.capped ? '; counted up to 2,000 commits' : '') + '">' + n(r.ahead, 'ahead') + '<span class="text-muted-foreground" aria-hidden="true">·</span>' + n(r.behind, 'behind') + '</span>';
+    function n(v, label) { return '<span class="whitespace-nowrap"><span class="font-mono text-foreground tabular-nums">' + (r.capped && v >= 2000 ? v.toLocaleString() + '+' : v) + '</span> <span class="text-muted-foreground">' + label + '</span></span>'; }
+    // A capped row leaves out a side it counted nothing on: the walk may never have reached it.
+    var parts = [];
+    if (!r.capped || r.ahead || !r.behind) parts.push(n(r.ahead, 'ahead'));
+    if (!r.capped || r.behind || !r.ahead) parts.push(n(r.behind, 'behind'));
+    return '<span class="text-xs inline-flex items-center gap-1.5" title="Compared with main' + (r.capped ? '; counted up to 2,000 commits' : '') + '">' + parts.join('<span class="text-muted-foreground" aria-hidden="true">·</span>') + '</span>';
   }
   function rowHTML(kind, r) {
     var meta = kind === 'branch'
@@ -178,7 +182,7 @@
   if (hq) st.q = decodeURIComponent(hq[1].replace(/\+/g, ' '));
   function render(kind) {
     var list = document.getElementById(PLURAL[kind] + '-list');
-    var rows = DATA[kind].filter(function (r) { return r.def; }).concat(DATA[kind].filter(function (r) { return !r.def; }));
+    var rows = DATA[kind].filter(function (r) { return r.def; }).concat(DATA[kind].filter(function (r) { return !r.def; }).sort(function (a, b) { return (a.days || 0) - (b.days || 0); }));
     if (kind === 'branch') {
       var q = st.q.toLowerCase();
       if (q) rows = rows.filter(function (r) { return r.name.toLowerCase().indexOf(q) >= 0; });
@@ -221,7 +225,7 @@
         window.czToast('A ' + kind + ' named ' + name + ' already exists.');
         return;
       }
-      DATA[kind].push({ name: name, hash: '420b44b', subject: 'feat: add publish step to promote draft releases to published', author: 'Malith Kuruppu', when: 'just now', ahead: 0, behind: 0 });
+      DATA[kind].push({ name: name, hash: '420b44b', subject: 'feat: add publish step to promote draft releases to published', author: 'Malith Kuruppu', when: 'just now', days: 0, ahead: 0, behind: 0 });
       render(kind);
       form.elements.name.value = '';
       if (form.closest('dialog')) form.closest('dialog').close();

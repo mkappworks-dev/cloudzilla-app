@@ -124,7 +124,7 @@ func TestRowDeleteButtons_AreQuietIcons(t *testing.T) {
 
 func TestRefRows_ShareTheLabelledOutlineDelete(t *testing.T) {
 	branches := render(t, fragments.BranchesList(view.BranchesFragData{
-		Owner: "alice", RepoName: "r", CanWrite: true, Branches: []service.BranchInfo{{Name: "main", IsDefault: true}, {Name: "dev"}},
+		Owner: "alice", RepoName: "r", CanWrite: true, Rows: []service.BranchRow{{Name: "main", IsDefault: true}, {Name: "dev"}},
 	}))
 	tags := render(t, fragments.TagsList(view.TagsFragData{
 		Owner: "alice", RepoName: "r", CanWrite: true, Tags: []service.TagInfo{{Name: "v1"}},
@@ -177,7 +177,7 @@ func TestAdminUser_SuspendAndRevokeAreNotFilled(t *testing.T) {
 func TestBranchDelete_IsLabelledAndNamesTheBranch(t *testing.T) {
 	out := render(t, fragments.BranchesList(view.BranchesFragData{
 		Owner: "alice", RepoName: "r", CanWrite: true, DefaultBranch: "main",
-		Branches: []service.BranchInfo{{Name: "topic"}, {Name: "main", IsDefault: true}},
+		Rows: []service.BranchRow{{Name: "main", IsDefault: true}, {Name: "topic"}},
 	}))
 	for _, want := range []string{
 		`aria-label="Delete branch topic"`,
@@ -188,8 +188,5 @@ func TestBranchDelete_IsLabelledAndNamesTheBranch(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("branch row lacks %q", want)
 		}
-	}
-	if strings.Index(out, ">main<") > strings.Index(out, ">topic<") {
-		t.Error("the default branch isn't pinned above the others")
 	}
 }

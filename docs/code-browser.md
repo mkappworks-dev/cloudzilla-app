@@ -247,8 +247,8 @@ the first byte can be read.
 
 ## Branch & Tag Management
 
-The Refs page (`/{owner}/{repo}/refs`) lists all branches and tags. Authenticated users with write access can create and
-delete branches/tags via HTMX forms.
+The Refs page (`/{owner}/{repo}/refs`) lists the branches a page at a time and every tag. Authenticated users with write
+access create branches and tags from the New branch and New tag dialogs in each card's header, and delete them per row.
 
 **Permission rules:**
 
@@ -256,6 +256,8 @@ delete branches/tags via HTMX forms.
 - Write access required for create/delete; default branch delete is blocked (button hidden)
 - Deleting a branch whose protection rule has `block_force_push` is refused with 422; the button stays, and the refusal
   shows as an error toast
+- A refused create from a dialog (a bad name, a branch rule) shows inside the dialog through `renderFormError`; the JSON
+  API still answers 422
 
 **API endpoints** (all require `authMW`):
 
@@ -273,6 +275,30 @@ a git client could then fail to clone or fetch. Releases create their tag throug
 them.
 
 HTMX responses swap `fragment-branches-list` into `#branches-list` and `fragment-tags-list` into `#tags-list`.
+
+### Branches
+
+`CodeService.ListBranchPage` filters, sorts and pages the branches, then reads only the page's rows:
+
+- **Query parameters**, all plain GETs: `q` (a case-insensitive substring of the name), `sort` (`name`; anything else is
+  by last commit, newest first, ties by name) and `page` (20 a page; a page past the end shows the last). The default
+  branch is pinned first whenever it matches.
+- **A row** shows the tip commit's subject (a link to the commit), author and relative time, and its divergence from the
+  default branch on the right: `3 ahead · 12 behind`, `Up to date`, `Default branch` on the default row, or
+  `No shared history`.
+- **Sorting by date** reads each matching branch's tip commit, cached by tip hash, so a page of 1,000 branches pays one
+  object read per branch once.
+- **Divergence** (`CodeService.Divergence`) is one walk from both tips, as
+  `git rev-list --left-right --count base...tip` counts, run only for the page's rows. It stops once either side has
+  visited more than `DivergenceLimit` (2,000) commits of its own; the row then reads `2,000+` on that side and leaves
+  out a side it counted nothing on, since the walk may not have reached it. History made within one second never settles
+  and always ends at the cap. A capped walk can't tell "no shared history" apart, so that label appears only when both
+  histories fit within the cap. Results are cached by the pair of tip hashes alone, with no repository ID and no TTL,
+  because a commit hash fixes its ancestry; the cache is bounded by entry count. A worst-case page of 20 capped rows
+  costs about 1.5 s cold on a 100k-commit repository.
+- **Create and delete** re-render `#branches-list` for the `q`, `sort` and `page` the page sends (`hx-vals` on the New
+  branch form, the query string on Delete), so cleaning up a filtered list keeps its place; deleting the last row of the
+  last page shows the page before it.
 
 The repo home, tree, blob and blame pages share a branch/tag picker (`components.RefPicker`) that lists every ref from
 `ListRefs`. On tree, blob and blame, each item opens the same path on that ref, so a path missing there 404s; on the

@@ -383,16 +383,23 @@ type RefsData struct {
 	Repo     model.Repository
 	Owner    string
 	RepoName string
-	Branches []service.BranchInfo
-	Tags     []service.TagInfo
-	CanWrite bool
+	// Branches lists every branch for the New branch dialog; BranchList is the page of rows.
+	Branches   []service.BranchInfo
+	BranchList BranchesFragData
+	Tags       []service.TagInfo
+	CanWrite   bool
 }
 
-// BranchesFragData holds template data for the branches list HTMX fragment.
+// BranchesFragData holds template data for the branches list HTMX fragment: one page of rows for Query and Sort.
 type BranchesFragData struct {
 	Owner         string
 	RepoName      string
-	Branches      []service.BranchInfo
+	Rows          []service.BranchRow
+	Total         int
+	Page          int
+	PageSize      int
+	Query         string
+	Sort          string
 	CanWrite      bool
 	DefaultBranch string
 }
