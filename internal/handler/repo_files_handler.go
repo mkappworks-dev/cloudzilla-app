@@ -187,6 +187,8 @@ func (h *Handler) RawCommitPatch(w http.ResponseWriter, r *http.Request) {
 		slog.Error("commit patch stream failed", "owner", owner, "repo", repoName, "sha", sha, "error", err)
 	case errors.Is(err, service.ErrRefNotFound):
 		h.NotFound(w, r)
+	case errors.Is(err, service.ErrPatchTooLarge):
+		http.Error(w, "This commit is too large to download as a patch. Fetch it with git instead.", http.StatusRequestEntityTooLarge)
 	default:
 		slog.Error("commit patch failed", "owner", owner, "repo", repoName, "sha", sha, "error", err)
 		http.Error(w, "failed to build patch", http.StatusInternalServerError)

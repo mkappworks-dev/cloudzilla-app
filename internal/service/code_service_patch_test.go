@@ -231,6 +231,44 @@ func TestWriteCommitPatch_NotFound(t *testing.T) {
 	}
 }
 
+func TestWriteCommitPatch_RefusesOversizedCommits(t *testing.T) {
+	f := newPatchFixture(t)
+	repo, err := gogit.PlainOpen(f.bareDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := repo.CommitObject(f.edit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changes, err := firstParentChanges(context.Background(), c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	size, err := changedBlobBytes(repo, changes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if size == 0 {
+		t.Fatal("fixture commit has no changed blob bytes")
+	}
+
+	defer func(prev int64) { maxPatchSourceBytes = prev }(maxPatchSourceBytes)
+	maxPatchSourceBytes = size - 1
+	var buf bytes.Buffer
+	if err := f.svc.WriteCommitPatch(context.Background(), "o", "r", f.edit.String(), PatchFormatMail, &buf); !errors.Is(err, ErrPatchTooLarge) {
+		t.Fatalf("err = %v, want ErrPatchTooLarge", err)
+	}
+	if buf.Len() != 0 {
+		t.Errorf("wrote %d bytes before refusing", buf.Len())
+	}
+
+	maxPatchSourceBytes = size
+	if err := f.svc.WriteCommitPatch(context.Background(), "o", "r", f.edit.String(), PatchFormatMail, &buf); err != nil {
+		t.Fatalf("at the cap: %v", err)
+	}
+}
+
 // TestWriteCommitPatch_GitAppliesIt checks the downloads against native git: `git am` and `git apply` on the parent
 // must rebuild the commit's tree.
 func TestWriteCommitPatch_GitAppliesIt(t *testing.T) {

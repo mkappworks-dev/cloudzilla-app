@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	gogitdiff "github.com/go-git/go-git/v5/plumbing/format/diff"
 	"github.com/go-git/go-git/v5/plumbing/object"
@@ -27,6 +29,13 @@ const (
 )
 
 const diffstatGraphWidth = 50
+
+// maxPatchSourceBytes bounds the blob bytes a patch download may diff: go-git holds every changed blob in memory
+// while it builds the patch, and the route is open to any reader.
+var maxPatchSourceBytes int64 = 50 << 20
+
+// ErrPatchTooLarge is returned before anything is written when a commit's changed blobs exceed maxPatchSourceBytes.
+var ErrPatchTooLarge = errors.New("commit is too large to download as a patch")
 
 // WriteCommitPatch writes the commit's first-parent diff (a root commit's against the empty tree) to w. sha must be a
 // full hash; an abbreviated, unknown or non-commit one is ErrRefNotFound, returned before anything is written.
@@ -45,38 +54,76 @@ func (s *CodeService) WriteCommitPatch(ctx context.Context, owner, repoName, sha
 	if err != nil {
 		return err
 	}
-	patch, err := firstParentPatch(ctx, commit)
+	changes, err := firstParentChanges(ctx, commit)
+	if err != nil {
+		return err
+	}
+	size, err := changedBlobBytes(repo, changes)
+	if err != nil {
+		return err
+	}
+	if size > maxPatchSourceBytes {
+		return ErrPatchTooLarge
+	}
+	patch, err := changes.PatchContext(ctx)
 	if err != nil {
 		return err
 	}
 
-	var buf bytes.Buffer
+	out := bufio.NewWriter(w)
 	if format == PatchFormatMail {
-		writeMailHeader(&buf, commit)
-		writeDiffstat(&buf, patch.FilePatches())
-		buf.WriteByte('\n')
+		var head bytes.Buffer
+		writeMailHeader(&head, commit)
+		writeDiffstat(&head, patch.FilePatches())
+		head.WriteByte('\n')
+		if _, err := out.Write(head.Bytes()); err != nil {
+			return err
+		}
 	}
-	if err := patch.Encode(&buf); err != nil {
+	if err := patch.Encode(out); err != nil {
 		return err
 	}
 	if format == PatchFormatMail {
-		buf.WriteString("-- \nCloudzilla\n\n")
+		if _, err := out.WriteString("-- \nCloudzilla\n\n"); err != nil {
+			return err
+		}
 	}
-	_, err = w.Write(buf.Bytes())
-	return err
+	return out.Flush()
+}
+
+// changedBlobBytes sums both sides of every change from the object headers, without reading the contents.
+func changedBlobBytes(repo *gogit.Repository, changes object.Changes) (int64, error) {
+	var total int64
+	for _, c := range changes {
+		for _, e := range []object.ChangeEntry{c.From, c.To} {
+			if e.Name == "" || !e.TreeEntry.Mode.IsFile() {
+				continue
+			}
+			obj, err := repo.Storer.EncodedObject(plumbing.BlobObject, e.TreeEntry.Hash)
+			if err != nil {
+				return 0, err
+			}
+			total += obj.Size()
+		}
+	}
+	return total, nil
 }
 
 func firstParentPatch(ctx context.Context, commit *object.Commit) (*object.Patch, error) {
+	changes, err := firstParentChanges(ctx, commit)
+	if err != nil {
+		return nil, err
+	}
+	return changes.PatchContext(ctx)
+}
+
+func firstParentChanges(ctx context.Context, commit *object.Commit) (object.Changes, error) {
 	tree, err := commit.Tree()
 	if err != nil {
 		return nil, err
 	}
 	if commit.NumParents() == 0 {
-		changes, err := object.DiffTreeWithOptions(ctx, nil, tree, object.DefaultDiffTreeOptions)
-		if err != nil {
-			return nil, err
-		}
-		return changes.PatchContext(ctx)
+		return object.DiffTreeWithOptions(ctx, nil, tree, object.DefaultDiffTreeOptions)
 	}
 	parent, err := commit.Parent(0)
 	if err != nil {
@@ -86,7 +133,7 @@ func firstParentPatch(ctx context.Context, commit *object.Commit) (*object.Patch
 	if err != nil {
 		return nil, err
 	}
-	return parentTree.PatchContext(ctx, tree)
+	return parentTree.DiffContext(ctx, tree)
 }
 
 func writeMailHeader(buf *bytes.Buffer, c *object.Commit) {

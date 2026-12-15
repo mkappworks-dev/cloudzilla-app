@@ -313,7 +313,9 @@ The routes need a full 40-character SHA (an abbreviated, unknown or non-commit h
 read access (the same 404 otherwise). The response is `text/plain; charset=utf-8`, an `attachment` named
 `<repo>-<short sha>.patch` (or `.diff`), with the raw files' `nosniff` and sandbox CSP, and the headers are set only
 once the patch is written, so a 404 carries none of them. A download counts against the `archive` rate-limit resource
-and lifts the server's read and write deadlines, as the zip does.
+and lifts the server's read and write deadlines, as the zip does. A commit whose changed blobs add up to more than 50 MB
+(both sides, read from the object headers before any diffing) is refused with a 413, since go-git holds every changed
+blob in memory while it builds the patch; the patch then streams to the response rather than being buffered.
 
 ---
 
