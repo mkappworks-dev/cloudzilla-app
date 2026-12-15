@@ -34,6 +34,7 @@ func init() {
 	rootCmd.AddCommand(gcCmd())
 	rootCmd.AddCommand(statsCmd())
 	rootCmd.AddCommand(lfsCmd())
+	rootCmd.AddCommand(advisoriesCmd())
 	rootCmd.AddCommand(seedCmd())
 	rootCmd.AddCommand(passwordResetLinkCmd())
 	rootCmd.AddCommand(reset2FACmd())

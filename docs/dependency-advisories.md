@@ -2,7 +2,8 @@
 
 `/{owner}/{repo}/network/dependencies` lists the packages declared in the default branch's root manifests. This doc
 covers which commit that list was read from and the registry links. Code: `internal/service/dependency_service.go`,
-`internal/store/dependency_store.go` and `internal/handler/dependency_page_handler.go`.
+`internal/service/advisory_*.go`, `internal/store/dependency_store.go`, `internal/store/advisory_store.go`,
+`internal/handler/dependency_page_handler.go` and `cmd/cz-admin/advisories.go`.
 
 ## Revision
 
@@ -31,3 +32,48 @@ Each package name links to its registry page, built locally by `service.Registry
 Each `/`-separated segment of the name is path-escaped. `advisories.registry_urls.<mgr>` points one manager at a private
 registry, leaving the others; a base that is not an absolute http(s) URL, or a manager not in the table, fails startup
 with an error naming the key. `advisories.external_links = false` renders every package name as text.
+
+## Advisory feed
+
+The instance never asks an advisory service about a package: advisories come from an offline OSV dump that an
+administrator loads with `cz-admin advisories sync --from <dir|zip|https-url>`. Nothing on the server sends a package
+name or version anywhere, there is no scheduler, and re-running `sync` with a newer dump is the update path.
+
+`--from` takes a directory (read recursively: every `.json` document and every `.zip` of them), a zip (such as
+`<Ecosystem>/all.zip` from `osv-vulnerabilities.storage.googleapis.com`), a single `.json` document, or an `https` URL
+of a zip. The command itself fetches a URL, with a 15-minute timeout and a 1 GiB cap; a plain `http` URL is refused.
+
+To carry a feed into an air-gapped install, download the dumps on a connected machine:
+
+```bash
+for eco in Go npm PyPI crates.io RubyGems; do
+  curl -fsSLo "osv/$eco.zip" "https://osv-vulnerabilities.storage.googleapis.com/$eco/all.zip"
+done
+```
+
+copy the `osv/` directory across, and run `cz-admin advisories sync --from osv/`.
+
+| OSV ecosystem | Package manager |
+| ------------- | --------------- |
+| `Go`          | `go`            |
+| `npm`         | `npm`           |
+| `PyPI`        | `pip`           |
+| `crates.io`   | `cargo`         |
+| `RubyGems`    | `rubygems`      |
+
+Rules (migration 173: `advisories`, `advisory_affected`, `advisory_feeds`):
+
+- **Replace per ecosystem.** Each ecosystem found in the input replaces that ecosystem's `advisory_affected` rows and
+  its `advisory_feeds` row in one transaction; a failure leaves the previous feed. Ecosystems absent from the input are
+  untouched. An advisory left with no affected rows is deleted. A sync is idempotent.
+- **Skipped and counted:** `withdrawn` advisories, `affected` entries whose only ranges are of type `GIT`, entries in an
+  ecosystem not in the table above, and documents that do not parse (or exceed 16 MiB). A bad document never aborts a
+  sync.
+- **Kept:** `SEMVER` and `ECOSYSTEM` ranges with their `introduced`, `fixed`, `last_affected` and `limit` events, and
+  the explicit `versions` list. `GIT` ranges beside them are dropped.
+- **Severity:** `database_specific.severity` when it is `LOW`, `MODERATE`, `HIGH` or `CRITICAL`, stored lowercase;
+  anything else is `unknown`. CVSS vectors are not scored.
+- **Names:** `pip` package names are normalised as in [Registry links](#registry-links); others are stored as given.
+- **Duplicates:** when one input holds the same OSV id twice, the copy with the later `modified` time wins.
+
+`cz-admin advisories status` lists each ecosystem's advisory count, sync time and source (a URL without its query).

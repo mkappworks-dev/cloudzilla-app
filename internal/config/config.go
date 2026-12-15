@@ -64,6 +64,8 @@ var DefaultRegistryURLs = map[string]string{
 
 // AdvisoriesConfig holds the dependency page's registry links and advisory feed settings.
 type AdvisoriesConfig struct {
+	// StaleAfter is the feed age past which the Dependencies page says the advisory data is out of date.
+	StaleAfter time.Duration `mapstructure:"stale_after"`
 	// ExternalLinks false removes every outbound registry and advisory link, for an air-gapped install.
 	ExternalLinks bool `mapstructure:"external_links"`
 	// RegistryURLs maps a package manager to the base URL its package names link to.
@@ -71,6 +73,9 @@ type AdvisoriesConfig struct {
 }
 
 func (c AdvisoriesConfig) validate() error {
+	if c.StaleAfter <= 0 {
+		return fmt.Errorf("advisories.stale_after must be positive, got %s", c.StaleAfter)
+	}
 	for mgr, base := range c.RegistryURLs {
 		key := "advisories.registry_urls." + mgr
 		if _, ok := DefaultRegistryURLs[mgr]; !ok {
@@ -580,6 +585,7 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("metrics.listen_addr", "")
 	v.SetDefault("retention.webhook_deliveries", 30*24*time.Hour)
 	v.SetDefault("retention.read_notifications", 90*24*time.Hour)
+	v.SetDefault("advisories.stale_after", 30*24*time.Hour)
 	v.SetDefault("advisories.external_links", true)
 	for mgr, base := range DefaultRegistryURLs {
 		v.SetDefault("advisories.registry_urls."+mgr, base)

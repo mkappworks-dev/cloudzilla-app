@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: none
 
 See [spec](../spec.md).
@@ -33,10 +33,18 @@ Load OSV advisories into Postgres from an offline feed. Nothing reads them yet.
 
 ## Acceptance criteria
 
-- [ ] Migration, model, store and service wired through `Stores` and `Services`
-- [ ] The parser handles a fixture of each of the five ecosystems, a withdrawn advisory and a GIT-only one
-- [ ] `sync` from a directory, a zip and a URL (an `httptest` server) loads the same rows
-- [ ] A second sync of one ecosystem replaces it and leaves the others alone, atomically
-- [ ] `status` lists counts and times; a bad document is counted, not fatal
-- [ ] Integration test against `TEST_DATABASE_DSN` for the store; unit tests for the parser
-- [ ] `docs/dependency-advisories.md`, `docs/configuration.md`, `CLAUDE.md` and `GLOSSARY.md` updated
+- [x] Migration, model, store and service wired through `Stores` and `Services`
+- [x] The parser handles a fixture of each of the five ecosystems, a withdrawn advisory and a GIT-only one
+- [x] `sync` from a directory, a zip and a URL (an `httptest` server) loads the same rows
+- [x] A second sync of one ecosystem replaces it and leaves the others alone, atomically
+- [x] `status` lists counts and times; a bad document is counted, not fatal
+- [x] Integration test against `TEST_DATABASE_DSN` for the store; unit tests for the parser
+- [x] `docs/dependency-advisories.md`, `docs/configuration.md`, `CLAUDE.md` and `GLOSSARY.md` updated
+
+## Comments
+
+Claude, 2026-12-15: The parser, the input reader and the service live in `internal/service/advisory_osv.go`,
+`advisory_source.go` and `advisory_service.go`. `--from` also accepts a single `.json` file and walks `.zip` files inside
+a directory, so a folder of per-ecosystem `all.zip` dumps loads in one run. The URL cap is 1 GiB with a 15-minute
+timeout, and each document is capped at 16 MiB. The store integration tests run from `internal/service` on a fresh
+schema, because the advisory tables are global and other packages' tests share the test database.

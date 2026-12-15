@@ -1,0 +1,142 @@
+package service
+
+import (
+	"context"
+	"database/sql"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
+)
+
+func fixtureDir(t *testing.T, names ...string) string {
+	t.Helper()
+	dir := t.TempDir()
+	for _, name := range names {
+		data, err := os.ReadFile(filepath.Join("testdata", "osv", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+func feedCounts(t *testing.T, svc *AdvisoryService) map[string]int {
+	t.Helper()
+	feeds, err := svc.FeedStatus(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]int{}
+	for _, f := range feeds {
+		if f.SyncedAt.IsZero() {
+			t.Errorf("%s: no sync time", f.PackageMgr)
+		}
+		out[f.PackageMgr] = f.AdvisoryCount
+	}
+	return out
+}
+
+func affectedPackages(t *testing.T, db *sql.DB, mgr string) []string {
+	t.Helper()
+	rows, err := db.Query(`SELECT package FROM advisory_affected WHERE package_mgr = $1 ORDER BY package`, mgr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var p string
+		_ = rows.Scan(&p)
+		out = append(out, p)
+	}
+	return out
+}
+
+func TestAdvisorySync_ReplacesEachEcosystemFound(t *testing.T) {
+	db := testutil.OpenFreshTestDB(t)
+	ctx := context.Background()
+	svc := NewAdvisoryService(store.NewAdvisoryStore(db))
+
+	all := fixtureDir(t, "go.json", "npm.json", "pypi.json", "crates.json", "rubygems.json", "withdrawn.json", "gitonly.json")
+	_ = os.WriteFile(filepath.Join(all, "broken.json"), []byte("{"), 0o600)
+	report, err := svc.Sync(ctx, all)
+	if err != nil {
+		t.Fatalf("sync: %v", err)
+	}
+	if report.Malformed != 1 || report.Unsupported != 1 {
+		t.Errorf("report = %+v", report)
+	}
+	var npm AdvisoryEcosystemReport
+	for _, e := range report.Ecosystems {
+		if e.PackageMgr == "npm" {
+			npm = e
+		}
+	}
+	if npm.Loaded != 1 || npm.Withdrawn != 1 || npm.GitOnly != 1 {
+		t.Errorf("npm report = %+v", npm)
+	}
+	want := map[string]int{"go": 1, "npm": 1, "pip": 1, "cargo": 1, "rubygems": 1}
+	if got := feedCounts(t, svc); len(got) != len(want) || got["npm"] != 1 || got["pip"] != 1 {
+		t.Errorf("feeds = %v, want %v", got, want)
+	}
+	if got := affectedPackages(t, db, "npm"); len(got) != 2 || got[0] != "lodash" || got[1] != "lodash-es" {
+		t.Errorf("npm packages = %v", got)
+	}
+
+	again, err := svc.Sync(ctx, all)
+	if err != nil || len(affectedPackages(t, db, "npm")) != 2 || again.Malformed != 1 {
+		t.Errorf("a second identical sync is idempotent: %v %v", affectedPackages(t, db, "npm"), err)
+	}
+
+	newer := t.TempDir()
+	_ = os.WriteFile(filepath.Join(newer, "a.json"), []byte(`{"id":"GHSA-new","modified":"2025-01-01T00:00:00Z",
+		"affected":[{"package":{"ecosystem":"npm","name":"minimist"},"ranges":[{"type":"SEMVER","events":[{"introduced":"0"},{"fixed":"1.2.6"}]}]}]}`), 0o600)
+	if _, err := svc.Sync(ctx, newer); err != nil {
+		t.Fatalf("npm-only sync: %v", err)
+	}
+	if got := affectedPackages(t, db, "npm"); len(got) != 1 || got[0] != "minimist" {
+		t.Errorf("npm is replaced: %v", got)
+	}
+	if got := affectedPackages(t, db, "go"); len(got) != 1 {
+		t.Errorf("go is left alone: %v", got)
+	}
+	var lodash int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM advisories WHERE osv_id = 'GHSA-jf85-cpcp-j695'`).Scan(&lodash)
+	if lodash != 0 {
+		t.Error("an advisory dropped from its only ecosystem is deleted")
+	}
+}
+
+func TestAdvisoryStore_ReplaceIsAtomic(t *testing.T) {
+	db := testutil.OpenFreshTestDB(t)
+	ctx := context.Background()
+	st := store.NewAdvisoryStore(db)
+	good := []model.AdvisoryDocument{{
+		Advisory: model.Advisory{OSVID: "A-1", Severity: model.SeverityHigh},
+		Affected: []model.AdvisoryAffected{{PackageMgr: "npm", Package: "a"}},
+	}}
+	if err := st.ReplaceEcosystem(ctx, "npm", good, "first"); err != nil {
+		t.Fatal(err)
+	}
+	bad := []model.AdvisoryDocument{
+		{Advisory: model.Advisory{OSVID: "B-1", Severity: model.SeverityLow}, Affected: []model.AdvisoryAffected{{PackageMgr: "npm", Package: "b"}}},
+		{Advisory: model.Advisory{OSVID: "B-2", Severity: "bogus"}, Affected: []model.AdvisoryAffected{{PackageMgr: "npm", Package: "c"}}},
+	}
+	if err := st.ReplaceEcosystem(ctx, "npm", bad, "second"); err == nil {
+		t.Fatal("a failing replace must return its error")
+	}
+	if got := affectedPackages(t, db, "npm"); len(got) != 1 || got[0] != "a" {
+		t.Errorf("a failed replace leaves the previous feed: %v", got)
+	}
+	feeds, _ := st.ListFeeds(ctx)
+	if len(feeds) != 1 || feeds[0].Source != "first" {
+		t.Errorf("feed row unchanged: %+v", feeds)
+	}
+}

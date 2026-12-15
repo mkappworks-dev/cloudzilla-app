@@ -611,7 +611,7 @@ func TestLoad_AdvisoriesDefaultsAndEnv(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if !cfg.Advisories.ExternalLinks || cfg.Advisories.RegistryURLs["npm"] != "https://www.npmjs.com/package" ||
+	if cfg.Advisories.StaleAfter != 720*time.Hour || !cfg.Advisories.ExternalLinks || cfg.Advisories.RegistryURLs["npm"] != "https://www.npmjs.com/package" ||
 		cfg.Advisories.RegistryURLs["go"] != "https://pkg.go.dev" {
 		t.Errorf("defaults: %+v", cfg.Advisories)
 	}
@@ -637,5 +637,12 @@ func TestLoad_AdvisoriesRejectsABadRegistryURL(t *testing.T) {
 				t.Errorf("registry_urls.npm=%q: want an error naming the key, got %v", value, err)
 			}
 		})
+	}
+}
+
+func TestLoad_AdvisoriesRejectsANonPositiveStaleAfter(t *testing.T) {
+	t.Setenv("CZ_ADVISORIES_STALE_AFTER", "0s")
+	if _, err := config.Load(""); err == nil || !strings.Contains(err.Error(), "advisories.stale_after") {
+		t.Errorf("want an error naming advisories.stale_after, got %v", err)
 	}
 }

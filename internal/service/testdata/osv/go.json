@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.6.0",
+  "id": "GHSA-449p-3h89-pw88",
+  "modified": "2024-01-12T23:00:00Z",
+  "published": "2024-01-12T22:59:42Z",
+  "aliases": ["CVE-2023-49569", "GO-2024-2456"],
+  "summary": "Path traversal and RCE in go-git",
+  "details": "A path traversal vulnerability was discovered in go-git versions prior to v5.11.",
+  "affected": [
+    {
+      "package": { "ecosystem": "Go", "name": "github.com/go-git/go-git/v5", "purl": "pkg:golang/github.com/go-git/go-git/v5" },
+      "ranges": [{ "type": "SEMVER", "events": [{ "introduced": "0" }, { "fixed": "5.11.0" }] }]
+    }
+  ],
+  "database_specific": { "cwe_ids": ["CWE-22"], "severity": "CRITICAL", "github_reviewed": true }
+}
