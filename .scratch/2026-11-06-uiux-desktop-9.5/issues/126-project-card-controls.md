@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `project-card-move-menu`: a six-dot glyph is both the drag handle and the trigger of the "Move to column" menu, and the menu opens over the card text, offset from its trigger (Claude, Codex). `projects`: a small trash icon beside the progress bar deletes a project with no label (Claude, Codex). Done-column cards still show a green "Open" badge.
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

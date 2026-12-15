@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `search`, `search-unknown-type`: Issues show 20 rows with "View all 76" while Pull requests (12), Users (4) and Organizations get no preview, and the Code tab has no count (Claude, Codex). `search-stop-words`: "No results found for the." ends with a period that merges into the query. `search-unknown-type` silently falls back to All.
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `home`, `profile`, `repo`: the legend labels ("0 1-2 3-5 6-9 10+") sit jammed under the swatches and nearly overlap "Less / More" (three Claude shards, Codex). `pulse`: "5w ago" starts the chart under a "last 30 days" heading, and a 0 for closed is still red and a 0 for merged purple. `contributors`: "peak 2 per week" wraps to two lines; the sparklines have no scale.
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

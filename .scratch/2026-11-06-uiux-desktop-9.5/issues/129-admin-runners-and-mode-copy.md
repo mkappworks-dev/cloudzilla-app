@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `admin-runners`: CI limits are raw keys (`ci.max_job_minutes 360`) with no label or unit, "Claim Jobs" is capitalised mid-sentence, and the page is read-only with no pointer to where to change a limit (Claude, Codex). `admin-mode-page`: "Ends when you leave it" doesn't say whether leaving the page, the section, the tab or the session ends it (Codex).
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

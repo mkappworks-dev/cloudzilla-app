@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `repo-transfers`: a bare "no transfers" card, no breadcrumb. `org-team`: "No repository left to add" reads as all repositories being assigned when none are available. `pulls`: "No open pull requests." with 1 draft and 3 merged and no hint of them. `repo-milestones-closed` is not reachable by URL in the harness, so its empty state is unchecked (Claude, Codex).
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `issue-edit-open`, `issue-edit-error`: while the title and body are in edit mode, the new-comment editor, Close issue and Comment stay live, so two Write/Preview editors with different toolbars are on the page and it isn't clear which Save belongs to which (Claude, Codex). In the error state the title field loses its heading and the layout jumps.
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

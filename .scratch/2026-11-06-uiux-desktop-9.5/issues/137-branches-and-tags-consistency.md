@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `refs`: branches use a red text Delete button, tags a small neutral trash icon for the same operation; the "commits" columns of the two lists are offset; the Create tag placeholder is `v1.0.0`, the name of an existing tag, so it reads as a filled value (Claude, Codex).
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

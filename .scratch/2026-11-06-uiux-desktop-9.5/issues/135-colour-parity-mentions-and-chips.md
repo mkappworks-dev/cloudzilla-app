@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `issue-closed`, `pull-unresolved-threads`: @mentions are black and underlined in light, blue in dark; label chips are solid in light and hollow in dark, with "good first issue" and "documentation" low in contrast in dark, and the pale cyan "enhancement" dot is nearly invisible on white in `issues-label-menu` and `pulls-label-menu` (Claude, two shards).
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

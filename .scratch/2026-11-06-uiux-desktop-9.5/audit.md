@@ -207,8 +207,8 @@ server seeded with `cz-admin seed --users 12 --orgs 2 --repos 10`. 161 states pe
 its harness copy was gone) plus 16 for tickets 99–118 (the retry message, a missing base branch, an empty repository
 on New pull request, a stop-word search, a single-letter search, a 0/0 contributor, an add-only commit, a directory
 listing on a repository with merges, the pull request commit list, the account Pull requests count, the New gist and
-New wiki page footers, the bell, and Pulse with a zero-line contributor). Evidence for the tickets is in
-[`evidence/wave-10/`](./evidence/wave-10/).
+New wiki page footers, the bell, and Pulse with a zero-line contributor). The screenshots are not kept in the
+repository; the tickets cite shot names from this capture.
 
 Two independent reviewers saw all 322 shots, as in waves 2–7: Codex (GPT-6.1 Sol, high) in one run, and Claude (Sonnet
 5.5, medium) in four shards of about 41 states, because a single Claude run opened 9 of 161 states and was discarded.

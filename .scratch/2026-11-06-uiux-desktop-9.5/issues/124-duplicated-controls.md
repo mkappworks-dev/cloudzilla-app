@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `discussion`, `milestone` and `release` each have an Edit button in the page header and another in the body card, with nothing to tell them apart (Claude, three states). `org-profile` and `org-people` have Settings in the header and again in the tab row; "Founded Dec 2026" and "Created Dec 2026", and "Owner" three times (badge, row, your role). `release` shows "Latest" three times.
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `actions-run-failed-job`, `actions-run-log`: `integration-with-a-rather-long-job-name-for-truncation` is cut off in the sidebar and the graph, though the graph has width to spare (Claude, Codex). The log starts at line 3 with no marker for lines 1–2, the failing lines (`--- FAIL`, `FAIL`) are not highlighted, and the Timestamps toggle looks pressed in dark and not in light.
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

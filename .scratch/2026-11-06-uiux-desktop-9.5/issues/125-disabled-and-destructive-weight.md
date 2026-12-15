@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 The disabled style is a dashed, grey-on-grey border on Create organization (`new-organization`), Rename (`org-settings`, `repo-settings`) and Create pull request (`pull-new-*`), which reads as a placeholder (Claude, five states). `new-organization` says only "Enter an organization name" while the Terms box is also required. `organizations` gives Leave the same weight as Settings; `admin-user` gives Make superadmin the weight of Issue link; `pull-close-dialog` confirms with the black primary button.
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

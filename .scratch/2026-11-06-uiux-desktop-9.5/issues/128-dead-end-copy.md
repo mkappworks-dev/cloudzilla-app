@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `verify-email-signed-in` says to ask an administrator to mark the address verified, while its button goes to email settings, where the user can request a new link themselves (Claude). `invite` and `finish-sign-up` still offer Create account beside "no longer valid" with no contact shown, though forgot-password shows one (Claude, Codex). `login-wrong-password`: "Invalid credentials" on the password field only; wording and scope could say "Email or password is incorrect" (Codex).
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

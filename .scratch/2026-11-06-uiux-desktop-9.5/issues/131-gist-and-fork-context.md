@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `gist` and `edit-gist` breadcrumb the 32-character uppercase hex id; `edit-gist` makes Public the default radio while Private is listed first (Claude, twice). Gist filename fields look like static headers, so renaming a file or typing `.md` isn't discoverable (Codex). `fork` shows no source repository (the breadcrumb shows only the user) and "Visibility: Public" as plain text.
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

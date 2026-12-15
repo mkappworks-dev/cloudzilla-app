@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `repo-commits-copied-viewport`, `pull-conflicts-copied-viewport`: after a press the only change is a small green tick replacing the glyph. It names nothing that was copied and nothing announces it (Claude twice, Codex). Ticket 84 added the tick; the text and the announcement are the missing half.
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

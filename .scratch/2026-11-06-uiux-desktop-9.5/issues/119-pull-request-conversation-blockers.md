@@ -14,7 +14,7 @@ The Files, Commits and Checks tabs of a blocked pull request show a "BLOCKED · 
 
 Two merge-box wordings also contradict each other: `pull-behind` says "Ready to merge: Nothing blocks this pull request" beside "2 behind the base branch", `pull-unresolved-threads` says "Ready to merge" with a neutral unresolved-thread row, and `pull-draft-conflicts` offers "Ready for review" while saying it can't merge until the conflicts are resolved.
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

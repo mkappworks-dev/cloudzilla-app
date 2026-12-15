@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `review-dialog-open`, `pull-files-review-menu`: "A comment needs a summary." is visible, in grey, before the reviewer has typed or submitted anything, so it reads as a pre-error (Claude twice, Codex). In `pull-files-expanders` the first expander says "6 hidden lines" and the others "20 more lines", and two consecutive "20 more lines" rows (down and up chevrons) differ only by chevron direction (Claude, Codex).
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

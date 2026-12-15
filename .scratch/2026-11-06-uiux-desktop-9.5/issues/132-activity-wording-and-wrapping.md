@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `activity`, `activity-pager`, `home`: issue and pull request rows both read "opened #N", told apart by a right-aligned icon; the dashboard's activity column breaks repository names mid-word ("clever-/orbit") (Claude three times, Codex). `attention` repeats "Mention:" and "Assigned:" beside an icon that says the same.
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

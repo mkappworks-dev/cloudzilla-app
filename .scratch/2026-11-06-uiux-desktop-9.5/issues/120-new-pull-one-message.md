@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 On the compare form the same fact appears twice or three times: under the pickers ("There's no branch no-such-base in this repository") and beside the disabled buttons; `new-pull` adds "Comparing a → b", "main already has everything on this branch" and "Nothing to compare" (`pull-new-missing-base`, `pull-new-listing-failed`, `new-pull`; both reviewers). "Couldn't list branches, try again." names a recovery action but has no control for it (Codex, Claude). An empty repository (`pull-new-empty-repo`) says to push a commit and offers no link. The disabled Create buttons use a dashed, very faint border that reads as unfinished.
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 

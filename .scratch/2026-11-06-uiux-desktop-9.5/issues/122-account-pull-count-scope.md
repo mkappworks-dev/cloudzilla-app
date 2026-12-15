@@ -12,7 +12,7 @@ Status: ready-for-agent
 
 `my-pulls`, `my-pulls-tab-count`: the account navigation says "Pull requests 1" above a default "Created by you" list of 4 (Claude, Codex). Ticket 107 aligned the repository tab and the bell; the account page was left with the same kind of split. Rows also show a bare "11 minutes ago" without saying whether it is opened or updated.
 
-Shot names refer to the wave 10 capture (evidence in [`../evidence/wave-10/`](../evidence/wave-10/)).
+Shot names refer to the wave 10 capture; the screenshots are not kept in the repository.
 
 ## Scope
 
