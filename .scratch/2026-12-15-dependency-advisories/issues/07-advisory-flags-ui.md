@@ -20,6 +20,8 @@ Show each dependency's advisory verdict, a summary and the feed state on `PageDe
   version", "no PyPI feed"). An expandable `<details>` row lists id, summary, severity, affected range and fixed
   version; the id links to `https://osv.dev/vulnerability/<id>` only when `advisories.external_links` is on. A package
   with one advisory and a pinned version stays one row tall until opened.
+- Table layout: `table-fixed`, Package `w-[40%]`, Version `w-40`, Type `w-24` (only where `TracksDev`), Advisories takes
+  the rest, so Version starts at the same x in every group with or without Type; rows are top-aligned (`align-top`).
 - A summary line under the title: `N vulnerable dependencies · M advisories · 1 critical, 2 high` and a **Vulnerable
   only** link to `?show=vulnerable` (and back). The filter drops non-vulnerable rows and groups left empty; an empty
   result says "No vulnerable dependencies in the checked versions" and states how many were not checked.
