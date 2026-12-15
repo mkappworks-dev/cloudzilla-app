@@ -17,7 +17,16 @@
         next.querySelectorAll('details[data-step]').forEach(function (d) {
           if (d.dataset.step in open) d.open = open[d.dataset.step];
         });
+        // Keep the first row in view where it was, so lines added above it do not push the reader away.
+        var kept = null, keptTop = 0;
+        var rows = document.querySelectorAll('#job-log [id^="L"]');
+        for (var i = 0; i < rows.length; i++) {
+          var top = rows[i].getBoundingClientRect().top;
+          if (top >= 0 && top < window.innerHeight) { kept = rows[i].id; keptTop = top; break; }
+        }
         document.getElementById('job-log').replaceWith(next);
+        var again = kept && document.getElementById(kept);
+        if (again) window.scrollBy(0, again.getBoundingClientRect().top - keptTop);
         var oldTail = document.getElementById('job-tail');
         if (oldTail) oldTail.remove();
         if (tail) {

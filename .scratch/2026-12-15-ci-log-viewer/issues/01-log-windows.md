@@ -40,3 +40,5 @@ The Job page stops being "the first 5,000 lines or nothing". It opens on a windo
 ## Comments
 
 2026-12-15 (implemented): the window route is `log-window` (`?start=&end=&dir=` or `?around=<line>`), rendering the `#job-log` body that `actions_run.js` swaps in, keeping the open Steps, and replacing the tail poll out of band so it only runs when the window reaches the end of the log. A Step outside the window says which lines it holds and offers to load them.
+
+2026-12-15 (scroll): a window swap keeps the first row in view where it was (`loadWindow` measures it before the swap and scrolls by the difference); checked live, Load earlier moved it 1.5px.
