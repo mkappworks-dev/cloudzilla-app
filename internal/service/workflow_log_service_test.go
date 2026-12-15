@@ -456,3 +456,84 @@ func (e *ciEnv) exec(query string, args ...any) {
 		e.t.Fatalf("%s: %v", query, err)
 	}
 }
+
+func searchLines(t *testing.T, e *logEnv, q string, matchCase bool, limit int) *model.WorkflowLogSearch {
+	t.Helper()
+	res, err := e.svcs.WorkflowLog.SearchLog(testCtx, e.tok.JobID, q, matchCase, limit)
+	if err != nil {
+		t.Fatalf("SearchLog(%q): %v", q, err)
+	}
+	return res
+}
+
+func matchedLines(res *model.WorkflowLogSearch) []int {
+	out := []int{}
+	for _, m := range res.Matches {
+		out = append(out, m.Line)
+	}
+	return out
+}
+
+func TestWorkflowLog_SearchFindsLinesAcrossChunksWithOneBasedNumbers(t *testing.T) {
+	e := newLogEnv(t, nil)
+	e.append(0, 0, "alpha\nbeta\n")
+	e.append(1, 0, "gamma beta\ndelta\n")
+	res := searchLines(t, e, "beta", false, 100)
+	if got := matchedLines(res); fmt.Sprint(got) != "[2 3]" || res.Total != 2 || res.Capped {
+		t.Errorf("lines %v total %d capped %v, want [2 3] 2 false", got, res.Total, res.Capped)
+	}
+	if res.Matches[1].Snippet != "gamma beta" {
+		t.Errorf("snippet = %q", res.Matches[1].Snippet)
+	}
+}
+
+func TestWorkflowLog_SearchCaseFoldingFollowsTheFlag(t *testing.T) {
+	e := newLogEnv(t, nil)
+	e.append(0, 0, "Error one\nerror two\nterrible\n")
+	if got := matchedLines(searchLines(t, e, "ERROR", false, 100)); fmt.Sprint(got) != "[1 2]" {
+		t.Errorf("folded: %v, want [1 2]", got)
+	}
+	if got := matchedLines(searchLines(t, e, "Error", true, 100)); fmt.Sprint(got) != "[1]" {
+		t.Errorf("match case: %v, want [1]", got)
+	}
+}
+
+func TestWorkflowLog_SearchSeesThroughColourCodesAndCarriageReturns(t *testing.T) {
+	e := newLogEnv(t, nil)
+	e.append(0, 0, "\x1b[31mpa\x1b[0mnic: boom\n10%\r50%\r100% panic-free\nold panic\rfresh\n")
+	res := searchLines(t, e, "panic", false, 100)
+	if got := matchedLines(res); fmt.Sprint(got) != "[1 2]" {
+		t.Errorf("lines %v, want [1 2]: the overwritten text of line 3 is not displayed", got)
+	}
+	if res.Matches[0].Snippet != "panic: boom" {
+		t.Errorf("snippet = %q, want the line without its escape codes", res.Matches[0].Snippet)
+	}
+}
+
+func TestWorkflowLog_SearchStopsAtTheLimitAndSaysSo(t *testing.T) {
+	e := newLogEnv(t, nil)
+	e.append(0, 0, strings.Repeat("hit\n", 10))
+	res := searchLines(t, e, "hit", false, 3)
+	if len(res.Matches) != 3 || !res.Capped || res.Total != 3 {
+		t.Errorf("matches %d total %d capped %v, want 3 3 true", len(res.Matches), res.Total, res.Capped)
+	}
+	if res := searchLines(t, e, "hit", false, 10); res.Capped || len(res.Matches) != 10 {
+		t.Errorf("exactly the limit is not capped: %d capped %v", len(res.Matches), res.Capped)
+	}
+}
+
+func TestWorkflowLog_SearchRefusesEmptyAndOverlongQueries(t *testing.T) {
+	e := newLogEnv(t, nil)
+	for _, q := range []string{"", strings.Repeat("x", 201)} {
+		if _, err := e.svcs.WorkflowLog.SearchLog(testCtx, e.tok.JobID, q, false, 10); !errors.Is(err, service.ErrLogQuery) {
+			t.Errorf("query of %d bytes: err = %v, want ErrLogQuery", len(q), err)
+		}
+	}
+}
+
+func TestWorkflowLog_SearchOfAJobWithNoChunksFindsNothing(t *testing.T) {
+	e := newLogEnv(t, nil)
+	if res := searchLines(t, e, "x", false, 10); len(res.Matches) != 0 || res.Total != 0 {
+		t.Errorf("got %+v", res)
+	}
+}

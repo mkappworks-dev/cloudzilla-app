@@ -199,3 +199,63 @@ func TestRunnerArtifact_RefusalsNameTheLimit(t *testing.T) {
 		t.Errorf("error = %q", body["error"])
 	}
 }
+
+func TestWorkflowLogSearch_FindsLinesThroughBothRoutes(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, "one\nTwo panic\n"), http.StatusOK)
+	wantCode(t, e.postLog(t, e.spec.Token, 1, 0, "three\npanic again\n"), http.StatusOK)
+
+	type result struct {
+		Matches []struct {
+			Line    int    `json:"line"`
+			Snippet string `json:"snippet"`
+		} `json:"matches"`
+		Total  int  `json:"total"`
+		Capped bool `json:"capped"`
+	}
+	for _, path := range []string{
+		fmt.Sprintf("%s/jobs/%d/logs/search", e.apiBase(), e.spec.JobID),
+		fmt.Sprintf("%s/jobs/%d/log-search", e.base(), e.spec.JobID),
+	} {
+		rr := e.raw(t, http.MethodGet, path+"?q=PANIC", e.r.owner.token, "", nil)
+		wantCode(t, rr, http.StatusOK)
+		got := decodeBody[result](t, rr)
+		if got.Total != 2 || len(got.Matches) != 2 || got.Matches[0].Line != 2 || got.Matches[1].Line != 4 || got.Capped {
+			t.Errorf("GET %s = %+v", path, got)
+		}
+		if cc := rr.Header().Get("Cache-Control"); !strings.Contains(cc, "no-store") {
+			t.Errorf("Cache-Control = %q, want no-store", cc)
+		}
+		got = decodeBody[result](t, e.raw(t, http.MethodGet, path+"?q=PANIC&case=1", e.r.owner.token, "", nil))
+		if got.Total != 0 {
+			t.Errorf("match case: %+v", got)
+		}
+		got = decodeBody[result](t, e.raw(t, http.MethodGet, path+"?q=panic&limit=1", e.r.owner.token, "", nil))
+		if len(got.Matches) != 1 || !got.Capped {
+			t.Errorf("limit: %+v", got)
+		}
+		wantCode(t, e.raw(t, http.MethodGet, path+"?q=", e.r.owner.token, "", nil), http.StatusBadRequest)
+		wantCode(t, e.raw(t, http.MethodGet, path+"?q="+strings.Repeat("x", 201), e.r.owner.token, "", nil), http.StatusBadRequest)
+		wantCode(t, e.raw(t, http.MethodGet, path+"?q=x&limit=0", e.r.owner.token, "", nil), http.StatusBadRequest)
+	}
+}
+
+func TestWorkflowLogSearch_NonReadersGetTheMissingRepos404(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, "secret panic\n"), http.StatusOK)
+	testutil.Exec(t, e.db, `UPDATE repositories SET private = true WHERE id = $1`, e.r.id)
+	stranger := seedSignedInUser(t, e.db)
+
+	api := fmt.Sprintf("%s/jobs/%d/logs/search?q=panic", e.apiBase(), e.spec.JobID)
+	page := fmt.Sprintf("%s/jobs/%d/log-search?q=panic", e.base(), e.spec.JobID)
+	for name, tok := range map[string]string{"signed out": "", "stranger": stranger.token} {
+		missingAPI := e.raw(t, http.MethodGet, fmt.Sprintf("/api/repos/%s/nosuchrepo/actions/runs/1/jobs/1/logs/search?q=panic", e.r.owner.name), tok, "", nil)
+		if got := e.raw(t, http.MethodGet, api, tok, "", nil); got.Code != http.StatusNotFound || got.Body.String() != missingAPI.Body.String() {
+			t.Errorf("%s search API = %d %q, want %d %q", name, got.Code, got.Body.String(), missingAPI.Code, missingAPI.Body.String())
+		}
+		missingPage := e.raw(t, http.MethodGet, fmt.Sprintf("/%s/nosuchrepo/actions/runs/1/jobs/1/log-search?q=panic", e.r.owner.name), tok, "", nil)
+		if got := e.raw(t, http.MethodGet, page, tok, "", nil); got.Code != http.StatusNotFound || got.Body.String() != missingPage.Body.String() {
+			t.Errorf("%s search page route = %d %q, want %d %q", name, got.Code, got.Body.String(), missingPage.Code, missingPage.Body.String())
+		}
+	}
+}
