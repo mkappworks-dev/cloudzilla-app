@@ -231,6 +231,28 @@ func TestPullStore_ListFiltered(t *testing.T) {
 	})
 }
 
+func TestPullStore_CountOpen_LeavesOutDraftsClosedAndMerged(t *testing.T) {
+	ctx := context.Background()
+	f := seedListFixture(t, ctx)
+	for i, st := range []struct {
+		state string
+		draft bool
+	}{
+		{"open", false}, {"open", false}, {"open", true},
+		{"merged", false}, {"merged", false}, {"closed", false}, {"closed", false},
+	} {
+		f.exec(t, ctx,
+			`INSERT INTO pull_requests (repo_id, number, author_id, title, body, state, head_branch, base_branch, is_draft)
+			 VALUES ($1, $2, $3, 'p', '', $4, 'feat', 'main', $5)`,
+			f.repoID, i+1, f.aliceID, st.state, st.draft)
+	}
+
+	n, err := store.NewPullStore(f.db).CountOpen(ctx, f.repoID)
+	if err != nil || n != 2 {
+		t.Errorf("CountOpen = %d, err %v; want 2 (two open, one draft, two merged, two closed)", n, err)
+	}
+}
+
 func TestPullStore_ReviewFilterAndStates(t *testing.T) {
 	ctx := context.Background()
 	f := seedListFixture(t, ctx)
