@@ -1,11 +1,34 @@
 package pages
 
 import (
+	"strconv"
+
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 )
 
 // wikiNamingRule is the one rule for a page title, shown on the new and edit forms.
 const wikiNamingRule = "Letters, numbers, hyphens and underscores, up to 100 characters. Spaces become hyphens in the page URL."
+
+func wikiHistoryURL(owner, repoName, slug string) string {
+	return "/" + owner + "/" + repoName + "/wiki/" + slug + "/history"
+}
+
+func wikiRevisionCount(n int) string {
+	if n == 1 {
+		return "1 revision"
+	}
+	return strconv.Itoa(n) + " revisions"
+}
+
+// wikiAuthorName links the author to their profile, or shows the git name when the address matches no account.
+templ wikiAuthorName(rev view.WikiRevisionView) {
+	if rev.AuthorUsername != "" {
+		<a href={ templ.SafeURL("/" + rev.AuthorUsername) } title={ rev.AuthorName } class="font-medium text-foreground hover:underline">{ rev.AuthorUsername }</a>
+	} else {
+		<span class="font-medium text-foreground">{ rev.AuthorName }</span>
+	}
+}
 
 templ wikiSidebar(owner, repoName, activeSlug string, pages []service.WikiPageMeta, canWrite, canReorder bool) {
 	<aside aria-label="Wiki pages" class="order-last lg:order-first">

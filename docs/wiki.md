@@ -16,6 +16,20 @@ and `CodeService` are the only writers.
 - Renaming a page (`new_slug` on save) rewrites `.order` in the same commit, so its sidebar position survives. A
   `new_slug` that already exists is 409.
 
+## History
+
+A page's history is its **revisions**: the commits that changed `<slug>.md`, newest first. A reorder changes only
+`.order` and is not a revision of any page. A rename is a revision, and the walk carries on under the old name, so a
+renamed page keeps the history it had: a commit that removes `<old>.md` and adds `<new>.md` with the same blob is a
+rename. A page deleted and created again starts a new history at the creation.
+
+The wiki's history is linear (the web editor writes one parent per commit), so `CodeService` walks first parents from
+HEAD and compares root-tree entry hashes, reading no blobs and stopping at the page's creation. `WikiPageLastEdits`
+finds the newest revision of many pages in one walk. A revision's author is the commit author, linked to the account
+whose address matches it (as on the commit list) and shown as the git name otherwise; its date is the author time.
+
+Each page shows "Last edited by … on … · History (N revisions)" under its title.
+
 ## Access
 
 | Action                        | Needs     | Refusal                                |

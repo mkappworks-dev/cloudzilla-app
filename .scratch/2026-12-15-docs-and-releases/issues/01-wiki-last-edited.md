@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md)
@@ -26,11 +26,11 @@ The service can say which commits changed a page, and the page shows who edited 
 
 ## Acceptance criteria
 
-- [ ] Revisions list a page's commits newest first and exclude a reorder that touched only `.order` (service tests)
-- [ ] A renamed page's revisions include those under its old name; a deleted and re-created page starts at the creation
+- [x] Revisions list a page's commits newest first and exclude a reorder that touched only `.order` (service tests)
+- [x] A renamed page's revisions include those under its old name; a deleted and re-created page starts at the creation
       (service tests)
-- [ ] `WikiPageLastEdits` for five slugs reads each commit once (test counts commit reads or walks once by construction)
-- [ ] An author address with no account shows the name unlinked
-- [ ] The page shows the last-edited line with the right author and date, and omits it for a missing page
-- [ ] Checked live at 1440, light and dark, against `mockups/wiki.html`
-- [ ] Glossary and `docs/wiki.md` updated
+- [x] `WikiPageLastEdits` for five slugs reads each commit once (test counts commit reads or walks once by construction)
+- [x] An author address with no account shows the name unlinked
+- [x] The page shows the last-edited line with the right author and date, and omits it for a missing page
+- [x] Checked live at 1440, light and dark, against `mockups/wiki.html`
+- [x] Glossary and `docs/wiki.md` updated

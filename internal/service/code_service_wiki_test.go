@@ -48,13 +48,6 @@ func TestWikiPageListMeta(t *testing.T) {
 	if pages[1].Title != "Hello" {
 		t.Errorf("Home Title = %q, want %q", pages[1].Title, "Hello")
 	}
-
-	if pages[0].UpdatedAt.IsZero() {
-		t.Errorf("Architecture UpdatedAt is zero")
-	}
-	if pages[1].UpdatedAt.IsZero() {
-		t.Errorf("Home UpdatedAt is zero")
-	}
 }
 
 func TestWikiPageListMeta_Empty(t *testing.T) {

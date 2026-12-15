@@ -1,0 +1,218 @@
+package service
+
+import (
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+
+	gogit "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/object"
+)
+
+// WikiRevision is one commit that changed a page's file.
+type WikiRevision struct {
+	SHA         string
+	Message     string
+	AuthorName  string
+	AuthorEmail string
+	AuthorTime  time.Time
+	// Slug is the page's name in this revision; before a rename it is the old name.
+	Slug string
+	// RenamedFrom is set on the revision that renamed the page.
+	RenamedFrom string
+
+	blob     plumbing.Hash
+	prevBlob plumbing.Hash
+}
+
+// WikiRevisionList is one page of a wiki page's revisions, newest first.
+type WikiRevisionList struct {
+	Revisions  []WikiRevision
+	Total      int
+	Page       int
+	TotalPages int
+}
+
+const defaultWikiRevisionsPerPage = 30
+
+func newWikiRevision(c *object.Commit, slug string) WikiRevision {
+	return WikiRevision{
+		SHA:         c.Hash.String(),
+		Message:     strings.TrimSpace(c.Message),
+		AuthorName:  c.Author.Name,
+		AuthorEmail: c.Author.Email,
+		AuthorTime:  c.Author.When,
+		Slug:        slug,
+	}
+}
+
+// openWikiHistory returns a nil repo, without error, when the wiki does not exist yet.
+func (s *CodeService) openWikiHistory(owner, repoName string) (*gogit.Repository, error) {
+	repo, err := s.openWiki(owner, repoName)
+	if err != nil {
+		if errors.Is(err, gogit.ErrRepositoryNotExists) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("wiki open: %w", err)
+	}
+	return repo, nil
+}
+
+func wikiRootEntries(c *object.Commit) (map[string]plumbing.Hash, error) {
+	tree, err := c.Tree()
+	if err != nil {
+		return nil, err
+	}
+	entries := make(map[string]plumbing.Hash, len(tree.Entries))
+	for _, e := range tree.Entries {
+		entries[e.Name] = e.Hash
+	}
+	return entries, nil
+}
+
+// walkWikiHistory visits each commit from HEAD with its root entries and its
+// parent's (nil for the root commit) until visit returns false. Each commit and
+// tree is read once and no blob is read. Only the web editor writes the wiki, one
+// parent per commit, so following the first parent walks the whole history.
+func walkWikiHistory(repo *gogit.Repository, visit func(c *object.Commit, entries, parentEntries map[string]plumbing.Hash) bool) error {
+	head, err := repo.Head()
+	if err != nil {
+		if errors.Is(err, plumbing.ErrReferenceNotFound) {
+			return nil
+		}
+		return fmt.Errorf("wiki head: %w", err)
+	}
+	c, err := repo.CommitObject(head.Hash())
+	if err != nil {
+		return err
+	}
+	entries, err := wikiRootEntries(c)
+	if err != nil {
+		return err
+	}
+	for {
+		var parent *object.Commit
+		var parentEntries map[string]plumbing.Hash
+		if c.NumParents() > 0 {
+			if parent, err = c.Parent(0); err != nil {
+				return err
+			}
+			if parentEntries, err = wikiRootEntries(parent); err != nil {
+				return err
+			}
+		}
+		if !visit(c, entries, parentEntries) || parent == nil {
+			return nil
+		}
+		c, entries = parent, parentEntries
+	}
+}
+
+// renamedFromSlug names the page a commit renamed to a file with blob: a page
+// with that blob in the parent that the commit removed.
+func renamedFromSlug(entries, parentEntries map[string]plumbing.Hash, blob plumbing.Hash) string {
+	var candidates []string
+	for name, h := range parentEntries {
+		if h != blob || !strings.HasSuffix(name, ".md") {
+			continue
+		}
+		if _, still := entries[name]; !still {
+			candidates = append(candidates, name)
+		}
+	}
+	if len(candidates) == 0 {
+		return ""
+	}
+	sort.Strings(candidates)
+	return strings.TrimSuffix(candidates[0], ".md")
+}
+
+// wikiPageHistory returns every revision of slug, newest first, following
+// renames back to the page's creation. A page missing at HEAD has none.
+func wikiPageHistory(repo *gogit.Repository, slug string) ([]WikiRevision, error) {
+	var revs []WikiRevision
+	current := slug
+	err := walkWikiHistory(repo, func(c *object.Commit, entries, parentEntries map[string]plumbing.Hash) bool {
+		h, ok := entries[current+".md"]
+		if !ok {
+			return false
+		}
+		ph, inParent := parentEntries[current+".md"]
+		if inParent && ph == h {
+			return true
+		}
+		rev := newWikiRevision(c, current)
+		rev.blob = h
+		if inParent {
+			rev.prevBlob = ph
+			revs = append(revs, rev)
+			return true
+		}
+		if old := renamedFromSlug(entries, parentEntries, h); old != "" {
+			rev.RenamedFrom = old
+			rev.prevBlob = h
+			revs = append(revs, rev)
+			current = old
+			return true
+		}
+		revs = append(revs, rev)
+		return false
+	})
+	return revs, err
+}
+
+// WikiPageRevisions returns one page of a wiki page's revisions, newest first;
+// a page past the end is clamped to the last one. A missing page or wiki has none.
+func (s *CodeService) WikiPageRevisions(owner, repoName, slug string, page, perPage int) (WikiRevisionList, error) {
+	if perPage <= 0 {
+		perPage = defaultWikiRevisionsPerPage
+	}
+	list := WikiRevisionList{Page: 1, TotalPages: 1}
+	repo, err := s.openWikiHistory(owner, repoName)
+	if err != nil || repo == nil {
+		return list, err
+	}
+	revs, err := wikiPageHistory(repo, slug)
+	if err != nil {
+		return list, err
+	}
+	list.Total = len(revs)
+	list.TotalPages = max(1, (len(revs)+perPage-1)/perPage)
+	list.Page = min(max(page, 1), list.TotalPages)
+	start := (list.Page - 1) * perPage
+	list.Revisions = revs[start:min(start+perPage, len(revs))]
+	return list, nil
+}
+
+// WikiPageLastEdits maps each slug that exists at HEAD to its newest revision,
+// from a single walk that stops once every slug has one.
+func (s *CodeService) WikiPageLastEdits(owner, repoName string, slugs []string) (map[string]WikiRevision, error) {
+	out := make(map[string]WikiRevision, len(slugs))
+	repo, err := s.openWikiHistory(owner, repoName)
+	if err != nil || repo == nil || len(slugs) == 0 {
+		return out, err
+	}
+	pending := make(map[string]bool, len(slugs))
+	for _, slug := range slugs {
+		pending[slug] = true
+	}
+	err = walkWikiHistory(repo, func(c *object.Commit, entries, parentEntries map[string]plumbing.Hash) bool {
+		for slug := range pending {
+			h, ok := entries[slug+".md"]
+			if !ok {
+				delete(pending, slug)
+				continue
+			}
+			if ph, inParent := parentEntries[slug+".md"]; inParent && ph == h {
+				continue
+			}
+			out[slug] = newWikiRevision(c, slug)
+			delete(pending, slug)
+		}
+		return len(pending) > 0
+	})
+	return out, err
+}

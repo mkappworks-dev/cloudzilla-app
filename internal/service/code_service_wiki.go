@@ -16,9 +16,8 @@ import (
 )
 
 type WikiPageMeta struct {
-	Slug      string
-	Title     string
-	UpdatedAt time.Time
+	Slug  string
+	Title string
 }
 
 func orderWikiSlugs(all []string, orderContent string) []string {
@@ -117,8 +116,6 @@ func (s *CodeService) WikiPageListMeta(owner, repoName string) ([]WikiPageMeta, 
 	if err != nil {
 		return nil, err
 	}
-	updatedAt := commit.Author.When
-
 	metaBySlug := make(map[string]WikiPageMeta)
 	var slugs []string
 	for _, entry := range tree.Entries {
@@ -136,7 +133,7 @@ func (s *CodeService) WikiPageListMeta(owner, repoName string) ([]WikiPageMeta, 
 				}
 			}
 		}
-		metaBySlug[slug] = WikiPageMeta{Slug: slug, Title: title, UpdatedAt: updatedAt}
+		metaBySlug[slug] = WikiPageMeta{Slug: slug, Title: title}
 		slugs = append(slugs, slug)
 	}
 

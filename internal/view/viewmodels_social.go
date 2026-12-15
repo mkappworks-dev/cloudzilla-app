@@ -217,6 +217,15 @@ type WikiPageData struct {
 	CanWrite    bool
 	CanManage   bool
 	Exists      bool
+	// LastEdit is nil when the page does not exist.
+	LastEdit      *WikiRevisionView
+	RevisionCount int
+}
+
+// WikiRevisionView is a wiki revision with the account its author address belongs to, "" when it matches none.
+type WikiRevisionView struct {
+	service.WikiRevision
+	AuthorUsername string
 }
 
 type WikiEditData struct {

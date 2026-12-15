@@ -46,6 +46,9 @@ never deletes its notifications until it is unsaved.
 
 **Wiki** — a Repository's Markdown pages, stored in a separate bare Git repository named `<repo>.wiki.git`.
 
+**Wiki revision** — one commit that changed a Wiki page's file. A reorder, which changes only `.order`, is not a
+revision of any page; a rename is, and the page's revisions before it stay in its history.
+
 **Import** — a one-off background copy of a Git repository from another host into a new Repository.
 
 **Pull mirror** — a read-only Repository that keeps its branches and tags equal to an upstream's on a schedule. It

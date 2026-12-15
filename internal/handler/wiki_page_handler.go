@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 
@@ -66,6 +67,18 @@ func (h *Handler) PageWikiPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var lastEdit *view.WikiRevisionView
+	revisionCount := 0
+	if exists {
+		revs, err := h.Services.Code.WikiPageRevisions(owner, repoName, slug, 1, 1)
+		if err != nil {
+			slog.Error("failed to read wiki page history", "owner", owner, "repo", repoName, "slug", slug, "error", err)
+		} else if len(revs.Revisions) > 0 {
+			lastEdit = &h.wikiRevisionViews(r.Context(), revs.Revisions)[0]
+			revisionCount = revs.Total
+		}
+	}
+
 	h.render(w, r, pages.WikiPage(view.WikiPageData{
 		BasePage:    h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "wiki", canManage),
 		Repo:        *repo,
@@ -77,7 +90,23 @@ func (h *Handler) PageWikiPage(w http.ResponseWriter, r *http.Request) {
 		CanWrite:    canWrite,
 		CanManage:   canManage,
 		Exists:      exists,
+
+		LastEdit:      lastEdit,
+		RevisionCount: revisionCount,
 	}))
+}
+
+func (h *Handler) wikiRevisionViews(ctx context.Context, revs []service.WikiRevision) []view.WikiRevisionView {
+	emails := make([]string, 0, len(revs))
+	for _, rev := range revs {
+		emails = append(emails, rev.AuthorEmail)
+	}
+	usernames := h.commitAuthorUsernames(ctx, emails...)
+	out := make([]view.WikiRevisionView, len(revs))
+	for i, rev := range revs {
+		out[i] = view.WikiRevisionView{WikiRevision: rev, AuthorUsername: usernames[rev.AuthorEmail]}
+	}
+	return out
 }
 
 // PageWikiEdit renders the wiki editor for a page (create or edit).

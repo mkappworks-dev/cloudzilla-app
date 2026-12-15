@@ -192,3 +192,29 @@ func TestWikiRoutes_DisabledWikiIsNotFoundEverywhere(t *testing.T) {
 	wantStatus(t, e.form(t, http.MethodPost, e.api("/wiki/order"), e.owner.token, url.Values{"order": {"Home"}}, false), http.StatusNotFound)
 	wantStatus(t, e.form(t, http.MethodDelete, e.wikiAPI("Home"), e.owner.token, nil, false), http.StatusNotFound)
 }
+
+func TestWikiRoutes_PageShowsItsLastEdit(t *testing.T) {
+	e := newR2Env(t)
+	e.saveWiki(t, e.owner.token, "Home", "# Home")
+	e.saveWiki(t, e.writer.token, "Home", "# Home\n\nedited")
+	e.saveWiki(t, e.owner.token, "Other", "other")
+
+	rr := e.form(t, http.MethodGet, e.wikiPage("Home"), "", nil, false)
+	wantStatus(t, rr, http.StatusOK)
+	bodyHas(t, rr, `Last edited by <a href="/`+e.writer.name+`"`)
+	bodyHas(t, rr, `href="`+e.wikiPage("Home")+`/history"`)
+	bodyHas(t, rr, "History (2 revisions)")
+
+	stranger := service.GitAuthor{Name: "Git Stranger", Email: "stranger@nowhere.invalid"}
+	if err := e.svc.Code.WikiPageSave(e.owner.name, "proj", "Other", "changed", stranger, ""); err != nil {
+		t.Fatalf("WikiPageSave: %v", err)
+	}
+	rr = e.form(t, http.MethodGet, e.wikiPage("Other"), "", nil, false)
+	bodyHas(t, rr, `Last edited by <span class="font-medium text-foreground">Git Stranger</span>`)
+
+	rr = e.form(t, http.MethodGet, e.wikiPage("Missing"), "", nil, false)
+	wantStatus(t, rr, http.StatusOK)
+	if strings.Contains(rr.Body.String(), "Last edited by") {
+		t.Error("a missing page shows a last-edited line")
+	}
+}
