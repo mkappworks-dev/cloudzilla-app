@@ -163,6 +163,13 @@ func TestPullStore_CountOpenAssignedTo(t *testing.T) {
 	if got != 1 {
 		t.Errorf("bob: want 1 (open assigned only, closed excluded), got %d", got)
 	}
+
+	// The Pull requests tab opens on "Created by you", so its badge counts authored PRs, not assigned ones.
+	for user, want := range map[int64]int{aliceID: 2, bobID: 0} {
+		if got, err := s.CountOpenAuthoredBy(ctx, user); err != nil || got != want {
+			t.Errorf("CountOpenAuthoredBy(%d) = %d, %v; want %d (open authored only, closed excluded)", user, got, err, want)
+		}
+	}
 }
 
 func TestIssueStore_CountOpenAssignedTo(t *testing.T) {

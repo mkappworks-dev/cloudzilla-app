@@ -249,8 +249,10 @@ type AccountListNav struct {
 	Filter      components.ListFilterData
 	ScopeTabs   []AccountListTab
 	StateFilter string
-	OpenURL     string
-	ClosedURL   string
+	// Sort is the list's active sort ("" is newest first), which decides whether a row's time is its opening or update.
+	Sort      string
+	OpenURL   string
+	ClosedURL string
 	// ActiveScope is the Counts scope of the one active tab, or empty when none is, in which case the state tabs show no
 	// count.
 	ActiveScope string

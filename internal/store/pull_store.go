@@ -514,6 +514,20 @@ func (s *PullStore) CountOpenAssignedTo(ctx context.Context, userID int64) (int,
 	return n, err
 }
 
+// CountOpenAuthoredBy is the Pull requests tab's badge: the count of the "Created by you" list that tab opens on.
+func (s *PullStore) CountOpenAuthoredBy(ctx context.Context, userID int64) (int, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*)
+		 FROM pull_requests p
+		 JOIN repositories r ON r.id = p.repo_id
+		 WHERE p.state = 'open' AND r.deleted_at IS NULL AND p.author_id = $1
+		   AND `+readableBy("r", "$1"),
+		userID,
+	).Scan(&n)
+	return n, err
+}
+
 // CountsForUser returns pull-request counts for every account-pulls tab in a
 // single round-trip, keyed "<filter>:<state>". The query is composed only from
 // in-code fragments — never caller input — so the concatenation is injection-safe.

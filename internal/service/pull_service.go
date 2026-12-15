@@ -668,6 +668,10 @@ func (s *PullService) CountOpenByRepoIDs(ctx context.Context, repoIDs []int64) (
 	return s.pulls.CountOpenByRepoIDs(ctx, repoIDs)
 }
 
+func (s *PullService) CountOpenAuthoredBy(ctx context.Context, userID int64) (int, error) {
+	return s.pulls.CountOpenAuthoredBy(ctx, userID)
+}
+
 func (s *PullService) CountOpenAssignedTo(ctx context.Context, userID int64) (int, error) {
 	return s.pulls.CountOpenAssignedTo(ctx, userID)
 }
