@@ -125,12 +125,13 @@ type NotificationPage struct {
 	InboxCount  int
 	UnreadCount int
 	ReadCount   int
+	SavedCount  int
 }
 
 var notifReasons = []string{store.NotifReasonMention, store.NotifReasonReviewRequested, store.NotifReasonAssigned, store.NotifReasonSubscribed}
 
 func normalizeInbox(filter, reason string) (string, string) {
-	if filter != store.NotifFilterUnread && filter != store.NotifFilterRead {
+	if filter != store.NotifFilterUnread && filter != store.NotifFilterRead && filter != store.NotifFilterSaved {
 		filter = store.NotifFilterInbox
 	}
 	if !slices.Contains(notifReasons, reason) {
@@ -165,7 +166,7 @@ func (s *NotificationService) MatchingIDs(ctx context.Context, userID int64, fil
 func (s *NotificationService) ListPage(ctx context.Context, userID int64, filter, reason string, page int) (NotificationPage, error) {
 	filter, reason = normalizeInbox(filter, reason)
 	p := NotificationPage{Filter: filter, Reason: reason}
-	for f, n := range map[string]*int{store.NotifFilterInbox: &p.InboxCount, store.NotifFilterUnread: &p.UnreadCount, store.NotifFilterRead: &p.ReadCount} {
+	for f, n := range map[string]*int{store.NotifFilterInbox: &p.InboxCount, store.NotifFilterUnread: &p.UnreadCount, store.NotifFilterRead: &p.ReadCount, store.NotifFilterSaved: &p.SavedCount} {
 		var err error
 		if *n, err = s.notifs.CountThreads(ctx, userID, f, reason); err != nil {
 			return NotificationPage{}, err
@@ -176,6 +177,8 @@ func (s *NotificationService) ListPage(ctx context.Context, userID int64, filter
 		p.Total = p.UnreadCount
 	case store.NotifFilterRead:
 		p.Total = p.ReadCount
+	case store.NotifFilterSaved:
+		p.Total = p.SavedCount
 	default:
 		p.Total = p.InboxCount
 	}
@@ -198,6 +201,17 @@ func (s *NotificationService) MarkDone(ctx context.Context, userID int64, ids []
 // MarkUnread marks userID's notifications among ids unread. Ids that aren't userID's are ignored.
 func (s *NotificationService) MarkUnread(ctx context.Context, userID int64, ids []int64) error {
 	return inChunks(ids, func(c []int64) error { return s.notifs.MarkUnread(ctx, userID, c) })
+}
+
+// SaveThreads stars the thread behind each of userID's notifications among ids, so the read-notification sweep keeps it.
+// Ids that aren't userID's, and rows with no thread, are ignored.
+func (s *NotificationService) SaveThreads(ctx context.Context, userID int64, ids []int64) error {
+	return inChunks(ids, func(c []int64) error { return s.notifs.SaveThreads(ctx, userID, c) })
+}
+
+// UnsaveThreads removes the star SaveThreads set.
+func (s *NotificationService) UnsaveThreads(ctx context.Context, userID int64, ids []int64) error {
+	return inChunks(ids, func(c []int64) error { return s.notifs.UnsaveThreads(ctx, userID, c) })
 }
 
 // MuteThreads mutes each thread behind userID's notifications among ids and marks all of those

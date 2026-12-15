@@ -40,6 +40,7 @@ func (h *Handler) notificationsData(r *http.Request, userID int64) (view.Notific
 		InboxCount:  np.InboxCount,
 		UnreadCount: np.UnreadCount,
 		ReadCount:   np.ReadCount,
+		SavedCount:  np.SavedCount,
 	}, r, nil
 }
 
@@ -76,6 +77,16 @@ func (h *Handler) MarkNotificationsUnread(w http.ResponseWriter, r *http.Request
 // UnsubscribeNotifications mutes the threads behind the selected notifications.
 func (h *Handler) UnsubscribeNotifications(w http.ResponseWriter, r *http.Request) {
 	h.bulkNotificationAction(w, r, "failed to unsubscribe", h.Services.Notification.MuteThreads)
+}
+
+// SaveNotifications stars the threads behind the selected notifications.
+func (h *Handler) SaveNotifications(w http.ResponseWriter, r *http.Request) {
+	h.bulkNotificationAction(w, r, "failed to save", h.Services.Notification.SaveThreads)
+}
+
+// UnsaveNotifications removes the star from the threads behind the selected notifications.
+func (h *Handler) UnsaveNotifications(w http.ResponseWriter, r *http.Request) {
+	h.bulkNotificationAction(w, r, "failed to unsave", h.Services.Notification.UnsaveThreads)
 }
 
 func (h *Handler) bulkNotificationAction(w http.ResponseWriter, r *http.Request, failMsg string, act func(ctx context.Context, userID int64, ids []int64) error) {

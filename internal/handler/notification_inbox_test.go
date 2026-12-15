@@ -28,6 +28,8 @@ func inboxRouter(h *handler.Handler) http.Handler {
 	r.Post("/api/notifications/done", h.MarkNotificationsDone)
 	r.Post("/api/notifications/unread", h.MarkNotificationsUnread)
 	r.Post("/api/notifications/unsubscribe", h.UnsubscribeNotifications)
+	r.Post("/api/notifications/save", h.SaveNotifications)
+	r.Post("/api/notifications/unsave", h.UnsaveNotifications)
 	r.Patch("/api/notifications/{id}", h.MarkNotificationRead)
 	r.Get("/api/notifications/unread-count", h.GetUnreadCount)
 	return middleware.OptionalAuth(testJWTSecret, testCookieName, nil, nil)(r)

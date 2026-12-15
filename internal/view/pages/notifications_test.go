@@ -70,8 +70,13 @@ func TestNotifications_RowActions(t *testing.T) {
 			t.Errorf("disabled Unsubscribe tooltip %q missing", want)
 		}
 	}
-	if got := strings.Count(out, " disabled>"); got != 2 {
-		t.Errorf("disabled Unsubscribe buttons = %d, want 2 (transfer and null-kind rows)", got)
+	if got := strings.Count(out, " disabled>"); got != 4 {
+		t.Errorf("disabled buttons = %d, want 4 (Save and Unsubscribe on the transfer and null-kind rows)", got)
+	}
+	for _, want := range []string{"A repository transfer has no thread to save", "This notification has no thread to save"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("disabled Save tooltip %q missing", want)
+		}
 	}
 	if strings.Contains(out, "stop watching") || strings.Contains(out, "not watching") {
 		t.Error("Unsubscribe still talks about the repo watch")

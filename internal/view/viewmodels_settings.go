@@ -68,7 +68,7 @@ type NotificationsData struct {
 	BasePage
 	Groups []model.NotificationGroup
 
-	Filter     string // "inbox", "unread" or "read"
+	Filter     string // "inbox", "unread", "read" or "saved"
 	Reason     string // a store.NotifReason* value, or empty for any
 	Page       int
 	TotalPages int
@@ -78,6 +78,7 @@ type NotificationsData struct {
 	InboxCount  int
 	UnreadCount int
 	ReadCount   int
+	SavedCount  int
 }
 
 // AdminSettingsData holds template data for the admin settings page.
