@@ -176,13 +176,51 @@ func TestForDependencies_SemverEcosystems(t *testing.T) {
 	}
 	for i, reason := range map[int]string{
 		2: AdvisoryReasonRange, 3: AdvisoryReasonNoVersion, 4: AdvisoryReasonUnparseable,
-		5: AdvisoryReasonNoFeed, 6: AdvisoryReasonUnsupported,
+		5: AdvisoryReasonNoFeed,
 	} {
 		if v := got[i]; v.Checked || v.Reason != reason {
 			t.Errorf("%s %s = %+v, want not checked: %s", deps[i].Package, deps[i].Version, v, reason)
 		}
 	}
+	if v := got[6]; !v.Checked || len(v.Matches) != 1 || v.Fix != "3.1.3" {
+		t.Errorf("Jinja2 3.1.2 matches the normalised jinja2 advisory: %+v", v)
+	}
 	if v := got[7]; !v.Checked || v.Fix != "4.17.14" {
 		t.Errorf("lodash-es 4.17.11 = %+v", v)
+	}
+}
+
+func TestForDependencies_ManifestPinsEndToEnd(t *testing.T) {
+	db := testutil.OpenFreshTestDB(t)
+	ctx := context.Background()
+	svc := NewAdvisoryService(store.NewAdvisoryStore(db))
+	if _, err := svc.Sync(ctx, fixtureDir(t, "pypi.json", "rubygems.json")); err != nil {
+		t.Fatal(err)
+	}
+	lock, _ := parseGemfileLock("GEM\n  remote: https://rubygems.org/\n  specs:\n    rack (2.2.3)\n    puma (6.4.0)\n")
+	reqs := parseRequirementsTxt("Jinja2==3.1.2\nflask>=2.0\n")
+	deps := append(lock, reqs...)
+
+	got, err := svc.ForDependencies(ctx, deps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"rack": "2.2.3.1", "Jinja2": "3.1.3"}
+	for i, d := range deps {
+		v := got[i]
+		switch d.Package {
+		case "rack", "Jinja2":
+			if !v.Checked || len(v.Matches) != 1 || v.Fix != want[d.Package] {
+				t.Errorf("%s %s = %+v", d.Package, d.Version, v)
+			}
+		case "puma":
+			if !v.Checked || len(v.Matches) != 0 {
+				t.Errorf("puma is checked and clean: %+v", v)
+			}
+		case "flask":
+			if v.Checked || v.Reason != AdvisoryReasonRange {
+				t.Errorf("flask>=2.0 is a range: %+v", v)
+			}
+		}
 	}
 }

@@ -159,3 +159,44 @@ func TestMatchAdvisories_Unparseable(t *testing.T) {
 		t.Error("a manager with no order is not parseable")
 	}
 }
+
+func TestMatchAdvisories_PyPIAndRubyGemsFixtures(t *testing.T) {
+	jinja := fixtureRows(t, "pypi.json")
+	for version, want := range map[string]bool{"3.1.2": true, "3.1.3rc1": true, "3.0.0": true, "3.1.3": false, "3.1.4": false} {
+		ms, ok := matchAdvisories("pip", version, jinja)
+		if !ok || (len(ms) == 1) != want {
+			t.Errorf("jinja2 %s = %+v ok %v, want affected=%v", version, ms, ok, want)
+		}
+	}
+	if ms, _ := matchAdvisories("pip", "3.1.2", jinja); fixVersion("pip", ms) != "3.1.3" {
+		t.Errorf("jinja2 fix = %q", fixVersion("pip", ms))
+	}
+	if ms, _ := matchAdvisories("pip", "===3.1.1", jinja); len(ms) != 1 {
+		t.Errorf("a === pin is matched: %+v", ms)
+	}
+
+	rack := fixtureRows(t, "rubygems.json")
+	for version, wantFix := range map[string]string{"2.0.9": "2.0.9.1", "2.1.4": "2.1.4.1", "2.2.3": "2.2.3.1", "2.0.0.beta": "2.0.9.1"} {
+		ms, ok := matchAdvisories("rubygems", version, rack)
+		if !ok || len(ms) != 1 || ms[0].Fixed != wantFix {
+			t.Errorf("rack %s = %+v, want fix %s", version, ms, wantFix)
+		}
+	}
+	for _, version := range []string{"2.0.9.1", "2.1.4.1", "2.2.3.1", "2.2.0.beta", "2.2.8", "3.0.0"} {
+		if ms, _ := matchAdvisories("rubygems", version, rack); len(ms) != 0 {
+			t.Errorf("rack %s is fixed: %+v", version, ms)
+		}
+	}
+	if ms, ok := matchAdvisories("rubygems", "2.2.3-x86_64-linux", rack); !ok || len(ms) != 1 {
+		t.Errorf("a platform gem is matched on its version: %+v ok %v", ms, ok)
+	}
+}
+
+func TestMatchAdvisories_PyPIAndRubyGemsUnparseable(t *testing.T) {
+	if _, ok := matchAdvisories("pip", "3.1.x", fixtureRows(t, "pypi.json")); ok {
+		t.Error("3.1.x is not PEP 440")
+	}
+	if _, ok := matchAdvisories("rubygems", "~> 2.2", fixtureRows(t, "rubygems.json")); ok {
+		t.Error("~> 2.2 is not a gem version")
+	}
+}

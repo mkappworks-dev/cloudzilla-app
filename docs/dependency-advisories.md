@@ -117,13 +117,18 @@ matched advisories.
 
 Version orders:
 
-| Manager | Order                                                                                                         |
-| ------- | ------------------------------------------------------------------------------------------------------------- |
-| `go`    | SemVer 2.0 with Go's `v` prefix (OSV's Go ranges omit it); pre-releases, so pseudo-versions, order per SemVer |
-| `npm`   | SemVer 2.0                                                                                                    |
-| `cargo` | SemVer 2.0                                                                                                    |
+| Manager    | Order                                                                                                     |
+| ---------- | --------------------------------------------------------------------------------------------------------- |
+| `go`       | SemVer 2.0 with Go's `v` prefix (OSV's Go ranges omit it); pseudo-versions order as SemVer pre-releases   |
+| `npm`      | SemVer 2.0                                                                                                |
+| `cargo`    | SemVer 2.0                                                                                                |
+| `pip`      | PEP 440: epoch, release of any length (trailing zeros ignored), pre, post and dev releases; local ignored |
+| `rubygems` | `Gem::Version`: dotted numeric and letter segments; a segment with a letter is a pre-release              |
 
-SemVer needs exactly `MAJOR.MINOR.PATCH`; build metadata (`+incompatible`) is ignored.
+SemVer needs exactly `MAJOR.MINOR.PATCH`; build metadata (`+incompatible`) is ignored. PEP 440 accepts the spellings it
+normalises (`1.0-alpha1` is `1.0a1`, `1.0-1` is `1.0.post1`). Under gem order `-` reads as `.pre.` and `1.0` equals
+`1.0.0`; a platform suffix a `Gemfile.lock` appends to a native gem (`1.15.4-x86_64-linux`) is dropped before parsing.
+`pip` names are normalised on both sides. Every manager with a feed has an order, so `unsupported` does not occur today.
 
 An affected entry matches when the explicit `versions` list holds the pin (by string or by order), or when a range holds
 it. A range is evaluated as OSV specifies: its events are sorted by version (`introduced: "0"` first) and walked; an

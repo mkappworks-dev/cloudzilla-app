@@ -9,9 +9,11 @@ import (
 
 // versionSchemes is each package manager's version order.
 var versionSchemes = map[string]versionScheme{
-	"go":    semverScheme,
-	"npm":   semverScheme,
-	"cargo": semverScheme,
+	"go":       semverScheme,
+	"npm":      semverScheme,
+	"cargo":    semverScheme,
+	"pip":      pep440Scheme,
+	"rubygems": gemScheme,
 }
 
 // AdvisoryMatch is one advisory that affects a dependency's pinned version.
@@ -25,9 +27,14 @@ type AdvisoryMatch struct {
 	Fixed string
 }
 
-// cleanPin drops the "=" and spaces some manifests keep on an exact pin (Cargo's "=1.2.3", pip's "===1.2.3").
-func cleanPin(version string) string {
-	return strings.TrimLeft(version, "= ")
+// cleanPin drops the "=" and spaces some manifests keep on an exact pin (Cargo's "=1.2.3", pip's "===1.2.3"), and a
+// Gemfile.lock platform suffix.
+func cleanPin(mgr, version string) string {
+	version = strings.TrimLeft(version, "= ")
+	if mgr == "rubygems" {
+		version = stripGemPlatform(version)
+	}
+	return version
 }
 
 // matchAdvisories returns the advisories, among rows for one package, whose ranges or versions include version, one
@@ -37,7 +44,7 @@ func matchAdvisories(mgr, version string, rows []model.AffectedAdvisory) (matche
 	if !known {
 		return nil, false
 	}
-	v, ok := scheme.parse(cleanPin(version))
+	v, ok := scheme.parse(cleanPin(mgr, version))
 	if !ok {
 		return nil, false
 	}
@@ -66,7 +73,7 @@ func matchAffected(mgr string, scheme versionScheme, raw string, v parsedVersion
 	}
 	for _, listed := range a.Versions {
 		lv, ok := scheme.parse(listed)
-		if listed == cleanPin(raw) || (ok && lv.compare(v) == 0) {
+		if listed == cleanPin(mgr, raw) || (ok && lv.compare(v) == 0) {
 			return AdvisoryMatch{Affected: displayVersion(mgr, listed), Fixed: nextFix(mgr, scheme, v, a.Ranges)}, true
 		}
 	}
@@ -212,7 +219,7 @@ func fixVersion(mgr string, matches []AdvisoryMatch) string {
 		if m.Fixed == "" {
 			return ""
 		}
-		v, ok := scheme.parse(cleanPin(m.Fixed))
+		v, ok := scheme.parse(m.Fixed)
 		if !ok {
 			return ""
 		}

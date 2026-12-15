@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 
 See [spec](../spec.md).
@@ -23,8 +23,15 @@ Add the two remaining comparators to the matcher from ticket 05 so `pip` and `ru
 
 ## Acceptance criteria
 
-- [ ] `pip` and `rubygems` pins match advisories through `ForDependencies`
-- [ ] Pre-release, post-release and epoch cases order correctly under PEP 440
-- [ ] Letter segments order correctly under gem ordering
-- [ ] Invalid versions come back `NotChecked: unparseable`
-- [ ] `docs/dependency-advisories.md` "Matching" lists all five orders
+- [x] `pip` and `rubygems` pins match advisories through `ForDependencies`
+- [x] Pre-release, post-release and epoch cases order correctly under PEP 440
+- [x] Letter segments order correctly under gem ordering
+- [x] Invalid versions come back `NotChecked: unparseable`
+- [x] `docs/dependency-advisories.md` "Matching" lists all five orders
+
+## Comments
+
+Claude, 2026-12-15: `Gemfile.lock` records a native gem with its platform (`nokogiri (1.15.4-x86_64-linux)`), which is
+not a valid `Gem::Version` (`_` is not allowed), so every native gem would come back `unparseable`. Matching drops a
+known platform suffix before parsing (`stripGemPlatform`); the displayed version keeps it. The PyPI and RubyGems
+fixtures are hand-written from GHSA-h5c8-rqwp-cp95 and GHSA-wq4h-7r42-5hrr.
