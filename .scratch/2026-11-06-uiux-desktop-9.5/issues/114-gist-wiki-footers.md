@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -26,8 +26,8 @@ Use the convention's classes on all four footers, and update `mockups/gist_new.h
 
 ## Acceptance criteria
 
-- [ ] All four footers match `repo_new.templ:85`
-- [ ] The mocks match; checked at 1440 in light and dark, with screenshots in the PR
+- [x] All four footers match `repo_new.templ:85`
+- [x] The mocks match; checked at 1440 in light and dark, with screenshots in the PR
 
 ## Verification
 
@@ -38,3 +38,5 @@ Seeded throwaway server: `/gists/new`, a gist's edit page, and a wiki's new and 
 
 2026-12-15 (wave 9 post-merge review): opened from the read-only review of the merged wave 9 PRs.
 
+2026-12-15 (implementation): all four footers now use `flex items-center gap-3 pt-2 border-t border-border`, as do their
+mocks. Computed padding, border and gap match `/repos/new` on a seeded server at 1440, light and dark.
