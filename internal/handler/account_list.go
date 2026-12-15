@@ -179,15 +179,16 @@ func accountListQuery(v url.Values, issues bool) (listquery.Query, []string) {
 	q := listquery.FromValues(v)
 	var notes []string
 	switch {
-	case issues && (q.Review != "" || q.Reviewer != ""):
-		q = q.Without(listquery.KeyReview, "").Without(listquery.KeyReviewer, "")
-		notes = append(notes, "review: and reviewer: apply to pull requests, so they were ignored.")
-	case !issues && q.State == "saved":
-		q = q.Without(listquery.KeyIs, "")
-		notes = append(notes, "is:saved applies to notifications, so it was ignored.")
+	case issues && (q.Review != "" || q.Reviewer != "" || q.CI != ""):
+		q = q.Without(listquery.KeyReview, "").Without(listquery.KeyReviewer, "").Without(listquery.KeyCI, "")
+		notes = append(notes, "review:, reviewer: and ci: apply to pull requests, so they were ignored.")
 	case !issues && q.Review == "required":
 		q = q.Without(listquery.KeyReview, "")
 		notes = append(notes, "review:required depends on each repository’s branch rules, so it was ignored here.")
+	}
+	if !issues && !slices.Contains([]string{"", "open", "closed", "draft", "merged", "ready"}, q.State) {
+		notes = append(notes, "is:"+q.State+" applies to notifications, so it was ignored.")
+		q = q.Without(listquery.KeyIs, "")
 	}
 	return q, notes
 }

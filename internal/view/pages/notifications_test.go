@@ -129,27 +129,28 @@ func TestNotifications_TitlesForDeliveredTypes(t *testing.T) {
 	}
 }
 
-func TestNotifications_ReasonChipsKeepTheReadFilter(t *testing.T) {
+func TestNotifications_NavAndEmptyStateKeepTheFilters(t *testing.T) {
 	var sb strings.Builder
-	data := view.NotificationsData{Filter: "unread", Reason: "assigned", Page: 1, TotalPages: 1, PerPage: 25}
+	data := view.NotificationsData{Filter: "unread", Reason: "assigned", Repo: "a/b", Text: "crash", Page: 1, TotalPages: 1, PerPage: 25}
 	if err := pages.Notifications(data).Render(context.Background(), &sb); err != nil {
 		t.Fatalf("render: %v", err)
 	}
 	out := sb.String()
 	for _, want := range []string{
-		`href="/notifications?filter=unread"`,
-		`href="/notifications?filter=unread&amp;reason=mention"`,
-		`href="/notifications?filter=unread&amp;reason=review_requested"`,
-		`href="/notifications?filter=unread&amp;reason=subscribed"`,
-		`href="/notifications?reason=assigned"`,
-		`No unread notifications on threads you&#39;re assigned to.`,
+		`href="/notifications?q=crash&amp;reason=assigned&amp;repo=a%2Fb"`,
+		`href="/notifications?filter=read&amp;q=crash&amp;reason=assigned&amp;repo=a%2Fb"`,
+		`href="/notifications?filter=saved&amp;q=crash&amp;reason=assigned&amp;repo=a%2Fb"`,
+		`No notifications match these filters.`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output missing %q", want)
 		}
 	}
-	if !regexp.MustCompile(`href="/notifications\?filter=unread&amp;reason=assigned"[^>]*aria-current="page"`).MatchString(out) {
-		t.Error("the active reason chip is not marked aria-current")
+	if !regexp.MustCompile(`href="/notifications\?filter=unread[^"]*"[^>]*aria-current="page"`).MatchString(out) {
+		t.Error("the active tab is not marked aria-current")
+	}
+	if strings.Contains(out, "Mark all as read") {
+		t.Error("Mark all as read would reach rows the filters hide")
 	}
 }
 

@@ -114,7 +114,7 @@ func TestNotificationStore_CountUnread_CountsThreadsLikeTheInbox(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CountUnread: %v", err)
 	}
-	inbox, err := ns.CountThreads(ctx, userID, store.NotifFilterUnread, "")
+	inbox, err := ns.CountThreads(ctx, userID, store.NotifFilter{State: store.NotifFilterUnread})
 	if err != nil {
 		t.Fatalf("CountThreads: %v", err)
 	}
@@ -182,7 +182,7 @@ func TestNotificationStore_CountUnread_RowsWithoutASubjectKindCountEachOnTheirOw
 	if err != nil {
 		t.Fatalf("CountUnread: %v", err)
 	}
-	inbox, err := ns.CountThreads(ctx, userID, store.NotifFilterUnread, "")
+	inbox, err := ns.CountThreads(ctx, userID, store.NotifFilter{State: store.NotifFilterUnread})
 	if err != nil {
 		t.Fatalf("CountThreads: %v", err)
 	}
@@ -279,7 +279,7 @@ func TestNotificationStore_SubjectTitle_RoundTrips(t *testing.T) {
 	if err := ns.Create(ctx, n); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	got, err := ns.ListThreadPage(ctx, userID, store.NotifFilterInbox, "", 10, 0)
+	got, err := ns.ListThreadPage(ctx, userID, store.NotifFilter{State: store.NotifFilterInbox}, 10, 0)
 	if err != nil || len(got) != 1 {
 		t.Fatalf("ListThreadPage: %v, %d rows", err, len(got))
 	}
@@ -400,7 +400,7 @@ func TestNotificationStore_ListThreadPage_OneRowPerThreadNewestFirst(t *testing.
 		t.Fatalf("MarkRead: %v", err)
 	}
 
-	got, err := ns.ListThreadPage(ctx, userID, store.NotifFilterInbox, "", 10, 0)
+	got, err := ns.ListThreadPage(ctx, userID, store.NotifFilter{State: store.NotifFilterInbox}, 10, 0)
 	if err != nil {
 		t.Fatalf("ListThreadPage: %v", err)
 	}
@@ -418,20 +418,20 @@ func TestNotificationStore_ListThreadPage_OneRowPerThreadNewestFirst(t *testing.
 		t.Errorf("groups = %+v, want %+v", rows, want)
 	}
 
-	if n, err := ns.CountThreads(ctx, userID, store.NotifFilterInbox, ""); err != nil || n != 4 {
+	if n, err := ns.CountThreads(ctx, userID, store.NotifFilter{State: store.NotifFilterInbox}); err != nil || n != 4 {
 		t.Errorf("CountThreads(inbox) = %d, %v; want 4", n, err)
 	}
 
-	page2, err := ns.ListThreadPage(ctx, userID, store.NotifFilterInbox, "", 2, 2)
+	page2, err := ns.ListThreadPage(ctx, userID, store.NotifFilter{State: store.NotifFilterInbox}, 2, 2)
 	if err != nil || len(page2) != 2 || page2[0].ID != soloA.ID || page2[1].ID != pull1.ID {
 		t.Errorf("page 2 = %+v, %v; want soloA, pull1", page2, err)
 	}
 
-	read, err := ns.ListThreadPage(ctx, userID, store.NotifFilterRead, "", 10, 0)
+	read, err := ns.ListThreadPage(ctx, userID, store.NotifFilter{State: store.NotifFilterRead}, 10, 0)
 	if err != nil || len(read) != 1 || read[0].ID != issue1a.ID || read[0].Count != 1 {
 		t.Errorf("read groups = %+v, %v; want only issue1a, counting its read notification", read, err)
 	}
-	if n, _ := ns.CountThreads(ctx, userID, store.NotifFilterUnread, ""); n != 4 {
+	if n, _ := ns.CountThreads(ctx, userID, store.NotifFilter{State: store.NotifFilterUnread}); n != 4 {
 		t.Errorf("CountThreads(unread) = %d; want 4", n)
 	}
 }
@@ -511,7 +511,7 @@ func TestNotificationStore_ListThreadPage_Reasons(t *testing.T) {
 		{store.NotifReasonAssigned, []int64{assignedPullN, assignedIssueN}},
 		{store.NotifReasonSubscribed, []int64{mentionN}},
 	} {
-		got, err := ns.ListThreadPage(ctx, userID, store.NotifFilterInbox, tc.reason, 10, 0)
+		got, err := ns.ListThreadPage(ctx, userID, store.NotifFilter{State: store.NotifFilterInbox, Reason: tc.reason}, 10, 0)
 		if err != nil {
 			t.Fatalf("ListThreadPage(%s): %v", tc.reason, err)
 		}
@@ -522,7 +522,7 @@ func TestNotificationStore_ListThreadPage_Reasons(t *testing.T) {
 		if !slices.Equal(gotIDs, tc.want) {
 			t.Errorf("reason %s = %v, want %v", tc.reason, gotIDs, tc.want)
 		}
-		if n, err := ns.CountThreads(ctx, userID, store.NotifFilterInbox, tc.reason); err != nil || n != len(tc.want) {
+		if n, err := ns.CountThreads(ctx, userID, store.NotifFilter{State: store.NotifFilterInbox, Reason: tc.reason}); err != nil || n != len(tc.want) {
 			t.Errorf("CountThreads(%s) = %d, %v; want %d", tc.reason, n, err, len(tc.want))
 		}
 	}
@@ -623,7 +623,7 @@ func TestNotificationStore_ThreadHeadIDs_OnePerGroupNewestFirst(t *testing.T) {
 	soloA, soloB := mk(userID, "", 1), mk(userID, "", 1)
 	mk(actorID, model.ThreadKindIssue, 1)
 
-	got, err := ns.ThreadHeadIDs(ctx, userID, store.NotifFilterInbox, "")
+	got, err := ns.ThreadHeadIDs(ctx, userID, store.NotifFilter{State: store.NotifFilterInbox})
 	if err != nil {
 		t.Fatalf("ThreadHeadIDs: %v", err)
 	}
@@ -631,14 +631,14 @@ func TestNotificationStore_ThreadHeadIDs_OnePerGroupNewestFirst(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("heads = %v, want %v: one per thread, each row-less notification alone, newest first", got, want)
 	}
-	total, _ := ns.CountThreads(ctx, userID, store.NotifFilterInbox, "")
+	total, _ := ns.CountThreads(ctx, userID, store.NotifFilter{State: store.NotifFilterInbox})
 	if total != len(got) {
 		t.Errorf("CountThreads = %d, heads = %d; want them to agree", total, len(got))
 	}
 	if err := ns.MarkDone(ctx, userID, []int64{headOne.ID}); err != nil {
 		t.Fatal(err)
 	}
-	unreadHeads, _ := ns.ThreadHeadIDs(ctx, userID, store.NotifFilterUnread, "")
+	unreadHeads, _ := ns.ThreadHeadIDs(ctx, userID, store.NotifFilter{State: store.NotifFilterUnread})
 	if len(unreadHeads) != 3 {
 		t.Errorf("unread heads = %v, want the read thread gone", unreadHeads)
 	}

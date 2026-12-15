@@ -9,8 +9,9 @@ Spec: [../spec.md](../spec.md).
 
 ## Scope
 
-- `PageNotifications` parses `q` with `listquery` (`repo:`, `reason:`, `is:saved`, free text) beside the existing
-  `?filter=inbox|unread|read`; the old `?reason=` is read as an alias and folded into `q`.
+- `PageNotifications` keeps `?filter`, `?reason` and `?page` and adds `?repo` and `?q` (search text). The search form's
+  `?f`/`?q` goes through `listquery` (`repo:`, `reason:`, `is:saved|unread|read`, free text) and redirects to that
+  canonical address.
 - Store filter gains `Repo` (`owner/name`) and `Text` (case-insensitive substring over subject title, repo name and
   actor name); the SQL stays fixed fragments with numbered parameters.
 - Inbox renders `components.ListFilterBar` (placeholder `Search or filter, e.g. repo:acme-corp/api reason:mention

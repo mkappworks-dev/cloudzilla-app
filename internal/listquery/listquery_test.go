@@ -287,6 +287,12 @@ func TestReadinessAndInboxQualifiers(t *testing.T) {
 	if !q.Has(KeyIs, "ready") || !q.Has(KeyCI, "FAILING") || !q.Has(KeyReason, "mention") {
 		t.Errorf("Has misses a qualifier in %+v", q)
 	}
+	if got := Parse("is:unread"); got.State != "unread" || Parse("is:read").State != "read" {
+		t.Errorf("is:unread and is:read must parse, got %+v", got)
+	}
+	if got := Parse("is:merged").OnlyStates("open", "closed"); got.State != "" || Parse("is:open").OnlyStates("open").State != "open" {
+		t.Errorf("OnlyStates keeps an allowed state and clears the rest")
+	}
 	if got := Parse("is:saved"); got.State != "saved" {
 		t.Errorf("is:saved parsed as %+v", got)
 	}

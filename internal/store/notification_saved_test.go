@@ -40,17 +40,17 @@ func TestNotificationStore_SavedThreads(t *testing.T) {
 	// A later notification on the saved thread is saved too.
 	later := mk(userID, model.ThreadKindIssue, 1)
 
-	saved, err := ns.ListThreadPage(ctx, userID, store.NotifFilterSaved, "", 25, 0)
+	saved, err := ns.ListThreadPage(ctx, userID, store.NotifFilter{State: store.NotifFilterSaved}, 25, 0)
 	if err != nil {
 		t.Fatalf("ListThreadPage(saved): %v", err)
 	}
 	if len(saved) != 1 || saved[0].ID != later.ID || !saved[0].Saved || saved[0].Count != 2 {
 		t.Fatalf("saved view = %+v, want the one thread with both notifications and Saved set", saved)
 	}
-	if n, _ := ns.CountThreads(ctx, userID, store.NotifFilterSaved, ""); n != 1 {
+	if n, _ := ns.CountThreads(ctx, userID, store.NotifFilter{State: store.NotifFilterSaved}); n != 1 {
 		t.Errorf("CountThreads(saved) = %d, want 1", n)
 	}
-	inbox, _ := ns.ListThreadPage(ctx, userID, store.NotifFilterInbox, "", 25, 0)
+	inbox, _ := ns.ListThreadPage(ctx, userID, store.NotifFilter{State: store.NotifFilterInbox}, 25, 0)
 	for _, g := range inbox {
 		if want := g.ID == later.ID; g.Saved != want {
 			t.Errorf("inbox row %d Saved = %v, want %v", g.ID, g.Saved, want)
@@ -74,7 +74,7 @@ func TestNotificationStore_SavedThreads(t *testing.T) {
 	if err := ns.UnsaveThreads(ctx, userID, []int64{later.ID}); err != nil {
 		t.Fatalf("UnsaveThreads: %v", err)
 	}
-	if n, _ := ns.CountThreads(ctx, userID, store.NotifFilterSaved, ""); n != 0 {
+	if n, _ := ns.CountThreads(ctx, userID, store.NotifFilter{State: store.NotifFilterSaved}); n != 0 {
 		t.Errorf("CountThreads(saved) after unsave = %d, want 0", n)
 	}
 	if _, err := ns.DeleteReadBefore(ctx, time.Now().Add(time.Hour), 100); err != nil {

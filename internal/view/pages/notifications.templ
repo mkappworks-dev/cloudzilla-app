@@ -177,13 +177,35 @@ func notifRepoGroups(items []model.NotificationGroup) []notifRepoGroup {
 	return groups
 }
 
-func notifURL(filter, reason string, page int) string {
+// notifQuery is what the inbox shows: the state tab, the filters and the search text. Every link and action carries it
+// so a click or an HTMX swap stays on the same view.
+type notifQuery struct {
+	Filter, Reason, Repo, Text string
+}
+
+func notifQueryOf(d view.NotificationsData) notifQuery {
+	return notifQuery{Filter: d.Filter, Reason: d.Reason, Repo: d.Repo, Text: d.Text}
+}
+
+// in is the same view on another state tab.
+func (n notifQuery) in(filter string) notifQuery {
+	n.Filter = filter
+	return n
+}
+
+func (n notifQuery) url(page int) string {
 	q := url.Values{}
-	if filter != "" && filter != "inbox" {
-		q.Set("filter", filter)
+	if n.Filter != "" && n.Filter != "inbox" {
+		q.Set("filter", n.Filter)
 	}
-	if reason != "" {
-		q.Set("reason", reason)
+	if n.Reason != "" {
+		q.Set("reason", n.Reason)
+	}
+	if n.Repo != "" {
+		q.Set("repo", n.Repo)
+	}
+	if n.Text != "" {
+		q.Set("q", n.Text)
 	}
 	if page > 1 {
 		q.Set("page", strconv.Itoa(page))
@@ -194,9 +216,9 @@ func notifURL(filter, reason string, page int) string {
 	return "/notifications?" + q.Encode()
 }
 
-// notifAPIQuery carries the current filter, reason and page to the HTMX endpoints so the re-rendered view stays put.
-func notifAPIQuery(filter, reason string, page int) string {
-	return strings.TrimPrefix(notifURL(filter, reason, page), "/notifications")
+// api is the query string the HTMX endpoints take so the re-rendered view stays put.
+func (n notifQuery) api(page int) string {
+	return strings.TrimPrefix(n.url(page), "/notifications")
 }
 
 func notifRange(page, perPage, shown int) string {
@@ -207,26 +229,12 @@ func notifRange(page, perPage, shown int) string {
 	return strconv.Itoa(first) + "–" + strconv.Itoa(first+shown-1)
 }
 
-var notifReasons = []view.NotificationReason{
-	{"", "All", ""},
-	{"mention", "Mentions", "that mention you"},
-	{"review_requested", "Review requested", "on pull requests awaiting your review"},
-	{"assigned", "Assigned", "on threads you're assigned to"},
-	{"subscribed", "Subscribed", "on threads you're subscribed to"},
-}
-
-// notifEmpty is the empty-list message for a filter and reason.
-func notifEmpty(filter, reason string) string {
-	for _, r := range notifReasons {
-		if r.Value == reason && reason != "" {
-			prefix := "No "
-			if filter == "unread" || filter == "read" {
-				prefix += filter + " "
-			}
-			return prefix + "notifications " + r.Empty + "."
-		}
+// notifEmpty is the empty-list message for the view.
+func notifEmpty(n notifQuery) string {
+	if n.Reason != "" || n.Repo != "" || n.Text != "" {
+		return "No notifications match these filters."
 	}
-	switch filter {
+	switch n.Filter {
 	case "read":
 		return "No read notifications."
 	case "saved":
@@ -237,11 +245,11 @@ func notifEmpty(filter, reason string) string {
 
 const notifNavClass = "flex shrink-0 items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent"
 
-templ notifNavLink(label, filter, current, reason string, count int, showCount bool) {
+templ notifNavLink(label, filter string, nq notifQuery, count int, showCount bool) {
 	<a
-		href={ templ.SafeURL(notifURL(filter, reason, 1)) }
-		class={ notifNavClass, templ.KV("bg-accent font-semibold", filter == current) }
-		if filter == current {
+		href={ templ.SafeURL(nq.in(filter).url(1)) }
+		class={ notifNavClass, templ.KV("bg-accent font-semibold", filter == nq.Filter) }
+		if filter == nq.Filter {
 			aria-current="page"
 		}
 	>
@@ -252,29 +260,13 @@ templ notifNavLink(label, filter, current, reason string, count int, showCount b
 	</a>
 }
 
-const notifChipClass = "h-7 px-3 inline-flex items-center rounded-full border text-[12px] transition-colors"
-
-templ notifReasonChips(filter, current string) {
-	<nav class="mb-3 flex flex-wrap items-center gap-1.5" aria-label="Filter by reason">
-		for _, r := range notifReasons {
-			<a
-				href={ templ.SafeURL(notifURL(filter, r.Value, 1)) }
-				class={ notifChipClass, templ.KV("border-primary/40 bg-primary/10 text-foreground font-medium", r.Value == current), templ.KV("border-border bg-card text-muted-foreground hover:text-foreground hover:bg-accent", r.Value != current) }
-				if r.Value == current {
-					aria-current="page"
-				}
-			>{ r.Label }</a>
-		}
-	</nav>
-}
-
-templ notifPager(filter, reason string, page, total int) {
+templ notifPager(nq notifQuery, page, total int) {
 	{{ prevURL, nextURL := "", "" }}
 	if page > 1 {
-		{{ prevURL = notifURL(filter, reason, page-1) }}
+		{{ prevURL = nq.url(page-1) }}
 	}
 	if page < total {
-		{{ nextURL = notifURL(filter, reason, page+1) }}
+		{{ nextURL = nq.url(page+1) }}
 	}
 	@components.Pager(page, total, prevURL, nextURL)
 }
@@ -307,7 +299,7 @@ func notifRowIDs(g model.NotificationGroup) string {
 	return `{"ids":"` + strconv.FormatInt(g.ID, 10) + `"}`
 }
 
-templ notifRow(g model.NotificationGroup, filter, reason string, page int) {
+templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 	{{ read := g.Unread == 0 }}
 	<li class="group border-b border-border last:border-b-0" data-notif-row>
 		<div class={ components.SelectableRowHover + " flex items-center gap-3 px-4 py-2 min-h-[46px] transition-colors has-[:checked]:bg-ring/10" }>
@@ -355,7 +347,7 @@ templ notifRow(g model.NotificationGroup, filter, reason string, page int) {
 							class={ notifIconBtnClass }
 							aria-label="Mark as unread"
 							title="Mark as unread (u)"
-							hx-post={ "/api/notifications/unread" + notifAPIQuery(filter, reason, page) }
+							hx-post={ "/api/notifications/unread" + nq.api(page) }
 							hx-vals={ notifRowIDs(g) }
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"
@@ -369,7 +361,7 @@ templ notifRow(g model.NotificationGroup, filter, reason string, page int) {
 							class={ notifIconBtnClass }
 							aria-label="Mark as read"
 							title="Mark as read (e)"
-							hx-post={ "/api/notifications/done" + notifAPIQuery(filter, reason, page) }
+							hx-post={ "/api/notifications/done" + nq.api(page) }
 							hx-vals={ notifRowIDs(g) }
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"
@@ -385,11 +377,11 @@ templ notifRow(g model.NotificationGroup, filter, reason string, page int) {
 							if g.Saved {
 								aria-label="Unsave"
 								title="Unsave: let this thread expire normally (s)"
-								hx-post={ "/api/notifications/unsave" + notifAPIQuery(filter, reason, page) }
+								hx-post={ "/api/notifications/unsave" + nq.api(page) }
 							} else {
 								aria-label="Save"
 								title="Save: keep this thread past the read-notification cleanup (s)"
-								hx-post={ "/api/notifications/save" + notifAPIQuery(filter, reason, page) }
+								hx-post={ "/api/notifications/save" + nq.api(page) }
 							}
 							aria-pressed={ strconv.FormatBool(g.Saved) }
 							hx-vals={ notifRowIDs(g) }
@@ -404,7 +396,7 @@ templ notifRow(g model.NotificationGroup, filter, reason string, page int) {
 							class={ notifIconBtnClass }
 							aria-label="Unsubscribe: mute this thread"
 							title="Unsubscribe: mute this thread. Repo watch unchanged."
-							hx-post={ "/api/notifications/unsubscribe" + notifAPIQuery(filter, reason, page) }
+							hx-post={ "/api/notifications/unsubscribe" + nq.api(page) }
 							hx-vals={ notifRowIDs(g) }
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"
@@ -439,13 +431,14 @@ templ notifRow(g model.NotificationGroup, filter, reason string, page int) {
 
 // NotificationsInbox is the HTMX swap target for the row and bulk actions: filter sidebar, reason chips, list and pager.
 templ NotificationsInbox(data view.NotificationsData) {
+	{{ nq := notifQueryOf(data) }}
 	<div id="notifications-view" class="grid gap-6 md:grid-cols-[210px_1fr]" x-data={ "czNotifInbox(" + strconv.Itoa(len(data.Groups)) + ")" } @keydown.window="key($event)">
 		<aside class="sticky top-0 z-20 bg-background py-2 md:py-0 md:static md:z-auto md:bg-transparent" aria-label="Notification filters">
 			<nav class="flex md:flex-col gap-1 md:gap-0.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-				@notifNavLink("Inbox", "inbox", data.Filter, data.Reason, data.InboxCount, data.InboxCount != data.UnreadCount)
-				@notifNavLink("Unread", "unread", data.Filter, data.Reason, data.UnreadCount, true)
-				@notifNavLink("Read", "read", data.Filter, data.Reason, data.ReadCount, true)
-				@notifNavLink("Saved", "saved", data.Filter, data.Reason, data.SavedCount, true)
+				@notifNavLink("Inbox", "inbox", nq, data.InboxCount, data.InboxCount != data.UnreadCount)
+				@notifNavLink("Unread", "unread", nq, data.UnreadCount, true)
+				@notifNavLink("Read", "read", nq, data.ReadCount, true)
+				@notifNavLink("Saved", "saved", nq, data.SavedCount, true)
 			</nav>
 			<a href="/settings#notifications" class="mt-3 hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent">
 				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
@@ -458,19 +451,21 @@ templ NotificationsInbox(data view.NotificationsData) {
 			</button>
 		</aside>
 		<div class="min-w-0">
-			@notifReasonChips(data.Filter, data.Reason)
+			<div class="mb-3">
+				@components.ListFilterBar(data.FilterBar)
+			</div>
 			if len(data.Groups) > 0 {
 				<form id="notifications-form" class="border border-border rounded-md bg-card overflow-hidden" aria-label="Notifications" @submit.prevent>
 					<div x-show="n === 0" class="flex items-center gap-3 px-4 min-h-[45px] border-b border-border bg-muted/40 text-[12px] text-muted-foreground">
 						<input type="checkbox" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label="Select all notifications on this page" @change="all($el.checked)"/>
 						<span><span class="font-mono">{ strconv.Itoa(data.UnreadCount) }</span> unread</span>
 						<span class="flex-1"></span>
-						// Mark all reads every notification; under a reason filter or the Saved view that would reach rows the list hides.
-						if data.UnreadCount > 0 && data.Reason == "" && data.Filter != "saved" {
+						// Mark all reads every notification; under any filter or the Saved view that would reach rows the list hides.
+						if data.UnreadCount > 0 && data.Reason == "" && data.Repo == "" && data.Text == "" && data.Filter != "saved" {
 							<button
 								type="button"
 								class="h-7 px-2.5 text-[12px] text-foreground border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
-								hx-post={ "/api/notifications/read-all" + notifAPIQuery(data.Filter, data.Reason, data.Page) }
+								hx-post={ "/api/notifications/read-all" + nq.api(data.Page) }
 								hx-target="#notifications-view"
 								hx-swap="outerHTML"
 							>
@@ -492,7 +487,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 						<button
 							type="button"
 							class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
-							hx-post={ "/api/notifications/done" + notifAPIQuery(data.Filter, data.Reason, data.Page) }
+							hx-post={ "/api/notifications/done" + nq.api(data.Page) }
 							hx-include="#notifications-form"
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"
@@ -503,7 +498,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 						<button
 							type="button"
 							class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
-							hx-post={ "/api/notifications/unread" + notifAPIQuery(data.Filter, data.Reason, data.Page) }
+							hx-post={ "/api/notifications/unread" + nq.api(data.Page) }
 							hx-include="#notifications-form"
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"
@@ -516,7 +511,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 							class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 							title="Keep the selected threads past the read-notification cleanup"
 							x-show="!allSaved"
-							hx-post={ "/api/notifications/save" + notifAPIQuery(data.Filter, data.Reason, data.Page) }
+							hx-post={ "/api/notifications/save" + nq.api(data.Page) }
 							hx-include="#notifications-form"
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"
@@ -530,7 +525,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 							title="Let the selected threads expire normally"
 							x-show="allSaved"
 							x-cloak
-							hx-post={ "/api/notifications/unsave" + notifAPIQuery(data.Filter, data.Reason, data.Page) }
+							hx-post={ "/api/notifications/unsave" + nq.api(data.Page) }
 							hx-include="#notifications-form"
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"
@@ -542,7 +537,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 							type="button"
 							class="h-7 px-2.5 text-[12px] border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 							title="Mute the selected threads"
-							hx-post={ "/api/notifications/unsubscribe" + notifAPIQuery(data.Filter, data.Reason, data.Page) }
+							hx-post={ "/api/notifications/unsubscribe" + nq.api(data.Page) }
 							hx-include="#notifications-form"
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"
@@ -555,22 +550,22 @@ templ NotificationsInbox(data view.NotificationsData) {
 						<h2 class="px-4 py-2 text-[13px] font-semibold font-mono bg-muted/40 border-b border-border">{ rg.Repo }</h2>
 						<ol>
 							for _, g := range rg.Items {
-								@notifRow(g, data.Filter, data.Reason, data.Page)
+								@notifRow(g, nq, data.Page)
 							}
 						</ol>
 					}
 				</form>
-				@notifPager(data.Filter, data.Reason, data.Page, data.TotalPages)
+				@notifPager(nq, data.Page, data.TotalPages)
 				<p class="mt-3 text-center text-[12px] text-muted-foreground">
 					<span class="font-mono">{ notifRange(data.Page, data.PerPage, len(data.Groups)) }</span> of <span class="font-mono">{ strconv.Itoa(data.Total) }</span> { components.Pluralize(data.Total, "thread", "threads") }
 				</p>
 			} else {
 				<section class="border border-border rounded-md bg-card overflow-hidden">
 					<div class="px-4 py-16 text-center flex flex-col items-center gap-2">
-						<p class="text-[13px] text-muted-foreground">{ notifEmpty(data.Filter, data.Reason) }</p>
+						<p class="text-[13px] text-muted-foreground">{ notifEmpty(nq) }</p>
 						if data.Filter == "read" {
 							<p class="text-[12.5px] text-muted-foreground max-w-sm">Threads you open or mark as read move here, so you can find them again.</p>
-							<a href={ templ.SafeURL(notifURL("inbox", data.Reason, 1)) } class="mt-1 text-[13px] font-medium text-foreground underline underline-offset-2">Back to the inbox</a>
+							<a href={ templ.SafeURL(nq.in("inbox").url(1)) } class="mt-1 text-[13px] font-medium text-foreground underline underline-offset-2">Back to the inbox</a>
 						}
 					</div>
 				</section>

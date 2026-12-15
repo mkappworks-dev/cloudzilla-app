@@ -32,7 +32,7 @@ const Me = "@me"
 const defaultSort = "newest"
 
 var (
-	validStates = []string{"open", "closed", "draft", "merged", "ready", "saved"}
+	validStates = []string{"open", "closed", "draft", "merged", "ready", "saved", "unread", "read"}
 	validNo     = []string{KeyLabel, KeyMilestone, KeyAssignee}
 	validReview = []string{"none", "required", "approved", "changes_requested"}
 	validCI     = []string{"passing", "failing", "pending"}
@@ -160,6 +160,14 @@ func (q Query) String() string {
 // Token renders one qualifier the way String does, for form values.
 func Token(key, value string) string {
 	return key + ":" + quote(value)
+}
+
+// OnlyStates returns q with its is: state cleared unless the list honours it.
+func (q Query) OnlyStates(allowed ...string) Query {
+	if !slices.Contains(allowed, q.State) {
+		q.State = ""
+	}
+	return q
 }
 
 // HasFilters reports whether q narrows the list beyond its state tab and sort.

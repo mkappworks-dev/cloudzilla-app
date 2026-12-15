@@ -286,6 +286,9 @@ func (h *Handler) DeleteAccount(w http.ResponseWriter, r *http.Request) {
 
 // PageNotifications renders the in-app notifications page.
 func (h *Handler) PageNotifications(w http.ResponseWriter, r *http.Request) {
+	if redirectNotificationForm(w, r) {
+		return
+	}
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)

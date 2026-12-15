@@ -47,7 +47,7 @@ func TestRequestReviewers_NotifiesAndSubscribesTheReviewerOnce(t *testing.T) {
 		t.Errorf("reviewer status = %+v, want subscribed/%s", st, model.ThreadReasonReviewRequest)
 	}
 
-	page, err := e.notifs.ListPage(e.ctx, e.reviewerID, store.NotifFilterInbox, store.NotifReasonReviewRequested, 1)
+	page, err := e.notifs.ListPage(e.ctx, e.reviewerID, store.NotifFilter{State: store.NotifFilterInbox, Reason: store.NotifReasonReviewRequested}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestAssign_NotifiesTheAssigneeOncePerAssignment(t *testing.T) {
 		t.Errorf("the assigner got %d assigned notifications", got)
 	}
 
-	page, err := e.notifs.ListPage(e.ctx, e.reviewerID, store.NotifFilterInbox, store.NotifReasonAssigned, 1)
+	page, err := e.notifs.ListPage(e.ctx, e.reviewerID, store.NotifFilter{State: store.NotifFilterInbox, Reason: store.NotifReasonAssigned}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
