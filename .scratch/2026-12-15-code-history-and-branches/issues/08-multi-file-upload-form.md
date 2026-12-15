@@ -10,6 +10,9 @@ Spec: [../spec.md](../spec.md) (Multi-file upload). Mock: [new_file.html](../../
 
 ## What to build
 
+- Full width: drop `max-w-5xl` from the page wrapper in `new_file.templ`, so the Create, Preview and Upload panels all
+  span the 1400px main (the editor wants the width, and the page has no metadata for a side panel). Match
+  `mockups/new_file.html`.
 - `new_file.templ` Upload tab: the file input gains `multiple`; a "Choose folder" button (`webkitdirectory`); a drop zone
   that walks a dropped directory (`webkitGetAsEntry`) and keeps relative paths. A list under the zone shows each file's
   destination, size and a Remove button (a real `<button>`, with the file name in its label); a count and total size; the
