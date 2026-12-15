@@ -356,6 +356,24 @@ deletes only that row, and the reviewer's submitted review replaces it. A team i
 `pull_review_requested_teams` instead, and any member's review answers it; see
 [organizations](./organizations.md#repository-grants).
 
+## Resolving conflicts in the browser
+
+`CodeService.PullConflicts` lists what a writer would have to settle to merge base into head. Detection is unchanged and
+path-level (`mergeFilesDetailed`): a path both branches changed is a conflict even when the edits don't overlap, which
+is stricter than `git merge`. The resolver is line-level: `Merge3` merges a text file line by line, so only overlapping
+regions become hunks, and a file with none is `MergedAutomatically` (as is one both sides changed identically).
+
+| Kind            | When                                                  | The writer chooses          |
+| --------------- | ----------------------------------------------------- | --------------------------- |
+| `text`          | both sides edited a text file                         | per hunk, or edits the file |
+| `binary`        | both sides edited a file with a NUL in its first 8000 | one side's version          |
+| `modify-delete` | one side edited the file, the other deleted it        | keep the file or delete it  |
+| `mode`          | the sides differ in file mode                         | one side's mode and content |
+
+A conflict the page can't express is reported as `PullConflicts.Unresolvable` (its path and cause) and the merge box
+keeps the command steps: a file against a directory, a symlink or submodule, a text file over 1 MiB, more than 50
+conflicting files, and branches with no common history. Reading writes nothing to the repository.
+
 ## Review threads
 
 A line comment belongs to a review thread (`pull_review_threads`), and the thread owns the position: `path`, `diff_side`

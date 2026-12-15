@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md) (Resolve conflicts, Implementation Decisions)
@@ -28,11 +28,11 @@ hunks are in dispute. Nothing is rendered or written yet.
 
 ## Acceptance criteria
 
-- [ ] `merge3` table tests: non-overlapping, overlapping, identical, adjacent, insert at start and end, no final
+- [x] `merge3` table tests: non-overlapping, overlapping, identical, adjacent, insert at start and end, no final
       newline, CRLF, empty file
-- [ ] `PullConflicts` returns the same path set as `Mergeability.ConflictPaths` on a fixture with every kind
-- [ ] Binary detection uses a NUL in the first 8000 bytes; a text file over 1 MiB and 51 conflicting files are
+- [x] `PullConflicts` returns the same path set as `Mergeability.ConflictPaths` on a fixture with every kind
+- [x] Binary detection uses a NUL in the first 8000 bytes; a text file over 1 MiB and 51 conflicting files are
       `Unresolvable` with a cause
-- [ ] A file with no overlapping hunk is `MergedAutomatically`
-- [ ] No ref or object is written (assert the object store is unchanged)
-- [ ] Docs updated
+- [x] A file with no overlapping hunk is `MergedAutomatically`
+- [x] No ref or object is written (assert the object store is unchanged)
+- [x] Docs updated
