@@ -13,7 +13,7 @@ Spec: [../spec.md](../spec.md)
   an avatar, username, name or location line and the Follow button (not shown for yourself). Add the two tabs' empty
   states ("No followers yet", "Not following anyone").
 - `buildFollowersTabData` / `buildFollowingTabData` in `user_page_handler.go`, calling `FollowService` only.
-- Mocks: both tabs into `mockups/profile.html` (`?tab=` states, as the stars tab does).
+- Mocks: already drawn in the standing mock (see COVERAGE); build to match, and fix the mock only if the build forces a change. Drawn: both tabs into `mockups/profile.html` (`?tab=` states, as the stars tab does).
 
 ## Acceptance criteria
 

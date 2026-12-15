@@ -18,7 +18,7 @@ Spec: [../spec.md](../spec.md)
 - `CreateInvitation` refuses an address an account already has (case-insensitive) with an inline error, because
   `GetUsableByToken` would treat that invitation as dead. Check what it does today first; fix only if it creates one.
 - `docs/access-control.md` (Invitation System) and `docs/api-reference.md`: the second entry point and the refusal.
-- Mocks: header buttons and the Invite dialog and result into `mockups/admin_users.html`.
+- Mocks: already drawn in the standing mock (see COVERAGE); build to match, and fix the mock only if the build forces a change. Drawn: header buttons and the Invite dialog and result into `mockups/admin_users.html`.
 
 ## Acceptance criteria
 

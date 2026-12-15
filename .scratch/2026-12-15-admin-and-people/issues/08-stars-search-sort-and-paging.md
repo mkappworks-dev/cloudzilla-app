@@ -13,11 +13,11 @@ Spec: [../spec.md](../spec.md)
   matching in `StarStore` SQL; the inline language filtering and sorting in `PageAccountStars` moves there. Query
   matches `owner/name` and description, contains, wildcards escaped. Sorts: recently starred (default), name, recently
   updated, most stars. The language chips list is computed from all of the user's stars, not the current page.
-- `pages/account_stars.templ`: the toolbar from the options mock (labelled search and Sort select) above the chips; the
+- `pages/account_stars.templ`: the toolbar drawn in `mockups/stars.html` (labelled search and Sort select) above the chips; the
   chips, search and sort keep each other in their URLs; `components.Pager`; a "No starred repositories match" state with
   Clear search.
 - The profile Stars tab is unchanged. `docs/api-reference.md` or access docs only if the page is documented.
-- Mocks: toolbar, sort and the no-match state into `mockups/stars.html`.
+- Mocks: already drawn in the standing mock (see COVERAGE); build to match, and fix the mock only if the build forces a change. Drawn: toolbar, sort and the no-match state into `mockups/stars.html`.
 
 ## Acceptance criteria
 

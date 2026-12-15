@@ -24,6 +24,7 @@
       <div class="min-w-0 flex-1">
         <h1 id="profile-name" class="text-2xl font-semibold tracking-tight">mkappworks</h1>
         <p class="mt-1.5 text-sm text-muted-foreground max-w-2xl">Building Cloudzilla, a self-hosted Git forge. Go, HTMX and too much Tailwind.</p>
+        <p class="mt-2 text-[13px] text-muted-foreground"><a href="?tab=followers" data-count-link="followers" class="hover:text-foreground"><span class="font-semibold text-foreground" id="followers-count">12</span> followers</a> <span class="opacity-50" aria-hidden="true">·</span> <a href="?tab=following" data-count-link="following" class="hover:text-foreground"><span class="font-semibold text-foreground">4</span> following</a></p>
         <dl class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <div class="inline-flex items-center gap-1.5">
             <dt class="sr-only">Company</dt>
@@ -51,12 +52,15 @@
           </div>
         </dl>
       </div>
-      <div class="shrink-0 flex items-center gap-2">
+      <div id="own-actions" class="shrink-0 flex items-center gap-2">
         <a href="account_settings.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit profile</a>
         <button type="button" id="share-btn" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"></path></svg>
           <span>Share</span>
         </button>
+      </div>
+      <div id="follow-actions" class="shrink-0 flex items-center gap-2" hidden>
+        <button type="button" id="follow-btn" aria-pressed="false" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Follow</button>
       </div>
     </section>
 
@@ -294,6 +298,22 @@ I build developer tooling and self-hosted infrastructure.</textarea>
       </section>
     </section>
 
+    <section data-panel="followers" aria-labelledby="followers-tab-heading" hidden>
+      <div class="mb-6 min-w-0">
+        <h2 id="followers-tab-heading" class="text-2xl font-semibold tracking-tight">Followers</h2>
+        <p class="mt-1 text-[13px] text-muted-foreground">12 people follow mkappworks.</p>
+      </div>
+      <ul class="border border-border rounded-md bg-card divide-y divide-border overflow-hidden" aria-label="Followers"><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs shrink-0" aria-hidden="true">T</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">tomas-berg</a><p class="text-xs text-muted-foreground truncate">Platform engineer · Lisbon</p></div><button type="button" data-follow aria-pressed="false" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Follow</button></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs shrink-0" aria-hidden="true">K</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">kiyo</a></div><button type="button" data-follow aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px] border border-input bg-transparent hover:bg-accent">Following</button></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs shrink-0" aria-hidden="true">I</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">ines-novak</a><p class="text-xs text-muted-foreground truncate">Build systems and release tooling</p></div><button type="button" data-follow aria-pressed="false" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Follow</button></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs shrink-0" aria-hidden="true">D</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">daisy</a><p class="text-xs text-muted-foreground truncate">Dotfiles and Lua · Nairobi</p></div><button type="button" data-follow aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px] border border-input bg-transparent hover:bg-accent">Following</button></li></ul>
+    </section>
+
+    <section data-panel="following" aria-labelledby="following-tab-heading" hidden>
+      <div class="mb-6 min-w-0">
+        <h2 id="following-tab-heading" class="text-2xl font-semibold tracking-tight">Following</h2>
+        <p class="mt-1 text-[13px] text-muted-foreground">mkappworks follows 4 people.</p>
+      </div>
+      <ul class="border border-border rounded-md bg-card divide-y divide-border overflow-hidden" aria-label="Following"><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs shrink-0" aria-hidden="true">K</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">kiyo</a></div><button type="button" data-follow aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px] border border-input bg-transparent hover:bg-accent">Following</button></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs shrink-0" aria-hidden="true">D</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">daisy</a><p class="text-xs text-muted-foreground truncate">Dotfiles and Lua · Nairobi</p></div><button type="button" data-follow aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px] border border-input bg-transparent hover:bg-accent">Following</button></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs shrink-0" aria-hidden="true">R</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">rchen</a><p class="text-xs text-muted-foreground truncate">Rosa Chen · Taipei</p></div><button type="button" data-follow aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px] border border-input bg-transparent hover:bg-accent">Following</button></li><li class="flex items-center gap-3 px-4 py-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs shrink-0" aria-hidden="true">Y</span><div class="min-w-0 flex-1"><a href="profile.html" class="text-[13.5px] font-medium hover:underline">yumi</a><p class="text-xs text-muted-foreground truncate">Yumi Tanaka</p></div><button type="button" data-follow aria-pressed="true" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px] border border-input bg-transparent hover:bg-accent">Following</button></li></ul>
+    </section>
+
     <section data-panel="gists" aria-labelledby="gists-tab-heading" hidden>
       <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0">
@@ -441,6 +461,35 @@ I build developer tooling and self-hosted infrastructure.</textarea>
     t.addEventListener('click', function (e) { if (!t.dataset.tab) return; e.preventDefault(); history.replaceState(null, '', t.getAttribute('href')); show(t.dataset.tab); });
   });
   show(new URLSearchParams(location.search).get('tab') || 'overview');
+  document.querySelectorAll('[data-count-link]').forEach(function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); history.replaceState(null, '', a.getAttribute('href')); show(a.dataset.countLink); });
+  });
+
+  // Mock only: ?state=other draws someone else's profile, where Follow replaces Edit profile and Share.
+  var followBtn = document.getElementById('follow-btn');
+  var FOLLOW_ON = 'border border-input bg-transparent hover:bg-accent', FOLLOW_OFF = 'bg-primary text-primary-foreground hover:bg-primary/90';
+  function setFollow(b, on) {
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = on ? 'Following' : 'Follow';
+    b.classList.remove.apply(b.classList, (on ? FOLLOW_OFF : FOLLOW_ON).split(' '));
+    b.classList.add.apply(b.classList, (on ? FOLLOW_ON : FOLLOW_OFF).split(' '));
+    if (b === followBtn) {
+      var c = document.getElementById('followers-count');
+      c.textContent = on ? '13' : '12';
+    }
+  }
+  if (new URLSearchParams(location.search).get('state') === 'other') {
+    document.getElementById('own-actions').hidden = true;
+    document.getElementById('follow-actions').hidden = false;
+    document.getElementById('readme-edit-wrap').hidden = true;
+    document.querySelectorAll('#profile-name ~ dl > div').forEach(function (d) { if (/@/.test(d.textContent)) d.hidden = true; });
+  }
+  document.querySelectorAll('#follow-btn, [data-follow]').forEach(function (b) {
+    b.addEventListener('click', function () { setFollow(b, b.getAttribute('aria-pressed') !== 'true'); });
+    b.addEventListener('mouseenter', function () { if (b.getAttribute('aria-pressed') === 'true') b.textContent = 'Unfollow'; });
+    b.addEventListener('mouseleave', function () { if (b.getAttribute('aria-pressed') === 'true') b.textContent = 'Following'; });
+  });
+
 
   document.getElementById('share-btn').addEventListener('click', function () {
     var label = this.querySelector('span'); label.textContent = 'Copied';

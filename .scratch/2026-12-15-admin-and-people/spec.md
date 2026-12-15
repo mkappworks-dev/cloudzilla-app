@@ -5,7 +5,7 @@ Category: enhancement
 Status: ready-for-agent
 
 Parent: the "Feature gaps" list in the [wave 10 re-score](../2026-11-06-uiux-desktop-9.5/audit.md) (item 7: user invite and
-create in Admin; Follow; stars management). Design input: [mockups/admin_and_people_options.html](../../mockups/admin_and_people_options.html).
+create in Admin; Follow; stars management). Design input: the standing mocks [admin_users.html](../../mockups/admin_users.html), [profile.html](../../mockups/profile.html) and [stars.html](../../mockups/stars.html), already drawn ahead of the app (see COVERAGE).
 Docs to read first: [access-control](../../docs/access-control.md) (Invitation System, Managing accounts, Password
 reset), [notifications](../../docs/notifications.md), [htmx-patterns](../../docs/htmx-patterns.md),
 [api-reference](../../docs/api-reference.md). Vocabulary: the "Accounts" section of [GLOSSARY.md](../../GLOSSARY.md).
@@ -61,7 +61,7 @@ Settled with the maintainer on 2026-12-15 unless marked otherwise.
   table of a self-hosted instance is small enough that the cost is accepted (assumed).
 - **Follow v1 is button, counts, lists and a `followed` notification**; no feed and no "people you follow" filter
   anywhere else.
-- **Layout:** option A in each section of the options mock (two header buttons; Follow in the action slot with counts
+- **Layout:** as drawn in the standing mocks (two header buttons; Follow in the action slot with counts
   under the bio; a toolbar above the language chips with a labelled Unstar button).
 
 ## User Stories
@@ -120,7 +120,7 @@ Settled with the maintainer on 2026-12-15 unless marked otherwise.
 - **Stars.** `StarService.ListByUser` takes a filter (query, language, sort, page) and returns a page and total; the
   inline language filter in `PageAccountStars` moves into it. Unstar reuses `DELETE /api/repos/{owner}/{repo}/star`
   with a response that removes the row.
-- **Docs and mocks per ticket**, as each ticket says. This spec's options mock is deleted by the last ticket to land.
+- **Docs and mocks per ticket**, as each ticket says. The mocks already show the design; a ticket checks its real page against its mock and adjusts the mock only if the build forces a change.
 
 ## Testing Decisions
 
@@ -140,6 +140,5 @@ Settled with the maintainer on 2026-12-15 unless marked otherwise.
 
 ## Further Notes
 
-- Tickets land in order: 01 to 03 (admin), 04 to 07 (Follow), 08 and 09 (stars). Ticket 09, the last, deletes the options
-  mock.
+- Tickets land in order: 01 to 03 (admin), 04 to 07 (Follow), 08 and 09 (stars). 
 - GLOSSARY.md has no Follow vocabulary yet; ticket 04 adds **Follow**, **Follower** and **Following**.

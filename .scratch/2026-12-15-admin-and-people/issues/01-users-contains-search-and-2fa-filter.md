@@ -17,7 +17,7 @@ Spec: [../spec.md](../spec.md)
   like Role and Status.
 - `docs/access-control.md` (Managing accounts) and `docs/api-reference.md` if the list is documented there: contains,
   and the new filter.
-- Mocks: `mockups/admin_users.html` gets the new label and select, working in its inline filter script; both themes.
+- Mocks: already drawn in the standing mock (see COVERAGE); build to match, and fix the mock only if the build forces a change. Drawn: `mockups/admin_users.html` gets the new label and select, working in its inline filter script; both themes.
 
 ## Acceptance criteria
 

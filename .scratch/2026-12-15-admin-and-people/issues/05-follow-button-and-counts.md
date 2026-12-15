@@ -17,7 +17,7 @@ Spec: [../spec.md](../spec.md)
   linking to `?tab=followers` and `?tab=following`.
 - The profile handler loads the counts and the viewer's follow state; suspended and unknown users behave as the profile
   does today.
-- Mocks: Follow, Following and the counts line into `mockups/profile.html`.
+- Mocks: already drawn in the standing mock (see COVERAGE); build to match, and fix the mock only if the build forces a change. Drawn: follow, Following and the counts line into `mockups/profile.html`.
 
 ## Acceptance criteria
 

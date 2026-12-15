@@ -20,9 +20,27 @@
   <div class="space-y-5">
     <h1 class="text-2xl font-semibold tracking-tight">Starred repositories</h1>
 
+    <form id="stars-filter" class="flex flex-wrap items-end gap-3" onsubmit="return false">
+      <div class="space-y-1.5 flex-1 min-w-48">
+        <label for="stars-q" class="block text-xs font-medium text-muted-foreground">Search your stars</label>
+        <input id="stars-q" type="search" name="q" placeholder="Name or description" autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" />
+      </div>
+      <div class="space-y-1.5">
+        <label for="stars-sort" class="block text-xs font-medium text-muted-foreground">Sort</label>
+        <div class="relative w-52"><select data-select-menu id="stars-sort" name="sort" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs">
+            <option value="starred" selected>Recently starred</option>
+            <option value="name">Name</option>
+            <option value="updated">Recently updated</option>
+            <option value="stars">Most stars</option>
+          </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+      </div>
+    </form>
+
     <div class="flex flex-wrap gap-2" id="langs"></div>
 
     <ol class="rounded-md border border-border bg-card divide-y divide-border overflow-hidden" id="rows"></ol>
+    <div id="stars-empty" hidden class="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground"></div>
+    <nav id="stars-pager" hidden class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination"></nav>
   </div>
 </main>
 
@@ -55,28 +73,70 @@
       '</div></a></li>';
   }
   var STARS = [
-    { o: 'openforge', n: 'runner', d: 'Sandboxed CI runner written in Go', lang: 'Go', when: '5 days ago' },
-    { o: 'acme-corp', n: 'api', priv: true, d: 'Public API for the Acme platform', lang: 'Go', when: '2 days ago' },
-    { o: 'stitch-labs', n: 'loom', d: 'Tiny HTMX component toolkit', lang: 'TypeScript', when: 'Nov 30, 2026' },
-    { o: 'benchlabs', n: 'bench-kit', d: 'Micro-benchmark harness for Go services', lang: 'Go', when: 'Nov 23, 2026' },
-    { o: 'kiyo', n: 'tracer', d: 'Distributed tracing sidecar', lang: 'Rust', when: 'Nov 9, 2026' },
-    { o: 'daisy', n: 'dotfiles', d: '', lang: 'Lua', when: 'Oct 12, 2026' }
+    { o: 'openforge', n: 'runner', d: 'Sandboxed CI runner written in Go', lang: 'Go', when: '5 days ago', upd: '2026-12-10', stars: 230 },
+    { o: 'acme-corp', n: 'api', priv: true, d: 'Public API for the Acme platform', lang: 'Go', when: '2 days ago', upd: '2026-12-13', stars: 12 },
+    { o: 'stitch-labs', n: 'loom', d: 'Tiny HTMX component toolkit', lang: 'TypeScript', when: 'Nov 30, 2026', upd: '2026-11-30', stars: 87 },
+    { o: 'benchlabs', n: 'bench-kit', d: 'Micro-benchmark harness for Go services', lang: 'Go', when: 'Nov 23, 2026', upd: '2026-11-23', stars: 41 },
+    { o: 'kiyo', n: 'tracer', d: 'Distributed tracing sidecar', lang: 'Rust', when: 'Nov 9, 2026', upd: '2026-11-09', stars: 156 },
+    { o: 'daisy', n: 'dotfiles', d: '', lang: 'Lua', when: 'Oct 12, 2026', upd: '2026-10-12', stars: 3 }
   ];
   var ON = 'inline-flex items-center rounded-full px-3 py-1 text-xs font-medium bg-primary text-primary-foreground';
   var OFF = 'inline-flex items-center rounded-full px-3 py-1 text-xs font-medium bg-secondary text-secondary-foreground hover:bg-secondary/80';
-  var lang = '';
+  var lang = '', page = 1, PER = 4;
+  var UNSTAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="text-warning" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>';
+  var SORTS = {
+    starred: function () { return 0; },
+    name: function (a, b) { return (a.o + '/' + a.n).localeCompare(b.o + '/' + b.n); },
+    updated: function (a, b) { return a.upd < b.upd ? 1 : a.upd > b.upd ? -1 : 0; },
+    stars: function (a, b) { return b.stars - a.stars; }
+  };
+  var q = document.getElementById('stars-q'), sort = document.getElementById('stars-sort');
+  var BTN = 'inline-flex items-center gap-1.5 rounded-md font-medium border border-input h-8 px-3 text-[13px] hover:bg-accent transition-colors';
   function render() {
+    // The chips come from every star, not the filtered list, so they hold still while you search.
     var langs = STARS.map(function (s) { return s.lang; }).filter(function (l, i, a) { return l && a.indexOf(l) === i; }).sort();
+    document.getElementById('langs').hidden = STARS.length === 0;
     document.getElementById('langs').innerHTML = ['All'].concat(langs).map(function (l) {
       var v = l === 'All' ? '' : l;
       return '<a href="#" data-lang="' + v + '" class="' + (v === lang ? ON : OFF) + '">' + l + '</a>';
     }).join('');
-    document.getElementById('rows').innerHTML = STARS.filter(function (s) { return !lang || s.lang === lang; }).map(function (s) {
-      return rlRow({ n: s.o + '/' + s.n, d: s.d, priv: s.priv, lang: s.lang, when: s.when });
+    var needle = q.value.trim().toLowerCase();
+    var list = STARS.filter(function (s) {
+      return (!lang || s.lang === lang) && (!needle || (s.o + '/' + s.n).toLowerCase().indexOf(needle) !== -1 || s.d.toLowerCase().indexOf(needle) !== -1);
+    }).sort(SORTS[sort.value]);
+    var pages = Math.max(1, Math.ceil(list.length / PER));
+    page = Math.min(page, pages);
+    var shown = list.slice((page - 1) * PER, page * PER);
+    var rows = document.getElementById('rows'), empty = document.getElementById('stars-empty'), pager = document.getElementById('stars-pager');
+    rows.hidden = shown.length === 0;
+    rows.innerHTML = shown.map(function (s) {
+      var name = s.o + '/' + s.n;
+      var li = rlRow({ n: name, d: s.d, priv: s.priv, lang: s.lang, when: s.when }).replace(/^<li>/, '').replace(/<\/li>$/, '');
+      return '<li class="flex items-start"><div class="min-w-0 flex-1">' + li + '</div><div class="shrink-0 pt-3 pr-4"><button type="button" data-unstar="' + name + '" aria-label="Unstar ' + name + '" class="' + BTN + '">' + UNSTAR + 'Unstar</button></div></li>';
     }).join('');
+    empty.hidden = shown.length !== 0;
+    empty.innerHTML = STARS.length === 0 ? 'No starred repositories.'
+      : 'No starred repositories match' + (needle ? ' &ldquo;' + q.value.trim().replace(/</g, '&lt;') + '&rdquo;' : '') + '. <a href="#" data-clear class="underline underline-offset-2">Clear search</a>';
+    pager.hidden = pages < 2;
+    pager.innerHTML = '<' + (page > 1 ? 'a href="#" data-page="' + (page - 1) + '" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted"' : 'span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true"') + '>← Previous</' + (page > 1 ? 'a' : 'span') + '>' +
+      '<span class="font-mono text-muted-foreground">Page ' + page + ' of ' + pages + '</span>' +
+      '<' + (page < pages ? 'a href="#" data-page="' + (page + 1) + '" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted"' : 'span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true"') + '>Next →</' + (page < pages ? 'a' : 'span') + '>';
   }
   document.getElementById('langs').addEventListener('click', function (e) {
-    var a = e.target.closest('a'); if (!a) return; e.preventDefault(); lang = a.dataset.lang; render();
+    var a = e.target.closest('a'); if (!a) return; e.preventDefault(); lang = a.dataset.lang; page = 1; render();
+  });
+  q.addEventListener('input', function () { page = 1; render(); });
+  sort.addEventListener('change', function () { page = 1; render(); });
+  document.getElementById('stars-pager').addEventListener('click', function (e) {
+    var a = e.target.closest('a'); if (!a) return; e.preventDefault(); page = +a.dataset.page; render();
+  });
+  document.getElementById('stars-empty').addEventListener('click', function (e) {
+    if (!e.target.closest('[data-clear]')) return; e.preventDefault(); q.value = ''; lang = ''; render();
+  });
+  document.getElementById('rows').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-unstar]'); if (!b) return;
+    STARS = STARS.filter(function (s) { return s.o + '/' + s.n !== b.dataset.unstar; });
+    render();
   });
   render();
 })();

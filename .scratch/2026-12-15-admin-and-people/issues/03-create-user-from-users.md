@@ -17,10 +17,10 @@ Spec: [../spec.md](../spec.md)
   `PasswordResetService.IssueLink(…, PasswordResetByAdmin)` and returns a fragment with the link, shown once, with Copy
   and a note that it works once and lasts 24 hours. Audit action `admin.user.create` (`model/audit_log.go`, shown in the
   audit log page, docs table).
-- `pages/admin_users.templ`: **New user** (default button) beside Invite user, with the dialog from the options mock
+- `pages/admin_users.templ`: **New user** (default button) beside Invite user, with the dialog drawn in `mockups/admin_users.html`
   (username, email, optional name).
 - Docs: `docs/access-control.md` (Managing accounts, audit actions, route table) and `docs/api-reference.md`.
-- Mocks: New user dialog and result into `mockups/admin_users.html`.
+- Mocks: already drawn in the standing mock (see COVERAGE); build to match, and fix the mock only if the build forces a change. Drawn: new user dialog and result into `mockups/admin_users.html`.
 
 ## Acceptance criteria
 

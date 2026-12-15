@@ -28,17 +28,24 @@
   <a href="admin_mirrors.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Mirrors</a>
   <a href="admin_mode.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Admin mode <span class="text-xs font-normal text-muted-foreground">off</span></a>
 </nav>
-<div class="flex justify-between items-center">
-  <h1 class="text-2xl font-semibold tracking-tight">Users</h1>
-  <span id="users-count" class="text-sm text-muted-foreground">6 accounts</span>
+<div class="flex flex-wrap justify-between items-center gap-3">
+  <div class="flex items-baseline gap-3">
+    <h1 class="text-2xl font-semibold tracking-tight">Users</h1>
+    <span id="users-count" class="text-sm text-muted-foreground">6 accounts</span>
+  </div>
+  <div class="flex items-center gap-2">
+    <button type="button" data-open="invite-dialog" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Invite user</button>
+    <button type="button" data-open="newuser-dialog" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">New user</button>
+  </div>
 </div>
+<p class="-mt-3 text-[13px] text-muted-foreground"><a href="admin_settings.html#invitations" class="underline underline-offset-2 hover:text-foreground">2 pending invitations</a></p>
 
 
 
 <div class="rounded-md border border-border bg-card p-4">
   <form id="users-filter" method="GET" action="admin_users.html" class="flex flex-wrap gap-4 items-end">
     <div class="space-y-1.5">
-      <label for="users-q" class="block text-xs font-medium text-muted-foreground">Username or email starts with</label>
+      <label for="users-q" class="block text-xs font-medium text-muted-foreground">Username or email contains</label>
       <input id="users-q" type="search" name="q" placeholder="e.g. alice" class="flex h-9 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 w-56" />
     </div>
     <div class="space-y-1.5">
@@ -55,6 +62,14 @@
           <option value="" selected>All</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
+        </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+    </div>
+    <div class="space-y-1.5">
+      <label for="users-2fa" class="block text-xs font-medium text-muted-foreground">Two-factor</label>
+      <div class="relative w-36"><select data-select-menu id="users-2fa" name="twofactor" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+          <option value="" selected>All</option>
+          <option value="on">On</option>
+          <option value="off">Off</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
     </div>
     <div class="flex gap-2">
@@ -78,7 +93,7 @@
       </tr>
     </thead>
     <tbody class="divide-y divide-border">
-          <tr class="hover:bg-muted/40" data-user="malith" data-email="malith@example.test" data-role="superadmin" data-status="active">
+          <tr class="hover:bg-muted/40" data-user="malith" data-email="malith@example.test" data-role="superadmin" data-2fa="on" data-status="active">
             <td class="px-4 py-3 whitespace-nowrap">
               <a href="admin_user.html?u=malith" class="font-medium text-foreground hover:underline">malith</a>
               <div class="text-xs text-muted-foreground">Malith Kuruppu</div>
@@ -92,7 +107,7 @@
               <time datetime="2026-01-12T00:00:00Z">Jan 12, 2026</time>
             </td>
           </tr>
-          <tr class="hover:bg-muted/40" data-user="daisy" data-email="daisy@example.test" data-role="user" data-status="active">
+          <tr class="hover:bg-muted/40" data-user="daisy" data-email="daisy@example.test" data-role="user" data-2fa="off" data-status="active">
             <td class="px-4 py-3 whitespace-nowrap">
               <a href="admin_user.html?u=daisy" class="font-medium text-foreground hover:underline">daisy</a>
               <div class="text-xs text-muted-foreground">Daisy Okafor</div>
@@ -106,7 +121,7 @@
               <time datetime="2026-02-03T00:00:00Z">Feb 3, 2026</time>
             </td>
           </tr>
-          <tr class="hover:bg-muted/40" data-user="yumi" data-email="yumi@example.test" data-role="user" data-status="active">
+          <tr class="hover:bg-muted/40" data-user="yumi" data-email="yumi@example.test" data-role="user" data-2fa="on" data-status="active">
             <td class="px-4 py-3 whitespace-nowrap">
               <a href="admin_user.html?u=yumi" class="font-medium text-foreground hover:underline">yumi</a>
               <div class="text-xs text-muted-foreground">Yumi Tanaka</div>
@@ -120,7 +135,7 @@
               <time datetime="2026-02-19T00:00:00Z">Feb 19, 2026</time>
             </td>
           </tr>
-          <tr class="hover:bg-muted/40" data-user="rchen" data-email="rchen@example.test" data-role="user" data-status="active">
+          <tr class="hover:bg-muted/40" data-user="rchen" data-email="rchen@example.test" data-role="user" data-2fa="off" data-status="active">
             <td class="px-4 py-3 whitespace-nowrap">
               <a href="admin_user.html?u=rchen" class="font-medium text-foreground hover:underline">rchen</a>
               <div class="text-xs text-muted-foreground">Rosa Chen</div>
@@ -134,7 +149,7 @@
               <time datetime="2026-03-07T00:00:00Z">Mar 7, 2026</time>
             </td>
           </tr>
-          <tr class="hover:bg-muted/40" data-user="tomas" data-email="tomas@example.test" data-role="user" data-status="suspended">
+          <tr class="hover:bg-muted/40" data-user="tomas" data-email="tomas@example.test" data-role="user" data-2fa="off" data-status="suspended">
             <td class="px-4 py-3 whitespace-nowrap">
               <a href="admin_user.html?u=tomas" class="font-medium text-foreground hover:underline">tomas</a>
               <div class="text-xs text-muted-foreground">Tomas Novak</div>
@@ -148,7 +163,7 @@
               <time datetime="2026-04-22T00:00:00Z">Apr 22, 2026</time>
             </td>
           </tr>
-          <tr class="hover:bg-muted/40" data-user="priya" data-email="priya@example.test" data-role="superadmin" data-status="active">
+          <tr class="hover:bg-muted/40" data-user="priya" data-email="priya@example.test" data-role="superadmin" data-2fa="on" data-status="active">
             <td class="px-4 py-3 whitespace-nowrap">
               <a href="admin_user.html?u=priya" class="font-medium text-foreground hover:underline">priya</a>
               <div class="text-xs text-muted-foreground">Priya Raman</div>
@@ -177,17 +192,39 @@
 </main>
 
 <div id="cz-footer"></div>
+
+<dialog id="invite-dialog" aria-labelledby="invite-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[20vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
+  <form id="invite-form" data-confirm-identity="Create invitation link" novalidate class="p-5 space-y-4">
+    <div><h2 id="invite-title" class="text-base font-semibold leading-tight">Invite user</h2><p class="mt-1 text-[13px] text-muted-foreground">Makes a sign-up link for one address, good for 7 days. Cloudzilla does not email it.</p></div>
+    <div data-field><div class="space-y-1.5"><label for="invite-email" class="block text-xs font-medium text-muted-foreground">Email</label><input id="invite-email" name="invite-email" type="email" placeholder="user@example.com" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" /></div></div>
+    <div class="flex items-center justify-end gap-2 pt-1"><button type="button" data-close class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Cancel</button><button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Create link</button></div>
+  </form>
+  <div id="invite-result" hidden class="p-5 space-y-4"><div><h2 class="text-base font-semibold leading-tight">Invitation link created</h2><p class="mt-1 text-[13px] text-muted-foreground">Send this link to the address you invited. It works once and lasts 7 days.</p></div><div class="flex items-center gap-2"><code data-link class="flex-1 min-w-0 truncate rounded-sm border border-border bg-muted px-2 py-1.5 font-mono text-xs"></code><button type="button" data-copy class="inline-flex items-center rounded-md font-medium border border-input h-8 px-3 text-[13px] hover:bg-accent">Copy</button></div><div class="flex justify-end"><button type="button" data-close class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Done</button></div></div>
+</dialog>
+
+<dialog id="newuser-dialog" aria-labelledby="newuser-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[20vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
+  <form id="newuser-form" data-confirm-identity="Create user" novalidate class="p-5 space-y-4">
+    <div><h2 id="newuser-title" class="text-base font-semibold leading-tight">New user</h2><p class="mt-1 text-[13px] text-muted-foreground">Creates the account without a usable password and gives you a 24-hour link to set one.</p></div>
+    <div data-field><div class="space-y-1.5"><label for="newuser-username" class="block text-xs font-medium text-muted-foreground">Username</label><input id="newuser-username" name="newuser-username" type="text" placeholder="alice" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" /></div></div>
+    <div data-field><div class="space-y-1.5"><label for="newuser-email" class="block text-xs font-medium text-muted-foreground">Email</label><input id="newuser-email" name="newuser-email" type="email" placeholder="alice@example.com" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" /></div></div>
+    <div><div class="space-y-1.5"><label for="newuser-name" class="block text-xs font-medium text-muted-foreground">Name (optional)</label><input id="newuser-name" name="newuser-name" type="text" placeholder="" autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" /></div></div>
+    <div class="flex items-center justify-end gap-2 pt-1"><button type="button" data-close class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Cancel</button><button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Create user</button></div>
+  </form>
+  <div id="newuser-result" hidden class="p-5 space-y-4"><div><h2 class="text-base font-semibold leading-tight">User created</h2><p class="mt-1 text-[13px] text-muted-foreground">Send this link to the new user. It works once, lasts 24 hours, and you won't see it again.</p></div><div class="flex items-center gap-2"><code data-link class="flex-1 min-w-0 truncate rounded-sm border border-border bg-muted px-2 py-1.5 font-mono text-xs"></code><button type="button" data-copy class="inline-flex items-center rounded-md font-medium border border-input h-8 px-3 text-[13px] hover:bg-accent">Copy</button></div><div class="flex justify-end"><button type="button" data-close class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Done</button></div></div>
+</dialog>
 <script>
 (function () {
   var q = document.getElementById('users-q');
   var role = document.getElementById('users-role');
   var status = document.getElementById('users-status');
+  var tf = document.getElementById('users-2fa');
   var rows = document.querySelectorAll('#users-table tbody tr');
   function apply() {
     var needle = q.value.trim().toLowerCase();
     var shown = 0;
     rows.forEach(function (r) {
-      var ok = (!needle || r.dataset.user.indexOf(needle) === 0 || r.dataset.email.indexOf(needle) === 0) &&
+      var ok = (!needle || r.dataset.user.indexOf(needle) !== -1 || r.dataset.email.indexOf(needle) !== -1) &&
+        (!tf.value || r.dataset['2fa'] === tf.value) &&
         (!role.value || r.dataset.role === role.value) &&
         (!status.value || r.dataset.status === status.value);
       r.classList.toggle('hidden', !ok);
@@ -236,7 +273,7 @@
   document.getElementById('users-filter').addEventListener('submit', function (e) { e.preventDefault(); apply(); });
   document.getElementById('users-reset').addEventListener('click', function (e) {
     e.preventDefault();
-    q.value = ''; role.value = ''; status.value = '';
+    q.value = ''; role.value = ''; status.value = ''; tf.value = '';
     apply();
   });
 })();
@@ -246,6 +283,54 @@
 if (new URLSearchParams(location.search).get('state') === 'nocontact') {
   document.getElementById('recovery-gap').hidden = false;
 }
+</script>
+<script>window.CZ_CONFIRM_FACTORS = { code: true };</script>
+<script src="/assets/field-validation.js"></script>
+<script src="identity-dialog.js"></script>
+<script>
+// Mock only: the dialogs draw a canned link instead of creating anything. ?dialog=invite or ?dialog=newuser opens one,
+// and &state=link opens it on the shown-once link.
+(function () {
+  function done(id, link, name) {
+    var d = document.getElementById(id);
+    d.querySelector('form').hidden = true;
+    var r = d.querySelector('[id$="-result"]');
+    r.hidden = false;
+    r.querySelector('[data-link]').textContent = link;
+    if (name) r.querySelector('h2').textContent = '@' + name + ' created';
+  }
+  function reset(d) {
+    d.querySelector('form').hidden = false;
+    d.querySelector('form').reset();
+    d.querySelector('[id$="-result"]').hidden = true;
+  }
+  document.querySelectorAll('[data-open]').forEach(function (b) {
+    b.addEventListener('click', function () { var d = document.getElementById(b.dataset.open); reset(d); d.showModal(); });
+  });
+  document.querySelectorAll('dialog [data-close]').forEach(function (b) {
+    b.addEventListener('click', function () { b.closest('dialog').close(); });
+  });
+  document.querySelectorAll('dialog [data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); });
+  });
+  document.getElementById('invite-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    done('invite-dialog', 'https://git.example.test/invite/9f2c7a41d0b86e35a1c4f7d92b08e6a3', '');
+  });
+  document.getElementById('newuser-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    done('newuser-dialog', 'https://git.example.test/auth/password/reset/q3vKx8Lm2Rt9wYb4Nc7Hp1Zs', document.getElementById('newuser-username').value || 'alice');
+  });
+  var q = new URLSearchParams(location.search), which = q.get('dialog');
+  if (which === 'invite' || which === 'newuser') {
+    var d = document.getElementById(which + '-dialog');
+    d.showModal();
+    if (q.get('state') === 'link') {
+      if (which === 'invite') done('invite-dialog', 'https://git.example.test/invite/9f2c7a41d0b86e35a1c4f7d92b08e6a3', '');
+      else done('newuser-dialog', 'https://git.example.test/auth/password/reset/q3vKx8Lm2Rt9wYb4Nc7Hp1Zs', 'alice');
+    }
+  }
+})();
 </script>
 <script src="shell.js"></script>
 </body>
