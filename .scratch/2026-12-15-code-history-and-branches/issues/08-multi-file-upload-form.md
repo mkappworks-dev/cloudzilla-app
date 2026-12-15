@@ -18,8 +18,11 @@ Spec: [../spec.md](../spec.md) (Multi-file upload). Mocks: [upload_file.html](..
 - **Add a file loses its Upload tab.** `new_file.templ` keeps Create new file and Preview changes; drop the Upload tab,
   the `file` input and the `UploadName` note, and send a `#upload` hash to the upload page (old bookmarks). Drop
   `max-w-5xl` from the wrapper on both pages so every panel spans the 1400px main.
-- **Menu.** `repo_toolbar.templ`'s "Upload files" item links to the upload page for the same ref and folder instead of
-  `/new/{ref}/{dir}#upload`. Grep for other `#upload` links (empty-repo state, tree page).
+- **Menu.** `repo_toolbar.templ`'s "Upload files" item (shared by the repo home and tree pages) links to the upload page
+  for the same ref and folder instead of `/new/{ref}/{dir}#upload`. Real code touching upload today, all of which this
+  ticket updates: `repo_toolbar.templ`, `new_file.templ`, `repo_files_handler.go` (`SubmitNewFile`'s `file` part),
+  `viewmodels_repo.go` (`NewFileData.UploadName`), `router.go` and their tests. Mocks already updated: `new_file.html`,
+  `upload_file.html`, the Add file menus in `repo.html` and `tree.html`, `index.html`, `COVERAGE.md`.
 - **Form.** The file input takes `multiple`; a "Choose folder" button (`webkitdirectory`); a drop zone that walks a
   dropped directory (`webkitGetAsEntry`) and keeps relative paths. A list shows each file's destination
   (`<folder>/<relative path>`), size and a Remove button (a real `<button>` with the file name in its label), plus a count,
@@ -51,6 +54,7 @@ Spec: [../spec.md](../spec.md) (Multi-file upload). Mocks: [upload_file.html](..
 
 - [ ] "Upload files" in the Add file menu opens `/upload/{ref}/{dir}` with the folder pre-filled; `/new/{ref}#upload`
       lands there too
+- [ ] No `#upload` link or `UploadName` is left in `internal/` (grep)
 - [ ] Add a file shows only Create new file and Preview changes, full width, and commits typed contents as before
 - [ ] Choosing 3 files and committing makes one commit with all 3 at `<folder>/<name>`; the redirect lands on the folder
 - [ ] One file lands at `<folder>/<name>` and redirects to its blob
