@@ -64,6 +64,11 @@ type MergeabilityBoxData struct {
 	// Blockers names who requested changes; CanManage lets the viewer dismiss them (repo admins and owners).
 	Blockers  []BlockingReview
 	CanManage bool
+	// CanResolveConflicts offers the in-browser resolver at ResolveURL; ResolveNote says why not when a writer can't
+	// have it (a fork's head, or a conflict the page can't express).
+	CanResolveConflicts bool
+	ResolveURL          string
+	ResolveNote         string
 	// CanUpdateBranch offers merging base into head: the viewer can write and base has commits head lacks.
 	CanUpdateBranch bool
 	// UnresolvedThreads counts open review threads; the box notes them when no branch protection rule blocks on them.
@@ -316,9 +321,21 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 	</section>
 }
 
-// The command line is the only way to resolve conflicts: there is no in-browser conflict editor.
+// The command steps stay under the resolver button: they are the way out for any conflict the page can't express.
 templ conflictGuidance(d MergeabilityBoxData) {
 	<div class="px-5 py-4 border-t border-border flex flex-col gap-2.5">
+		if d.CanResolveConflicts {
+			<div class="flex flex-wrap items-center gap-3">
+				@LinkButton(d.ResolveURL, ButtonDefault, ButtonSizeSM, nil) {
+					Resolve conflicts
+				}
+				<p class="text-[12px] text-muted-foreground">
+					Fix them here and commit one merge of <span class="font-mono text-foreground">{ mergeBase(d) }</span> into <span class="font-mono text-foreground">{ d.HeadBranch }</span>.
+				</p>
+			</div>
+		} else if d.ResolveNote != "" {
+			<p class="text-[12px] text-muted-foreground">{ d.ResolveNote }</p>
+		}
 		<h4 class="text-[13px] font-medium">Resolve the conflicts on your machine</h4>
 		<p class="text-[12px] text-muted-foreground">
 			Merge <span class="font-mono text-foreground">{ mergeBase(d) }</span> into <span class="font-mono text-foreground">{ d.HeadBranch }</span> locally, fix the conflicted files and push. If this page doesn't update, check again.

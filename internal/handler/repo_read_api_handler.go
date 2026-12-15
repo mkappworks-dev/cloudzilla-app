@@ -195,15 +195,45 @@ func (h *Handler) rawURL(owner, repoName, ref, path string) string {
 // Compare takes "{base}...{head}" as one wildcard because refs may contain "/".
 func (h *Handler) Compare(w http.ResponseWriter, r *http.Request) {
 	owner, repoName := chi.URLParam(r, "owner"), chi.URLParam(r, "repo")
-	if _, ok := h.readableRepoJSON(w, r, owner, repoName); !ok {
+	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
+	if !ok {
 		return
 	}
-	base, head, found := strings.Cut(unescapeRouted(r, chi.URLParam(r, "*")), "...")
-	if !found || base == "" || head == "" {
+	base, headSpec, found := strings.Cut(unescapeRouted(r, chi.URLParam(r, "*")), "...")
+	if !found || base == "" || headSpec == "" {
 		writeError(w, http.StatusBadRequest, "compare takes {base}...{head}")
 		return
 	}
-	cmp, err := h.Services.Code.APICompare(owner, repoName, base, head)
+	headRepoName, head := service.SplitCompareHead(headSpec)
+	var headOwner, headName string
+	if headRepoName != "" {
+		var headRepo *model.Repository
+		var err error
+		if o, n, ok := strings.Cut(headRepoName, "/"); ok && o != "" && n != "" {
+			headRepo, err = h.Services.Pull.ResolveCompareHead(r.Context(), repo, viewerOf(r), o, n)
+		} else {
+			err = service.ErrCompareHeadUnavailable
+		}
+		switch {
+		case errors.Is(err, service.ErrCompareHeadUnavailable):
+			writeError(w, http.StatusNotFound, "head repository or branch not found")
+			return
+		case errors.Is(err, service.ErrCompareHeadNotInNetwork):
+			writeError(w, http.StatusUnprocessableEntity, "the head repository is not a fork of this repository or of a fork of it")
+			return
+		case err != nil:
+			slog.Error("compare API: resolve head", "path", r.URL.Path, "error", err)
+			writeError(w, http.StatusInternalServerError, "internal server error")
+			return
+		}
+		if headRepo.ID != repo.ID {
+			headOwner, headName = headRepo.OwnerName, headRepo.Name
+		}
+		if head == "" {
+			head = headRepo.DefaultBranch
+		}
+	}
+	cmp, err := h.Services.Code.APICompare(owner, repoName, headOwner, headName, base, head)
 	if err != nil {
 		codeReadError(w, r, err)
 		return

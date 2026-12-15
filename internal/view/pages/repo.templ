@@ -636,6 +636,9 @@ templ forkSyncStrip(f view.ForkSyncStrip) {
 			}
 			<a href={ templ.SafeURL(f.ParentURL) } class="font-mono text-[12.5px] hover:underline">{ f.ParentPath }:{ f.ParentBranch }</a>
 		</p>
+		if f.CompareURL != "" {
+			<a href={ templ.SafeURL(f.CompareURL) } class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Compare</a>
+		}
 		if f.SyncURL != "" {
 			<form method="post" action={ templ.SafeURL(f.SyncURL) } hx-post={ f.SyncURL } hx-swap="none" data-toast={ "Synced " + f.Branch + " with " + f.ParentPath }>
 				<button type="submit" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-background text-[12.5px] font-medium hover:bg-accent">Sync fork</button>

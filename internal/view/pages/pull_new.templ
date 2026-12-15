@@ -1,8 +1,10 @@
 package pages
 
 import (
+	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -65,6 +67,9 @@ templ PullNew(data view.PullNewData) {
 								}
 								@pullNewBranchSelect("head_branch", "Head branch", "(yours)", headBranches, effHead, data)
 							</div>
+							<p class="mt-3 text-[12px] text-muted-foreground">
+								<a href={ templ.SafeURL(pullNewCompareURL(data, effHead)) } class="underline hover:text-foreground">Compare without opening a pull request</a>, or against forks you can only read.
+							</p>
 							if data.Preview != nil {
 								@pullCompareSummary(data.Preview, false)
 							} else {
@@ -191,6 +196,27 @@ templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchI
 			<svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
 		</div>
 	</div>
+}
+
+// pullNewCompareURL is the read-only compare page for the branches currently picked.
+func pullNewCompareURL(data view.PullNewData, head string) string {
+	u := "/" + data.Owner + "/" + data.RepoName + "/compare/" + escapeBranchPath(data.Base)
+	if head == "" {
+		return u
+	}
+	if data.HeadRepo == "" {
+		return u + "..." + escapeBranchPath(head)
+	}
+	return u + "..." + data.HeadRepo + ":" + escapeBranchPath(head)
+}
+
+// escapeBranchPath escapes each segment of a branch name for a URL path but keeps its slashes.
+func escapeBranchPath(ref string) string {
+	parts := strings.Split(ref, "/")
+	for i, p := range parts {
+		parts[i] = url.PathEscape(p)
+	}
+	return strings.Join(parts, "/")
 }
 
 func hasBranch(branches []service.BranchInfo, name string) bool {

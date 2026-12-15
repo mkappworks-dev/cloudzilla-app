@@ -68,6 +68,13 @@ line can hold several threads.
 **Viewed** — a User's mark that they have read a file's changes in a Pull request. It stops counting as viewed when the
 file changes again.
 
+**Conflict resolution** — the one merge commit a writer makes on a Pull request's head branch, in the browser, to settle
+the files both branches changed. Its parents are the head, then the base. Not a merge of the Pull request itself, and
+not available for a Pull request from a fork.
+
+**Compare** — a read-only preview of what a head branch would add to a base branch, where the head may be in a fork of
+the base's repository. It creates nothing and copies nothing; a Pull request is the thing that does.
+
 ## Releases
 
 **Release** — the published notes and files for one git tag of a Repository. It is a draft until published, and can be

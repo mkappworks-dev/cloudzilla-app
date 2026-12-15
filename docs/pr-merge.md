@@ -185,6 +185,10 @@ redirects back to the fork). `CodeService.SyncFork` then:
   ref. The parent's objects are copied into the fork (`copyObjects`, shared with `CopyPullHead`) only once the sync can
   go ahead.
 
+When the fork has commits of its own the strip also links **Compare**, the [compare page](#the-compare-page) with the
+parent's default branch as base and the fork's as head, and New pull request links the compare page for the branches
+picked ("Compare without opening a pull request").
+
 The handler first runs `BranchProtection.CheckWebCommit` for the branch (a fast-forward is a push), the storage quota
 check, and the content-writable check, then `PushService.AfterWebCommit`, so webhooks, pull request head updates and CI
 fire as for any web commit. Only the default branch is synced.
@@ -270,7 +274,10 @@ merge.
 (`Mergeability.ConflictPaths`, from the same in-memory merge as the check, so there is no second merge). It then lists
 the commands for merging base into head locally (`git fetch`, `git switch`, `git merge`, `git push`) and a Check again
 button. A draft with conflicts shows the same paths and steps beneath a "Draft with merge conflicts" header, and its
-footer puts the conflict note before Ready for review. There is no in-browser conflict editor.
+footer puts the conflict note before Ready for review. A writer on an open same-repository pull request whose conflicts
+the page can express also sees **Resolve conflicts** above the steps (`MergeabilityBoxData.CanResolveConflicts`, from
+`PullConflicts`, read only for writers); otherwise `ResolveNote` says why: the head is in a fork, or the cause
+`PullConflicts.Unresolvable` names. See [Resolving conflicts in the browser](#resolving-conflicts-in-the-browser).
 
 **Empty comparison:** `PullService.CreateFromHead` returns `ErrPullNoChanges` when head has no commit base lacks. The
 JSON API answers `422` and the form re-renders with the compare page's sentence. On the new pull request form, a compare
@@ -355,6 +362,32 @@ posted to the timeline instead.
 deletes only that row, and the reviewer's submitted review replaces it. A team is asked through
 `pull_review_requested_teams` instead, and any member's review answers it; see
 [organizations](./organizations.md#repository-grants).
+
+## Resolving conflicts in the browser
+
+`CodeService.PullConflicts` lists what a writer would have to settle to merge base into head. Detection is unchanged and
+path-level (`mergeFilesDetailed`): a path both branches changed is a conflict even when the edits don't overlap, which
+is stricter than `git merge`. The resolver is line-level: `Merge3` merges a text file line by line, so only overlapping
+regions become hunks, and a file with none is `MergedAutomatically` (as is one both sides changed identically).
+
+| Kind            | When                                                  | The writer chooses          |
+| --------------- | ----------------------------------------------------- | --------------------------- |
+| `text`          | both sides edited a text file                         | per hunk, or edits the file |
+| `binary`        | both sides edited a file with a NUL in its first 8000 | one side's version          |
+| `modify-delete` | one side edited the file, the other deleted it        | keep the file or delete it  |
+| `mode`          | the sides differ in file mode                         | one side's mode and content |
+
+A conflict the page can't express is reported as `PullConflicts.Unresolvable` (its path and cause) and the merge box
+keeps the command steps: a file against a directory, a symlink or submodule, a text file over 1 MiB, more than 50
+conflicting files, and branches with no common history. Reading writes nothing to the repository.
+
+`POST /api/repos/{o}/{r}/pulls/{n}/resolve-conflicts` (`CodeService.ResolvePullConflicts`) commits the resolution: one
+merge commit on the head branch, parents head then base, authored by the caller, message
+`Merge branch 'main' into 'feature'` unless sent. The files only head changed carry over; each conflicting path takes
+its `head`, `base`, `delete` or `content` choice, and the set of paths must be exactly the conflict set recomputed at
+the `base_sha` and `head_sha` the caller read (`409` if either tip moved, `422` otherwise). It advances the head branch
+through `gitref.Move`, so a push that lands meanwhile also gets `409`, and it runs the branch protection check, the push
+side effects and the writable gates of Update branch. A draft may use it; a fork pull request may not (`422`).
 
 ## Review threads
 
@@ -589,3 +622,22 @@ the summary says "Couldn't list branches, try again." beside a Retry button that
 the title and description, the buttons are off, and the submit re-renders with the same summary. A repository with no
 branches shows a card that links to its home page, where a writer finds the push commands. The preview draws no hunk
 expanders, because their endpoint belongs to a pull request that doesn't exist yet.
+
+### The compare page
+
+`GET /{owner}/{repo}/compare/{base}...{head}` (`PageCompare`) shows the same preview without a pull request form, to
+anyone who can read the repository, signed in or not. `head` is a branch of the repository, or `owner/name:branch` of
+another repository in its fork network (`service.SplitCompareHead`: the first `:` splits, since a ref name can't hold
+one; `owner/name:` alone means that repository's default branch). Branch names may contain `/`. With no head the page
+shows only the pickers.
+
+The head repository must be readable by the viewer (`PullService.ResolveCompareHead`); no write access is needed, since
+nothing is created and, as in the preview above, no object is copied into the base. A head repository the viewer can't
+read, one that doesn't exist, and a missing branch on either side all answer `404` with the same sentence and echo
+nothing, so a private fork's existence doesn't leak. A readable repository outside the fork network is `422` ("is not a
+fork of"). The head picker lists the base and every network repository the viewer can read (`CompareHeadRepos`, capped
+like the New pull request picker). **Create pull request** appears for a signed-in viewer who can write the head (any
+signed-in reader when the head is the repository itself) and opens `/pulls/new` prefilled with `base`, `head` and
+`head_repo`; otherwise one line says why. **Swap** mirrors the comparison: onto the head repository for a fork, or base
+and head exchanged for a branch of the repository itself. A signed-out viewer sees "Sign in to open a pull request." in
+place of the button.

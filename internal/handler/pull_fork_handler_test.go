@@ -72,6 +72,7 @@ func openForkPull(t *testing.T) forkPullFixture {
 	r := chi.NewRouter()
 	r.Post("/api/repos/{owner}/{repo}/pulls", h.CreatePull)
 	r.Post("/api/repos/{owner}/{repo}/pulls/{number}/update-branch", h.UpdatePullBranch)
+	r.Post("/api/repos/{owner}/{repo}/pulls/{number}/resolve-conflicts", h.ResolvePullConflicts)
 	r.Get("/api/repos/{owner}/{repo}/pulls/{number}", h.GetPull)
 	f.router = middleware.Auth(testJWTSecret, testCookieName, nil, nil, func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) })(r)
 
@@ -141,6 +142,19 @@ func TestUpdatePullBranch_ForkPull_422(t *testing.T) {
 
 	rr := f.post(t, "/api/repos/"+f.upOwner+"/"+f.upRepo+"/pulls/1/update-branch", f.upID, f.upOwner, nil)
 
+	if rr.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("want 422, got %d: %s", rr.Code, rr.Body.String())
+	}
+}
+
+func TestResolvePullConflicts_ForkPull_422(t *testing.T) {
+	f := openForkPull(t)
+	if rr := f.open(t); rr.Code != http.StatusCreated {
+		t.Fatalf("open: %d %s", rr.Code, rr.Body.String())
+	}
+	sha := "1111111111111111111111111111111111111111"
+	rr := f.post(t, "/api/repos/"+f.upOwner+"/"+f.upRepo+"/pulls/1/resolve-conflicts", f.upID, f.upOwner,
+		map[string]any{"base_sha": sha, "head_sha": sha, "resolutions": []any{}})
 	if rr.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("want 422, got %d: %s", rr.Code, rr.Body.String())
 	}

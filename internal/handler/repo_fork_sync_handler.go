@@ -50,6 +50,10 @@ func (h *Handler) forkSyncStrip(r *http.Request, fork *model.Repository, viewerI
 		Ahead:        div.Ahead,
 		Behind:       div.Behind,
 	}
+	if div.Ahead > 0 {
+		strip.CompareURL = "/" + parent.OwnerName + "/" + parent.Name + "/compare/" + escapeRefPath(parent.DefaultBranch) + "..." +
+			fork.OwnerName + "/" + fork.Name + ":" + escapeRefPath(fork.DefaultBranch)
+	}
 	if canWrite && div.Behind > 0 && !fork.ContentReadOnly() {
 		strip.SyncURL = "/" + fork.OwnerName + "/" + fork.Name + "/sync-fork"
 	}

@@ -58,6 +58,7 @@ type ForkSyncStrip struct {
 	Ahead        int
 	Behind       int
 	SyncURL      string // empty unless the viewer may sync a branch that is behind
+	CompareURL   string // what this branch would send upstream; empty when it has no commits of its own
 }
 
 // ForkSyncCount is n for display, capped.
