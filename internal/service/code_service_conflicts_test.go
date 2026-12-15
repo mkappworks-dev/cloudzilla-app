@@ -207,3 +207,42 @@ func TestPullConflicts_MoreThan50FilesIsUnresolvable(t *testing.T) {
 		t.Errorf("Unresolvable = %+v, want the 50-file cause", got.Unresolvable)
 	}
 }
+
+func TestPullConflicts_LargeBinaryIsAChoiceNotUnresolvable(t *testing.T) {
+	t.Parallel()
+	svc, _, _, bareDir := mergeabilityTestRepo(t, "alice", "bin")
+	repo, err := gogit.PlainOpen(bareDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	big := func(b byte) string { return "\x00" + strings.Repeat(string([]byte{b}), 2<<20) }
+	mb := commitTree(t, repo, map[string]*fixtureFile{"big.bin": reg(big('a'))})
+	setRef(t, repo.Storer, "refs/heads/main", commitTree(t, repo, map[string]*fixtureFile{"big.bin": reg(big('b'))}, mb))
+	setRef(t, repo.Storer, "refs/heads/feature", commitTree(t, repo, map[string]*fixtureFile{"big.bin": reg(big('h'))}, mb))
+	got, err := svc.PullConflicts(context.Background(), "alice", "bin", "main", "feature")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Unresolvable.Cause != "" || len(got.Files) != 1 || got.Files[0].Kind != ConflictBinary {
+		t.Errorf("got %+v, want one binary file", got)
+	}
+}
+
+func TestPullConflicts_OversizedMergeBaseIsUnresolvable(t *testing.T) {
+	t.Parallel()
+	svc, _, _, bareDir := mergeabilityTestRepo(t, "alice", "mbbig")
+	repo, err := gogit.PlainOpen(bareDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mb := commitTree(t, repo, map[string]*fixtureFile{"t.txt": reg(strings.Repeat("a\n", 600_000))})
+	setRef(t, repo.Storer, "refs/heads/main", commitTree(t, repo, map[string]*fixtureFile{"t.txt": reg("b\n")}, mb))
+	setRef(t, repo.Storer, "refs/heads/feature", commitTree(t, repo, map[string]*fixtureFile{"t.txt": reg("h\n")}, mb))
+	got, err := svc.PullConflicts(context.Background(), "alice", "mbbig", "main", "feature")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got.Unresolvable.Cause, "over 1 MiB") {
+		t.Errorf("Unresolvable = %+v, want the size cause", got.Unresolvable)
+	}
+}

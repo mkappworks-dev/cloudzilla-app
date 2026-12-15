@@ -374,6 +374,14 @@ A conflict the page can't express is reported as `PullConflicts.Unresolvable` (i
 keeps the command steps: a file against a directory, a symlink or submodule, a text file over 1 MiB, more than 50
 conflicting files, and branches with no common history. Reading writes nothing to the repository.
 
+`POST /api/repos/{o}/{r}/pulls/{n}/resolve-conflicts` (`CodeService.ResolvePullConflicts`) commits the resolution: one
+merge commit on the head branch, parents head then base, authored by the caller, message
+`Merge branch 'main' into 'feature'` unless sent. The files only head changed carry over; each conflicting path takes
+its `head`, `base`, `delete` or `content` choice, and the set of paths must be exactly the conflict set recomputed at
+the `base_sha` and `head_sha` the caller read (`409` if either tip moved, `422` otherwise). It advances the head branch
+through `gitref.Move`, so a push that lands meanwhile also gets `409`, and it runs the branch protection check, the push
+side effects and the writable gates of Update branch. A draft may use it; a fork pull request may not (`422`).
+
 ## Review threads
 
 A line comment belongs to a review thread (`pull_review_threads`), and the thread owns the position: `path`, `diff_side`

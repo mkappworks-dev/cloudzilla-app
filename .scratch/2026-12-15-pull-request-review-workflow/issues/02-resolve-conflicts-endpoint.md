@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md) (Resolve conflicts, Implementation Decisions)
@@ -26,12 +26,12 @@ The write path, usable from JSON before any page exists.
 
 ## Acceptance criteria
 
-- [ ] The commit's parents are head then base and its tree has every resolution; `Mergeability` then reports no
+- [x] The commit's parents are head then base and its tree has every resolution; `Mergeability` then reports no
       conflicts and each merge strategy succeeds (service test)
-- [ ] A moved head or base tip is 409 and moves no ref; a path set that isn't the conflict set is 422 (service tests)
-- [ ] A reader is 403, an unauthenticated caller 401, a fork pull request 422, a closed pull request 422, an archived or
+- [x] A moved head or base tip is 409 and moves no ref; a path set that isn't the conflict set is 422 (service tests)
+- [x] A reader is 403, an unauthenticated caller 401, a fork pull request 422, a closed pull request 422, an archived or
       mirror repository refused as for Update branch (handler tests)
-- [ ] A protected head branch's rules apply (`pushCheck`); the push side effects run (CI queued, webhook, head SHA
+- [x] A protected head branch's rules apply (`pushCheck`); the push side effects run (CI queued, webhook, head SHA
       updated)
-- [ ] A `content` resolution over 1 MiB is 422
-- [ ] Docs updated
+- [x] A `content` resolution over 1 MiB is 422
+- [x] Docs updated
