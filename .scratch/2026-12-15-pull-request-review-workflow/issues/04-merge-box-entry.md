@@ -23,9 +23,9 @@ Spec: [../spec.md](../spec.md) (Merge box). Mock: the conflict box in [pr.html](
 
 ## Acceptance criteria
 
-- [ ] A writer sees the button on an open and a draft pull request; a reader, a fork pull request and a closed one do
+- [x] A writer sees the button on an open and a draft pull request; a reader, a fork pull request and a closed one do
       not (templ tests)
-- [ ] An unresolvable kind shows the note naming the file and still shows the command steps
-- [ ] `PullConflicts` runs once per page render (the merge box shares its result with the page)
-- [ ] The merge box test matrix in `pull_merge_box_test.go` is extended; docs updated
-- [ ] Real page checked at 1440, light and dark
+- [x] An unresolvable kind shows the note naming the file and still shows the command steps
+- [x] `PullConflicts` runs once per page render (the merge box shares its result with the page)
+- [x] The merge box test matrix in `pull_merge_box_test.go` is extended; docs updated
+- [ ] Real page checked at 1440, light and dark (done with ticket 03)

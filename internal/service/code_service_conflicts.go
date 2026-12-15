@@ -190,7 +190,7 @@ func classifyConflict(repo *gogit.Repository, p string, s conflictSides) (Confli
 		return f, "", nil
 	}
 	if oversize {
-		return f, "over 1 MiB", nil
+		return f, "a text file is over 1 MiB", nil
 	}
 	f.Kind = ConflictText
 	f.Chunks = Merge3(mbText, headText, baseText)

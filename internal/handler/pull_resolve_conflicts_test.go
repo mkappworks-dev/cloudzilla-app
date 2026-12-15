@@ -137,3 +137,18 @@ func TestResolveConflicts_AllowedOnADraft(t *testing.T) {
 		t.Errorf("draft: want 200, got %d: %s", rr.Code, rr.Body.String())
 	}
 }
+
+func TestPullDetail_OffersTheResolverToWritersOnly(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	f, _ := conflictedBox(t, db)
+	page := func(token string) string {
+		return requestAPI(f.app, http.MethodGet, f.path+"/pulls/1", token).Body.String()
+	}
+
+	writer := page(f.writer.token)
+	assertContains(t, writer, `href="`+f.path+`/pulls/1/resolve-conflicts"`)
+	assertContains(t, writer, "git merge origin/main")
+	if reader := page(seedSignedInUser(t, db).token); strings.Contains(reader, "resolve-conflicts") {
+		t.Error("a reader is offered the resolver")
+	}
+}

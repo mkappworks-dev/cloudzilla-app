@@ -270,7 +270,10 @@ merge.
 (`Mergeability.ConflictPaths`, from the same in-memory merge as the check, so there is no second merge). It then lists
 the commands for merging base into head locally (`git fetch`, `git switch`, `git merge`, `git push`) and a Check again
 button. A draft with conflicts shows the same paths and steps beneath a "Draft with merge conflicts" header, and its
-footer puts the conflict note before Ready for review. There is no in-browser conflict editor.
+footer puts the conflict note before Ready for review. A writer on an open same-repository pull request whose conflicts
+the page can express also sees **Resolve conflicts** above the steps (`MergeabilityBoxData.CanResolveConflicts`, from
+`PullConflicts`, read only for writers); otherwise `ResolveNote` says why: the head is in a fork, or the cause
+`PullConflicts.Unresolvable` names. See [Resolving conflicts in the browser](#resolving-conflicts-in-the-browser).
 
 **Empty comparison:** `PullService.CreateFromHead` returns `ErrPullNoChanges` when head has no commit base lacks. The
 JSON API answers `422` and the form re-renders with the compare page's sentence. On the new pull request form, a compare
