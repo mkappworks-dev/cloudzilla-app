@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -22,9 +22,9 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] Closing with `not_planned`, with `completed`, and with no reason stores `not_planned`, `completed`, `completed`;
+- [x] Closing with `not_planned`, with `completed`, and with no reason stores `not_planned`, `completed`, `completed`;
       reopening clears it; tests in `internal/store` and `internal/handler`
-- [ ] A closing keyword (merged PR, pushed commit) stores `completed`
-- [ ] The migration backfill is checked on a database with closed issues that have, lack and have NULL-reason events
-- [ ] `GET` and `PATCH` return `close_reason`; API doc and glossary updated
-- [ ] `npm run fmt:check` passes
+- [x] A closing keyword (merged PR, pushed commit) stores `completed`
+- [x] The migration backfill is checked on a database with closed issues that have, lack and have NULL-reason events
+- [x] `GET` and `PATCH` return `close_reason`; API doc and glossary updated
+- [x] `npm run fmt:check` passes

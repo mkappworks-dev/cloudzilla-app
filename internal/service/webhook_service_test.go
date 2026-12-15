@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
@@ -135,5 +136,17 @@ func TestPushPayload_RefContainsBranch(t *testing.T) {
 	}
 	if !strings.Contains(ref, "feature/my-branch") {
 		t.Errorf("'ref' must contain branch name, got %q", ref)
+	}
+}
+
+func TestIssuePayload_CarriesTheCloseReasonWhileClosed(t *testing.T) {
+	svc := NewWebhookService(nil, config.WebhookConfig{})
+	closed := svc.IssuePayload("closed", model.Repository{}, model.Issue{State: model.IssueStateClosed, CloseReason: model.IssueCloseNotPlanned})
+	if got := closed["issue"].(map[string]any)["close_reason"]; got != model.IssueCloseNotPlanned {
+		t.Errorf("closed payload close_reason = %v, want not_planned", got)
+	}
+	open := svc.IssuePayload("reopened", model.Repository{}, model.Issue{State: model.IssueStateOpen})
+	if _, ok := open["issue"].(map[string]any)["close_reason"]; ok {
+		t.Error("open payload carries close_reason")
 	}
 }

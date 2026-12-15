@@ -190,7 +190,7 @@ func (s *IssueService) SetStateWithReason(ctx context.Context, owner, repoName s
 		return nil, err
 	}
 	if s.events == nil {
-		err = s.issues.UpdateState(ctx, issue.ID, state)
+		err = s.issues.UpdateState(ctx, issue.ID, state, reason)
 	} else {
 		_, err = s.events.SetState(ctx, state, &model.IssueEvent{IssueID: issue.ID, ActorID: actorID, ActorName: actorName, Reason: reason})
 	}

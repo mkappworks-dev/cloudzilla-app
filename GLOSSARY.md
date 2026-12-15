@@ -35,6 +35,9 @@ revoke `admin`.
 **Pull request** — a request to merge a head branch into a base branch, merged by fast-forward, merge commit, squash or
 rebase.
 
+**Close reason** — why an issue was closed: `completed` or `not_planned`. A close that gives no reason, such as a
+closing keyword in a merged pull request, is `completed`. Reopening clears it.
+
 **Qualifier** — a `key:value` token in an issue, pull request or notification list's search (`label:bug`, `author:@me`,
 `reason:mention`) that the server parses into a filter. Text with no qualifier matches titles.
 

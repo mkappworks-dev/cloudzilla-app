@@ -589,14 +589,18 @@ func repositoryPayload(repo model.Repository) map[string]any {
 }
 
 func (s *WebhookService) IssuePayload(action string, repo model.Repository, issue model.Issue) map[string]any {
+	payload := map[string]any{
+		"id":     issue.ID,
+		"number": issue.Number,
+		"title":  issue.Title,
+		"state":  string(issue.State),
+	}
+	if issue.CloseReason != "" {
+		payload["close_reason"] = issue.CloseReason
+	}
 	return map[string]any{
-		"action": action,
-		"issue": map[string]any{
-			"id":     issue.ID,
-			"number": issue.Number,
-			"title":  issue.Title,
-			"state":  string(issue.State),
-		},
+		"action":     action,
+		"issue":      payload,
 		"repository": repositoryPayload(repo),
 	}
 }

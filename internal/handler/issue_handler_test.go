@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"database/sql"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -51,7 +52,7 @@ func newIssueHandler(db *sql.DB) *handler.Handler {
 	svc := &service.Services{
 		User:         userSvc,
 		Repo:         repoSvc,
-		Issue:        service.NewIssueService(stores.Issue, stores.Repo, store.NewPullStore(db), repoSvc),
+		Issue:        service.NewIssueService(stores.Issue, stores.Repo, store.NewPullStore(db), repoSvc).WithEventStore(store.NewIssueEventStore(db)),
 		Webhook:      service.NewWebhookService(stores.Webhook, config.WebhookConfig{}),
 		Notification: service.NewNotificationService(stores.Notification, stores.Watch, repoSvc, emailSvc, userSvc),
 		Event:        service.NewEventService(stores.Event, stores.User, stores.Repo),
@@ -84,6 +85,7 @@ func issueRouter(h *handler.Handler) *chi.Mux {
 	r := chi.NewRouter()
 	r.Get("/api/repos/{owner}/{repo}/issues", h.ListIssues)
 	r.Post("/api/repos/{owner}/{repo}/issues", h.CreateIssue)
+	r.Get("/api/repos/{owner}/{repo}/issues/{number}", h.GetIssue)
 	r.Patch("/api/repos/{owner}/{repo}/issues/{number}", h.UpdateIssue)
 	return r
 }
@@ -282,6 +284,55 @@ func TestUpdateIssue_CloseIssue_200(t *testing.T) {
 	}
 	if updated["state"] != "closed" {
 		t.Errorf("want state closed, got %v", updated["state"])
+	}
+}
+
+func TestUpdateIssue_CloseReasonIsReturned(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	suffix := testutil.UniqueSuffix(t)
+	ownerID := testutil.SeedUser(t, db, suffix)
+	ownerName := "testuser_" + suffix
+	repoName := "testrepo_" + suffix
+	testutil.SeedRepo(t, db, ownerID, ownerName, suffix)
+	router := issueRouterWithAuth(newIssueHandler(db))
+	token := makeIssueJWT(t, ownerID, ownerName)
+	base := "/api/repos/" + ownerName + "/" + repoName + "/issues"
+
+	send := func(method, path, body string) map[string]any {
+		t.Helper()
+		var rd io.Reader
+		if body != "" {
+			rd = strings.NewReader(body)
+		}
+		req := httptest.NewRequest(method, path, rd)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
+		rr := httptest.NewRecorder()
+		router.ServeHTTP(rr, req)
+		if rr.Code != http.StatusOK && rr.Code != http.StatusCreated {
+			t.Fatalf("%s %s: %d %s", method, path, rr.Code, rr.Body.String())
+		}
+		var out map[string]any
+		if err := json.NewDecoder(rr.Body).Decode(&out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+
+	created := send(http.MethodPost, base, createIssueBody("t", "b", "public").String())
+	path := base + "/" + itoa(int(created["number"].(float64)))
+
+	if got := send(http.MethodPatch, path, `{"state":"closed","reason":"not_planned"}`)["close_reason"]; got != "not_planned" {
+		t.Errorf("PATCH close_reason = %v, want not_planned", got)
+	}
+	if got := send(http.MethodGet, path, "")["close_reason"]; got != "not_planned" {
+		t.Errorf("GET close_reason = %v, want not_planned", got)
+	}
+	if got, ok := send(http.MethodPatch, path, `{"state":"open"}`)["close_reason"]; ok {
+		t.Errorf("reopened issue still has close_reason %v", got)
+	}
+	if got := send(http.MethodPatch, path, `{"state":"closed"}`)["close_reason"]; got != "completed" {
+		t.Errorf("close without reason = %v, want completed", got)
 	}
 }
 

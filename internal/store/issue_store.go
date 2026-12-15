@@ -62,7 +62,7 @@ func (s *IssueStore) List(ctx context.Context, repoID int64) ([]model.Issue, err
 		        COALESCE(u.username, '') AS author_name,
 		        i.title, i.body, i.state, i.priority,
 		        i.milestone_id, i.visibility, i.created_at, i.updated_at, i.closed_at,
-		        i.is_pinned, i.is_locked, i.locked_at
+		        i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, '')
 		 FROM issues i
 		 LEFT JOIN users u ON u.id = i.author_id
 		 WHERE i.repo_id = $1
@@ -105,7 +105,7 @@ func (s *IssueStore) GetByNumber(ctx context.Context, repoID int64, number int, 
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,
-		       i.is_pinned, i.is_locked, i.locked_at
+		       i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, '')
 		FROM issues i
 		LEFT JOIN users u ON u.id = i.author_id
 		WHERE i.repo_id = $1 AND i.number = $2
@@ -121,7 +121,7 @@ func (s *IssueStore) GetByNumber(ctx context.Context, repoID int64, number int, 
 		&iss.Title, &iss.Body, &iss.State, &priority,
 		&milestoneID, &iss.Visibility,
 		&iss.CreatedAt, &iss.UpdatedAt, &closedAt,
-		&iss.IsPinned, &iss.IsLocked, &lockedAt,
+		&iss.IsPinned, &iss.IsLocked, &lockedAt, &iss.CloseReason,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("issue get: %w", err)
@@ -154,7 +154,7 @@ func (s *IssueStore) GetByNumberUnfiltered(ctx context.Context, repoID int64, nu
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,
-		       i.is_pinned, i.is_locked, i.locked_at
+		       i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, '')
 		FROM issues i
 		LEFT JOIN users u ON u.id = i.author_id
 		WHERE i.repo_id = $1 AND i.number = $2
@@ -165,7 +165,7 @@ func (s *IssueStore) GetByNumberUnfiltered(ctx context.Context, repoID int64, nu
 		&iss.Title, &iss.Body, &iss.State, &priority,
 		&milestoneID, &iss.Visibility,
 		&iss.CreatedAt, &iss.UpdatedAt, &closedAt,
-		&iss.IsPinned, &iss.IsLocked, &lockedAt,
+		&iss.IsPinned, &iss.IsLocked, &lockedAt, &iss.CloseReason,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("issue get: %w", err)
@@ -212,7 +212,7 @@ func (s *IssueStore) ListByRepo(ctx context.Context, repoID int64, state *string
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,
-		       i.is_pinned, i.is_locked, i.locked_at
+		       i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, '')
 		FROM issues i
 		LEFT JOIN users u ON u.id = i.author_id
 		WHERE i.repo_id = $1
@@ -312,7 +312,7 @@ func (s *IssueStore) ListLinkedToPull(ctx context.Context, pullID int64, visible
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,
-		       i.is_pinned, i.is_locked, i.locked_at,
+		       i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, ''),
 		       ir.owner_name, ir.name
 		FROM issues i
 		LEFT JOIN users u ON u.id = i.author_id
@@ -335,7 +335,7 @@ func (s *IssueStore) ListLinkedToPull(ctx context.Context, pullID int64, visible
 			&iss.ID, &iss.RepoID, &iss.Number, &iss.AuthorID,
 			&iss.AuthorName, &iss.Title, &iss.Body, &iss.State, &priority,
 			&milestoneID, &iss.Visibility, &iss.CreatedAt, &iss.UpdatedAt, &closedAt,
-			&iss.IsPinned, &iss.IsLocked, &lockedAt,
+			&iss.IsPinned, &iss.IsLocked, &lockedAt, &iss.CloseReason,
 			&iss.RepoOwner, &iss.RepoName,
 		); err != nil {
 			return nil, err
@@ -366,7 +366,7 @@ func (s *IssueStore) GetByID(ctx context.Context, id int64) (*model.Issue, error
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,
-		       i.is_pinned, i.is_locked, i.locked_at
+		       i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, '')
 		FROM issues i
 		LEFT JOIN users u ON u.id = i.author_id
 		WHERE i.id = $1`, id)
@@ -384,17 +384,22 @@ func (s *IssueStore) GetByID(ctx context.Context, id int64) (*model.Issue, error
 	return &issues[0], nil
 }
 
-func (s *IssueStore) UpdateState(ctx context.Context, id int64, state model.IssueState) error {
+// UpdateState opens or closes an issue without recording an event. reason is
+// stored on a close, completed when empty.
+func (s *IssueStore) UpdateState(ctx context.Context, id int64, state model.IssueState, reason string) error {
 	now := time.Now().UTC()
 	if state == model.IssueStateClosed {
+		if reason == "" {
+			reason = model.IssueCloseCompleted
+		}
 		_, err := s.db.ExecContext(ctx,
-			`UPDATE issues SET state = $1, closed_at = $2, updated_at = $3 WHERE id = $4`,
-			string(state), sql.NullTime{Time: now, Valid: true}, now, id,
+			`UPDATE issues SET state = $1, closed_at = $2, updated_at = $3, close_reason = $5 WHERE id = $4`,
+			string(state), sql.NullTime{Time: now, Valid: true}, now, id, reason,
 		)
 		return err
 	}
 	_, err := s.db.ExecContext(ctx,
-		`UPDATE issues SET state = $1, closed_at = NULL, updated_at = $2 WHERE id = $3`,
+		`UPDATE issues SET state = $1, closed_at = NULL, updated_at = $2, close_reason = NULL WHERE id = $3`,
 		string(state), now, id,
 	)
 	return err
@@ -478,7 +483,7 @@ func (s *IssueStore) ListPinned(ctx context.Context, repoID int64, visibleToUser
 		        COALESCE(u.username, '') AS author_name,
 		        i.title, i.body, i.state, i.priority,
 		        i.milestone_id, i.visibility, i.created_at, i.updated_at, i.closed_at,
-		        i.is_pinned, i.is_locked, i.locked_at
+		        i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, '')
 		 FROM issues i
 		 LEFT JOIN users u ON u.id = i.author_id
 		 WHERE i.repo_id = $1 AND i.is_pinned = TRUE AND `+issueVisibleTo("i", "$2")+`
@@ -508,7 +513,7 @@ func scanIssueRowsCounted(rows *sql.Rows, total *int) ([]model.Issue, error) {
 			&iss.ID, &iss.RepoID, &iss.Number, &iss.AuthorID,
 			&iss.AuthorName, &iss.Title, &iss.Body, &iss.State, &priority,
 			&milestoneID, &iss.Visibility, &iss.CreatedAt, &iss.UpdatedAt, &closedAt,
-			&iss.IsPinned, &iss.IsLocked, &lockedAt,
+			&iss.IsPinned, &iss.IsLocked, &lockedAt, &iss.CloseReason,
 		}
 		if total != nil {
 			dest = append(dest, total)
