@@ -55,7 +55,7 @@ reached 9.5 with either reviewer; the wave 6 findings are tickets 71–78 and th
 7's drop is not a regression: its harness was rebuilt after the wave 6 scripts were lost (128 states, not 164), and both
 reviewers scored stricter on small text, icon-only controls and cross-screen consistency (see its Comments entry). Wave
 9 scored **8.63** with one reviewer (Claude Opus 5.5) over wave 7's capture plus 17 states; per-page scores, the wave 8
-check and the ticket grouping are in [audit.md](./audit.md#wave-9-re-score-2026-12-14), the findings are tickets 99–108.
+check and the ticket grouping are in [audit.md](./audit.md#wave-9-re-score-2026-12-14), the findings are tickets 99–108. Wave 10 scored **8.46** with two reviewers (Claude 8.38, Codex 8.53) over 161 states; the page scores, the check of tickets 99–118 and the grouping are in [audit.md](./audit.md#wave-10-re-score-2026-12-15), the findings are tickets 119–137.
 
 ## Run order
 
@@ -78,7 +78,9 @@ The current order, updated after each re-score. Rows in one step run as parallel
 | ✅    | 22 (wave 7)                | after step 15                                   | re-scored at 8.31 (scored at ef56630f); merged (#381) |
 | ✅    | 79–98 (wave 8 polish)      | six branches and PRs, grouped by the files they touch (table under Polish findings), a commit per ticket in number order; `fix/controls-and-dark-surfaces` (84, 85, 86, 91) first, the other five in parallel after it | merged (#383–#390; 98 opened and fixed in #390) |
 | ✅    | 22 (wave 9)                | after step 17                                   | re-scored at 8.63 (one reviewer, scored at 1b30b181); see audit.md |
-| ✅    | 99–108 (wave 9 polish)     | four branches and PRs, grouped by the code they touch (table under Polish findings), a commit per ticket in number order; all four in parallel | merged (#392–#395) |
+| ✅    | 99–108 (wave 9 polish)     | four branches and PRs, grouped by the code they touch (table under Polish findings), a commit per ticket in number order; all four in parallel | merged (#392–#395); post-merge follow-ups 109–118 merged (#396–#401) |
+| ✅    | 22 (wave 10)               | after step 19                                   | re-scored at 8.46 (two reviewers, scored at 6ef1050e); see audit.md |
+| 21   | 119–137 (wave 10 polish)   | six branches and PRs, grouped by the code they touch (table under Polish findings), a commit per ticket in number order; all six in parallel, 125 (disabled style) before 120 | `ready-for-agent` |
 | ✅    | 109–117 (wave 9 review)    | four branches and PRs from the post-merge review of #392–#395; each PR adds its own tickets | merged (#397–#400; 109, 110, 117 measured, no code change) |
 | ✅    | 118 (last-commit walk)     | one branch and PR, `fix/last-commit-shared-walk`; the ticket lands with its PR | one shared walk, 97.6 s → 9.8 s (10×) |
 | —    | 21 mock generator          | —                                               | wontfix: mocks stay hand-written            |
@@ -284,6 +286,31 @@ tickets, so the files arrived with the fixes.
 | ✅   | 116 | One contributor tie-break order                                        | `fix/wave-9-insights-followups`    | fixed (#398)                   |
 | ✅   | 117 | Last-commit walk benchmark                                             | `fix/wave-9-insights-followups`    | 134 s on main vs 304 s before #393; opened 118 |
 | ✅   | 118 | Wide listing walks the whole history per untouched entry               | `fix/last-commit-shared-walk`      | 10× faster (97.6 s → 9.8 s)    |
+
+Opened by the wave 10 re-score, all `ready-for-agent`. Six branches and PRs, a commit per ticket in number order; they
+share no files, so all six run in parallel (125's disabled style goes before 120's use of it).
+
+| Step | #   | Ticket | Branch | Depends on | Gain |
+| ---- | --- | ------ | ------ | ---------- | ---- |
+| 21   | 119 | Pull request conversation shows why it is blocked only after the timeline | `fix/wave-10-pull-requests` | — | IA +0.1, Content +0.05 |
+| 21   | 120 | New pull request repeats one error three times and stops at dead ends | `fix/wave-10-pull-requests` | 125 | Edge +0.1, Content +0.1, Interaction +0.05 |
+| 21   | 121 | Review dialog shows its error before any mistake, and expander wording differs | `fix/wave-10-pull-requests` | — | Content +0.05, A11y +0.05 |
+| 21   | 122 | The account Pull requests count and its default list disagree | `fix/wave-10-pull-requests` | — | IA +0.05, Content +0.05 |
+| 21   | 123 | Copy buttons confirm with a tick only | `fix/wave-10-controls-and-feedback` | — | A11y +0.1, Interaction +0.05 |
+| 21   | 124 | Pages with two Edit buttons, two Settings entries and repeated facts | `fix/wave-10-controls-and-feedback` | — | IA +0.1, Visual +0.05 |
+| 21   | 125 | Disabled buttons look unfinished, and some destructive actions look like neutral ones | `fix/wave-10-controls-and-feedback` | — | Visual +0.1, Interaction +0.1 |
+| 21   | 126 | The project card move control looks like a drag handle, and project delete is an unlabelled icon | `fix/wave-10-controls-and-feedback` | — | Interaction +0.1, A11y +0.05 |
+| 21   | 127 | Editing an issue leaves a live comment composer next to the edit | `fix/wave-10-content-and-forms` | — | Interaction +0.1 |
+| 21   | 128 | Sign-in dead ends say "ask an administrator" without saying who or what to do | `fix/wave-10-content-and-forms` | — | Content +0.1 |
+| 21   | 129 | Admin Runners and Admin mode copy is raw or ambiguous | `fix/wave-10-content-and-forms` | — | Content +0.1 |
+| 21   | 130 | Empty states that name the problem and not the next step | `fix/wave-10-content-and-forms` | — | Edge +0.1 |
+| 21   | 131 | Gist pages show a raw hex id, and fork shows no source | `fix/wave-10-content-and-forms` | — | Content +0.05, IA +0.05 |
+| 21   | 132 | Activity rows say "opened #N" for issues and pull requests, and long names wrap mid-word | `fix/wave-10-dashboard-insights-search` | — | Content +0.1, Visual +0.05 |
+| 21   | 133 | Heatmap legends are cramped, and Pulse and Contributors labels mislead | `fix/wave-10-dashboard-insights-search` | — | Visual +0.05, Content +0.05, A11y +0.05 |
+| 21   | 134 | All-results search lists 20 issues before one user, and the stop-word message is odd | `fix/wave-10-dashboard-insights-search` | — | IA +0.1, Content +0.05 |
+| 21   | 135 | Mentions and label chips look different in light and dark | `fix/wave-10-colour-parity` | — | Dark +0.1, A11y +0.05 |
+| 21   | 136 | Long job names truncate in the run page and the log has no failure marker | `fix/wave-10-actions-and-refs` | — | Edge +0.1, Interaction +0.05 |
+| 21   | 137 | Tags are deleted with an icon and branches with a word, and the tag field hint is a real tag | `fix/wave-10-actions-and-refs` | — | Visual +0.05, A11y +0.05 |
 
 ### Mocks track
 
@@ -733,3 +760,12 @@ captures with the same reviewer for that. One regression (102, from ticket 81). 
 2026-12-15 (wave 9 post-merge review): #392–#395 merged before review, so each squash commit was reviewed read-only
 against its tickets. Nothing important; the follow-ups became tickets 109–117, merged as #397–#400. Ticket 117's
 benchmark showed a 100k-commit directory listing taking 134 s uncached, which opened ticket 118.
+
+2026-12-15 (wave 10 re-score, ticket 22): real app at origin/main 6ef1050e (tickets 99–118), 1440 light and dark, 161
+states per theme on wave 7's harness with the wave 9 states re-added and 16 new ones. Two reviewers, as in waves 2–7:
+Codex (GPT-6.1 Sol, high) and Claude (Sonnet 5.5, medium), the Claude one in four shards after a single run opened 9 of
+161 states and was discarded. Mean **8.46** (Claude 8.38, Codex 8.53), against wave 7's 8.31 and wave 9's single-reviewer
+8.63; no dimension at 9.5, Accessibility lowest (8.16). Every ticket from 99 to 118 holds except the account Pull
+requests count of 107 (ticket 122), and ticket 98's keyboard pass, skipped in wave 9, passes. Codex's high finding (blank
+action labels in dark) is not real. Opened as tickets: 119–137, all `ready-for-agent`, in six branches. Details,
+feature gaps and harness notes in [audit.md](./audit.md#wave-10-re-score-2026-12-15).

@@ -198,3 +198,179 @@ requests on `sturdy-vault`, plus a 120-line file edited at lines 10 and 70 for t
 with `##`, `###` and `#`). Database `czui9` in a throwaway `postgres:18-alpine` container on port 5619, server on 18931,
 built with `make setup-tailwind download-mermaid download-htmx build-css build-backend build-cli` (`main.css` 111,670
 bytes). Server and Playwright ran in one foreground call per theme. Container and scratchpad removed afterwards.
+
+
+## Wave 10 re-score (2026-12-15)
+
+Real app at origin/main `6ef1050e` (tickets 99–118, #392–#401), desktop 1440 × 900, light then dark, on a throwaway
+server seeded with `cz-admin seed --users 12 --orgs 2 --repos 10`. 161 states per theme: wave 9's 145 (re-added, since
+its harness copy was gone) plus 16 for tickets 99–118 (the retry message, a missing base branch, an empty repository
+on New pull request, a stop-word search, a single-letter search, a 0/0 contributor, an add-only commit, a directory
+listing on a repository with merges, the pull request commit list, the account Pull requests count, the New gist and
+New wiki page footers, the bell, and Pulse with a zero-line contributor). The screenshots are not kept in the
+repository; the tickets cite shot names from this capture.
+
+Two independent reviewers saw all 322 shots, as in waves 2–7: Codex (GPT-6.1 Sol, high) in one run, and Claude (Sonnet
+5.5, medium) in four shards of about 41 states, because a single Claude run opened 9 of 161 states and was discarded.
+Neither was told earlier scores. The Claude column is the mean of its four shards; each page area is the mean of the
+shards that covered it. Each reviewer scored every dimension and every page area.
+
+### Dimensions
+
+Wave 9 had one reviewer (Claude Opus 5.5), so its column is not a like-for-like point; wave 7 is the last two-reviewer
+capture. The mean fell 0.17 from wave 9 and rose 0.15 from wave 7. The reviewers are new sessions each wave, so read the
+trend over waves 7 and 10, which share reviewer types: Claude 8.13 → 8.38, Codex 8.50 → 8.53.
+
+| Dimension                | Wave 7 mean | Wave 9 (one reviewer) | Claude | Codex | Wave 10 mean | Δ wave 9 | Δ wave 7 |
+| ------------------------ | ----------- | --------------------- | ------ | ----- | ------------ | -------- | -------- |
+| Visual design | 8.63 | 8.75 | 8.56 | 8.75 | 8.66 | -0.09 | +0.03 |
+| Information architecture | 8.25 | 8.75 | 8.44 | 8.50 | 8.47 | -0.28 | +0.22 |
+| Interaction & feedback | 8.13 | 8.75 | 8.25 | 8.50 | 8.38 | -0.38 | +0.24 |
+| Empty / error / edge | 8.25 | 8.50 | 8.25 | 8.75 | 8.50 | +0.00 | +0.25 |
+| Accessibility | 7.88 | 8.50 | 8.06 | 8.25 | 8.16 | -0.34 | +0.28 |
+| Content & microcopy | 8.25 | 8.50 | 8.50 | 8.75 | 8.62 | +0.12 | +0.38 |
+| Dark mode | 8.63 | 8.75 | 8.88 | 8.50 | 8.69 | -0.06 | +0.06 |
+| Feature completeness | 8.50 | 8.50 | 8.12 | 8.25 | 8.19 | -0.31 | -0.31 |
+| **Overall** | **8.31** | **8.63** | **8.38** | **8.53** | **8.46** | **-0.17** | **+0.15** |
+
+No dimension is at 9.5. Accessibility is lowest again (8.16) and Feature completeness fell back with Claude's view (8.12),
+while Content moved up (+0.38 on wave 7). The wave 9 findings were mostly data that was wrong (99–102) and consistency
+the wave 8 tickets missed (103, 107); those are fixed. What costs points now is the same kind of cross-screen
+inconsistency one level down: duplicated controls, the disabled-button style, copy and count wording, and error
+messages shown two or three times (tickets 119–137).
+
+### Pages
+
+Wave 7 and wave 9 are the wave 9 audit's single-reviewer scores. Δ is against wave 9, so it mixes reviewers; the
+Claude and Codex columns are the like-for-like data for the next wave.
+
+| Page or area | Wave 7 | Wave 9 | Claude | Codex | Wave 10 mean | Δ wave 9 | What moved it |
+| ------------ | ------ | ------ | ------ | ----- | ------------ | -------- | ------------- |
+| Dashboard: home, activity, attention | 8.50 | 9.00 | 8.50 | 8.50 | 8.50 | -0.50 | Activity rows read "opened #N" for issues and pull requests; names wrap mid-word (132) |
+| Notifications | 8.00 | 8.00 | 8.12 | 8.50 | 8.31 | +0.31 | Bell and inbox agree at 78 (107); no per-row actions (feature) |
+| Profile, stars, my repositories | 8.25 | 8.75 | 8.25 | 8.75 | 8.50 | -0.25 | Heatmap legend cramped (133); no unstar or sort (feature) |
+| Account settings | 8.50 | 8.75 | 8.38 | 9.25 | 8.81 | +0.06 | Strongest area for Codex (9.25); long flat sidebar |
+| Repository home, tree, blob | 8.50 | 8.25 | 8.50 | 9.00 | 8.75 | +0.50 | Last commit per file correct after a merge (99); Codex 9.0 |
+| Blame | 8.25 | 8.50 | 7.75 | 8.75 | 8.25 | -0.25 | No commit message in the row (Claude 7.75) |
+| Commits and commit | 8.25 | 8.75 | 8.38 | 8.75 | 8.56 | -0.19 | "−0" gone (108); copy tick has no text (123) |
+| Insights: pulse, contributors, dependencies | 8.25 | 8.50 | 8.00 | 8.25 | 8.12 | -0.38 | Zero-line contributor shows a dash (115); Pulse range label, legend (133) |
+| Branches and tags | 7.75 | 9.00 | 7.75 | 8.50 | 8.12 | -0.88 | Delete is a word on branches and an icon on tags (137); no ahead/behind (feature) |
+| File editors: new and edit file | 8.25 | 9.00 | 8.12 | 8.50 | 8.31 | -0.69 | Preview changes and Upload hold; tall form for short edits |
+| Issues: list, detail, new, edit | 8.25 | 9.00 | 8.38 | 8.50 | 8.44 | -0.56 | Edit leaves a live comment composer (127) |
+| Milestones | 8.25 | 8.50 | 8.12 | 8.75 | 8.44 | -0.06 | Two Edit buttons (124); Closed tab not captured |
+| Pull request list and new pull request | 8.00 | 8.25 | 8.25 | 9.00 | 8.62 | +0.38 | Missing branch is named (104); one error shown 2–3 times, no Retry (120) |
+| Pull request conversation and merge box | 8.00 | 9.00 | 9.00 | 8.50 | 8.75 | -0.25 | Blocker shown below the timeline (119); Claude 9.0, Codex 8.5 |
+| Pull request files and review | 7.75 | 8.75 | 8.62 | 9.00 | 8.81 | +0.06 | Labelled expanders (105); review-dialog hint (121) |
+| Actions: list, run, statuses | 7.75 | 8.75 | 8.25 | 8.75 | 8.50 | -0.25 | Job name truncates (136); log has no failure marker |
+| Discussions | 8.25 | 8.50 | 8.25 | 8.50 | 8.38 | -0.12 | Two Edit buttons (124); no search |
+| Projects | 8.00 | 8.25 | 8.50 | 8.25 | 8.38 | +0.12 | Progress label matches the board (102); grip is the menu trigger (126) |
+| Wiki | 8.50 | 8.75 | 8.25 | 8.75 | 8.50 | -0.25 | Footers match (114); no history or attribution (feature) |
+| Releases | 8.25 | 8.75 | 8.25 | 9.00 | 8.62 | -0.12 | Headings shifted (108); duplicate "Latest" and Edit (124) |
+| Gists | 8.25 | 8.50 | 8.25 | 8.75 | 8.50 | +0.00 | 3 lines for a 3-line file (101); raw hex id in breadcrumb (131) |
+| Organizations and teams | 8.00 | 8.75 | 8.50 | 8.75 | 8.62 | -0.12 | Settings twice, Leave as heavy as Settings (124, 125) |
+| Search, code search, palette, topic | 8.00 | 8.75 | 8.42 | 8.25 | 8.33 | -0.42 | Single letters match (106); overview overweights Issues (134) |
+| Admin: settings, users, user, audit log, SSO, mode | 7.75 | 9.00 | 8.38 | 9.00 | 8.69 | -0.31 | Runners show raw keys (129); strongest for Codex (9.0) |
+| Sign-in and recovery | 7.75 | 9.00 | 8.42 | 9.00 | 8.71 | -0.29 | Dead ends name no contact (128) |
+| Repository and organization settings | 8.25 | 8.75 | 8.38 | 9.25 | 8.81 | +0.06 | Rename is a dashed disabled button (125); Codex 9.25 |
+| New repository, import, fork | 8.25 | 8.50 | 8.75 | 8.75 | 8.75 | +0.25 | Footers match (103); fork shows no source (131) |
+
+### Wave 9 tickets (99–118)
+
+Each ticket's own states were checked in both themes (non-visual tickets by their tests and the code).
+
+| #   | Holds | Seen in |
+| --- | ----- | ------- |
+| 99  | yes | `tree-merge-history`: `.gitignore` says "Initial commit" and `README.md` "Document encode batch", the same as `git log -1 -- <path>` on the bare repository (3 merges in history) |
+| 100 | yes | `contributors-zero-lines`: three authors with one commit each in username order |
+| 101 | yes | `gist`: "3 lines · 29 B" for a 3-line file |
+| 102 | yes | `projects`: "2 of 8 in Done", the board's Done column |
+| 103 | yes | `new-release`, `fork`, `repo-import`, `new-repo`: primary first, ghost Cancel, left aligned, "* Required" above the rule |
+| 104 | yes | `pull-new-compare`, `pull-new-missing-base`: "There's no branch … in this repository", the select marked "(missing)", Create disabled with the reason |
+| 105 | yes | `pull-files-expanders`, `pull-files-expanded-viewport`: "6 hidden lines", "20 more lines"; the hunk header stays on one row per gap (wording: 121) |
+| 106 | yes | `search-single-letter-repos`: "a" finds 3 repositories, 76 issues; `search-unknown-type` shows All. A search of only "the" finds nothing, because the stored vector drops it (copy: 134) |
+| 107 | partly | The bell and the inbox both say 78, and the repository tab matches its list. The account Pull requests count (1) still differs from its default list (4) (ticket 122) |
+| 108 | yes | `commit-add-only`: "+120" with no "−0"; `pull-commits-day-groups`; `release` shifts the body's `#` so it renders one step above its `##` siblings |
+| 109 | yes | non-visual: the bell query was measured and needed no change (ticket comment) |
+| 110 | yes | non-visual: search ranking was measured and needed no change (ticket comment) |
+| 111 | yes | non-visual: four store tests, none exposed a bug (#400) |
+| 112 | yes | `pull-new-listing-failed`: "Couldn't list branches, try again." with the directory moved away mid-request; no Retry control (ticket 120) |
+| 113 | yes | non-visual: `const highlightTime` in `internal/markdown/markdown.go` |
+| 114 | yes | `new-gist`, `edit-gist`, `new-wiki-page`, `edit-wiki-page`: same footer as New repository |
+| 115 | yes | `contributors-zero-lines`: an em dash for 0/0 |
+| 116 | yes | `contributors`, `pulse`: one tie order |
+| 117 | yes | non-visual: the 100k-commit benchmark is in the ticket's comment; it led to 118 |
+| 118 | yes | `tree-merge-history`, `tree-subdir`: the listing loads; the top-level dates match native git |
+
+Regressions: none. Ticket 107 is the only partial, and its gap is the account page it asked to check.
+
+Ticket 98's keyboard pass, skipped in wave 9, was run on a pull request with `long.txt` (two edits 60 lines apart),
+unified and split. Enter on "Show 6 hidden lines" put focus on the first revealed row; Enter on "Show 20 more lines
+below" kept focus on that control (or on its replacement, "Show 13 hidden lines"); the click that revealed the last of
+a gap put focus on the first revealed row. Focus never reached `<body>`. Ticket 98 holds.
+
+### Tickets and branches
+
+Tickets 119–137, all `ready-for-agent`, in six branches by the code they touch. The branches don't share files, except
+that 120 and 125 both change the disabled button style: 125's component change goes first.
+
+| Branch | Tickets | What |
+| ------ | ------- | ---- |
+| `fix/wave-10-pull-requests` | 119, 120, 121, 122 | Blocker on Conversation, one message on New pull request, review hint and expander words, account PR count |
+| `fix/wave-10-controls-and-feedback` | 123, 124, 125, 126 | Copy confirmation text, duplicated controls, disabled and destructive weight, project card controls |
+| `fix/wave-10-content-and-forms` | 127, 128, 129, 130, 131 | Issue edit composer, dead-end copy, admin Runners and mode, empty states, gist and fork context |
+| `fix/wave-10-dashboard-insights-search` | 132, 133, 134 | Activity wording, heatmap and Pulse labels, search overview |
+| `fix/wave-10-colour-parity` | 135 | Mention and label chip colours in both themes |
+| `fix/wave-10-actions-and-refs` | 136, 137 | Run page job names and log, branches and tags consistency |
+
+### Feature gaps
+
+Not polish; each is a candidate for `/to-spec`. Ranked by how often reviewers named it and how much a user loses without it.
+
+1. **Browser conflict resolver.** A blocked pull request offers copy-and-paste commands only (raised in waves 6 and 7;
+   not raised this wave, and unchanged).
+2. **CI log viewer.** Step grouping, search, line links, timestamps, ANSI colour and failure jump; ticket 80 and 136 only
+   cover the empty detail and the markers.
+3. **Pull request list readiness and filters.** Rows show title, number and time with no review state, checks, branch or
+   labels (`my-pulls`), and the list has no readiness or review filters.
+4. **Notification triage.** Per-row mark-read and save, repository and reason filters, search (both reviewers).
+5. **Branch and history context.** Branch rows with last commit and ahead/behind, branch search; commit history
+   author, date and message filters, merge markers, and a changed-file outline and patch download on a commit.
+6. **Cross-fork compare.**
+7. Smaller candidates: issue templates and a Closed-as-not-planned reason; project board filters; user invite and
+   create in Admin; dependency advisories and registry links; wiki history, attribution and search; discussion search
+   and threading; release asset counts and a version index; multi-file upload; Follow; stars management.
+
+### Not tickets
+
+- Harness gaps seen by the reviewers: `bell-menu` shows no open menu (a hover, not a click, on the bell), `issues-bulk-menu`
+  shows the bar and not the opened menu, `discussion-answers` and `actions-filters` equal their parent pages,
+  `org-settings-selects`, `repo-settings-selects` and `tree-merge-history` equal their parents (select menus are closed
+  controls; the last is deliberate), `project-detail-board` and `project-detail-cards` equal `project-board`,
+  `repo-milestones-closed` shows Open (the seed has no closed milestone), `reset-password` is the invalid-link state.
+- Codex's top finding (the Reopen issue and Squash and merge labels vanish in dark mode) is not real: both labels are
+  visible in `issue-closed` and `pull-unresolved-threads` at full size.
+- Seed artefacts: "0s" durations and "Not assigned" runners on seeded runs, every comment dated today, a search for
+  "tracker" finding no issues (the phrase is only in project cards).
+- Kept from earlier lists: commit history's pager without a total, the admin pages linked from the user menu, no word
+  beside a failed run's red cross.
+- Both reviewers called the dark scrim (grey over black) flat, though ticket 86 chose it; Claude's shard found the light
+  scrim a flat wash as well. Left as is; revisit only if a third reviewer repeats it.
+- Small and subjective, below the bar for a ticket: sparse wiki list order, "Comparing a → b" text kept above the
+  compare error, 12 px footer text, Home shown twice on the wiki, the unlabelled "..." menus, no Apply button on
+  filters that apply on change.
+
+### Harness
+
+Wave 7's copy under a new identity: database `czui10` in the throwaway `czui-pg-w10` (port 5620), server on 18941,
+cookie `cz_w10_token`. Built with `make setup-tailwind download-mermaid download-htmx build-css build-backend build-cli`
+(Tailwind v4.3.5, `main.css` 111,864 bytes, equal to the fresh build) before `go build`. Seed drift: every name had
+changed (no `swift-tracker` or `sturdy-quill`), so the demo repository is `siteadmin/clever-orbit` (branches for the
+conflict, draft, behind and expander pull requests, `long.txt`, an empty commit); `frosty-widget` is the busy repository
+with 3 merges; discussions live only in the private `northwind-dev` organization, so the discussion fixture falls back
+to it. Data edits: run 6's jobs (success, failure, skipped, a cancelled job with a 52-character name), the `v1.0.0`
+body with `##`, `###` and `#`, three Bundler dependencies on `clever-orbit`, a 0/0 `contributor_week_stats` row for
+`ines-novak`, `siteadmin` as writer on four repositories (the review button and the card menu need write), pull request 1
+on `clever-orbit` re-authored to `ines-novak` for the review dialog, and an empty repository `empty-demo`. The branch
+listing failure is made by renaming `clever-orbit.git` for the length of one compare request. Search type fix: `type=repos`.
+Server and Playwright ran in one foreground call per theme, light then dark. Container, servers and scratch directories
+were removed afterwards.
