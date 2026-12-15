@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md) (Cross-fork compare). Mock: [compare.html](../../../mockups/compare.html)
@@ -33,4 +33,4 @@ Spec: [../spec.md](../spec.md) (Cross-fork compare). Mock: [compare.html](../../
 - [x] A repository outside the network is 422; the base's object store is unchanged after a comparison
 - [x] A branch name containing `/` works on both sides; `owner/name` with an unusual owner still splits at the first `:`
 - [x] Create pull request shows for a head writer only, with the reason line otherwise
-- [ ] Real page checked at 1440, light and dark (reader and writer), on a throwaway server (done with ticket 06)
+- [x] Real page checked at 1440, light and dark (reader and writer), on a throwaway server

@@ -23,13 +23,13 @@ func TestCompareAPI_ForkHeadMatchesThePage(t *testing.T) {
 		TotalCommits int    `json:"total_commits"`
 		TotalFiles   int    `json:"total_files"`
 		Files        []struct {
-			Path string `json:"path"`
+			Filename string `json:"filename"`
 		} `json:"files"`
 	}
 	if err := json.Unmarshal(rr.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Status != "ahead" || got.TotalCommits != 1 || got.TotalFiles != 1 || len(got.Files) != 1 || got.Files[0].Path != "x.txt" {
+	if got.Status != "ahead" || got.TotalCommits != 1 || got.TotalFiles != 1 || len(got.Files) != 1 || got.Files[0].Filename != "x.txt" {
 		t.Errorf("compare = %+v, want one commit adding x.txt, ahead", got)
 	}
 }

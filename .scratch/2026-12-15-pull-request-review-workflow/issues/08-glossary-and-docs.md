@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03, 04, 06, 07
 
 Spec: [../spec.md](../spec.md) (Docs and vocabulary)
@@ -18,6 +18,6 @@ Spec: [../spec.md](../spec.md) (Docs and vocabulary)
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "no in-browser conflict" docs internal` finds nothing
-- [ ] Glossary terms used as defined in the spec, tickets and docs
-- [ ] `npm run fmt:check` passes
+- [x] `grep -rn "no in-browser conflict" docs internal` finds nothing
+- [x] Glossary terms used as defined in the spec, tickets and docs
+- [x] `npm run fmt:check` passes

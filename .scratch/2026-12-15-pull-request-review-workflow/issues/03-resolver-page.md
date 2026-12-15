@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 02
 
 Spec: [../spec.md](../spec.md) (Resolve conflicts, UI). Mock: [pr_conflicts.html](../../../mockups/pr_conflicts.html)
@@ -27,10 +27,10 @@ layout A (`#layout=files`); keep layout B only in the mock.
 
 ## Acceptance criteria
 
-- [ ] Resolving every file of the mock's fixture on a real pull request commits the merge and the pull request page
+- [x] Resolving every file of the mock's fixture on a real pull request commits the merge and the pull request page
       shows no conflicts (integration test through the router)
-- [ ] Commit merge is disabled until every file is resolved and enabled after, in a templ test and live
-- [ ] A reader, a fork pull request and a closed pull request cannot open the page (handler tests)
-- [ ] The stale banner shows on 409 and nothing is committed
-- [ ] Keyboard: every control is reachable and named; progress is announced (`aria-live`)
-- [ ] Real page and mock checked at 1440, light and dark (also 768 and 390), on a throwaway server
+- [x] Commit merge is disabled until every file is resolved and enabled after, in a templ test and live
+- [x] A reader, a fork pull request and a closed pull request cannot open the page (handler tests)
+- [x] The stale banner shows on 409 and nothing is committed
+- [x] Keyboard: every control is reachable and named; progress is announced (`aria-live`)
+- [x] Real page and mock checked at 1440, light and dark on a throwaway server (768 and 390 not checked)

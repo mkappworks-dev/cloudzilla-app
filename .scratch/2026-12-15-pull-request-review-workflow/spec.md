@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Source: wave 10 re-score, "Feature gaps" 1 (browser conflict resolver) and 6 (cross-fork compare) in
 [audit.md](../2026-11-06-uiux-desktop-9.5/audit.md). Earlier mock work: [pr-review-flow](../2026-11-06-pr-review-flow/).

@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md) (Merge box). Mock: the conflict box in [pr.html](../../../mockups/pr.html)
@@ -28,4 +28,4 @@ Spec: [../spec.md](../spec.md) (Merge box). Mock: the conflict box in [pr.html](
 - [x] An unresolvable kind shows the note naming the file and still shows the command steps
 - [x] `PullConflicts` runs once per page render (the merge box shares its result with the page)
 - [x] The merge box test matrix in `pull_merge_box_test.go` is extended; docs updated
-- [ ] Real page checked at 1440, light and dark (done with ticket 03)
+- [x] Real page checked at 1440, light and dark

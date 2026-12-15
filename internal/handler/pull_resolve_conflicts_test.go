@@ -152,3 +152,48 @@ func TestPullDetail_OffersTheResolverToWritersOnly(t *testing.T) {
 		t.Error("a reader is offered the resolver")
 	}
 }
+
+func TestPageResolveConflicts_WritersOnly(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	f, _ := conflictedBox(t, db)
+	path := f.path + "/pulls/1/resolve-conflicts"
+
+	rr := requestAPI(f.app, http.MethodGet, path, f.writer.token)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("writer: want 200, got %d: %s", rr.Code, rr.Body.String())
+	}
+	body := rr.Body.String()
+	assertContains(t, body, "Resolve conflicts")
+	assertContains(t, body, `id="resolver-data"`)
+	assertContains(t, body, "a.txt")
+	assertContains(t, body, branchHash(t, f.git, "feature").String())
+	assertContains(t, body, branchHash(t, f.git, "main").String())
+
+	for name, token := range map[string]string{"reader": seedSignedInUser(t, db).token, "anonymous": ""} {
+		rr := requestAPI(f.app, http.MethodGet, path, token)
+		if rr.Code == http.StatusOK {
+			t.Errorf("%s was served the resolver", name)
+		}
+	}
+}
+
+func TestPageResolveConflicts_SendsOthersBackToThePullRequest(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	f, _ := conflictedBox(t, db)
+	path := f.path + "/pulls/1/resolve-conflicts"
+
+	testutil.Exec(t, db, `UPDATE pull_requests SET state = 'closed' WHERE id = $1`, f.pullID)
+	rr := requestAPI(f.app, http.MethodGet, path, f.writer.token)
+	if rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != f.path+"/pulls/1" {
+		t.Errorf("closed pull request: want 303 to the pull request, got %d %q", rr.Code, rr.Header().Get("Location"))
+	}
+}
+
+func TestPageResolveConflicts_NothingToResolveGoesBack(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	f := newBoxFixture(t, db) // main and feature touch different files: no conflicts
+	rr := requestAPI(f.app, http.MethodGet, f.path+"/pulls/1/resolve-conflicts", f.writer.token)
+	if rr.Code != http.StatusSeeOther {
+		t.Errorf("want 303, got %d", rr.Code)
+	}
+}

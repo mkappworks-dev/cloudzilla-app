@@ -13,7 +13,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-const unavailableSentence = "That head repository or branch isn&#39;t available to you."
+const unavailableSentence = "That head repository or branch isn't available to you."
 
 func TestComparePage_ReaderSeesAForkWithoutWriteAccess(t *testing.T) {
 	db := testutil.OpenTestDB(t)
@@ -25,6 +25,7 @@ func TestComparePage_ReaderSeesAForkWithoutWriteAccess(t *testing.T) {
 	objects := filepath.Join(reposRoot, f.owner.name, f.name+".git", "objects")
 	before := countFiles(t, objects)
 
+	notes := map[string]string{"signed-in reader": "needs write access to", "anonymous": "Sign in to open a pull request."}
 	for name, token := range map[string]string{"signed-in reader": stranger.token, "anonymous": ""} {
 		rr := requestAPI(api, http.MethodGet, path, token)
 		if rr.Code != http.StatusOK {
@@ -33,7 +34,7 @@ func TestComparePage_ReaderSeesAForkWithoutWriteAccess(t *testing.T) {
 		body := rr.Body.String()
 		assertContains(t, body, "Add x")
 		assertContains(t, body, "x.txt")
-		assertContains(t, body, "needs write access to")
+		assertContains(t, body, notes[name])
 		if strings.Contains(body, "/pulls/new?") {
 			t.Errorf("%s is offered Create pull request without write access to the fork", name)
 		}
@@ -97,9 +98,9 @@ func TestComparePage_UnavailableHeadsAreIndistinguishable(t *testing.T) {
 		if rr.Code != http.StatusNotFound {
 			t.Errorf("%s: want 404, got %d", name, rr.Code)
 		}
-		body := rr.Body.String()
+		body := strings.ReplaceAll(rr.Body.String(), "&#39;", "'")
 		assertContains(t, body, unavailableSentence)
-		if strings.Contains(body, f.forkName) || strings.Contains(body, "fix-x") {
+		if strings.Contains(body, f.forker.name) || strings.Contains(body, "fix-x") {
 			t.Errorf("%s: the page echoes the private fork", name)
 		}
 	}
@@ -152,4 +153,17 @@ func countFiles(t *testing.T, dir string) int {
 		t.Fatalf("walk %s: %v", dir, err)
 	}
 	return n
+}
+
+func TestPageNewPull_LinksToTheCompareOfTheCurrentSelection(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	reposRoot := t.TempDir()
+	api := newAPIRouterAt(t, db, reposRoot)
+	f := forkWithBranch(t, db, api, reposRoot)
+
+	page := requestAPI(api, http.MethodGet, f.path+"/pulls/new?head_repo="+url.QueryEscape(f.forkRepo)+"&head=fix-x", f.forker.token).Body.String()
+	assertContains(t, page, `href="`+f.path+"/compare/main..."+f.forkRepo+`:fix-x"`)
+
+	same := requestAPI(api, http.MethodGet, f.path+"/pulls/new?head=feature", f.owner.token).Body.String()
+	assertContains(t, same, `href="`+f.path+`/compare/main...feature"`)
 }

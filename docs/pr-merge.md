@@ -185,6 +185,10 @@ redirects back to the fork). `CodeService.SyncFork` then:
   ref. The parent's objects are copied into the fork (`copyObjects`, shared with `CopyPullHead`) only once the sync can
   go ahead.
 
+When the fork has commits of its own the strip also links **Compare**, the [compare page](#the-compare-page) with the
+parent's default branch as base and the fork's as head, and New pull request links the compare page for the branches
+picked ("Compare without opening a pull request").
+
 The handler first runs `BranchProtection.CheckWebCommit` for the branch (a fast-forward is a push), the storage quota
 check, and the content-writable check, then `PushService.AfterWebCommit`, so webhooks, pull request head updates and CI
 fire as for any web commit. Only the default branch is synced.

@@ -153,6 +153,22 @@ func TestForkSync_ConflictIsRefused(t *testing.T) {
 	}
 }
 
+func TestForkSync_StripLinksTheCompareWhenTheForkIsAhead(t *testing.T) {
+	s := newForkSyncEnv(t)
+	want := "/" + s.owner + "/src/compare/main..." + s.user + "/src:main"
+	if body := s.home(s.userTok); strings.Contains(body, want) {
+		t.Errorf("a fork with nothing of its own is offered a compare: %s", want)
+	}
+	author := service.GitAuthor{Name: "Fork", Email: "fork@example.test"}
+	if _, err := s.svc.Code.CommitFile(s.user, "src", "main", "mine.txt", []byte("mine\n"), author, "own commit"); err != nil {
+		t.Fatal(err)
+	}
+	body := s.home(s.userTok)
+	if !strings.Contains(body, `href="`+want+`"`) {
+		t.Errorf("the strip lacks a Compare link to %s", want)
+	}
+}
+
 func TestForkSync_NoStripWithoutAReadableParent(t *testing.T) {
 	s := newForkSyncEnv(t)
 	if !strings.Contains(s.home(s.userTok), `id="fork-sync"`) {
