@@ -86,6 +86,9 @@
           <div data-compare="missing" hidden class="mt-1.5 space-y-1.5 text-[12px] text-muted-foreground" role="status">
             <p class="text-destructive">There's no branch <span class="font-mono">chore/apply-session</span> in daisy/cloudzilla.</p>
           </div>
+          <div data-compare="listfail" hidden class="mt-1.5 space-y-1.5 text-[12px] text-muted-foreground" role="status">
+            <p class="text-destructive">Couldn't list branches, try again.</p>
+          </div>
           <div data-compare="empty" hidden class="mt-1.5 space-y-1.5 text-[12px] text-muted-foreground" role="status">
             <p><span class="font-mono text-foreground">main</span> already has everything on this branch. Pick a different head branch.</p>
           </div>
@@ -291,18 +294,22 @@
 <script src="shell.js"></script>
 <script>
   // Choosing the base as the head (or opening with #empty) is the comparison with no commits; opening with #missing is
-  // a stale link to a head branch the repository doesn't have, shown as a "(missing)" choice until another is picked.
+  // a stale link to a head branch the repository doesn't have, shown as a "(missing)" choice until another is picked;
+  // opening with #listfail is a branch listing that failed, which blocks the buttons until the page is reloaded.
   (function () {
     var head = document.getElementById('head_branch');
     var NONE = 'Nothing to compare: pick two branches that differ.';
     var GONE = "There's no branch chore/apply-session in daisy/cloudzilla.";
+    var LISTFAIL = "Couldn't list branches, try again.";
+    var listfail = false;
     var stale = null;
     function sync() {
       var missing = head.value === 'chore/apply-session';
-      var empty = !missing && head.value === 'main';
-      var reason = missing ? GONE : empty ? NONE : '';
-      document.querySelector('[data-compare=commits]').hidden = missing || empty;
-      document.querySelector('[data-compare=missing]').hidden = !missing;
+      var empty = !listfail && !missing && head.value === 'main';
+      var reason = listfail ? LISTFAIL : missing ? GONE : empty ? NONE : '';
+      document.querySelector('[data-compare=commits]').hidden = listfail || missing || empty;
+      document.querySelector('[data-compare=listfail]').hidden = !listfail;
+      document.querySelector('[data-compare=missing]').hidden = listfail || !missing;
       document.querySelector('[data-compare=empty]').hidden = !empty;
       document.getElementById('compare-head').textContent = 'daisy/cloudzilla:' + head.value;
       document.querySelectorAll('[data-needs-commits]').forEach(function (b) { b.disabled = !!reason; b.title = reason; });
@@ -315,6 +322,7 @@
       if (stale && head.value !== stale.value) { stale.remove(); stale = null; }
       sync();
     });
+    if (location.hash === '#listfail') { listfail = true; sync(); }
     if (location.hash === '#empty') { head.value = 'main'; sync(); }
     if (location.hash === '#missing') {
       stale = new Option('chore/apply-session (missing)', 'chore/apply-session', true, true);

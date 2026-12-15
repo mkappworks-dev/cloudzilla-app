@@ -116,6 +116,8 @@ Mocks show the happy path. These real states are not drawn:
   this branch"), and `#missing` a stale link to a head branch the repository doesn't have: the select lists it as
   "chore/apply-session (missing)", the summary names it ("There's no branch … in daisy/cloudzilla."), and Create pull
   request and Save as draft are off with that reason. A missing base reads the same in the app and has no mock.
+  `#listfail` is a branch listing that failed: the summary says "Couldn't list branches, try again." and the same two
+  buttons are off, rather than claiming a branch is missing.
 - **Other states.** Archived and mirror repo banners; binary file in `blob`; a Markdown file in `blob`
   (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create page but
   `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on `login.html`,

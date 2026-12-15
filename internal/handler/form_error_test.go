@@ -181,11 +181,13 @@ func TestPageNewIssueSubmit_TitleTooLong_SaysSo(t *testing.T) {
 
 func TestPageNewPullSubmit_StoreError_GenericError(t *testing.T) {
 	db := testutil.OpenTestDB(t)
-	repo := seedOwnedRepo(t, db, false)
+	reposRoot := t.TempDir()
+	api := newAPIRouterAt(t, db, reposRoot)
+	repo := seedRaceRepo(t, db, reposRoot)
 
-	body := submitForm(t, newPageHandler(t, db), repo.path+"/pulls/new", repo.owner.token, url.Values{
+	body := postForm(t, api, repo.owner.token, repo.path+"/pulls/new", url.Values{
 		"title": {"Change"}, "body": {"b" + nul}, "head_branch": {"feature"}, "base_branch": {"main"},
-	})
+	}).Body.String()
 
 	assertNoRawDBError(t, body)
 	assertContains(t, body, "Could not create the pull request")
@@ -193,11 +195,13 @@ func TestPageNewPullSubmit_StoreError_GenericError(t *testing.T) {
 
 func TestPageNewPullSubmit_TitleTooLong_SaysSo(t *testing.T) {
 	db := testutil.OpenTestDB(t)
-	repo := seedOwnedRepo(t, db, false)
+	reposRoot := t.TempDir()
+	api := newAPIRouterAt(t, db, reposRoot)
+	repo := seedRaceRepo(t, db, reposRoot)
 
-	body := submitForm(t, newPageHandler(t, db), repo.path+"/pulls/new", repo.owner.token, url.Values{
+	body := postForm(t, api, repo.owner.token, repo.path+"/pulls/new", url.Values{
 		"title": {strings.Repeat("x", service.MaxTitleLen+1)}, "head_branch": {"feature"}, "base_branch": {"main"},
-	})
+	}).Body.String()
 
 	assertContains(t, body, "Title is too long")
 }

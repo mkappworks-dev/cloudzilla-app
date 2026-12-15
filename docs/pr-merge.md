@@ -575,5 +575,7 @@ collapsed, and the preview stops rendering hunks after 3,000 lines in total.
 
 A head or base branch the repository doesn't have (a stale link) is never compared: the picker lists it as
 `name (missing)`, the summary says "There's no branch name in …", and both submit buttons are off with that reason.
-`PageNewPullSubmit` refuses it too. The preview draws no hunk expanders, because their endpoint belongs to a pull
-request that doesn't exist yet.
+`PageNewPullSubmit` refuses it too, with `missingBranch` alone: the submit never runs Compare itself, because
+`CreateFromHead` computes the one comparison. A branch listing that fails or comes back empty is not a missing branch:
+the summary says "Couldn't list branches, try again.", the buttons are off, and the submit re-renders with that message.
+The preview draws no hunk expanders, because their endpoint belongs to a pull request that doesn't exist yet.

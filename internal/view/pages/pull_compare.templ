@@ -26,6 +26,9 @@ const nothingToCompare = "Nothing to compare: pick two branches that differ."
 
 // pullCompareReason is why the submit buttons are off for this comparison, or empty when they are on.
 func pullCompareReason(data *view.PullCompareData) string {
+	if data != nil && data.ListFailed {
+		return view.BranchListingMessage
+	}
 	if s := data.MissingSentence(); s != "" {
 		return s
 	}
@@ -56,7 +59,9 @@ templ pullCompareSummary(data *view.PullCompareData, oob bool) {
 		<p>
 			Comparing <span class="font-mono text-foreground">{ data.HeadLabel }</span> → <span class="font-mono text-foreground">{ data.Base }</span>.
 		</p>
-		if data.Missing != "" {
+		if data.ListFailed {
+			<p class="text-destructive">{ view.BranchListingMessage }</p>
+		} else if data.Missing != "" {
 			<p class="text-destructive">There's no branch <span class="font-mono">{ data.Missing }</span> in { missingWhere(data) }.</p>
 		} else if c := data.Comparison; c == nil {
 			<p class="text-destructive">The comparison couldn't be loaded. You can still create the pull request.</p>
