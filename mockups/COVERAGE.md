@@ -96,8 +96,10 @@ Mocks show the happy path. These real states are not drawn:
   (`viewer=readonly` sees "Comment" and "Reply"); the first marks the comment "Pending", and the "Review changes" button
   reads "Finish review" with a count, in `pr_files.html` and, through `#pending=yes`, `pr.html` (open, draft, merged or
   closed). The dialog turns into "Finish your review" with a summary optional for Comment and "Discard pending review…"
-  behind a confirm; on a merged pull request only Comment is enabled. `pr_files.html#pending=3` opens that state with a
-  count and no comments drawn. Another user's view of a pending comment is "nothing", so it has no mock.
+  behind a confirm; on a merged pull request only Comment is enabled. The summary hint is a grey note for Comment alone:
+  Approve shows none, Request changes shows it only after an empty submit, and that submit turns it red.
+  `pr_files.html#pending=3` opens that state with a count and no comments drawn. Another user's view of a pending
+  comment is "nothing", so it has no mock.
 - **Viewed files.** `pr_files.html` draws the signed-in viewer's marks: each file header has a "Viewed" checkbox after
   "View file →", the file list a "N / M viewed" count, a progress bar, a tick on viewed files and a dot on files changed
   since the viewer ticked them. Of the mock's files, `0042_access_token_scopes.sql` loads viewed and collapsed, and
@@ -107,8 +109,8 @@ Mocks show the happy path. These real states are not drawn:
   no mock.
 - **Expanding hunks.** In both layouts of `pr_files.html`, hidden unchanged lines sit behind an expander row in place of
   the hunk header. Each button reads in text beside its chevron: "6 hidden lines" when 20 or fewer are hidden, otherwise
-  "20 more lines" with the hunk header after the "above" one (and, between two hunks, a "… below" button over it). The
-  row after a file's last hunk has only "… below". The aria-labels say "Show N hidden lines" or "Show 20 more lines
+  "20 more lines above" with the hunk header after it (and, between two hunks, a "20 more lines below" button over it).
+  The row after a file's last hunk has only "… below". The aria-labels say "Show N hidden lines" or "Show 20 more lines
   above". After a "above" click the row left over drops the hunk header, which would name a start line now on screen.
   The mock fills the revealed rows with placeholder text; the app reads them from the pull request's head and answers a
   moved branch with a toast asking to reload.

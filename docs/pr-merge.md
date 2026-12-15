@@ -409,9 +409,11 @@ thread of pending comments answer `422`.
 the review is upserted, each comment takes its ID and loses `pending_review_id`, `created_at` becomes the publish time,
 and the pending row goes. A Comment over a standing Approve or Request changes leaves the verdict and the comments take
 the standing row's ID. A Comment's summary is optional when there are pending comments; Request changes still needs one.
-On a closed or merged pull request only Comment is accepted. `DELETE …/reviews/pending` discards the review, its
-comments, and threads left empty (`204`, also when there is nothing to discard). Deleting an account deletes its pending
-reviews and their comments before the ghost reassignment.
+The dialog's summary hint is a neutral note for Comment alone (Approve shows none); a submit rejected for an empty
+required summary shows it in red, and Request changes shows its hint only then. On a closed or merged pull request only
+Comment is accepted. `DELETE …/reviews/pending` discards the review, its comments, and threads left empty (`204`, also
+when there is nothing to discard). Deleting an account deletes its pending reviews and their comments before the ghost
+reassignment.
 
 While a pending review exists the Review changes button reads "Finish review" with the count on Files and Conversation,
 whatever the pull request's state.
@@ -434,10 +436,10 @@ are not counted), a progress bar, a tick per viewed file and a dot per changed o
 ## Hunk expanders
 
 Hidden unchanged lines sit behind an expander row (`PullDiffExpandFragment`, `DiffExpander`). Each button shows its text
-beside the chevron ("6 hidden lines", "20 more lines") and keeps the longer `aria-label`. After an "up" click the row
-left over carries `detached=1` and drops the hunk header, which would name a start line now on screen. When a click
-leaves a gap small enough that one "all" button replaces the up/down pair, `fdir` carries the clicked direction so the
-button keeps that direction's `data-focus-key` and `focus-restore.js` still lands on it.
+beside the chevron ("6 hidden lines", "20 more lines above", "20 more lines below") and keeps the longer `aria-label`.
+After an "up" click the row left over carries `detached=1` and drops the hunk header, which would name a start line now
+on screen. When a click leaves a gap small enough that one "all" button replaces the up/down pair, `fdir` carries the
+clicked direction so the button keeps that direction's `data-focus-key` and `focus-restore.js` still lands on it.
 
 ## Suggestions
 

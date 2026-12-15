@@ -21,10 +21,10 @@ templ DiffExpanderRow(e view.DiffExpander) {
 					@diffExpandLine(e, "all", "Show "+strconv.Itoa(e.Gap.Len())+" hidden "+lineNoun(e.Gap.Len()), strconv.Itoa(e.Gap.Len())+" hidden "+lineNoun(e.Gap.Len()), true)
 				} else {
 					if e.CanDown() {
-						@diffExpandLine(e, "down", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines below", strconv.Itoa(view.DiffExpandStep)+" more lines", !e.CanUp())
+						@diffExpandLine(e, "down", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines below", strconv.Itoa(view.DiffExpandStep)+" more lines below", !e.CanUp())
 					}
 					if e.CanUp() {
-						@diffExpandLine(e, "up", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines above", strconv.Itoa(view.DiffExpandStep)+" more lines", true)
+						@diffExpandLine(e, "up", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines above", strconv.Itoa(view.DiffExpandStep)+" more lines above", true)
 					}
 				}
 			</div>

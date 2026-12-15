@@ -156,7 +156,7 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
           <p id="review-body-hint" class="mt-1.5 text-[12px] text-muted-foreground" data-review-hint>
             <span data-hint="commented"><span data-pn="none">A comment needs a summary.</span><span data-pn="some" hidden>A summary is optional while you have pending comments.</span></span>
             <span data-hint="changes_requested" hidden>Request changes needs a summary of what to fix.</span>
-            <span data-hint="approved" hidden>A summary is optional when you approve.</span>
+            <span data-hint="approved" hidden></span>
     </p>
               <div role="radiogroup" aria-label="Review type" class="grid gap-3 mt-4">
             <label class="flex items-start gap-3 cursor-pointer">
@@ -1514,11 +1514,30 @@ Suggested change
   })();
 </script>
 <script>
-  document.querySelectorAll('#review-form input[name=state]').forEach(function (r) {
-    r.addEventListener('change', function () {
-      document.querySelectorAll('[data-review-hint] [data-hint]').forEach(function (h) { h.hidden = h.dataset.hint !== r.value; });
-    });
-  });
+  // The summary hint is a note for Comment alone; Request changes says it only after a submit the empty summary
+  // rejected, and Approve says nothing. A rejected submit turns the hint red until the reviewer types or switches.
+  (function () {
+    var form = document.getElementById('review-form');
+    var hint = form.querySelector('[data-review-hint]');
+    var needs = hint.querySelector('[data-when="pending=no"], [data-pn=none]');
+    function value() { return form.querySelector('input[name=state]:checked').value; }
+    function required() { return value() === 'changes_requested' || (value() === 'commented' && !needs.hidden); }
+    function empty() { return !document.getElementById('review-body').value.trim(); }
+    function refresh(rejected) {
+      var s = value();
+      hint.querySelectorAll('[data-hint]').forEach(function (h) { h.hidden = h.dataset.hint !== s; });
+      hint.classList.toggle('text-destructive', rejected);
+      hint.classList.toggle('text-muted-foreground', !rejected);
+      hint.hidden = s === 'approved' || (s === 'changes_requested' && !rejected);
+    }
+    form.querySelectorAll('input[name=state]').forEach(function (r) { r.addEventListener('change', function () { refresh(false); }); });
+    form.addEventListener('input', function () { refresh(false); });
+    form.addEventListener('invalid', function () { refresh(true); }, true);
+    form.addEventListener('submit', function (e) {
+      if (required() && empty()) { e.preventDefault(); e.stopImmediatePropagation(); refresh(true); }
+    }, true);
+    refresh(false);
+  })();
 </script>
 <script>
   // Mirrors fragments.DiffExpanderRow and DiffExpansion; the app loads the hidden lines from the server.
@@ -1546,8 +1565,8 @@ Suggested change
       var up = !!g.header;
       if (n <= STEP) rows = line(g, 'all', 'Show ' + n + ' hidden ' + noun(n), n + ' hidden ' + noun(n), true);
       else {
-        if (g.from > 1) rows += line(g, 'down', 'Show ' + STEP + ' more lines below', STEP + ' more lines', !up);
-        if (up) rows += line(g, 'up', 'Show ' + STEP + ' more lines above', STEP + ' more lines', true);
+        if (g.from > 1) rows += line(g, 'down', 'Show ' + STEP + ' more lines below', STEP + ' more lines below', !up);
+        if (up) rows += line(g, 'up', 'Show ' + STEP + ' more lines above', STEP + ' more lines above', true);
       }
       tr.className = 'diff-expander';
       tr.innerHTML = '<td colspan="' + (g.layout === 'split' ? 4 : 3) + '" class="bg-primary/5 border-y border-border p-0 align-middle"><div class="flex flex-col">' + rows + '</div></td>';

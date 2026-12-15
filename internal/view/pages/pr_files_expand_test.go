@@ -87,6 +87,11 @@ func TestPRFileDiff_ExpandersStandInForHiddenLines(t *testing.T) {
 				t.Errorf("%s row %d spans %d columns, want %d", layout, i, e.columns, tc.columns)
 			}
 		}
+		for _, text := range []string{">7 hidden lines<", ">20 more lines below<", ">20 more lines above<"} {
+			if !strings.Contains(tc.out, text) {
+				t.Errorf("%s: visible expander text %q missing; two rows must differ by more than a chevron", layout, text)
+			}
+		}
 		if !strings.Contains(tc.out, "/fragments/acme/widgets/pulls/7/expand?") || !strings.Contains(tc.out, "layout="+layout) {
 			t.Errorf("%s: expand URL missing:\n%s", layout, tc.out)
 		}

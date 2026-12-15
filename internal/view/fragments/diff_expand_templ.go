@@ -60,7 +60,7 @@ func DiffExpanderRow(e view.DiffExpander) templ.Component {
 			}
 		} else {
 			if e.CanDown() {
-				templ_7745c5c3_Err = diffExpandLine(e, "down", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines below", strconv.Itoa(view.DiffExpandStep)+" more lines", !e.CanUp()).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = diffExpandLine(e, "down", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines below", strconv.Itoa(view.DiffExpandStep)+" more lines below", !e.CanUp()).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -70,7 +70,7 @@ func DiffExpanderRow(e view.DiffExpander) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if e.CanUp() {
-				templ_7745c5c3_Err = diffExpandLine(e, "up", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines above", strconv.Itoa(view.DiffExpandStep)+" more lines", true).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = diffExpandLine(e, "up", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines above", strconv.Itoa(view.DiffExpandStep)+" more lines above", true).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
