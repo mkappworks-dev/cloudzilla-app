@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Revision 1439e1e — Home — Wiki — cloudzilla</title>
+<link rel="stylesheet" href="/assets/tailwind.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen flex flex-col antialiased font-sans">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div id="cz-header" data-repo-tab="wiki"></div>
+<script src="shell.js"></script>
+
+<main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
+<div class="space-y-6">
+
+  <section class="mb-6 flex flex-wrap items-start justify-between gap-4" aria-labelledby="rev-title">
+    <div class="min-w-0">
+      <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2"><a href="repo.html" class="hover:underline">cloudzilla</a> <span aria-hidden="true">·</span> <a href="wiki.html" class="hover:underline">Wiki</a> <span aria-hidden="true">·</span> <a href="wiki.html" class="hover:underline">Home</a> <span aria-hidden="true">·</span> <a href="wiki_history.html" class="hover:underline">History</a> <span aria-hidden="true">·</span> <span class="font-mono normal-case">1439e1e</span></p>
+      <h1 id="rev-title" class="text-2xl font-semibold tracking-tight">Rewrite the editing section</h1>
+      <p class="mt-1 text-[13px] text-muted-foreground"><span class="font-medium text-foreground">Daisy K.</span> edited <time datetime="2026-05-09T14:10:00Z">May 9, 2026</time> · revision 5 of 6</p>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <a href="wiki_history.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">All revisions</a>
+      <a href="wiki.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">View current page</a>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
+    <aside aria-label="Wiki pages" class="order-last lg:order-first">
+      <form role="search" action="wiki_search.html" method="get" class="mb-4">
+        <label for="wiki-search" class="sr-only">Search the wiki</label>
+        <input id="wiki-search" type="search" name="q" placeholder="Search the wiki" class="flex h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
+      </form>
+      <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Pages</p>
+      <ul class="space-y-0.5 text-[13px]">
+        <li><a href="wiki.html" class="block px-2 py-1.5 rounded-md font-medium bg-muted text-foreground" aria-current="page">Home</a></li>
+        <li><a href="wiki_architecture.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Architecture</a></li>
+        <li><a href="wiki_contributing.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Contributing</a></li>
+        <li><a href="wiki_code_of_conduct.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Code-of-Conduct</a></li>
+        <li><a href="wiki_setup_on_mac.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Setup-on-mac</a></li>
+        <li><a href="wiki_release_process.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Release-process</a></li>
+        </ul>
+      <a href="wiki_new.html" class="inline-block mt-3 text-[12px] text-muted-foreground hover:text-foreground px-2 py-1.5">+ New page</a>
+    </aside>
+    <div class="min-w-0 space-y-4">
+      <div role="note" class="rounded-md border border-warning/30 bg-warning/10 px-4 py-2.5 text-[13px]">
+        This is an earlier revision. <a href="wiki.html" class="font-medium underline">View the current page</a> or see <a href="wiki_history.html" class="font-medium underline">all revisions</a>.
+      </div>
+      <div class="rounded-md border border-border bg-card overflow-hidden">
+        <h2 class="px-4 py-2 border-b border-border bg-muted/40 text-[13px] font-medium">Changes <span class="ml-2 font-mono text-xs"><span class="text-success">+2</span> <span class="text-destructive">−1</span></span> <span class="ml-2 font-normal text-muted-foreground">compared with <a href="wiki_revision.html" class="font-mono hover:underline">9be0a12</a></span></h2>
+        <div class="overflow-x-auto"><table class="w-full font-mono text-[12px] leading-5"><caption class="sr-only">Changes to Home in revision 1439e1e</caption><tbody><tr class=""><td class="w-12 select-none px-2 text-right text-muted-foreground/70">5</td><td class="w-12 select-none px-2 text-right text-muted-foreground/70">5</td><td class="w-5 select-none text-center text-muted-foreground"> </td><td class="pr-4 whitespace-pre-wrap break-words">## Editing pages</td></tr><tr class=""><td class="w-12 select-none px-2 text-right text-muted-foreground/70">6</td><td class="w-12 select-none px-2 text-right text-muted-foreground/70">6</td><td class="w-5 select-none text-center text-muted-foreground"> </td><td class="pr-4 whitespace-pre-wrap break-words"></td></tr><tr class="bg-destructive/6 dark:bg-destructive/10"><td class="w-12 select-none px-2 text-right text-muted-foreground/70">7</td><td class="w-12 select-none px-2 text-right text-muted-foreground/70"></td><td class="w-5 select-none text-center text-muted-foreground">−</td><td class="pr-4 whitespace-pre-wrap break-words">Anyone with write access can edit pages. Each save writes a commit to the wiki&#39;s bare repo.</td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-12 select-none px-2 text-right text-muted-foreground/70"></td><td class="w-12 select-none px-2 text-right text-muted-foreground/70">7</td><td class="w-5 select-none text-center text-muted-foreground">+</td><td class="pr-4 whitespace-pre-wrap break-words">Anyone with write access can edit pages. Click <strong>Edit</strong> in the page header to open the Markdown editor.</td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-12 select-none px-2 text-right text-muted-foreground/70"></td><td class="w-12 select-none px-2 text-right text-muted-foreground/70">8</td><td class="w-5 select-none text-center text-muted-foreground">+</td><td class="pr-4 whitespace-pre-wrap break-words">Each save is a revision: open <strong>History</strong> to see who changed what.</td></tr><tr class=""><td class="w-12 select-none px-2 text-right text-muted-foreground/70">8</td><td class="w-12 select-none px-2 text-right text-muted-foreground/70">9</td><td class="w-5 select-none text-center text-muted-foreground"> </td><td class="pr-4 whitespace-pre-wrap break-words"></td></tr><tr class=""><td class="w-12 select-none px-2 text-right text-muted-foreground/70">9</td><td class="w-12 select-none px-2 text-right text-muted-foreground/70">10</td><td class="w-5 select-none text-center text-muted-foreground"> </td><td class="pr-4 whitespace-pre-wrap break-words">```sh</td></tr><tr class=""><td class="w-12 select-none px-2 text-right text-muted-foreground/70">10</td><td class="w-12 select-none px-2 text-right text-muted-foreground/70">11</td><td class="w-5 select-none text-center text-muted-foreground"> </td><td class="pr-4 whitespace-pre-wrap break-words">make dev</td></tr></tbody></table></div>
+      </div>
+      <details class="rounded-md border border-border bg-card">
+        <summary class="cursor-pointer px-4 py-2.5 text-[13px] font-medium">Rendered at this revision</summary>
+        <div class="border-t border-border p-6 prose prose-sm dark:prose-invert max-w-none"><h2>Editing pages</h2><p>Anyone with write access can edit pages. Click <strong>Edit</strong> in the page header to open the Markdown editor.</p><p>Each save is a revision: open <strong>History</strong> to see who changed what.</p></div>
+      </details>
+    </div>
+  </div>
+
+</div>
+</main>
+<div id="cz-footer"></div>
+</body>
+</html>

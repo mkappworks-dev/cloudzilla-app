@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>History — Home — Wiki — cloudzilla</title>
+<link rel="stylesheet" href="/assets/tailwind.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen flex flex-col antialiased font-sans">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div id="cz-header" data-repo-tab="wiki"></div>
+<script src="shell.js"></script>
+
+<main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
+<div class="space-y-6">
+
+  <section class="mb-6" aria-labelledby="hist-title">
+    <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2"><a href="repo.html" class="hover:underline">cloudzilla</a> <span aria-hidden="true">·</span> <a href="wiki.html" class="hover:underline">Wiki</a> <span aria-hidden="true">·</span> <a href="wiki.html" class="hover:underline">Home</a> <span aria-hidden="true">·</span> History</p>
+    <h1 id="hist-title" class="text-2xl font-semibold tracking-tight">History: Home</h1>
+    <p class="mt-1 text-[13px] text-muted-foreground">6 revisions, newest first. A rename keeps the history of the page's earlier name.</p>
+  </section>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
+    <aside aria-label="Wiki pages" class="order-last lg:order-first">
+      <form role="search" action="wiki_search.html" method="get" class="mb-4">
+        <label for="wiki-search" class="sr-only">Search the wiki</label>
+        <input id="wiki-search" type="search" name="q" placeholder="Search the wiki" class="flex h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
+      </form>
+      <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Pages</p>
+      <ul class="space-y-0.5 text-[13px]">
+        <li><a href="wiki.html" class="block px-2 py-1.5 rounded-md font-medium bg-muted text-foreground" aria-current="page">Home</a></li>
+        <li><a href="wiki_architecture.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Architecture</a></li>
+        <li><a href="wiki_contributing.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Contributing</a></li>
+        <li><a href="wiki_code_of_conduct.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Code-of-Conduct</a></li>
+        <li><a href="wiki_setup_on_mac.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Setup-on-mac</a></li>
+        <li><a href="wiki_release_process.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Release-process</a></li>
+        </ul>
+      <a href="wiki_new.html" class="inline-block mt-3 text-[12px] text-muted-foreground hover:text-foreground px-2 py-1.5">+ New page</a>
+    </aside>
+    <div class="min-w-0">
+      <div class="rounded-md border border-border bg-card overflow-hidden">
+        <ol class="divide-y divide-border" aria-label="Revisions of Home">
+        <li class="px-4 py-2.5 flex items-center gap-3 hover:bg-muted/40">
+          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">MA</span>
+          <div class="min-w-0 flex-1">
+            <p class="flex items-center gap-2 text-[13px]"><a href="wiki_revision.html" class="font-medium hover:underline truncate">Update Home</a><span class="inline-flex items-center h-[18px] px-1.5 rounded-full border text-[10px] font-medium bg-success/15 text-success border-success/30">Current</span></p>
+            <p class="text-[12px] text-muted-foreground"><span class="font-medium">malith</span> edited <time datetime="2026-05-12T09:30:00Z" title="May 12, 2026">May 12, 2026</time></p>
+          </div>
+          <a href="wiki_revision.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0">420b44b</a>
+          <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0" aria-label="Changes in 420b44b">Changes</a>
+        </li>
+        <li class="px-4 py-2.5 flex items-center gap-3 hover:bg-muted/40">
+          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="Daisy K.">DK</span>
+          <div class="min-w-0 flex-1">
+            <p class="flex items-center gap-2 text-[13px]"><a href="wiki_revision.html" class="font-medium hover:underline truncate">Rewrite the editing section</a></p>
+            <p class="text-[12px] text-muted-foreground"><span class="font-medium">Daisy K.</span> edited <time datetime="2026-05-09T14:10:00Z" title="May 9, 2026">May 9, 2026</time></p>
+          </div>
+          <a href="wiki_revision.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0">1439e1e</a>
+          <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0" aria-label="Changes in 1439e1e">Changes</a>
+        </li>
+        <li class="px-4 py-2.5 flex items-center gap-3 hover:bg-muted/40">
+          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">MA</span>
+          <div class="min-w-0 flex-1">
+            <p class="flex items-center gap-2 text-[13px]"><a href="wiki_revision.html" class="font-medium hover:underline truncate">Rename Getting-started to Home</a></p>
+            <p class="text-[12px] text-muted-foreground"><span class="font-medium">malith</span> edited <time datetime="2026-04-30T08:02:00Z" title="Apr 30, 2026">Apr 30, 2026</time></p>
+          </div>
+          <a href="wiki_revision.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0">9be0a12</a>
+          <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0" aria-label="Changes in 9be0a12">Changes</a>
+        </li>
+        <li class="px-4 py-2.5 flex items-center gap-3 hover:bg-muted/40">
+          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="Ines Novak">IN</span>
+          <div class="min-w-0 flex-1">
+            <p class="flex items-center gap-2 text-[13px]"><a href="wiki_revision.html" class="font-medium hover:underline truncate">Add the local render command</a></p>
+            <p class="text-[12px] text-muted-foreground"><span class="font-medium">Ines Novak</span> edited <time datetime="2026-04-22T17:45:00Z" title="Apr 22, 2026">Apr 22, 2026</time></p>
+          </div>
+          <a href="wiki_revision.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0">c07d3f5</a>
+          <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0" aria-label="Changes in c07d3f5">Changes</a>
+        </li>
+        <li class="px-4 py-2.5 flex items-center gap-3 hover:bg-muted/40">
+          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">MA</span>
+          <div class="min-w-0 flex-1">
+            <p class="flex items-center gap-2 text-[13px]"><a href="wiki_revision.html" class="font-medium hover:underline truncate">Update Getting-started</a></p>
+            <p class="text-[12px] text-muted-foreground"><span class="font-medium">malith</span> edited <time datetime="2026-04-22T10:20:00Z" title="Apr 22, 2026">Apr 22, 2026</time></p>
+          </div>
+          <a href="wiki_revision.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0">5a8e771</a>
+          <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0" aria-label="Changes in 5a8e771">Changes</a>
+        </li>
+        <li class="px-4 py-2.5 flex items-center gap-3 hover:bg-muted/40">
+          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="Daisy K.">DK</span>
+          <div class="min-w-0 flex-1">
+            <p class="flex items-center gap-2 text-[13px]"><a href="wiki_revision.html" class="font-medium hover:underline truncate">Add Getting-started</a></p>
+            <p class="text-[12px] text-muted-foreground"><span class="font-medium">Daisy K.</span> edited <time datetime="2026-04-02T11:00:00Z" title="Apr 2, 2026">Apr 2, 2026</time></p>
+          </div>
+          <a href="wiki_revision.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0">e3f20b9</a>
+          <a href="wiki_revision.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0" aria-label="Changes in e3f20b9">Changes</a>
+        </li>
+        </ol>
+      </div>
+      <nav class="mt-4 flex items-center justify-between text-[13px]" aria-label="Pagination">
+        <span class="text-muted-foreground">Page 1 of 1</span>
+      </nav>
+    </div>
+  </div>
+
+</div>
+</main>
+<div id="cz-footer"></div>
+</body>
+</html>

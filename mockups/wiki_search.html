@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Search “release” — Wiki — cloudzilla</title>
+<link rel="stylesheet" href="/assets/tailwind.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen flex flex-col antialiased font-sans">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div id="cz-header" data-repo-tab="wiki"></div>
+<script src="shell.js"></script>
+
+<main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
+<div class="space-y-6">
+
+  <section class="mb-6" aria-labelledby="search-title">
+    <h1 id="search-title" class="text-2xl font-semibold tracking-tight">Search the wiki</h1>
+    <p class="mt-1 text-[13px] text-muted-foreground" role="status">3 pages match “release”.</p>
+  </section>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
+    <aside aria-label="Wiki pages" class="order-last lg:order-first">
+      <form role="search" action="wiki_search.html" method="get" class="mb-4">
+        <label for="wiki-search" class="sr-only">Search the wiki</label>
+        <input id="wiki-search" type="search" name="q" placeholder="Search the wiki" value="release" class="flex h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
+      </form>
+      <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Pages</p>
+      <ul class="space-y-0.5 text-[13px]">
+        <li><a href="wiki.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Home</a></li>
+        <li><a href="wiki_architecture.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Architecture</a></li>
+        <li><a href="wiki_contributing.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Contributing</a></li>
+        <li><a href="wiki_code_of_conduct.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Code-of-Conduct</a></li>
+        <li><a href="wiki_setup_on_mac.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Setup-on-mac</a></li>
+        <li><a href="wiki_release_process.html" class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">Release-process</a></li>
+        </ul>
+      <a href="wiki_new.html" class="inline-block mt-3 text-[12px] text-muted-foreground hover:text-foreground px-2 py-1.5">+ New page</a>
+    </aside>
+    <div class="min-w-0 space-y-4">
+      <form role="search" action="wiki_search.html" method="get" class="flex items-center gap-2">
+        <label for="wiki-search-main" class="sr-only">Search the wiki</label>
+        <input id="wiki-search-main" type="search" name="q" value="release" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
+        <button type="submit" class="inline-flex items-center justify-center rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm shrink-0">Search</button>
+      </form>
+      <div class="rounded-md border border-border bg-card overflow-hidden">
+        <ul class="divide-y divide-border" aria-label="Matching pages">
+        <li class="px-4 py-3">
+          <h3 class="text-[14px] font-medium"><a href="wiki_release_process.html" class="hover:underline"><mark class="rounded-xs bg-warning/25 text-foreground px-0.5">Release</mark> process</a> <span class="ml-1 font-mono text-[12px] font-normal text-muted-foreground">Release-process</span></h3>
+          <p class="mt-1 text-[13px] text-muted-foreground">…tag the commit, then publish the <mark class="rounded-xs bg-warning/25 text-foreground px-0.5">release</mark> from the Releases tab. Attach the binaries and SHA256SUMS to the <mark class="rounded-xs bg-warning/25 text-foreground px-0.5">release</mark>…</p>
+          <p class="mt-1 text-[12px] text-muted-foreground/80">Last edited by malith on May 3, 2026 · 3 matches</p>
+        </li>
+        <li class="px-4 py-3">
+          <h3 class="text-[14px] font-medium"><a href="wiki_contributing.html" class="hover:underline">Contributing</a> <span class="ml-1 font-mono text-[12px] font-normal text-muted-foreground">Contributing</span></h3>
+          <p class="mt-1 text-[13px] text-muted-foreground">…squash-merged PRs land on main; the next <mark class="rounded-xs bg-warning/25 text-foreground px-0.5">release</mark> picks them up from the changelog…</p>
+          <p class="mt-1 text-[12px] text-muted-foreground/80">Last edited by Daisy K. on Apr 28, 2026 · 1 match</p>
+        </li>
+        <li class="px-4 py-3">
+          <h3 class="text-[14px] font-medium"><a href="wiki.html" class="hover:underline">Welcome to the Cloudzilla wiki</a> <span class="ml-1 font-mono text-[12px] font-normal text-muted-foreground">Home</span></h3>
+          <p class="mt-1 text-[13px] text-muted-foreground">…the longer-form architecture decisions and the <mark class="rounded-xs bg-warning/25 text-foreground px-0.5">release</mark> runbook…</p>
+          <p class="mt-1 text-[12px] text-muted-foreground/80">Last edited by malith on May 12, 2026 · 1 match</p>
+        </li>
+        </ul>
+      </div>
+      <p class="text-[12px] text-muted-foreground">Searches page titles and text in the current revision, ignoring case. Pages with a title match come first.</p>
+    </div>
+  </div>
+
+</div>
+</main>
+<div id="cz-footer"></div>
+</body>
+</html>
