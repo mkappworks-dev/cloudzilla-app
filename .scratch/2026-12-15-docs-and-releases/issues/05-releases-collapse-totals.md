@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 
 Spec: [../spec.md](../spec.md)
@@ -25,9 +25,9 @@ Older releases fold away; every release shows its total.
 
 ## Acceptance criteria
 
-- [ ] With 5 published releases and a draft: the draft and the newest three are open, the oldest two collapsed
-- [ ] A collapsed release with no notes and no files has no disclosure
-- [ ] `/releases#rel-<id>` for a collapsed release opens it and scrolls to it, on load and on an index click
-- [ ] The summary toggles without navigating; the card's other area still opens the release
-- [ ] Totals and separators render on the list, with "1 download" for one
-- [ ] Checked live at 1440, light and dark, against `mockups/releases.html`; reduced-motion keeps no rotation animation
+- [x] With 5 published releases and a draft: the draft and the newest three are open, the oldest two collapsed
+- [x] A collapsed release with no notes and no files has no disclosure
+- [x] `/releases#rel-<id>` for a collapsed release opens it and scrolls to it, on load and on an index click
+- [x] The summary toggles without navigating; the card's other area still opens the release
+- [x] Totals and separators render on the list, with "1 download" for one
+- [x] Checked live at 1440, light and dark, against `mockups/releases.html`; reduced-motion keeps no rotation animation

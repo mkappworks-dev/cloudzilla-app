@@ -475,3 +475,42 @@ func TestReleases_VersionIndex(t *testing.T) {
 		t.Error("a release without downloads shows a count")
 	}
 }
+
+func TestReleases_OlderNotesCollapse(t *testing.T) {
+	e := newGitMetaEnv(t)
+	var ids []int64
+	for _, tag := range []string{"v1", "v2", "v3", "v4", "v5"} {
+		ids = append(ids, e.seedRelease(t, tag, false, false))
+	}
+	draft := e.seedRelease(t, "v6-draft", true, false)
+	if _, err := e.db.Exec(`UPDATE releases SET body = '' WHERE id = $1`, ids[0]); err != nil {
+		t.Fatal(err)
+	}
+	e.seedAsset(t, ids[1], "one.zip", 1)
+	e.seedAsset(t, ids[4], "big.tar.gz", 1204)
+	e.seedAsset(t, ids[4], "SHA256SUMS", 96)
+
+	rr := e.page(t, e.pagePath("/releases"), e.owner.token, false)
+	wantStatus(t, rr, http.StatusOK)
+	cards := map[int64]string{}
+	for _, part := range strings.Split(rr.Body.String(), `<article id="rel-`)[1:] {
+		id, _ := strconv.ParseInt(part[:strings.IndexByte(part, '"')], 10, 64)
+		cards[id] = part[:strings.Index(part, "</article>")]
+	}
+	collapsed := map[int64]bool{ids[1]: true}
+	for _, id := range append(ids, draft) {
+		has := strings.Contains(cards[id], "Show notes and files")
+		if has != collapsed[id] {
+			t.Errorf("release %d: disclosure = %v, want %v", id, has, collapsed[id])
+		}
+	}
+	if !strings.Contains(cards[ids[1]], "<span>1 download</span>") {
+		t.Error("the release total does not read 1 download")
+	}
+	if !strings.Contains(cards[ids[4]], "<span>1,300 downloads</span>") || !strings.Contains(cards[ids[4]], "<span>1,204 downloads</span>") {
+		t.Error("totals and per-file counts lack thousands separators")
+	}
+	if strings.Contains(cards[ids[2]], "downloads</span>") {
+		t.Error("a release without downloads shows a total")
+	}
+}
