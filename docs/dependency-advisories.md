@@ -139,3 +139,30 @@ Each matched advisory carries its id, summary, severity, the range that matched 
 `≤ 1.2.3`, or the listed version) and that range's fixed version. One advisory matches a dependency at most once. The
 dependency's **fix** is the highest of its matches' fixed versions, the lowest release that clears them all; there is
 none when any match has no fixed version.
+
+## Page
+
+`PageDependencies` loads the feed rows and, when any feed is loaded, the verdicts; anyone who can read the repository
+sees them, with no new permission. A repository with no dependencies shows the same empty state as before.
+
+- **Revision line** under the title (see [Revision](#revision)), then a **summary line**: `N vulnerable dependencies`,
+  `M advisories · 1 critical, 2 high` (distinct advisories, worst severity first), and a **Vulnerable only** link to
+  `?show=vulnerable`. The filter keeps only rows with a matched advisory and drops groups left empty; when none is left
+  it says "No vulnerable dependencies in the checked versions" and how many dependencies were not checked. Its link back
+  reads **All dependencies**. The counts are taken before the filter.
+- **Notices.** With no feed loaded there is no summary and no Advisories column, and a notice says vulnerabilities are
+  not checked: a superadmin is shown `cz-admin advisories sync --from <path>`, anyone else is asked to find an
+  administrator. When the oldest feed of a manager the repository uses was synced longer ago than
+  `advisories.stale_after`, a warning gives its date.
+- **Table.** Columns Package (`w-[50%]`), Type (`w-24`), Version (`w-40`) and Advisories (the rest) in a `table-fixed`
+  table, so the Advisories column starts at the same x in every group; `go` has no dev split and keeps an empty Type
+  column with an `sr-only` header. Rows are top-aligned.
+- **Advisories cell.** A vulnerable row shows a badge with the count and worst severity (`2 · high`: critical and high
+  in the destructive tone, moderate in warning, low and unknown muted; the severity is always in the text), `Fix: x.y.z`
+  when a fix exists, and a `<details>` listing each advisory's id, summary, severity, matched range and fixed version.
+  The id links to `https://osv.dev/vulnerability/<id>` unless `advisories.external_links` is off. A checked row with no
+  match says "No known advisories"; an unchecked one says "Not checked" (or "Not checked: no PyPI feed") with the reason
+  in its `title`. A group with a range row gets a footnote explaining "not checked".
+
+[`mockups/dependencies.html`](../mockups/dependencies.html) is the standing mock, with `?state=no-feed`, `stale`,
+`no-revision` and `?show=vulnerable`.

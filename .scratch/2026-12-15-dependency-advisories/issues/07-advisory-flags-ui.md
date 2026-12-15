@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 02, 05
 
 See [spec](../spec.md). Layout: [`mockups/dependencies.html`](../../../mockups/dependencies.html).
@@ -41,10 +41,22 @@ Show each dependency's advisory verdict, a summary and the feed state on `PageDe
 
 ## Acceptance criteria
 
-- [ ] Vulnerable, fixed-available, clean, not-checked and no-feed rows each render as in the mock
-- [ ] The summary counts match the rows; `?show=vulnerable` filters and its empty state reads correctly
-- [ ] No-feed and stale-feed notices show; an administrator and a reader see their own wording
-- [ ] With `advisories.external_links = false` no advisory id is a link
-- [ ] The column is absent when no feed is loaded, and the page is unchanged for a repository with no dependencies
-- [ ] The standing mock matches the page; checked light and dark at 1440 on the mock and the real page
-- [ ] Tests for handler, templ and the filter
+- [x] Vulnerable, fixed-available, clean, not-checked and no-feed rows each render as in the mock
+- [x] The summary counts match the rows; `?show=vulnerable` filters and its empty state reads correctly
+- [x] No-feed and stale-feed notices show; an administrator and a reader see their own wording
+- [x] With `advisories.external_links = false` no advisory id is a link
+- [x] The column is absent when no feed is loaded, and the page is unchanged for a repository with no dependencies
+- [x] The standing mock matches the page; checked light and dark at 1440 on the mock and the real page
+- [x] Tests for handler, templ and the filter
+
+## Comments
+
+Claude, 2026-12-15: Checked on a throwaway server (scratch database, `cz-admin seed`, unique cookie name) with a seeded
+repository whose `go.mod`, `package.json` and `requirements.txt` pin go-git v5.4.2, mermaid 10.9.0 and jinja2 3.1.4,
+and a hand-made Go and npm OSV fixture: default, `?show=vulnerable`, details open, stale feed and no feed, at 1440 in
+light and dark, against `mockups/dependencies.html`. The column x positions are identical to the mock in every group,
+a `<summary>` opens with Enter, and a signed-out reader and the superadmin each see their own no-feed wording. Choices
+the mock leaves open: moderate badges use the warning tone, low and unknown the muted one; the group footnote shows
+only for a range row, as in the mock, and the old "any version" footnote stays only while no feed is loaded; the
+stale notice uses the oldest feed among the managers the repository uses; summary counts are distinct advisories and
+are taken before the filter; the group header counts the rows shown. `mockups/index.html` now lists the mock's states.

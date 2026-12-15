@@ -1,14 +1,18 @@
 package components
 
+import "strconv"
+
 type DependencyGroupData struct {
 	PackageMgr string
 	Label      string
 	// Manifest is the root file the rows were read from and ManifestURL links to it; both are empty when unknown.
 	Manifest    string
 	ManifestURL string
-	// TracksDev is false for a manager whose manifest has no dev/prod split, so no Type column is drawn.
+	// TracksDev is false for a manager whose manifest has no dev/prod split, so its Type cells are empty.
 	TracksDev bool
-	Rows      []DependencyRow
+	// ShowAdvisories draws the Advisories column; it is false while no advisory feed is loaded.
+	ShowAdvisories bool
+	Rows           []DependencyRow
 }
 
 type DependencyRow struct {
@@ -17,6 +21,31 @@ type DependencyRow struct {
 	IsDev   bool
 	// RegistryURL is the package's registry page; empty renders the name as text.
 	RegistryURL string
+	Advisory    DependencyAdvisory
+}
+
+// DependencyAdvisory is a row's advisory verdict: Checked with Items is vulnerable, Checked without is clean, and
+// not Checked carries a label and a reason for its title.
+type DependencyAdvisory struct {
+	Checked bool
+	// NotChecked is the marker text ("Not checked", "Not checked: no PyPI feed") and NotCheckedTitle says why.
+	NotChecked      string
+	NotCheckedTitle string
+	// Range is true when the row was not checked because its version is a range, which the group footnote explains.
+	Range    bool
+	Severity string
+	Fix      string
+	Items    []DependencyAdvisoryItem
+}
+
+// DependencyAdvisoryItem is one matched advisory; URL is empty when external links are off.
+type DependencyAdvisoryItem struct {
+	ID       string
+	URL      string
+	Summary  string
+	Severity string
+	Affected string
+	Fixed    string
 }
 
 templ DependencyGroup(d DependencyGroupData) {
@@ -31,19 +60,24 @@ templ DependencyGroup(d DependencyGroupData) {
 			</h2>
 			<span class="text-xs text-muted-foreground">{ d.PackageMgr } · { Count(len(d.Rows), "dependency", "dependencies") }</span>
 		</header>
-		<table class="w-full text-sm">
+		<table class="w-full table-fixed text-sm">
 			<thead class="border-b border-border bg-muted/40 text-left text-xs font-mono uppercase tracking-wider text-muted-foreground">
 				<tr>
-					<th scope="col" class="px-4 py-2 font-medium">Package</th>
-					<th scope="col" class="px-4 py-2 font-medium">Version</th>
+					<th scope="col" class="px-4 py-2 font-medium w-[50%]">Package</th>
 					if d.TracksDev {
-						<th scope="col" class="px-4 py-2 font-medium">Type</th>
+						<th scope="col" class="px-4 py-2 font-medium w-24">Type</th>
+					} else {
+						<th scope="col" class="px-4 py-2 w-24"><span class="sr-only">Type</span></th>
+					}
+					<th scope="col" class="px-4 py-2 font-medium w-40">Version</th>
+					if d.ShowAdvisories {
+						<th scope="col" class="px-4 py-2 font-medium">Advisories</th>
 					}
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-border">
 				for _, r := range d.Rows {
-					<tr class="hover:bg-muted/40">
+					<tr class="hover:bg-muted/40 align-top">
 						<td class="px-4 py-2 font-mono break-all">
 							if r.RegistryURL != "" {
 								<a href={ templ.SafeURL(r.RegistryURL) } target="_blank" rel="noopener noreferrer" class="hover:underline inline-flex items-center gap-1">
@@ -54,35 +88,105 @@ templ DependencyGroup(d DependencyGroupData) {
 								{ r.Package }
 							}
 						</td>
-						<td class="px-4 py-2 text-xs text-muted-foreground font-mono">
+						<td class="px-4 py-2">
+							if d.TracksDev && r.IsDev {
+								<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">dev</span>
+							} else if d.TracksDev {
+								<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
+							}
+						</td>
+						<td class="px-4 py-2 text-xs text-muted-foreground font-mono break-all">
 							if r.Version == "" {
 								<span title="The manifest doesn't pin a version, so any version is accepted">any version</span>
 							} else {
 								{ r.Version }
 							}
 						</td>
-						if d.TracksDev {
+						if d.ShowAdvisories {
 							<td class="px-4 py-2">
-								if r.IsDev {
-									<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">dev</span>
-								} else {
-									<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
-								}
+								@dependencyAdvisoryCell(r.Advisory)
 							</td>
 						}
 					</tr>
 				}
 			</tbody>
 		</table>
-		if dependencyHasUnpinned(d.Rows) {
+		if d.ShowAdvisories && dependencyHasRange(d.Rows) {
+			<p class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground">Not checked: the manifest gives a version range or no version, so no single release can be compared with an advisory.</p>
+		} else if !d.ShowAdvisories && dependencyHasUnpinned(d.Rows) {
 			<p class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground">any version: the manifest doesn't pin a version, so any release is accepted.</p>
 		}
 	</section>
 }
 
+templ dependencyAdvisoryCell(a DependencyAdvisory) {
+	if !a.Checked {
+		<span class="text-xs text-muted-foreground" title={ a.NotCheckedTitle }>{ a.NotChecked }</span>
+	} else if len(a.Items) == 0 {
+		<span class="text-xs text-muted-foreground">No known advisories</span>
+	} else {
+		<details class="group">
+			<summary class="flex flex-wrap items-center gap-2 cursor-pointer list-none">
+				<span class={ "inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium", severityBadgeClass(a.Severity) }>{ strconv.Itoa(len(a.Items)) } · { a.Severity }</span>
+				if a.Fix != "" {
+					<span class="text-xs text-success">Fix: { a.Fix }</span>
+				}
+				<span class="text-xs text-muted-foreground underline">Details</span>
+			</summary>
+			<div class="mt-2 flex flex-col gap-3 rounded-md border border-border bg-background p-3 text-xs">
+				for _, it := range a.Items {
+					<div>
+						<p class="font-medium">
+							if it.URL != "" {
+								<a href={ templ.SafeURL(it.URL) } target="_blank" rel="noopener noreferrer" class="font-mono hover:underline">{ it.ID }</a>
+							} else {
+								<span class="font-mono">{ it.ID }</span>
+							}
+							<span class="text-muted-foreground">· { it.Severity }</span>
+						</p>
+						if it.Summary != "" {
+							<p class="mt-1 text-muted-foreground">{ it.Summary }</p>
+						}
+						<p class="mt-1 text-muted-foreground">
+							Affected: <span class="font-mono">{ it.Affected }</span>
+							if it.Fixed != "" {
+								· Fixed in <span class="font-mono">{ it.Fixed }</span>
+							} else {
+								· No fixed version
+							}
+						</p>
+					</div>
+				}
+			</div>
+		</details>
+	}
+}
+
+// severityBadgeClass tones a badge by severity; the severity is also in the badge text, so colour is never the only
+// signal.
+func severityBadgeClass(severity string) string {
+	switch severity {
+	case "critical", "high":
+		return "bg-destructive/15 text-destructive border-destructive/30"
+	case "moderate":
+		return "bg-warning/15 text-warning border-warning/30"
+	default:
+		return "bg-muted text-muted-foreground border-border"
+	}
+}
+
 func dependencyHasUnpinned(rows []DependencyRow) bool {
 	for _, r := range rows {
 		if r.Version == "" {
+			return true
+		}
+	}
+	return false
+}
+
+func dependencyHasRange(rows []DependencyRow) bool {
+	for _, r := range rows {
+		if r.Advisory.Range {
 			return true
 		}
 	}

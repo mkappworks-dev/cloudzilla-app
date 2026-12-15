@@ -36,7 +36,7 @@ Make the Dependencies page say which commit its list was read from.
 - [x] A repository with rows and no scan re-parses once and then shows its revision
 - [x] The page links the short SHA to the commit; "Revision not recorded" is the fallback
 - [x] Tests: store round-trip, `ParseAndStore` records the SHA, handler renders the line
-- [ ] The mock matches; checked light and dark at 1440
+- [x] The mock matches; checked light and dark at 1440
 
 ## Comments
 

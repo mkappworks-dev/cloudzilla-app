@@ -235,6 +235,26 @@ type DependenciesData struct {
 	// UnsupportedManifest names a root manifest the graph can't read, set only when Groups is empty.
 	UnsupportedManifest string
 	Revision            DependencyRevision
+	Advisories          DependencyAdvisorySummary
+}
+
+// DependencyAdvisorySummary is the page's advisory summary line, filter and feed notices.
+type DependencyAdvisorySummary struct {
+	// FeedLoaded is false until any advisory feed is synced; the page then shows a notice and no Advisories column.
+	FeedLoaded bool
+	// CanSync tells a superadmin the command that loads a feed; others are asked to find an administrator.
+	CanSync bool
+	// StaleSince is the oldest sync of a feed this repository's managers use, set only when older than StaleAfter.
+	StaleSince time.Time
+	StaleAfter time.Duration
+	Vulnerable int
+	// Advisories counts distinct advisories, and Severities their worst-first counts ("1 critical", "2 high").
+	Advisories int
+	Severities []string
+	NotChecked int
+	// VulnerableOnly is ?show=vulnerable; PageURL is the unfiltered page.
+	VulnerableOnly bool
+	PageURL        string
 }
 
 // DependencyRevision is the commit the dependency rows were read from; a zero value means none is recorded.

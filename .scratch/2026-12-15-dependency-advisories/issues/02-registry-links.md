@@ -31,7 +31,7 @@ Each package name on the Dependencies page links to its public registry page, bu
 - [x] An override in `registry_urls.npm` changes the npm links only
 - [x] A bad base URL fails startup with an error naming the key
 - [x] Tests: `registryURL` table, config validation, templ renders the anchor and its absence
-- [ ] Config docs, `docs/dependency-advisories.md` and the mock match; light and dark at 1440
+- [x] Config docs, `docs/dependency-advisories.md` and the mock match; light and dark at 1440
 
 ## Comments
 
