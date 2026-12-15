@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md)
@@ -28,10 +28,10 @@ Two read-only pages, per the mocks `wiki_history.html` and `wiki_revision.html`.
 
 ## Acceptance criteria
 
-- [ ] History pages and the last page of a 31-revision history work; an out-of-range `?page=` shows the last page
-- [ ] The first revision shows the whole page as added; a later one shows only its changes
-- [ ] A SHA from another page, a non-hex SHA and a page with no revisions are 404
-- [ ] A private wiki is 404 to an anonymous viewer and to a user without read access; a disabled wiki is 404
-- [ ] A page literally named `history` still renders at `/wiki/history`
-- [ ] Rendered Markdown uses the page renderer (mentions linked, sanitised)
-- [ ] Both pages match their mocks at 1440, light and dark, checked live; `docs/wiki.md` updated
+- [x] History pages and the last page of a 31-revision history work; an out-of-range `?page=` shows the last page
+- [x] The first revision shows the whole page as added; a later one shows only its changes
+- [x] A SHA from another page, a non-hex SHA and a page with no revisions are 404
+- [x] A private wiki is 404 to an anonymous viewer and to a user without read access; a disabled wiki is 404
+- [x] A page literally named `history` still renders at `/wiki/history`
+- [x] Rendered Markdown uses the page renderer (mentions linked, sanitised)
+- [x] Both pages match their mocks at 1440, light and dark, checked live; `docs/wiki.md` updated

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -217,4 +218,102 @@ func TestWikiRoutes_PageShowsItsLastEdit(t *testing.T) {
 	if strings.Contains(rr.Body.String(), "Last edited by") {
 		t.Error("a missing page shows a last-edited line")
 	}
+}
+
+func TestWikiRoutes_HistoryPagesThroughRevisions(t *testing.T) {
+	e := newR2Env(t)
+	author := service.GitAuthor{Name: "Tester", Email: "tester@nowhere.invalid"}
+	for i := 1; i <= 31; i++ {
+		if err := e.svc.Code.WikiPageSave(e.owner.name, "proj", "Home", "v"+strconv.Itoa(i), author, "Edit number "+strconv.Itoa(i)); err != nil {
+			t.Fatalf("WikiPageSave: %v", err)
+		}
+	}
+	history := e.wikiPage("Home") + "/history"
+
+	rr := e.form(t, http.MethodGet, history, "", nil, false)
+	wantStatus(t, rr, http.StatusOK)
+	bodyHas(t, rr, "31 revisions, newest first")
+	bodyHas(t, rr, "Edit number 31</a>")
+	bodyHas(t, rr, ">Current</span>")
+	bodyHas(t, rr, "Page 1 of 2")
+
+	for _, q := range []string{"?page=2", "?page=99"} {
+		rr = e.form(t, http.MethodGet, history+q, "", nil, false)
+		wantStatus(t, rr, http.StatusOK)
+		bodyHas(t, rr, "Edit number 1</a>")
+		bodyHas(t, rr, "Page 2 of 2")
+		if strings.Contains(rr.Body.String(), "Edit number 31<") || strings.Contains(rr.Body.String(), ">Current</span>") {
+			t.Errorf("%s shows the newest revision", q)
+		}
+	}
+	wantStatus(t, e.form(t, http.MethodGet, e.wikiPage("Never")+"/history", "", nil, false), http.StatusNotFound)
+}
+
+func TestWikiRoutes_RevisionShowsItsChanges(t *testing.T) {
+	e := newR2Env(t)
+	e.saveWiki(t, e.owner.token, "Home", "# Home\n\nfirst line\n")
+	e.saveWiki(t, e.owner.token, "Home", "# Home\n\nfirst line\n\nping @"+e.writer.name+" <script>alert(1)</script>\n")
+	e.saveWiki(t, e.owner.token, "Other", "other")
+	revs, err := e.svc.Code.WikiPageRevisions(e.owner.name, "proj", "Home", 1, 30)
+	if err != nil || len(revs.Revisions) != 2 {
+		t.Fatalf("revisions = %+v, %v", revs, err)
+	}
+	newest, first := revs.Revisions[0].SHA, revs.Revisions[1].SHA
+	revURL := func(sha string) string { return e.wikiPage("Home") + "/history/" + sha }
+
+	rr := e.form(t, http.MethodGet, revURL(first[:7]), "", nil, false)
+	wantStatus(t, rr, http.StatusOK)
+	bodyHas(t, rr, "revision 1 of 2")
+	bodyHas(t, rr, "This is an earlier revision.")
+	bodyHas(t, rr, "the first revision of this page")
+	bodyHas(t, rr, `<span class="text-success">+3</span>`)
+
+	rr = e.form(t, http.MethodGet, revURL(newest), "", nil, false)
+	wantStatus(t, rr, http.StatusOK)
+	bodyHas(t, rr, "revision 2 of 2")
+	bodyHas(t, rr, `compared with <a href="`+revURL(first[:7])+`"`)
+	bodyHas(t, rr, `<span class="text-success">+2</span>`)
+	bodyHas(t, rr, `href="/`+e.writer.name+`"`)
+	if strings.Contains(rr.Body.String(), "This is an earlier revision.") {
+		t.Error("the newest revision says it is an earlier one")
+	}
+	if strings.Contains(rr.Body.String(), "<script>alert(1)") {
+		t.Error("the rendered revision is not sanitised")
+	}
+
+	other, _ := e.svc.Code.WikiPageRevisions(e.owner.name, "proj", "Other", 1, 30)
+	for _, sha := range []string{other.Revisions[0].SHA, "not-a-sha", "abc12", strings.Repeat("g", 7)} {
+		wantStatus(t, e.form(t, http.MethodGet, revURL(sha), "", nil, false), http.StatusNotFound)
+	}
+	wantStatus(t, e.form(t, http.MethodGet, e.wikiPage("Never")+"/history/"+first, "", nil, false), http.StatusNotFound)
+}
+
+func TestWikiRoutes_APageNamedHistoryStillRenders(t *testing.T) {
+	e := newR2Env(t)
+	e.saveWiki(t, e.owner.token, "history", "# The history page")
+	rr := e.form(t, http.MethodGet, e.wikiPage("history"), "", nil, false)
+	wantStatus(t, rr, http.StatusOK)
+	bodyHas(t, rr, "The history page")
+	wantStatus(t, e.form(t, http.MethodGet, e.wikiPage("history")+"/history", "", nil, false), http.StatusOK)
+}
+
+func TestWikiRoutes_HistoryOfAPrivateOrDisabledWikiIsNotFound(t *testing.T) {
+	e := newR2Env(t)
+	if _, err := e.svc.Repo.Create(context.Background(), e.owner.id, e.owner.name, "vault", "", true, service.RepoInitOptions{AddREADME: true}); err != nil {
+		t.Fatalf("create private repo: %v", err)
+	}
+	wantStatus(t, e.form(t, http.MethodPost, "/api/repos/"+e.owner.name+"/vault/wiki/Home", e.owner.token, url.Values{"content": {"secret"}}, false), http.StatusSeeOther)
+	revs, _ := e.svc.Code.WikiPageRevisions(e.owner.name, "vault", "Home", 1, 30)
+	history := "/" + e.owner.name + "/vault/wiki/Home/history"
+	for _, path := range []string{history, history + "/" + revs.Revisions[0].SHA} {
+		wantStatus(t, e.form(t, http.MethodGet, path, "", nil, false), http.StatusNotFound)
+		wantStatus(t, e.form(t, http.MethodGet, path, e.outsider.token, nil, false), http.StatusNotFound)
+		wantStatus(t, e.form(t, http.MethodGet, path, e.owner.token, nil, false), http.StatusOK)
+	}
+
+	e.saveWiki(t, e.owner.token, "Home", "x")
+	home, _ := e.svc.Code.WikiPageRevisions(e.owner.name, "proj", "Home", 1, 30)
+	e.disableWiki(t)
+	wantStatus(t, e.form(t, http.MethodGet, e.wikiPage("Home")+"/history", e.owner.token, nil, false), http.StatusNotFound)
+	wantStatus(t, e.form(t, http.MethodGet, e.wikiPage("Home")+"/history/"+home.Revisions[0].SHA, e.owner.token, nil, false), http.StatusNotFound)
 }

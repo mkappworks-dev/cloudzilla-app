@@ -1,6 +1,7 @@
 package service
 
 import (
+	"errors"
 	"reflect"
 	"testing"
 
@@ -167,5 +168,64 @@ func TestWikiPageLastEdits_OneWalkForManySlugs(t *testing.T) {
 	empty, err := newWikiTestService(t).WikiPageLastEdits("alice", "proj", []string{"Home"})
 	if err != nil || len(empty) != 0 {
 		t.Errorf("empty wiki = %+v, %v", empty, err)
+	}
+}
+
+func TestWikiPageRevision_ShowsTheChangesAndTheTextAtThatRevision(t *testing.T) {
+	t.Parallel()
+	svc := newWikiTestService(t)
+
+	saveWikiPage(t, svc, "Home", "# Home\n\none\ntwo\n", "Add Home", wikiTestAuthor)
+	saveWikiPage(t, svc, "Other", "# Other\n", "Add Other", wikiTestAuthor)
+	saveWikiPage(t, svc, "Home", "# Home\n\none\n2\n", "Edit Home", wikiTestAuthor)
+	saveWikiPage(t, svc, "Home", "# Home\n\none\n2\nthree\n", "Grow Home", wikiTestAuthor)
+	revs, _ := svc.WikiPageRevisions("alice", "proj", "Home", 1, 30)
+	first, middle := revs.Revisions[2], revs.Revisions[1]
+
+	got, err := svc.WikiPageRevision("alice", "proj", "Home", first.SHA)
+	if err != nil {
+		t.Fatalf("first revision: %v", err)
+	}
+	if got.Number != 1 || got.Total != 3 || got.Previous != nil || !got.Diff.IsNew || got.Diff.Added != 4 || got.Diff.Deleted != 0 {
+		t.Errorf("first = number %d of %d, previous %v, diff new=%v +%d -%d", got.Number, got.Total, got.Previous, got.Diff.IsNew, got.Diff.Added, got.Diff.Deleted)
+	}
+
+	got, err = svc.WikiPageRevision("alice", "proj", "Home", middle.SHA[:7])
+	if err != nil {
+		t.Fatalf("middle revision by short SHA: %v", err)
+	}
+	if got.Revision.SHA != middle.SHA || got.Number != 2 || got.Previous == nil || got.Previous.SHA != first.SHA {
+		t.Errorf("middle = %+v", got)
+	}
+	if got.Content != "# Home\n\none\n2\n" || got.Diff.Added != 1 || got.Diff.Deleted != 1 {
+		t.Errorf("middle content %q, diff +%d -%d", got.Content, got.Diff.Added, got.Diff.Deleted)
+	}
+
+	other, _ := svc.WikiPageRevisions("alice", "proj", "Other", 1, 30)
+	for _, sha := range []string{other.Revisions[0].SHA, "zzzzzzz", "abc", first.SHA + "0"} {
+		if _, err := svc.WikiPageRevision("alice", "proj", "Home", sha); !errors.Is(err, ErrWikiRevisionNotFound) {
+			t.Errorf("sha %q: err = %v, want ErrWikiRevisionNotFound", sha, err)
+		}
+	}
+	if _, err := svc.WikiPageRevision("alice", "proj", "Never", first.SHA); !errors.Is(err, ErrWikiRevisionNotFound) {
+		t.Errorf("missing page: err = %v", err)
+	}
+}
+
+func TestWikiPageRevision_ARenameShowsNoTextChange(t *testing.T) {
+	t.Parallel()
+	svc := newWikiTestService(t)
+	saveWikiPage(t, svc, "Old", "# Page\n", "Add Old", wikiTestAuthor)
+	if err := svc.WikiPageRename("alice", "proj", "Old", "New", wikiTestAuthor, ""); err != nil {
+		t.Fatalf("WikiPageRename: %v", err)
+	}
+	revs, _ := svc.WikiPageRevisions("alice", "proj", "New", 1, 30)
+
+	got, err := svc.WikiPageRevision("alice", "proj", "New", revs.Revisions[0].SHA)
+	if err != nil {
+		t.Fatalf("WikiPageRevision: %v", err)
+	}
+	if got.Revision.RenamedFrom != "Old" || got.Diff.OldPath != "Old.md" || got.Diff.NewPath != "New.md" || len(got.Diff.Hunks) != 0 {
+		t.Errorf("rename = %+v", got)
 	}
 }

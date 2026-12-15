@@ -372,6 +372,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Get("/{owner}/{repo}/wiki/new", h.PageWikiNew)
 	r.With(optAuthMW).Get("/{owner}/{repo}/wiki/{slug}", h.PageWikiPage)
 	r.With(authMW).Get("/{owner}/{repo}/wiki/{slug}/edit", h.PageWikiEdit)
+	r.With(optAuthMW).Get("/{owner}/{repo}/wiki/{slug}/history", h.PageWikiHistory)
+	r.With(optAuthMW).Get("/{owner}/{repo}/wiki/{slug}/history/{sha}", h.PageWikiRevision)
 	r.With(optAuthMW).Get("/{owner}/{repo}/projects", h.PageProjects)
 	r.With(optAuthMW).Get("/{owner}/{repo}/projects/{id}", h.PageProjectDetail)
 	r.With(optAuthMW).Get("/{owner}/{repo}/discussions", h.PageDiscussions)

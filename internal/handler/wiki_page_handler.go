@@ -2,12 +2,15 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
@@ -18,6 +21,43 @@ func (h *Handler) PageWikiHome(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
 	http.Redirect(w, r, "/"+owner+"/"+repoName+"/wiki/Home", http.StatusFound)
+}
+
+// wikiReader is the viewer's access to a readable wiki.
+type wikiReader struct {
+	repo      *model.Repository
+	canWrite  bool
+	canManage bool
+}
+
+// readableWiki answers 404 for a disabled wiki and for one the viewer cannot read, so a private wiki is not revealed.
+func (h *Handler) readableWiki(w http.ResponseWriter, r *http.Request, owner, repoName string) (wikiReader, bool) {
+	repo, err := h.Services.Repo.Get(r.Context(), owner, repoName)
+	if err != nil || !h.Services.Repo.WikiEnabled(r.Context(), repo) {
+		http.Error(w, "not found", http.StatusNotFound)
+		return wikiReader{}, false
+	}
+	acc := wikiReader{repo: repo}
+	var uid *int64
+	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
+		uid = &claims.UserID
+		acc.canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
+		acc.canManage = h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
+	}
+	if !h.Services.Repo.CanRead(r.Context(), repo, uid) {
+		http.Error(w, "not found", http.StatusNotFound)
+		return wikiReader{}, false
+	}
+	return acc, true
+}
+
+func (h *Handler) wikiPageList(owner, repoName string) []service.WikiPageMeta {
+	pageList, err := h.Services.Code.WikiPageListMeta(owner, repoName)
+	if err != nil {
+		slog.Error("failed to list wiki pages", "owner", owner, "repo", repoName, "error", err)
+		return []service.WikiPageMeta{}
+	}
+	return pageList
 }
 
 // PageWikiPage renders a single wiki page (read view).
@@ -31,35 +71,13 @@ func (h *Handler) PageWikiPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	repo, err := h.Services.Repo.Get(r.Context(), owner, repoName)
-	if err != nil {
-		http.Error(w, "not found", http.StatusNotFound)
+	acc, ok := h.readableWiki(w, r, owner, repoName)
+	if !ok {
 		return
 	}
-	if !h.Services.Repo.WikiEnabled(r.Context(), repo) {
-		http.Error(w, "not found", http.StatusNotFound)
-		return
-	}
+	repo, canWrite, canManage := acc.repo, acc.canWrite, acc.canManage
 
-	// Gate private repos: check read permission before serving any wiki content.
-	var uid *int64
-	canWrite := false
-	canManage := false
-	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
-		uid = &claims.UserID
-		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
-		canManage = h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
-	}
-	if !h.Services.Repo.CanRead(r.Context(), repo, uid) {
-		http.Error(w, "not found", http.StatusNotFound)
-		return
-	}
-
-	pageList, err := h.Services.Code.WikiPageListMeta(owner, repoName)
-	if err != nil {
-		slog.Error("failed to list wiki pages", "owner", owner, "repo", repoName, "error", err)
-		pageList = []service.WikiPageMeta{}
-	}
+	pageList := h.wikiPageList(owner, repoName)
 
 	rawContent, exists, err := h.Services.Code.WikiPageGet(owner, repoName, slug)
 	if err != nil {
@@ -213,4 +231,101 @@ func (h *Handler) PageWikiNew(w http.ResponseWriter, r *http.Request) {
 		RepoName: repoName,
 		PageList: pageList,
 	}))
+}
+
+// PageWikiHistory lists a page's revisions, newest first.
+func (h *Handler) PageWikiHistory(w http.ResponseWriter, r *http.Request) {
+	owner := chi.URLParam(r, "owner")
+	repoName := chi.URLParam(r, "repo")
+	slug := chi.URLParam(r, "slug")
+	if !validWikiSlug.MatchString(slug) {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	acc, ok := h.readableWiki(w, r, owner, repoName)
+	if !ok {
+		return
+	}
+
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	list, err := h.Services.Code.WikiPageRevisions(owner, repoName, slug, page, wikiRevisionsPerPage)
+	if err != nil {
+		slog.Error("failed to read wiki page history", "owner", owner, "repo", repoName, "slug", slug, "error", err)
+		h.ServerError(w, r)
+		return
+	}
+	if list.Total == 0 {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+
+	revs := h.wikiRevisionViews(r.Context(), list.Revisions)
+	h.render(w, h.withAvatars(r, wikiRevisionUsernames(revs)...), pages.WikiHistory(view.WikiHistoryData{
+		BasePage:   h.withRepoSubnav(r.Context(), basePage(r, h.Services), acc.repo, "wiki", acc.canManage),
+		Repo:       *acc.repo,
+		Owner:      owner,
+		RepoName:   repoName,
+		Slug:       slug,
+		PageList:   h.wikiPageList(owner, repoName),
+		CanWrite:   acc.canWrite,
+		Revisions:  revs,
+		Total:      list.Total,
+		Page:       list.Page,
+		TotalPages: list.TotalPages,
+	}))
+}
+
+// PageWikiRevision shows one revision of a page: its changes and the page as it was.
+func (h *Handler) PageWikiRevision(w http.ResponseWriter, r *http.Request) {
+	owner := chi.URLParam(r, "owner")
+	repoName := chi.URLParam(r, "repo")
+	slug := chi.URLParam(r, "slug")
+	if !validWikiSlug.MatchString(slug) {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	acc, ok := h.readableWiki(w, r, owner, repoName)
+	if !ok {
+		return
+	}
+
+	detail, err := h.Services.Code.WikiPageRevision(owner, repoName, slug, chi.URLParam(r, "sha"))
+	if errors.Is(err, service.ErrWikiRevisionNotFound) {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		slog.Error("failed to read wiki revision", "owner", owner, "repo", repoName, "slug", slug, "error", err)
+		h.ServerError(w, r)
+		return
+	}
+
+	rev := h.wikiRevisionViews(r.Context(), []service.WikiRevision{detail.Revision})[0]
+	h.render(w, r, pages.WikiRevision(view.WikiRevisionData{
+		BasePage:    h.withRepoSubnav(r.Context(), basePage(r, h.Services), acc.repo, "wiki", acc.canManage),
+		Repo:        *acc.repo,
+		Owner:       owner,
+		RepoName:    repoName,
+		Slug:        slug,
+		PageList:    h.wikiPageList(owner, repoName),
+		CanWrite:    acc.canWrite,
+		Revision:    rev,
+		Number:      detail.Number,
+		Total:       detail.Total,
+		Previous:    detail.Previous,
+		Diff:        detail.Diff,
+		ContentHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), detail.Content)),
+	}))
+}
+
+const wikiRevisionsPerPage = 30
+
+func wikiRevisionUsernames(revs []view.WikiRevisionView) []string {
+	var names []string
+	for _, rev := range revs {
+		if rev.AuthorUsername != "" {
+			names = append(names, rev.AuthorUsername)
+		}
+	}
+	return names
 }

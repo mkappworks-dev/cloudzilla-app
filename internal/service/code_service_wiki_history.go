@@ -3,6 +3,8 @@ package service
 import (
 	"errors"
 	"fmt"
+	"io"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -215,4 +217,88 @@ func (s *CodeService) WikiPageLastEdits(owner, repoName string, slugs []string) 
 		return len(pending) > 0
 	})
 	return out, err
+}
+
+// ErrWikiRevisionNotFound is returned when a SHA names no revision of the page.
+var ErrWikiRevisionNotFound = errors.New("wiki: revision not found")
+
+var wikiRevisionSHA = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
+
+// WikiRevisionDetail is one revision of a page: its changes against the page's
+// previous revision and the page's Markdown as it was.
+type WikiRevisionDetail struct {
+	Revision WikiRevision
+	// Number counts from 1 for the page's first revision.
+	Number int
+	Total  int
+	// Previous is nil for the page's first revision, whose diff adds the whole file.
+	Previous *WikiRevision
+	Diff     FileDiff
+	Content  string
+}
+
+// WikiPageRevision finds the revision of slug whose SHA starts with sha (7 to 40
+// hex characters); a SHA that names a commit of another page is not found.
+func (s *CodeService) WikiPageRevision(owner, repoName, slug, sha string) (WikiRevisionDetail, error) {
+	sha = strings.ToLower(sha)
+	if !wikiRevisionSHA.MatchString(sha) {
+		return WikiRevisionDetail{}, ErrWikiRevisionNotFound
+	}
+	repo, err := s.openWikiHistory(owner, repoName)
+	if err != nil {
+		return WikiRevisionDetail{}, err
+	}
+	if repo == nil {
+		return WikiRevisionDetail{}, ErrWikiRevisionNotFound
+	}
+	revs, err := wikiPageHistory(repo, slug)
+	if err != nil {
+		return WikiRevisionDetail{}, err
+	}
+	idx := -1
+	for i, rev := range revs {
+		if strings.HasPrefix(rev.SHA, sha) {
+			if idx >= 0 {
+				return WikiRevisionDetail{}, ErrWikiRevisionNotFound
+			}
+			idx = i
+		}
+	}
+	if idx < 0 {
+		return WikiRevisionDetail{}, ErrWikiRevisionNotFound
+	}
+
+	rev := revs[idx]
+	detail := WikiRevisionDetail{Revision: rev, Number: len(revs) - idx, Total: len(revs)}
+	content, err := readWikiBlob(repo, rev.blob)
+	if err != nil {
+		return WikiRevisionDetail{}, err
+	}
+	detail.Content = content
+	var oldContent, oldPath string
+	if idx+1 < len(revs) {
+		prev := revs[idx+1]
+		detail.Previous = &prev
+		oldPath = prev.Slug + ".md"
+		if oldContent, err = readWikiBlob(repo, rev.prevBlob); err != nil {
+			return WikiRevisionDetail{}, err
+		}
+	}
+	detail.Diff = s.DiffContent(oldPath, rev.Slug+".md", []byte(oldContent), []byte(content))
+	detail.Diff.IsNew = detail.Previous == nil
+	return detail, nil
+}
+
+func readWikiBlob(repo *gogit.Repository, hash plumbing.Hash) (string, error) {
+	blob, err := repo.BlobObject(hash)
+	if err != nil {
+		return "", err
+	}
+	r, err := blob.Reader()
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = r.Close() }()
+	b, err := io.ReadAll(r)
+	return string(b), err
 }

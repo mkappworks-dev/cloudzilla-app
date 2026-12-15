@@ -228,6 +228,38 @@ type WikiRevisionView struct {
 	AuthorUsername string
 }
 
+type WikiHistoryData struct {
+	BasePage
+	Repo       model.Repository
+	Owner      string
+	RepoName   string
+	Slug       string
+	PageList   []service.WikiPageMeta
+	CanWrite   bool
+	Revisions  []WikiRevisionView
+	Total      int
+	Page       int
+	TotalPages int
+}
+
+type WikiRevisionData struct {
+	BasePage
+	Repo     model.Repository
+	Owner    string
+	RepoName string
+	Slug     string
+	PageList []service.WikiPageMeta
+	CanWrite bool
+	Revision WikiRevisionView
+	// Number counts from 1 for the page's first revision.
+	Number int
+	Total  int
+	// Previous is nil for the page's first revision.
+	Previous    *service.WikiRevision
+	Diff        service.FileDiff
+	ContentHTML string
+}
+
 type WikiEditData struct {
 	BasePage
 	Repo     model.Repository

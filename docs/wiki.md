@@ -28,7 +28,12 @@ HEAD and compares root-tree entry hashes, reading no blobs and stopping at the p
 finds the newest revision of many pages in one walk. A revision's author is the commit author, linked to the account
 whose address matches it (as on the commit list) and shown as the git name otherwise; its date is the author time.
 
-Each page shows "Last edited by … on … · History (N revisions)" under its title.
+Each page shows "Last edited by … on … · History (N revisions)" under its title. The history page lists the revisions
+with their message, author, date and short SHA. A revision page shows the changes against the page's previous revision
+(the whole file as added for the first), a notice when it is not the newest, and in a closed disclosure the Markdown
+rendered as it was, through the same renderer as the page. There is no restore: copy from the rendered text into the
+editor. The history routes need two path segments after `wiki`, so a page named `history` still renders at
+`/wiki/history`.
 
 ## Access
 
@@ -59,14 +64,16 @@ reloads and retries (`service.ErrRefMoved`, as for [pr-merge](./pr-merge.md#merg
 
 ## Routes
 
-| Method | Path                                    | Auth                | Description                                                         |
-| ------ | --------------------------------------- | ------------------- | ------------------------------------------------------------------- |
-| GET    | `/{owner}/{repo}/wiki`                  | Optional            | Redirect to `Home`                                                  |
-| GET    | `/{owner}/{repo}/wiki/new`              | Required, CanWrite  | New page form                                                       |
-| GET    | `/{owner}/{repo}/wiki/{slug}`           | Optional            | A page                                                              |
-| GET    | `/{owner}/{repo}/wiki/{slug}/edit`      | Required, CanWrite  | Edit form                                                           |
-| POST   | `/api/repos/{owner}/{repo}/wiki/{slug}` | Required, CanWrite  | Create or update: `content`, `message`, `new_slug`; 303 to the page |
-| POST   | `/api/repos/{owner}/{repo}/wiki/order`  | Required, CanWrite  | `order`: comma-separated slugs; 200                                 |
-| DELETE | `/api/repos/{owner}/{repo}/wiki/{slug}` | Required, CanManage | Delete a page; HTMX gets 200, otherwise 303 to the wiki             |
+| Method | Path                                        | Auth                | Description                                                                                         |
+| ------ | ------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------- |
+| GET    | `/{owner}/{repo}/wiki`                      | Optional            | Redirect to `Home`                                                                                  |
+| GET    | `/{owner}/{repo}/wiki/new`                  | Required, CanWrite  | New page form                                                                                       |
+| GET    | `/{owner}/{repo}/wiki/{slug}`               | Optional            | A page                                                                                              |
+| GET    | `/{owner}/{repo}/wiki/{slug}/edit`          | Required, CanWrite  | Edit form                                                                                           |
+| GET    | `/{owner}/{repo}/wiki/{slug}/history`       | Optional            | Revisions, 30 per page (`?page=`, clamped); 404 when there are none                                 |
+| GET    | `/{owner}/{repo}/wiki/{slug}/history/{sha}` | Optional            | One revision and the page as it was; `{sha}` (7–40 hex) must name a revision of this page, else 404 |
+| POST   | `/api/repos/{owner}/{repo}/wiki/{slug}`     | Required, CanWrite  | Create or update: `content`, `message`, `new_slug`; 303 to the page                                 |
+| POST   | `/api/repos/{owner}/{repo}/wiki/order`      | Required, CanWrite  | `order`: comma-separated slugs; 200                                                                 |
+| DELETE | `/api/repos/{owner}/{repo}/wiki/{slug}`     | Required, CanManage | Delete a page; HTMX gets 200, otherwise 303 to the wiki                                             |
 
 The `order` route sits before `{slug}`, so a page cannot be named `order` through the API.
