@@ -31,4 +31,4 @@ Server-side search over a Job's entire stored log.
 
 ## Comments
 
-2026-12-15 (implemented): the viewer's own copy of the route, `/jobs/{id}/log-search`, answers JSON as well (the page script reads it) and has its own 60-per-minute limit; the JSON API route sits under the API rate limit. A test checks that a 20 MiB search holds one chunk object at a time.
+2026-12-15 (implemented): the viewer's own copy of the route, `/jobs/{id}/log-search`, answers JSON as well (the page script reads it), and it and the JSON API route share one 60-per-minute limiter per client. A test checks that a 20 MiB search holds one chunk object at a time.

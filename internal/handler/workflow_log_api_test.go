@@ -358,3 +358,19 @@ func TestWorkflowLogWindow_EveryLineShowsTheTimeItsChunkArrived(t *testing.T) {
 		t.Errorf("api times = %v, want [t0 t0 t1]", api.Times)
 	}
 }
+
+func TestWorkflowLogSearch_BothRoutesShareOnePerMinuteBudget(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, "x\n"), http.StatusOK)
+	api := fmt.Sprintf("%s/jobs/%d/logs/search?q=x", e.apiBase(), e.spec.JobID)
+	page := fmt.Sprintf("%s/jobs/%d/log-search?q=x", e.base(), e.spec.JobID)
+	for i := range 60 {
+		path := api
+		if i%2 == 1 {
+			path = page
+		}
+		wantCode(t, e.raw(t, http.MethodGet, path, e.r.owner.token, "", nil), http.StatusOK)
+	}
+	wantCode(t, e.raw(t, http.MethodGet, api, e.r.owner.token, "", nil), http.StatusTooManyRequests)
+	wantCode(t, e.raw(t, http.MethodGet, page, e.r.owner.token, "", nil), http.StatusTooManyRequests)
+}
