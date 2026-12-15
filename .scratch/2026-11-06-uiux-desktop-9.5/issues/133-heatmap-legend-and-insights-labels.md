@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -25,8 +25,8 @@ Shot names refer to the wave 10 capture; the screenshots are not kept in the rep
 
 ## Acceptance criteria
 
-- [ ] The states named above are fixed in light and dark at 1440
-- [ ] The matching page in `mockups/` changes in the same PR when the layout or copy does
+- [x] The states named above are fixed in light and dark at 1440
+- [x] The matching page in `mockups/` changes in the same PR when the layout or copy does
 
 ## Verification
 
@@ -35,3 +35,9 @@ Seeded throwaway server, the named states at 1440 in light and dark, checked aga
 ## Comments
 
 2026-12-15 (wave 10 re-score): opened by ticket 22.
+
+2026-12-15 (implementation): The heatmap legend is one row, "Less" swatches "More", with the band values as tooltips on the
+swatches (the visually hidden table still carries the data). Pulse drops the "5w ago / now" axis for a caption that
+names the real range ("last 5 weeks · peak N"), and a 0 count loses its red or purple accent. Contributors keeps
+"peak N / week" on one line and says in the column header that each sparkline is scaled to its own peak. Checked at
+1440 in light and dark on a seeded throwaway server; `home`, `profile`, `repo`, `pulse` and `contributors` mocks match.

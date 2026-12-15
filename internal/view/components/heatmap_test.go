@@ -164,12 +164,12 @@ func TestHeatmapLarge_RendersOneMonthRowAtEachMonthStart(t *testing.T) {
 	}
 }
 
-func TestHeatmapLegend_NumbersEveryLevel(t *testing.T) {
+func TestHeatmapLegend_NamesEveryBandInATooltip(t *testing.T) {
 	var buf bytes.Buffer
 	if err := HeatmapLegend().Render(context.Background(), &buf); err != nil {
 		t.Fatalf("render: %v", err)
 	}
-	for _, want := range []string{">0<", ">1–2<", ">3–5<", ">6–9<", ">10+<"} {
+	for _, want := range []string{`title="0 commits a day"`, `title="1–2 commits a day"`, `title="3–5 commits a day"`, `title="6–9 commits a day"`, `title="10+ commits a day"`} {
 		if !strings.Contains(buf.String(), want) {
 			t.Errorf("legend missing %s", want)
 		}

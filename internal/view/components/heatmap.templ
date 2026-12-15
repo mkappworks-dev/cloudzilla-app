@@ -48,17 +48,15 @@ templ HeatmapLarge(counts map[time.Time]int, today time.Time, weeks int) {
 	</div>
 }
 
-// HeatmapLegend is decorative: the visually hidden table carries the data.
+// HeatmapLegend is decorative: the visually hidden table carries the data. The band values live in tooltips so the
+// swatches sit on one line with Less and More.
 templ HeatmapLegend() {
-	<span class="flex items-start gap-1.5 text-xs text-muted-foreground" aria-hidden="true">
-		<span class="pt-px">Less</span>
+	<span class="flex items-center gap-1.5 text-xs text-muted-foreground" aria-hidden="true">
+		<span>Less</span>
 		for i, level := range heatmapLevelClasses {
-			<span class="flex flex-col items-center gap-0.5" title={ heatmapLevelRanges[i] + " commits a day" }>
-				<span class={ "inline-block w-2.5 h-2.5 rounded-[2px] " + level }></span>
-				<span class="font-mono leading-none">{ heatmapLevelRanges[i] }</span>
-			</span>
+			<span class={ "inline-block w-2.5 h-2.5 rounded-[2px] " + level } title={ heatmapLevelRanges[i] + " commits a day" }></span>
 		}
-		<span class="pt-px">More</span>
+		<span>More</span>
 	</span>
 }
 

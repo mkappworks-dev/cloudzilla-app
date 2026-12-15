@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 )
 
-// hasActivity is false for a window with no events; an all-zero chart draws only a flat baseline that reads as broken.
 func peakOf(values []int) int {
 	peak := 0
 	for _, n := range values {
@@ -17,6 +16,7 @@ func peakOf(values []int) int {
 	return peak
 }
 
+// hasActivity is false for a window with no events; an all-zero chart draws only a flat baseline that reads as broken.
 func hasActivity(chart []int) bool {
 	for _, n := range chart {
 		if n > 0 {
@@ -26,17 +26,25 @@ func hasActivity(chart []int) bool {
 	return false
 }
 
+// zeroMuted drops a count's accent when it is 0, so "0 closed" doesn't read as a red alert.
+func zeroMuted(count, accent string) string {
+	if count == "0" {
+		return "text-muted-foreground"
+	}
+	return accent
+}
+
 templ pulseStatCard(label, opened, openedLabel, closed, closedLabel string, chart []int, chartMetric, accentOpen, accentClosed string) {
 	<div class="rounded-md border border-border bg-card p-4 flex flex-col gap-3">
 		<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider">{ label } <span class="normal-case tracking-normal">· last 30 days</span></p>
 		<div class="flex items-end justify-between gap-4">
 			<div class="space-y-1">
 				<div class="flex items-baseline gap-2">
-					<span class={ "text-2xl font-semibold tabular-nums", accentOpen }>{ opened }</span>
+					<span class={ "text-2xl font-semibold tabular-nums", zeroMuted(opened, accentOpen) }>{ opened }</span>
 					<span class="text-xs text-muted-foreground">{ openedLabel }</span>
 				</div>
 				<div class="flex items-baseline gap-2">
-					<span class={ "text-2xl font-semibold tabular-nums", accentClosed }>{ closed }</span>
+					<span class={ "text-2xl font-semibold tabular-nums", zeroMuted(closed, accentClosed) }>{ closed }</span>
 					<span class="text-xs text-muted-foreground">{ closedLabel }</span>
 				</div>
 			</div>
@@ -45,11 +53,7 @@ templ pulseStatCard(label, opened, openedLabel, closed, closedLabel string, char
 					<div class="text-muted-foreground/50">
 						@components.MiniChart(chart, 80, 32, components.ChartSummary(chartMetric+" per week, last 5 weeks", chart))
 					</div>
-					<div class="flex w-[80px] justify-between font-mono text-xs text-muted-foreground" aria-hidden="true">
-						<span>5w ago</span>
-						<span>now</span>
-					</div>
-					<figcaption class="text-xs text-muted-foreground">{ chartMetric } per week · peak { strconv.Itoa(peakOf(chart)) }</figcaption>
+					<figcaption class="text-xs text-muted-foreground text-right">{ chartMetric } per week<br/>last 5 weeks · peak { strconv.Itoa(peakOf(chart)) }</figcaption>
 				</figure>
 			}
 		</div>
