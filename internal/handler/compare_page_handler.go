@@ -29,7 +29,7 @@ func (h *Handler) PageCompare(w http.ResponseWriter, r *http.Request) {
 	}
 	headRepoName, headBranch := service.SplitCompareHead(headSpec)
 
-	baseBranches := h.listBranches(owner, repoName, repo.DefaultBranch)
+	baseBranches := h.listBranches(r.Context(), owner, repoName, repo.DefaultBranch)
 	data := view.ComparePageData{
 		BasePage:     h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", viewer != nil && h.Services.Repo.CanManage(r.Context(), repo, *viewer)),
 		Repo:         *repo,
@@ -77,7 +77,7 @@ func (h *Handler) PageCompare(w http.ResponseWriter, r *http.Request) {
 	headBranches := baseBranches
 	if head.ID != repo.ID {
 		hc.repo = data.HeadRepo
-		hc.branches = h.listBranches(head.OwnerName, head.Name, head.DefaultBranch)
+		hc.branches = h.listBranches(r.Context(), head.OwnerName, head.Name, head.DefaultBranch)
 		headBranches = hc.branches
 	}
 	data.HeadBranches, data.HeadBranch = headBranches, headBranch
@@ -86,7 +86,7 @@ func (h *Handler) PageCompare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data.Preview = h.comparePreview(owner, repoName, hc, baseBranches, base, headBranch)
+	data.Preview = h.comparePreview(r.Context(), owner, repoName, hc, baseBranches, base, headBranch)
 	if data.Preview != nil && data.Preview.Missing != "" {
 		data.Preview, data.Unavailable = nil, true
 		h.renderCompare(w, r, http.StatusNotFound, data)

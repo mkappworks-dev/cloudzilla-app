@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -16,9 +17,8 @@ import (
 )
 
 type WikiPageMeta struct {
-	Slug      string
-	Title     string
-	UpdatedAt time.Time
+	Slug  string
+	Title string
 }
 
 func orderWikiSlugs(all []string, orderContent string) []string {
@@ -94,8 +94,8 @@ func rewriteWikiOrder(orderContent, oldSlug, newSlug string) (string, bool) {
 }
 
 // WikiPageListMeta returns an empty slice when the wiki has no commits yet.
-func (s *CodeService) WikiPageListMeta(owner, repoName string) ([]WikiPageMeta, error) {
-	repo, err := s.openWiki(owner, repoName)
+func (s *CodeService) WikiPageListMeta(ctx context.Context, owner, repoName string) ([]WikiPageMeta, error) {
+	repo, err := s.openWiki(ctx, owner, repoName)
 	if err != nil {
 		if errors.Is(err, gogit.ErrRepositoryNotExists) {
 			return []WikiPageMeta{}, nil
@@ -117,8 +117,6 @@ func (s *CodeService) WikiPageListMeta(owner, repoName string) ([]WikiPageMeta, 
 	if err != nil {
 		return nil, err
 	}
-	updatedAt := commit.Author.When
-
 	metaBySlug := make(map[string]WikiPageMeta)
 	var slugs []string
 	for _, entry := range tree.Entries {
@@ -136,7 +134,7 @@ func (s *CodeService) WikiPageListMeta(owner, repoName string) ([]WikiPageMeta, 
 				}
 			}
 		}
-		metaBySlug[slug] = WikiPageMeta{Slug: slug, Title: title, UpdatedAt: updatedAt}
+		metaBySlug[slug] = WikiPageMeta{Slug: slug, Title: title}
 		slugs = append(slugs, slug)
 	}
 
@@ -162,8 +160,8 @@ func firstHeading(content string) string {
 // WikiPageList opens the wiki bare repo (if it exists) and returns page slugs
 // (filenames without the .md extension) from the HEAD tree root.
 // Returns an empty slice when the wiki has no commits yet.
-func (s *CodeService) WikiPageList(owner, repoName string) ([]string, error) {
-	repo, err := s.openWiki(owner, repoName)
+func (s *CodeService) WikiPageList(ctx context.Context, owner, repoName string) ([]string, error) {
+	repo, err := s.openWiki(ctx, owner, repoName)
 	if err != nil {
 		// Wiki repo does not exist yet — not an error.
 		return []string{}, nil
@@ -196,8 +194,8 @@ func (s *CodeService) WikiPageList(owner, repoName string) ([]string, error) {
 // Returns ("", false, nil) when the page does not exist and ("", true, nil) when
 // the page exists but has no content. Callers must use found to distinguish the
 // two cases.
-func (s *CodeService) WikiPageGet(owner, repoName, slug string) (content string, found bool, err error) {
-	repo, err := s.openWiki(owner, repoName)
+func (s *CodeService) WikiPageGet(ctx context.Context, owner, repoName, slug string) (content string, found bool, err error) {
+	repo, err := s.openWiki(ctx, owner, repoName)
 	if err != nil {
 		return "", false, nil
 	}
@@ -219,23 +217,23 @@ func (s *CodeService) WikiPageGet(owner, repoName, slug string) (content string,
 }
 
 // WikiPageSetOrder errors when the wiki repo does not yet exist.
-func (s *CodeService) WikiPageSetOrder(owner, repoName string, orderedSlugs []string, author GitAuthor) error {
-	repo, err := s.openWiki(owner, repoName)
+func (s *CodeService) WikiPageSetOrder(ctx context.Context, owner, repoName string, orderedSlugs []string, author GitAuthor) error {
+	repo, err := s.openWiki(ctx, owner, repoName)
 	if err != nil {
 		return fmt.Errorf("wiki open: %w", err)
 	}
 	content := strings.Join(orderedSlugs, "\n")
-	return s.wikiCommit(repo, ".order", []byte(content), author, "Reorder wiki pages")
+	return s.wikiCommit(ctx, repo, ".order", []byte(content), author, "Reorder wiki pages")
 }
 
 // WikiPageSave creates or updates a wiki page in the bare repo, creating the
 // repo itself (with an initial empty commit) if it does not yet exist.
 // message is the commit message; if empty, a default is used.
-func (s *CodeService) WikiPageSave(owner, repoName, slug, content string, author GitAuthor, message string) error {
+func (s *CodeService) WikiPageSave(ctx context.Context, owner, repoName, slug, content string, author GitAuthor, message string) error {
 	if message == "" {
 		message = "Update " + slug
 	}
-	wPath, err := s.wikiPath(owner, repoName)
+	wPath, err := s.wikiPath(ctx, owner, repoName)
 	if err != nil {
 		return err
 	}
@@ -251,13 +249,13 @@ func (s *CodeService) WikiPageSave(owner, repoName, slug, content string, author
 
 	// Build the new tree by reading the current HEAD tree (if any) and
 	// inserting / replacing the target file, then writing a new commit.
-	return s.wikiCommit(repo, slug+".md", []byte(content), author, message)
+	return s.wikiCommit(ctx, repo, slug+".md", []byte(content), author, message)
 }
 
 // WikiPageRename rewrites .order in the same commit so the user-defined
 // sidebar position is preserved across the rename.
-func (s *CodeService) WikiPageRename(owner, repoName, oldSlug, newSlug string, author GitAuthor, message string) error {
-	repo, err := s.openWiki(owner, repoName)
+func (s *CodeService) WikiPageRename(ctx context.Context, owner, repoName, oldSlug, newSlug string, author GitAuthor, message string) error {
+	repo, err := s.openWiki(ctx, owner, repoName)
 	if err != nil {
 		return fmt.Errorf("wiki open: %w", err)
 	}
@@ -314,13 +312,13 @@ func (s *CodeService) WikiPageRename(owner, repoName, oldSlug, newSlug string, a
 		}
 		return out, blobs, nil
 	}
-	return s.wikiMutateTree(repo, parentCommit, author, message, mutate)
+	return s.wikiMutateTree(ctx, repo, parentCommit, author, message, mutate)
 }
 
 // WikiPageDelete strips the slug from .order in the same commit so the
 // sidebar order doesn't drift toward a dead entry.
-func (s *CodeService) WikiPageDelete(owner, repoName, slug string, author GitAuthor) error {
-	repo, err := s.openWiki(owner, repoName)
+func (s *CodeService) WikiPageDelete(ctx context.Context, owner, repoName, slug string, author GitAuthor) error {
+	repo, err := s.openWiki(ctx, owner, repoName)
 	if err != nil {
 		return nil
 	}
@@ -360,7 +358,7 @@ func (s *CodeService) WikiPageDelete(owner, repoName, slug string, author GitAut
 		}
 		return out, blobs, nil
 	}
-	if err := s.wikiMutateTree(repo, parentCommit, author, "Delete "+slug, mutate); err != nil {
+	if err := s.wikiMutateTree(ctx, repo, parentCommit, author, "Delete "+slug, mutate); err != nil {
 		if errors.Is(err, errWikiNoChange) {
 			return nil
 		}
@@ -391,7 +389,7 @@ type blobWrite struct {
 // mutate(); blobs returned from the callback are co-written into the same tree
 // by name. Used to keep .order in sync with rename/delete in a single commit.
 func (s *CodeService) wikiMutateTree(
-	repo *gogit.Repository,
+	ctx context.Context, repo *gogit.Repository,
 	parentCommit *object.Commit,
 	author GitAuthor,
 	message string,
@@ -445,7 +443,7 @@ func (s *CodeService) wikiMutateTree(
 
 	now := time.Now()
 	sig := author.signature(now)
-	commitHash, err := s.commits.store(stor, &object.Commit{
+	commitHash, err := s.commits.store(ctx, stor, &object.Commit{
 		Author:       sig,
 		Message:      message,
 		TreeHash:     treeHash,
@@ -478,8 +476,8 @@ func (s *CodeService) wikiMutateTree(
 
 // wikiCommit writes filename/content into the bare repo as a new commit on
 // the default (main) branch, preserving all other files from HEAD.
-func (s *CodeService) wikiCommit(repo *gogit.Repository, filename string, content []byte, author GitAuthor, message string) error {
-	_, err := s.commitSingleFile(repo, plumbing.NewBranchReferenceName("main"), author, message, filename, content)
+func (s *CodeService) wikiCommit(ctx context.Context, repo *gogit.Repository, filename string, content []byte, author GitAuthor, message string) error {
+	_, err := s.commitSingleFile(ctx, repo, plumbing.NewBranchReferenceName("main"), author, message, filename, content)
 	return err
 }
 
@@ -488,7 +486,7 @@ func (s *CodeService) wikiCommit(repo *gogit.Repository, filename string, conten
 // branchRef does not yet exist (empty repo), the commit becomes the initial
 // commit on that branch and HEAD is pointed at it.
 func (s *CodeService) commitSingleFile(
-	repo *gogit.Repository,
+	ctx context.Context, repo *gogit.Repository,
 	branchRef plumbing.ReferenceName,
 	author GitAuthor,
 	message string,
@@ -549,7 +547,7 @@ func (s *CodeService) commitSingleFile(
 		return RefUpdate{}, err
 	}
 
-	commitHash, err := s.commits.store(storer, &object.Commit{
+	commitHash, err := s.commits.store(ctx, storer, &object.Commit{
 		Author:       sig,
 		Message:      message,
 		TreeHash:     treeHash,

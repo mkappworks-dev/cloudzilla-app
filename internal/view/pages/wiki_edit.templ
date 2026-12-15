@@ -16,7 +16,7 @@ templ WikiEdit(data view.WikiEditData) {
 					<span aria-hidden="true">·</span>
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/wiki") } class="hover:underline">Wiki</a>
 					<span aria-hidden="true">·</span>
-					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/wiki/" + data.Slug) } class="hover:underline">{ data.Slug }</a>
+					<a href={ templ.SafeURL(view.WikiPageURL(data.Owner, data.RepoName, data.Slug)) } class="hover:underline">{ data.Slug }</a>
 					<span aria-hidden="true">·</span>
 					Edit
 				</p>
@@ -24,7 +24,7 @@ templ WikiEdit(data view.WikiEditData) {
 			</section>
 
 			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
-				@wikiSidebar(data.Owner, data.RepoName, data.Slug, data.PageList, true, false)
+				@wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, ActiveSlug: data.Slug, Pages: data.PageList, CanWrite: true})
 
 				<article
 					id="wiki-edit-form"
@@ -71,7 +71,7 @@ templ WikiEdit(data view.WikiEditData) {
 							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 								Save changes
 							}
-							@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/wiki/"+data.Slug, components.ButtonGhost, components.ButtonSizeDefault, nil) {
+							@components.LinkButton(view.WikiPageURL(data.Owner, data.RepoName, data.Slug), components.ButtonGhost, components.ButtonSizeDefault, nil) {
 								Cancel
 							}
 						</div>

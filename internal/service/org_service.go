@@ -373,7 +373,7 @@ func (s *OrgService) CreateRepo(ctx context.Context, orgID, requestingUserID int
 			Email: org.Name + "@users.noreply.localhost",
 			When:  time.Now().UTC(),
 		}
-		if err := seedInitialCommit(repoPath, r.DefaultBranch, sig, s.commits, init, org.Name, name, description); err != nil {
+		if err := seedInitialCommit(ctx, repoPath, r.DefaultBranch, sig, s.commits, init, org.Name, name, description); err != nil {
 			slog.Error("seed initial commit for new org repo failed; repo created empty",
 				"repo_id", r.ID, "org", org.Name, "name", name, "error", err)
 		}

@@ -2,6 +2,7 @@ package service
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -68,8 +69,8 @@ func pullBaseCommit(repo *gogit.Repository, base, head *object.Commit) (*object.
 }
 
 // GetPullDiff returns the diff between base and head branches.
-func (s *CodeService) GetPullDiff(owner, repoName, base, head string) (*PRDiffResult, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) GetPullDiff(ctx context.Context, owner, repoName, base, head string) (*PRDiffResult, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
@@ -153,8 +154,8 @@ func diffCommits(repo *gogit.Repository, baseCommit, headCommit *object.Commit) 
 }
 
 // PullDiffStats returns GetPullDiff's file and line totals without building hunks.
-func (s *CodeService) PullDiffStats(owner, repoName, base, head string) (DiffStats, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) PullDiffStats(ctx context.Context, owner, repoName, base, head string) (DiffStats, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return DiffStats{}, err
 	}
@@ -213,8 +214,8 @@ func moveBase(repo *gogit.Repository, base string, old, new plumbing.Hash) (plum
 }
 
 // MergePullRequest fast-forwards base to head, at headHash, and returns the commit base now points at.
-func (s *CodeService) MergePullRequest(owner, repoName, base, head string, headHash plumbing.Hash) (plumbing.Hash, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) MergePullRequest(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash) (plumbing.Hash, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
@@ -451,8 +452,8 @@ func DefaultSquashMessage(title string, number int, commits []CommitSummary) str
 
 // ThreeWayMergePullRequest creates a merge commit combining head, at headHash, into base and returns the merge commit, or
 // head's tip when base fast-forwards. An empty message gets the default one.
-func (s *CodeService) ThreeWayMergePullRequest(owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, message string) (plumbing.Hash, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) ThreeWayMergePullRequest(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, message string) (plumbing.Hash, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
@@ -490,7 +491,7 @@ func (s *CodeService) ThreeWayMergePullRequest(owner, repoName, base, head strin
 		TreeHash:     mergedTreeHash,
 		ParentHashes: []plumbing.Hash{baseCommit.Hash, headCommit.Hash},
 	}
-	h, err := s.commits.store(repo.Storer, commit)
+	h, err := s.commits.store(ctx, repo.Storer, commit)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
@@ -509,8 +510,8 @@ func DefaultUpdateBranchMessage(base, head string) string {
 type RefCheck func(repo *gogit.Repository, old, new plumbing.Hash) error
 
 // UpdatePullBranch merges base into head, at headHash, as a new commit on head. A conflict leaves head untouched.
-func (s *CodeService) UpdatePullBranch(owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, check RefCheck) (RefUpdate, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) UpdatePullBranch(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, check RefCheck) (RefUpdate, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return RefUpdate{}, err
 	}
@@ -555,7 +556,7 @@ func (s *CodeService) UpdatePullBranch(owner, repoName, base, head string, headH
 		TreeHash:     treeHash,
 		ParentHashes: []plumbing.Hash{headCommit.Hash, baseCommit.Hash},
 	}
-	newHash, err := s.commits.store(repo.Storer, commit)
+	newHash, err := s.commits.store(ctx, repo.Storer, commit)
 	if err != nil {
 		return RefUpdate{}, err
 	}
@@ -572,8 +573,8 @@ func (s *CodeService) UpdatePullBranch(owner, repoName, base, head string, headH
 
 // SquashMergePullRequest creates a single squash commit on base incorporating all
 // head changes, up to headHash, and returns that commit.
-func (s *CodeService) SquashMergePullRequest(owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, message string) (plumbing.Hash, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) SquashMergePullRequest(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, message string) (plumbing.Hash, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
@@ -613,7 +614,7 @@ func (s *CodeService) SquashMergePullRequest(owner, repoName, base, head string,
 		TreeHash:     treeHash,
 		ParentHashes: []plumbing.Hash{baseCommit.Hash},
 	}
-	h, err := s.commits.store(repo.Storer, commit)
+	h, err := s.commits.store(ctx, repo.Storer, commit)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
@@ -635,17 +636,17 @@ var ErrSuggestionConflict = errors.New("suggestions conflict")
 
 // ApplySuggestion replaces targetLine (1-based) in filePath on branch with the replacement
 // text and creates a new commit on that branch.
-func (s *CodeService) ApplySuggestion(owner, repoName, branch, filePath string, targetLine int, replacement string, author GitAuthor, check RefCheck) (RefUpdate, error) {
-	return s.ApplySuggestions(owner, repoName, branch, []SuggestionEdit{{Path: filePath, Line: targetLine, Replacement: replacement}}, author, check)
+func (s *CodeService) ApplySuggestion(ctx context.Context, owner, repoName, branch, filePath string, targetLine int, replacement string, author GitAuthor, check RefCheck) (RefUpdate, error) {
+	return s.ApplySuggestions(ctx, owner, repoName, branch, []SuggestionEdit{{Path: filePath, Line: targetLine, Replacement: replacement}}, author, check)
 }
 
 // ApplySuggestions applies every edit in one commit on branch. Edits to a file are applied from the bottom up, so a
 // replacement that changes the line count doesn't shift the lines the next edit points at.
-func (s *CodeService) ApplySuggestions(owner, repoName, branch string, edits []SuggestionEdit, author GitAuthor, check RefCheck) (RefUpdate, error) {
+func (s *CodeService) ApplySuggestions(ctx context.Context, owner, repoName, branch string, edits []SuggestionEdit, author GitAuthor, check RefCheck) (RefUpdate, error) {
 	if len(edits) == 0 {
 		return RefUpdate{}, errors.New("no suggestions to apply")
 	}
-	repo, err := s.openRepo(owner, repoName)
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return RefUpdate{}, err
 	}
@@ -735,7 +736,7 @@ func (s *CodeService) ApplySuggestions(owner, repoName, branch string, edits []S
 		TreeHash:     newTreeHash,
 		ParentHashes: []plumbing.Hash{headCommit.Hash},
 	}
-	newHash, err := s.commits.store(repo.Storer, commit)
+	newHash, err := s.commits.store(ctx, repo.Storer, commit)
 	if err != nil {
 		return RefUpdate{}, err
 	}

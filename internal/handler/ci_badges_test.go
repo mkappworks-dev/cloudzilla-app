@@ -70,11 +70,11 @@ func (e *actionsEnv) commitsOnMain(t *testing.T, n int) []string {
 	t.Helper()
 	code := service.NewCodeService(config.GitConfig{ReposRoot: filepath.Dir(filepath.Dir(e.r.gitDir))})
 	for i := 0; i < n; i++ {
-		if _, err := code.CommitFile(e.r.owner.name, e.r.name, "main", fmt.Sprintf("f%02d.txt", i), []byte("x\n"), raceAuthor, fmt.Sprintf("commit %02d", i)); err != nil {
+		if _, err := code.CommitFile(context.Background(), e.r.owner.name, e.r.name, "main", fmt.Sprintf("f%02d.txt", i), []byte("x\n"), raceAuthor, fmt.Sprintf("commit %02d", i)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	log, err := code.GetCommits(e.r.owner.name, e.r.name, "main", 1, 100)
+	log, err := code.GetCommits(context.Background(), e.r.owner.name, e.r.name, "main", 1, 100)
 	if err != nil {
 		t.Fatal(err)
 	}

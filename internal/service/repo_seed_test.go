@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"path/filepath"
 	"testing"
 	"time"
@@ -20,7 +21,7 @@ func TestSeedInitialCommit_NeedsNoGitBinary(t *testing.T) {
 	}
 	sig := object.Signature{Name: "Alice", Email: "alice@example.com", When: time.Unix(1700000000, 0).UTC()}
 	init := RepoInitOptions{AddREADME: true, Gitignore: "Go", License: "mit"}
-	if err := seedInitialCommit(bareDir, "", sig, serverCommitter{}, init, "alice", "proj", "A project"); err != nil {
+	if err := seedInitialCommit(context.Background(), bareDir, "", sig, serverCommitter{}, init, "alice", "proj", "A project"); err != nil {
 		t.Fatalf("seedInitialCommit: %v", err)
 	}
 

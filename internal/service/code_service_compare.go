@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -37,15 +38,15 @@ func (s fallbackStorer) EncodedObject(t plumbing.ObjectType, h plumbing.Hash) (p
 
 // openForCompare opens the base repository. For a fork head it also returns the head branch's tip, with the base's
 // store widened to read the fork's objects where they are: a comparison must not copy them into the base.
-func (s *CodeService) openForCompare(owner, repoName, headOwner, headName, headBranch string) (*gogit.Repository, plumbing.Hash, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) openForCompare(ctx context.Context, owner, repoName, headOwner, headName, headBranch string) (*gogit.Repository, plumbing.Hash, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, plumbing.ZeroHash, err
 	}
 	if headOwner == "" {
 		return repo, plumbing.ZeroHash, nil
 	}
-	headRepo, err := s.openRepo(headOwner, headName)
+	headRepo, err := s.openRepo(ctx, headOwner, headName)
 	if err != nil {
 		return nil, plumbing.ZeroHash, fmt.Errorf("open head repository: %w", err)
 	}
@@ -71,8 +72,8 @@ func compareHead(repo *gogit.Repository, headBranch string, headHash plumbing.Ha
 
 // Compare previews a pull request from headBranch into base. headOwner and headName are empty unless the head is a
 // fork, whose objects are read where they are: a preview must not copy them into the base repository.
-func (s *CodeService) Compare(owner, repoName, headOwner, headName, base, headBranch string) (*Comparison, error) {
-	repo, headHash, err := s.openForCompare(owner, repoName, headOwner, headName, headBranch)
+func (s *CodeService) Compare(ctx context.Context, owner, repoName, headOwner, headName, base, headBranch string) (*Comparison, error) {
+	repo, headHash, err := s.openForCompare(ctx, owner, repoName, headOwner, headName, headBranch)
 	if err != nil {
 		return nil, err
 	}

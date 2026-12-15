@@ -63,10 +63,10 @@ func (h *Handler) PageDependencies(w http.ResponseWriter, r *http.Request) {
 
 	canManage := userID != nil && h.Services.Repo.CanManage(r.Context(), repo, *userID)
 
-	groups := groupDependencies(deps, h.Services.Dependency.ManifestPaths(repo), repo)
+	groups := groupDependencies(deps, h.Services.Dependency.ManifestPaths(r.Context(), repo), repo)
 	unsupported := ""
 	if len(groups) == 0 {
-		unsupported = h.Services.Dependency.UnsupportedManifest(repo)
+		unsupported = h.Services.Dependency.UnsupportedManifest(r.Context(), repo)
 	}
 
 	h.render(w, r, pages.Dependencies(view.DependenciesData{

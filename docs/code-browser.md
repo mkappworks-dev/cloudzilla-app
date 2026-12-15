@@ -53,9 +53,9 @@ in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
 
 ### Key Methods
 
-- `ResolveRef(owner, repoName, ref)` → `(*object.Commit, ref, error)` — the returned ref is the branch or tag name, the
-  full SHA, or HEAD's branch
-- `GetTree(owner, repoName, ref, path)` → `*TreeResult`
+- `ResolveRef(ctx, owner, repoName, ref)` → `(*object.Commit, ref, error)` — the returned ref is the branch or tag name,
+  the full SHA, or HEAD's branch
+- `GetTree(ctx, owner, repoName, ref, path)` → `*TreeResult`
 - `ListEntriesWithLastCommit(ctx, repo, ref, dir)` → `[]TreeEntryWithLastCommit` — each entry with the last commit that
   touched it; cached for 60s per repo ID, resolved commit and dir, so a new commit, or a new repo that takes a deleted
   or transferred repo's name, is always listed fresh. "Last commit" is what `git log -1 -- <path>` names, and
@@ -65,32 +65,32 @@ in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
   entries in one walk (`lastCommitsInDir`): a parent whose directory hash matches takes every pending entry without a
   tree read, and only a differing directory is compared entry by entry, so a wide directory costs one pass over the
   history, not one per untouched entry
-- `GetBlob(owner, repoName, ref, path)` → `*BlobResult`
-- `OpenRawBlob(owner, repoName, ref, path, maxBytes)` → `*RawBlob` — the file open for streaming, with `Size` and
+- `GetBlob(ctx, owner, repoName, ref, path)` → `*BlobResult`
+- `OpenRawBlob(ctx, owner, repoName, ref, path, maxBytes)` → `*RawBlob` — the file open for streaming, with `Size` and
   `IsBinary`; `ErrBlobTooLarge` past `maxBytes`. The caller closes it
-- `GetBlame(owner, repoName, ref, path)` → `*BlameResult`
-- `GetCommits(owner, repoName, ref, page, pageSize)` → `*CommitLog`
-- `GetCommit(owner, repoName, sha)` → `*CommitDetail`
-- `HighlightDiffs(owner, repoName, files)` — fills `DiffLine.HTML` in place; see
+- `GetBlame(ctx, owner, repoName, ref, path)` → `*BlameResult`
+- `GetCommits(ctx, owner, repoName, ref, page, pageSize)` → `*CommitLog`
+- `GetCommit(ctx, owner, repoName, sha)` → `*CommitDetail`
+- `HighlightDiffs(ctx, owner, repoName, files)` — fills `DiffLine.HTML` in place; see
   [Syntax highlighting](#syntax-highlighting)
-- `ListRefs(owner, repoName, defaultBranch)` → `*RefsResult` — an annotated tag's `Hash` is its tag object's
-- `ListRefsPeeled(owner, repoName, defaultBranch)` → `*RefsResult` — tags' `Hash` peeled to the tagged commit, at an
-  object read per tag; for the refs page, which shows the hashes
-- `SplitRefPath(owner, repoName, refPath)` → `(ref, path)`
-- `GetBranchFile(owner, repoName, branch, path, maxContent)` → `*BranchFile` — the file on a branch's tip (any other ref
-  is `ErrRefNotFound`) with its SHA and mode, and its content when it's text within `maxContent`
-- `EditFile(owner, repoName, branch, oldPath, newPath, baseSHA, content, author, message)` → `(RefUpdate, error)`;
-  `DeleteFile(owner, repoName, branch, path, baseSHA, author, message)` → `(remainingDir, RefUpdate, error)` — see
+- `ListRefs(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — an annotated tag's `Hash` is its tag object's
+- `ListRefsPeeled(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — tags' `Hash` peeled to the tagged commit, at
+  an object read per tag; for the refs page, which shows the hashes
+- `SplitRefPath(ctx, owner, repoName, refPath)` → `(ref, path)`
+- `GetBranchFile(ctx, owner, repoName, branch, path, maxContent)` → `*BranchFile` — the file on a branch's tip (any
+  other ref is `ErrRefNotFound`) with its SHA and mode, and its content when it's text within `maxContent`
+- `EditFile(ctx, owner, repoName, branch, oldPath, newPath, baseSHA, content, author, message)` → `(RefUpdate, error)`;
+  `DeleteFile(ctx, owner, repoName, branch, path, baseSHA, author, message)` → `(remainingDir, RefUpdate, error)` — see
   [Editing and Deleting Files](#editing-and-deleting-files)
-- `ContextLines(owner, repoName, ref, path, blob, from, to, delta)` → `[]DiffLine` — unchanged lines a pull request's
-  diff hides, highlighted and numbered on both sides, for the Files tab's expander rows; `ErrDiffStale` when the file at
-  `ref` is no longer `blob`
-- `DiffContent(oldPath, newPath, oldContent, newContent)` → `FileDiff` — a diff of two byte slices in the shape commit
-  and pull request pages render; it reads no repository and highlights nothing
-- `CreateBranch(owner, repoName, name, fromRef)` → `error`
-- `DeleteBranch(owner, repoName, name)` → `error`
-- `CreateTag(owner, repoName, name, fromRef)` → `error`
-- `DeleteTag(owner, repoName, name)` → `error`
+- `ContextLines(ctx, owner, repoName, ref, path, blob, from, to, delta)` → `[]DiffLine` — unchanged lines a pull
+  request's diff hides, highlighted and numbered on both sides, for the Files tab's expander rows; `ErrDiffStale` when
+  the file at `ref` is no longer `blob`
+- `DiffContent(ctx, oldPath, newPath, oldContent, newContent)` → `FileDiff` — a diff of two byte slices in the shape
+  commit and pull request pages render; it reads no repository and highlights nothing
+- `CreateBranch(ctx, owner, repoName, name, fromRef)` → `error`
+- `DeleteBranch(ctx, owner, repoName, name)` → `error`
+- `CreateTag(ctx, owner, repoName, name, fromRef)` → `error`
+- `DeleteTag(ctx, owner, repoName, name)` → `error`
 
 ### ResolveRef Priority
 

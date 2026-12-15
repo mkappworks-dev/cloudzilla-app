@@ -58,8 +58,8 @@ type PullConflicts struct {
 
 // PullConflicts classifies each path both branches changed, the set Mergeability.ConflictPaths counts. It writes
 // nothing.
-func (s *CodeService) PullConflicts(_ context.Context, owner, repoName, base, head string) (PullConflicts, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) PullConflicts(ctx context.Context, owner, repoName, base, head string) (PullConflicts, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return PullConflicts{}, err
 	}
@@ -273,8 +273,8 @@ var ErrConflictsUnresolvable = errors.New("these conflicts can't be resolved in 
 // conflicting path takes its resolution. It is refused with ErrRefMoved when either tip is no longer the one the
 // resolutions were made against, and with ErrResolutionMismatch unless every conflicting path, and only those, is
 // resolved by a choice its kind allows. A refusal moves no ref.
-func (s *CodeService) ResolvePullConflicts(_ context.Context, owner, repoName, base, head string, baseTip, headTip plumbing.Hash, author GitAuthor, message string, resolutions []ConflictResolution, check RefCheck) (RefUpdate, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) ResolvePullConflicts(ctx context.Context, owner, repoName, base, head string, baseTip, headTip plumbing.Hash, author GitAuthor, message string, resolutions []ConflictResolution, check RefCheck) (RefUpdate, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return RefUpdate{}, err
 	}
@@ -340,7 +340,7 @@ func (s *CodeService) ResolvePullConflicts(_ context.Context, owner, repoName, b
 		TreeHash:     treeHash,
 		ParentHashes: []plumbing.Hash{headCommit.Hash, baseCommit.Hash},
 	}
-	newHash, err := s.commits.store(repo.Storer, commit)
+	newHash, err := s.commits.store(ctx, repo.Storer, commit)
 	if err != nil {
 		return RefUpdate{}, err
 	}

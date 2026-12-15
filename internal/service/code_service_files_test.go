@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strconv"
@@ -47,7 +48,7 @@ func TestCommitFile_RefusesPathCollisions(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newCollisionTestRepo(t)
 			tip := branchTip(t, r.repo, "main")
-			_, err := r.svc.CommitFile(r.owner, r.name, "main", tt.path, []byte(tt.content), tipTestAuthor, "Add "+tt.path)
+			_, err := r.svc.CommitFile(context.Background(), r.owner, r.name, "main", tt.path, []byte(tt.content), tipTestAuthor, "Add "+tt.path)
 			if !errors.Is(err, ErrPathCollision) || err.Error() != tt.want {
 				t.Errorf("err = %v, want %q", err, tt.want)
 			}
@@ -70,7 +71,7 @@ func TestCommitFile_UpdatesFiles(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newCollisionTestRepo(t)
-			if _, err := r.svc.CommitFile(r.owner, r.name, "main", tt.path, []byte(tt.content), tipTestAuthor, "Edit "+tt.path); err != nil {
+			if _, err := r.svc.CommitFile(context.Background(), r.owner, r.name, "main", tt.path, []byte(tt.content), tipTestAuthor, "Edit "+tt.path); err != nil {
 				t.Fatalf("CommitFile: %v", err)
 			}
 			r.expectEntries(t, "main", map[string]mergeFile{
@@ -90,7 +91,7 @@ func TestCommitFile_RefusesUnchangedFiles(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newCollisionTestRepo(t)
 			tip := branchTip(t, r.repo, "main")
-			_, err := r.svc.CommitFile(r.owner, r.name, "main", tt.path, []byte(tt.content), tipTestAuthor, "Edit "+tt.path)
+			_, err := r.svc.CommitFile(context.Background(), r.owner, r.name, "main", tt.path, []byte(tt.content), tipTestAuthor, "Edit "+tt.path)
 			if !errors.Is(err, ErrFileUnchanged) {
 				t.Errorf("err = %v, want file is unchanged", err)
 			}
@@ -122,7 +123,7 @@ func TestCommitFile_RefusesPathsOverTheCapUpFront(t *testing.T) {
 			content := []byte("refused\n")
 			done := make(chan error, 1)
 			go func() {
-				_, err := r.svc.CommitFile(r.owner, r.name, "main", deepPath(n), content, tipTestAuthor, "Add a deep file")
+				_, err := r.svc.CommitFile(context.Background(), r.owner, r.name, "main", deepPath(n), content, tipTestAuthor, "Add a deep file")
 				done <- err
 			}()
 			select {
@@ -162,7 +163,7 @@ func TestCommitFile_RefusesInvalidPaths(t *testing.T) {
 	for _, p := range paths {
 		t.Run(p, func(t *testing.T) {
 			r := newTipTestRepo(t)
-			_, err := r.svc.CommitFile(r.owner, r.name, "main", p, []byte("hook\n"), tipTestAuthor, "Add "+p)
+			_, err := r.svc.CommitFile(context.Background(), r.owner, r.name, "main", p, []byte("hook\n"), tipTestAuthor, "Add "+p)
 			if !errors.Is(err, ErrInvalidFilePath) {
 				t.Errorf("err = %v, want ErrInvalidFilePath", err)
 			}
@@ -196,7 +197,7 @@ func TestEditFile_EditsInPlace(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newCollisionTestRepo(t)
 			base := r.entryHash(t, "main", tt.path)
-			if _, err := r.svc.EditFile(r.owner, r.name, "main", tt.path, tt.path, base.String(), []byte(tt.content), tipTestAuthor, "Update "+tt.path); err != nil {
+			if _, err := r.svc.EditFile(context.Background(), r.owner, r.name, "main", tt.path, tt.path, base.String(), []byte(tt.content), tipTestAuthor, "Update "+tt.path); err != nil {
 				t.Fatalf("EditFile: %v", err)
 			}
 			r.expectEntries(t, "main", map[string]mergeFile{
@@ -223,7 +224,7 @@ func TestEditFile_Renames(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newCollisionTestRepo(t)
 			base := r.entryHash(t, "main", tt.from)
-			if _, err := r.svc.EditFile(r.owner, r.name, "main", tt.from, tt.to, base.String(), []byte(tt.content), tipTestAuthor, "Rename"); err != nil {
+			if _, err := r.svc.EditFile(context.Background(), r.owner, r.name, "main", tt.from, tt.to, base.String(), []byte(tt.content), tipTestAuthor, "Rename"); err != nil {
 				t.Fatalf("EditFile: %v", err)
 			}
 			r.expectEntries(t, "main", map[string]mergeFile{
@@ -246,7 +247,7 @@ func TestEditFile_RefusesARenameOntoAnExistingEntry(t *testing.T) {
 			r := newCollisionTestRepo(t)
 			tip := branchTip(t, r.repo, "main")
 			base := r.entryHash(t, "main", "src/main.go")
-			_, err := r.svc.EditFile(r.owner, r.name, "main", "src/main.go", to, base.String(), []byte("main\n"), tipTestAuthor, "Rename")
+			_, err := r.svc.EditFile(context.Background(), r.owner, r.name, "main", "src/main.go", to, base.String(), []byte("main\n"), tipTestAuthor, "Rename")
 			if !errors.Is(err, ErrPathCollision) {
 				t.Errorf("err = %v, want ErrPathCollision", err)
 			}
@@ -276,7 +277,7 @@ func TestEditFile_RefusesAStaleBase(t *testing.T) {
 				base := r.entryHash(t, "main", "a.txt")
 				tt.change(t, r)
 				tip := branchTip(t, r.repo, "main")
-				_, err := r.svc.EditFile(r.owner, r.name, "main", "a.txt", to, base.String(), []byte("mine\n"), tipTestAuthor, "Update")
+				_, err := r.svc.EditFile(context.Background(), r.owner, r.name, "main", "a.txt", to, base.String(), []byte("mine\n"), tipTestAuthor, "Update")
 				if !errors.Is(err, ErrFileChanged) {
 					t.Errorf("to %s: err = %v, want ErrFileChanged", to, err)
 				}
@@ -292,7 +293,7 @@ func TestEditFile_LandsOnATipThatChangedOtherFiles(t *testing.T) {
 	r := newCollisionTestRepo(t)
 	base := r.entryHash(t, "main", "a.txt")
 	r.commit(t, "main", "m.txt", "theirs\n")
-	if _, err := r.svc.EditFile(r.owner, r.name, "main", "a.txt", "a.txt", base.String(), []byte("mine\n"), tipTestAuthor, "Update"); err != nil {
+	if _, err := r.svc.EditFile(context.Background(), r.owner, r.name, "main", "a.txt", "a.txt", base.String(), []byte("mine\n"), tipTestAuthor, "Update"); err != nil {
 		t.Fatalf("EditFile: %v", err)
 	}
 	r.expectEntries(t, "main", map[string]mergeFile{
@@ -305,7 +306,7 @@ func TestEditFile_RefusesAnUnchangedFile(t *testing.T) {
 	r := newCollisionTestRepo(t)
 	tip := branchTip(t, r.repo, "main")
 	base := r.entryHash(t, "main", "run.sh")
-	_, err := r.svc.EditFile(r.owner, r.name, "main", "run.sh", "/run.sh", base.String(), []byte("echo\n"), tipTestAuthor, "Update")
+	_, err := r.svc.EditFile(context.Background(), r.owner, r.name, "main", "run.sh", "/run.sh", base.String(), []byte("echo\n"), tipTestAuthor, "Update")
 	if !errors.Is(err, ErrFileUnchanged) {
 		t.Errorf("err = %v, want ErrFileUnchanged", err)
 	}
@@ -318,7 +319,7 @@ func TestEditFile_LeavesAnUncleanPathItKeeps(t *testing.T) {
 	r := newCollisionTestRepo(t)
 	r.commitEntry(t, "main", `win\name.txt`, filemode.Regular, r.blob(t, "w\n"))
 	base := r.entryHash(t, "main", `win\name.txt`)
-	if _, err := r.svc.EditFile(r.owner, r.name, "main", `win\name.txt`, `win\name.txt`, base.String(), []byte("w2\n"), tipTestAuthor, "Update"); err != nil {
+	if _, err := r.svc.EditFile(context.Background(), r.owner, r.name, "main", `win\name.txt`, `win\name.txt`, base.String(), []byte("w2\n"), tipTestAuthor, "Update"); err != nil {
 		t.Fatalf("EditFile: %v", err)
 	}
 	r.expectEntries(t, "main", map[string]mergeFile{`win\name.txt`: {hash: r.blob(t, "w2\n"), mode: filemode.Regular}})
@@ -345,7 +346,7 @@ func TestEditFile_RefusesInvalidTargets(t *testing.T) {
 		t.Run(to, func(t *testing.T) {
 			r := newCollisionTestRepo(t)
 			base := r.entryHash(t, "main", "a.txt")
-			_, err := r.svc.EditFile(r.owner, r.name, "main", "a.txt", to, base.String(), []byte("a\n"), tipTestAuthor, "Rename")
+			_, err := r.svc.EditFile(context.Background(), r.owner, r.name, "main", "a.txt", to, base.String(), []byte("a\n"), tipTestAuthor, "Rename")
 			if !errors.Is(err, ErrInvalidFilePath) {
 				t.Errorf("err = %v, want ErrInvalidFilePath", err)
 			}
@@ -356,7 +357,7 @@ func TestEditFile_RefusesInvalidTargets(t *testing.T) {
 func TestEditFile_NeverCreatesABranch(t *testing.T) {
 	r := newCollisionTestRepo(t)
 	base := r.entryHash(t, "main", "a.txt")
-	_, err := r.svc.EditFile(r.owner, r.name, "gone", "a.txt", "a.txt", base.String(), []byte("new\n"), tipTestAuthor, "Update")
+	_, err := r.svc.EditFile(context.Background(), r.owner, r.name, "gone", "a.txt", "a.txt", base.String(), []byte("new\n"), tipTestAuthor, "Update")
 	if !errors.Is(err, ErrRefNotFound) {
 		t.Errorf("err = %v, want ErrRefNotFound", err)
 	}
@@ -377,7 +378,7 @@ func TestDeleteFile_RemovesEntriesAndPrunesFolders(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newCollisionTestRepo(t)
 			base := r.entryHash(t, "main", tt.path)
-			dir, _, err := r.svc.DeleteFile(r.owner, r.name, "main", tt.path, base.String(), tipTestAuthor, "Delete "+tt.path)
+			dir, _, err := r.svc.DeleteFile(context.Background(), r.owner, r.name, "main", tt.path, base.String(), tipTestAuthor, "Delete "+tt.path)
 			if err != nil {
 				t.Fatalf("DeleteFile: %v", err)
 			}
@@ -404,7 +405,7 @@ func TestDeleteFile_DeletesTheLastFile(t *testing.T) {
 	r := newTipTestRepo(t)
 	for _, p := range []string{"a.txt", "m.txt"} {
 		base := r.entryHash(t, "main", p)
-		if _, _, err := r.svc.DeleteFile(r.owner, r.name, "main", p, base.String(), tipTestAuthor, "Delete "+p); err != nil {
+		if _, _, err := r.svc.DeleteFile(context.Background(), r.owner, r.name, "main", p, base.String(), tipTestAuthor, "Delete "+p); err != nil {
 			t.Fatalf("delete %s: %v", p, err)
 		}
 	}
@@ -430,7 +431,7 @@ func TestDeleteFile_Refuses(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newCollisionTestRepo(t)
 			tip := branchTip(t, r.repo, "main")
-			_, _, err := r.svc.DeleteFile(r.owner, r.name, tt.branch, tt.path, tt.base(r), tipTestAuthor, "Delete")
+			_, _, err := r.svc.DeleteFile(context.Background(), r.owner, r.name, tt.branch, tt.path, tt.base(r), tipTestAuthor, "Delete")
 			if !errors.Is(err, tt.want) {
 				t.Errorf("err = %v, want %v", err, tt.want)
 			}
@@ -444,33 +445,33 @@ func TestDeleteFile_Refuses(t *testing.T) {
 func TestGetBranchFile(t *testing.T) {
 	r := newCollisionTestRepo(t)
 	r.commitEntry(t, "main", "bin.dat", filemode.Regular, r.blob(t, "a\x00b"))
-	if err := r.svc.CreateTag(r.owner, r.name, "v1", "main"); err != nil {
+	if err := r.svc.CreateTag(context.Background(), r.owner, r.name, "v1", "main"); err != nil {
 		t.Fatalf("create tag: %v", err)
 	}
 
-	f, err := r.svc.GetBranchFile(r.owner, r.name, "main", "run.sh", 1<<20)
+	f, err := r.svc.GetBranchFile(context.Background(), r.owner, r.name, "main", "run.sh", 1<<20)
 	if err != nil {
 		t.Fatalf("run.sh: %v", err)
 	}
 	if f.SHA != r.blob(t, "echo\n").String() || f.Mode != filemode.Executable || string(f.Content) != "echo\n" || f.IsBinary {
 		t.Errorf("run.sh = %+v", f)
 	}
-	if f, err := r.svc.GetBranchFile(r.owner, r.name, "main", "run.sh", 2); err != nil || f.Content != nil || f.Size != 5 {
+	if f, err := r.svc.GetBranchFile(context.Background(), r.owner, r.name, "main", "run.sh", 2); err != nil || f.Content != nil || f.Size != 5 {
 		t.Errorf("run.sh over the cap = %+v, %v; want no content", f, err)
 	}
-	if f, err := r.svc.GetBranchFile(r.owner, r.name, "main", "bin.dat", 1<<20); err != nil || !f.IsBinary || f.Content != nil {
+	if f, err := r.svc.GetBranchFile(context.Background(), r.owner, r.name, "main", "bin.dat", 1<<20); err != nil || !f.IsBinary || f.Content != nil {
 		t.Errorf("bin.dat = %+v, %v; want binary with no content", f, err)
 	}
-	if f, err := r.svc.GetBranchFile(r.owner, r.name, "main", "link", 1<<20); err != nil || f.Mode != filemode.Symlink || f.Content != nil {
+	if f, err := r.svc.GetBranchFile(context.Background(), r.owner, r.name, "main", "link", 1<<20); err != nil || f.Mode != filemode.Symlink || f.Content != nil {
 		t.Errorf("link = %+v, %v; want a symlink with no content", f, err)
 	}
 	for _, p := range []string{"docs", "deps/lib", "nope"} {
-		if _, err := r.svc.GetBranchFile(r.owner, r.name, "main", p, 1<<20); !errors.Is(err, object.ErrFileNotFound) {
+		if _, err := r.svc.GetBranchFile(context.Background(), r.owner, r.name, "main", p, 1<<20); !errors.Is(err, object.ErrFileNotFound) {
 			t.Errorf("%s: err = %v, want ErrFileNotFound", p, err)
 		}
 	}
 	for _, ref := range []string{"v1", branchTip(t, r.repo, "main").String(), "gone"} {
-		if _, err := r.svc.GetBranchFile(r.owner, r.name, ref, "a.txt", 1<<20); !errors.Is(err, ErrRefNotFound) {
+		if _, err := r.svc.GetBranchFile(context.Background(), r.owner, r.name, ref, "a.txt", 1<<20); !errors.Is(err, ErrRefNotFound) {
 			t.Errorf("ref %s: err = %v, want ErrRefNotFound", ref, err)
 		}
 	}
@@ -478,10 +479,10 @@ func TestGetBranchFile(t *testing.T) {
 
 func TestGetBlob_ReportsSHASymlinkAndBranch(t *testing.T) {
 	r := newCollisionTestRepo(t)
-	if err := r.svc.CreateTag(r.owner, r.name, "v1", "main"); err != nil {
+	if err := r.svc.CreateTag(context.Background(), r.owner, r.name, "v1", "main"); err != nil {
 		t.Fatalf("create tag: %v", err)
 	}
-	b, err := r.svc.GetBlob(r.owner, r.name, "main", "link")
+	b, err := r.svc.GetBlob(context.Background(), r.owner, r.name, "main", "link")
 	if err != nil {
 		t.Fatalf("GetBlob: %v", err)
 	}
@@ -489,7 +490,7 @@ func TestGetBlob_ReportsSHASymlinkAndBranch(t *testing.T) {
 		t.Errorf("link on main = SHA %s symlink %v branch %v", b.SHA, b.IsSymlink, b.IsBranch)
 	}
 	for _, ref := range []string{"v1", branchTip(t, r.repo, "main").String()} {
-		b, err := r.svc.GetBlob(r.owner, r.name, ref, "a.txt")
+		b, err := r.svc.GetBlob(context.Background(), r.owner, r.name, ref, "a.txt")
 		if err != nil {
 			t.Fatalf("GetBlob at %s: %v", ref, err)
 		}
@@ -546,7 +547,7 @@ func TestDiffContent(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			fd := s.DiffContent("old.txt", "new.txt", []byte(tt.old), []byte(tt.new))
+			fd := s.DiffContent(context.Background(), "old.txt", "new.txt", []byte(tt.old), []byte(tt.new))
 			if fd.Added != tt.added || fd.Deleted != tt.deleted || len(fd.Hunks) != tt.hunk {
 				t.Errorf("got +%d -%d in %d hunks, want +%d -%d in %d", fd.Added, fd.Deleted, len(fd.Hunks), tt.added, tt.deleted, tt.hunk)
 			}
@@ -561,7 +562,7 @@ func TestEditFileOnNewBranch_BranchesFromTheTip(t *testing.T) {
 	r := newCollisionTestRepo(t)
 	tip := branchTip(t, r.repo, "main")
 	base := r.entryHash(t, "main", "a.txt")
-	upd, err := r.svc.EditFileOnNewBranch(r.owner, r.name, "main", "alice-patch-1", "a.txt", "a.txt", base.String(), []byte("new\n"), tipTestAuthor, "Update a.txt")
+	upd, err := r.svc.EditFileOnNewBranch(context.Background(), r.owner, r.name, "main", "alice-patch-1", "a.txt", "a.txt", base.String(), []byte("new\n"), tipTestAuthor, "Update a.txt")
 	if err != nil {
 		t.Fatalf("EditFileOnNewBranch: %v", err)
 	}
@@ -587,7 +588,7 @@ func TestEditFileOnNewBranch_RefusesATakenName(t *testing.T) {
 	r := newCollisionTestRepo(t)
 	tip := branchTip(t, r.repo, "main")
 	base := r.entryHash(t, "main", "a.txt")
-	_, err := r.svc.EditFileOnNewBranch(r.owner, r.name, "main", "main", "a.txt", "a.txt", base.String(), []byte("new\n"), tipTestAuthor, "Update")
+	_, err := r.svc.EditFileOnNewBranch(context.Background(), r.owner, r.name, "main", "main", "a.txt", "a.txt", base.String(), []byte("new\n"), tipTestAuthor, "Update")
 	if !errors.Is(err, ErrBranchExists) {
 		t.Errorf("err = %v, want ErrBranchExists", err)
 	}
@@ -601,7 +602,7 @@ func TestEditFileOnNewBranch_RefusesAnInvalidName(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			r := newCollisionTestRepo(t)
 			base := r.entryHash(t, "main", "a.txt")
-			_, err := r.svc.EditFileOnNewBranch(r.owner, r.name, "main", name, "a.txt", "a.txt", base.String(), []byte("new\n"), tipTestAuthor, "Update")
+			_, err := r.svc.EditFileOnNewBranch(context.Background(), r.owner, r.name, "main", name, "a.txt", "a.txt", base.String(), []byte("new\n"), tipTestAuthor, "Update")
 			if !errors.Is(err, gitref.ErrInvalidName) {
 				t.Errorf("err = %v, want ErrInvalidName", err)
 			}
@@ -611,27 +612,27 @@ func TestEditFileOnNewBranch_RefusesAnInvalidName(t *testing.T) {
 
 func TestEditFileOnNewBranch_StaleBaseCreatesNothing(t *testing.T) {
 	r := newCollisionTestRepo(t)
-	_, err := r.svc.EditFileOnNewBranch(r.owner, r.name, "main", "alice-patch-1", "a.txt", "a.txt", "0000000000000000000000000000000000000001", []byte("new\n"), tipTestAuthor, "Update")
+	_, err := r.svc.EditFileOnNewBranch(context.Background(), r.owner, r.name, "main", "alice-patch-1", "a.txt", "a.txt", "0000000000000000000000000000000000000001", []byte("new\n"), tipTestAuthor, "Update")
 	if !errors.Is(err, ErrFileChanged) {
 		t.Errorf("err = %v, want ErrFileChanged", err)
 	}
-	if ok, _ := r.svc.BranchExists(r.owner, r.name, "alice-patch-1"); ok {
+	if ok, _ := r.svc.BranchExists(context.Background(), r.owner, r.name, "alice-patch-1"); ok {
 		t.Error("alice-patch-1 was created")
 	}
 }
 
 func TestFreeBranchName_SkipsTakenCounters(t *testing.T) {
 	r := newCollisionTestRepo(t)
-	got, err := r.svc.FreeBranchName(r.owner, r.name, "alice-patch-")
+	got, err := r.svc.FreeBranchName(context.Background(), r.owner, r.name, "alice-patch-")
 	if err != nil || got != "alice-patch-1" {
 		t.Fatalf("FreeBranchName = %q, %v; want alice-patch-1", got, err)
 	}
 	for _, n := range []string{"alice-patch-1", "alice-patch-2"} {
-		if err := r.svc.CreateBranch(r.owner, r.name, n, "main"); err != nil {
+		if err := r.svc.CreateBranch(context.Background(), r.owner, r.name, n, "main"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if got, err = r.svc.FreeBranchName(r.owner, r.name, "alice-patch-"); err != nil || got != "alice-patch-3" {
+	if got, err = r.svc.FreeBranchName(context.Background(), r.owner, r.name, "alice-patch-"); err != nil || got != "alice-patch-3" {
 		t.Errorf("FreeBranchName = %q, %v; want alice-patch-3", got, err)
 	}
 }
@@ -650,7 +651,7 @@ func TestListFiles_ReportsTruncationPastTheLimit(t *testing.T) {
 		{limit: 10, wantLen: 3, wantTruncated: false},
 	}
 	for _, tt := range tests {
-		files, truncated, err := r.svc.listFiles(r.owner, r.name, "main", tt.limit)
+		files, truncated, err := r.svc.listFiles(context.Background(), r.owner, r.name, "main", tt.limit)
 		if err != nil {
 			t.Fatalf("limit %d: %v", tt.limit, err)
 		}

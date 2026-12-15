@@ -2,6 +2,7 @@ package handler_test
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -46,13 +47,13 @@ func seedEditRepo(t *testing.T) editRepo {
 		"big.txt":       strings.Repeat("a", editCap+1),
 		"crlf.txt":      "one\r\ntwo\r\n",
 	} {
-		if _, err := code.CommitFile(r.owner.name, r.name, "main", path, []byte(content), raceAuthor, "Add "+path); err != nil {
+		if _, err := code.CommitFile(context.Background(), r.owner.name, r.name, "main", path, []byte(content), raceAuthor, "Add "+path); err != nil {
 			t.Fatalf("commit %s: %v", path, err)
 		}
 	}
 	setRootEntry(t, r.git, "main", "run.sh", filemode.Executable, "echo\n")
 	setRootEntry(t, r.git, "main", "link", filemode.Symlink, "a.txt")
-	if err := code.CreateTag(r.owner.name, r.name, "v1", "main"); err != nil {
+	if err := code.CreateTag(context.Background(), r.owner.name, r.name, "v1", "main"); err != nil {
 		t.Fatalf("create tag: %v", err)
 	}
 	return r
@@ -218,7 +219,7 @@ func TestNewFile_PageLoadsTheEditorAndKeepsTheTextarea(t *testing.T) {
 
 func (r editRepo) commitMain(t *testing.T, path, content string) {
 	t.Helper()
-	if _, err := r.code.CommitFile(r.owner.name, r.name, "main", path, []byte(content), raceAuthor, "Add "+path); err != nil {
+	if _, err := r.code.CommitFile(context.Background(), r.owner.name, r.name, "main", path, []byte(content), raceAuthor, "Add "+path); err != nil {
 		t.Fatalf("commit %s: %v", path, err)
 	}
 }

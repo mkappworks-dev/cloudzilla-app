@@ -14,7 +14,63 @@ func downloadCountLabel(n int64) string {
 	if n == 1 {
 		return "1 download"
 	}
-	return strconv.FormatInt(n, 10) + " downloads"
+	return thousands(int(n)) + " downloads"
+}
+
+func releaseAnchor(r view.ReleaseView) string {
+	return "rel-" + strconv.FormatInt(r.ID, 10)
+}
+
+templ releaseIndex(releases []view.ReleaseView, class string) {
+	<ul class={ "space-y-0.5 text-[13px]", class }>
+		for _, r := range releases {
+			<li>
+				<a href={ templ.SafeURL("#" + releaseAnchor(r)) } class="block px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50">
+					<span class="font-mono text-foreground break-all">{ r.TagName }</span>
+					if r.IsLatest {
+						{ " " }<span class="text-[10px] text-success">Latest</span>
+					} else if r.IsPrerelease {
+						{ " " }<span class="text-[10px] text-warning">Pre</span>
+					} else if r.IsDraft {
+						{ " " }<span class="text-[10px]">Draft</span>
+					}
+					if r.PublishedAt == nil {
+						<span class="block text-[11px]">Not published</span>
+					} else {
+						<span class="block text-[11px]">
+							{ timefmt.Date(*r.PublishedAt) }
+							if r.TotalDownloads > 0 {
+								{ " · " + thousands(int(r.TotalDownloads)) + " ↓" }
+							}
+						</span>
+					}
+				</a>
+			</li>
+		}
+	</ul>
+}
+
+templ releaseNotesAndFiles(data view.ReleasesData, release view.ReleaseView) {
+	if release.BodyHTML != "" {
+		<div class={ "mt-3 prose prose-sm dark:prose-invert max-w-none [&_a]:relative [&_a]:z-10 [&_:is(h1,h2,h3)]:text-base", templ.KV("max-h-64 overflow-hidden mask-b-from-70%", release.Long) }>
+			@templ.Raw(release.BodyHTML)
+		</div>
+		if release.Long {
+			<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(release.TagName)) } class="relative z-10 mt-2 inline-block text-[12.5px] font-medium text-primary hover:underline">Read the full notes</a>
+		}
+	}
+	if len(release.Assets) > 0 {
+		<ul class="mt-3 flex flex-col gap-1 text-[12px] text-muted-foreground" aria-label="Attached files">
+			for _, a := range release.Assets {
+				<li class="flex flex-wrap items-center gap-x-2">
+					<a href={ templ.SafeURL(a.DownloadURL) } class="relative z-10 font-mono text-foreground min-w-0 truncate hover:underline">{ a.Name }</a>
+					<span>{ humanBytes(a.Size) }</span>
+					<span aria-hidden="true">·</span>
+					<span>{ downloadCountLabel(a.DownloadCount) }</span>
+				</li>
+			}
+		</ul>
+	}
 }
 
 templ Releases(data view.ReleasesData) {
@@ -37,80 +93,84 @@ templ Releases(data view.ReleasesData) {
 			</section>
 
 			if len(data.Releases) > 0 {
-				<section class="space-y-4" aria-labelledby="rel-list">
-					<h2 id="rel-list" class="sr-only">Releases</h2>
-					for _, release := range data.Releases {
-						<article class="rounded-md border border-border bg-card overflow-hidden relative hover:bg-muted/20 cursor-pointer transition-[padding-left] duration-150 hover:pl-1.5 before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[2px] before:bg-foreground before:rounded-xs before:opacity-0 hover:before:opacity-100 before:transition-opacity">
-							<div class="grid sm:grid-cols-[180px_1fr] gap-0">
-								<aside class="border-b sm:border-b-0 sm:border-r border-border p-5 bg-card">
-									if release.PublishedAt != nil {
-										<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Published</p>
-										<p class="mt-1 text-[13px] text-muted-foreground">
-											<time datetime={ timefmt.ISO(*release.PublishedAt) }>{ timefmt.Date(*release.PublishedAt) }</time>
-										</p>
-									} else {
-										<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Status</p>
-										<p class="mt-1 text-[13px] text-muted-foreground">Not yet published</p>
-									}
-								</aside>
-								<div class="p-5 min-w-0">
-									<div class="flex flex-wrap items-center gap-2">
-										<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(release.TagName)) } class="text-lg font-semibold tracking-tight hover:underline after:absolute after:inset-0">
-											if release.Name != "" {
-												{ release.Name }
-											} else {
-												{ release.TagName }
-											}
-										</a>
-										if release.Name != "" && release.Name != release.TagName {
-											<code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">{ release.TagName }</code>
+				<div class="grid grid-cols-1 lg:grid-cols-[200px_1fr] gap-8">
+					<nav aria-label="Release versions" class="lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+						<details class="lg:hidden rounded-md border border-border bg-card px-3 py-2 text-[13px]">
+							<summary class="cursor-pointer font-medium">Versions ({ strconv.Itoa(len(data.Releases)) })</summary>
+							@releaseIndex(data.Releases, "mt-2")
+						</details>
+						<div class="hidden lg:block">
+							<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Versions</p>
+							@releaseIndex(data.Releases, "")
+						</div>
+					</nav>
+					<section class="space-y-4 min-w-0" aria-labelledby="rel-list">
+						<h2 id="rel-list" class="sr-only">Releases</h2>
+						for _, release := range data.Releases {
+							<article id={ releaseAnchor(release) } class="scroll-mt-20 rounded-md border border-border bg-card overflow-hidden relative hover:bg-muted/20 cursor-pointer transition-[padding-left] duration-150 hover:pl-1.5 before:content-[''] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[2px] before:bg-foreground before:rounded-xs before:opacity-0 hover:before:opacity-100 before:transition-opacity">
+								<div class="grid sm:grid-cols-[180px_1fr] gap-0">
+									<aside class="border-b sm:border-b-0 sm:border-r border-border p-5 bg-card">
+										if release.PublishedAt != nil {
+											<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Published</p>
+											<p class="mt-1 text-[13px] text-muted-foreground">
+												<time datetime={ timefmt.ISO(*release.PublishedAt) }>{ timefmt.Date(*release.PublishedAt) }</time>
+											</p>
+										} else {
+											<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Status</p>
+											<p class="mt-1 text-[13px] text-muted-foreground">Not yet published</p>
 										}
-										if release.IsLatest {
-											@components.Badge(components.BadgeSuccess) {
-												Latest
+									</aside>
+									<div class="p-5 min-w-0">
+										<div class="flex flex-wrap items-center gap-2">
+											<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(release.TagName)) } class="text-lg font-semibold tracking-tight hover:underline after:absolute after:inset-0">
+												if release.Name != "" {
+													{ release.Name }
+												} else {
+													{ release.TagName }
+												}
+											</a>
+											if release.Name != "" && release.Name != release.TagName {
+												<code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">{ release.TagName }</code>
 											}
-										} else if release.IsPrerelease {
-											@components.Badge(components.BadgeWarning) {
-												Pre-release
+											if release.IsLatest {
+												@components.Badge(components.BadgeSuccess) {
+													Latest
+												}
+											} else if release.IsPrerelease {
+												@components.Badge(components.BadgeWarning) {
+													Pre-release
+												}
+											} else if release.IsDraft {
+												@components.Badge(components.BadgeDraft) {
+													Draft
+												}
 											}
-										} else if release.IsDraft {
-											@components.Badge(components.BadgeDraft) {
-												Draft
+										</div>
+										<p class="mt-1.5 flex flex-wrap items-center gap-x-2 text-[12px] text-muted-foreground">
+											if release.AuthorName != "" {
+												<span>{ release.AuthorName }</span>
+												<span aria-hidden="true">·</span>
 											}
+											<span>{ components.Count(len(release.Assets), "attached file", "attached files") }</span>
+											if release.TotalDownloads > 0 {
+												<span aria-hidden="true">·</span>
+												<span>{ downloadCountLabel(release.TotalDownloads) }</span>
+											}
+										</p>
+										if release.Expanded || (release.BodyHTML == "" && len(release.Assets) == 0) {
+											@releaseNotesAndFiles(data, release)
+										} else {
+											<details class="relative z-10 mt-2 group">
+												<summary class="inline-flex cursor-pointer select-none items-center gap-1 rounded-sm text-[12.5px] font-medium text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring list-none [&::-webkit-details-marker]:hidden"><span aria-hidden="true" class="inline-block transition-transform motion-reduce:transition-none group-open:rotate-90">▸</span>Show notes and files</summary>
+												@releaseNotesAndFiles(data, release)
+											</details>
 										}
 									</div>
-									<p class="mt-1.5 flex flex-wrap items-center gap-x-2 text-[12px] text-muted-foreground">
-										if release.AuthorName != "" {
-											<span>{ release.AuthorName }</span>
-											<span aria-hidden="true">·</span>
-										}
-										<span>{ components.Count(len(release.Assets), "attached file", "attached files") }</span>
-									</p>
-									if release.BodyHTML != "" {
-										<div class={ "mt-3 prose prose-sm dark:prose-invert max-w-none [&_a]:relative [&_a]:z-10 [&_:is(h1,h2,h3)]:text-base", templ.KV("max-h-64 overflow-hidden mask-b-from-70%", release.Long) }>
-											@templ.Raw(release.BodyHTML)
-										</div>
-										if release.Long {
-											<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(release.TagName)) } class="relative z-10 mt-2 inline-block text-[12.5px] font-medium text-primary hover:underline">Read the full notes</a>
-										}
-									}
-									if len(release.Assets) > 0 {
-										<ul class="mt-3 flex flex-col gap-1 text-[12px] text-muted-foreground" aria-label="Attached files">
-											for _, a := range release.Assets {
-												<li class="flex flex-wrap items-center gap-x-2">
-													<a href={ templ.SafeURL(a.DownloadURL) } class="relative z-10 font-mono text-foreground min-w-0 truncate hover:underline">{ a.Name }</a>
-													<span>{ humanBytes(a.Size) }</span>
-													<span aria-hidden="true">·</span>
-													<span>{ downloadCountLabel(a.DownloadCount) }</span>
-												</li>
-											}
-										</ul>
-									}
 								</div>
-							</div>
-						</article>
-					}
-				</section>
+							</article>
+						}
+					</section>
+				</div>
 			} else {
 				<div class="rounded-md border border-border bg-card p-12 text-center">
 					<p class="text-lg font-medium">No releases yet</p>
@@ -120,5 +180,23 @@ templ Releases(data view.ReleasesData) {
 				</div>
 			}
 		</div>
+		if len(data.Releases) > 0 {
+			<script>
+			(function () {
+				function openTarget() {
+					var id;
+					try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
+					var el = id && document.getElementById(id);
+					var card = el && el.closest('article[id^="rel-"]');
+					var details = card && card.querySelector('details');
+					if (!details || details.open) return;
+					details.open = true;
+					el.scrollIntoView();
+				}
+				openTarget();
+				window.addEventListener('hashchange', openTarget);
+			})();
+			</script>
+		}
 	}
 }

@@ -40,7 +40,7 @@ func newForkSyncEnv(t *testing.T) forkSyncEnv {
 func (s forkSyncEnv) landUpstream(t *testing.T, path string) {
 	t.Helper()
 	author := service.GitAuthor{Name: "Up", Email: "up@example.test"}
-	if _, err := s.svc.Code.CommitFile(s.owner, "src", "main", path, []byte("x\n"), author, "add "+path); err != nil {
+	if _, err := s.svc.Code.CommitFile(context.Background(), s.owner, "src", "main", path, []byte("x\n"), author, "add "+path); err != nil {
 		t.Fatalf("upstream commit: %v", err)
 	}
 }
@@ -59,7 +59,7 @@ func (s forkSyncEnv) sync(tok string) *httptest.ResponseRecorder {
 
 func (s forkSyncEnv) forkTip(t *testing.T) string {
 	t.Helper()
-	c, _, err := s.svc.Code.ResolveRef(s.user, "src", "main")
+	c, _, err := s.svc.Code.ResolveRef(context.Background(), s.user, "src", "main")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestForkSync_HomeShowsBehindAndSyncFastForwards(t *testing.T) {
 	if rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != "/"+s.user+"/src" {
 		t.Fatalf("got %d to %q, want 303 back to the fork", rr.Code, rr.Header().Get("Location"))
 	}
-	up, _, _ := s.svc.Code.ResolveRef(s.owner, "src", "main")
+	up, _, _ := s.svc.Code.ResolveRef(context.Background(), s.owner, "src", "main")
 	if s.forkTip(t) != up.Hash.String() {
 		t.Error("the fork's main is not the parent's tip")
 	}
@@ -138,7 +138,7 @@ func TestForkSync_BranchProtectionRefuses(t *testing.T) {
 func TestForkSync_ConflictIsRefused(t *testing.T) {
 	s := newForkSyncEnv(t)
 	author := service.GitAuthor{Name: "Fork", Email: "fork@example.test"}
-	if _, err := s.svc.Code.CommitFile(s.user, "src", "main", "up.txt", []byte("mine\n"), author, "own up.txt"); err != nil {
+	if _, err := s.svc.Code.CommitFile(context.Background(), s.user, "src", "main", "up.txt", []byte("mine\n"), author, "own up.txt"); err != nil {
 		t.Fatal(err)
 	}
 	before := s.forkTip(t)
@@ -160,7 +160,7 @@ func TestForkSync_StripLinksTheCompareWhenTheForkIsAhead(t *testing.T) {
 		t.Errorf("a fork with nothing of its own is offered a compare: %s", want)
 	}
 	author := service.GitAuthor{Name: "Fork", Email: "fork@example.test"}
-	if _, err := s.svc.Code.CommitFile(s.user, "src", "main", "mine.txt", []byte("mine\n"), author, "own commit"); err != nil {
+	if _, err := s.svc.Code.CommitFile(context.Background(), s.user, "src", "main", "mine.txt", []byte("mine\n"), author, "own commit"); err != nil {
 		t.Fatal(err)
 	}
 	body := s.home(s.userTok)
@@ -201,7 +201,7 @@ func TestForkSync_RequiredSignaturesRefuseTheParentsUnsignedCommits(t *testing.T
 			s := newForkSyncEnv(t)
 			if merge {
 				author := service.GitAuthor{Name: "Fork", Email: "fork@example.test"}
-				if _, err := s.svc.Code.CommitFile(s.user, "src", "main", "own.txt", []byte("mine\n"), author, "own"); err != nil {
+				if _, err := s.svc.Code.CommitFile(context.Background(), s.user, "src", "main", "own.txt", []byte("mine\n"), author, "own"); err != nil {
 					t.Fatal(err)
 				}
 			}

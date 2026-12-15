@@ -190,7 +190,7 @@ func TestRepoLifecycleRoutes_CreateFromTemplate(t *testing.T) {
 		t.Fatalf("copy = %+v, %v", copied, err)
 	}
 	t.Cleanup(func() { testutil.Exec(t, e.db, `DELETE FROM repositories WHERE id = $1`, copied.ID) })
-	if _, _, err := e.svc.Code.ResolveRef(e.outsider.name, "copy", "main"); err != nil {
+	if _, _, err := e.svc.Code.ResolveRef(context.Background(), e.outsider.name, "copy", "main"); err != nil {
 		t.Errorf("copy has no content: %v", err)
 	}
 

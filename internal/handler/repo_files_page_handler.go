@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -30,7 +31,7 @@ func (h *Handler) PageNewFile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	ref, dir := h.Services.Code.SplitRefPath(owner, repoName, routeRefPath(r))
+	ref, dir := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
 	dir = strings.Trim(dir, "/")
 	if ref == "" {
 		ref = repo.DefaultBranch
@@ -49,12 +50,12 @@ func (h *Handler) PageNewFile(w http.ResponseWriter, r *http.Request) {
 		Dir:          dir,
 		Path:         path,
 		CommitTarget: h.commitTarget(r, repo, ref, claims.Username),
-		RefExists:    h.refExists(repo, ref),
+		RefExists:    h.refExists(r.Context(), repo, ref),
 	}))
 }
 
-func (h *Handler) refExists(repo *model.Repository, ref string) bool {
-	ok, err := h.Services.Code.BranchExists(repo.OwnerName, repo.Name, ref)
+func (h *Handler) refExists(ctx context.Context, repo *model.Repository, ref string) bool {
+	ok, err := h.Services.Code.BranchExists(ctx, repo.OwnerName, repo.Name, ref)
 	if err != nil {
 		slog.Warn("branch lookup failed", "owner", repo.OwnerName, "repo", repo.Name, "ref", ref, "error", err)
 	}
@@ -74,7 +75,7 @@ func (h *Handler) PageEditFile(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	ref, path := h.Services.Code.SplitRefPath(owner, repoName, routeRefPath(r))
+	ref, path := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
 	file, ok := h.branchFile(w, r, owner, repoName, ref, path)
 	if !ok {
 		return
@@ -104,7 +105,7 @@ func (h *Handler) PageEditFile(w http.ResponseWriter, r *http.Request) {
 
 // commitTarget is a fresh "Commit to" choice: direct unless ref refuses it, with a free patch branch prefilled.
 func (h *Handler) commitTarget(r *http.Request, repo *model.Repository, ref, username string) view.CommitTarget {
-	suggested, err := h.Services.Code.FreeBranchName(repo.OwnerName, repo.Name, patchBranchPrefix(username))
+	suggested, err := h.Services.Code.FreeBranchName(r.Context(), repo.OwnerName, repo.Name, patchBranchPrefix(username))
 	if err != nil {
 		slog.Warn("suggest patch branch failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 	}

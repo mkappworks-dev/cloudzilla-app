@@ -9,12 +9,49 @@ and `CodeService` are the only writers.
 
 - A page is `<slug>.md` at the root of the wiki tree. A slug matches `^[A-Za-z0-9_-]{1,100}$` (`validWikiSlug`);
   anything else is 400.
-- `/{owner}/{repo}/wiki` redirects to the `Home` page.
+- `/{owner}/{repo}/wiki` redirects to the `Home` page, unless it has a `q` parameter: then it is the wiki's
+  [search](#search).
 - The sidebar lists pages in the order of the `.order` file (one slug per line), then any page it does not name
   alphabetically. A page's title is its first heading.
 - Every save, rename, delete and reorder is one commit authored by the signed-in user (`UserService.CommitAuthor`).
 - Renaming a page (`new_slug` on save) rewrites `.order` in the same commit, so its sidebar position survives. A
   `new_slug` that already exists is 409.
+
+## History
+
+A page's history is its **revisions**: the commits that changed `<slug>.md`, newest first. A reorder changes only
+`.order` and is not a revision of any page. A rename is a revision, and the walk carries on under the old name, so a
+renamed page keeps the history it had: a commit that removes `<old>.md` and adds `<new>.md` with the same blob is a
+rename. A page deleted and created again starts a new history at the creation.
+
+The wiki's history is linear (the web editor writes one parent per commit), so `CodeService` walks first parents from
+HEAD and compares root-tree entry hashes, reading no blobs and stopping at the page's creation. `WikiPageLastEdits`
+finds the newest revision of many pages in one walk. A revision's author is the commit author, linked to the account
+whose address matches it (as on the commit list) and shown as the git name otherwise; its date is the author time.
+
+Each page shows "Last edited by … on … · History (N revisions)" under its title. The history page lists the revisions
+with their message, author, date and short SHA. A revision page shows the changes against the page's previous revision
+(the whole file as added for the first), a notice when it is not the newest, and in a closed disclosure the Markdown
+rendered as it was, through the same renderer as the page. There is no restore: copy from the rendered text into the
+editor. The history routes need two path segments after `wiki`, so a page named `history` still renders at
+`/wiki/history`.
+
+## Search
+
+Every wiki page's sidebar has a search form that submits `GET /{owner}/{repo}/wiki?q=…`. Search lives on the wiki home
+route because every other path segment after `wiki` is a page name (`search` would shadow a page). Without `q`, the
+route still redirects to `Home`.
+
+- `CodeService.WikiSearch` matches each whitespace-separated word, ignoring case, as a substring of the page's slug or
+  Markdown (which holds its title, the first heading). Every word must match. Words under 2 characters are dropped, and
+  a query with none left answers "Use at least 2 characters."; a blank one "Type a word to search."
+- Results rank pages with a title or slug match first, then by the number of matches, then in sidebar order.
+- There is no index: the HEAD tree is read per request, pages over 1 MiB are skipped, at most 50 results are shown, and
+  the query is cut at 200 characters.
+- Each result shows its title, slug, a snippet (the first matching line after the title, cut to about 160 characters
+  around the match), the match count and the page's last edit, which `WikiSearch` fills from one history walk for all
+  results. The title and snippet are text segments with a match flag, so the template marks matches without `templ.Raw`.
+- Access is the page's: `CanRead`, 404 for a private wiki the viewer cannot read and for a disabled wiki.
 
 ## Access
 
@@ -45,14 +82,16 @@ reloads and retries (`service.ErrRefMoved`, as for [pr-merge](./pr-merge.md#merg
 
 ## Routes
 
-| Method | Path                                    | Auth                | Description                                                         |
-| ------ | --------------------------------------- | ------------------- | ------------------------------------------------------------------- |
-| GET    | `/{owner}/{repo}/wiki`                  | Optional            | Redirect to `Home`                                                  |
-| GET    | `/{owner}/{repo}/wiki/new`              | Required, CanWrite  | New page form                                                       |
-| GET    | `/{owner}/{repo}/wiki/{slug}`           | Optional            | A page                                                              |
-| GET    | `/{owner}/{repo}/wiki/{slug}/edit`      | Required, CanWrite  | Edit form                                                           |
-| POST   | `/api/repos/{owner}/{repo}/wiki/{slug}` | Required, CanWrite  | Create or update: `content`, `message`, `new_slug`; 303 to the page |
-| POST   | `/api/repos/{owner}/{repo}/wiki/order`  | Required, CanWrite  | `order`: comma-separated slugs; 200                                 |
-| DELETE | `/api/repos/{owner}/{repo}/wiki/{slug}` | Required, CanManage | Delete a page; HTMX gets 200, otherwise 303 to the wiki             |
+| Method | Path                                        | Auth                | Description                                                                                         |
+| ------ | ------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------- |
+| GET    | `/{owner}/{repo}/wiki`                      | Optional            | Redirect to `Home`; with `?q=`, search the wiki                                                     |
+| GET    | `/{owner}/{repo}/wiki/new`                  | Required, CanWrite  | New page form                                                                                       |
+| GET    | `/{owner}/{repo}/wiki/{slug}`               | Optional            | A page                                                                                              |
+| GET    | `/{owner}/{repo}/wiki/{slug}/edit`          | Required, CanWrite  | Edit form                                                                                           |
+| GET    | `/{owner}/{repo}/wiki/{slug}/history`       | Optional            | Revisions, 30 per page (`?page=`, clamped); 404 when there are none                                 |
+| GET    | `/{owner}/{repo}/wiki/{slug}/history/{sha}` | Optional            | One revision and the page as it was; `{sha}` (7–40 hex) must name a revision of this page, else 404 |
+| POST   | `/api/repos/{owner}/{repo}/wiki/{slug}`     | Required, CanWrite  | Create or update: `content`, `message`, `new_slug`; 303 to the page                                 |
+| POST   | `/api/repos/{owner}/{repo}/wiki/order`      | Required, CanWrite  | `order`: comma-separated slugs; 200                                                                 |
+| DELETE | `/api/repos/{owner}/{repo}/wiki/{slug}`     | Required, CanManage | Delete a page; HTMX gets 200, otherwise 303 to the wiki                                             |
 
 The `order` route sits before `{slug}`, so a page cannot be named `order` through the API.

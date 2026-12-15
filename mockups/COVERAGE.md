@@ -21,31 +21,31 @@ Jobs, then an "Other statuses" card for external CI.
 
 ## Pages covered by a differently named mock
 
-| Mock                                          | Real page                                                                |
-| --------------------------------------------- | ------------------------------------------------------------------------ |
-| `actions.html`, `actions_run.html`            | `actions.templ`, `actions_run.templ`                                     |
-| `repo_settings_ci.html`                       | `ci_settings.templ`                                                      |
-| `admin_runners.html`                          | `admin_runners.templ`                                                    |
-| `pr.html`                                     | `pull_detail.templ`                                                      |
-| `project.html`, `project_board.html`          | `projects.templ`, `project_detail.templ`                                 |
-| `profile.html`, `org_profile.html`            | `user.templ`, `org.templ`                                                |
-| `owner_packages.html`                         | The Packages tab of `user.templ` and `org.templ`, `owner_packages.templ` |
-| `settings.html`, `account_settings.html`      | `repo_settings.templ`, `settings.templ`                                  |
-| `new_repo.html`                               | `repo_new.templ`                                                         |
-| `my_repositories.html`, `my_pulls.html`       | `account_repos.templ`, `account_pulls.templ`                             |
-| `my_issues.html`, `attention.html`            | `account_issues.templ`, `account_attention.templ`                        |
-| `wiki*.html` (six pages)                      | `wiki_page.templ`, `wiki_shared.templ`                                   |
-| `discussion_detail_locked.html`               | The locked state of `discussion_detail.templ`                            |
-| `issues_closed.html`, `*_closed/answered`     | Tab states of the list pages                                             |
-| `issues_filtered.html`                        | `issues.templ` with filter chips and a menu open                         |
-| `signup_complete.html`                        | `RegisterComplete` in `signup.templ`                                     |
-| `forgot_password.html`, `reset_password.html` | `ForgotPassword`, `ResetPassword` in `password_reset.templ`              |
-| `repo_packages.html`                          | `packages.templ`                                                         |
-| `pull_new.html`                               | `pull_compare.templ`                                                     |
-| `settings.html`                               | The push mirrors card, `push_mirrors.templ`                              |
-| `admin_user.html`                             | `AdminUser` in `admin_users.templ`                                       |
-| `pr_conflicts.html`                           | `pull_resolve_conflicts.templ`                                           |
-| `compare.html`                                | `compare.templ`                                                          |
+| Mock                                          | Real page                                                                         |
+| --------------------------------------------- | --------------------------------------------------------------------------------- |
+| `actions.html`, `actions_run.html`            | `actions.templ`, `actions_run.templ`                                              |
+| `repo_settings_ci.html`                       | `ci_settings.templ`                                                               |
+| `admin_runners.html`                          | `admin_runners.templ`                                                             |
+| `pr.html`                                     | `pull_detail.templ`                                                               |
+| `project.html`, `project_board.html`          | `projects.templ`, `project_detail.templ`                                          |
+| `profile.html`, `org_profile.html`            | `user.templ`, `org.templ`                                                         |
+| `owner_packages.html`                         | The Packages tab of `user.templ` and `org.templ`, `owner_packages.templ`          |
+| `settings.html`, `account_settings.html`      | `repo_settings.templ`, `settings.templ`                                           |
+| `new_repo.html`                               | `repo_new.templ`                                                                  |
+| `my_repositories.html`, `my_pulls.html`       | `account_repos.templ`, `account_pulls.templ`                                      |
+| `my_issues.html`, `attention.html`            | `account_issues.templ`, `account_attention.templ`                                 |
+| `wiki*.html` (nine pages)                     | `wiki_page.templ`, `wiki_shared.templ`, `wiki_history.templ`, `wiki_search.templ` |
+| `discussion_detail_locked.html`               | The locked state of `discussion_detail.templ`                                     |
+| `issues_closed.html`, `*_closed/answered`     | Tab states of the list pages                                                      |
+| `issues_filtered.html`                        | `issues.templ` with filter chips and a menu open                                  |
+| `signup_complete.html`                        | `RegisterComplete` in `signup.templ`                                              |
+| `forgot_password.html`, `reset_password.html` | `ForgotPassword`, `ResetPassword` in `password_reset.templ`                       |
+| `repo_packages.html`                          | `packages.templ`                                                                  |
+| `pull_new.html`                               | `pull_compare.templ`                                                              |
+| `settings.html`                               | The push mirrors card, `push_mirrors.templ`                                       |
+| `admin_user.html`                             | `AdminUser` in `admin_users.templ`                                                |
+| `pr_conflicts.html`                           | `pull_resolve_conflicts.templ`                                                    |
+| `compare.html`                                | `compare.templ`                                                                   |
 
 ## States with no mock
 

@@ -100,7 +100,7 @@ func (e *rulesEnv) rule(bp *model.BranchProtection) *model.BranchProtection {
 
 func (e *rulesEnv) commit(svcs *service.Services, branch, path, content string) plumbing.Hash {
 	e.t.Helper()
-	upd, err := svcs.Code.CommitFile(e.org, "app", branch, path, []byte(content), service.GitAuthor{Name: "T", Email: "t@test.invalid"}, "edit "+path)
+	upd, err := svcs.Code.CommitFile(context.Background(), e.org, "app", branch, path, []byte(content), service.GitAuthor{Name: "T", Email: "t@test.invalid"}, "edit "+path)
 	if err != nil {
 		e.t.Fatalf("commit %s on %s: %v", path, branch, err)
 	}
@@ -109,7 +109,7 @@ func (e *rulesEnv) commit(svcs *service.Services, branch, path, content string) 
 
 func (e *rulesEnv) branch(name, from string) {
 	e.t.Helper()
-	if err := e.signing.Code.CreateBranch(e.org, "app", name, from); err != nil {
+	if err := e.signing.Code.CreateBranch(context.Background(), e.org, "app", name, from); err != nil {
 		e.t.Fatalf("create branch %s: %v", name, err)
 	}
 }
@@ -548,7 +548,7 @@ func TestSignedCommits_CreateChecksTheCommitTheBranchStartsAt(t *testing.T) {
 	if err != nil {
 		t.Errorf("create from main = %v, want nil", err)
 	}
-	if want := e.signing.Code.RefHash(e.repo.OwnerName, e.repo.Name, plumbing.NewBranchReferenceName("main")); at.String() != want {
+	if want := e.signing.Code.RefHash(context.Background(), e.repo.OwnerName, e.repo.Name, plumbing.NewBranchReferenceName("main")); at.String() != want {
 		t.Errorf("judged commit = %s, want main's head %s", at, want)
 	}
 	if _, err := svc.CheckCreate(e.ctx, e.repo, e.alice, "topic", "feature"); err != nil {
@@ -576,7 +576,7 @@ func TestMergeRules_ReadThePinnedHeadNotTheLiveRef(t *testing.T) {
 	if err := e.checkMerge(pr, checked, e.writer, "ff"); err != nil {
 		t.Errorf("pinned head after a later push = %v, want the verdict for the pinned commit (nil)", err)
 	}
-	moved := plumbing.NewHash(e.signing.Code.RefHash(e.org, "app", plumbing.NewBranchReferenceName("feature")))
+	moved := plumbing.NewHash(e.signing.Code.RefHash(context.Background(), e.org, "app", plumbing.NewBranchReferenceName("feature")))
 	if err := e.checkMerge(pr, moved, e.writer, "ff"); !errors.Is(err, service.ErrUnsignedCommit) {
 		t.Errorf("the new head = %v, want ErrUnsignedCommit", err)
 	}

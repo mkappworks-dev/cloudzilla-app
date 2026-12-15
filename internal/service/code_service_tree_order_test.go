@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"testing"
 
 	"github.com/go-git/go-git/v5/plumbing/filemode"
@@ -42,7 +43,7 @@ func TestCommitFile_SortsEntriesLikeGit(t *testing.T) {
 func TestApplySuggestion_SortsEntriesLikeGit(t *testing.T) {
 	r := newTipTestRepo(t)
 	want := r.commitDocs(t, "feature")
-	if _, err := r.svc.ApplySuggestion(r.owner, r.name, "feature", "f.txt", 1, "uno", tipTestAuthor, nil); err != nil {
+	if _, err := r.svc.ApplySuggestion(context.Background(), r.owner, r.name, "feature", "f.txt", 1, "uno", tipTestAuthor, nil); err != nil {
 		t.Fatalf("ApplySuggestion: %v", err)
 	}
 	want["f.txt"] = mergeFile{hash: r.blob(t, "uno\ntwo\n"), mode: filemode.Regular}
@@ -52,7 +53,7 @@ func TestApplySuggestion_SortsEntriesLikeGit(t *testing.T) {
 func TestSaveProfileReadme_SortsEntriesLikeGit(t *testing.T) {
 	r := newTipTestRepo(t)
 	want := r.commitDocs(t, "main")
-	if _, err := r.svc.SaveProfileReadme(r.owner, r.name, "main", "# Alice\n", tipTestAuthor, ""); err != nil {
+	if _, err := r.svc.SaveProfileReadme(context.Background(), r.owner, r.name, "main", "# Alice\n", tipTestAuthor, ""); err != nil {
 		t.Fatalf("SaveProfileReadme: %v", err)
 	}
 	want["README.md"] = mergeFile{hash: r.blob(t, "# Alice\n"), mode: filemode.Regular}

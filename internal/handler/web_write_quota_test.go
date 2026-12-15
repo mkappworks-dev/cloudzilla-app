@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"strings"
@@ -82,7 +83,7 @@ func TestWebWrites_DeletingAWikiPageIsAllowedAtAFullQuota(t *testing.T) {
 	h := newAPIRouterWithQuota(t, db, reposRoot, userStorageQuota)
 	r := seedRaceRepo(t, db, reposRoot)
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
-	if err := code.WikiPageSave(r.owner.name, r.name, "Home", "hello", raceAuthor, "Add Home"); err != nil {
+	if err := code.WikiPageSave(context.Background(), r.owner.name, r.name, "Home", "hello", raceAuthor, "Add Home"); err != nil {
 		t.Fatalf("seed wiki page: %v", err)
 	}
 	testutil.Exec(t, db, `UPDATE repositories SET size_bytes = $2 WHERE id = $1`, r.id, 5*httpQuotaBytes)
@@ -92,7 +93,7 @@ func TestWebWrites_DeletingAWikiPageIsAllowedAtAFullQuota(t *testing.T) {
 	if rr.Code != http.StatusSeeOther {
 		t.Errorf("want a delete to go through and redirect, got %d %q", rr.Code, rr.Body.String())
 	}
-	if _, found, _ := code.WikiPageGet(r.owner.name, r.name, "Home"); found {
+	if _, found, _ := code.WikiPageGet(context.Background(), r.owner.name, r.name, "Home"); found {
 		t.Error("the page is still there")
 	}
 }

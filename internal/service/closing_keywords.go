@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"regexp"
 	"strconv"
 	"strings"
@@ -47,8 +48,8 @@ func ParseClosingRefs(text string) []ClosingRef {
 // ClosingRefsInMerge returns the closing references in the messages of the
 // commits merging headHash into base would bring in. Call it before the merge:
 // a fast-forward leaves nothing between the two afterwards.
-func (s *CodeService) ClosingRefsInMerge(owner, repoName, base string, headHash plumbing.Hash) ([]ClosingRef, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) ClosingRefsInMerge(ctx context.Context, owner, repoName, base string, headHash plumbing.Hash) ([]ClosingRef, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}

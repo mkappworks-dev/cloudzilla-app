@@ -22,7 +22,7 @@ templ WikiNew(data view.WikiNewData) {
 			</section>
 
 			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
-				@wikiSidebar(data.Owner, data.RepoName, "", data.PageList, true, false)
+				@wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, Pages: data.PageList, CanWrite: true})
 
 				<article
 					id="wiki-new-form"

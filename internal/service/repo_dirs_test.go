@@ -71,7 +71,7 @@ func (e repoDirsEnv) createWithWiki(t *testing.T, owner, name string) int64 {
 	if err != nil {
 		t.Fatalf("create %s/%s: %v", owner, name, err)
 	}
-	if err := e.code.WikiPageSave(owner, name, "Home", "wiki of "+owner+"/"+name, dirsTestAuthor, ""); err != nil {
+	if err := e.code.WikiPageSave(context.Background(), owner, name, "Home", "wiki of "+owner+"/"+name, dirsTestAuthor, ""); err != nil {
 		t.Fatalf("save wiki page: %v", err)
 	}
 	return repo.ID
@@ -168,7 +168,7 @@ func (e repoDirsEnv) twoDeletedCopies(t *testing.T, age time.Duration) sameNameC
 		if err != nil {
 			t.Fatalf("CreateRepo copy %d: %v", i, err)
 		}
-		if err := e.code.WikiPageSave(c.org.Name, "x", "Home", fmt.Sprintf("wiki of copy %d", i), dirsTestAuthor, ""); err != nil {
+		if err := e.code.WikiPageSave(ctx, c.org.Name, "x", "Home", fmt.Sprintf("wiki of copy %d", i), dirsTestAuthor, ""); err != nil {
 			t.Fatalf("save wiki of copy %d: %v", i, err)
 		}
 		head := headOf(t, gitDir)
@@ -194,7 +194,7 @@ func (e repoDirsEnv) wantLive(t *testing.T, owner, name, head, wiki string) {
 	if got := headOf(t, gitDir); got != head {
 		t.Errorf("%s/%s holds %s, want %s", owner, name, got, head)
 	}
-	if got, _, _ := e.code.WikiPageGet(owner, name, "Home"); got != wiki {
+	if got, _, _ := e.code.WikiPageGet(context.Background(), owner, name, "Home"); got != wiki {
 		t.Errorf("%s/%s wiki reads %q, want %q", owner, name, got, wiki)
 	}
 }
@@ -242,7 +242,7 @@ func TestRepoService_DeleteAndRestoreMoveTheWiki(t *testing.T) {
 	if !pathExists(gitDir) {
 		t.Error("git dir not restored")
 	}
-	if _, found, _ := env.code.WikiPageGet(owner, "withwiki", "Home"); !found {
+	if _, found, _ := env.code.WikiPageGet(ctx, owner, "withwiki", "Home"); !found {
 		t.Error("wiki page lost across delete and restore")
 	}
 }
@@ -323,7 +323,7 @@ func TestRepoService_Restore_KeepsAWikiLeftAtTheLivePath(t *testing.T) {
 	if err := env.repos.Restore(ctx, repoID, ownerID, false); err != nil {
 		t.Fatalf("Restore: %v", err)
 	}
-	if got, _, _ := env.code.WikiPageGet(owner, "old", "Home"); got != "wiki of "+owner+"/old" {
+	if got, _, _ := env.code.WikiPageGet(ctx, owner, "old", "Home"); got != "wiki of "+owner+"/old" {
 		t.Errorf("wiki reads %q after restore", got)
 	}
 }
@@ -389,7 +389,7 @@ func TestRepoService_TransferMovesTheWiki(t *testing.T) {
 	if _, oldWiki := env.dirs(from, "moving"); pathExists(oldWiki) {
 		t.Error("wiki left behind at the old owner's path")
 	}
-	if _, found, _ := env.code.WikiPageGet(to, "moving", "Home"); !found {
+	if _, found, _ := env.code.WikiPageGet(ctx, to, "moving", "Home"); !found {
 		t.Error("wiki page did not move with the repo")
 	}
 }
@@ -425,7 +425,7 @@ func TestRepoService_Create_RefusesLeftoverDirs(t *testing.T) {
 				t.Error("leftover repo was modified")
 			}
 			if leftover != "git only" {
-				if _, found, _ := env.code.WikiPageGet(owner, "left", "Home"); !found {
+				if _, found, _ := env.code.WikiPageGet(ctx, owner, "left", "Home"); !found {
 					t.Error("leftover wiki was modified")
 				}
 			}
@@ -689,7 +689,7 @@ func TestRepoService_WikiSuffixIsReserved(t *testing.T) {
 			t.Errorf("%q: %d rows stored", name, n)
 		}
 	}
-	if err := env.code.WikiPageSave(user, "foo", "Home", "foo's wiki", dirsTestAuthor, ""); err != nil {
+	if err := env.code.WikiPageSave(ctx, user, "foo", "Home", "foo's wiki", dirsTestAuthor, ""); err != nil {
 		t.Fatalf("save foo's wiki: %v", err)
 	}
 	if n := env.rowCount(t, user, "foo.wiki"); n != 0 {
@@ -906,7 +906,7 @@ func TestRepoService_PurgeExpired_FreesANameAStrandedWikiHeld(t *testing.T) {
 	if _, err := env.repos.Create(ctx, ownerID, owner, "docs", "", false, service.RepoInitOptions{}); err != nil {
 		t.Fatalf("recreate the purged name: %v", err)
 	}
-	if _, found, _ := env.code.WikiPageGet(owner, "docs", "Home"); found {
+	if _, found, _ := env.code.WikiPageGet(ctx, owner, "docs", "Home"); found {
 		t.Error("the new repo serves the purged repo's wiki")
 	}
 }
@@ -922,7 +922,7 @@ func TestRepoService_PurgeExpired_KeepsAStrandedWikiSomeRowStillNames(t *testing
 				t.Fatalf("remove wiki copy: %v", err)
 			}
 		}
-		if err := env.code.WikiPageSave(c.org.Name, "x", "Home", "stranded", dirsTestAuthor, ""); err != nil {
+		if err := env.code.WikiPageSave(context.Background(), c.org.Name, "x", "Home", "stranded", dirsTestAuthor, ""); err != nil {
 			t.Fatalf("strand a wiki: %v", err)
 		}
 
@@ -999,7 +999,7 @@ func TestRepoService_DeleteWithOwner_KeepsAWikiACaseVariantOwnerHolds(t *testing
 	if err != nil {
 		t.Fatalf("DeleteWithOwner: %v", err)
 	}
-	if _, found, _ := env.code.WikiPageGet(lower, "notes", "Home"); !found {
+	if _, found, _ := env.code.WikiPageGet(ctx, lower, "notes", "Home"); !found {
 		t.Errorf("deleting %s removed %s/notes's wiki", upper, lower)
 	}
 }

@@ -95,8 +95,13 @@ func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 			rv.IsLatest = true
 		}
 		rv.Assets = releaseAssetsWithURLs(owner, repoName, rel.TagName, assets[rel.ID])
+		for _, a := range rv.Assets {
+			rv.TotalDownloads += a.DownloadCount
+		}
 		releaseViews[i] = rv
 	}
+
+	view.ExpandRecentReleases(releaseViews)
 
 	h.render(w, r, pages.Releases(view.ReleasesData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "releases", canManage),
@@ -155,7 +160,7 @@ func (h *Handler) PageReleaseNew(w http.ResponseWriter, r *http.Request) {
 
 	var branches []service.BranchInfo
 	var tags []string
-	if refs, refsErr := h.Services.Code.ListRefs(owner, repoName, repo.DefaultBranch); refsErr != nil {
+	if refs, refsErr := h.Services.Code.ListRefs(r.Context(), owner, repoName, repo.DefaultBranch); refsErr != nil {
 		slog.Warn("release new: list refs failed", "owner", owner, "repo", repoName, "error", refsErr)
 	} else {
 		branches = refs.Branches
@@ -213,7 +218,7 @@ func (h *Handler) PageReleaseDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var commitSHA string
-	if commit, _, rErr := h.Services.Code.ResolveRef(owner, repoName, release.TagName); rErr == nil && commit != nil {
+	if commit, _, rErr := h.Services.Code.ResolveRef(r.Context(), owner, repoName, release.TagName); rErr == nil && commit != nil {
 		commitSHA = commit.Hash.String()
 	} else if rErr != nil {
 		slog.Warn("release: resolve tag failed", "owner", owner, "repo", repoName, "tag", release.TagName, "error", rErr)

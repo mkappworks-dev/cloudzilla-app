@@ -81,7 +81,7 @@ func TestDeleteAccount_FreedNameDoesNotExposeOldRepos(t *testing.T) {
 	if _, err := env.svc.Repo.Create(ctx, aliceID, alice, "secret", "alice's private notes", true, service.RepoInitOptions{AddREADME: true}); err != nil {
 		t.Fatalf("create alice's repo: %v", err)
 	}
-	if err := env.svc.Code.WikiPageSave(alice, "secret", "Home", "alice's private wiki", service.GitAuthor{Name: "alice", Email: "alice@test.invalid"}, ""); err != nil {
+	if err := env.svc.Code.WikiPageSave(ctx, alice, "secret", "Home", "alice's private wiki", service.GitAuthor{Name: "alice", Email: "alice@test.invalid"}, ""); err != nil {
 		t.Fatalf("save alice's wiki: %v", err)
 	}
 	aliceRepo, err := gogit.PlainOpen(filepath.Join(env.root, alice, "secret.git"))
@@ -111,13 +111,13 @@ func TestDeleteAccount_FreedNameDoesNotExposeOldRepos(t *testing.T) {
 	if rr := env.do(t, req, malloryToken); strings.Contains(rr.Body.String(), aliceHead.Hash().String()) {
 		t.Errorf("git HTTP advertises alice's commit %s to the new owner of the name", aliceHead.Hash())
 	}
-	if content, found, _ := env.svc.Code.WikiPageGet(alice, "secret", "Home"); found {
+	if content, found, _ := env.svc.Code.WikiPageGet(ctx, alice, "secret", "Home"); found {
 		t.Errorf("alice's wiki is served at the reused name: %q", content)
 	}
 	if createRR.Code != http.StatusCreated {
 		t.Fatalf("create repo under the freed name: want 201, got %d: %s", createRR.Code, createRR.Body.String())
 	}
-	if _, _, err := env.svc.Code.ResolveRef(alice, "secret", ""); !errors.Is(err, service.ErrEmptyRepo) {
+	if _, _, err := env.svc.Code.ResolveRef(ctx, alice, "secret", ""); !errors.Is(err, service.ErrEmptyRepo) {
 		t.Errorf("new repo under the freed name is not empty: %v", err)
 	}
 }

@@ -73,7 +73,7 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 			hasProfileRepo = true
 			profileRepoDefaultBranch = repo.DefaultBranch
 			profileReadme = h.Services.Code.GetProfileReadme(r.Context(), user.Username, user.Username, repo.DefaultBranch)
-			if raw, err := h.Services.Code.GetProfileReadmeRaw(user.Username, user.Username, repo.DefaultBranch); err == nil {
+			if raw, err := h.Services.Code.GetProfileReadmeRaw(r.Context(), user.Username, user.Username, repo.DefaultBranch); err == nil {
 				profileReadmeRaw = raw
 			} else {
 				slog.Warn("user profile: failed to load raw README", "username", username, "error", err)

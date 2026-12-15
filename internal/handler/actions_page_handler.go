@@ -284,7 +284,7 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 	if canWrite && !data.RepoCIOff {
 		d := &view.DispatchData{Default: repo.DefaultBranch, Action: actionsBase(repo) + "/dispatch"}
 		d.Workflows = h.Services.WorkflowRun.DispatchableWorkflows(ctx, repo)
-		d.Branches, d.Tags = h.Services.WorkflowRun.DispatchRefs(repo)
+		d.Branches, d.Tags = h.Services.WorkflowRun.DispatchRefs(ctx, repo)
 		data.Dispatch = d
 	}
 	data.Failure = h.parseFailure(repo, runs)
@@ -313,7 +313,7 @@ func (h *Handler) fillRunRows(ctx context.Context, repo *model.Repository, runs 
 	for _, r := range runs {
 		shas = append(shas, r.SHA)
 	}
-	subjects := h.Services.Code.CommitSubjects(repo.OwnerName, repo.Name, shas)
+	subjects := h.Services.Code.CommitSubjects(ctx, repo.OwnerName, repo.Name, shas)
 	online, _ := h.onlineRunnerLabels(ctx, repo.ID)
 	for i := range runs {
 		run := &runs[i]
@@ -384,7 +384,7 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 	base := actionsBase(repo)
 	runURL := base + "/runs/" + strconv.Itoa(run.Number)
 	refs := h.Services.WorkflowRun.LoadRunRefs(ctx, []model.WorkflowRun{*run})
-	subjects := h.Services.Code.CommitSubjects(repo.OwnerName, repo.Name, []string{run.SHA})
+	subjects := h.Services.Code.CommitSubjects(ctx, repo.OwnerName, repo.Name, []string{run.SHA})
 
 	d := view.ActionsRunData{
 		BasePage: h.withRepoSubnav(ctx, basePage(r, h.Services), repo, "actions", canManage),

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"io"
 	"path"
@@ -28,8 +29,8 @@ type WorkflowFile struct {
 
 // WorkflowFilesAt reads the *.yml and *.yaml files directly under .cloudzilla/workflows at commit sha, by path.
 // A commit without the directory has none. Files past the 20th are left out.
-func (s *CodeService) WorkflowFilesAt(owner, repoName, sha string) ([]WorkflowFile, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) WorkflowFilesAt(ctx context.Context, owner, repoName, sha string) ([]WorkflowFile, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -18,7 +19,7 @@ func TestGetBlob_HighlightsEachLine(t *testing.T) {
 	r := newPullRepo(t)
 	r.commit(t, "main", "main.c", cSource)
 
-	res, err := r.svc.GetBlob("alice", "pulls", "main", "main.c")
+	res, err := r.svc.GetBlob(context.Background(), "alice", "pulls", "main", "main.c")
 	if err != nil {
 		t.Fatalf("GetBlob: %v", err)
 	}
@@ -38,7 +39,7 @@ func TestGetBlob_PlainTextFileHasNoHTML(t *testing.T) {
 	r := newPullRepo(t)
 	r.commit(t, "main", "notes.txt", "just words\n")
 
-	res, err := r.svc.GetBlob("alice", "pulls", "main", "notes.txt")
+	res, err := r.svc.GetBlob(context.Background(), "alice", "pulls", "main", "notes.txt")
 	if err != nil {
 		t.Fatalf("GetBlob: %v", err)
 	}
@@ -54,7 +55,7 @@ func TestGetBlame_HighlightsEachLine(t *testing.T) {
 	r := newPullRepo(t)
 	r.commit(t, "main", "main.c", cSource)
 
-	res, err := r.svc.GetBlame("alice", "pulls", "main", "main.c")
+	res, err := r.svc.GetBlame(context.Background(), "alice", "pulls", "main", "main.c")
 	if err != nil {
 		t.Fatalf("GetBlame: %v", err)
 	}
@@ -78,7 +79,7 @@ func commentEditCommit(t *testing.T) (*pullRepo, *CommitDetail) {
 	r := newPullRepo(t)
 	r.commit(t, "main", "main.c", cSource)
 	r.commit(t, "main", "main.c", strings.Replace(cSource, " * line 6", " * line six", 1))
-	detail, err := r.svc.GetCommit("alice", "pulls", headOf(t, r, "main"))
+	detail, err := r.svc.GetCommit(context.Background(), "alice", "pulls", headOf(t, r, "main"))
 	if err != nil {
 		t.Fatalf("GetCommit: %v", err)
 	}
@@ -88,7 +89,7 @@ func commentEditCommit(t *testing.T) (*pullRepo, *CommitDetail) {
 func TestHighlightDiffs_ColorsHunksWithWholeFileContext(t *testing.T) {
 	t.Parallel()
 	r, detail := commentEditCommit(t)
-	r.svc.HighlightDiffs("alice", "pulls", detail.Files)
+	r.svc.HighlightDiffs(context.Background(), "alice", "pulls", detail.Files)
 
 	hunk := detail.Files[0].Hunks[0]
 	if hunk.Lines[0].Content != " * line 3" {
@@ -106,7 +107,7 @@ func TestHighlightDiffs_LeavesLinesThatDisagreeWithTheBlobPlain(t *testing.T) {
 	r, detail := commentEditCommit(t)
 	lines := detail.Files[0].Hunks[0].Lines
 	lines[0].Content = "not what the blob says"
-	r.svc.HighlightDiffs("alice", "pulls", detail.Files)
+	r.svc.HighlightDiffs(context.Background(), "alice", "pulls", detail.Files)
 
 	if lines[0].HTML != "" {
 		t.Errorf("mismatched line HTML = %q, want empty", lines[0].HTML)
@@ -120,16 +121,16 @@ func TestHighlightDiffs_PullDiffWithNewFile(t *testing.T) {
 	t.Parallel()
 	r := newPullRepo(t)
 	r.commit(t, "main", "README.md", "# x\n")
-	if err := r.svc.CreateBranch("alice", "pulls", "feature", "main"); err != nil {
+	if err := r.svc.CreateBranch(context.Background(), "alice", "pulls", "feature", "main"); err != nil {
 		t.Fatalf("create feature: %v", err)
 	}
 	r.commit(t, "feature", "main.go", "package main\n\nfunc main() {}\n")
 
-	d, err := r.svc.GetPullDiff("alice", "pulls", "main", "feature")
+	d, err := r.svc.GetPullDiff(context.Background(), "alice", "pulls", "main", "feature")
 	if err != nil {
 		t.Fatalf("GetPullDiff: %v", err)
 	}
-	r.svc.HighlightDiffs("alice", "pulls", d.Files)
+	r.svc.HighlightDiffs(context.Background(), "alice", "pulls", d.Files)
 	for _, l := range d.Files[0].Hunks[0].Lines {
 		if l.Content != "" && l.HTML == "" {
 			t.Errorf("added line %q has no HTML", l.Content)
@@ -156,14 +157,14 @@ func TestHighlightDiffs_DeletedFileTakesTheOldBlob(t *testing.T) {
 	}
 	pushBranch(t, work, "main")
 
-	detail, err := svc.GetCommit("alice", "pulls", head.String())
+	detail, err := svc.GetCommit(context.Background(), "alice", "pulls", head.String())
 	if err != nil {
 		t.Fatalf("GetCommit: %v", err)
 	}
 	if len(detail.Files) != 1 || !detail.Files[0].IsDelete {
 		t.Fatalf("files = %+v, want one deleted file", detail.Files)
 	}
-	svc.HighlightDiffs("alice", "pulls", detail.Files)
+	svc.HighlightDiffs(context.Background(), "alice", "pulls", detail.Files)
 	for _, l := range detail.Files[0].Hunks[0].Lines {
 		if l.Type != "del" {
 			t.Errorf("line %q type = %s, want del", l.Content, l.Type)
@@ -179,14 +180,14 @@ func TestHighlightDiffs_BinaryFileGetsNoHTML(t *testing.T) {
 	r := newPullRepo(t)
 	r.commit(t, "main", "blob.c", "int x;\x00\x01\n")
 	r.commit(t, "main", "blob.c", "int y;\x00\x02\n")
-	detail, err := r.svc.GetCommit("alice", "pulls", headOf(t, r, "main"))
+	detail, err := r.svc.GetCommit(context.Background(), "alice", "pulls", headOf(t, r, "main"))
 	if err != nil {
 		t.Fatalf("GetCommit: %v", err)
 	}
 	if len(detail.Files) != 1 || !detail.Files[0].IsBinary {
 		t.Fatalf("files = %+v, want one binary file", detail.Files)
 	}
-	r.svc.HighlightDiffs("alice", "pulls", detail.Files)
+	r.svc.HighlightDiffs(context.Background(), "alice", "pulls", detail.Files)
 	for _, h := range detail.Files[0].Hunks {
 		for _, l := range h.Lines {
 			if l.HTML != "" {
@@ -204,11 +205,11 @@ func TestHighlightDiffs_ContextLinesUseTheNewSide(t *testing.T) {
 	r := newPullRepo(t)
 	r.commit(t, "main", "main.c", body)
 	r.commit(t, "main", "main.c", "/*\n"+body+"*/\n")
-	detail, err := r.svc.GetCommit("alice", "pulls", headOf(t, r, "main"))
+	detail, err := r.svc.GetCommit(context.Background(), "alice", "pulls", headOf(t, r, "main"))
 	if err != nil {
 		t.Fatalf("GetCommit: %v", err)
 	}
-	r.svc.HighlightDiffs("alice", "pulls", detail.Files)
+	r.svc.HighlightDiffs(context.Background(), "alice", "pulls", detail.Files)
 	ctx := 0
 	for _, l := range detail.Files[0].Hunks[0].Lines {
 		if l.Type != "ctx" {

@@ -32,7 +32,7 @@ func newAnchorFixture(t *testing.T, db *sql.DB) anchorFixture {
 		t.Fatal(err)
 	}
 	f.commit("main", "base.txt", "l1\nl2\nl3\n")
-	if err := f.code.CreateBranch(f.owner, f.repo, "feature", "main"); err != nil {
+	if err := f.code.CreateBranch(context.Background(), f.owner, f.repo, "feature", "main"); err != nil {
 		t.Fatal(err)
 	}
 	f.pr = &model.PullRequest{ID: f.pullID, Number: 1, State: model.PRStateOpen, HeadBranch: "feature", BaseBranch: "main"}
@@ -45,7 +45,7 @@ func (f anchorFixture) gitDir() string {
 
 func (f anchorFixture) commit(branch, path, content string) {
 	f.t.Helper()
-	if _, err := f.code.CommitFile(f.owner, f.repo, branch, path, []byte(content), anchorAuthor, "Edit "+path); err != nil {
+	if _, err := f.code.CommitFile(context.Background(), f.owner, f.repo, branch, path, []byte(content), anchorAuthor, "Edit "+path); err != nil {
 		f.t.Fatalf("commit %s on %s: %v", path, branch, err)
 	}
 }
@@ -53,7 +53,7 @@ func (f anchorFixture) commit(branch, path, content string) {
 // reload loads the Files tab's re-anchoring for the pull request and returns its only thread.
 func (f anchorFixture) reload() model.PullReviewThread {
 	f.t.Helper()
-	diff, err := f.code.GetPullDiff(f.owner, f.repo, "main", "feature")
+	diff, err := f.code.GetPullDiff(context.Background(), f.owner, f.repo, "main", "feature")
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func TestReanchor_ALeftThreadFollowsTheMergeBaseWhenBaseMovesAndTheBranchIsRebas
 
 	// Rebase feature onto the moved main: a force push that changes the merge base.
 	f.commit("main", "base.txt", "l0\nl1\nl2\nl3\n")
-	if err := f.code.CreateBranch(f.owner, f.repo, "rebased", "main"); err != nil {
+	if err := f.code.CreateBranch(context.Background(), f.owner, f.repo, "rebased", "main"); err != nil {
 		t.Fatal(err)
 	}
 	f.commit("rebased", "base.txt", "l0\nl1\nl2\nl3\nl4\n")

@@ -72,7 +72,7 @@ func (s *PullLineCommentService) CheckApplicable(ctx context.Context, owner, rep
 	if t.OutdatedAt != nil {
 		return ErrThreadOutdated
 	}
-	blob, err := s.code.PullAnchorBlob(owner, repoName, pr, t.Path, "right")
+	blob, err := s.code.PullAnchorBlob(ctx, owner, repoName, pr, t.Path, "right")
 	if err != nil {
 		return err
 	}
@@ -132,7 +132,7 @@ func (s *PullLineCommentService) reanchorThread(ctx context.Context, owner, repo
 	if t.AnchorBlob == "" {
 		return s.threads.Reanchor(ctx, t.ID, "", curBlob, t.Line)
 	}
-	line, ok := s.followLine(owner, repoName, t, curBlob)
+	line, ok := s.followLine(ctx, owner, repoName, t, curBlob)
 	if !ok {
 		return s.threads.MarkOutdated(ctx, t.ID, t.AnchorBlob)
 	}
@@ -140,12 +140,12 @@ func (s *PullLineCommentService) reanchorThread(ctx context.Context, owner, repo
 }
 
 // followLine reads both blobs; one that can't be read counts as the line being lost.
-func (s *PullLineCommentService) followLine(owner, repoName string, t model.PullReviewThread, curBlob string) (int, bool) {
-	anchored, err := s.code.BlobText(owner, repoName, t.AnchorBlob)
+func (s *PullLineCommentService) followLine(ctx context.Context, owner, repoName string, t model.PullReviewThread, curBlob string) (int, bool) {
+	anchored, err := s.code.BlobText(ctx, owner, repoName, t.AnchorBlob)
 	if err != nil {
 		return 0, false
 	}
-	current, err := s.code.BlobText(owner, repoName, curBlob)
+	current, err := s.code.BlobText(ctx, owner, repoName, curBlob)
 	if err != nil {
 		return 0, false
 	}

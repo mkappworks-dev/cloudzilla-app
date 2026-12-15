@@ -1,0 +1,81 @@
+package pages
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+func wikiSearchStatus(data view.WikiSearchData) string {
+	quoted := "“" + data.Query + "”"
+	switch {
+	case data.Refused == view.WikiSearchBlank:
+		return "Type a word to search."
+	case data.Refused == view.WikiSearchTooShort:
+		return "Use at least 2 characters."
+	case data.Pages == 0:
+		return "This wiki has no pages to search yet."
+	case len(data.Hits) == 0:
+		return "No pages match " + quoted + "."
+	case len(data.Hits) == 1:
+		return "1 page matches " + quoted + "."
+	default:
+		return strconv.Itoa(len(data.Hits)) + " pages match " + quoted + "."
+	}
+}
+
+templ wikiMarked(segs []service.WikiTextSegment) {
+	for _, seg := range segs {
+		if seg.Match {
+			<mark class="rounded-xs bg-warning/25 text-foreground px-0.5">{ seg.Text }</mark>
+		} else {
+			{ seg.Text }
+		}
+	}
+}
+
+templ WikiSearch(data view.WikiSearchData) {
+	@layout.Base(data.BasePage, "Search — Wiki — "+data.RepoName) {
+		<div class="space-y-6">
+			<section class="mb-6" aria-labelledby="search-title">
+				<h1 id="search-title" class="text-2xl font-semibold tracking-tight">Search the wiki</h1>
+				<p class="mt-1 text-[13px] text-muted-foreground" role="status">{ wikiSearchStatus(data) }</p>
+			</section>
+			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
+				@wikiSidebar(wikiSidebarProps{Owner: data.Owner, RepoName: data.RepoName, Query: data.Query, Pages: data.PageList, CanWrite: data.CanWrite})
+				<div class="min-w-0 space-y-4">
+					<form role="search" action={ templ.SafeURL(wikiSearchURL(data.Owner, data.RepoName)) } method="get" class="hidden lg:flex items-center gap-2">
+						<label for="wiki-search-main" class="sr-only">Search the wiki</label>
+						<input id="wiki-search-main" type="search" name="q" value={ data.Query } maxlength="200" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"/>
+						<button type="submit" class="inline-flex items-center justify-center rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm shrink-0">Search</button>
+					</form>
+					if len(data.Hits) > 0 {
+						<div class="rounded-md border border-border bg-card overflow-hidden">
+							<ul class="divide-y divide-border" aria-label="Matching pages">
+								for _, hit := range data.Hits {
+									<li class="px-4 py-3">
+										<h3 class="text-[14px] font-medium"><a href={ templ.SafeURL(view.WikiPageURL(data.Owner, data.RepoName, hit.Slug)) } class="hover:underline">@wikiMarked(hit.TitleSegments)</a> <span class="ml-1 font-mono text-[12px] font-normal text-muted-foreground">{ hit.Slug }</span></h3>
+										if len(hit.Snippet) > 0 {
+											<p class="mt-1 text-[13px] text-muted-foreground">@wikiMarked(hit.Snippet)</p>
+										}
+										<p class="mt-1 text-[12px] text-muted-foreground/80">
+											if hit.LastEdit != nil {
+												Last edited by { wikiRevisionAuthor(*hit.LastEdit) } on <time datetime={ timefmt.ISO(hit.LastEdit.AuthorTime) } title={ timefmt.DateTime(hit.LastEdit.AuthorTime) }>{ timefmt.Date(hit.LastEdit.AuthorTime) }</time> ·{ " " }
+											}
+											{ components.Count(hit.Matches, "match", "matches") }
+										</p>
+									</li>
+								}
+							</ul>
+						</div>
+					}
+					<p class="text-[12px] text-muted-foreground">Searches page titles and text in the current revision, ignoring case. Pages with a title match come first.</p>
+				</div>
+			</div>
+		</div>
+	}
+}

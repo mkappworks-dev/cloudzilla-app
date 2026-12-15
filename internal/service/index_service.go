@@ -34,7 +34,7 @@ func NewIndexService(codeSearch *store.CodeSearchStore, code *CodeService) *Inde
 // IndexRepo walks all blobs on the repository's default branch and upserts them
 // into the code search index. Binary files are skipped.
 func (s *IndexService) IndexRepo(ctx context.Context, repo *model.Repository) error {
-	gitRepo, err := s.code.openRepo(repo.OwnerName, repo.Name)
+	gitRepo, err := s.code.openRepo(ctx, repo.OwnerName, repo.Name)
 	if err != nil {
 		return fmt.Errorf("index repo open: %w", err)
 	}

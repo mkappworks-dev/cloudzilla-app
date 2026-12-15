@@ -194,8 +194,27 @@ type ReleaseView struct {
 	DiffURL    string // compare URL vs the previous release; "" if no compare route
 	BodyHTML   string
 	// Long notes are cut off on the list, with a link to the release.
-	Long   bool
-	Assets []model.ReleaseAsset
+	Long           bool
+	Assets         []model.ReleaseAsset
+	TotalDownloads int64
+	// Expanded releases show their notes and files; the rest fold them into a disclosure.
+	Expanded bool
+}
+
+const expandedReleases = 3
+
+// ExpandRecentReleases opens every draft, which only writers see and are working on, and the first
+// expandedReleases other releases in list order.
+func ExpandRecentReleases(rels []ReleaseView) {
+	published := 0
+	for i := range rels {
+		if rels[i].IsDraft {
+			rels[i].Expanded = true
+			continue
+		}
+		rels[i].Expanded = published < expandedReleases
+		published++
+	}
 }
 
 // ReleasesData holds template data for the releases list page.

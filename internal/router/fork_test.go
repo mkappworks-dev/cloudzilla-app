@@ -311,10 +311,10 @@ func TestForkPage_OffersDefaultBranchOnlyForARealBranch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := e.svc.Code.CreateTag(e.owner, "src", "v1", "main"); err != nil {
+	if err := e.svc.Code.CreateTag(ctx, e.owner, "src", "v1", "main"); err != nil {
 		t.Fatalf("create tag: %v", err)
 	}
-	if err := e.svc.Code.CreateBranch(e.owner, "src", "develop", "main"); err != nil {
+	if err := e.svc.Code.CreateBranch(ctx, e.owner, "src", "develop", "main"); err != nil {
 		t.Fatalf("create branch: %v", err)
 	}
 	asUser := makeJWT(t, e.userID, e.user)

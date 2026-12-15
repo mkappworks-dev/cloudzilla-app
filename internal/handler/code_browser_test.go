@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -45,11 +46,11 @@ func seedCodeRepoWith(t *testing.T, extra ...string) (http.Handler, seededRepo, 
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
 	paths := append([]string{"README.md", "lib/README.md", "lib/config.js", "lib/util/helper.js"}, extra...)
 	for _, path := range paths {
-		if _, err := code.CommitFile(r.owner.name, r.name, "main", path, []byte("x\n"), raceAuthor, "Add "+path); err != nil {
+		if _, err := code.CommitFile(context.Background(), r.owner.name, r.name, "main", path, []byte("x\n"), raceAuthor, "Add "+path); err != nil {
 			t.Fatalf("commit %s: %v", path, err)
 		}
 	}
-	if err := code.CreateBranch(r.owner.name, r.name, "feature/x", "main"); err != nil {
+	if err := code.CreateBranch(context.Background(), r.owner.name, r.name, "feature/x", "main"); err != nil {
 		t.Fatalf("create feature/x: %v", err)
 	}
 	return newAPIRouterAt(t, db, reposRoot), r, code, branchHash(t, git, "main").String()
@@ -376,7 +377,7 @@ func TestPageTree_RedirectsAnEscapedFileToItsEscapedBlobURL(t *testing.T) {
 
 func TestRepoPages_EscapeRefAndPathLinks(t *testing.T) {
 	h, r, code, _ := seedCodeRepoWith(t, oddPaths...)
-	if err := code.CreateBranch(r.owner.name, r.name, "a#b", "main"); err != nil {
+	if err := code.CreateBranch(context.Background(), r.owner.name, r.name, "a#b", "main"); err != nil {
 		t.Fatalf("create a#b: %v", err)
 	}
 	p := r.path
@@ -436,10 +437,10 @@ func TestRawFile_ResolvesARefWithASlash(t *testing.T) {
 func TestRefsPage_EscapesDeleteNames(t *testing.T) {
 	h, r, code, _ := seedCodeRepoWith(t)
 	for _, name := range []string{"a#b", "c+d"} {
-		if err := code.CreateBranch(r.owner.name, r.name, name, "main"); err != nil {
+		if err := code.CreateBranch(context.Background(), r.owner.name, r.name, name, "main"); err != nil {
 			t.Fatalf("create %s: %v", name, err)
 		}
-		if err := code.CreateTag(r.owner.name, r.name, "t"+name, "main"); err != nil {
+		if err := code.CreateTag(context.Background(), r.owner.name, r.name, "t"+name, "main"); err != nil {
 			t.Fatalf("create tag t%s: %v", name, err)
 		}
 	}
@@ -459,7 +460,7 @@ func TestReleaseLinks_EscapeTagNames(t *testing.T) {
 	h, r, code, _ := seedCodeRepoWith(t)
 	db := testutil.OpenTestDB(t)
 	for _, tag := range []string{"rel/x", "a#b"} {
-		if err := code.CreateTag(r.owner.name, r.name, tag, "main"); err != nil {
+		if err := code.CreateTag(context.Background(), r.owner.name, r.name, tag, "main"); err != nil {
 			t.Fatalf("create tag %s: %v", tag, err)
 		}
 		if _, err := db.Exec(`INSERT INTO releases (repo_id, tag_name, name, author_id, published_at) VALUES ($1, $2, $2, $3, NOW())`, r.id, tag, r.owner.id); err != nil {

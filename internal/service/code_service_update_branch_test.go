@@ -12,7 +12,7 @@ func TestUpdatePullBranch_MergesBaseIntoHead(t *testing.T) {
 	r := newDivergedPull(t)
 	oldHead, mainTip := branchTip(t, r.repo, "feature"), branchTip(t, r.repo, "main")
 
-	upd, err := r.svc.UpdatePullBranch("alice", "pulls", "main", "feature", oldHead, tipTestAuthor, nil)
+	upd, err := r.svc.UpdatePullBranch(context.Background(), "alice", "pulls", "main", "feature", oldHead, tipTestAuthor, nil)
 	if err != nil {
 		t.Fatalf("UpdatePullBranch: %v", err)
 	}
@@ -47,7 +47,7 @@ func TestUpdatePullBranch_MergesBaseIntoHead(t *testing.T) {
 		t.Errorf("after the update: behind %d, conflicts %v; want 0, false", mg.Behind, mg.HasConflicts)
 	}
 
-	if _, err := r.svc.UpdatePullBranch("alice", "pulls", "main", "feature", upd.New, tipTestAuthor, nil); !errors.Is(err, ErrBranchUpToDate) {
+	if _, err := r.svc.UpdatePullBranch(context.Background(), "alice", "pulls", "main", "feature", upd.New, tipTestAuthor, nil); !errors.Is(err, ErrBranchUpToDate) {
 		t.Errorf("second update: want ErrBranchUpToDate, got %v", err)
 	}
 }
@@ -57,7 +57,7 @@ func TestUpdatePullBranch_ConflictLeavesHeadAlone(t *testing.T) {
 	r.commit(t, "main", "a.txt", "one\nmain edit\n")
 	head := branchTip(t, r.repo, "feature")
 
-	if _, err := r.svc.UpdatePullBranch("alice", "pulls", "main", "feature", head, tipTestAuthor, nil); err == nil {
+	if _, err := r.svc.UpdatePullBranch(context.Background(), "alice", "pulls", "main", "feature", head, tipTestAuthor, nil); err == nil {
 		t.Fatal("conflicting update succeeded")
 	}
 	if got := branchTip(t, r.repo, "feature"); got != head {
@@ -71,7 +71,7 @@ func TestUpdatePullBranch_RefusesAMovedHead(t *testing.T) {
 	r.commit(t, "feature", "late.txt", "pushed meanwhile\n")
 	moved := branchTip(t, r.repo, "feature")
 
-	if _, err := r.svc.UpdatePullBranch("alice", "pulls", "main", "feature", seen, tipTestAuthor, nil); !errors.Is(err, ErrRefMoved) {
+	if _, err := r.svc.UpdatePullBranch(context.Background(), "alice", "pulls", "main", "feature", seen, tipTestAuthor, nil); !errors.Is(err, ErrRefMoved) {
 		t.Errorf("want ErrRefMoved, got %v", err)
 	}
 	if got := branchTip(t, r.repo, "feature"); got != moved {

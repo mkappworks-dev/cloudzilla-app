@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"fmt"
 	"io"
 
@@ -10,8 +11,8 @@ import (
 )
 
 // LFSPointers returns the objects named by pointer files that head reaches and branch does not.
-func (s *CodeService) LFSPointers(owner, repoName, branch string, head plumbing.Hash) ([]LFSObject, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) LFSPointers(ctx context.Context, owner, repoName, branch string, head plumbing.Hash) ([]LFSObject, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}

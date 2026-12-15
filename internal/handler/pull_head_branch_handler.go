@@ -38,7 +38,7 @@ func (h *Handler) deletePullHead(ctx context.Context, repo *model.Repository, pr
 	case name == repo.DefaultBranch || name == pr.BaseBranch:
 		return &mergeRefusal{http.StatusUnprocessableEntity, "cannot delete the default or base branch"}
 	}
-	tip := plumbing.NewHash(h.Services.Code.RefHash(repo.OwnerName, repo.Name, plumbing.NewBranchReferenceName(name)))
+	tip := plumbing.NewHash(h.Services.Code.RefHash(ctx, repo.OwnerName, repo.Name, plumbing.NewBranchReferenceName(name)))
 	if tip.IsZero() {
 		return &mergeRefusal{http.StatusUnprocessableEntity, "the head branch no longer exists"}
 	}
@@ -55,14 +55,14 @@ func (h *Handler) deletePullHead(ctx context.Context, repo *model.Repository, pr
 	if len(others) > 0 {
 		return &mergeRefusal{http.StatusUnprocessableEntity, "another open pull request uses this branch as its head"}
 	}
-	if err := h.Services.Code.DeleteBranchAt(repo.OwnerName, repo.Name, name, at); err != nil {
+	if err := h.Services.Code.DeleteBranchAt(ctx, repo.OwnerName, repo.Name, name, at); err != nil {
 		if errors.Is(err, service.ErrRefMoved) {
 			return &mergeRefusal{http.StatusConflict, branchMovedMsg}
 		}
 		return err
 	}
 	h.recordPullEvent(ctx, repo.OwnerName, repo.Name, pr, actor.UserID, actor.Username, model.PullEventHeadDeleted, name)
-	h.dispatchRefEvent(repo, actor.Username, "delete", plumbing.NewBranchReferenceName(name), at.String())
+	h.dispatchRefEvent(ctx, repo, actor.Username, "delete", plumbing.NewBranchReferenceName(name), at.String())
 	return nil
 }
 
@@ -150,11 +150,11 @@ func (h *Handler) RestorePullHeadBranch(w http.ResponseWriter, r *http.Request) 
 	if at.IsZero() {
 		at = plumbing.NewHash(pr.MergedHeadSHA)
 	}
-	if err := h.Services.Code.CreateBranchAt(repo.OwnerName, repo.Name, name, at); err != nil {
+	if err := h.Services.Code.CreateBranchAt(r.Context(), repo.OwnerName, repo.Name, name, at); err != nil {
 		writeError(w, createRefStatus(err), err.Error())
 		return
 	}
 	h.recordPullEvent(r.Context(), repo.OwnerName, repo.Name, pr, actor.UserID, actor.Username, model.PullEventHeadRestored, name)
-	h.dispatchRefEvent(repo, actor.Username, "create", plumbing.NewBranchReferenceName(name), at.String())
+	h.dispatchRefEvent(r.Context(), repo, actor.Username, "create", plumbing.NewBranchReferenceName(name), at.String())
 	headBranchDone(w, r, http.StatusCreated, map[string]string{"restored": name})
 }

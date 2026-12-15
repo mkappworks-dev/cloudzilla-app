@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -57,17 +58,17 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	create := func() error { return h.Services.Code.CreateBranch(owner, repoName, name, from) }
+	create := func() error { return h.Services.Code.CreateBranch(r.Context(), owner, repoName, name, from) }
 	if !at.IsZero() {
-		create = func() error { return h.Services.Code.CreateBranchAt(owner, repoName, name, at) }
+		create = func() error { return h.Services.Code.CreateBranchAt(r.Context(), owner, repoName, name, at) }
 	}
 	if err := create(); err != nil {
 		writeError(w, createRefStatus(err), err.Error())
 		return
 	}
-	h.dispatchRefEvent(repo, claims.Username, "create", plumbing.NewBranchReferenceName(name), "")
+	h.dispatchRefEvent(r.Context(), repo, claims.Username, "create", plumbing.NewBranchReferenceName(name), "")
 
-	result, err := h.Services.Code.ListRefs(owner, repoName, repo.DefaultBranch)
+	result, err := h.Services.Code.ListRefs(r.Context(), owner, repoName, repo.DefaultBranch)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to list refs")
 		return
@@ -124,16 +125,16 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	deletedSHA := h.Services.Code.RefHash(owner, repoName, plumbing.NewBranchReferenceName(name))
-	if err := h.Services.Code.DeleteBranch(owner, repoName, name); err != nil {
+	deletedSHA := h.Services.Code.RefHash(r.Context(), owner, repoName, plumbing.NewBranchReferenceName(name))
+	if err := h.Services.Code.DeleteBranch(r.Context(), owner, repoName, name); err != nil {
 		slog.Error("operation failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
 	h.Services.Repo.CloseForkPullsOfBranch(r.Context(), repo, name)
-	h.dispatchRefEvent(repo, claims.Username, "delete", plumbing.NewBranchReferenceName(name), deletedSHA)
+	h.dispatchRefEvent(r.Context(), repo, claims.Username, "delete", plumbing.NewBranchReferenceName(name), deletedSHA)
 
-	result, err := h.Services.Code.ListRefs(owner, repoName, repo.DefaultBranch)
+	result, err := h.Services.Code.ListRefs(r.Context(), owner, repoName, repo.DefaultBranch)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to list refs")
 		return
@@ -177,13 +178,13 @@ func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
 		from = repo.DefaultBranch
 	}
 
-	if err := h.Services.Code.CreateTag(owner, repoName, name, from); err != nil {
+	if err := h.Services.Code.CreateTag(r.Context(), owner, repoName, name, from); err != nil {
 		writeError(w, createRefStatus(err), err.Error())
 		return
 	}
-	h.dispatchRefEvent(repo, claims.Username, "create", plumbing.NewTagReferenceName(name), "")
+	h.dispatchRefEvent(r.Context(), repo, claims.Username, "create", plumbing.NewTagReferenceName(name), "")
 
-	result, err := h.Services.Code.ListRefsPeeled(owner, repoName, repo.DefaultBranch)
+	result, err := h.Services.Code.ListRefsPeeled(r.Context(), owner, repoName, repo.DefaultBranch)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to list refs")
 		return
@@ -222,15 +223,15 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	deletedSHA := h.Services.Code.RefHash(owner, repoName, plumbing.NewTagReferenceName(name))
-	if err := h.Services.Code.DeleteTag(owner, repoName, name); err != nil {
+	deletedSHA := h.Services.Code.RefHash(r.Context(), owner, repoName, plumbing.NewTagReferenceName(name))
+	if err := h.Services.Code.DeleteTag(r.Context(), owner, repoName, name); err != nil {
 		slog.Error("operation failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
-	h.dispatchRefEvent(repo, claims.Username, "delete", plumbing.NewTagReferenceName(name), deletedSHA)
+	h.dispatchRefEvent(r.Context(), repo, claims.Username, "delete", plumbing.NewTagReferenceName(name), deletedSHA)
 
-	result, err := h.Services.Code.ListRefsPeeled(owner, repoName, repo.DefaultBranch)
+	result, err := h.Services.Code.ListRefsPeeled(r.Context(), owner, repoName, repo.DefaultBranch)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to list refs")
 		return
@@ -250,9 +251,9 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 
 // dispatchRefEvent sends the create or delete webhook for a ref changed in the browser and queues the repository's push
 // mirrors; sha "" reads the ref's new target.
-func (h *Handler) dispatchRefEvent(repo *model.Repository, sender, event string, ref plumbing.ReferenceName, sha string) {
+func (h *Handler) dispatchRefEvent(ctx context.Context, repo *model.Repository, sender, event string, ref plumbing.ReferenceName, sha string) {
 	if sha == "" {
-		sha = h.Services.Code.RefHash(repo.OwnerName, repo.Name, ref)
+		sha = h.Services.Code.RefHash(ctx, repo.OwnerName, repo.Name, ref)
 	}
 	refType := "branch"
 	if ref.IsTag() {

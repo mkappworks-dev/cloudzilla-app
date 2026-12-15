@@ -153,10 +153,10 @@ func TestRepoService_Fork_DefaultBranchOnly(t *testing.T) {
 			if _, err := env.repos.Create(ctx, ownerID, owner, "upstream", "", false, service.RepoInitOptions{AddREADME: true}); err != nil {
 				t.Fatalf("create original: %v", err)
 			}
-			if err := env.code.CreateBranch(owner, "upstream", "feature", "main"); err != nil {
+			if err := env.code.CreateBranch(ctx, owner, "upstream", "feature", "main"); err != nil {
 				t.Fatalf("create branch: %v", err)
 			}
-			if err := env.code.CreateTag(owner, "upstream", "v1", "main"); err != nil {
+			if err := env.code.CreateTag(ctx, owner, "upstream", "v1", "main"); err != nil {
 				t.Fatalf("create tag: %v", err)
 			}
 			origDir, _ := env.dirs(owner, "upstream")
@@ -208,13 +208,13 @@ func TestRepoService_Fork_DefaultBranchOnly_FollowsTheSettingsDefault(t *testing
 	if err != nil {
 		t.Fatalf("create original: %v", err)
 	}
-	if err := env.code.CreateBranch(owner, "upstream", "develop", "main"); err != nil {
+	if err := env.code.CreateBranch(ctx, owner, "upstream", "develop", "main"); err != nil {
 		t.Fatalf("create branch: %v", err)
 	}
-	if _, err := env.code.CommitFile(owner, "upstream", "develop", "NOTES.md", []byte("develop only"), dirsTestAuthor, "work on develop"); err != nil {
+	if _, err := env.code.CommitFile(ctx, owner, "upstream", "develop", "NOTES.md", []byte("develop only"), dirsTestAuthor, "work on develop"); err != nil {
 		t.Fatalf("commit on develop: %v", err)
 	}
-	if err := env.code.CreateTag(owner, "upstream", "v1", "main"); err != nil {
+	if err := env.code.CreateTag(ctx, owner, "upstream", "v1", "main"); err != nil {
 		t.Fatalf("create tag: %v", err)
 	}
 	if err := env.repos.UpdateGeneral(ctx, orig.ID, ownerID, "", "", "develop"); err != nil {
@@ -310,16 +310,16 @@ func TestCodeService_HasBranch(t *testing.T) {
 	if _, err := env.repos.Create(context.Background(), ownerID, owner, "upstream", "", false, service.RepoInitOptions{AddREADME: true}); err != nil {
 		t.Fatalf("create original: %v", err)
 	}
-	if err := env.code.CreateTag(owner, "upstream", "v1", "main"); err != nil {
+	if err := env.code.CreateTag(context.Background(), owner, "upstream", "v1", "main"); err != nil {
 		t.Fatalf("create tag: %v", err)
 	}
 
 	for name, want := range map[string]bool{"main": true, "v1": false, "gone": false, "": false} {
-		if got := env.code.HasBranch(owner, "upstream", name); got != want {
+		if got := env.code.HasBranch(context.Background(), owner, "upstream", name); got != want {
 			t.Errorf("HasBranch(%q) = %v, want %v", name, got, want)
 		}
 	}
-	if env.code.HasBranch(owner, "missing", "main") {
+	if env.code.HasBranch(context.Background(), owner, "missing", "main") {
 		t.Error("HasBranch of a missing repo = true")
 	}
 }

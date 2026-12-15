@@ -10,7 +10,6 @@ with HTMX, Alpine.js, and Tailwind. Git transport (HTTP smart protocol + SSH) is
 Stores → Services → Handlers, strictly:
 
 - `internal/store/` holds raw SQL; `internal/service/` holds business logic; `internal/handler/` calls services only.
-- `context.Context` is the first arg of every store and service method.
 - Handlers render with `h.render(w, r, component)` — a page from `internal/view/pages/` or a fragment from
   `internal/view/fragments/`. HTMX requests are detected with `r.Header.Get("HX-Request") == "true"`. JSON APIs use
   `writeJSON(w, status, v)`.
@@ -36,8 +35,8 @@ outside `internal/view/` need their own `@source`.
 `space-y-*` and `divide-y` style every child but the last: keep a rendered element last (hidden inputs, `<script>` and
 `<dialog>` go first or outside), and use `flex flex-col gap-*` when rows toggle with `x-show`.
 
-A new design mock is an HTML file beside the spec it serves, in `.scratch/<date>-<slug>/`. `mockups/` holds the standing
-mocks of the shipped pages (`make mockups`); change a page's mock in the same PR as the page.
+Mocks live in `mockups/` only (`make mockups`), never beside a spec in `.scratch/`: a new design is mocked there, and a
+page's mock changes in the same PR as the page.
 
 ## Static assets
 

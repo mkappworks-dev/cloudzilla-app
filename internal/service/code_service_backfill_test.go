@@ -1,6 +1,7 @@
 package service_test
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -62,7 +63,7 @@ func TestCodeService_WalkAllRefCommits_VisitsEveryRefDeduped(t *testing.T) {
 	reposRoot := buildMultiBranchRepo(t, "alice", "proj")
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
 
-	commits, err := code.WalkAllRefCommits("alice", "proj")
+	commits, err := code.WalkAllRefCommits(context.Background(), "alice", "proj")
 	if err != nil {
 		t.Fatalf("WalkAllRefCommits: %v", err)
 	}

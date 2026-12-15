@@ -304,7 +304,7 @@ func TestRepoService_Rename_KeepsPullsMirrorWebhooksForksAndWiki(t *testing.T) {
 	if err != nil || got.ForkOfName != "fresh" {
 		t.Errorf("fork label = %q, %v; want fresh", got.ForkOfName, err)
 	}
-	content, found, err := env.code.WikiPageGet(owner, "fresh", "Home")
+	content, found, err := env.code.WikiPageGet(ctx, owner, "fresh", "Home")
 	if err != nil || !found || !strings.Contains(content, "wiki of "+owner+"/src") {
 		t.Errorf("wiki page = %q, %v, %v", content, found, err)
 	}

@@ -76,7 +76,7 @@ func TestBodyMentions_ReleasesWikiAndLineComments(t *testing.T) {
 
 	t.Run("pull line comment", func(t *testing.T) {
 		author := service.GitAuthor{Name: e.owner.name, Email: e.owner.name + "@test.invalid"}
-		if _, err := e.svc.Code.CommitFile(e.owner.name, e.repoName, "feature", "a.txt", []byte("one\n"), author, "init"); err != nil {
+		if _, err := e.svc.Code.CommitFile(context.Background(), e.owner.name, e.repoName, "feature", "a.txt", []byte("one\n"), author, "init"); err != nil {
 			t.Fatalf("CommitFile: %v", err)
 		}
 		_, n := e.seedPull(t, "lines", "open")

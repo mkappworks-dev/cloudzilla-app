@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -150,8 +151,8 @@ func apiFileChanges(files []FileDiff) []APIFileChange {
 }
 
 // APIBranches lists every branch by name, with the full commit SHA. Protected is left for the caller to fill.
-func (s *CodeService) APIBranches(owner, repoName, defaultBranch string) ([]APIBranch, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) APIBranches(ctx context.Context, owner, repoName, defaultBranch string) ([]APIBranch, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
@@ -169,8 +170,8 @@ func (s *CodeService) APIBranches(owner, repoName, defaultBranch string) ([]APIB
 	return branches, nil
 }
 
-func (s *CodeService) APIBranch(owner, repoName, name, defaultBranch string) (*APIBranch, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) APIBranch(ctx context.Context, owner, repoName, name, defaultBranch string) (*APIBranch, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
@@ -181,8 +182,8 @@ func (s *CodeService) APIBranch(owner, repoName, name, defaultBranch string) (*A
 	return &APIBranch{Name: name, SHA: ref.Hash().String(), Default: name == defaultBranch}, nil
 }
 
-func (s *CodeService) APITags(owner, repoName string) ([]APITag, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) APITags(ctx context.Context, owner, repoName string) ([]APITag, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
@@ -201,8 +202,8 @@ func (s *CodeService) APITags(owner, repoName string) ([]APITag, error) {
 
 // APICommits returns one page of the log from ref, newest committer date first, limited to commits that touch path
 // when it is set. hasNext reports whether a commit follows the page.
-func (s *CodeService) APICommits(owner, repoName, ref, path string, page, perPage int) (commits []APICommit, hasNext bool, err error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) APICommits(ctx context.Context, owner, repoName, ref, path string, page, perPage int) (commits []APICommit, hasNext bool, err error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, false, err
 	}
@@ -243,12 +244,12 @@ func (s *CodeService) APICommits(owner, repoName, ref, path string, page, perPag
 
 // APICommitDetail resolves ref like the code browser does (branch, tag or full SHA) and adds the commit's file
 // summary against its first parent.
-func (s *CodeService) APICommitDetail(owner, repoName, ref string) (*APICommitDetail, error) {
-	commit, _, err := s.ResolveRef(owner, repoName, ref)
+func (s *CodeService) APICommitDetail(ctx context.Context, owner, repoName, ref string) (*APICommitDetail, error) {
+	commit, _, err := s.ResolveRef(ctx, owner, repoName, ref)
 	if err != nil {
 		return nil, err
 	}
-	detail, err := s.GetCommit(owner, repoName, commit.Hash.String())
+	detail, err := s.GetCommit(ctx, owner, repoName, commit.Hash.String())
 	if err != nil {
 		return nil, err
 	}
@@ -264,8 +265,8 @@ func (s *CodeService) APICommitDetail(owner, repoName, ref string) (*APICommitDe
 // lacks, and the diff from their merge base.
 //
 // headOwner and headName are empty unless head is a branch of a fork, which is read where it is, copying nothing.
-func (s *CodeService) APICompare(owner, repoName, headOwner, headName, base, head string) (*APIComparison, error) {
-	repo, headHash, err := s.openForCompare(owner, repoName, headOwner, headName, head)
+func (s *CodeService) APICompare(ctx context.Context, owner, repoName, headOwner, headName, base, head string) (*APIComparison, error) {
+	repo, headHash, err := s.openForCompare(ctx, owner, repoName, headOwner, headName, head)
 	if err != nil {
 		return nil, err
 	}
@@ -323,8 +324,8 @@ func (s *CodeService) APICompare(owner, repoName, headOwner, headName, base, hea
 
 // APIContents reads path at ref: an *APIFile or an *APIDir. A file over maxInline comes back with its metadata only
 // (Encoding "none", no Content) and is never read.
-func (s *CodeService) APIContents(owner, repoName, ref, path string, maxInline int64) (file *APIFile, dir *APIDir, err error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) APIContents(ctx context.Context, owner, repoName, ref, path string, maxInline int64) (file *APIFile, dir *APIDir, err error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, nil, err
 	}

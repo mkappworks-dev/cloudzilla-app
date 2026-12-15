@@ -217,11 +217,11 @@ func (s *BranchProtectionService) signedBlocks(ctx context.Context, repo *model.
 		return append(blocks, unknownHead(MergeBlockSigned)), nil
 	}
 	// The pinned commit, not the live ref: a push after this check must not bring commits that were never checked.
-	commits, err := s.rules.code.pullCommitObjects(repo.OwnerName, repo.Name, pr.BaseBranch, headSHA)
+	commits, err := s.rules.code.pullCommitObjects(ctx, repo.OwnerName, repo.Name, pr.BaseBranch, headSHA)
 	if err != nil {
 		return nil, fmt.Errorf("merge rules: read pull request commits: %w", err)
 	}
-	unsigned := s.unverified(commits)
+	unsigned := s.unverified(ctx, commits)
 	switch len(unsigned) {
 	case 0:
 	case 1:
@@ -242,8 +242,8 @@ func (s *BranchProtectionService) signedBlocks(ctx context.Context, repo *model.
 
 // unverified keeps commits whose signature isn't verified, oldest first: the order a push applies them in. Without a
 // signature service nothing is verified.
-func (s *BranchProtectionService) unverified(commits []*object.Commit) []*object.Commit {
-	results := s.rules.code.verifySignatures(commits)
+func (s *BranchProtectionService) unverified(ctx context.Context, commits []*object.Commit) []*object.Commit {
+	results := s.rules.code.verifySignatures(ctx, commits)
 	var out []*object.Commit
 	for _, c := range slices.Backward(commits) {
 		if results[c.Hash].Status != SignatureVerified {
@@ -280,7 +280,7 @@ func (s *BranchProtectionService) serverSigns(what string) func(context.Context)
 }
 
 // unsignedInPush returns ErrUnsignedCommit naming the first commit cmd brings that isn't verified.
-func (s *BranchProtectionService) unsignedInPush(_ context.Context, gitRepo *gogit.Repository, cmd *packp.Command) error {
+func (s *BranchProtectionService) unsignedInPush(ctx context.Context, gitRepo *gogit.Repository, cmd *packp.Command) error {
 	if cmd.Action() == packp.Delete {
 		return nil
 	}
@@ -291,7 +291,7 @@ func (s *BranchProtectionService) unsignedInPush(_ context.Context, gitRepo *gog
 	if err != nil {
 		return fmt.Errorf("read pushed commits: %w", err)
 	}
-	if bad := s.unverified(commits); len(bad) > 0 {
+	if bad := s.unverified(ctx, commits); len(bad) > 0 {
 		return fmt.Errorf("%w: commit %s is not verified", ErrUnsignedCommit, bad[0].Hash)
 	}
 	return nil
@@ -325,14 +325,14 @@ func pushedCommits(gitRepo *gogit.Repository, cmd *packp.Command) ([]*object.Com
 }
 
 func (s *BranchProtectionService) codeOwnerBlocks(ctx context.Context, repo *model.Repository, rule *model.BranchProtection, pr *model.PullRequest, headSHA string) ([]MergeBlock, error) {
-	owners, err := s.rules.code.GetCodeOwners(repo.OwnerName, repo.Name, pr.BaseBranch)
+	owners, err := s.rules.code.GetCodeOwners(ctx, repo.OwnerName, repo.Name, pr.BaseBranch)
 	if err != nil || len(owners) == 0 {
 		return nil, err
 	}
 	if headSHA == "" {
 		return []MergeBlock{unknownHead(MergeBlockCodeOwners)}, nil
 	}
-	diff, err := s.rules.code.GetPullDiff(repo.OwnerName, repo.Name, pr.BaseBranch, headSHA)
+	diff, err := s.rules.code.GetPullDiff(ctx, repo.OwnerName, repo.Name, pr.BaseBranch, headSHA)
 	if err != nil {
 		return nil, fmt.Errorf("merge rules: diff pull request: %w", err)
 	}
@@ -398,7 +398,7 @@ func (s *BranchProtectionService) CheckCreate(ctx context.Context, repo *model.R
 	if s.rules == nil {
 		return plumbing.ZeroHash, s.CheckWebCommit(ctx, repo.ID, userID, branch)
 	}
-	gitRepo, err := s.rules.code.openRepo(repo.OwnerName, repo.Name)
+	gitRepo, err := s.rules.code.openRepo(ctx, repo.OwnerName, repo.Name)
 	if err != nil {
 		return plumbing.ZeroHash, nil
 	}

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"fmt"
 
 	gogit "github.com/go-git/go-git/v5"
@@ -15,12 +16,12 @@ func PullHeadRef(number int) plumbing.ReferenceName {
 
 // CopyPullHead copies the commit a branch of the head repository points at, with every object the base lacks, into
 // the base's object store and returns that commit. It writes no ref: the PR number is not known until the row exists.
-func (s *CodeService) CopyPullHead(headOwner, headName, headBranch, baseOwner, baseName string) (plumbing.Hash, error) {
-	head, err := s.openRepo(headOwner, headName)
+func (s *CodeService) CopyPullHead(ctx context.Context, headOwner, headName, headBranch, baseOwner, baseName string) (plumbing.Hash, error) {
+	head, err := s.openRepo(ctx, headOwner, headName)
 	if err != nil {
 		return plumbing.ZeroHash, fmt.Errorf("open head repository: %w", err)
 	}
-	base, err := s.openRepo(baseOwner, baseName)
+	base, err := s.openRepo(ctx, baseOwner, baseName)
 	if err != nil {
 		return plumbing.ZeroHash, fmt.Errorf("open base repository: %w", err)
 	}
@@ -70,8 +71,8 @@ func copyObjects(src, dst *gogit.Repository, tip plumbing.Hash) error {
 }
 
 // SetPullHeadRef points a pull request's head ref in the repository at commit.
-func (s *CodeService) SetPullHeadRef(owner, repoName string, number int, commit plumbing.Hash) error {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) SetPullHeadRef(ctx context.Context, owner, repoName string, number int, commit plumbing.Hash) error {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return err
 	}

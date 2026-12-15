@@ -109,7 +109,7 @@ func TestRepoService_DeleteWithOwner_FailedOwnerDeleteKeepsRepos(t *testing.T) {
 	if !pathExists(gitDir) || headOf(t, gitDir) != head {
 		t.Error("repo not back at its path after the failed delete")
 	}
-	if _, found, _ := env.code.WikiPageGet(user, "kept", "Home"); !found {
+	if _, found, _ := env.code.WikiPageGet(ctx, user, "kept", "Home"); !found {
 		t.Errorf("wiki not back at %s after the failed delete", wikiDir)
 	}
 	if matches, _ := filepath.Glob(filepath.Join(env.root, user, "*.deleted.*")); len(matches) != 0 {
@@ -128,7 +128,7 @@ func TestUserService_DeleteUser_KeepsOrgReposItCreated(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateRepo: %v", err)
 	}
-	if err := env.code.WikiPageSave(org.Name, "kept", "Home", "org wiki", dirsTestAuthor, ""); err != nil {
+	if err := env.code.WikiPageSave(ctx, org.Name, "kept", "Home", "org wiki", dirsTestAuthor, ""); err != nil {
 		t.Fatalf("save org wiki: %v", err)
 	}
 	keptGit, _ := env.dirs(org.Name, "kept")

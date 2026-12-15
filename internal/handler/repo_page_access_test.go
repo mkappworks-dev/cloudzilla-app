@@ -4,6 +4,7 @@ package handler_test
 // cannot read it. All tests require TEST_DATABASE_DSN and skip otherwise.
 
 import (
+	"context"
 	"database/sql"
 	"net/http"
 	"net/http/httptest"
@@ -120,7 +121,7 @@ func seedPrivateRepoFixture(t *testing.T, db *sql.DB) privateRepoFixture {
 		t.Fatalf("init bare repo: %v", err)
 	}
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
-	if _, err := code.CommitFile(repo.owner.name, repo.name, "main", "a.txt", []byte("x\n"), raceAuthor, "Add a.txt"); err != nil {
+	if _, err := code.CommitFile(context.Background(), repo.owner.name, repo.name, "main", "a.txt", []byte("x\n"), raceAuthor, "Add a.txt"); err != nil {
 		t.Fatalf("commit a.txt: %v", err)
 	}
 

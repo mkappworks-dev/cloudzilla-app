@@ -57,8 +57,8 @@ type BlobResult struct {
 }
 
 // GetTree returns tree entries for the given path (empty = root).
-func (s *CodeService) GetTree(owner, repoName, ref, path string) (*TreeResult, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) GetTree(ctx context.Context, owner, repoName, ref, path string) (*TreeResult, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
@@ -118,8 +118,8 @@ func (s *CodeService) GetTree(owner, repoName, ref, path string) (*TreeResult, e
 }
 
 // GetBlob returns file content. Sets IsBinary=true for binary files.
-func (s *CodeService) GetBlob(owner, repoName, ref, path string) (*BlobResult, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) GetBlob(ctx context.Context, owner, repoName, ref, path string) (*BlobResult, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
@@ -187,12 +187,12 @@ func isBranchAt(repo *gogit.Repository, ref string, tip plumbing.Hash) bool {
 
 var ErrBlobTooLarge = errors.New("blob exceeds size limit")
 
-func (s *CodeService) GetRawBlob(owner, repoName, ref, path string) ([]byte, error) {
-	return s.GetRawBlobBounded(owner, repoName, ref, path, 0)
+func (s *CodeService) GetRawBlob(ctx context.Context, owner, repoName, ref, path string) ([]byte, error) {
+	return s.GetRawBlobBounded(ctx, owner, repoName, ref, path, 0)
 }
 
-func (s *CodeService) GetRawBlobBounded(owner, repoName, ref, path string, maxBytes int64) ([]byte, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) GetRawBlobBounded(ctx context.Context, owner, repoName, ref, path string, maxBytes int64) ([]byte, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
@@ -232,8 +232,8 @@ type RawBlob struct {
 
 // OpenRawBlob opens the file at path for streaming. A file over maxBytes fails
 // with ErrBlobTooLarge before any content is read.
-func (s *CodeService) OpenRawBlob(owner, repoName, ref, path string, maxBytes int64) (*RawBlob, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) OpenRawBlob(ctx context.Context, owner, repoName, ref, path string, maxBytes int64) (*RawBlob, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
@@ -274,7 +274,7 @@ func (s *CodeService) RepoReadme(ctx context.Context, ownerName, repoName, defau
 	base := "/" + ownerName + "/" + repoName
 	links := markdown.RepoLinks{Blob: base + "/blob/" + defaultBranch, Raw: base + "/raw/" + defaultBranch}
 	for _, name := range readmeNames {
-		raw, err := s.GetRawBlob(ownerName, repoName, defaultBranch, name)
+		raw, err := s.GetRawBlob(ctx, ownerName, repoName, defaultBranch, name)
 		if err == nil {
 			return template.HTML(markdown.RenderRepoFile(ctx, string(raw), links)), name
 		}
@@ -291,7 +291,7 @@ func (s *CodeService) RepoReadme(ctx context.Context, ownerName, repoName, defau
 // commit, or README does not exist. Unexpected infrastructure errors (corrupt
 // repo, unreadable blob) are logged at warn level and also yield empty HTML.
 func (s *CodeService) GetProfileReadme(ctx context.Context, ownerName, repoName, defaultBranch string) template.HTML {
-	raw, err := s.GetRawBlob(ownerName, repoName, defaultBranch, "README.md")
+	raw, err := s.GetRawBlob(ctx, ownerName, repoName, defaultBranch, "README.md")
 	if err != nil {
 		if !errors.Is(err, ErrEmptyRepo) && !errors.Is(err, object.ErrFileNotFound) {
 			slog.Warn("profile readme: unexpected error reading README.md",
@@ -307,8 +307,8 @@ func (s *CodeService) GetProfileReadme(ctx context.Context, ownerName, repoName,
 }
 
 // GetProfileReadmeRaw returns ("", nil) for a missing repo, commit, or README so callers can render an empty editor.
-func (s *CodeService) GetProfileReadmeRaw(ownerName, repoName, defaultBranch string) (string, error) {
-	raw, err := s.GetRawBlob(ownerName, repoName, defaultBranch, "README.md")
+func (s *CodeService) GetProfileReadmeRaw(ctx context.Context, ownerName, repoName, defaultBranch string) (string, error) {
+	raw, err := s.GetRawBlob(ctx, ownerName, repoName, defaultBranch, "README.md")
 	if err != nil {
 		if errors.Is(err, ErrEmptyRepo) || errors.Is(err, object.ErrFileNotFound) || errors.Is(err, gogit.ErrRepositoryNotExists) {
 			return "", nil

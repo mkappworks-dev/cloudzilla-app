@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"time"
 
 	gogit "github.com/go-git/go-git/v5"
@@ -17,8 +18,8 @@ type WalkedCommit struct {
 }
 
 // Walks every branch, not just the default, so stats match what post-receive ingests for pushes to any branch.
-func (s *CodeService) WalkAllRefCommits(owner, repoName string) ([]WalkedCommit, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) WalkAllRefCommits(ctx context.Context, owner, repoName string) ([]WalkedCommit, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}

@@ -80,7 +80,7 @@ func r2DecodeJSON[T any](t *testing.T, rr *httptest.ResponseRecorder) T {
 
 func (e r2Env) hasRef(t *testing.T, kind, name string) bool {
 	t.Helper()
-	result, err := e.svc.Code.ListRefsPeeled(e.owner.name, "proj", e.repo.DefaultBranch)
+	result, err := e.svc.Code.ListRefsPeeled(context.Background(), e.owner.name, "proj", e.repo.DefaultBranch)
 	if err != nil {
 		t.Fatalf("ListRefsPeeled: %v", err)
 	}

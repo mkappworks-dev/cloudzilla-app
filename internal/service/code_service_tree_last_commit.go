@@ -63,7 +63,7 @@ func (s *CodeService) ListEntriesWithLastCommit(ctx context.Context, r *model.Re
 	}
 	owner, repoName := r.OwnerName, r.Name
 
-	repo, err := s.openRepo(owner, repoName)
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
@@ -137,13 +137,13 @@ func (s *CodeService) ListEntriesWithLastCommit(ctx context.Context, r *model.Re
 		return out[i].Name < out[j].Name
 	})
 
-	s.cacheTreeEntries(key, out)
+	s.cacheTreeEntries(ctx, key, out)
 	return out, nil
 }
 
 // cacheTreeEntries stores entries and triggers an expired-entry sweep once
 // inserts cross treeCacheMaxKeys. Best-effort counter — sync.Map has no Len.
-func (s *CodeService) cacheTreeEntries(key treeCacheKey, entries []TreeEntryWithLastCommit) {
+func (s *CodeService) cacheTreeEntries(ctx context.Context, key treeCacheKey, entries []TreeEntryWithLastCommit) {
 	s.treeCache.Store(key, treeCacheEntry{entries: entries, cachedAt: time.Now()})
 	if atomic.AddInt64(&s.treeCacheKeys, 1) > treeCacheMaxKeys {
 		atomic.StoreInt64(&s.treeCacheKeys, 0)
@@ -168,7 +168,7 @@ func (s *CodeService) LastCommitForPath(ctx context.Context, owner, repoName, re
 	if ref == "HEAD" {
 		ref = ""
 	}
-	repo, err := s.openRepo(owner, repoName)
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}

@@ -88,7 +88,7 @@ const pushEvents = `SELECT count(*) FROM events WHERE repo_id = $1 AND event_typ
 
 func TestAfterWebCommit_RunsWhatAPushRuns(t *testing.T) {
 	f := newPushFixture(t)
-	upd, err := f.svcs.Code.CommitFile(f.repo.OwnerName, f.repo.Name, "main", "go.mod", []byte("module x\n"), f.author, "Add go.mod")
+	upd, err := f.svcs.Code.CommitFile(context.Background(), f.repo.OwnerName, f.repo.Name, "main", "go.mod", []byte("module x\n"), f.author, "Add go.mod")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ func TestAfterWebCommit_RunsWhatAPushRuns(t *testing.T) {
 		t.Fatalf("first commit of an empty repo = %+v, want a create on main", upd)
 	}
 
-	f.svcs.Push.AfterWebCommit(f.repo, f.actor, upd)
+	f.svcs.Push.AfterWebCommit(context.Background(), f.repo, f.actor, upd)
 
 	eventually(t, "the push webhook", func() bool { return f.hits.Load() == 1 })
 	eventually(t, "the push activity event", func() bool { return f.count(pushEvents) == 1 })
@@ -104,12 +104,12 @@ func TestAfterWebCommit_RunsWhatAPushRuns(t *testing.T) {
 
 func TestAfterWebCommit_NoActorSkipsActivity(t *testing.T) {
 	f := newPushFixture(t)
-	upd, err := f.svcs.Code.CommitFile(f.repo.OwnerName, f.repo.Name, "main", "a.txt", []byte("a\n"), f.author, "Add a")
+	upd, err := f.svcs.Code.CommitFile(context.Background(), f.repo.OwnerName, f.repo.Name, "main", "a.txt", []byte("a\n"), f.author, "Add a")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	f.svcs.Push.AfterWebCommit(f.repo, service.CloseActor{}, upd)
+	f.svcs.Push.AfterWebCommit(context.Background(), f.repo, service.CloseActor{}, upd)
 
 	eventually(t, "the push webhook", func() bool { return f.hits.Load() == 1 })
 	time.Sleep(200 * time.Millisecond)
@@ -120,19 +120,19 @@ func TestAfterWebCommit_NoActorSkipsActivity(t *testing.T) {
 
 func TestAfterWebCommit_UpdatesAnOpenPullRequestsHead(t *testing.T) {
 	f := newPushFixture(t)
-	if _, err := f.svcs.Code.CommitFile(f.repo.OwnerName, f.repo.Name, "main", "a.txt", []byte("a\n"), f.author, "Add a"); err != nil {
+	if _, err := f.svcs.Code.CommitFile(context.Background(), f.repo.OwnerName, f.repo.Name, "main", "a.txt", []byte("a\n"), f.author, "Add a"); err != nil {
 		t.Fatal(err)
 	}
 	pull := &model.PullRequest{RepoID: f.repo.ID, AuthorID: f.actor.UserID, Title: "p", HeadBranch: "topic", BaseBranch: "main", State: model.PRStateOpen}
 	if err := store.NewPullStore(f.db).Create(context.Background(), pull); err != nil {
 		t.Fatal(err)
 	}
-	upd, err := f.svcs.Code.CommitFile(f.repo.OwnerName, f.repo.Name, "topic", "b.txt", []byte("b\n"), f.author, "Add b")
+	upd, err := f.svcs.Code.CommitFile(context.Background(), f.repo.OwnerName, f.repo.Name, "topic", "b.txt", []byte("b\n"), f.author, "Add b")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	f.svcs.Push.AfterWebCommit(f.repo, f.actor, upd)
+	f.svcs.Push.AfterWebCommit(context.Background(), f.repo, f.actor, upd)
 
 	eventually(t, "the pull request's head SHA", func() bool {
 		var sha sql.NullString
@@ -145,7 +145,7 @@ func TestAfterWebCommit_UpdatesAnOpenPullRequestsHead(t *testing.T) {
 
 func TestAfterWebCommit_ClosesIssuesNamedByTheCommit(t *testing.T) {
 	f := newPushFixture(t)
-	if _, err := f.svcs.Code.CommitFile(f.repo.OwnerName, f.repo.Name, "main", "a.txt", []byte("a\n"), f.author, "Add a"); err != nil {
+	if _, err := f.svcs.Code.CommitFile(context.Background(), f.repo.OwnerName, f.repo.Name, "main", "a.txt", []byte("a\n"), f.author, "Add a"); err != nil {
 		t.Fatal(err)
 	}
 	var issueID int64
@@ -155,12 +155,12 @@ func TestAfterWebCommit_ClosesIssuesNamedByTheCommit(t *testing.T) {
 	).Scan(&issueID); err != nil {
 		t.Fatal(err)
 	}
-	upd, err := f.svcs.Code.CommitFile(f.repo.OwnerName, f.repo.Name, "main", "b.txt", []byte("b\n"), f.author, "Fixes #1")
+	upd, err := f.svcs.Code.CommitFile(context.Background(), f.repo.OwnerName, f.repo.Name, "main", "b.txt", []byte("b\n"), f.author, "Fixes #1")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	f.svcs.Push.AfterWebCommit(f.repo, f.actor, upd)
+	f.svcs.Push.AfterWebCommit(context.Background(), f.repo, f.actor, upd)
 
 	eventually(t, "the issue to close", func() bool {
 		var state string

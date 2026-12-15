@@ -23,7 +23,7 @@ type Mergeability struct {
 }
 
 func (s *CodeService) Mergeability(ctx context.Context, owner, repoName, base, head string) (Mergeability, error) {
-	repo, err := s.openRepo(owner, repoName)
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return Mergeability{}, err
 	}
@@ -49,8 +49,8 @@ func (s *CodeService) Mergeability(ctx context.Context, owner, repoName, base, h
 
 // HeadAddsCommits reports whether head has a commit base lacks, the condition for a pull request to have anything to
 // merge. An unresolvable base counts as true: the caller has no better answer than to let the request proceed.
-func (s *CodeService) HeadAddsCommits(owner, repoName, base string, head plumbing.Hash) (bool, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) HeadAddsCommits(ctx context.Context, owner, repoName, base string, head plumbing.Hash) (bool, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return false, err
 	}

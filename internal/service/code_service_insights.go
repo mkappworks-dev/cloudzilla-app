@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -43,8 +44,8 @@ func weekStart(t time.Time) time.Time {
 
 // ref must be the repo's default branch — relying on the bare repo's symbolic
 // HEAD is unsafe because it can point at a branch that no longer exists.
-func (s *CodeService) GetContributors(owner, repoName, ref string) ([]ContributorStat, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) GetContributors(ctx context.Context, owner, repoName, ref string) ([]ContributorStat, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
@@ -94,8 +95,8 @@ func (s *CodeService) GetContributors(owner, repoName, ref string) ([]Contributo
 }
 
 // GetCommitActivity returns last 52 weeks of commit totals, newest last.
-func (s *CodeService) GetCommitActivity(owner, repoName string) ([]WeeklyActivity, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) GetCommitActivity(ctx context.Context, owner, repoName string) ([]WeeklyActivity, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
@@ -133,8 +134,8 @@ func (s *CodeService) GetCommitActivity(owner, repoName string) ([]WeeklyActivit
 }
 
 // GetCodeFrequency returns last 52 weeks of additions and deletions, newest last.
-func (s *CodeService) GetCodeFrequency(owner, repoName string) ([]CodeFrequencyWeek, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) GetCodeFrequency(ctx context.Context, owner, repoName string) ([]CodeFrequencyWeek, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}

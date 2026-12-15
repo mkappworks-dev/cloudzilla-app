@@ -267,7 +267,7 @@ func (s *PullService) listRows(ctx context.Context, owner, repoName string, pull
 			row.ReviewState = reviewStates[p.ID]
 		}
 		if s.code != nil {
-			if commit, _, err := s.code.ResolveRef(owner, repoName, p.HeadRef()); err == nil {
+			if commit, _, err := s.code.ResolveRef(ctx, owner, repoName, p.HeadRef()); err == nil {
 				row.HeadSHA = commit.Hash.String()
 				if s.commitStatus != nil {
 					if combined, statuses, err := s.commitStatus.GetCombined(ctx, owner, repoName, row.HeadSHA); err == nil {
@@ -341,19 +341,19 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 		if s.code == nil {
 			return nil, errors.New("pull from a fork needs the code service")
 		}
-		if copied, err = s.code.CopyPullHead(headSrc.OwnerName, headSrc.Name, head, owner, repoName); err != nil {
+		if copied, err = s.code.CopyPullHead(ctx, headSrc.OwnerName, headSrc.Name, head, owner, repoName); err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrPullHeadBranchMissing, err)
 		}
 	}
 	if requireChanges && s.code != nil {
 		headTip := copied
 		if headSrc == nil {
-			if c, _, err := s.code.ResolveRef(owner, repoName, head); err == nil {
+			if c, _, err := s.code.ResolveRef(ctx, owner, repoName, head); err == nil {
 				headTip = c.Hash
 			}
 		}
 		if !headTip.IsZero() {
-			if adds, err := s.code.HeadAddsCommits(owner, repoName, base, headTip); err == nil && !adds {
+			if adds, err := s.code.HeadAddsCommits(ctx, owner, repoName, base, headTip); err == nil && !adds {
 				return nil, ErrPullNoChanges
 			}
 		}
@@ -385,7 +385,7 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 		if err != nil {
 			slog.Warn("pr create: refresh head failed; keeping the first copy", "pull_id", pr.ID, "error", err)
 			tip = copied
-			if rerr := s.code.SetPullHeadRef(owner, repoName, pr.Number, copied); rerr != nil {
+			if rerr := s.code.SetPullHeadRef(ctx, owner, repoName, pr.Number, copied); rerr != nil {
 				slog.Warn("pr create: set head ref failed", "pull_id", pr.ID, "error", rerr)
 			}
 			if uerr := s.pulls.UpdateHeadSHA(ctx, pr.ID, copied.String()); uerr != nil {
@@ -394,7 +394,7 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 		}
 		pr.HeadSHA = tip.String()
 	} else if s.code != nil {
-		if headCommit, _, resolveErr := s.code.ResolveRef(owner, repoName, head); resolveErr == nil && headCommit != nil {
+		if headCommit, _, resolveErr := s.code.ResolveRef(ctx, owner, repoName, head); resolveErr == nil && headCommit != nil {
 			if shaErr := s.pulls.UpdateHeadSHA(ctx, pr.ID, headCommit.Hash.String()); shaErr == nil {
 				pr.HeadSHA = headCommit.Hash.String()
 			} else {
@@ -748,7 +748,7 @@ func (s *PullService) SuggestReviewers(ctx context.Context, owner, repoName, bas
 		return nil, err
 	}
 
-	if owners := s.codeOwnersFor(repo, base, head); len(owners) > 0 && s.userStore != nil {
+	if owners := s.codeOwnersFor(ctx, repo, base, head); len(owners) > 0 && s.userStore != nil {
 		users, usersErr := s.userStore.GetManyByUsernames(ctx, owners)
 		if usersErr != nil {
 			slog.Warn("suggest reviewers: resolve CODEOWNERS usernames failed", "owner", owner, "repo", repoName, "error", usersErr)
@@ -796,15 +796,15 @@ func (s *PullService) SuggestReviewers(ctx context.Context, owner, repoName, bas
 
 // codeOwnersFor returns the CODEOWNERS entries, read from the default branch, that own a file changed between base and
 // head. A missing CODEOWNERS or an unreadable diff yields none.
-func (s *PullService) codeOwnersFor(repo *model.Repository, base, head string) []string {
+func (s *PullService) codeOwnersFor(ctx context.Context, repo *model.Repository, base, head string) []string {
 	if s.code == nil {
 		return nil
 	}
-	rules, _ := s.code.GetCodeOwners(repo.OwnerName, repo.Name, repo.DefaultBranch)
+	rules, _ := s.code.GetCodeOwners(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
 	if len(rules) == 0 {
 		return nil
 	}
-	diff, err := s.code.GetPullDiff(repo.OwnerName, repo.Name, base, head)
+	diff, err := s.code.GetPullDiff(ctx, repo.OwnerName, repo.Name, base, head)
 	if err != nil {
 		slog.Warn("suggest reviewers: pull diff lookup failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 		return nil
@@ -813,7 +813,7 @@ func (s *PullService) codeOwnersFor(repo *model.Repository, base, head string) [
 	for _, f := range diff.Files {
 		changed = append(changed, cmp.Or(f.NewPath, f.OldPath))
 	}
-	return s.code.MatchCodeOwners(rules, changed)
+	return s.code.MatchCodeOwners(ctx, rules, changed)
 }
 
 // CodeOwnerTeamSlugs returns the slugs of the repository's organization teams that CODEOWNERS names for the files
@@ -823,7 +823,7 @@ func (s *PullService) CodeOwnerTeamSlugs(ctx context.Context, owner, repoName, b
 	if err != nil {
 		return nil, err
 	}
-	return TeamSlugsOf(repo, s.codeOwnersFor(repo, base, head)), nil
+	return TeamSlugsOf(repo, s.codeOwnersFor(ctx, repo, base, head)), nil
 }
 
 // TeamSlugsOf picks the "org/team" entries of owners that name a team of repo's organization, as slugs.
@@ -890,11 +890,11 @@ func (s *PullService) refreshForkHead(ctx context.Context, pr *model.PullRequest
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
-	tip, err := s.code.CopyPullHead(head.OwnerName, head.Name, pr.HeadBranch, base.OwnerName, base.Name)
+	tip, err := s.code.CopyPullHead(ctx, head.OwnerName, head.Name, pr.HeadBranch, base.OwnerName, base.Name)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
-	if err := s.code.SetPullHeadRef(base.OwnerName, base.Name, pr.Number, tip); err != nil {
+	if err := s.code.SetPullHeadRef(ctx, base.OwnerName, base.Name, pr.Number, tip); err != nil {
 		return plumbing.ZeroHash, err
 	}
 	if err := s.pulls.UpdateHeadSHA(ctx, pr.ID, tip.String()); err != nil {

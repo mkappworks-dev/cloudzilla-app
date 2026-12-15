@@ -9,13 +9,12 @@ import (
 )
 
 // verifySignatures judges commits in one batch. The page renders whatever happens here, so a failed lookup leaves
-// signed commits unverified instead of returning an error. The CodeService read methods carry no context, hence
-// Background.
-func (s *CodeService) verifySignatures(commits []*object.Commit) map[plumbing.Hash]SignatureResult {
+// signed commits unverified instead of returning an error.
+func (s *CodeService) verifySignatures(ctx context.Context, commits []*object.Commit) map[plumbing.Hash]SignatureResult {
 	if s.signatures == nil {
 		return nil
 	}
-	res, err := s.signatures.Verify(context.Background(), commits)
+	res, err := s.signatures.Verify(ctx, commits)
 	if err == nil {
 		return res
 	}
@@ -31,8 +30,8 @@ func (s *CodeService) verifySignatures(commits []*object.Commit) map[plumbing.Ha
 }
 
 // summarizeCommits is summarizeCommit for a list, with signatures verified in one batch.
-func (s *CodeService) summarizeCommits(commits []*object.Commit) []CommitSummary {
-	results := s.verifySignatures(commits)
+func (s *CodeService) summarizeCommits(ctx context.Context, commits []*object.Commit) []CommitSummary {
+	results := s.verifySignatures(ctx, commits)
 	out := make([]CommitSummary, len(commits))
 	for i, c := range commits {
 		out[i] = summarizeCommit(c)
@@ -43,8 +42,8 @@ func (s *CodeService) summarizeCommits(commits []*object.Commit) []CommitSummary
 
 // SignatureForCommit is the verdict for one commit, for page chrome that shows a commit it didn't load in full. A
 // commit that can't be read has no verdict, so no badge.
-func (s *CodeService) SignatureForCommit(owner, repoName, sha string) SignatureResult {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) SignatureForCommit(ctx context.Context, owner, repoName, sha string) SignatureResult {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return SignatureResult{}
 	}
@@ -52,5 +51,5 @@ func (s *CodeService) SignatureForCommit(owner, repoName, sha string) SignatureR
 	if err != nil {
 		return SignatureResult{}
 	}
-	return s.verifySignatures([]*object.Commit{c})[c.Hash]
+	return s.verifySignatures(ctx, []*object.Commit{c})[c.Hash]
 }

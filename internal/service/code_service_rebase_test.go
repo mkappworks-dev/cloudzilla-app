@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -16,21 +17,21 @@ var (
 
 func (r *pullRepo) commitAs(t *testing.T, author GitAuthor, branch, path, content string) {
 	t.Helper()
-	if _, err := r.svc.CommitFile("alice", "pulls", branch, path, []byte(content), author, "Add "+path); err != nil {
+	if _, err := r.svc.CommitFile(context.Background(), "alice", "pulls", branch, path, []byte(content), author, "Add "+path); err != nil {
 		t.Fatalf("commit %s on %s: %v", path, branch, err)
 	}
 }
 
 func (r *pullRepo) rebase(t *testing.T) (plumbing.Hash, error) {
 	t.Helper()
-	return r.svc.RebaseMergePullRequest("alice", "pulls", "main", "feature", branchTip(t, r.repo, "feature"))
+	return r.svc.RebaseMergePullRequest(context.Background(), "alice", "pulls", "main", "feature", branchTip(t, r.repo, "feature"))
 }
 
 func TestRebaseMerge_ReplaysCommitsLinearlyKeepingAuthors(t *testing.T) {
 	t.Parallel()
 	r := newPullRepo(t)
 	r.commit(t, "main", "a.txt", "one\n")
-	if err := r.svc.CreateBranch("alice", "pulls", "feature", "main"); err != nil {
+	if err := r.svc.CreateBranch(context.Background(), "alice", "pulls", "feature", "main"); err != nil {
 		t.Fatal(err)
 	}
 	r.commitAs(t, adaAuthor, "feature", "f1.txt", "1\n")
@@ -85,7 +86,7 @@ func TestRebaseMerge_ConflictWritesNothing(t *testing.T) {
 	t.Parallel()
 	r := newPullRepo(t)
 	r.commit(t, "main", "a.txt", "one\n")
-	if err := r.svc.CreateBranch("alice", "pulls", "feature", "main"); err != nil {
+	if err := r.svc.CreateBranch(context.Background(), "alice", "pulls", "feature", "main"); err != nil {
 		t.Fatal(err)
 	}
 	r.commit(t, "feature", "ok.txt", "ok\n")
@@ -121,7 +122,7 @@ func TestRebaseMerge_HeadMovedSinceCheck(t *testing.T) {
 	r := newTipTestRepo(t)
 	setBranch(t, r.repo, "feature", r.featurePushed)
 
-	_, err := r.svc.RebaseMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip)
+	_, err := r.svc.RebaseMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", r.featureTip)
 	if !errors.Is(err, ErrRefMoved) {
 		t.Errorf("err = %v, want ErrRefMoved", err)
 	}
@@ -134,7 +135,9 @@ func TestRebaseMerge_BaseMovedMidMerge(t *testing.T) {
 	t.Parallel()
 	r := newTipTestRepo(t)
 	var err error
-	testutilPush(t, r, func() { _, err = r.svc.RebaseMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip) })
+	testutilPush(t, r, func() {
+		_, err = r.svc.RebaseMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", r.featureTip)
+	})
 	if !errors.Is(err, ErrRefMoved) {
 		t.Errorf("err = %v, want ErrRefMoved", err)
 	}

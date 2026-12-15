@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"path/filepath"
 	"testing"
@@ -37,7 +38,7 @@ func newTipTestRepo(t *testing.T) *tipTestRepo {
 	r.repo = repo
 
 	r.commit(t, "main", "a.txt", "a\n")
-	if err := r.svc.CreateBranch(r.owner, r.name, "feature", "main"); err != nil {
+	if err := r.svc.CreateBranch(context.Background(), r.owner, r.name, "feature", "main"); err != nil {
 		t.Fatalf("create feature: %v", err)
 	}
 	r.featureTip = r.commit(t, "feature", "f.txt", "one\ntwo\n")
@@ -49,7 +50,7 @@ func newTipTestRepo(t *testing.T) *tipTestRepo {
 
 func (r *tipTestRepo) commit(t *testing.T, branch, path, content string) plumbing.Hash {
 	t.Helper()
-	if _, err := r.svc.CommitFile(r.owner, r.name, branch, path, []byte(content), tipTestAuthor, "Add "+path); err != nil {
+	if _, err := r.svc.CommitFile(context.Background(), r.owner, r.name, branch, path, []byte(content), tipTestAuthor, "Add "+path); err != nil {
 		t.Fatalf("commit %s on %s: %v", path, branch, err)
 	}
 	return branchTip(t, r.repo, branch)
@@ -89,19 +90,19 @@ func TestWebCommits_PushLandsMidCommit(t *testing.T) {
 		commit func(r *tipTestRepo) error
 	}{
 		{"apply suggestion", "feature", func(r *tipTestRepo) error {
-			_, err := r.svc.ApplySuggestion(r.owner, r.name, "feature", "f.txt", 1, "uno", tipTestAuthor, nil)
+			_, err := r.svc.ApplySuggestion(context.Background(), r.owner, r.name, "feature", "f.txt", 1, "uno", tipTestAuthor, nil)
 			return err
 		}},
 		{"commit file", "main", func(r *tipTestRepo) error {
-			_, err := r.svc.CommitFile(r.owner, r.name, "main", "web.txt", []byte("web\n"), tipTestAuthor, "Add web.txt")
+			_, err := r.svc.CommitFile(context.Background(), r.owner, r.name, "main", "web.txt", []byte("web\n"), tipTestAuthor, "Add web.txt")
 			return err
 		}},
 		{"three-way merge", "main", func(r *tipTestRepo) error {
-			_, err := r.svc.ThreeWayMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, "")
+			_, err := r.svc.ThreeWayMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, "")
 			return err
 		}},
 		{"squash merge", "main", func(r *tipTestRepo) error {
-			_, err := r.svc.SquashMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, "")
+			_, err := r.svc.SquashMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, "")
 			return err
 		}},
 	}
@@ -133,15 +134,15 @@ func TestPullMerges_HeadMovedSinceCheck(t *testing.T) {
 		merge func(r *tipTestRepo, checked plumbing.Hash) error
 	}{
 		{"fast-forward", func(r *tipTestRepo, checked plumbing.Hash) error {
-			_, err := r.svc.MergePullRequest(r.owner, r.name, "main", "feature", checked)
+			_, err := r.svc.MergePullRequest(context.Background(), r.owner, r.name, "main", "feature", checked)
 			return err
 		}},
 		{"three-way", func(r *tipTestRepo, checked plumbing.Hash) error {
-			_, err := r.svc.ThreeWayMergePullRequest(r.owner, r.name, "main", "feature", checked, tipTestAuthor, "")
+			_, err := r.svc.ThreeWayMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", checked, tipTestAuthor, "")
 			return err
 		}},
 		{"squash", func(r *tipTestRepo, checked plumbing.Hash) error {
-			_, err := r.svc.SquashMergePullRequest(r.owner, r.name, "main", "feature", checked, tipTestAuthor, "")
+			_, err := r.svc.SquashMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", checked, tipTestAuthor, "")
 			return err
 		}},
 	}
@@ -166,19 +167,19 @@ func TestWikiEdits_PushLandsMidCommit(t *testing.T) {
 		commit func(svc *CodeService) error
 	}{
 		{"save", func(svc *CodeService) error {
-			return svc.WikiPageSave("alice", "tips", "web", "# Web", tipTestAuthor, "")
+			return svc.WikiPageSave(context.Background(), "alice", "tips", "web", "# Web", tipTestAuthor, "")
 		}},
 		{"rename", func(svc *CodeService) error {
-			return svc.WikiPageRename("alice", "tips", "home", "start", tipTestAuthor, "")
+			return svc.WikiPageRename(context.Background(), "alice", "tips", "home", "start", tipTestAuthor, "")
 		}},
 		{"delete", func(svc *CodeService) error {
-			return svc.WikiPageDelete("alice", "tips", "home", tipTestAuthor)
+			return svc.WikiPageDelete(context.Background(), "alice", "tips", "home", tipTestAuthor)
 		}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newTipTestRepo(t)
-			if err := r.svc.WikiPageSave(r.owner, r.name, "home", "# Home", tipTestAuthor, ""); err != nil {
+			if err := r.svc.WikiPageSave(context.Background(), r.owner, r.name, "home", "# Home", tipTestAuthor, ""); err != nil {
 				t.Fatalf("seed wiki: %v", err)
 			}
 			wikiDir := filepath.Join(r.root, r.owner, r.name+".wiki.git")
@@ -188,7 +189,7 @@ func TestWikiEdits_PushLandsMidCommit(t *testing.T) {
 			}
 			from := branchTip(t, wiki, "main")
 			pushed := pushedOnto(t, wiki, "main", func() {
-				if err := r.svc.WikiPageSave(r.owner, r.name, "pushed", "# Pushed", tipTestAuthor, ""); err != nil {
+				if err := r.svc.WikiPageSave(context.Background(), r.owner, r.name, "pushed", "# Pushed", tipTestAuthor, ""); err != nil {
 					t.Fatalf("pushed wiki commit: %v", err)
 				}
 			})

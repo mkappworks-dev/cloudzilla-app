@@ -163,14 +163,14 @@ func TestForkPull_ReadsThroughItsHeadRef(t *testing.T) {
 	if mg.Ahead != 1 || mg.Behind != 0 || mg.HasConflicts {
 		t.Errorf("mergeability = ahead %d, behind %d, conflicts %v; want 1, 0, false", mg.Ahead, mg.Behind, mg.HasConflicts)
 	}
-	commits, err := e.code.PullCommits(e.upOwner, e.upRepo, "main", head)
+	commits, err := e.code.PullCommits(ctx, e.upOwner, e.upRepo, "main", head)
 	if err != nil {
 		t.Fatalf("commits: %v", err)
 	}
 	if len(commits) != 1 || commits[0].Message != "fork change" {
 		t.Errorf("commits = %+v, want the one fork commit", commits)
 	}
-	if _, err := e.code.GetPullDiff(e.upOwner, e.upRepo, "main", head); err != nil {
+	if _, err := e.code.GetPullDiff(ctx, e.upOwner, e.upRepo, "main", head); err != nil {
 		t.Errorf("diff: %v", err)
 	}
 }

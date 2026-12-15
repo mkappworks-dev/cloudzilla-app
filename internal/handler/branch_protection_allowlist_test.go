@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"strings"
@@ -64,7 +65,7 @@ func TestSignedCommits_BranchCreateFromAnUnsignedCommitIsRefused(t *testing.T) {
 	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "not verified") {
 		t.Fatalf("create from an unsigned commit = %d %.300s, want 422 naming the commit", rr.Code, rr.Body.String())
 	}
-	if h := r.code.RefHash(r.owner.name, r.name, "refs/heads/release-1"); h != "" {
+	if h := r.code.RefHash(context.Background(), r.owner.name, r.name, "refs/heads/release-1"); h != "" {
 		t.Errorf("release-1 was created at %s", h)
 	}
 	rr = send(t, r.api, http.MethodPost, r.owner.token, branches, url.Values{"name": {"topic"}, "from": {"feature"}}, false)

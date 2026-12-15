@@ -88,7 +88,7 @@ func (s *LanguageService) Composition(ctx context.Context, repo *model.Repositor
 	if ref == "HEAD" {
 		ref = ""
 	}
-	commit, _, err := s.code.ResolveRef(repo.OwnerName, repo.Name, ref)
+	commit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, ref)
 	if err != nil {
 		return nil, err
 	}

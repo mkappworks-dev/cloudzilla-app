@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"testing"
@@ -23,9 +24,9 @@ func TestCodeService_ThirtyCommitsCostOneLookupPerKeyKind(t *testing.T) {
 	}
 	f := &fakeKeyStore{}
 	svc := &CodeService{}
-	svc.WithSignatures(f.service())
+	svc.WithSignatures(context.Background(), f.service())
 
-	got := svc.summarizeCommits(commits)
+	got := svc.summarizeCommits(context.Background(), commits)
 	if len(got) != 30 || got[0].Signature.Status == "" {
 		t.Fatalf("summaries = %d, first signature %+v", len(got), got[0].Signature)
 	}
@@ -37,9 +38,9 @@ func TestCodeService_ThirtyCommitsCostOneLookupPerKeyKind(t *testing.T) {
 func TestCodeService_GetCommitSkipsVerification(t *testing.T) {
 	svc, head := signedRepo(t, "ssh-ed25519")
 	f := &fakeKeyStore{}
-	svc.WithSignatures(f.service())
+	svc.WithSignatures(context.Background(), f.service())
 
-	detail, err := svc.GetCommit("rhea", "signed", head.String())
+	detail, err := svc.GetCommit(context.Background(), "rhea", "signed", head.String())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,9 +73,9 @@ func TestCodeService_BlameOfManyCommitsDoesOneLookupPerKeyKind(t *testing.T) {
 	}
 	f := &fakeKeyStore{}
 	svc := &CodeService{}
-	svc.WithSignatures(f.service())
+	svc.WithSignatures(context.Background(), f.service())
 
-	svc.attachBlameSignatures(repo, lines)
+	svc.attachBlameSignatures(context.Background(), repo, lines)
 
 	if f.calls.ssh != 1 || f.calls.gpg > 1 || f.calls.dir > 1 {
 		t.Errorf("lookups = %+v, want one batch for 40 distinct commits", f.calls)
@@ -87,12 +88,12 @@ func TestCodeService_BlameOfManyCommitsDoesOneLookupPerKeyKind(t *testing.T) {
 func TestCodeService_SignatureForCommit(t *testing.T) {
 	svc, head := signedRepo(t, "ssh-ed25519")
 	f := &fakeKeyStore{}
-	svc.WithSignatures(f.service())
+	svc.WithSignatures(context.Background(), f.service())
 
-	if got := svc.SignatureForCommit("rhea", "signed", head.String()); got.Status == "" {
+	if got := svc.SignatureForCommit(context.Background(), "rhea", "signed", head.String()); got.Status == "" {
 		t.Errorf("signed commit has no verdict: %+v", got)
 	}
-	if got := svc.SignatureForCommit("rhea", "signed", "0000000000000000000000000000000000000000"); got != (SignatureResult{}) {
+	if got := svc.SignatureForCommit(context.Background(), "rhea", "signed", "0000000000000000000000000000000000000000"); got != (SignatureResult{}) {
 		t.Errorf("missing commit verdict = %+v", got)
 	}
 }

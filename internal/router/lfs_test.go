@@ -398,7 +398,7 @@ func TestLFS_ForkAndMergeCarryObjects(t *testing.T) {
 			e.owner = owner
 			pointer := "version https://git-lfs.github.com/spec/v1\noid sha256:" + addedOID + "\nsize " + strconv.Itoa(len(added)) + "\n"
 			code := service.NewCodeService(e.cfg.Git)
-			if _, err := code.CommitFile(e.stranger, fork.Name, "main", "big.bin", []byte(pointer),
+			if _, err := code.CommitFile(ctx, e.stranger, fork.Name, "main", "big.bin", []byte(pointer),
 				service.GitAuthor{Name: "s", Email: "s@example.test"}, "add big file"); err != nil {
 				t.Fatalf("commit pointer: %v", err)
 			}
@@ -412,7 +412,7 @@ func TestLFS_ForkAndMergeCarryObjects(t *testing.T) {
 
 			if strategy == "diverged-ff" {
 				// A refused merge must leave the base without the fork's objects.
-				if _, err := code.CommitFile(e.owner, base.Name, "main", "diverge.txt", []byte("x"),
+				if _, err := code.CommitFile(ctx, e.owner, base.Name, "main", "diverge.txt", []byte("x"),
 					service.GitAuthor{Name: "o", Email: "o@example.test"}, "diverge"); err != nil {
 					t.Fatal(err)
 				}
@@ -459,12 +459,12 @@ func TestLFS_WebShowsAndServesObjects(t *testing.T) {
 	code := service.NewCodeService(e.cfg.Git)
 	for name, target := range map[string]string{"big.bin": oid, "gone.bin": unlinkedOID} {
 		pointer := "version https://git-lfs.github.com/spec/v1\noid sha256:" + target + "\nsize " + strconv.Itoa(len(content)) + "\n"
-		if _, err := code.CommitFile(e.owner, repo.Name, "main", name, []byte(pointer),
+		if _, err := code.CommitFile(ctx, e.owner, repo.Name, "main", name, []byte(pointer),
 			service.GitAuthor{Name: "o", Email: "o@example.test"}, "add "+name); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := code.ApplySuggestion(e.owner, repo.Name, "main", "big.bin", 3, "size 1",
+	if _, err := code.ApplySuggestion(ctx, e.owner, repo.Name, "main", "big.bin", 3, "size 1",
 		service.GitAuthor{Name: "o", Email: "o@example.test"}, nil); !errors.Is(err, service.ErrSuggestionLFS) {
 		t.Errorf("suggestion on a pointer: %v, want ErrSuggestionLFS", err)
 	}

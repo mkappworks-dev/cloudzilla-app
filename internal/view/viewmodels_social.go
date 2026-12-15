@@ -217,6 +217,80 @@ type WikiPageData struct {
 	CanWrite    bool
 	CanManage   bool
 	Exists      bool
+	// LastEdit is nil when the page has no revision or the history could not be read.
+	LastEdit      *WikiRevisionView
+	RevisionCount int
+}
+
+// WikiRevisionView is a wiki revision with the account its author address belongs to, "" when it matches none.
+type WikiRevisionView struct {
+	service.WikiRevision
+	AuthorUsername string
+}
+
+type WikiHistoryData struct {
+	BasePage
+	Repo       model.Repository
+	Owner      string
+	RepoName   string
+	Slug       string
+	PageList   []service.WikiPageMeta
+	CanWrite   bool
+	Revisions  []WikiRevisionView
+	Total      int
+	Page       int
+	TotalPages int
+}
+
+type WikiRevisionData struct {
+	BasePage
+	Repo     model.Repository
+	Owner    string
+	RepoName string
+	Slug     string
+	PageList []service.WikiPageMeta
+	CanWrite bool
+	Revision WikiRevisionView
+	Number   int
+	Total    int
+	// Previous is nil for the page's first revision.
+	Previous    *service.WikiRevision
+	Diff        service.FileDiff
+	ContentHTML string
+}
+
+// WikiPageURL is a wiki page's read view.
+func WikiPageURL(owner, repoName, slug string) string {
+	return "/" + owner + "/" + repoName + "/wiki/" + slug
+}
+
+// WikiSearchRefusal is the reason a wiki search was not run.
+type WikiSearchRefusal string
+
+const (
+	WikiSearchBlank    WikiSearchRefusal = "blank"
+	WikiSearchTooShort WikiSearchRefusal = "short"
+)
+
+type WikiSearchData struct {
+	BasePage
+	Repo     model.Repository
+	Owner    string
+	RepoName string
+	PageList []service.WikiPageMeta
+	CanWrite bool
+	Query    string
+	// Refused is "" when the query was run.
+	Refused WikiSearchRefusal
+	Hits    []WikiSearchHitView
+	// Pages counts the wiki's pages; 0 means there was nothing to search.
+	Pages int
+}
+
+type WikiSearchHitView struct {
+	service.WikiSearchHit
+	// LastEdit is nil when the slug has no revision or the history could not be read.
+	LastEdit *WikiRevisionView
 }
 
 type WikiEditData struct {

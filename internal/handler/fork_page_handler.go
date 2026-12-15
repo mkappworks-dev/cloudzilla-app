@@ -48,7 +48,7 @@ func (h *Handler) PageForkRepo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var defaultBranch string
-	if h.Services.Code.HasBranch(repo.OwnerName, repo.Name, repo.DefaultBranch) {
+	if h.Services.Code.HasBranch(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch) {
 		defaultBranch = repo.DefaultBranch
 	}
 

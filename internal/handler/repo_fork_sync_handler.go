@@ -35,7 +35,7 @@ func (h *Handler) forkSyncStrip(r *http.Request, fork *model.Repository, viewerI
 	if parent == nil {
 		return nil
 	}
-	div, err := h.Services.Code.ForkDivergence(fork.OwnerName, fork.Name, fork.DefaultBranch, parent.OwnerName, parent.Name, parent.DefaultBranch)
+	div, err := h.Services.Code.ForkDivergence(r.Context(), fork.OwnerName, fork.Name, fork.DefaultBranch, parent.OwnerName, parent.Name, parent.DefaultBranch)
 	if err != nil {
 		if !errors.Is(err, service.ErrNoCommonAncestor) && !errors.Is(err, service.ErrEmptyRepo) && !errors.Is(err, service.ErrRefNotFound) {
 			slog.Warn("fork sync: compare with parent failed", "repo_id", fork.ID, "parent_id", parent.ID, "error", err)
@@ -87,7 +87,7 @@ func (h *Handler) SyncFork(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	upd, err := h.Services.Code.SyncFork(fork.OwnerName, fork.Name, fork.DefaultBranch, parent.OwnerName, parent.Name, parent.DefaultBranch, author, h.pushCheck(r, fork.ID, fork.DefaultBranch, claims.UserID))
+	upd, err := h.Services.Code.SyncFork(r.Context(), fork.OwnerName, fork.Name, fork.DefaultBranch, parent.OwnerName, parent.Name, parent.DefaultBranch, author, h.pushCheck(r, fork.ID, fork.DefaultBranch, claims.UserID))
 	switch {
 	case service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
@@ -106,7 +106,7 @@ func (h *Handler) SyncFork(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to sync the fork")
 		return
 	}
-	h.Services.Push.AfterWebCommit(fork, webCommitActor(claims), upd)
+	h.Services.Push.AfterWebCommit(r.Context(), fork, webCommitActor(claims), upd)
 	redirectAfterSave(w, r, "/"+fork.OwnerName+"/"+fork.Name)
 }
 

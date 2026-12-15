@@ -32,7 +32,7 @@ func newOrgRenameEnv(t *testing.T) orgRenameEnv {
 	if err != nil {
 		t.Fatalf("create org repo: %v", err)
 	}
-	if err := env.code.WikiPageSave(org.Name, "core", "Home", "wiki", dirsTestAuthor, ""); err != nil {
+	if err := env.code.WikiPageSave(context.Background(), org.Name, "core", "Home", "wiki", dirsTestAuthor, ""); err != nil {
 		t.Fatalf("save wiki page: %v", err)
 	}
 	return orgRenameEnv{repoDirsEnv: env, ownerID: ownerID, org: org, repoID: repo.ID}

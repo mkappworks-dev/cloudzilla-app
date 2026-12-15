@@ -49,7 +49,7 @@ func noteInstanceKeyOutcome(err error) {
 
 // store sets commit's committer, signs it and writes it to st. Without a usable key the commit is stored unsigned,
 // so a missing or foreign security.secret_key never blocks a merge or an edit.
-func (c serverCommitter) store(st storer.EncodedObjectStorer, commit *object.Commit) (plumbing.Hash, error) {
+func (c serverCommitter) store(ctx context.Context, st storer.EncodedObjectStorer, commit *object.Commit) (plumbing.Hash, error) {
 	commit.Committer = c.identity(commit.Author.When)
 	commit.PGPSignature = ""
 	if c.signer != nil {
@@ -57,8 +57,7 @@ func (c serverCommitter) store(st storer.EncodedObjectStorer, commit *object.Com
 		if err != nil {
 			return plumbing.ZeroHash, err
 		}
-		// The server-made call paths take no context.
-		sig, err := c.signer.Sign(context.Background(), payload)
+		sig, err := c.signer.Sign(ctx, payload)
 		noteInstanceKeyOutcome(err)
 		switch {
 		case err == nil:

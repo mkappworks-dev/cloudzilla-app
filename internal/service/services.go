@@ -129,7 +129,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	}
 	instanceSigner := NewInstanceSigner(stores.InstanceSigningKey, secrets)
 	serverCommits := newServerCommitter(instanceSigner, cfg.Server.BaseURL)
-	code := NewCodeService(cfg.Git).WithServerCommits(serverCommits)
+	code := NewCodeService(cfg.Git).WithServerCommits(context.Background(), serverCommits)
 	index := NewIndexService(stores.CodeSearch, code)
 	webhookSvc := NewWebhookService(stores.Webhook, cfg.Webhook)
 	depSvc := NewDependencyService(stores.Dependency, code)
@@ -155,7 +155,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	reauthSvc := NewReauthService(stores.User, totpSvc).WithEmailCodes(emailSvc).
 		WithProviderSignIn(stores.OAuthState, ssoSvc, cfg.OAuth.GoogleClientID != "")
 	userSvc.WithReauth(reauthSvc)
-	code.WithSignatures(NewSignatureService(stores.GPGKey, stores.SSHSigningKey, userSvc).WithInstanceKeys(stores.InstanceSigningKey))
+	code.WithSignatures(context.Background(), NewSignatureService(stores.GPGKey, stores.SSHSigningKey, userSvc).WithInstanceKeys(stores.InstanceSigningKey))
 	emailVerificationSvc.WithAdditionalEmails(stores.UserEmail, reauthSvc)
 	threadSubSvc := NewThreadSubscriptionService(stores.ThreadSubscription, stores.Watch)
 	secretAlertSvc := NewSecretAlertService(stores.SecretAlert)

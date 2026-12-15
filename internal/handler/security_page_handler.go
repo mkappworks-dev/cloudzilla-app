@@ -286,7 +286,7 @@ func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 		if data.OnDefaultBranch || !hasCommit(l.CommitSHA) {
 			continue
 		}
-		if on, err := h.Services.Code.CommitOnBranch(repo.OwnerName, repo.Name, l.CommitSHA, repo.DefaultBranch); err == nil && on {
+		if on, err := h.Services.Code.CommitOnBranch(ctx, repo.OwnerName, repo.Name, l.CommitSHA, repo.DefaultBranch); err == nil && on {
 			data.OnDefaultBranch = true
 			data.DefaultCommit = view.ShortSHA(l.CommitSHA)
 			data.DefaultCommitURL = base + "/commit/" + l.CommitSHA
@@ -298,7 +298,7 @@ func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 	} else if loc != nil {
 		data.CommitShort = view.ShortSHA(loc.CommitSHA)
 		data.CommitURL = base + "/commit/" + loc.CommitSHA
-		data.Snippet = h.securitySnippet(repo, alert, *loc)
+		data.Snippet = h.securitySnippet(ctx, repo, alert, *loc)
 	} else {
 		data.Snippet.Gone = true
 	}
@@ -306,13 +306,13 @@ func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.SecurityAlert(data))
 }
 
-func (h *Handler) securitySnippet(repo *model.Repository, alert *model.SecretScanAlert, loc model.SecretScanLocation) view.SecretSnippetView {
+func (h *Handler) securitySnippet(ctx context.Context, repo *model.Repository, alert *model.SecretScanAlert, loc model.SecretScanLocation) view.SecretSnippetView {
 	out := view.SecretSnippetView{
 		Path:        loc.FilePath,
 		CommitShort: view.ShortSHA(loc.CommitSHA),
 		FileURL:     "/" + repo.OwnerName + "/" + repo.Name + "/blob/" + loc.CommitSHA + "/" + loc.FilePath + "#L" + strconv.Itoa(loc.LineNumber),
 	}
-	snip, err := h.Services.Code.SecretSnippet(repo.OwnerName, repo.Name, alert, loc)
+	snip, err := h.Services.Code.SecretSnippet(ctx, repo.OwnerName, repo.Name, alert, loc)
 	if err != nil {
 		if !errors.Is(err, service.ErrCommitGone) {
 			slog.Warn("security: read snippet failed", "alert_id", alert.ID, "error", err)
