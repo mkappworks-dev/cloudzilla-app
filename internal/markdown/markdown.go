@@ -75,11 +75,10 @@ func renderMermaid(next ghtml.NodeRenderer) ghtml.NodeRenderer {
 
 // Highlighting is capped per document because Render runs uncached on every
 // view of user-written content; a request's budget from highlight.WithBudget
-// caps a page of many documents on top.
-var (
-	highlightBytes = 256 << 10
-	highlightTime  = 250 * time.Millisecond
-)
+// caps a page of many documents on top. highlightBytes is a variable only so export_test.go can shrink it.
+var highlightBytes = 256 << 10
+
+const highlightTime = 250 * time.Millisecond
 
 // highlightCode renders fenced blocks in a known language as token spans. It
 // writes the whole block on entering, so exit must not emit a second close. The

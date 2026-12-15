@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: refactor
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Make `highlightTime` a constant again. Leave `highlightBytes` as a variable, sin
 
 ## Acceptance criteria
 
-- [ ] `highlightTime` is a `const`; `go test ./internal/markdown/` passes
+- [x] `highlightTime` is a `const`; `go test ./internal/markdown/` passes
 
 ## Verification
 
@@ -30,3 +30,4 @@ Make `highlightTime` a constant again. Leave `highlightBytes` as a variable, sin
 
 2026-12-15 (wave 9 post-merge review): opened from the read-only review of the merged wave 9 PRs.
 
+2026-12-15 (wave 9 pull create): done. `highlightTime` is a `const` again; `highlightBytes` stays a variable for the test.
