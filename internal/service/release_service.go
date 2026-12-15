@@ -72,7 +72,7 @@ func (s *ReleaseService) Create(ctx context.Context, owner, repoName, tagName, t
 		return nil, fmt.Errorf("could not check existing releases: %w", err)
 	}
 
-	refs, err := s.code.ListRefs(owner, repoName, repo.DefaultBranch)
+	refs, err := s.code.ListRefs(ctx, owner, repoName, repo.DefaultBranch)
 	if err != nil {
 		return nil, fmt.Errorf("could not list refs: %w", err)
 	}
@@ -87,7 +87,7 @@ func (s *ReleaseService) Create(ctx context.Context, owner, repoName, tagName, t
 		if target == "" {
 			target = repo.DefaultBranch
 		}
-		if err := s.code.CreateTag(owner, repoName, tagName, target); err != nil {
+		if err := s.code.CreateTag(ctx, owner, repoName, tagName, target); err != nil {
 			return nil, fmt.Errorf("could not create tag %q on %q: %w", tagName, target, err)
 		}
 		if s.pushes != nil {

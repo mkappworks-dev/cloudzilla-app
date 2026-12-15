@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"strings"
 
@@ -34,8 +35,8 @@ type SecretSnippet struct{ Lines []SecretSnippetLine }
 
 // SecretSnippet reads the alert's location from the commit and masks the secret: the full value never leaves this
 // function. The lines after a private key header are dropped because they are the key.
-func (s *CodeService) SecretSnippet(owner, repoName string, alert *model.SecretScanAlert, loc model.SecretScanLocation) (*SecretSnippet, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) SecretSnippet(ctx context.Context, owner, repoName string, alert *model.SecretScanAlert, loc model.SecretScanLocation) (*SecretSnippet, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
@@ -101,8 +102,8 @@ func maskedSpan(alert *model.SecretScanAlert) string {
 }
 
 // CommitOnBranch reports whether branch's tip reaches sha. A missing branch or commit is false, not an error.
-func (s *CodeService) CommitOnBranch(owner, repoName, sha, branch string) (bool, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) CommitOnBranch(ctx context.Context, owner, repoName, sha, branch string) (bool, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return false, err
 	}

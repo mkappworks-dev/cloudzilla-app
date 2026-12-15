@@ -48,76 +48,76 @@ func wikiTip(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
 
 var serverCommitSites = []serverCommitSite{
 	{"three-way merge", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		if _, err := r.svc.ThreeWayMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, ""); err != nil {
+		if _, err := r.svc.ThreeWayMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, ""); err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, branchTip(t, r.repo, "main")
 	}},
 	{"update branch", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		upd, err := r.svc.UpdatePullBranch(r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, nil)
+		upd, err := r.svc.UpdatePullBranch(context.Background(), r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, upd.New
 	}},
 	{"squash merge", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		if _, err := r.svc.SquashMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, ""); err != nil {
+		if _, err := r.svc.SquashMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, ""); err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, branchTip(t, r.repo, "main")
 	}},
 	{"rebase merge", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		if _, err := r.svc.RebaseMergePullRequest(r.owner, r.name, "main", "feature", r.featureTip); err != nil {
+		if _, err := r.svc.RebaseMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", r.featureTip); err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, branchTip(t, r.repo, "main")
 	}},
 	{"apply suggestions", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		upd, err := r.svc.ApplySuggestions(r.owner, r.name, "feature", []SuggestionEdit{{Path: "f.txt", Line: 1, Replacement: "uno"}}, tipTestAuthor, nil)
+		upd, err := r.svc.ApplySuggestions(context.Background(), r.owner, r.name, "feature", []SuggestionEdit{{Path: "f.txt", Line: 1, Replacement: "uno"}}, tipTestAuthor, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, upd.New
 	}},
 	{"commit file", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		upd, err := r.svc.CommitFile(r.owner, r.name, "main", "web.txt", []byte("web\n"), tipTestAuthor, "Add web.txt")
+		upd, err := r.svc.CommitFile(context.Background(), r.owner, r.name, "main", "web.txt", []byte("web\n"), tipTestAuthor, "Add web.txt")
 		if err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, upd.New
 	}},
 	{"edit file", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		upd, err := r.svc.EditFile(r.owner, r.name, "main", "a.txt", "a.txt", blobOf(t, r, "main", "a.txt"), []byte("edited\n"), tipTestAuthor, "Edit a.txt")
+		upd, err := r.svc.EditFile(context.Background(), r.owner, r.name, "main", "a.txt", "a.txt", blobOf(t, r, "main", "a.txt"), []byte("edited\n"), tipTestAuthor, "Edit a.txt")
 		if err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, upd.New
 	}},
 	{"edit file on a new branch", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		upd, err := r.svc.EditFileOnNewBranch(r.owner, r.name, "main", "patch-1", "a.txt", "a.txt", blobOf(t, r, "main", "a.txt"), []byte("edited\n"), tipTestAuthor, "Edit a.txt")
+		upd, err := r.svc.EditFileOnNewBranch(context.Background(), r.owner, r.name, "main", "patch-1", "a.txt", "a.txt", blobOf(t, r, "main", "a.txt"), []byte("edited\n"), tipTestAuthor, "Edit a.txt")
 		if err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, upd.New
 	}},
 	{"delete file", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		_, upd, err := r.svc.DeleteFile(r.owner, r.name, "main", "a.txt", blobOf(t, r, "main", "a.txt"), tipTestAuthor, "Delete a.txt")
+		_, upd, err := r.svc.DeleteFile(context.Background(), r.owner, r.name, "main", "a.txt", blobOf(t, r, "main", "a.txt"), tipTestAuthor, "Delete a.txt")
 		if err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, upd.New
 	}},
 	{"wiki save", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		if err := r.svc.WikiPageSave(r.owner, r.name, "Home", "# Home\n", tipTestAuthor, ""); err != nil {
+		if err := r.svc.WikiPageSave(context.Background(), r.owner, r.name, "Home", "# Home\n", tipTestAuthor, ""); err != nil {
 			t.Fatal(err)
 		}
 		return wikiTip(t, r)
 	}},
 	{"wiki rename", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		if err := r.svc.WikiPageSave(r.owner, r.name, "Home", "# Home\n", tipTestAuthor, ""); err != nil {
+		if err := r.svc.WikiPageSave(context.Background(), r.owner, r.name, "Home", "# Home\n", tipTestAuthor, ""); err != nil {
 			t.Fatal(err)
 		}
-		if err := r.svc.WikiPageRename(r.owner, r.name, "Home", "Start", tipTestAuthor, ""); err != nil {
+		if err := r.svc.WikiPageRename(context.Background(), r.owner, r.name, "Home", "Start", tipTestAuthor, ""); err != nil {
 			t.Fatal(err)
 		}
 		return wikiTip(t, r)
@@ -128,7 +128,7 @@ var serverCommitSites = []serverCommitSite{
 			t.Fatal(err)
 		}
 		sig := tipTestAuthor.signature(time.Unix(1_700_000_000, 0).UTC())
-		if err := seedInitialCommit(dir, "main", sig, r.svc.commits, RepoInitOptions{AddREADME: true}, "alice", "init", ""); err != nil {
+		if err := seedInitialCommit(context.Background(), dir, "main", sig, r.svc.commits, RepoInitOptions{AddREADME: true}, "alice", "init", ""); err != nil {
 			t.Fatal(err)
 		}
 		repo, err := gogit.PlainOpen(dir)
@@ -166,7 +166,7 @@ func TestServerCommits_SignedByTheInstanceAndVerifiedByNativeGit(t *testing.T) {
 	for _, site := range serverCommitSites {
 		t.Run(site.name, func(t *testing.T) {
 			r := newTipTestRepo(t)
-			r.svc.WithServerCommits(newServerCommitter(stack.signer, serverCommitBaseURL))
+			r.svc.WithServerCommits(ctx, newServerCommitter(stack.signer, serverCommitBaseURL))
 			dir, hash := site.make(t, r)
 
 			repo, err := gogit.PlainOpen(dir)
@@ -207,7 +207,7 @@ func TestServerCommits_WithoutASecretKeyAreUnsignedButStillInstanceCommitted(t *
 	for _, site := range serverCommitSites {
 		t.Run(site.name, func(t *testing.T) {
 			r := newTipTestRepo(t)
-			r.svc.WithServerCommits(newServerCommitter(NewInstanceSigner(nil, nil), serverCommitBaseURL))
+			r.svc.WithServerCommits(context.Background(), newServerCommitter(NewInstanceSigner(nil, nil), serverCommitBaseURL))
 			dir, hash := site.make(t, r)
 
 			repo, err := gogit.PlainOpen(dir)

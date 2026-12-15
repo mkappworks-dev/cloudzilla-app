@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"html/template"
 	"io"
 	"log/slog"
@@ -22,8 +23,8 @@ const (
 // whole blob, since a hunk can begin inside a block comment or string. It is
 // opt-in because GetCommit and GetPullDiff also serve post-receive stats and
 // CODEOWNERS lookups, which must not pay for it.
-func (s *CodeService) HighlightDiffs(owner, repoName string, files []FileDiff) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) HighlightDiffs(ctx context.Context, owner, repoName string, files []FileDiff) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		slog.Warn("highlight diffs: open repo failed", "owner", owner, "repo", repoName, "error", err)
 		return

@@ -226,7 +226,7 @@ func TestListEntriesWithLastCommit_CachedPerCommit(t *testing.T) {
 		t.Error("an unchanged commit was listed again instead of served from the cache")
 	}
 
-	bareDir, err := svc.repoPath("bob", "demo")
+	bareDir, err := svc.repoPath(context.Background(), "bob", "demo")
 	if err != nil {
 		t.Fatalf("repo path: %v", err)
 	}
@@ -276,7 +276,7 @@ func TestListEntriesWithLastCommit_NewRepoUnderTheNameMisses(t *testing.T) {
 		t.Fatalf("list the old repo: %v", err)
 	}
 
-	bareDir, err := svc.repoPath("victim", "demo")
+	bareDir, err := svc.repoPath(context.Background(), "victim", "demo")
 	if err != nil {
 		t.Fatalf("repo path: %v", err)
 	}

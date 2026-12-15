@@ -99,7 +99,7 @@ func (s *CommitStatusService) ListRecentCommits(ctx context.Context, repoID int6
 	}
 	var subjects map[string]string
 	if s.code != nil {
-		subjects = s.code.CommitSubjects(owner, repoName, shas)
+		subjects = s.code.CommitSubjects(ctx, owner, repoName, shas)
 	}
 
 	commits := make([]CommitChecks, 0, len(shas))
@@ -265,7 +265,7 @@ func (s *CommitStatusService) RequiredCheckCounts(ctx context.Context, pullID in
 	// Prefer the cached head SHA (kept fresh on push); resolve the ref only as a fallback.
 	headSHA := pr.HeadSHA
 	if headSHA == "" {
-		headCommit, _, err := s.code.ResolveRef(repo.OwnerName, repo.Name, pr.HeadRef())
+		headCommit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, pr.HeadRef())
 		if err != nil {
 			return len(requiredContexts), 0, 0, fmt.Errorf("resolve head ref %q: %w", pr.HeadRef(), err)
 		}

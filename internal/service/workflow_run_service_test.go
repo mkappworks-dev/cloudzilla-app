@@ -107,7 +107,7 @@ func (e *ciEnv) commit(repo *model.Repository, branch string, files map[string]s
 	e.t.Helper()
 	var tip plumbing.Hash
 	for p, content := range files {
-		upd, err := e.svcs.Code.CommitFile(repo.OwnerName, repo.Name, branch, p, []byte(content),
+		upd, err := e.svcs.Code.CommitFile(context.Background(), repo.OwnerName, repo.Name, branch, p, []byte(content),
 			service.GitAuthor{Name: "T", Email: "t@test.invalid"}, "add "+p)
 		if err != nil {
 			e.t.Fatalf("commit %s: %v", p, err)

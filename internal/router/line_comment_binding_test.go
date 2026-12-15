@@ -38,7 +38,7 @@ func TestLineComment_MustBelongToURLPull(t *testing.T) {
 		t.Fatalf("Repo.Create: %v", err)
 	}
 	author := service.GitAuthor{Name: attacker, Email: attacker + "@test.invalid"}
-	if _, err := svc.Code.CommitFile(attacker, repoAName, "feature", "secret.txt", []byte("original\n"), author, "init"); err != nil {
+	if _, err := svc.Code.CommitFile(ctx, attacker, repoAName, "feature", "secret.txt", []byte("original\n"), author, "init"); err != nil {
 		t.Fatalf("CommitFile: %v", err)
 	}
 	seedOpenPull(t, db, repoA.ID, attackerID, 1)
@@ -109,10 +109,10 @@ func TestLineComment_MustBelongToURLPull(t *testing.T) {
 	}
 
 	// Every suggestion targets line 1, so a later apply would overwrite a leaked one.
-	if n, err := svc.Code.CommitCount(attacker, repoAName, "feature"); err != nil || n != 2 {
+	if n, err := svc.Code.CommitCount(ctx, attacker, repoAName, "feature"); err != nil || n != 2 {
 		t.Errorf("want 2 commits on the head branch (init, own suggestion), got %d (err %v)", n, err)
 	}
-	head, err := svc.Code.GetRawBlob(attacker, repoAName, "feature", "secret.txt")
+	head, err := svc.Code.GetRawBlob(ctx, attacker, repoAName, "feature", "secret.txt")
 	if err != nil {
 		t.Fatalf("GetRawBlob: %v", err)
 	}

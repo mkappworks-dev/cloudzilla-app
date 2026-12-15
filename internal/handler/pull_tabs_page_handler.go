@@ -52,7 +52,7 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 	var commits []service.CommitSummary
 	base, head, rangeKnown := pullDiffRefs(pull)
 	if rangeKnown {
-		commits, err = h.Services.Code.PullCommits(owner, repoName, base, head)
+		commits, err = h.Services.Code.PullCommits(r.Context(), owner, repoName, base, head)
 		if err != nil {
 			slog.Warn("pull commits: git walk failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
 			commits = nil
@@ -127,7 +127,7 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 	var statuses []model.CommitStatus
 	var loadErrChecks bool
 	var headSHA string
-	headCommit, _, rerr := h.Services.Code.ResolveRef(owner, repoName, pull.HeadRef())
+	headCommit, _, rerr := h.Services.Code.ResolveRef(r.Context(), owner, repoName, pull.HeadRef())
 	if rerr != nil {
 		slog.Warn("pull checks: ref resolution failed", "owner", owner, "repo", repoName, "pull_number", number, "error", rerr)
 		loadErrChecks = true
@@ -212,13 +212,13 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	diff := &service.PRDiffResult{}
 	base, head, rangeKnown := pullDiffRefs(pull)
 	if rangeKnown {
-		diff, err = h.Services.Code.GetPullDiff(owner, repoName, base, head)
+		diff, err = h.Services.Code.GetPullDiff(r.Context(), owner, repoName, base, head)
 		if err != nil {
 			slog.Warn("pull files: get pull diff failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
 			diff = &service.PRDiffResult{}
 			loadErrFiles = true
 		} else {
-			h.Services.Code.HighlightDiffs(owner, repoName, diff.Files)
+			h.Services.Code.HighlightDiffs(r.Context(), owner, repoName, diff.Files)
 		}
 	}
 
@@ -354,7 +354,7 @@ func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, 
 	}
 	base, head, rangeKnown := pullDiffRefs(pull)
 	if own&commitsBadge == 0 && rangeKnown {
-		if commits, err := h.Services.Code.PullCommitsUnverified(owner, repoName, base, head); err == nil {
+		if commits, err := h.Services.Code.PullCommitsUnverified(ctx, owner, repoName, base, head); err == nil {
 			c.CommitsCount = len(commits)
 		} else {
 			logFail("commit walk", err)
@@ -362,7 +362,7 @@ func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, 
 	}
 	headSHA := pull.MergedHeadSHA
 	if pull.State != model.PRStateMerged {
-		if headCommit, _, err := h.Services.Code.ResolveRef(owner, repoName, pull.HeadRef()); err == nil {
+		if headCommit, _, err := h.Services.Code.ResolveRef(ctx, owner, repoName, pull.HeadRef()); err == nil {
 			headSHA = headCommit.Hash.String()
 		} else {
 			logFail("ref resolution", err)
@@ -379,7 +379,7 @@ func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, 
 		}
 	}
 	if own&filesBadge == 0 && rangeKnown {
-		if stats, err := h.Services.Code.PullDiffStats(owner, repoName, base, head); err == nil {
+		if stats, err := h.Services.Code.PullDiffStats(ctx, owner, repoName, base, head); err == nil {
 			c.FilesCount = stats.Files
 			c.Added = stats.Added
 			c.Deleted = stats.Deleted

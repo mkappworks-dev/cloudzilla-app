@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -105,7 +106,7 @@ func TestCodeService_GetCommitActivityAndFrequency(t *testing.T) {
 		insightsCommit{now.Add(-1 * day), "Ada", "ada@example.com", 4},
 	)
 
-	activity, err := svc.GetCommitActivity("ada", "proj")
+	activity, err := svc.GetCommitActivity(context.Background(), "ada", "proj")
 	if err != nil {
 		t.Fatalf("GetCommitActivity: %v", err)
 	}
@@ -133,7 +134,7 @@ func TestCodeService_GetCommitActivityAndFrequency(t *testing.T) {
 		t.Errorf("per-week totals wrong: %v", byWeek)
 	}
 
-	freq, err := svc.GetCodeFrequency("ada", "proj")
+	freq, err := svc.GetCodeFrequency(context.Background(), "ada", "proj")
 	if err != nil {
 		t.Fatalf("GetCodeFrequency: %v", err)
 	}
@@ -162,26 +163,26 @@ func TestCodeService_Insights_EmptyAndMissingRepo(t *testing.T) {
 	t.Parallel()
 	svc := newInsightsRepo(t, "ada", "empty")
 
-	if _, err := svc.GetCommitActivity("ada", "empty"); !errors.Is(err, ErrEmptyRepo) {
+	if _, err := svc.GetCommitActivity(context.Background(), "ada", "empty"); !errors.Is(err, ErrEmptyRepo) {
 		t.Errorf("GetCommitActivity empty: err = %v, want ErrEmptyRepo", err)
 	}
-	if _, err := svc.GetCodeFrequency("ada", "empty"); !errors.Is(err, ErrEmptyRepo) {
+	if _, err := svc.GetCodeFrequency(context.Background(), "ada", "empty"); !errors.Is(err, ErrEmptyRepo) {
 		t.Errorf("GetCodeFrequency empty: err = %v, want ErrEmptyRepo", err)
 	}
-	if _, err := svc.GetContributors("ada", "empty", "main"); err == nil {
+	if _, err := svc.GetContributors(context.Background(), "ada", "empty", "main"); err == nil {
 		t.Error("GetContributors on an empty repo must fail to resolve the ref")
 	}
 
-	if _, err := svc.GetCommitActivity("ada", "missing"); !errors.Is(err, gogit.ErrRepositoryNotExists) {
+	if _, err := svc.GetCommitActivity(context.Background(), "ada", "missing"); !errors.Is(err, gogit.ErrRepositoryNotExists) {
 		t.Errorf("GetCommitActivity missing: err = %v, want ErrRepositoryNotExists", err)
 	}
-	if _, err := svc.GetCodeFrequency("ada", "missing"); !errors.Is(err, gogit.ErrRepositoryNotExists) {
+	if _, err := svc.GetCodeFrequency(context.Background(), "ada", "missing"); !errors.Is(err, gogit.ErrRepositoryNotExists) {
 		t.Errorf("GetCodeFrequency missing: err = %v, want ErrRepositoryNotExists", err)
 	}
-	if _, err := svc.GetContributors("ada", "missing", "main"); !errors.Is(err, gogit.ErrRepositoryNotExists) {
+	if _, err := svc.GetContributors(context.Background(), "ada", "missing", "main"); !errors.Is(err, gogit.ErrRepositoryNotExists) {
 		t.Errorf("GetContributors missing: err = %v, want ErrRepositoryNotExists", err)
 	}
-	if _, err := svc.GetCommitActivity("../escape", "x"); err == nil {
+	if _, err := svc.GetCommitActivity(context.Background(), "../escape", "x"); err == nil {
 		t.Error("an unsafe owner must not open a repository")
 	}
 }
@@ -197,7 +198,7 @@ func TestCodeService_GetContributors_AggregatesByEmailAndSorts(t *testing.T) {
 		insightsCommit{now.Add(-2 * h), "Ada", "ada@example.com", 7},
 	)
 
-	got, err := svc.GetContributors("ada", "proj", "master")
+	got, err := svc.GetContributors(context.Background(), "ada", "proj", "master")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -215,7 +216,7 @@ func TestCodeService_GetContributors_AggregatesByEmailAndSorts(t *testing.T) {
 		t.Errorf("bob +%d -%d, want +2 -0", bob.Additions, bob.Deletions)
 	}
 
-	if _, err := svc.GetContributors("ada", "proj", "no-such-branch"); err == nil {
+	if _, err := svc.GetContributors(context.Background(), "ada", "proj", "no-such-branch"); err == nil {
 		t.Error("unknown ref must be an error")
 	}
 }

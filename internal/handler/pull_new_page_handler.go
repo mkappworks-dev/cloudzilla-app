@@ -34,8 +34,8 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	templateBody, _ := h.Services.Code.GetPRTemplate(owner, repoName, repo.DefaultBranch)
-	branches := h.listBranches(owner, repoName, repo.DefaultBranch)
+	templateBody, _ := h.Services.Code.GetPRTemplate(r.Context(), owner, repoName, repo.DefaultBranch)
+	branches := h.listBranches(r.Context(), owner, repoName, repo.DefaultBranch)
 
 	base := firstNonEmpty(r.URL.Query().Get("base"), repo.DefaultBranch)
 	head := r.URL.Query().Get("head")
@@ -82,7 +82,7 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 		HeadRepo:        hc.repo,
 		HeadRepoChoices: hc.choices,
 		HeadBranches:    hc.branches,
-		Preview:         h.comparePreview(owner, repoName, hc, branches, base, head),
+		Preview:         h.comparePreview(r.Context(), owner, repoName, hc, branches, base, head),
 		Reviewer: components.ReviewerPickerData{
 			Suggested: toReviewerOptions(suggested, nil),
 			All:       append(collaboratorsToReviewerOptions(collaborators, nil), teamOpts...),
@@ -131,7 +131,7 @@ func missingBranch(hc headChoice, baseBranches []service.BranchInfo, base, head 
 
 // comparePreview takes hc only from pickHead, which has checked the viewer may use it. baseBranches are the base
 // repository's branches, checked first so a stale link is named instead of reported as a failed comparison.
-func (h *Handler) comparePreview(owner, repoName string, hc headChoice, baseBranches []service.BranchInfo, base, head string) *view.PullCompareData {
+func (h *Handler) comparePreview(ctx context.Context, owner, repoName string, hc headChoice, baseBranches []service.BranchInfo, base, head string) *view.PullCompareData {
 	if base == "" || head == "" {
 		return nil
 	}
@@ -151,7 +151,7 @@ func (h *Handler) comparePreview(owner, repoName string, hc headChoice, baseBran
 		data.Missing, data.MissingIn = missing, in
 		return data
 	}
-	cmp, err := h.Services.Code.Compare(owner, repoName, headOwner, headName, base, head)
+	cmp, err := h.Services.Code.Compare(ctx, owner, repoName, headOwner, headName, base, head)
 	if err != nil {
 		slog.Warn("new PR: compare failed", "owner", owner, "repo", repoName, "base", base, "head", head, "error", err)
 		return data
@@ -161,8 +161,8 @@ func (h *Handler) comparePreview(owner, repoName string, hc headChoice, baseBran
 }
 
 // listBranches is nil when listing failed, which missingBranch reports as errBranchListing.
-func (h *Handler) listBranches(owner, repoName, defaultBranch string) []service.BranchInfo {
-	refs, err := h.Services.Code.ListRefs(owner, repoName, defaultBranch)
+func (h *Handler) listBranches(ctx context.Context, owner, repoName, defaultBranch string) []service.BranchInfo {
+	refs, err := h.Services.Code.ListRefs(ctx, owner, repoName, defaultBranch)
 	if err != nil {
 		slog.Warn("new PR: list branches failed", "owner", owner, "repo", repoName, "error", err)
 		return nil
@@ -196,7 +196,7 @@ func (h *Handler) PageNewPullCompare(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "head repository not available")
 		return
 	}
-	data := h.comparePreview(owner, repoName, hc, h.listBranches(owner, repoName, repo.DefaultBranch), q.Get("base_branch"), q.Get("head_branch"))
+	data := h.comparePreview(r.Context(), owner, repoName, hc, h.listBranches(r.Context(), owner, repoName, repo.DefaultBranch), q.Get("base_branch"), q.Get("head_branch"))
 	if data == nil {
 		writeError(w, http.StatusBadRequest, "base_branch and head_branch are required")
 		return
@@ -219,7 +219,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	branches := h.listBranches(owner, repoName, repo.DefaultBranch)
+	branches := h.listBranches(r.Context(), owner, repoName, repo.DefaultBranch)
 
 	if err := r.ParseForm(); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid form")
@@ -280,7 +280,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 			HeadRepo:        hc.repo,
 			HeadRepoChoices: hc.choices,
 			HeadBranches:    hc.branches,
-			Preview:         h.comparePreview(owner, repoName, hc, branches, baseBranch, headBranch),
+			Preview:         h.comparePreview(r.Context(), owner, repoName, hc, branches, baseBranch, headBranch),
 			Reviewer: components.ReviewerPickerData{
 				Suggested: toReviewerOptions(errSuggested, selectedReviewers),
 				All:       append(collaboratorsToReviewerOptions(errCollaborators, selectedReviewers), errTeamOpts...),
@@ -437,6 +437,6 @@ func (h *Handler) pickHead(ctx context.Context, base *model.Repository, viewerID
 	}
 	hc.repo = requested
 	owner, name, _ := strings.Cut(requested, "/")
-	hc.branches = h.listBranches(owner, name, base.DefaultBranch)
+	hc.branches = h.listBranches(ctx, owner, name, base.DefaultBranch)
 	return hc
 }

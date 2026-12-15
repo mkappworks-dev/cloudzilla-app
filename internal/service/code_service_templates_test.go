@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -73,7 +74,7 @@ func TestGetIssueTemplates_ParsesFrontMatter(t *testing.T) {
 		".github/ISSUE_TEMPLATE/config.yml":         "blank_issues_enabled: false\n",
 		".github/ISSUE_TEMPLATE/form.yml":           "name: Form\nbody: []\n",
 	})
-	got, err := svc.GetIssueTemplates("acme", "app", "master")
+	got, err := svc.GetIssueTemplates(context.Background(), "acme", "app", "master")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +138,7 @@ func TestGetIssueTemplates_SingleFileFallbackParsesFrontMatter(t *testing.T) {
 	svc := templateRepo(t, map[string]string{
 		".github/issue_template.md": "---\nabout: Use this\nlabels: triage\n---\nHello\n",
 	})
-	got, err := svc.GetIssueTemplates("acme", "app", "master")
+	got, err := svc.GetIssueTemplates(context.Background(), "acme", "app", "master")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +166,7 @@ func TestGetPRTemplate_Locations(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := templateRepo(t, tt.files).GetPRTemplate("acme", "app", "master")
+			got, err := templateRepo(t, tt.files).GetPRTemplate(context.Background(), "acme", "app", "master")
 			if err != nil {
 				t.Fatal(err)
 			}

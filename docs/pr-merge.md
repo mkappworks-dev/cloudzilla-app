@@ -96,7 +96,7 @@ is logged and the merge still succeeds.
 
 ## Merge Flow
 
-1. `PagePullDetail` (the Conversation tab) calls `CodeService.Mergeability(base, head)` →
+1. `PagePullDetail` (the Conversation tab) calls `CodeService.Mergeability(ctx, base, head)` →
    `Mergeability{Ahead, Behind, HasConflicts}` and derives the merge box's `CanFastForward`, `CanThreeWayMerge` and
    `CanSquash` flags from it
 2. The merge box offers only the strategies those flags allow
@@ -195,19 +195,20 @@ fire as for any web commit. Only the default branch is synced.
 
 ## CodeService Methods
 
-- `GetPullDiff(owner, repo, base, head)` → `*PRDiffResult`
-- `PullDiffStats(owner, repo, base, head)` → `(DiffStats, error)` (`GetPullDiff`'s file and line totals without the
+- `GetPullDiff(ctx, owner, repo, base, head)` → `*PRDiffResult`
+- `PullDiffStats(ctx, owner, repo, base, head)` → `(DiffStats, error)` (`GetPullDiff`'s file and line totals without the
   hunks; feeds the Files badge on the other PR tabs)
 - `Mergeability(ctx, owner, repo, base, head)` → `(Mergeability, error)`
-- `PullCommits(owner, repo, base, head)` → `([]CommitSummary, error)` (the commits head has and base doesn't, newest
-  first)
-- `MergePullRequest(owner, repo, base, head, headHash)` → `error` (fast-forward only)
-- `ThreeWayMergePullRequest(owner, repo, base, head, headHash, author GitAuthor, message)` → `error`
-- `SquashMergePullRequest(owner, repo, base, head, headHash, author GitAuthor, message)` → `error`
-- `RebaseMergePullRequest(owner, repo, base, head, headHash)` → `error` (`ErrRebaseMergeCommit`)
-- `DeleteBranchAt(owner, repo, name, at)` → `error` (removes the branch only while it still points at `at`)
-- `ForkDivergence(forkOwner, forkName, forkBranch, parentOwner, parentName, parentBranch)` → `(ForkDivergence, error)`
-- `SyncFork(...same..., author GitAuthor)` → `(RefUpdate, error)` (`ErrForkUpToDate`, `ErrForkSyncConflict`)
+- `PullCommits(ctx, owner, repo, base, head)` → `([]CommitSummary, error)` (the commits head has and base doesn't,
+  newest first)
+- `MergePullRequest(ctx, owner, repo, base, head, headHash)` → `error` (fast-forward only)
+- `ThreeWayMergePullRequest(ctx, owner, repo, base, head, headHash, author GitAuthor, message)` → `error`
+- `SquashMergePullRequest(ctx, owner, repo, base, head, headHash, author GitAuthor, message)` → `error`
+- `RebaseMergePullRequest(ctx, owner, repo, base, head, headHash)` → `error` (`ErrRebaseMergeCommit`)
+- `DeleteBranchAt(ctx, owner, repo, name, at)` → `error` (removes the branch only while it still points at `at`)
+- `ForkDivergence(ctx, forkOwner, forkName, forkBranch, parentOwner, parentName, parentBranch)` →
+  `(ForkDivergence, error)`
+- `SyncFork(ctx, ...same..., author GitAuthor)` → `(RefUpdate, error)` (`ErrForkUpToDate`, `ErrForkSyncConflict`)
 - `checkFastForward(repo, baseCommit, headCommit)` → `bool` (private; `isAncestor`, as `git merge-base --is-ancestor`)
 - `findMergeBase(repo, a, b)` → `(*object.Commit, error)` (private; best common ancestor, as `git merge-base`)
 - `mergeTreesNoConflict(repo, mergeBase, base, head)` → `(plumbing.Hash, bool, error)` (private)

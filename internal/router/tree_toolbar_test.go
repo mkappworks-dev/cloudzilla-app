@@ -20,7 +20,7 @@ func TestTreePage_ToolbarAndAddFileGating(t *testing.T) {
 		t.Fatalf("create repo: %v", err)
 	}
 	author := service.GitAuthor{Name: "T", Email: "t@example.test"}
-	if _, err := e.svc.Code.CommitFile(owner.name, repo.Name, repo.DefaultBranch, "docs/guide.md", []byte("hi"), author, "add guide"); err != nil {
+	if _, err := e.svc.Code.CommitFile(ctx, owner.name, repo.Name, repo.DefaultBranch, "docs/guide.md", []byte("hi"), author, "add guide"); err != nil {
 		t.Fatalf("commit file: %v", err)
 	}
 	if err := e.svc.Repo.AddCollaborator(ctx, repo, owner.id, reader.name, string(model.RoleReader)); err != nil {

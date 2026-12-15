@@ -1,5 +1,6 @@
 package service
 
+import "context"
 import "testing"
 
 func TestBlobAndBlameCountTheSameLines(t *testing.T) {
@@ -7,11 +8,11 @@ func TestBlobAndBlameCountTheSameLines(t *testing.T) {
 	r := newPullRepo(t)
 	r.commit(t, "main", "a.txt", "one\n\nthree\n")
 
-	blob, err := r.svc.GetBlob("alice", "pulls", "main", "a.txt")
+	blob, err := r.svc.GetBlob(context.Background(), "alice", "pulls", "main", "a.txt")
 	if err != nil {
 		t.Fatalf("GetBlob: %v", err)
 	}
-	blame, err := r.svc.GetBlame("alice", "pulls", "main", "a.txt")
+	blame, err := r.svc.GetBlame(context.Background(), "alice", "pulls", "main", "a.txt")
 	if err != nil {
 		t.Fatalf("GetBlame: %v", err)
 	}

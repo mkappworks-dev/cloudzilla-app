@@ -50,7 +50,7 @@ func TestRepoService_Transfer_PersonalRepoIntoOwnedOrg(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	if err := env.code.WikiPageSave(user, "moving", "Home", "moving wiki", dirsTestAuthor, ""); err != nil {
+	if err := env.code.WikiPageSave(ctx, user, "moving", "Home", "moving wiki", dirsTestAuthor, ""); err != nil {
 		t.Fatalf("save wiki: %v", err)
 	}
 	oldGit, _ := env.dirs(user, "moving")

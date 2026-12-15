@@ -70,7 +70,7 @@ func (h *Handler) CreateOrUpdateWikiPage(w http.ResponseWriter, r *http.Request)
 			writeError(w, http.StatusBadRequest, "invalid new page name")
 			return
 		}
-		_, exists, err := h.Services.Code.WikiPageGet(owner, repoName, newSlug)
+		_, exists, err := h.Services.Code.WikiPageGet(r.Context(), owner, repoName, newSlug)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to check page existence")
 			return
@@ -80,7 +80,7 @@ func (h *Handler) CreateOrUpdateWikiPage(w http.ResponseWriter, r *http.Request)
 			return
 		}
 		renameMsg := "Rename " + slug + " to " + newSlug
-		if err := h.Services.Code.WikiPageRename(owner, repoName, slug, newSlug, author, renameMsg); err != nil {
+		if err := h.Services.Code.WikiPageRename(r.Context(), owner, repoName, slug, newSlug, author, renameMsg); err != nil {
 			if errors.Is(err, service.ErrWikiPageExists) {
 				writeError(w, http.StatusConflict, "a page with that name already exists")
 				return
@@ -100,7 +100,7 @@ func (h *Handler) CreateOrUpdateWikiPage(w http.ResponseWriter, r *http.Request)
 		slug = newSlug
 	}
 
-	if err := h.Services.Code.WikiPageSave(owner, repoName, slug, content, author, message); err != nil {
+	if err := h.Services.Code.WikiPageSave(r.Context(), owner, repoName, slug, content, author, message); err != nil {
 		if errors.Is(err, service.ErrRefMoved) {
 			writeError(w, http.StatusConflict, branchMovedMsg)
 			return
@@ -167,7 +167,7 @@ func (h *Handler) WikiSetPageOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.Services.Code.WikiPageSetOrder(owner, repoName, slugs, author); err != nil {
+	if err := h.Services.Code.WikiPageSetOrder(r.Context(), owner, repoName, slugs, author); err != nil {
 		if errors.Is(err, service.ErrRefMoved) {
 			writeError(w, http.StatusConflict, branchMovedMsg)
 			return
@@ -217,7 +217,7 @@ func (h *Handler) DeleteWikiPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.Services.Code.WikiPageDelete(owner, repoName, slug, author); err != nil {
+	if err := h.Services.Code.WikiPageDelete(r.Context(), owner, repoName, slug, author); err != nil {
 		if errors.Is(err, service.ErrRefMoved) {
 			writeError(w, http.StatusConflict, branchMovedMsg)
 			return

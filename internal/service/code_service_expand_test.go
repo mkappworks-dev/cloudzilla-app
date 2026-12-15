@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -32,7 +33,7 @@ func expandTestRepo(t *testing.T) (*CodeService, *FileDiff) {
 	pushBranch(t, work, "main")
 	pushBranch(t, work, "feature")
 
-	diff, err := svc.GetPullDiff("alice", "expand", "main", "feature")
+	diff, err := svc.GetPullDiff(context.Background(), "alice", "expand", "main", "feature")
 	if err != nil {
 		t.Fatalf("GetPullDiff: %v", err)
 	}
@@ -54,7 +55,7 @@ func TestContextLines_NumbersBothSides(t *testing.T) {
 	t.Parallel()
 	svc, f := expandTestRepo(t)
 	// Between the hunks the new side runs one ahead of the old.
-	lines, err := svc.ContextLines("alice", "expand", "feature", "app.go", f.NewBlob.String(), 20, 22, 1)
+	lines, err := svc.ContextLines(context.Background(), "alice", "expand", "feature", "app.go", f.NewBlob.String(), 20, 22, 1)
 	if err != nil {
 		t.Fatalf("ContextLines: %v", err)
 	}
@@ -80,16 +81,16 @@ func TestContextLines_NumbersBothSides(t *testing.T) {
 func TestContextLines_RefusesAStaleBlobAndLinesPastTheEnd(t *testing.T) {
 	t.Parallel()
 	svc, f := expandTestRepo(t)
-	if _, err := svc.ContextLines("alice", "expand", "feature", "app.go", f.OldBlob.String(), 1, 2, 0); !errors.Is(err, ErrDiffStale) {
+	if _, err := svc.ContextLines(context.Background(), "alice", "expand", "feature", "app.go", f.OldBlob.String(), 1, 2, 0); !errors.Is(err, ErrDiffStale) {
 		t.Errorf("old blob: err = %v, want ErrDiffStale", err)
 	}
-	if _, err := svc.ContextLines("alice", "expand", "feature", "app.go", f.NewBlob.String(), 50, 52, 1); !errors.Is(err, ErrLineRange) {
+	if _, err := svc.ContextLines(context.Background(), "alice", "expand", "feature", "app.go", f.NewBlob.String(), 50, 52, 1); !errors.Is(err, ErrLineRange) {
 		t.Errorf("past the end: err = %v, want ErrLineRange", err)
 	}
-	if _, err := svc.ContextLines("alice", "expand", "feature", "app.go", f.NewBlob.String(), 0, 2, 0); !errors.Is(err, ErrLineRange) {
+	if _, err := svc.ContextLines(context.Background(), "alice", "expand", "feature", "app.go", f.NewBlob.String(), 0, 2, 0); !errors.Is(err, ErrLineRange) {
 		t.Errorf("line 0: err = %v, want ErrLineRange", err)
 	}
-	if _, err := svc.ContextLines("alice", "expand", "feature", "app.go", f.NewBlob.String(), 51, 51, 1); err != nil {
+	if _, err := svc.ContextLines(context.Background(), "alice", "expand", "feature", "app.go", f.NewBlob.String(), 51, 51, 1); err != nil {
 		t.Errorf("last line: %v", err)
 	}
 }

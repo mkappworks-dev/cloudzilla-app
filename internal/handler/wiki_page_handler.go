@@ -34,10 +34,10 @@ func (h *Handler) PageWikiHome(w http.ResponseWriter, r *http.Request) {
 		Repo:     *access.repo,
 		Owner:    owner,
 		RepoName: repoName,
-		PageList: h.wikiPageList(owner, repoName),
+		PageList: h.wikiPageList(r.Context(), owner, repoName),
 		CanWrite: access.canWrite,
 	}
-	result, err := h.Services.Code.WikiSearch(owner, repoName, r.URL.Query().Get("q"))
+	result, err := h.Services.Code.WikiSearch(r.Context(), owner, repoName, r.URL.Query().Get("q"))
 	data.Query, data.Pages = result.Query, result.Pages
 	switch {
 	case errors.Is(err, service.ErrWikiQueryBlank):
@@ -100,8 +100,8 @@ func (h *Handler) readableWiki(w http.ResponseWriter, r *http.Request, owner, re
 	return access, true
 }
 
-func (h *Handler) wikiPageList(owner, repoName string) []service.WikiPageMeta {
-	pageList, err := h.Services.Code.WikiPageListMeta(owner, repoName)
+func (h *Handler) wikiPageList(ctx context.Context, owner, repoName string) []service.WikiPageMeta {
+	pageList, err := h.Services.Code.WikiPageListMeta(ctx, owner, repoName)
 	if err != nil {
 		slog.Error("failed to list wiki pages", "owner", owner, "repo", repoName, "error", err)
 		return []service.WikiPageMeta{}
@@ -126,9 +126,9 @@ func (h *Handler) PageWikiPage(w http.ResponseWriter, r *http.Request) {
 	}
 	repo, canWrite, canManage := access.repo, access.canWrite, access.canManage
 
-	pageList := h.wikiPageList(owner, repoName)
+	pageList := h.wikiPageList(r.Context(), owner, repoName)
 
-	rawContent, exists, err := h.Services.Code.WikiPageGet(owner, repoName, slug)
+	rawContent, exists, err := h.Services.Code.WikiPageGet(r.Context(), owner, repoName, slug)
 	if err != nil {
 		h.ServerError(w, r)
 		return
@@ -137,7 +137,7 @@ func (h *Handler) PageWikiPage(w http.ResponseWriter, r *http.Request) {
 	var lastEdit *view.WikiRevisionView
 	revisionCount := 0
 	if exists {
-		revs, err := h.Services.Code.WikiPageRevisions(owner, repoName, slug, 1, 1)
+		revs, err := h.Services.Code.WikiPageRevisions(r.Context(), owner, repoName, slug, 1, 1)
 		if err != nil {
 			slog.Error("failed to read wiki page history", "owner", owner, "repo", repoName, "slug", slug, "error", err)
 		} else if len(revs.Revisions) > 0 {
@@ -212,14 +212,14 @@ func (h *Handler) PageWikiEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rawContent, _, err := h.Services.Code.WikiPageGet(owner, repoName, slug)
+	rawContent, _, err := h.Services.Code.WikiPageGet(r.Context(), owner, repoName, slug)
 	if err != nil {
 		slog.Error("failed to load wiki page for editing", "owner", owner, "repo", repoName, "slug", slug, "error", err)
 		h.ServerError(w, r)
 		return
 	}
 
-	pageList, err := h.Services.Code.WikiPageListMeta(owner, repoName)
+	pageList, err := h.Services.Code.WikiPageListMeta(r.Context(), owner, repoName)
 	if err != nil {
 		slog.Error("failed to list wiki pages", "owner", owner, "repo", repoName, "error", err)
 		pageList = []service.WikiPageMeta{}
@@ -266,7 +266,7 @@ func (h *Handler) PageWikiNew(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pageList, err := h.Services.Code.WikiPageListMeta(owner, repoName)
+	pageList, err := h.Services.Code.WikiPageListMeta(r.Context(), owner, repoName)
 	if err != nil {
 		slog.Error("failed to list wiki pages", "owner", owner, "repo", repoName, "error", err)
 		pageList = []service.WikiPageMeta{}
@@ -297,7 +297,7 @@ func (h *Handler) PageWikiHistory(w http.ResponseWriter, r *http.Request) {
 	}
 
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	list, err := h.Services.Code.WikiPageRevisions(owner, repoName, slug, page, service.WikiRevisionsPerPage)
+	list, err := h.Services.Code.WikiPageRevisions(r.Context(), owner, repoName, slug, page, service.WikiRevisionsPerPage)
 	if err != nil {
 		slog.Error("failed to read wiki page history", "owner", owner, "repo", repoName, "slug", slug, "error", err)
 		h.ServerError(w, r)
@@ -315,7 +315,7 @@ func (h *Handler) PageWikiHistory(w http.ResponseWriter, r *http.Request) {
 		Owner:      owner,
 		RepoName:   repoName,
 		Slug:       slug,
-		PageList:   h.wikiPageList(owner, repoName),
+		PageList:   h.wikiPageList(r.Context(), owner, repoName),
 		CanWrite:   access.canWrite,
 		Revisions:  revs,
 		Total:      list.Total,
@@ -338,7 +338,7 @@ func (h *Handler) PageWikiRevision(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	detail, err := h.Services.Code.WikiPageRevision(owner, repoName, slug, chi.URLParam(r, "sha"))
+	detail, err := h.Services.Code.WikiPageRevision(r.Context(), owner, repoName, slug, chi.URLParam(r, "sha"))
 	if errors.Is(err, service.ErrWikiRevisionNotFound) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
@@ -356,7 +356,7 @@ func (h *Handler) PageWikiRevision(w http.ResponseWriter, r *http.Request) {
 		Owner:       owner,
 		RepoName:    repoName,
 		Slug:        slug,
-		PageList:    h.wikiPageList(owner, repoName),
+		PageList:    h.wikiPageList(r.Context(), owner, repoName),
 		CanWrite:    access.canWrite,
 		Revision:    rev,
 		Number:      detail.Number,

@@ -96,7 +96,7 @@ func TestCodeService_WalkTree_VisitsAllBlobs(t *testing.T) {
 	svc := newTestRepoWithFiles(t, "alice", "demo", files)
 
 	seen := make(map[string]int64)
-	commit, _, err := svc.ResolveRef("alice", "demo", "")
+	commit, _, err := svc.ResolveRef(context.Background(), "alice", "demo", "")
 	if err != nil {
 		t.Fatalf("ResolveRef: %v", err)
 	}
@@ -140,7 +140,7 @@ func TestCodeService_WalkTree_AbortOnError(t *testing.T) {
 
 	sentinel := errors.New("stop here")
 	calls := 0
-	commit, _, err := svc.ResolveRef("alice", "abort", "")
+	commit, _, err := svc.ResolveRef(context.Background(), "alice", "abort", "")
 	if err != nil {
 		t.Fatalf("ResolveRef: %v", err)
 	}

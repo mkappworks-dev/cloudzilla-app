@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"io/fs"
 	"net/http"
 	"net/url"
@@ -62,13 +63,13 @@ func TestComparePage_BranchNamesMayContainSlashes(t *testing.T) {
 	api := newAPIRouterAt(t, db, reposRoot)
 	f := forkWithBranch(t, db, api, reposRoot)
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
-	if err := code.CreateBranch(f.forker.name, f.forkName, "fix/y", "main"); err != nil {
+	if err := code.CreateBranch(context.Background(), f.forker.name, f.forkName, "fix/y", "main"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := code.CommitFile(f.forker.name, f.forkName, "fix/y", "y.txt", []byte("y\n"), raceAuthor, "Add y"); err != nil {
+	if _, err := code.CommitFile(context.Background(), f.forker.name, f.forkName, "fix/y", "y.txt", []byte("y\n"), raceAuthor, "Add y"); err != nil {
 		t.Fatal(err)
 	}
-	if err := code.CreateBranch(f.owner.name, f.name, "release/1", "main"); err != nil {
+	if err := code.CreateBranch(context.Background(), f.owner.name, f.name, "release/1", "main"); err != nil {
 		t.Fatal(err)
 	}
 

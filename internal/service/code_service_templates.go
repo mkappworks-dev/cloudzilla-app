@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"regexp"
 	"strings"
 
@@ -41,8 +42,8 @@ func templateName(filename string) string {
 // GetIssueTemplates reads .github/ISSUE_TEMPLATE/*.md from the default branch, falling back to
 // .github/ISSUE_TEMPLATE.md; both names match in any case. YAML issue forms are not read. Returns nil
 // (not an error) if no templates exist.
-func (s *CodeService) GetIssueTemplates(owner, repoName, defaultBranch string) ([]IssueTemplate, error) {
-	tree, err := s.defaultTree(owner, repoName, defaultBranch)
+func (s *CodeService) GetIssueTemplates(ctx context.Context, owner, repoName, defaultBranch string) ([]IssueTemplate, error) {
+	tree, err := s.defaultTree(ctx, owner, repoName, defaultBranch)
 	if err != nil {
 		return nil, err
 	}
@@ -85,8 +86,8 @@ func (s *CodeService) GetIssueTemplates(owner, repoName, defaultBranch string) (
 
 // GetPRTemplate reads pull_request_template.md, in any case, from the first of prTemplateDirs that has
 // one on the default branch. Returns "" (not an error) when there is none.
-func (s *CodeService) GetPRTemplate(owner, repoName, defaultBranch string) (string, error) {
-	tree, err := s.defaultTree(owner, repoName, defaultBranch)
+func (s *CodeService) GetPRTemplate(ctx context.Context, owner, repoName, defaultBranch string) (string, error) {
+	tree, err := s.defaultTree(ctx, owner, repoName, defaultBranch)
 	if err != nil {
 		return "", err
 	}
@@ -106,8 +107,8 @@ func (s *CodeService) GetPRTemplate(owner, repoName, defaultBranch string) (stri
 	return "", nil
 }
 
-func (s *CodeService) defaultTree(owner, repoName, defaultBranch string) (*object.Tree, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) defaultTree(ctx context.Context, owner, repoName, defaultBranch string) (*object.Tree, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}

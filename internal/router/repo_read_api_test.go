@@ -51,7 +51,7 @@ func (e metaEnv) defaultBranch(t *testing.T) string {
 
 func (e metaEnv) commit(t *testing.T, branch, path, content, message string) {
 	t.Helper()
-	if _, err := e.svc.Code.CommitFile(e.owner.name, e.repoName, branch, path, []byte(content), readAPIAuthor, message); err != nil {
+	if _, err := e.svc.Code.CommitFile(context.Background(), e.owner.name, e.repoName, branch, path, []byte(content), readAPIAuthor, message); err != nil {
 		t.Fatalf("commit %s: %v", path, err)
 	}
 }
@@ -59,10 +59,10 @@ func (e metaEnv) commit(t *testing.T, branch, path, content, message string) {
 func TestRepoReadAPI_BranchesAndTags(t *testing.T) {
 	e := newGitMetaEnv(t)
 	def := e.defaultBranch(t)
-	if err := e.svc.Code.CreateBranch(e.owner.name, e.repoName, "feature/x", def); err != nil {
+	if err := e.svc.Code.CreateBranch(context.Background(), e.owner.name, e.repoName, "feature/x", def); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.svc.Code.CreateTag(e.owner.name, e.repoName, "v1", def); err != nil {
+	if err := e.svc.Code.CreateTag(context.Background(), e.owner.name, e.repoName, "v1", def); err != nil {
 		t.Fatal(err)
 	}
 	testutil.Exec(t, e.db, `INSERT INTO branch_protections (repo_id, pattern, require_pull_request) VALUES ($1, $2, true)`, e.repoID, def)
@@ -108,7 +108,7 @@ func TestRepoReadAPI_Paging(t *testing.T) {
 	e := newGitMetaEnv(t)
 	def := e.defaultBranch(t)
 	for _, b := range []string{"a", "b", "c"} {
-		if err := e.svc.Code.CreateBranch(e.owner.name, e.repoName, b, def); err != nil {
+		if err := e.svc.Code.CreateBranch(context.Background(), e.owner.name, e.repoName, b, def); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -270,7 +270,7 @@ func TestRepoReadAPI_ContentsOmitsAFileOverTheInlineCap(t *testing.T) {
 func TestRepoReadAPI_Compare(t *testing.T) {
 	e := newGitMetaEnv(t)
 	def := e.defaultBranch(t)
-	if err := e.svc.Code.CreateBranch(e.owner.name, e.repoName, "topic", def); err != nil {
+	if err := e.svc.Code.CreateBranch(context.Background(), e.owner.name, e.repoName, "topic", def); err != nil {
 		t.Fatal(err)
 	}
 	e.commit(t, "topic", "new.txt", "one\ntwo\n", "Topic work")

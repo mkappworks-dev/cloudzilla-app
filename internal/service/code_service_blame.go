@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"html/template"
 	"strings"
 	"time"
@@ -37,8 +38,8 @@ type BlameResult struct {
 }
 
 // GetBlame returns per-line blame information.
-func (s *CodeService) GetBlame(owner, repoName, ref, path string) (*BlameResult, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) GetBlame(ctx context.Context, owner, repoName, ref, path string) (*BlameResult, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +73,7 @@ func (s *CodeService) GetBlame(owner, repoName, ref, path string) (*BlameResult,
 		}
 	}
 
-	s.attachBlameSignatures(repo, lines)
+	s.attachBlameSignatures(ctx, repo, lines)
 
 	texts := make([]string, len(lines))
 	for i, l := range lines {
@@ -94,7 +95,7 @@ func (s *CodeService) GetBlame(owner, repoName, ref, path string) (*BlameResult,
 }
 
 // attachBlameSignatures verifies each distinct commit once, however many hunks or lines it owns.
-func (s *CodeService) attachBlameSignatures(repo *gogit.Repository, lines []BlameLine) {
+func (s *CodeService) attachBlameSignatures(ctx context.Context, repo *gogit.Repository, lines []BlameLine) {
 	seen := map[string]bool{}
 	var commits []*object.Commit
 	for _, l := range lines {
@@ -106,7 +107,7 @@ func (s *CodeService) attachBlameSignatures(repo *gogit.Repository, lines []Blam
 			commits = append(commits, c)
 		}
 	}
-	results := s.verifySignatures(commits)
+	results := s.verifySignatures(ctx, commits)
 	for i := range lines {
 		if lines[i].ShowMeta {
 			lines[i].Signature = results[plumbing.NewHash(lines[i].FullHash)]

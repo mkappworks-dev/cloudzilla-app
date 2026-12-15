@@ -103,7 +103,7 @@ func (h *Handler) ResolvePullConflicts(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to resolve conflicts")
 		return
 	}
-	h.Services.Push.AfterWebCommit(repo, webCommitActor(claims), upd)
+	h.Services.Push.AfterWebCommit(r.Context(), repo, webCommitActor(claims), upd)
 
 	if r.Header.Get("HX-Request") == "true" {
 		w.WriteHeader(http.StatusNoContent)

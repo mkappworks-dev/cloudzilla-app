@@ -74,7 +74,7 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var headStatuses []model.CommitStatus
-	if headCommit, _, err := h.Services.Code.ResolveRef(owner, repoName, pull.HeadRef()); err == nil {
+	if headCommit, _, err := h.Services.Code.ResolveRef(r.Context(), owner, repoName, pull.HeadRef()); err == nil {
 		headStatuses, _ = h.Services.CommitStatus.List(r.Context(), owner, repoName, headCommit.Hash.String())
 	}
 	if headStatuses == nil {
@@ -122,7 +122,7 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if canWrite2 && pull.State == model.PRStateOpen {
-		commits, err := h.Services.Code.PullCommitsUnverified(owner, repoName, pull.BaseBranch, pull.HeadRef())
+		commits, err := h.Services.Code.PullCommitsUnverified(r.Context(), owner, repoName, pull.BaseBranch, pull.HeadRef())
 		if err != nil {
 			slog.Warn("pull detail: commit list failed; the squash message won't list them",
 				"owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
@@ -258,7 +258,7 @@ func (h *Handler) headBranchAction(ctx context.Context, repo *model.Repository, 
 		return ""
 	}
 	name := pull.HeadBranch
-	if h.Services.Code.RefHash(repo.OwnerName, repo.Name, plumbing.NewBranchReferenceName(name)) == "" {
+	if h.Services.Code.RefHash(ctx, repo.OwnerName, repo.Name, plumbing.NewBranchReferenceName(name)) == "" {
 		if pull.MergedHeadSHA != "" {
 			return "restore"
 		}

@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"strings"
@@ -67,7 +68,7 @@ func TestEditFile_PullRequestFormHonoursTheRedirectQuery(t *testing.T) {
 func TestEditFile_PrefilledBranchNameGetsACounter(t *testing.T) {
 	r := seedEditRepo(t)
 	name := r.owner.name + "-patch-1"
-	if err := r.code.CreateBranch(r.owner.name, r.name, name, "main"); err != nil {
+	if err := r.code.CreateBranch(context.Background(), r.owner.name, r.name, name, "main"); err != nil {
 		t.Fatal(err)
 	}
 	code, loc, body := r.postBranchEdit(t, url.Values{"new_branch": {name}, "suggested_branch": {name}})

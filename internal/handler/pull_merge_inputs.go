@@ -112,7 +112,7 @@ func (h *Handler) ruleBlocks(ctx context.Context, repo *model.Repository, pull *
 		return nil
 	}
 	var headSHA string
-	if head, _, err := h.Services.Code.ResolveRef(repo.OwnerName, repo.Name, pull.HeadRef()); err == nil {
+	if head, _, err := h.Services.Code.ResolveRef(ctx, repo.OwnerName, repo.Name, pull.HeadRef()); err == nil {
 		headSHA = head.Hash.String()
 	}
 	strategy := "merge"

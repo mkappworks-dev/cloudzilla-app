@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -53,8 +54,8 @@ func newWikiRevision(c *object.Commit, slug string) WikiRevision {
 }
 
 // openWikiHistory returns a nil repo, without error, when the wiki does not exist yet.
-func (s *CodeService) openWikiHistory(owner, repoName string) (*gogit.Repository, error) {
-	repo, err := s.openWiki(owner, repoName)
+func (s *CodeService) openWikiHistory(ctx context.Context, owner, repoName string) (*gogit.Repository, error) {
+	repo, err := s.openWiki(ctx, owner, repoName)
 	if err != nil {
 		if errors.Is(err, gogit.ErrRepositoryNotExists) {
 			return nil, nil
@@ -174,9 +175,9 @@ func wikiPageHistory(repo *gogit.Repository, slug string) ([]WikiRevision, error
 
 // WikiPageRevisions returns one page of a wiki page's revisions, newest first;
 // a page past the end is clamped to the last one. A missing page or wiki has none.
-func (s *CodeService) WikiPageRevisions(owner, repoName, slug string, page, perPage int) (WikiRevisionList, error) {
+func (s *CodeService) WikiPageRevisions(ctx context.Context, owner, repoName, slug string, page, perPage int) (WikiRevisionList, error) {
 	list := WikiRevisionList{Page: 1, TotalPages: 1}
-	repo, err := s.openWikiHistory(owner, repoName)
+	repo, err := s.openWikiHistory(ctx, owner, repoName)
 	if err != nil || repo == nil {
 		return list, err
 	}
@@ -194,8 +195,8 @@ func (s *CodeService) WikiPageRevisions(owner, repoName, slug string, page, perP
 
 // WikiPageLastEdits maps each slug that exists at HEAD to its newest revision,
 // from a single walk that stops once every slug has one.
-func (s *CodeService) WikiPageLastEdits(owner, repoName string, slugs []string) (map[string]WikiRevision, error) {
-	repo, err := s.openWikiHistory(owner, repoName)
+func (s *CodeService) WikiPageLastEdits(ctx context.Context, owner, repoName string, slugs []string) (map[string]WikiRevision, error) {
+	repo, err := s.openWikiHistory(ctx, owner, repoName)
 	if err != nil || repo == nil {
 		return map[string]WikiRevision{}, err
 	}
@@ -249,12 +250,12 @@ type WikiRevisionDetail struct {
 
 // WikiPageRevision finds the revision of slug whose SHA starts with sha (7 to 40
 // hex characters); a SHA that names a commit of another page is not found.
-func (s *CodeService) WikiPageRevision(owner, repoName, slug, sha string) (WikiRevisionDetail, error) {
+func (s *CodeService) WikiPageRevision(ctx context.Context, owner, repoName, slug, sha string) (WikiRevisionDetail, error) {
 	sha = strings.ToLower(sha)
 	if !wikiRevisionSHA.MatchString(sha) {
 		return WikiRevisionDetail{}, ErrWikiRevisionNotFound
 	}
-	repo, err := s.openWikiHistory(owner, repoName)
+	repo, err := s.openWikiHistory(ctx, owner, repoName)
 	if err != nil {
 		return WikiRevisionDetail{}, err
 	}
@@ -294,7 +295,7 @@ func (s *CodeService) WikiPageRevision(owner, repoName, slug, sha string) (WikiR
 			return WikiRevisionDetail{}, err
 		}
 	}
-	detail.Diff = s.DiffContent(oldPath, rev.Slug+".md", []byte(oldContent), []byte(content))
+	detail.Diff = s.DiffContent(ctx, oldPath, rev.Slug+".md", []byte(oldContent), []byte(content))
 	detail.Diff.IsNew = detail.Previous == nil
 	return detail, nil
 }

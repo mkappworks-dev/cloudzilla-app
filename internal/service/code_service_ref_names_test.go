@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -14,10 +15,10 @@ func TestCodeService_RefCreatorsRefuseInvalidNames(t *testing.T) {
 		branch := plumbing.NewBranchReferenceName(name)
 		tag := plumbing.NewTagReferenceName(name)
 
-		if err := r.svc.CreateBranch(r.owner, r.name, name, "main"); !errors.Is(err, gitref.ErrInvalidName) {
+		if err := r.svc.CreateBranch(context.Background(), r.owner, r.name, name, "main"); !errors.Is(err, gitref.ErrInvalidName) {
 			t.Errorf("CreateBranch(%q) = %v, want ErrInvalidName", name, err)
 		}
-		if _, err := r.svc.CommitFile(r.owner, r.name, name, "n.txt", []byte("n\n"), tipTestAuthor, "Add n.txt"); !errors.Is(err, gitref.ErrInvalidName) {
+		if _, err := r.svc.CommitFile(context.Background(), r.owner, r.name, name, "n.txt", []byte("n\n"), tipTestAuthor, "Add n.txt"); !errors.Is(err, gitref.ErrInvalidName) {
 			t.Errorf("CommitFile onto new branch %q = %v, want ErrInvalidName", name, err)
 		}
 		if _, err := r.repo.Reference(branch, true); err == nil {
@@ -27,7 +28,7 @@ func TestCodeService_RefCreatorsRefuseInvalidNames(t *testing.T) {
 		if name == "-x" {
 			continue // a tag may start with a dash
 		}
-		if err := r.svc.CreateTag(r.owner, r.name, name, "main"); !errors.Is(err, gitref.ErrInvalidName) {
+		if err := r.svc.CreateTag(context.Background(), r.owner, r.name, name, "main"); !errors.Is(err, gitref.ErrInvalidName) {
 			t.Errorf("CreateTag(%q) = %v, want ErrInvalidName", name, err)
 		}
 		if _, err := r.repo.Reference(tag, true); err == nil {

@@ -45,11 +45,11 @@ func (s *WorkflowRunService) ActionsVisible(ctx context.Context, repoID int64) b
 
 // DispatchableWorkflows lists the workflow files at the repo's default branch that have a workflow_dispatch trigger.
 func (s *WorkflowRunService) DispatchableWorkflows(ctx context.Context, repo *model.Repository) []DispatchWorkflow {
-	commit, _, err := s.code.ResolveRef(repo.OwnerName, repo.Name, repo.DefaultBranch)
+	commit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
 	if err != nil {
 		return nil
 	}
-	files, err := s.code.WorkflowFilesAt(repo.OwnerName, repo.Name, commit.Hash.String())
+	files, err := s.code.WorkflowFilesAt(ctx, repo.OwnerName, repo.Name, commit.Hash.String())
 	if err != nil {
 		slog.Warn("dispatch: reading workflow files failed", "repo_id", repo.ID, "error", err)
 		return nil
@@ -70,8 +70,8 @@ func (s *WorkflowRunService) DispatchableWorkflows(ctx context.Context, repo *mo
 }
 
 // DispatchRefs lists the branches and tags a workflow can be dispatched on.
-func (s *WorkflowRunService) DispatchRefs(repo *model.Repository) (branches, tags []string) {
-	refs, err := s.code.ListRefs(repo.OwnerName, repo.Name, repo.DefaultBranch)
+func (s *WorkflowRunService) DispatchRefs(ctx context.Context, repo *model.Repository) (branches, tags []string) {
+	refs, err := s.code.ListRefs(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
 	if err != nil {
 		return nil, nil
 	}

@@ -21,7 +21,7 @@ func (s *RepoService) TopContributors(ctx context.Context, owner, name, ref stri
 	if s.code == nil {
 		return nil, nil
 	}
-	all, err := s.code.GetContributors(owner, name, ref)
+	all, err := s.code.GetContributors(ctx, owner, name, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +129,7 @@ func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository,
 			if user == nil {
 				continue
 			}
-			detail, err := s.code.GetCommit(repo.OwnerName, repo.Name, c.SHA)
+			detail, err := s.code.GetCommit(ctx, repo.OwnerName, repo.Name, c.SHA)
 			if err != nil {
 				slog.Warn("post-receive: load commit detail for contributor stats failed",
 					"repo_id", repo.ID, "sha", c.SHA, "error", err)
@@ -276,12 +276,12 @@ func (s *RepoService) syncForkPulls(ctx context.Context, repo *model.Repository,
 }
 
 func (s *RepoService) syncForkPull(ctx context.Context, head *model.Repository, branch string, pr model.PullRequest) {
-	tip, err := s.code.CopyPullHead(head.OwnerName, head.Name, branch, pr.RepoOwner, pr.RepoName)
+	tip, err := s.code.CopyPullHead(ctx, head.OwnerName, head.Name, branch, pr.RepoOwner, pr.RepoName)
 	if err != nil {
 		slog.Warn("post-receive: copy fork pull head failed", "pull_id", pr.ID, "head_repo_id", head.ID, "branch", branch, "error", err)
 		return
 	}
-	if err := s.code.SetPullHeadRef(pr.RepoOwner, pr.RepoName, pr.Number, tip); err != nil {
+	if err := s.code.SetPullHeadRef(ctx, pr.RepoOwner, pr.RepoName, pr.Number, tip); err != nil {
 		slog.Warn("post-receive: move fork pull ref failed", "pull_id", pr.ID, "error", err)
 		return
 	}

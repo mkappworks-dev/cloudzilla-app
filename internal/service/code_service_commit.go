@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"fmt"
 	"html/template"
 	"strings"
@@ -90,8 +91,8 @@ type CommitDetail struct {
 }
 
 // GetCommits returns a paginated commit log for the given ref.
-func (s *CodeService) GetCommits(owner, repoName, ref string, page, pageSize int) (*CommitLog, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) GetCommits(ctx context.Context, owner, repoName, ref string, page, pageSize int) (*CommitLog, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
@@ -141,7 +142,7 @@ func (s *CodeService) GetCommits(owner, repoName, ref string, page, pageSize int
 	}
 
 	return &CommitLog{
-		Commits:  s.summarizeCommits(commits),
+		Commits:  s.summarizeCommits(ctx, commits),
 		Ref:      resolvedRef,
 		Page:     page,
 		PrevPage: prevPage,
@@ -152,23 +153,23 @@ func (s *CodeService) GetCommits(owner, repoName, ref string, page, pageSize int
 
 // GetCommit returns a single commit with full diff and no signature verdict: post-receive stats call it per pushed
 // commit and must not pay for key lookups. Pages use GetVerifiedCommit.
-func (s *CodeService) GetCommit(owner, repoName, sha string) (*CommitDetail, error) {
-	d, _, err := s.loadCommit(owner, repoName, sha)
+func (s *CodeService) GetCommit(ctx context.Context, owner, repoName, sha string) (*CommitDetail, error) {
+	d, _, err := s.loadCommit(ctx, owner, repoName, sha)
 	return d, err
 }
 
 // GetVerifiedCommit is GetCommit plus the signature verdict.
-func (s *CodeService) GetVerifiedCommit(owner, repoName, sha string) (*CommitDetail, error) {
-	d, c, err := s.loadCommit(owner, repoName, sha)
+func (s *CodeService) GetVerifiedCommit(ctx context.Context, owner, repoName, sha string) (*CommitDetail, error) {
+	d, c, err := s.loadCommit(ctx, owner, repoName, sha)
 	if err != nil {
 		return nil, err
 	}
-	d.Signature = s.verifySignatures([]*object.Commit{c})[c.Hash]
+	d.Signature = s.verifySignatures(ctx, []*object.Commit{c})[c.Hash]
 	return d, nil
 }
 
-func (s *CodeService) loadCommit(owner, repoName, sha string) (*CommitDetail, *object.Commit, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) loadCommit(ctx context.Context, owner, repoName, sha string) (*CommitDetail, *object.Commit, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -390,9 +391,9 @@ func chunkLines(chunk gogitdiff.Chunk) []string {
 }
 
 // CommitSubjects maps each full SHA that names a commit in the repo to its subject; statuses can name any string, so refs are never resolved.
-func (s *CodeService) CommitSubjects(owner, repoName string, shas []string) map[string]string {
+func (s *CodeService) CommitSubjects(ctx context.Context, owner, repoName string, shas []string) map[string]string {
 	subjects := make(map[string]string, len(shas))
-	repo, err := s.openRepo(owner, repoName)
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return subjects
 	}

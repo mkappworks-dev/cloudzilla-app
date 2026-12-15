@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"fmt"
 	"html"
 	"net/http"
@@ -43,13 +44,13 @@ func seedExpandPull(t *testing.T, private bool) (http.Handler, seededRepo, *serv
 		t.Fatalf("init bare repo: %v", err)
 	}
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
-	if _, err := code.CommitFile(r.owner.name, r.name, "main", "app.txt", expandFile(nil), raceAuthor, "Add app.txt"); err != nil {
+	if _, err := code.CommitFile(context.Background(), r.owner.name, r.name, "main", "app.txt", expandFile(nil), raceAuthor, "Add app.txt"); err != nil {
 		t.Fatalf("commit: %v", err)
 	}
-	if err := code.CreateBranch(r.owner.name, r.name, "feature", "main"); err != nil {
+	if err := code.CreateBranch(context.Background(), r.owner.name, r.name, "feature", "main"); err != nil {
 		t.Fatalf("create feature: %v", err)
 	}
-	if _, err := code.CommitFile(r.owner.name, r.name, "feature", "app.txt", expandFile(map[int]string{30: "edited"}), raceAuthor, "Edit"); err != nil {
+	if _, err := code.CommitFile(context.Background(), r.owner.name, r.name, "feature", "app.txt", expandFile(map[int]string{30: "edited"}), raceAuthor, "Edit"); err != nil {
 		t.Fatalf("commit on feature: %v", err)
 	}
 	seedOpenPull(t, db, r)
@@ -196,7 +197,7 @@ func TestPullDiffExpand_RefusesStaleUnreadableAndBadRequests(t *testing.T) {
 		}
 	}
 
-	if _, err := code.CommitFile(r.owner.name, r.name, "feature", "app.txt", expandFile(map[int]string{30: "edited", 31: "again"}), raceAuthor, "Edit again"); err != nil {
+	if _, err := code.CommitFile(context.Background(), r.owner.name, r.name, "feature", "app.txt", expandFile(map[int]string{30: "edited", 31: "again"}), raceAuthor, "Edit again"); err != nil {
 		t.Fatalf("commit: %v", err)
 	}
 	if rr := requestAPI(h, http.MethodGet, up, r.owner.token); rr.Code != http.StatusConflict || !strings.Contains(rr.Body.String(), "Reload") {

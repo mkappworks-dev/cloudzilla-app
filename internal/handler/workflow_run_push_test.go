@@ -140,7 +140,7 @@ func TestMergePull_CreatesPushRunForTheNewBaseTip(t *testing.T) {
 		t.Run(strategy, func(t *testing.T) {
 			e := newCIPushEnv(t)
 			code := service.NewCodeService(config.GitConfig{ReposRoot: e.r.gitDir[:len(e.r.gitDir)-len(e.r.owner.name+"/"+e.r.name+".git")-1]})
-			if _, err := code.CommitFile(e.r.owner.name, e.r.name, "feature", ".cloudzilla/workflows/ci.yml", []byte(pushedWorkflow), raceAuthor, "add ci"); err != nil {
+			if _, err := code.CommitFile(context.Background(), e.r.owner.name, e.r.name, "feature", ".cloudzilla/workflows/ci.yml", []byte(pushedWorkflow), raceAuthor, "add ci"); err != nil {
 				t.Fatalf("commit workflow: %v", err)
 			}
 			seedOpenPull(t, e.db, e.r.seededRepo)

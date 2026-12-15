@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"net/http"
@@ -29,13 +30,13 @@ func seedClosingRepo(t *testing.T, db *sql.DB, reposRoot, commitMsg string) clos
 	t.Helper()
 	r := closingRepo{raceRepo: seedRaceRepo(t, db, reposRoot), reporter: seedSignedInUser(t, db)}
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
-	if err := code.CreateBranch(r.owner.name, r.name, "topic", "main"); err != nil {
+	if err := code.CreateBranch(context.Background(), r.owner.name, r.name, "topic", "main"); err != nil {
 		t.Fatalf("create topic: %v", err)
 	}
 	if commitMsg == "" {
 		commitMsg = "Add c.txt"
 	}
-	if _, err := code.CommitFile(r.owner.name, r.name, "topic", "c.txt", []byte("c\n"), raceAuthor, commitMsg); err != nil {
+	if _, err := code.CommitFile(context.Background(), r.owner.name, r.name, "topic", "c.txt", []byte("c\n"), raceAuthor, commitMsg); err != nil {
 		t.Fatalf("commit on topic: %v", err)
 	}
 	r.topicTip = branchHash(t, r.git, "topic")
@@ -162,7 +163,7 @@ func TestMergePull_IntoOtherBranch_ClosesNothing(t *testing.T) {
 	api := newAPIRouterAt(t, db, reposRoot)
 	r := seedClosingRepo(t, db, reposRoot, "Closes #2")
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
-	if err := code.CreateBranch(r.owner.name, r.name, "release", "main"); err != nil {
+	if err := code.CreateBranch(context.Background(), r.owner.name, r.name, "release", "main"); err != nil {
 		t.Fatalf("create release: %v", err)
 	}
 	linked := seedRepoIssue(t, db, r.id, r.reporter.id, 1)

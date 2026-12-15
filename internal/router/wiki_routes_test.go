@@ -42,7 +42,7 @@ func TestWikiRoutes_SaveRenderAndList(t *testing.T) {
 	bodyHas(t, rr, "Welcome")
 	bodyHas(t, rr, "Second-Page")
 
-	content, found, err := e.svc.Code.WikiPageGet(e.owner.name, "proj", "Home")
+	content, found, err := e.svc.Code.WikiPageGet(context.Background(), e.owner.name, "proj", "Home")
 	if err != nil || !found || !strings.Contains(content, "hello wiki") {
 		t.Errorf("stored page = %q, %v, %v", content, found, err)
 	}
@@ -72,7 +72,7 @@ func TestWikiRoutes_SlugsCannotEscapeTheWikiRepo(t *testing.T) {
 	}
 	wantStatus(t, e.form(t, http.MethodPost, e.wikiAPI("old"), e.owner.token, url.Values{"content": {"x"}, "new_slug": {"a/../b"}}, false), http.StatusBadRequest)
 	wantStatus(t, e.form(t, http.MethodPost, e.wikiAPI("old"), e.owner.token, url.Values{"content": {"x"}, "new_slug": {"..%2Fx"}}, false), http.StatusBadRequest)
-	if pages, _ := e.svc.Code.WikiPageList(e.owner.name, "proj"); len(pages) != 0 {
+	if pages, _ := e.svc.Code.WikiPageList(context.Background(), e.owner.name, "proj"); len(pages) != 0 {
 		t.Errorf("invalid slugs created pages: %v", pages)
 	}
 }
@@ -88,11 +88,11 @@ func TestWikiRoutes_WritePermissions(t *testing.T) {
 	// Deleting is a manage action: a writer may edit pages but not remove them.
 	wantStatus(t, e.form(t, http.MethodDelete, e.wikiAPI("P"), e.writer.token, nil, false), http.StatusForbidden)
 	wantStatus(t, e.form(t, http.MethodDelete, e.wikiAPI("P"), e.outsider.token, nil, false), http.StatusForbidden)
-	if _, found, _ := e.svc.Code.WikiPageGet(e.owner.name, "proj", "P"); !found {
+	if _, found, _ := e.svc.Code.WikiPageGet(context.Background(), e.owner.name, "proj", "P"); !found {
 		t.Fatal("refused delete removed the page")
 	}
 	wantStatus(t, e.form(t, http.MethodDelete, e.wikiAPI("P"), e.admin.token, nil, false), http.StatusSeeOther)
-	if _, found, _ := e.svc.Code.WikiPageGet(e.owner.name, "proj", "P"); found {
+	if _, found, _ := e.svc.Code.WikiPageGet(context.Background(), e.owner.name, "proj", "P"); found {
 		t.Error("page still there after admin delete")
 	}
 }
@@ -101,7 +101,7 @@ func TestWikiRoutes_DeleteHTMXAnswers200(t *testing.T) {
 	e := newR2Env(t)
 	e.saveWiki(t, e.owner.token, "Gone", "x")
 	wantStatus(t, e.form(t, http.MethodDelete, e.wikiAPI("Gone"), e.owner.token, nil, true), http.StatusOK)
-	if _, found, _ := e.svc.Code.WikiPageGet(e.owner.name, "proj", "Gone"); found {
+	if _, found, _ := e.svc.Code.WikiPageGet(context.Background(), e.owner.name, "proj", "Gone"); found {
 		t.Error("page not deleted")
 	}
 }
@@ -112,7 +112,7 @@ func TestWikiRoutes_RenameKeepsContentAndRefusesCollisions(t *testing.T) {
 	e.saveWiki(t, e.owner.token, "Taken", "other")
 
 	wantStatus(t, e.form(t, http.MethodPost, e.wikiAPI("Old"), e.owner.token, url.Values{"content": {"x"}, "new_slug": {"Taken"}}, false), http.StatusConflict)
-	if c, _, _ := e.svc.Code.WikiPageGet(e.owner.name, "proj", "Taken"); c != "other" {
+	if c, _, _ := e.svc.Code.WikiPageGet(context.Background(), e.owner.name, "proj", "Taken"); c != "other" {
 		t.Errorf("collision overwrote the target: %q", c)
 	}
 
@@ -121,10 +121,10 @@ func TestWikiRoutes_RenameKeepsContentAndRefusesCollisions(t *testing.T) {
 	if loc := rr.Header().Get("Location"); loc != e.wikiPage("Renamed") {
 		t.Errorf("Location = %q, want the new slug", loc)
 	}
-	if _, found, _ := e.svc.Code.WikiPageGet(e.owner.name, "proj", "Old"); found {
+	if _, found, _ := e.svc.Code.WikiPageGet(context.Background(), e.owner.name, "proj", "Old"); found {
 		t.Error("old slug still exists after rename")
 	}
-	if c, found, _ := e.svc.Code.WikiPageGet(e.owner.name, "proj", "Renamed"); !found || c != "edited text" {
+	if c, found, _ := e.svc.Code.WikiPageGet(context.Background(), e.owner.name, "proj", "Renamed"); !found || c != "edited text" {
 		t.Errorf("renamed page = %q, %v", c, found)
 	}
 
@@ -137,7 +137,7 @@ func TestWikiRoutes_SetPageOrder(t *testing.T) {
 		e.saveWiki(t, e.owner.token, s, s)
 	}
 	wantStatus(t, e.form(t, http.MethodPost, e.api("/wiki/order"), e.writer.token, url.Values{"order": {" Gamma, ,Alpha,Beta "}}, false), http.StatusOK)
-	meta, err := e.svc.Code.WikiPageListMeta(e.owner.name, "proj")
+	meta, err := e.svc.Code.WikiPageListMeta(context.Background(), e.owner.name, "proj")
 	if err != nil || len(meta) != 3 || meta[0].Slug != "Gamma" || meta[1].Slug != "Alpha" || meta[2].Slug != "Beta" {
 		t.Errorf("order = %+v, %v; want Gamma Alpha Beta", meta, err)
 	}
@@ -208,7 +208,7 @@ func TestWikiRoutes_PageShowsItsLastEdit(t *testing.T) {
 	bodyHas(t, rr, "History (2 revisions)")
 
 	stranger := service.GitAuthor{Name: "Git Stranger", Email: "stranger@nowhere.invalid"}
-	if err := e.svc.Code.WikiPageSave(e.owner.name, "proj", "Other", "changed", stranger, ""); err != nil {
+	if err := e.svc.Code.WikiPageSave(context.Background(), e.owner.name, "proj", "Other", "changed", stranger, ""); err != nil {
 		t.Fatalf("WikiPageSave: %v", err)
 	}
 	rr = e.form(t, http.MethodGet, e.wikiPage("Other"), "", nil, false)
@@ -225,7 +225,7 @@ func TestWikiRoutes_HistoryPagesThroughRevisions(t *testing.T) {
 	e := newR2Env(t)
 	author := service.GitAuthor{Name: "Tester", Email: "tester@nowhere.invalid"}
 	for i := 1; i <= 31; i++ {
-		if err := e.svc.Code.WikiPageSave(e.owner.name, "proj", "Home", "v"+strconv.Itoa(i), author, "Edit number "+strconv.Itoa(i)); err != nil {
+		if err := e.svc.Code.WikiPageSave(context.Background(), e.owner.name, "proj", "Home", "v"+strconv.Itoa(i), author, "Edit number "+strconv.Itoa(i)); err != nil {
 			t.Fatalf("WikiPageSave: %v", err)
 		}
 	}
@@ -258,7 +258,7 @@ func TestWikiRoutes_RevisionShowsItsChanges(t *testing.T) {
 	e.saveWiki(t, e.owner.token, "Home", "# Home\n\nfirst line\n")
 	e.saveWiki(t, e.owner.token, "Home", "# Home\n\nfirst line\n\nping @"+e.writer.name+" <script>alert(1)</script>\n")
 	e.saveWiki(t, e.owner.token, "Other", "other")
-	revs, err := e.svc.Code.WikiPageRevisions(e.owner.name, "proj", "Home", 1, 30)
+	revs, err := e.svc.Code.WikiPageRevisions(context.Background(), e.owner.name, "proj", "Home", 1, 30)
 	if err != nil || len(revs.Revisions) != 2 {
 		t.Fatalf("revisions = %+v, %v", revs, err)
 	}
@@ -285,7 +285,7 @@ func TestWikiRoutes_RevisionShowsItsChanges(t *testing.T) {
 		t.Error("the rendered revision is not sanitised")
 	}
 
-	other, _ := e.svc.Code.WikiPageRevisions(e.owner.name, "proj", "Other", 1, 30)
+	other, _ := e.svc.Code.WikiPageRevisions(context.Background(), e.owner.name, "proj", "Other", 1, 30)
 	for _, sha := range []string{other.Revisions[0].SHA, "not-a-sha", "abc12", strings.Repeat("g", 7)} {
 		wantStatus(t, e.form(t, http.MethodGet, revURL(sha), "", nil, false), http.StatusNotFound)
 	}
@@ -307,7 +307,7 @@ func TestWikiRoutes_HistoryOfAPrivateOrDisabledWikiIsNotFound(t *testing.T) {
 		t.Fatalf("create private repo: %v", err)
 	}
 	wantStatus(t, e.form(t, http.MethodPost, "/api/repos/"+e.owner.name+"/vault/wiki/Home", e.owner.token, url.Values{"content": {"secret"}}, false), http.StatusSeeOther)
-	revs, _ := e.svc.Code.WikiPageRevisions(e.owner.name, "vault", "Home", 1, 30)
+	revs, _ := e.svc.Code.WikiPageRevisions(context.Background(), e.owner.name, "vault", "Home", 1, 30)
 	history := "/" + e.owner.name + "/vault/wiki/Home/history"
 	for _, path := range []string{history, history + "/" + revs.Revisions[0].SHA} {
 		wantStatus(t, e.form(t, http.MethodGet, path, "", nil, false), http.StatusNotFound)
@@ -316,7 +316,7 @@ func TestWikiRoutes_HistoryOfAPrivateOrDisabledWikiIsNotFound(t *testing.T) {
 	}
 
 	e.saveWiki(t, e.owner.token, "Home", "x")
-	home, _ := e.svc.Code.WikiPageRevisions(e.owner.name, "proj", "Home", 1, 30)
+	home, _ := e.svc.Code.WikiPageRevisions(context.Background(), e.owner.name, "proj", "Home", 1, 30)
 	e.disableWiki(t)
 	wantStatus(t, e.form(t, http.MethodGet, e.wikiPage("Home")+"/history", e.owner.token, nil, false), http.StatusNotFound)
 	wantStatus(t, e.form(t, http.MethodGet, e.wikiPage("Home")+"/history/"+home.Revisions[0].SHA, e.owner.token, nil, false), http.StatusNotFound)

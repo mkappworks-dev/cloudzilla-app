@@ -12,7 +12,7 @@ import (
 
 func (e r2Env) headSHA(t *testing.T) string {
 	t.Helper()
-	commit, _, err := e.svc.Code.ResolveRef(e.owner.name, "proj", e.repo.DefaultBranch)
+	commit, _, err := e.svc.Code.ResolveRef(context.Background(), e.owner.name, "proj", e.repo.DefaultBranch)
 	if err != nil {
 		t.Fatalf("ResolveRef: %v", err)
 	}
@@ -94,7 +94,7 @@ func TestCommitStatusRoutes_PrivateRepoStatusesAreHidden(t *testing.T) {
 	if _, err := e.svc.Repo.Create(context.Background(), e.owner.id, e.owner.name, "secret", "", true, service.RepoInitOptions{AddREADME: true}); err != nil {
 		t.Fatalf("create private repo: %v", err)
 	}
-	commit, _, err := e.svc.Code.ResolveRef(e.owner.name, "secret", "main")
+	commit, _, err := e.svc.Code.ResolveRef(context.Background(), e.owner.name, "secret", "main")
 	if err != nil {
 		t.Fatalf("ResolveRef: %v", err)
 	}

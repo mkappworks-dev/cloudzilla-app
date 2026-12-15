@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"slices"
@@ -16,8 +17,8 @@ var ErrRebaseMergeCommit = errors.New("cannot rebase: the pull request contains 
 // RebaseMergePullRequest replays each commit head, at headHash, has over base onto base's tip, oldest first, and
 // fast-forwards base to the last. Authors and messages are kept; the committer is the instance, which signs each
 // commit. It returns the last rebased commit. A conflict in any commit, or a merge commit in the range, writes no ref.
-func (s *CodeService) RebaseMergePullRequest(owner, repoName, base, head string, headHash plumbing.Hash) (plumbing.Hash, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) RebaseMergePullRequest(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash) (plumbing.Hash, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
@@ -60,7 +61,7 @@ func (s *CodeService) RebaseMergePullRequest(owner, repoName, base, head string,
 		if !ok {
 			return plumbing.ZeroHash, errors.New("cannot merge: conflicting changes in both branches")
 		}
-		h, err := s.commits.store(repo.Storer, &object.Commit{
+		h, err := s.commits.store(ctx, repo.Storer, &object.Commit{
 			Author:       c.Author,
 			Message:      c.Message,
 			TreeHash:     tree,

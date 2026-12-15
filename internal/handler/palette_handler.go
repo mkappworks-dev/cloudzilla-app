@@ -107,7 +107,7 @@ func (h *Handler) PaletteFiles(w http.ResponseWriter, r *http.Request) {
 	}
 
 	out := paletteFiles{Ref: repo.DefaultBranch, Files: []string{}}
-	files, truncated, err := h.Services.Code.ListAllFilesTruncated(repo.OwnerName, repo.Name, repo.DefaultBranch)
+	files, truncated, err := h.Services.Code.ListAllFilesTruncated(r.Context(), repo.OwnerName, repo.Name, repo.DefaultBranch)
 	switch {
 	case err == nil:
 		out.Files, out.Truncated = files, truncated

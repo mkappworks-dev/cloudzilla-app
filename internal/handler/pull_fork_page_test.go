@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"net/http"
@@ -40,10 +41,10 @@ func forkWithBranch(t *testing.T, db *sql.DB, api http.Handler, reposRoot string
 	f.forkRepo = f.forker.name + "/" + fork.Name
 	f.forkPulls = "/" + f.forkRepo
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
-	if err := code.CreateBranch(f.forker.name, fork.Name, "fix-x", "main"); err != nil {
+	if err := code.CreateBranch(context.Background(), f.forker.name, fork.Name, "fix-x", "main"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := code.CommitFile(f.forker.name, fork.Name, "fix-x", "x.txt", []byte("x\n"), raceAuthor, "Add x"); err != nil {
+	if _, err := code.CommitFile(context.Background(), f.forker.name, fork.Name, "fix-x", "x.txt", []byte("x\n"), raceAuthor, "Add x"); err != nil {
 		t.Fatal(err)
 	}
 	return f

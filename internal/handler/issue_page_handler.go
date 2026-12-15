@@ -292,7 +292,7 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	templates, _ := h.Services.Code.GetIssueTemplates(owner, repoName, repo.DefaultBranch)
+	templates, _ := h.Services.Code.GetIssueTemplates(r.Context(), owner, repoName, repo.DefaultBranch)
 
 	slug := r.URL.Query().Get("template")
 	blank := r.URL.Query().Get("blank") == "1"
@@ -471,7 +471,7 @@ func (h *Handler) PageNewIssueSubmit(w http.ResponseWriter, r *http.Request) {
 
 	canManage := h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
 	canWrite := h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
-	templates, _ := h.Services.Code.GetIssueTemplates(owner, repoName, repo.DefaultBranch)
+	templates, _ := h.Services.Code.GetIssueTemplates(r.Context(), owner, repoName, repo.DefaultBranch)
 	renderErr := func(msg, titleErr string) {
 		data := view.IssueNewData{
 			BasePage:   h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage),

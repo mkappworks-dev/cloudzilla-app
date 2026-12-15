@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"regexp"
@@ -54,7 +55,7 @@ type WikiSearchResult struct {
 // WikiSearch matches every word of query, ignoring case, against each HEAD page's
 // slug and Markdown. There is no index: pages are read per request, skipping blobs
 // over 1 MiB.
-func (s *CodeService) WikiSearch(owner, repoName, query string) (WikiSearchResult, error) {
+func (s *CodeService) WikiSearch(ctx context.Context, owner, repoName, query string) (WikiSearchResult, error) {
 	query = strings.TrimSpace(query)
 	if utf8.RuneCountInString(query) > wikiMaxQuery {
 		query = strings.TrimSpace(string([]rune(query)[:wikiMaxQuery]))
@@ -75,7 +76,7 @@ func (s *CodeService) WikiSearch(owner, repoName, query string) (WikiSearchResul
 	}
 	anyRE := regexp.MustCompile("(?i)(?:" + strings.Join(quoted, "|") + ")")
 
-	repo, err := s.openWikiHistory(owner, repoName)
+	repo, err := s.openWikiHistory(ctx, owner, repoName)
 	if err != nil || repo == nil {
 		return res, err
 	}

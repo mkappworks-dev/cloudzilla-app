@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"reflect"
 	"testing"
@@ -15,7 +16,7 @@ func newWikiTestService(t *testing.T) *CodeService {
 
 func saveWikiPage(t *testing.T, svc *CodeService, slug, content, message string, author GitAuthor) {
 	t.Helper()
-	if err := svc.WikiPageSave("alice", "proj", slug, content, author, message); err != nil {
+	if err := svc.WikiPageSave(context.Background(), "alice", "proj", slug, content, author, message); err != nil {
 		t.Fatalf("WikiPageSave %s: %v", slug, err)
 	}
 }
@@ -36,12 +37,12 @@ func TestWikiPageRevisions_NewestFirstAndSkipsReorder(t *testing.T) {
 	saveWikiPage(t, svc, "Home", "# Home\n", "Add Home", wikiTestAuthor)
 	saveWikiPage(t, svc, "Other", "# Other\n", "Add Other", wikiTestAuthor)
 	saveWikiPage(t, svc, "Home", "# Home\n\nMore.\n", "Expand Home", daisy)
-	if err := svc.WikiPageSetOrder("alice", "proj", []string{"Other", "Home"}, wikiTestAuthor); err != nil {
+	if err := svc.WikiPageSetOrder(context.Background(), "alice", "proj", []string{"Other", "Home"}, wikiTestAuthor); err != nil {
 		t.Fatalf("WikiPageSetOrder: %v", err)
 	}
 	saveWikiPage(t, svc, "Home", "# Home\n\nMore and more.\n", "Polish Home", wikiTestAuthor)
 
-	got, err := svc.WikiPageRevisions("alice", "proj", "Home", 1, 30)
+	got, err := svc.WikiPageRevisions(context.Background(), "alice", "proj", "Home", 1, 30)
 	if err != nil {
 		t.Fatalf("WikiPageRevisions: %v", err)
 	}
@@ -63,12 +64,12 @@ func TestWikiPageRevisions_FollowsARename(t *testing.T) {
 
 	saveWikiPage(t, svc, "Getting-started", "# Start\n", "Add Getting-started", wikiTestAuthor)
 	saveWikiPage(t, svc, "Getting-started", "# Start\n\nStep one.\n", "Update Getting-started", wikiTestAuthor)
-	if err := svc.WikiPageRename("alice", "proj", "Getting-started", "Home", wikiTestAuthor, ""); err != nil {
+	if err := svc.WikiPageRename(context.Background(), "alice", "proj", "Getting-started", "Home", wikiTestAuthor, ""); err != nil {
 		t.Fatalf("WikiPageRename: %v", err)
 	}
 	saveWikiPage(t, svc, "Home", "# Start\n\nStep one. Step two.\n", "Update Home", wikiTestAuthor)
 
-	got, err := svc.WikiPageRevisions("alice", "proj", "Home", 1, 30)
+	got, err := svc.WikiPageRevisions(context.Background(), "alice", "proj", "Home", 1, 30)
 	if err != nil {
 		t.Fatalf("WikiPageRevisions: %v", err)
 	}
@@ -86,12 +87,12 @@ func TestWikiPageRevisions_DeleteAndRecreateStartsAfresh(t *testing.T) {
 	svc := newWikiTestService(t)
 
 	saveWikiPage(t, svc, "Notes", "# Old notes\n", "Add Notes", wikiTestAuthor)
-	if err := svc.WikiPageDelete("alice", "proj", "Notes", wikiTestAuthor); err != nil {
+	if err := svc.WikiPageDelete(context.Background(), "alice", "proj", "Notes", wikiTestAuthor); err != nil {
 		t.Fatalf("WikiPageDelete: %v", err)
 	}
 	saveWikiPage(t, svc, "Notes", "# New notes\n", "Recreate Notes", wikiTestAuthor)
 
-	got, err := svc.WikiPageRevisions("alice", "proj", "Notes", 1, 30)
+	got, err := svc.WikiPageRevisions(context.Background(), "alice", "proj", "Notes", 1, 30)
 	if err != nil {
 		t.Fatalf("WikiPageRevisions: %v", err)
 	}
@@ -104,12 +105,12 @@ func TestWikiPageRevisions_MissingPageOrWikiHasNone(t *testing.T) {
 	t.Parallel()
 	svc := newWikiTestService(t)
 
-	got, err := svc.WikiPageRevisions("alice", "proj", "Home", 1, 30)
+	got, err := svc.WikiPageRevisions(context.Background(), "alice", "proj", "Home", 1, 30)
 	if err != nil || got.Total != 0 || len(got.Revisions) != 0 {
 		t.Errorf("no wiki: %+v, %v", got, err)
 	}
 	saveWikiPage(t, svc, "Home", "# Home\n", "Add Home", wikiTestAuthor)
-	got, err = svc.WikiPageRevisions("alice", "proj", "Never", 1, 30)
+	got, err = svc.WikiPageRevisions(context.Background(), "alice", "proj", "Never", 1, 30)
 	if err != nil || got.Total != 0 || len(got.Revisions) != 0 {
 		t.Errorf("missing page: %+v, %v", got, err)
 	}
@@ -122,14 +123,14 @@ func TestWikiPageRevisions_PagesAndClampsToTheLastPage(t *testing.T) {
 		saveWikiPage(t, svc, "Home", "v"+string(rune('a'+i)), "Edit "+string(rune('a'+i)), wikiTestAuthor)
 	}
 
-	got, err := svc.WikiPageRevisions("alice", "proj", "Home", 2, 2)
+	got, err := svc.WikiPageRevisions(context.Background(), "alice", "proj", "Home", 2, 2)
 	if err != nil {
 		t.Fatalf("WikiPageRevisions: %v", err)
 	}
 	if want := []string{"Edit c", "Edit b"}; got.Page != 2 || got.TotalPages != 3 || !reflect.DeepEqual(revisionMessages(got.Revisions), want) {
 		t.Errorf("page 2 = page %d of %d, %v; want %v", got.Page, got.TotalPages, revisionMessages(got.Revisions), want)
 	}
-	got, _ = svc.WikiPageRevisions("alice", "proj", "Home", 9, 2)
+	got, _ = svc.WikiPageRevisions(context.Background(), "alice", "proj", "Home", 9, 2)
 	if want := []string{"Edit a"}; got.Page != 3 || !reflect.DeepEqual(revisionMessages(got.Revisions), want) {
 		t.Errorf("out of range = page %d, %v; want 3, %v", got.Page, revisionMessages(got.Revisions), want)
 	}
@@ -144,11 +145,11 @@ func TestWikiPageLastEdits_OneWalkForManySlugs(t *testing.T) {
 		saveWikiPage(t, svc, slug, "# "+slug+"\n", "Add "+slug, wikiTestAuthor)
 	}
 	saveWikiPage(t, svc, "B", "# B\n\nmore\n", "Edit B", daisy)
-	if err := svc.WikiPageSetOrder("alice", "proj", []string{"E", "D", "C", "B", "A"}, daisy); err != nil {
+	if err := svc.WikiPageSetOrder(context.Background(), "alice", "proj", []string{"E", "D", "C", "B", "A"}, daisy); err != nil {
 		t.Fatalf("WikiPageSetOrder: %v", err)
 	}
 
-	got, err := svc.WikiPageLastEdits("alice", "proj", []string{"A", "B", "C", "D", "E", "Missing"})
+	got, err := svc.WikiPageLastEdits(context.Background(), "alice", "proj", []string{"A", "B", "C", "D", "E", "Missing"})
 	if err != nil {
 		t.Fatalf("WikiPageLastEdits: %v", err)
 	}
@@ -165,7 +166,7 @@ func TestWikiPageLastEdits_OneWalkForManySlugs(t *testing.T) {
 		t.Errorf("B author = %q", got["B"].AuthorName)
 	}
 
-	empty, err := newWikiTestService(t).WikiPageLastEdits("alice", "proj", []string{"Home"})
+	empty, err := newWikiTestService(t).WikiPageLastEdits(context.Background(), "alice", "proj", []string{"Home"})
 	if err != nil || len(empty) != 0 {
 		t.Errorf("empty wiki = %+v, %v", empty, err)
 	}
@@ -179,10 +180,10 @@ func TestWikiPageRevision_ShowsTheChangesAndTheTextAtThatRevision(t *testing.T) 
 	saveWikiPage(t, svc, "Other", "# Other\n", "Add Other", wikiTestAuthor)
 	saveWikiPage(t, svc, "Home", "# Home\n\none\n2\n", "Edit Home", wikiTestAuthor)
 	saveWikiPage(t, svc, "Home", "# Home\n\none\n2\nthree\n", "Grow Home", wikiTestAuthor)
-	revs, _ := svc.WikiPageRevisions("alice", "proj", "Home", 1, 30)
+	revs, _ := svc.WikiPageRevisions(context.Background(), "alice", "proj", "Home", 1, 30)
 	first, middle := revs.Revisions[2], revs.Revisions[1]
 
-	got, err := svc.WikiPageRevision("alice", "proj", "Home", first.SHA)
+	got, err := svc.WikiPageRevision(context.Background(), "alice", "proj", "Home", first.SHA)
 	if err != nil {
 		t.Fatalf("first revision: %v", err)
 	}
@@ -190,7 +191,7 @@ func TestWikiPageRevision_ShowsTheChangesAndTheTextAtThatRevision(t *testing.T) 
 		t.Errorf("first = number %d of %d, previous %v, diff new=%v +%d -%d", got.Number, got.Total, got.Previous, got.Diff.IsNew, got.Diff.Added, got.Diff.Deleted)
 	}
 
-	got, err = svc.WikiPageRevision("alice", "proj", "Home", middle.SHA[:7])
+	got, err = svc.WikiPageRevision(context.Background(), "alice", "proj", "Home", middle.SHA[:7])
 	if err != nil {
 		t.Fatalf("middle revision by short SHA: %v", err)
 	}
@@ -201,13 +202,13 @@ func TestWikiPageRevision_ShowsTheChangesAndTheTextAtThatRevision(t *testing.T) 
 		t.Errorf("middle content %q, diff +%d -%d", got.Content, got.Diff.Added, got.Diff.Deleted)
 	}
 
-	other, _ := svc.WikiPageRevisions("alice", "proj", "Other", 1, 30)
+	other, _ := svc.WikiPageRevisions(context.Background(), "alice", "proj", "Other", 1, 30)
 	for _, sha := range []string{other.Revisions[0].SHA, "zzzzzzz", "abc", first.SHA + "0"} {
-		if _, err := svc.WikiPageRevision("alice", "proj", "Home", sha); !errors.Is(err, ErrWikiRevisionNotFound) {
+		if _, err := svc.WikiPageRevision(context.Background(), "alice", "proj", "Home", sha); !errors.Is(err, ErrWikiRevisionNotFound) {
 			t.Errorf("sha %q: err = %v, want ErrWikiRevisionNotFound", sha, err)
 		}
 	}
-	if _, err := svc.WikiPageRevision("alice", "proj", "Never", first.SHA); !errors.Is(err, ErrWikiRevisionNotFound) {
+	if _, err := svc.WikiPageRevision(context.Background(), "alice", "proj", "Never", first.SHA); !errors.Is(err, ErrWikiRevisionNotFound) {
 		t.Errorf("missing page: err = %v", err)
 	}
 }
@@ -216,12 +217,12 @@ func TestWikiPageRevision_ARenameShowsNoTextChange(t *testing.T) {
 	t.Parallel()
 	svc := newWikiTestService(t)
 	saveWikiPage(t, svc, "Old", "# Page\n", "Add Old", wikiTestAuthor)
-	if err := svc.WikiPageRename("alice", "proj", "Old", "New", wikiTestAuthor, ""); err != nil {
+	if err := svc.WikiPageRename(context.Background(), "alice", "proj", "Old", "New", wikiTestAuthor, ""); err != nil {
 		t.Fatalf("WikiPageRename: %v", err)
 	}
-	revs, _ := svc.WikiPageRevisions("alice", "proj", "New", 1, 30)
+	revs, _ := svc.WikiPageRevisions(context.Background(), "alice", "proj", "New", 1, 30)
 
-	got, err := svc.WikiPageRevision("alice", "proj", "New", revs.Revisions[0].SHA)
+	got, err := svc.WikiPageRevision(context.Background(), "alice", "proj", "New", revs.Revisions[0].SHA)
 	if err != nil {
 		t.Fatalf("WikiPageRevision: %v", err)
 	}

@@ -369,7 +369,7 @@ func (h *Handler) ApplySuggestion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	upd, err := h.Services.Code.ApplySuggestion(
-		owner, repoName, pr.HeadBranch, comment.Path,
+		r.Context(), owner, repoName, pr.HeadBranch, comment.Path,
 		comment.Line, comment.SuggestionBody,
 		author, h.pushCheck(r, repo.ID, pr.HeadBranch, claims.UserID),
 	)
@@ -389,7 +389,7 @@ func (h *Handler) ApplySuggestion(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to apply suggestion: "+err.Error())
 		return
 	}
-	h.Services.Push.AfterWebCommit(repo, webCommitActor(claims), upd)
+	h.Services.Push.AfterWebCommit(r.Context(), repo, webCommitActor(claims), upd)
 	if _, err := h.Services.PullLineComment.MarkApplied(r.Context(), id, upd.New.String(), claims.UserID, claims.Username); err != nil {
 		slog.Warn("apply suggestion: committed but not marked applied; the suggestion will still offer Apply",
 			"owner", owner, "repo", repoName, "pull_number", number, "comment_id", id, "error", err)
@@ -505,7 +505,7 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	upd, err := h.Services.Code.ApplySuggestions(owner, repoName, pr.HeadBranch, edits, author, h.pushCheck(r, repo.ID, pr.HeadBranch, claims.UserID))
+	upd, err := h.Services.Code.ApplySuggestions(r.Context(), owner, repoName, pr.HeadBranch, edits, author, h.pushCheck(r, repo.ID, pr.HeadBranch, claims.UserID))
 	if err != nil {
 		switch {
 		case service.IsRuleRefusal(err):
@@ -519,7 +519,7 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	h.Services.Push.AfterWebCommit(repo, webCommitActor(claims), upd)
+	h.Services.Push.AfterWebCommit(r.Context(), repo, webCommitActor(claims), upd)
 	for _, c := range comments {
 		if _, err := h.Services.PullLineComment.MarkApplied(r.Context(), c.ID, upd.New.String(), claims.UserID, claims.Username); err != nil {
 			slog.Warn("apply suggestions: committed but not marked applied; the suggestion will still offer Apply",
@@ -666,7 +666,7 @@ func (h *Handler) lineCommentViews(r *http.Request, owner, repoName, headBranch 
 		if c.IsSuggestion && c.AppliedAt == nil && c.DiffSide == "right" {
 			lines, read := files[c.Path]
 			if !read {
-				if raw, err := h.Services.Code.GetRawBlob(owner, repoName, headBranch, c.Path); err == nil {
+				if raw, err := h.Services.Code.GetRawBlob(r.Context(), owner, repoName, headBranch, c.Path); err == nil {
 					lines = strings.Split(string(raw), "\n")
 				}
 				files[c.Path] = lines

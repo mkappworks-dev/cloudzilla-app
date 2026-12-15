@@ -104,7 +104,7 @@ func (s *WorkflowRunService) OnPullRequest(ctx context.Context, base, head *mode
 	}
 	sha := pr.HeadSHA
 	if sha == "" {
-		c, _, err := s.code.ResolveRef(source.OwnerName, source.Name, pr.HeadBranch)
+		c, _, err := s.code.ResolveRef(ctx, source.OwnerName, source.Name, pr.HeadBranch)
 		if err != nil || c == nil {
 			slog.Warn("workflow runs: resolve pull request head failed", "pull_id", pr.ID, "error", err)
 			return
@@ -129,12 +129,12 @@ func (s *WorkflowRunService) Dispatch(ctx context.Context, repo *model.Repositor
 	if !s.repoSvc.CanWrite(ctx, repo, userID) {
 		return nil, ErrWorkflowForbidden
 	}
-	commit, _, err := s.code.ResolveRef(repo.OwnerName, repo.Name, ref)
+	commit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, ref)
 	if err != nil {
 		return nil, err
 	}
 	full := "refs/tags/" + ref
-	if s.code.HasBranch(repo.OwnerName, repo.Name, ref) {
+	if s.code.HasBranch(ctx, repo.OwnerName, repo.Name, ref) {
 		full = "refs/heads/" + ref
 	}
 	runs, err := s.createRuns(ctx, repo, runTrigger{
@@ -158,7 +158,7 @@ func (s *WorkflowRunService) createRuns(ctx context.Context, repo *model.Reposit
 	if err != nil || !ok {
 		return nil, err
 	}
-	files, err := s.code.WorkflowFilesAt(t.source.OwnerName, t.source.Name, t.sha)
+	files, err := s.code.WorkflowFilesAt(ctx, t.source.OwnerName, t.source.Name, t.sha)
 	if err != nil {
 		return nil, fmt.Errorf("read workflows at %s: %w", t.sha, err)
 	}

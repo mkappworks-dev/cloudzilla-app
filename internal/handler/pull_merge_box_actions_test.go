@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"database/sql"
 	"net/http"
 	"net/http/httptest"
@@ -197,7 +198,7 @@ func TestPullDetail_ConflictsSayWhatToDo(t *testing.T) {
 	testutil.Exec(t, db, `DELETE FROM pull_reviews WHERE id = $1`, f.reviewID)
 	code := service.NewCodeService(config.GitConfig{ReposRoot: f.reposRoot})
 	for branch, content := range map[string]string{"main": "main edit\n", "feature": "feature edit\n"} {
-		if _, err := code.CommitFile(f.owner.name, f.name, branch, "a.txt", []byte(content), raceAuthor, "Edit a.txt"); err != nil {
+		if _, err := code.CommitFile(context.Background(), f.owner.name, f.name, branch, "a.txt", []byte(content), raceAuthor, "Edit a.txt"); err != nil {
 			t.Fatalf("commit on %s: %v", branch, err)
 		}
 	}

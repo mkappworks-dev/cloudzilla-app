@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"path/filepath"
@@ -26,7 +27,7 @@ func TestMergePull_FromFork_WritesOnlyTheBase(t *testing.T) {
 				t.Fatal(err)
 			}
 			code := service.NewCodeService(config.GitConfig{ReposRoot: root})
-			if _, err := code.CommitFile(up.owner.name, up.name, "main", "a.txt", []byte("one\n"), raceAuthor, "Add a"); err != nil {
+			if _, err := code.CommitFile(context.Background(), up.owner.name, up.name, "main", "a.txt", []byte("one\n"), raceAuthor, "Add a"); err != nil {
 				t.Fatal(err)
 			}
 
@@ -42,10 +43,10 @@ func TestMergePull_FromFork_WritesOnlyTheBase(t *testing.T) {
 			if err := json.Unmarshal(rr.Body.Bytes(), &fork); err != nil || fork.Name == "" {
 				t.Fatalf("fork response %q: %v", rr.Body.String(), err)
 			}
-			if err := code.CreateBranch(forker.name, fork.Name, "fix-x", "main"); err != nil {
+			if err := code.CreateBranch(context.Background(), forker.name, fork.Name, "fix-x", "main"); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := code.CommitFile(forker.name, fork.Name, "fix-x", "b.txt", []byte("two\n"), raceAuthor, "Add b"); err != nil {
+			if _, err := code.CommitFile(context.Background(), forker.name, fork.Name, "fix-x", "b.txt", []byte("two\n"), raceAuthor, "Add b"); err != nil {
 				t.Fatal(err)
 			}
 			forkGit, err := gogit.PlainOpen(filepath.Join(root, forker.name, fork.Name+".git"))
@@ -76,7 +77,7 @@ func TestMergePull_FromFork_WritesOnlyTheBase(t *testing.T) {
 			if mergedHead != forkTip.String() {
 				t.Errorf("merged_head_sha = %q, want the fork's tip %s", mergedHead, forkTip)
 			}
-			if _, err := code.GetBlob(up.owner.name, up.name, "main", "b.txt"); err != nil {
+			if _, err := code.GetBlob(context.Background(), up.owner.name, up.name, "main", "b.txt"); err != nil {
 				t.Errorf("base main lacks the fork's file after a %s merge: %v", strategy, err)
 			}
 			if tip, err := upGit.CommitObject(branchHash(t, upGit, "main")); err != nil {

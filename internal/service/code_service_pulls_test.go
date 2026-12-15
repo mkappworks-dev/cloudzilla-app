@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -20,7 +21,7 @@ func TestPullCommits_Linear(t *testing.T) {
 	}
 	svc := newTestRepoWithCommits(t, "alice", "linear", times)
 
-	log, err := svc.GetCommits("alice", "linear", "master", 1, 10)
+	log, err := svc.GetCommits(context.Background(), "alice", "linear", "master", 1, 10)
 	if err != nil {
 		t.Fatalf("GetCommits: %v", err)
 	}
@@ -32,7 +33,7 @@ func TestPullCommits_Linear(t *testing.T) {
 	oldestSHA := log.Commits[3].FullHash
 	headSHA := log.Commits[0].FullHash
 
-	commits, err := svc.PullCommits("alice", "linear", oldestSHA, headSHA)
+	commits, err := svc.PullCommits(context.Background(), "alice", "linear", oldestSHA, headSHA)
 	if err != nil {
 		t.Fatalf("PullCommits: %v", err)
 	}
@@ -71,7 +72,7 @@ func TestPullCommits_Divergent(t *testing.T) {
 	pushBranch(t, work, "main")
 	_ = now
 
-	commits, err := svc.PullCommits("bob", "diverge", "main", "feature")
+	commits, err := svc.PullCommits(context.Background(), "bob", "diverge", "main", "feature")
 	if err != nil {
 		t.Fatalf("PullCommits: %v", err)
 	}
@@ -88,7 +89,7 @@ func TestPullCommits_NoOp(t *testing.T) {
 	})
 
 	// base == head: both point to master HEAD
-	commits, err := svc.PullCommits("carol", "noop", "master", "master")
+	commits, err := svc.PullCommits(context.Background(), "carol", "noop", "master", "master")
 	if err != nil {
 		t.Fatalf("PullCommits: %v", err)
 	}
@@ -112,7 +113,7 @@ func TestPullCommits_SameSecondInRevListOrder(t *testing.T) {
 	setBranch(t, h.repo, "main", fork)
 	setBranch(t, h.repo, "feature", m2)
 
-	commits, err := NewCodeService(czconfig.GitConfig{ReposRoot: root}).PullCommits("alice", "scripted", "main", "feature")
+	commits, err := NewCodeService(czconfig.GitConfig{ReposRoot: root}).PullCommits(context.Background(), "alice", "scripted", "main", "feature")
 	if err != nil {
 		t.Fatalf("PullCommits: %v", err)
 	}
@@ -140,7 +141,7 @@ func TestPullCommits_ReadsOnlyTheHistorySinceTheFork(t *testing.T) {
 	setBranch(t, h.repo, "feature", merge)
 	setBranch(t, h.repo, "main", h.commit("Main change 2", merged))
 
-	commits, err := NewCodeService(czconfig.GitConfig{ReposRoot: root}).PullCommits("alice", "shallow", "main", "feature")
+	commits, err := NewCodeService(czconfig.GitConfig{ReposRoot: root}).PullCommits(context.Background(), "alice", "shallow", "main", "feature")
 	if err != nil {
 		t.Fatalf("PullCommits: %v", err)
 	}
@@ -170,14 +171,14 @@ func TestReconstructMergedRange_MergeCommit(t *testing.T) {
 	setBranch(t, h.repo, "main", h.commit("Merge feature", m1, f2))
 	setBranch(t, h.repo, "feature", f2)
 
-	base, head, ok := svc.ReconstructMergedRange("alice", "merged", "main", "feature", 2)
+	base, head, ok := svc.ReconstructMergedRange(context.Background(), "alice", "merged", "main", "feature", 2)
 	if !ok || base != m1.String() || head != f2.String() {
 		t.Fatalf("ReconstructMergedRange = %s, %s, %v; want %s, %s, true", base, head, ok, m1, f2)
 	}
-	if live, _ := svc.PullCommits("alice", "merged", "main", "feature"); len(live) != 0 {
+	if live, _ := svc.PullCommits(context.Background(), "alice", "merged", "main", "feature"); len(live) != 0 {
 		t.Fatalf("live branches list %d commits after the merge, want 0", len(live))
 	}
-	kept, err := svc.PullCommits("alice", "merged", base, head)
+	kept, err := svc.PullCommits(context.Background(), "alice", "merged", base, head)
 	if err != nil || len(kept) != 2 {
 		t.Errorf("PullCommits(base, head) = %d commits, %v; want 2", len(kept), err)
 	}
@@ -191,11 +192,11 @@ func TestReconstructMergedRange_FastForward(t *testing.T) {
 	setBranch(t, h.repo, "main", f2)
 	setBranch(t, h.repo, "feature", f2)
 
-	base, head, ok := svc.ReconstructMergedRange("alice", "merged", "main", "feature", 2)
+	base, head, ok := svc.ReconstructMergedRange(context.Background(), "alice", "merged", "main", "feature", 2)
 	if !ok || base != fork.String() || head != f2.String() {
 		t.Fatalf("ReconstructMergedRange = %s, %s, %v; want %s, %s, true", base, head, ok, fork, f2)
 	}
-	if _, _, ok := svc.ReconstructMergedRange("alice", "merged", "main", "feature", 0); ok {
+	if _, _, ok := svc.ReconstructMergedRange(context.Background(), "alice", "merged", "main", "feature", 0); ok {
 		t.Error("a fast-forward with no recorded commit count can't be placed, but was rebuilt")
 	}
 }
@@ -209,12 +210,12 @@ func TestReconstructMergedRange_Unrecoverable(t *testing.T) {
 
 	// A squash merge leaves the head's commits out of base.
 	setBranch(t, h.repo, "main", h.commit("Squashed feature", fork))
-	if _, _, ok := svc.ReconstructMergedRange("alice", "merged", "main", "feature", 1); ok {
+	if _, _, ok := svc.ReconstructMergedRange(context.Background(), "alice", "merged", "main", "feature", 1); ok {
 		t.Error("a squash merge was rebuilt")
 	}
 
 	// A deleted head branch has no tip to rebuild from.
-	if _, _, ok := svc.ReconstructMergedRange("alice", "merged", "main", "gone", 1); ok {
+	if _, _, ok := svc.ReconstructMergedRange(context.Background(), "alice", "merged", "main", "gone", 1); ok {
 		t.Error("a deleted head branch was rebuilt")
 	}
 }

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -17,8 +18,8 @@ const maxAnchorBlobBytes = 2 << 20
 
 // PullAnchorBlob returns the blob of path that line numbers on side refer to: the head's for "right", the merge
 // base's for "left". It is empty when the file isn't on that side.
-func (s *CodeService) PullAnchorBlob(owner, repoName string, pr *model.PullRequest, path, side string) (string, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) PullAnchorBlob(ctx context.Context, owner, repoName string, pr *model.PullRequest, path, side string) (string, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return "", err
 	}
@@ -47,8 +48,8 @@ func (s *CodeService) PullAnchorBlob(owner, repoName string, pr *model.PullReque
 }
 
 // BlobText reads a blob as text for re-anchoring.
-func (s *CodeService) BlobText(owner, repoName, sha string) (string, error) {
-	repo, err := s.openRepo(owner, repoName)
+func (s *CodeService) BlobText(ctx context.Context, owner, repoName, sha string) (string, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return "", err
 	}

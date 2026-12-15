@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"html"
 	"net/http"
 	"net/url"
@@ -130,7 +131,7 @@ func TestEditConflict_DeletedUpstreamKeepsTheTextWithoutAMerge(t *testing.T) {
 	r := seedEditRepo(t)
 	r.commitMain(t, "n.txt", "a\nb\n")
 	opened := r.blobSHA(t, "n.txt")
-	if _, _, err := r.code.DeleteFile(r.owner.name, r.name, "main", "n.txt", opened, raceAuthor, "Remove n.txt"); err != nil {
+	if _, _, err := r.code.DeleteFile(context.Background(), r.owner.name, r.name, "main", "n.txt", opened, raceAuthor, "Remove n.txt"); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
 	status, body := r.submitEdit(t, "n.txt", url.Values{
@@ -212,7 +213,7 @@ func TestEditConflict_AMovedFileIsReportedAsGone(t *testing.T) {
 	r.commitMain(t, "n.txt", "a\nb\n")
 	opened := r.blobSHA(t, "n.txt")
 	r.commitMain(t, "moved.txt", "a\nb\n")
-	if _, _, err := r.code.DeleteFile(r.owner.name, r.name, "main", "n.txt", opened, raceAuthor, "Move n.txt"); err != nil {
+	if _, _, err := r.code.DeleteFile(context.Background(), r.owner.name, r.name, "main", "n.txt", opened, raceAuthor, "Move n.txt"); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
 	status, body := r.submitEdit(t, "n.txt", url.Values{

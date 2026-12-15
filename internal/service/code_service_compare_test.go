@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -15,12 +16,12 @@ func TestCompare_ForkHeadReadsBothStoresWithoutWritingTheBase(t *testing.T) {
 	if err := os.CopyFS(forkDir, os.DirFS(r.gitDir)); err != nil {
 		t.Fatalf("copy fork: %v", err)
 	}
-	if _, err := r.svc.CommitFile("bob", r.name, "feature", "fork.txt", []byte("fork\n"), tipTestAuthor, "Add fork.txt\n\nbody"); err != nil {
+	if _, err := r.svc.CommitFile(context.Background(), "bob", r.name, "feature", "fork.txt", []byte("fork\n"), tipTestAuthor, "Add fork.txt\n\nbody"); err != nil {
 		t.Fatalf("commit in fork: %v", err)
 	}
 	r.commit(t, "main", "later.txt", "later\n")
 
-	got, err := r.svc.Compare(r.owner, r.name, "bob", r.name, "main", "feature")
+	got, err := r.svc.Compare(context.Background(), r.owner, r.name, "bob", r.name, "main", "feature")
 	if err != nil {
 		t.Fatalf("compare: %v", err)
 	}

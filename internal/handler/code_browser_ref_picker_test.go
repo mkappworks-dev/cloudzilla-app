@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -41,7 +42,7 @@ func TestCodeBrowserRoutes_ResolveSlashNamedRefs(t *testing.T) {
 	api := newAPIRouterAt(t, db, reposRoot)
 	r := seedRaceRepo(t, db, reposRoot)
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
-	if err := code.CreateBranch(r.owner.name, r.name, "fix/render-cache", "main"); err != nil {
+	if err := code.CreateBranch(context.Background(), r.owner.name, r.name, "fix/render-cache", "main"); err != nil {
 		t.Fatalf("create fix/render-cache: %v", err)
 	}
 
@@ -77,7 +78,7 @@ func TestCodeBrowserRoutes_ResolveSlashNamedRefs(t *testing.T) {
 	if want := r.path + "/blob/fix/render-cache/n.txt"; rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != want {
 		t.Fatalf("POST new file: got %d %q, want 303 to %s: %s", rr.Code, rr.Header().Get("Location"), want, rr.Body.String())
 	}
-	if _, err := code.GetBlob(r.owner.name, r.name, "fix/render-cache", "n.txt"); err != nil {
+	if _, err := code.GetBlob(context.Background(), r.owner.name, r.name, "fix/render-cache", "n.txt"); err != nil {
 		t.Errorf("n.txt not committed to fix/render-cache: %v", err)
 	}
 	if got := branchHash(t, r.git, "main"); got != mainTip {

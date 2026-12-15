@@ -34,7 +34,7 @@ func newLFSUpstream(t *testing.T) *lfsEnv {
 func (e *lfsEnv) commitPointer(t *testing.T, repo, name, oid string, size int) {
 	t.Helper()
 	pointer := "version https://git-lfs.github.com/spec/v1\noid sha256:" + oid + "\nsize " + strconv.Itoa(size) + "\n"
-	if _, err := service.NewCodeService(e.cfg.Git).CommitFile(e.owner, repo, "main", name, []byte(pointer),
+	if _, err := service.NewCodeService(e.cfg.Git).CommitFile(context.Background(), e.owner, repo, "main", name, []byte(pointer),
 		service.GitAuthor{Name: "o", Email: "o@example.test"}, "add "+name); err != nil {
 		t.Fatalf("commit pointer: %v", err)
 	}

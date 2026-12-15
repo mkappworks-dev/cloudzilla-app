@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"reflect"
@@ -37,7 +38,7 @@ func TestWikiSearch_TitleMatchesRankFirst(t *testing.T) {
 	saveWikiPage(t, svc, "Release-process", "# Release process\n\nTag it.\n", "Add Release-process", wikiTestAuthor)
 	saveWikiPage(t, svc, "Unrelated", "# Unrelated\n\nNothing here.\n", "Add Unrelated", wikiTestAuthor)
 
-	got, err := svc.WikiSearch("alice", "proj", "release")
+	got, err := svc.WikiSearch(context.Background(), "alice", "proj", "release")
 	if err != nil {
 		t.Fatalf("WikiSearch: %v", err)
 	}
@@ -71,7 +72,7 @@ func TestWikiSearch_EveryWordMustMatchIgnoringCase(t *testing.T) {
 	saveWikiPage(t, svc, "One", "# One\n\nOnly release here.\n", "Add One", wikiTestAuthor)
 	saveWikiPage(t, svc, "Deploy-guide", "# Guide\n\nShip the release.\n", "Add Deploy-guide", wikiTestAuthor)
 
-	got, err := svc.WikiSearch("alice", "proj", "  release   process ")
+	got, err := svc.WikiSearch(context.Background(), "alice", "proj", "  release   process ")
 	if err != nil {
 		t.Fatalf("WikiSearch: %v", err)
 	}
@@ -79,7 +80,7 @@ func TestWikiSearch_EveryWordMustMatchIgnoringCase(t *testing.T) {
 		t.Errorf("hits = %v, want %v", hitSlugs(got.Hits), want)
 	}
 
-	got, _ = svc.WikiSearch("alice", "proj", "DEPLOY release")
+	got, _ = svc.WikiSearch(context.Background(), "alice", "proj", "DEPLOY release")
 	if want := []string{"Deploy-guide"}; !reflect.DeepEqual(hitSlugs(got.Hits), want) {
 		t.Errorf("slug match hits = %v, want %v", hitSlugs(got.Hits), want)
 	}
@@ -97,7 +98,7 @@ func TestWikiSearch_SkipsHugePagesAndCapsResults(t *testing.T) {
 		saveWikiPage(t, svc, slug, "a needle\n", "Add "+slug, wikiTestAuthor)
 	}
 
-	got, err := svc.WikiSearch("alice", "proj", "needle")
+	got, err := svc.WikiSearch(context.Background(), "alice", "proj", "needle")
 	if err != nil {
 		t.Fatalf("WikiSearch: %v", err)
 	}
@@ -122,7 +123,7 @@ func TestWikiSearch_SnippetCutsAroundTheMatch(t *testing.T) {
 	saveWikiPage(t, svc, "End", "# End\n\n"+long+"needle\n", "Add End", wikiTestAuthor)
 	saveWikiPage(t, svc, "Short", "# Short\n\nfirst line\na <b>Needle</b> line\n", "Add Short", wikiTestAuthor)
 
-	got, err := svc.WikiSearch("alice", "proj", "needle")
+	got, err := svc.WikiSearch(context.Background(), "alice", "proj", "needle")
 	if err != nil {
 		t.Fatalf("WikiSearch: %v", err)
 	}
@@ -148,20 +149,20 @@ func TestWikiSearch_SnippetCutsAroundTheMatch(t *testing.T) {
 func TestWikiSearch_RefusesBlankAndShortQueries(t *testing.T) {
 	t.Parallel()
 	svc := newWikiTestService(t)
-	if _, err := svc.WikiSearch("alice", "proj", "   "); !errors.Is(err, ErrWikiQueryBlank) {
+	if _, err := svc.WikiSearch(context.Background(), "alice", "proj", "   "); !errors.Is(err, ErrWikiQueryBlank) {
 		t.Errorf("blank: err = %v", err)
 	}
-	if _, err := svc.WikiSearch("alice", "proj", "a b"); !errors.Is(err, ErrWikiQueryTooShort) {
+	if _, err := svc.WikiSearch(context.Background(), "alice", "proj", "a b"); !errors.Is(err, ErrWikiQueryTooShort) {
 		t.Errorf("short: err = %v", err)
 	}
-	got, err := svc.WikiSearch("alice", "proj", "release")
+	got, err := svc.WikiSearch(context.Background(), "alice", "proj", "release")
 	if err != nil || got.Pages != 0 || len(got.Hits) != 0 {
 		t.Errorf("empty wiki = %+v, %v", got, err)
 	}
 	if got.Query != "release" {
 		t.Errorf("Query = %q", got.Query)
 	}
-	got, _ = svc.WikiSearch("alice", "proj", strings.Repeat("é", 300))
+	got, _ = svc.WikiSearch(context.Background(), "alice", "proj", strings.Repeat("é", 300))
 	if n := len([]rune(got.Query)); n != wikiMaxQuery {
 		t.Errorf("query kept %d runes, want %d", n, wikiMaxQuery)
 	}

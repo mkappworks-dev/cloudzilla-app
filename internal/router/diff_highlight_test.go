@@ -23,18 +23,18 @@ func TestDiffPages_HighlightTheirCode(t *testing.T) {
 	author := service.GitAuthor{Name: owner, Email: owner + "@test.invalid"}
 	commit := func(branch, src, msg string) {
 		t.Helper()
-		if _, err := svc.Code.CommitFile(owner, repoName, branch, "main.go", []byte(src), author, msg); err != nil {
+		if _, err := svc.Code.CommitFile(context.Background(), owner, repoName, branch, "main.go", []byte(src), author, msg); err != nil {
 			t.Fatalf("CommitFile %s: %v", branch, err)
 		}
 	}
 	commit("main", "package main\n\nfunc main() {}\n", "base")
-	if err := svc.Code.CreateBranch(owner, repoName, "feature", "main"); err != nil {
+	if err := svc.Code.CreateBranch(context.Background(), owner, repoName, "feature", "main"); err != nil {
 		t.Fatalf("CreateBranch: %v", err)
 	}
 	commit("feature", "package main\n\nfunc main() { run() }\n", "head")
 	seedOpenPull(t, db, repo.ID, ownerID, 1)
 
-	log, err := svc.Code.GetCommits(owner, repoName, "feature", 1, 1)
+	log, err := svc.Code.GetCommits(context.Background(), owner, repoName, "feature", 1, 1)
 	if err != nil || len(log.Commits) == 0 {
 		t.Fatalf("GetCommits: %v, %+v", err, log)
 	}

@@ -49,7 +49,7 @@ func (s *DependencyService) ParseAndStore(ctx context.Context, repo *model.Repos
 		if m.unlessMgr != "" && hasPackageMgr(all, m.unlessMgr) {
 			continue
 		}
-		raw, err := s.code.GetRawBlobBounded(repo.OwnerName, repo.Name, repo.DefaultBranch, m.path, maxManifestSize)
+		raw, err := s.code.GetRawBlobBounded(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch, m.path, maxManifestSize)
 		if err != nil {
 			switch {
 			case errors.Is(err, ErrEmptyRepo), errors.Is(err, ErrRefNotFound), errors.Is(err, object.ErrFileNotFound):
@@ -102,8 +102,8 @@ var manifestCandidates = map[string][]string{
 
 // ManifestPaths maps each package manager to the root manifest present on the default branch; the dependency rows
 // don't record which file declared them, so a manager with several candidates gets the first one found.
-func (s *DependencyService) ManifestPaths(repo *model.Repository) map[string]string {
-	tree, err := s.code.GetTree(repo.OwnerName, repo.Name, repo.DefaultBranch, "")
+func (s *DependencyService) ManifestPaths(ctx context.Context, repo *model.Repository) map[string]string {
+	tree, err := s.code.GetTree(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch, "")
 	if err != nil {
 		return nil
 	}
@@ -131,8 +131,8 @@ var unsupportedManifests = []string{
 }
 
 // UnsupportedManifest names the first known manifest of an unsupported ecosystem in the default branch root, or "".
-func (s *DependencyService) UnsupportedManifest(repo *model.Repository) string {
-	tree, err := s.code.GetTree(repo.OwnerName, repo.Name, repo.DefaultBranch, "")
+func (s *DependencyService) UnsupportedManifest(ctx context.Context, repo *model.Repository) string {
+	tree, err := s.code.GetTree(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch, "")
 	if err != nil {
 		return ""
 	}

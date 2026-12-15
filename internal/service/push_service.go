@@ -128,8 +128,8 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 }
 
 // AfterWebCommit runs AfterPush for the branch a commit made in the browser moved.
-func (s *PushService) AfterWebCommit(repo *model.Repository, actor CloseActor, upd RefUpdate) {
-	gitRepo, err := s.code.openRepo(repo.OwnerName, repo.Name)
+func (s *PushService) AfterWebCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate) {
+	gitRepo, err := s.code.openRepo(ctx, repo.OwnerName, repo.Name)
 	if err != nil {
 		slog.Error("web commit: open repo for push side effects failed",
 			"repo_id", repo.ID, "owner", repo.OwnerName, "repo", repo.Name, "error", err)

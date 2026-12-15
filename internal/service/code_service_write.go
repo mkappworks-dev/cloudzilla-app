@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -13,7 +14,7 @@ import (
 // after themselves; callers map this to a redirect to the create-repo flow.
 var ErrProfileRepoMissing = errors.New("profile repo does not exist")
 
-func (s *CodeService) SaveProfileReadme(owner, repoName, defaultBranch, content string, author GitAuthor, message string) (RefUpdate, error) {
+func (s *CodeService) SaveProfileReadme(ctx context.Context, owner, repoName, defaultBranch, content string, author GitAuthor, message string) (RefUpdate, error) {
 	if strings.TrimSpace(defaultBranch) == "" {
 		defaultBranch = "main"
 	}
@@ -21,7 +22,7 @@ func (s *CodeService) SaveProfileReadme(owner, repoName, defaultBranch, content 
 		message = "Update profile README"
 	}
 
-	repo, err := s.openRepo(owner, repoName)
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		if errors.Is(err, gogit.ErrRepositoryNotExists) {
 			return RefUpdate{}, ErrProfileRepoMissing
@@ -30,7 +31,7 @@ func (s *CodeService) SaveProfileReadme(owner, repoName, defaultBranch, content 
 	}
 
 	branchRef := plumbing.NewBranchReferenceName(defaultBranch)
-	upd, err := s.commitSingleFile(repo, branchRef, author, message, "README.md", []byte(content))
+	upd, err := s.commitSingleFile(ctx, repo, branchRef, author, message, "README.md", []byte(content))
 	if err != nil {
 		return RefUpdate{}, fmt.Errorf("profile readme commit: %w", err)
 	}
