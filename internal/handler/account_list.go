@@ -91,6 +91,7 @@ func accountListNav(base, noun string, scopes []accountScope, withReview bool, q
 	nav := view.AccountListNav{
 		Filter:      accountFilterData(base, noun, withReview, q, total, repos, people),
 		StateFilter: state,
+		Sort:        q.Sort,
 		OpenURL:     link(q.Without(listquery.KeyIs, "")),
 		ClosedURL:   link(q.With(listquery.KeyIs, "closed")),
 		ClearURL:    link(listquery.Query{State: q.State}),

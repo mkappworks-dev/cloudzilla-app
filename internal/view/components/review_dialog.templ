@@ -52,7 +52,10 @@ templ ReviewDialog(d ReviewDialogData) {
 		}
 		<form
 			id="review-form"
-			x-data={ "{ state: 'commented', pending: " + strconv.Itoa(d.PendingCount) + " }" }
+			x-data={ "{ state: 'commented', pending: " + strconv.Itoa(d.PendingCount) + ", rejected: false }" }
+			x-init="$watch('state', () => rejected = false)"
+			x-on:invalid.capture="rejected = true"
+			x-on:input="rejected = false"
 			hx-post={ d.ReviewsURL }
 			hx-swap="none"
 			hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Review submitted'}));location.reload();}"
@@ -65,11 +68,16 @@ templ ReviewDialog(d ReviewDialogData) {
 					":required":        "state === 'changes_requested' || (state === 'commented' && pending === 0)",
 					"aria-describedby": "review-body-hint",
 				})
-				<p id="review-body-hint" class="mt-1.5 text-[12px] text-muted-foreground">
+				<p
+					id="review-body-hint"
+					class="mt-1.5 text-[12px]"
+					:class="rejected ? 'text-destructive' : 'text-muted-foreground'"
+					x-show="state === 'commented' || (state === 'changes_requested' && rejected)"
+					x-cloak
+				>
 					<span x-show="state === 'changes_requested'" x-cloak>Request changes needs a summary of what to fix.</span>
 					<span x-show="state === 'commented' && pending === 0" x-cloak>A comment needs a summary.</span>
 					<span x-show="state === 'commented' && pending > 0" x-cloak>A summary is optional while you have pending comments.</span>
-					<span x-show="state === 'approved'" x-cloak>A summary is optional when you approve.</span>
 				</p>
 				<div role="radiogroup" aria-label="Review type" class="grid gap-3 mt-4">
 					@reviewRadio("commented", "Comment", "General feedback, without approving or blocking.", false)

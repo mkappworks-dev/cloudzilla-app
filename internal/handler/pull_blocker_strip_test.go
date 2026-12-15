@@ -10,7 +10,10 @@ import (
 
 var blockerStrip = regexp.MustCompile(`(?s)<div[^>]*aria-label="Merge blockers".*?</div>`)
 
-func TestPullTabs_RenderTheSameBlockerStripExceptConversation(t *testing.T) {
+// Only the Conversation tab carries the link down to its own merge box.
+var jumpLink = regexp.MustCompile(`<a href="#merge-box"[^>]*>Jump to merge box</a>`)
+
+func TestPullTabs_RenderTheSameBlockerStrip(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	f := newBoxFixture(t, db)
 
@@ -32,10 +35,8 @@ func TestPullTabs_RenderTheSameBlockerStripExceptConversation(t *testing.T) {
 				}
 				strip := blockerStrip.FindString(rr.Body.String())
 				if tab == "" {
-					if strip != "" {
-						t.Errorf("the Conversation tab holds the merge box, so it renders no blocker strip: %s", strip)
-					}
-					continue
+					assertContains(t, strip, "Jump to merge box")
+					strip = jumpLink.ReplaceAllString(strip, "")
 				}
 				if strip == "" {
 					t.Fatalf("tab %q renders no blocker strip", tab)

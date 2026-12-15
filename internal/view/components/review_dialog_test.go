@@ -63,3 +63,19 @@ func TestReviewDialog_ClosedPullRequestOnlyComments(t *testing.T) {
 		t.Errorf("Approve and Request changes must be disabled on a closed pull request: %s", out)
 	}
 }
+
+func TestReviewDialog_SummaryHintIsANoteForCommentAndAnErrorOnlyAfterARejectedSubmit(t *testing.T) {
+	out := html.UnescapeString(renderReviewDialog(t, ReviewDialogData{ReviewsURL: "/r", Number: 3, BaseBranch: "main", PullOpen: true}))
+	for _, want := range []string{
+		`x-on:invalid.capture="rejected = true"`,
+		`x-show="state === 'commented' || (state === 'changes_requested' && rejected)"`,
+		`:class="rejected ? 'text-destructive' : 'text-muted-foreground'"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q: %s", want, out)
+		}
+	}
+	if strings.Contains(out, "optional when you approve") {
+		t.Error("Approve shows no hint")
+	}
+}

@@ -199,7 +199,8 @@ func (h *Handler) accountCounts(ctx context.Context, userID int64) map[string]in
 	} else {
 		logFail("stars", err)
 	}
-	if n, err := h.Services.Pull.CountOpenAssignedTo(ctx, userID); err == nil {
+	// The tab opens on "Created by you", so its badge counts that list, not the assigned one.
+	if n, err := h.Services.Pull.CountOpenAuthoredBy(ctx, userID); err == nil {
 		counts["pulls"] = n
 	} else {
 		logFail("pulls", err)

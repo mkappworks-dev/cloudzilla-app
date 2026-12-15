@@ -238,8 +238,12 @@ Auto-merge is offered only in "Review required" and "Waiting on checks": failing
 first. Once armed, any non-draft state shows who armed it and the strategy, with Disable. With no branch protection rule
 there are no required reviews or checks, so the box goes from Ready straight to Merge.
 
+**Ready title.** A green box says "Ready to merge" alone only when nothing is left to note. Behind the base branch, or
+with unresolved threads no rule blocks on, it names what remains: "Ready to merge, 2 behind the base branch".
+
 **Blocker strip.** Every PR tab (Conversation, Commits, Checks, Files) shows a "Blocked" row under the "wants to merge"
-line, one link per blocker. `Handler.loadMergeInputs` reads everything the box depends on (draft, `Mergeability`,
+line, one link per blocker, so the header is the same height on all four. The Conversation tab adds a "Jump to merge
+box" link at the row's end. `Handler.loadMergeInputs` reads everything the box depends on (draft, `Mergeability`,
 standing requests for changes, required review and check counts) into a `MergeabilityBoxData`. The Conversation tab
 renders the box from it; the other tabs call `loadMergeInputs` through `pullBlockers`. `components.MergeBlockers` maps
 those inputs to the ordered list, so the strip's first item is always the box's state:
@@ -265,8 +269,8 @@ merge.
 **Conflicts:** the box lists up to 10 conflicting paths, each linked to its file on the Files tab, then "and N more"
 (`Mergeability.ConflictPaths`, from the same in-memory merge as the check, so there is no second merge). It then lists
 the commands for merging base into head locally (`git fetch`, `git switch`, `git merge`, `git push`) and a Check again
-button. A draft with conflicts shows the same paths and steps beneath its Draft header. There is no in-browser conflict
-editor.
+button. A draft with conflicts shows the same paths and steps beneath a "Draft with merge conflicts" header, and its
+footer puts the conflict note before Ready for review. There is no in-browser conflict editor.
 
 **Empty comparison:** `PullService.CreateFromHead` returns `ErrPullNoChanges` when head has no commit base lacks. The
 JSON API answers `422` and the form re-renders with the compare page's sentence. On the new pull request form, a compare
@@ -405,9 +409,11 @@ thread of pending comments answer `422`.
 the review is upserted, each comment takes its ID and loses `pending_review_id`, `created_at` becomes the publish time,
 and the pending row goes. A Comment over a standing Approve or Request changes leaves the verdict and the comments take
 the standing row's ID. A Comment's summary is optional when there are pending comments; Request changes still needs one.
-On a closed or merged pull request only Comment is accepted. `DELETE …/reviews/pending` discards the review, its
-comments, and threads left empty (`204`, also when there is nothing to discard). Deleting an account deletes its pending
-reviews and their comments before the ghost reassignment.
+The dialog's summary hint is a neutral note for Comment alone (Approve shows none); a submit rejected for an empty
+required summary shows it in red, and Request changes shows its hint only then. On a closed or merged pull request only
+Comment is accepted. `DELETE …/reviews/pending` discards the review, its comments, and threads left empty (`204`, also
+when there is nothing to discard). Deleting an account deletes its pending reviews and their comments before the ghost
+reassignment.
 
 While a pending review exists the Review changes button reads "Finish review" with the count on Files and Conversation,
 whatever the pull request's state.
@@ -430,10 +436,10 @@ are not counted), a progress bar, a tick per viewed file and a dot per changed o
 ## Hunk expanders
 
 Hidden unchanged lines sit behind an expander row (`PullDiffExpandFragment`, `DiffExpander`). Each button shows its text
-beside the chevron ("6 hidden lines", "20 more lines") and keeps the longer `aria-label`. After an "up" click the row
-left over carries `detached=1` and drops the hunk header, which would name a start line now on screen. When a click
-leaves a gap small enough that one "all" button replaces the up/down pair, `fdir` carries the clicked direction so the
-button keeps that direction's `data-focus-key` and `focus-restore.js` still lands on it.
+beside the chevron ("6 hidden lines", "20 more lines above", "20 more lines below") and keeps the longer `aria-label`.
+After an "up" click the row left over carries `detached=1` and drops the hunk header, which would name a start line now
+on screen. When a click leaves a gap small enough that one "all" button replaces the up/down pair, `fdir` carries the
+clicked direction so the button keeps that direction's `data-focus-key` and `focus-restore.js` still lands on it.
 
 ## Suggestions
 
@@ -574,8 +580,12 @@ preview never copies objects into the base the way creating the pull request doe
 collapsed, and the preview stops rendering hunks after 3,000 lines in total.
 
 A head or base branch the repository doesn't have (a stale link) is never compared: the picker lists it as
-`name (missing)`, the summary says "There's no branch name in …", and both submit buttons are off with that reason.
+`name (missing)`, the summary says "There's no branch name in …", and both submit buttons are off. The summary is the
+one place a blocked comparison is explained: the buttons say only "Fix the branches above", and "Comparing a → b" shows
+only for a comparison that loaded. A rejected submit whose message the summary already gives isn't repeated in an alert.
 `PageNewPullSubmit` refuses it too, with `missingBranch` alone: the submit never runs Compare itself, because
 `CreateFromHead` computes the one comparison. A branch listing that fails or comes back empty is not a missing branch:
-the summary says "Couldn't list branches, try again.", the buttons are off, and the submit re-renders with that message.
-The preview draws no hunk expanders, because their endpoint belongs to a pull request that doesn't exist yet.
+the summary says "Couldn't list branches, try again." beside a Retry button that re-runs the compare in place, keeping
+the title and description, the buttons are off, and the submit re-renders with the same summary. A repository with no
+branches shows a card that links to its home page, where a writer finds the push commands. The preview draws no hunk
+expanders, because their endpoint belongs to a pull request that doesn't exist yet.

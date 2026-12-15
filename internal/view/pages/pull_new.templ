@@ -26,7 +26,7 @@ templ PullNew(data view.PullNewData) {
 				<p class="mt-1 text-[13px] text-muted-foreground">Choose a base and head branch — Cloudzilla will compare and let you create the request.</p>
 			</section>
 
-			if data.Error != "" {
+			if pullNewErrorShown(data) {
 				@components.Alert(components.AlertDestructive) {
 					@components.AlertDescription() {
 						{ data.Error }
@@ -35,7 +35,7 @@ templ PullNew(data view.PullNewData) {
 			}
 
 			if len(data.Branches) == 0 {
-				@components.EmptyState("This repository has no branches yet. Push at least one commit to create a pull request.")
+				@components.EmptyStateAction("This repository has no branches yet", "Push a commit first, then come back to open a pull request.", "/"+data.Owner+"/"+data.RepoName, "See push instructions")
 			} else {
 				{{ headBranches := data.Branches }}
 				if data.HeadRepo != "" {
@@ -132,6 +132,16 @@ templ PullNew(data view.PullNewData) {
 			}
 		</div>
 	}
+}
+
+// pullNewErrorShown is false when the summary under the pickers already says what a rejected submit reports, so the
+// message isn't stacked twice. Without branches the form and its summary aren't drawn, so the alert stays.
+func pullNewErrorShown(data view.PullNewData) bool {
+	if data.Error == "" {
+		return false
+	}
+	p := data.Preview
+	return len(data.Branches) == 0 || p == nil || !(p.ListFailed || p.Missing != "")
 }
 
 // pullNewHeadRepoSelect picks which repository of the fork network the head branch comes from. Changing it reloads

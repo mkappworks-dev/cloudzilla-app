@@ -153,7 +153,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 				@mergeStateIcon(st)
 			</span>
 			<div class="min-w-0">
-				<h3 class={ "text-[14px] font-semibold", mergeTitleClass(st) }>{ mergeTitle(st) }</h3>
+				<h3 class={ "text-[14px] font-semibold", mergeTitleClass(st) }>{ mergeTitle(d, st) }</h3>
 				<p class="text-[12px] text-muted-foreground mt-0.5">{ mergeSubtitle(d, st) }</p>
 			</div>
 		</header>
@@ -250,6 +250,9 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 			<footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2">
 				switch {
 					case d.Draft:
+						if d.HasConflicts {
+							<span class="text-[12px] text-muted-foreground">Resolve the conflicts first; it can't merge until then.</span>
+						}
 						<button
 							type="button"
 							hx-patch={ d.PatchURL }
@@ -260,9 +263,6 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 						>
 							Ready for review
 						</button>
-						if d.HasConflicts {
-							<span class="text-[12px] text-muted-foreground">It can't merge until the conflicts are resolved.</span>
-						}
 					case d.AutoMergeEnabled:
 						<p class="text-[13px] text-muted-foreground inline-flex items-center gap-2">
 							<svg class="text-success shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -700,15 +700,34 @@ func mergeTitleClass(st mergeState) string {
 	}
 }
 
-func mergeTitle(st mergeState) string {
+// readyRemainder names what a green box still carries: notes that don't block, so "Ready to merge" doesn't sit beside
+// a row that reads as unfinished.
+func readyRemainder(d MergeabilityBoxData) string {
+	var parts []string
+	if d.Behind > 0 {
+		parts = append(parts, strconv.Itoa(d.Behind)+" behind the base branch")
+	}
+	if d.UnresolvedThreads > 0 && !d.hasRuleBlock(BlockerResolvedThreads) {
+		parts = append(parts, Count(d.UnresolvedThreads, "unresolved thread", "unresolved threads"))
+	}
+	return strings.Join(parts, ", ")
+}
+
+func mergeTitle(d MergeabilityBoxData, st mergeState) string {
 	switch st {
 	case mergeReady:
+		if rest := readyRemainder(d); rest != "" {
+			return "Ready to merge, " + rest
+		}
 		return "Ready to merge"
 	case mergeConflicts:
 		return "Merge conflicts"
 	case mergeUpToDate:
 		return "Nothing to merge"
 	case mergeDraft:
+		if d.HasConflicts {
+			return "Draft with merge conflicts"
+		}
 		return "Draft"
 	case mergeWaitingMaintainer:
 		return "Ready, waiting for a maintainer"
@@ -740,6 +759,9 @@ func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	case mergeWaitingMaintainer:
 		return "Nothing blocks this pull request. Someone with write access can merge it."
 	case mergeDraft:
+		if d.HasConflicts {
+			return "Resolve the conflicts before this can merge. Ready for review only notifies reviewers."
+		}
 		return "Mark this ready for review to notify reviewers and allow merging."
 	case mergeChangesRequested:
 		return "A reviewer asked for changes. Merging is blocked until they approve or the review is dismissed."
