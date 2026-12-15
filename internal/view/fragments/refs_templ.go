@@ -192,7 +192,7 @@ func BranchesList(data view.BranchesFragData) templ.Component {
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = components.Button(components.ButtonGhost, components.ButtonSizeSM, templ.Attributes{
+					templ_7745c5c3_Err = components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
 						"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/branches?name=" + url.QueryEscape(b.Name),
 						"hx-target":           "#branches-list",
 						"hx-swap":             "outerHTML",
@@ -203,7 +203,7 @@ func BranchesList(data view.BranchesFragData) templ.Component {
 						"data-toast":          "Branch deleted",
 						"type":                "button",
 						"aria-label":          "Delete branch " + b.Name,
-						"class":               "w-[5.25rem] text-destructive hover:bg-destructive/10 hover:text-destructive",
+						"class":               "w-[5.25rem]",
 					}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var9), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -345,37 +345,41 @@ func TagsList(data view.TagsFragData) templ.Component {
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, " Delete")
+						if templ_7745c5c3_Err != nil {
+							return templ_7745c5c3_Err
+						}
 						return nil
 					})
-					templ_7745c5c3_Err = components.Button(components.ButtonDestructiveGhost, components.ButtonSizeIcon, templ.Attributes{
+					templ_7745c5c3_Err = components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
 						"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/tags?name=" + url.QueryEscape(t.Name),
 						"hx-target":           "#tags-list",
 						"hx-swap":             "outerHTML",
 						"hx-confirm":          "The " + t.Name + " tag will be deleted.",
-						"data-confirm-title":  "Delete this tag?",
-						"data-confirm-label":  "Delete",
+						"data-confirm-title":  "Delete tag " + t.Name + "?",
+						"data-confirm-label":  "Delete tag",
 						"data-confirm-danger": "true",
 						"data-toast":          "Tag deleted",
 						"type":                "button",
 						"aria-label":          "Delete tag " + t.Name,
-						"title":               "Delete tag",
+						"class":               "w-[5.25rem]",
 					}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var15), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "</div></div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "</div></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<div class=\"px-4 py-8 text-center text-muted-foreground text-sm\">No tags yet.</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<div class=\"px-4 py-8 text-center text-muted-foreground text-sm\">No tags yet.</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

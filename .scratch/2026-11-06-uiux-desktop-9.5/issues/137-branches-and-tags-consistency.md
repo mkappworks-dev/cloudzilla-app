@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -25,8 +25,8 @@ Shot names refer to the wave 10 capture; the screenshots are not kept in the rep
 
 ## Acceptance criteria
 
-- [ ] The states named above are fixed in light and dark at 1440
-- [ ] The matching page in `mockups/` changes in the same PR when the layout or copy does
+- [x] The states named above are fixed in light and dark at 1440
+- [x] The matching page in `mockups/` changes in the same PR when the layout or copy does
 
 ## Verification
 
@@ -35,3 +35,10 @@ Seeded throwaway server, the named states at 1440 in light and dark, checked aga
 ## Comments
 
 2026-12-15 (wave 10 re-score): opened by ticket 22.
+
+2026-12-15 (wave 10 fixes): done on `fix/wave-10-actions-and-refs`. Both lists use the outline-destructive Delete button
+from `components/button.templ` (trash icon and the word, `aria-label` "Delete branch X" or "Delete tag X", the same
+fixed width), so the "commits" links now end at the same x in both lists (1283 px at 1440). The tag confirm names the
+tag and its button reads "Delete tag", as the branch one does. The Create tag placeholder is "tag name". The standing
+`mockups/refs.html` had drifted (a ghost button on branches); it now draws the same button on both. Checked on a seeded
+throwaway server and in the mock, light and dark at 1440.

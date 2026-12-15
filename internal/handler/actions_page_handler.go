@@ -719,6 +719,7 @@ func stepViews(steps []model.WorkflowStep, lines []string, first int) []view.Ste
 
 func logLine(index int, text string) view.LogLine {
 	ll := view.LogLine{No: index + 1, Spans: view.ParseANSI(text)}
+	ll.Error = failureLine.MatchString(text)
 	for _, sp := range ll.Spans {
 		if strings.Contains(sp.Class, "text-destructive") {
 			ll.Error = true
@@ -726,6 +727,10 @@ func logLine(index int, text string) view.LogLine {
 	}
 	return ll
 }
+
+// failureLine matches a failing log line: a FAIL or ERROR prefix (also after
+// "--- ") and a non-zero exit status or code. The match runs on the raw line, so ANSI colours don't matter.
+var failureLine = regexp.MustCompile(`^\s*(--- )?(FAIL|ERROR)\b|\bexit (status|code)[: ]+[1-9]\d*\b`)
 
 // PageActionsJobTail handles GET .../jobs/{jobID}/tail?offset=: the lines past offset, as out-of-band appends
 // to their Step, and the next poll. When the Job has ended it asks the page to reload so every status settles.
