@@ -615,3 +615,20 @@ the summary says "Couldn't list branches, try again." beside a Retry button that
 the title and description, the buttons are off, and the submit re-renders with the same summary. A repository with no
 branches shows a card that links to its home page, where a writer finds the push commands. The preview draws no hunk
 expanders, because their endpoint belongs to a pull request that doesn't exist yet.
+
+### The compare page
+
+`GET /{owner}/{repo}/compare/{base}...{head}` (`PageCompare`) shows the same preview without a pull request form, to
+anyone who can read the repository, signed in or not. `head` is a branch of the repository, or `owner/name:branch` of
+another repository in its fork network (`service.SplitCompareHead`: the first `:` splits, since a ref name can't hold
+one; `owner/name:` alone means that repository's default branch). Branch names may contain `/`. With no head the page
+shows only the pickers.
+
+The head repository must be readable by the viewer (`PullService.ResolveCompareHead`); no write access is needed, since
+nothing is created and, as in the preview above, no object is copied into the base. A head repository the viewer can't
+read, one that doesn't exist, and a missing branch on either side all answer `404` with the same sentence and echo
+nothing, so a private fork's existence doesn't leak. A readable repository outside the fork network is `422` ("is not a
+fork of"). The head picker lists the base and every network repository the viewer can read (`CompareHeadRepos`, capped
+like the New pull request picker). **Create pull request** appears for a signed-in viewer who can write the head (any
+signed-in reader when the head is the repository itself) and opens `/pulls/new` prefilled with `base`, `head` and
+`head_repo`; otherwise one line says why. **Swap** mirrors the comparison onto the head repository.

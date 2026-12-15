@@ -351,6 +351,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Post("/{owner}/{repo}/delete/{ref}/*", h.DeleteFile)
 	r.With(optAuthMW).Get("/{owner}/{repo}/archive/{ref}", h.DownloadArchive)
 	r.With(optAuthMW).Get("/{owner}/{repo}/archive/{ref}/*", h.DownloadArchive)
+	r.With(optAuthMW).Get("/{owner}/{repo}/compare", h.PageCompare)
+	r.With(optAuthMW).Get("/{owner}/{repo}/compare/*", h.PageCompare)
 	r.With(optAuthMW).Get("/{owner}/{repo}/commits", h.PageCommitsRedirect)
 	r.With(optAuthMW).Get("/{owner}/{repo}/commits/{ref}", h.PageCommits)
 	r.With(optAuthMW).Get("/{owner}/{repo}/commits/{ref}/*", h.PageCommits)

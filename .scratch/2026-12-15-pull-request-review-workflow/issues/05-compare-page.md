@@ -28,9 +28,9 @@ Spec: [../spec.md](../spec.md) (Cross-fork compare). Mock: [compare.html](../../
 
 ## Acceptance criteria
 
-- [ ] A reader of a public fork sees the comparison with no write access (handler test)
-- [ ] A private fork, a deleted fork and a missing branch return the identical response
-- [ ] A repository outside the network is 422; the base's object store is unchanged after a comparison
-- [ ] A branch name containing `/` works on both sides; `owner/name` with an unusual owner still splits at the first `:`
-- [ ] Create pull request shows for a head writer only, with the reason line otherwise
-- [ ] Real page checked at 1440, light and dark (reader and writer), on a throwaway server
+- [x] A reader of a public fork sees the comparison with no write access (handler test)
+- [x] A private fork, a deleted fork and a missing branch return the identical response
+- [x] A repository outside the network is 422; the base's object store is unchanged after a comparison
+- [x] A branch name containing `/` works on both sides; `owner/name` with an unusual owner still splits at the first `:`
+- [x] Create pull request shows for a head writer only, with the reason line otherwise
+- [ ] Real page checked at 1440, light and dark (reader and writer), on a throwaway server (done with ticket 06)
