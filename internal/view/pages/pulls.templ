@@ -74,12 +74,51 @@ templ Pulls(data view.PullsData) {
 			} else if data.RepoEmpty {
 				@components.EmptyStateWithHint("No pull requests yet.", "Pull requests propose merging one branch into another.")
 			} else {
-				@components.EmptyState("No " + data.StateFilter + " pull requests.")
+				<div class="bg-background border border-border rounded-lg p-8 text-center">
+					<p class="text-muted-foreground">{ "No " + data.StateFilter + " pull requests." }</p>
+					if others := pullsInOtherStates(data); len(others) > 0 {
+						<p class="text-sm text-muted-foreground mt-2">
+							{ "Also here: " }
+							for i, o := range others {
+								if i > 0 {
+									{ ", " }
+								}
+								<a href={ templ.SafeURL(o.URL) } class="text-primary hover:underline">{ o.Label }</a>
+							}
+						</p>
+					}
+				</div>
 			}
 			</div>
 
 		</div>
 	}
+}
+
+type pullStateLink struct {
+	Label string
+	URL   string
+}
+
+// pullsInOtherStates names the states other than the one shown that hold pull requests, so an empty tab points at where
+// they are.
+func pullsInOtherStates(data view.PullsData) []pullStateLink {
+	var links []pullStateLink
+	for _, s := range []struct {
+		state string
+		count int
+		url   string
+	}{
+		{"open", data.OpenCount, data.OpenURL},
+		{"draft", data.DraftCount, data.DraftURL},
+		{"merged", data.MergedCount, data.MergedURL},
+		{"closed", data.ClosedCount, data.ClosedURL},
+	} {
+		if s.state != data.StateFilter && s.count > 0 {
+			links = append(links, pullStateLink{Label: strconv.Itoa(s.count) + " " + s.state, URL: s.url})
+		}
+	}
+	return links
 }
 
 templ pullRows(rows []components.PRListRowData) {

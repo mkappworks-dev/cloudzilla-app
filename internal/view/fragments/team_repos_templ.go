@@ -373,7 +373,7 @@ func TeamRepos(data view.TeamReposFragData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = components.EmptyStateAction("This team has no repositories yet.", "There is no repository in "+data.OrgName+" left to add. Create one, then grant this team a role on it.", "/repos/new?owner="+url.QueryEscape(data.OrgName), "New repository").Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = components.EmptyStateAction("This team has no repositories yet.", "No repositories in "+data.OrgName+" are available to add. Create one, then grant this team a role on it.", "/repos/new?owner="+url.QueryEscape(data.OrgName), "Create a repository").Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

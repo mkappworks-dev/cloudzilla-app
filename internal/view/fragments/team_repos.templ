@@ -94,7 +94,7 @@ templ TeamRepos(data view.TeamReposFragData) {
 			if len(data.Candidates) > 0 {
 				@components.EmptyStateWithHint("This team has no repositories yet.", "Pick a repository above to give the team a role on it.")
 			} else {
-				@components.EmptyStateAction("This team has no repositories yet.", "There is no repository in "+data.OrgName+" left to add. Create one, then grant this team a role on it.", "/repos/new?owner="+url.QueryEscape(data.OrgName), "New repository")
+				@components.EmptyStateAction("This team has no repositories yet.", "No repositories in "+data.OrgName+" are available to add. Create one, then grant this team a role on it.", "/repos/new?owner="+url.QueryEscape(data.OrgName), "Create a repository")
 			}
 		}
 	</div>

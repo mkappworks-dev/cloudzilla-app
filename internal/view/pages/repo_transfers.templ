@@ -35,6 +35,12 @@ func stashToast(message string) templ.ComponentScript {
 
 templ RepoTransfers(data view.RepoTransfersData) {
 	@layout.Base(data.BasePage, "Repository transfers") {
+		<div class="mb-3">
+			@components.Breadcrumb([]components.BreadcrumbCrumb{
+				{Label: "Repositories", Href: "/repos"},
+				{Label: "Transfers", Current: true},
+			})
+		</div>
 		<section class="mb-6" aria-labelledby="transfers-title">
 			<h1 id="transfers-title" class="text-2xl font-semibold tracking-tight">Repository transfers</h1>
 			<p class="mt-1 text-[13px] text-muted-foreground">
@@ -42,7 +48,7 @@ templ RepoTransfers(data view.RepoTransfersData) {
 			</p>
 		</section>
 		if len(data.Transfers) == 0 {
-			@components.EmptyState("No repositories are waiting for you.")
+			@components.EmptyStateAction("No repositories are waiting for you.", "When another user offers you a repository it is listed here, and nothing moves until you accept.", "/repos", "Back to Repositories")
 		} else {
 			<ol class="space-y-4">
 				for _, t := range data.Transfers {

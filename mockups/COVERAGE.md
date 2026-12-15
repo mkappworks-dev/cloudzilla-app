@@ -184,6 +184,10 @@ Some controls and forms have no behaviour. In particular:
   now) and the 10-mirror cap line have no mock.
 - **Mock-only state:** `admin_mirrors.html?state=off` draws the list with `mirror.enabled` off (the warning, no next
   sync); `?state=empty` draws an instance with no mirrors.
+- **Mock-only state:** `pulls.html?empty=open` empties the Open tab of a repository whose pull requests are in other
+  states (it names them: "Also here: 1 draft, 2 merged, 1 closed"). `milestones.html?empty=open` and `?empty=closed`
+  draw each tab's empty message (`#closed` opens the Closed tab). `repo_transfers.html` ends with its empty state once
+  every offer is accepted or declined.
 - **Mock-only state:** `issues.html?selected=1`, `issues_closed.html?selected=1` and `pulls.html?selected=1` open with
   the first two rows ticked, which shows the bulk selection bar (Close or Reopen, then Label, Assignee and Milestone
   menus; the first row has labels `bug` and `db` and assignee `daisy`, the second only `db`, so the menus show all, some
