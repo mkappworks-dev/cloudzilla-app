@@ -120,6 +120,11 @@ type ExportStar struct {
 	StarredAt  time.Time `json:"starred_at"`
 }
 
+type ExportFollow struct {
+	Username   string    `json:"username"`
+	FollowedAt time.Time `json:"followed_at"`
+}
+
 type ExportWatch struct {
 	Repository string    `json:"repository"`
 	Level      string    `json:"level"`
@@ -290,6 +295,18 @@ func (s *ExportStore) EachStar(ctx context.Context, userID int64, fn func(Export
 		func(r *sql.Rows) (ExportStar, error) {
 			var v ExportStar
 			return v, r.Scan(&v.Repository, &v.StarredAt)
+		}, fn)
+}
+
+// EachFollow lists the users userID follows.
+func (s *ExportStore) EachFollow(ctx context.Context, userID int64, fn func(ExportFollow) error) error {
+	return eachRow(ctx, s.db,
+		`SELECT u.username, f.created_at
+		   FROM user_follows f JOIN users u ON u.id = f.followee_id
+		  WHERE f.follower_id = $1 ORDER BY f.created_at, u.id`, []any{userID},
+		func(r *sql.Rows) (ExportFollow, error) {
+			var v ExportFollow
+			return v, r.Scan(&v.Username, &v.FollowedAt)
 		}, fn)
 }
 

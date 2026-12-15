@@ -281,8 +281,11 @@ Each key is scoped to a single repository.
 | GET    | `/api/users/:username/repos`          | --       | List user's repositories                                                                              |
 | POST   | `/api/users/:id/pinned-repos/:repoID` | Required | Pin a repo to the profile; idempotent; 422 past 6 pins; 404 if the repo is not readable by the caller |
 | DELETE | `/api/users/:id/pinned-repos/:repoID` | Required | Unpin a repo from the profile; no-op if it is not pinned                                              |
+| POST   | `/api/users/:username/follow`         | Required | Follow the user; idempotent; 204; 404 for an unknown user, 422 for yourself                           |
+| DELETE | `/api/users/:username/follow`         | Required | Unfollow the user; no-op if not followed; same errors                                                 |
 
-`:id` is a numeric user ID and must be the caller's own (403 otherwise). Both pin endpoints return `{"ok": true}`.
+`:id` is a numeric user ID and must be the caller's own (403 otherwise). Both pin endpoints return `{"ok": true}`. The
+follow endpoints are closed to access tokens.
 
 Public user objects — returned by `GET /api/users/:username` and by `/api/repos/:owner/:repo/stargazers` (JSON only with
 `HX-Request: true`; otherwise it renders the stargazers page) — contain only `id`, `username`, `bio`, `avatar_url`, and

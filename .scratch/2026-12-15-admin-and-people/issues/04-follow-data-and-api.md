@@ -2,14 +2,14 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md)
 
 ## What to build
 
-- Migration `166_user_follows.sql` (take the next number after merging main): `user_follows(follower_id, followee_id,
+- Migration `167_user_follows.sql` (take the next number after merging main): `user_follows(follower_id, followee_id,
   created_at)`, primary key on the pair, `CHECK (follower_id <> followee_id)`, both columns `REFERENCES users ON DELETE
   CASCADE`, an index on `followee_id`. `model`, `store.FollowStore`, `service.FollowService`, wired into `Stores` and
   `Services`.
@@ -23,9 +23,9 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] Follow twice leaves one row; unfollow twice is not an error (service test)
-- [ ] Self-follow is rejected by service and by the constraint (store test)
-- [ ] Deleting either user removes the rows (integration test)
-- [ ] Counts and lists are correct and ordered newest first
-- [ ] The export contains the follows
+- [x] Follow twice leaves one row; unfollow twice is not an error (service test)
+- [x] Self-follow is rejected by service and by the constraint (store test)
+- [x] Deleting either user removes the rows (integration test)
+- [x] Counts and lists are correct and ordered newest first
+- [x] The export contains the follows
 

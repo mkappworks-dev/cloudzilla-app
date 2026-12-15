@@ -112,7 +112,7 @@ Settled with the maintainer on 2026-12-15 unless marked otherwise.
 - **Create user.** New `POST /api/admin/users` with `UserService.CreateByAdmin` (random unusable hash, `is_invited`,
   verification mail when SMTP is on) and `PasswordResetService.IssueLink(…, PasswordResetByAdmin)`; audit action
   `admin.user.create`. The link is returned once, never stored in clear.
-- **Follow.** Migration `166_user_follows.sql` (re-check the number after merging main): `user_follows(follower_id,
+- **Follow.** Migration `167_user_follows.sql` (re-check the number after merging main): `user_follows(follower_id,
   followee_id, created_at)`, primary key on the pair, `CHECK (follower_id <> followee_id)`, both `ON DELETE CASCADE`.
   Stores → `FollowService` → handlers; `POST/DELETE /api/users/{username}/follow`. Included in the data export beside
   stars. A new notification type `followed` (migration widening the type check, as `163` did for

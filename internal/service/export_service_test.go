@@ -135,12 +135,14 @@ func TestExportService_ZipHoldsOnlyTheListedFilesOfTheUser(t *testing.T) {
 	aliceTag, bobTag := "alicemark"+suffix, "bobmark"+suffix
 	env.seedContent(t, alice, "testuser_a"+suffix, aliceTag)
 	env.seedContent(t, bob, "testuser_b"+suffix, bobTag)
+	carol := testutil.SeedUser(t, env.db, "c"+suffix)
+	env.exec(t, `INSERT INTO user_follows (follower_id, followee_id) VALUES ($1, $2), ($3, $4)`, alice, bob, bob, carol)
 
 	id := env.request(t, alice)
 	env.waitFor(t, alice, "ready")
 	files := env.unzip(t, alice, id)
 
-	want := []string{"comments.json", "gists.json", "gpg_keys.json", "issues.json", "profile.json", "pull_line_comments.json", "pull_requests.json",
+	want := []string{"comments.json", "follows.json", "gists.json", "gpg_keys.json", "issues.json", "profile.json", "pull_line_comments.json", "pull_requests.json",
 		"pull_reviews.json", "ssh_keys.json", "ssh_signing_keys.json", "stars.json", "watches.json"}
 	got := make([]string, 0, len(files))
 	for name := range files {
@@ -167,6 +169,9 @@ func TestExportService_ZipHoldsOnlyTheListedFilesOfTheUser(t *testing.T) {
 	}
 	if !strings.Contains(files["stars.json"], "testrepo_"+aliceTag) || !strings.Contains(files["watches.json"], "testrepo_"+aliceTag) {
 		t.Errorf("stars or watches miss the user's repository: %s / %s", files["stars.json"], files["watches.json"])
+	}
+	if !strings.Contains(files["follows.json"], `"testuser_b`+suffix+`"`) || strings.Contains(files["follows.json"], "testuser_c"+suffix) {
+		t.Errorf("follows.json = %s, want only the user the exporter follows", files["follows.json"])
 	}
 }
 

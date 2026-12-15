@@ -425,6 +425,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Get("/{username}/repos", h.ListUserRepos)
 		r.With(authMW).Post("/{id}/pinned-repos/{repoID}", h.PinRepo)
 		r.With(authMW).Delete("/{id}/pinned-repos/{repoID}", h.UnpinRepo)
+		r.With(authMW).Post("/{username}/follow", h.FollowUser)
+		r.With(authMW).Delete("/{username}/follow", h.UnfollowUser)
 	})
 
 	// Org routes
