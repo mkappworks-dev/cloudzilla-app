@@ -377,6 +377,9 @@ type PullCompareData struct {
 	RepoName  string
 	Base      string
 	HeadLabel string
+	// ListFailed means a repository's branches couldn't be listed, so no branch is claimed missing and no comparison is
+	// attempted.
+	ListFailed bool
 	// Missing names the base or head branch the repository doesn't have; the comparison is then never attempted.
 	Missing string
 	// MissingIn is the fork ("owner/name") that lacks Missing, empty for the base repository.
@@ -384,6 +387,9 @@ type PullCompareData struct {
 	// Comparison is nil when it couldn't be computed.
 	Comparison *service.Comparison
 }
+
+// BranchListingMessage is shown when branches couldn't be listed.
+const BranchListingMessage = "Couldn't list branches, try again."
 
 // MissingSentence says which branch the repository lacks, or is empty when none is missing.
 func (d *PullCompareData) MissingSentence() string {

@@ -35,11 +35,7 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 	}
 
 	templateBody, _ := h.Services.Code.GetPRTemplate(owner, repoName, repo.DefaultBranch)
-	refs, _ := h.Services.Code.ListRefs(owner, repoName, repo.DefaultBranch)
-	var branches []service.BranchInfo
-	if refs != nil {
-		branches = refs.Branches
-	}
+	branches := h.listBranches(owner, repoName, repo.DefaultBranch)
 
 	base := firstNonEmpty(r.URL.Query().Get("base"), repo.DefaultBranch)
 	head := r.URL.Query().Get("head")
@@ -110,33 +106,49 @@ func defaultHead(branches []service.BranchInfo, hc headChoice, base string) stri
 	return branches[0].Name
 }
 
+// errBranchListing means the branches couldn't be listed, so neither a present nor a missing branch can be claimed.
+var errBranchListing = errors.New("branch listing unavailable")
+
+// missingBranch names the base or head branch the repository lacks, with the fork ("owner/name") that lacks it, or empty
+// strings when both exist. baseBranches are the base repository's, hc is as for comparePreview.
+func missingBranch(hc headChoice, baseBranches []service.BranchInfo, base, head string) (name, repo string, err error) {
+	headBranches := baseBranches
+	if hc.repo != "" {
+		headBranches = hc.branches
+	}
+	// An empty list is how a failed ListRefs reaches here; a repository with no branches has nothing to compare either.
+	if len(baseBranches) == 0 || len(headBranches) == 0 {
+		return "", "", errBranchListing
+	}
+	switch {
+	case !hasBranch(baseBranches, base):
+		return base, "", nil
+	case !hasBranch(headBranches, head):
+		return head, hc.repo, nil
+	}
+	return "", "", nil
+}
+
 // comparePreview takes hc only from pickHead, which has checked the viewer may use it. baseBranches are the base
 // repository's branches, checked first so a stale link is named instead of reported as a failed comparison.
 func (h *Handler) comparePreview(owner, repoName string, hc headChoice, baseBranches []service.BranchInfo, base, head string) *view.PullCompareData {
 	if base == "" || head == "" {
 		return nil
 	}
-	headRepo := hc.repo
 	data := &view.PullCompareData{Owner: owner, RepoName: repoName, Base: base, HeadLabel: head}
 	var headOwner, headName string
-	if headRepo != "" {
-		data.HeadLabel = headRepo + ":" + head
-		headOwner, headName, _ = strings.Cut(headRepo, "/")
+	if hc.repo != "" {
+		data.HeadLabel = hc.repo + ":" + head
+		headOwner, headName, _ = strings.Cut(hc.repo, "/")
 	}
-	headBranches := baseBranches
-	if headRepo != "" {
-		headBranches = hc.branches
-	}
-	// A repository whose refs couldn't be listed gives no branches to check against, and the form already says so.
-	if len(baseBranches) == 0 {
+	missing, in, err := missingBranch(hc, baseBranches, base, head)
+	if err != nil {
+		slog.Warn("new PR: branch listing unavailable", "owner", owner, "repo", repoName, "head_repo", hc.repo)
+		data.ListFailed = true
 		return data
 	}
-	switch {
-	case !hasBranch(baseBranches, base):
-		data.Missing = base
-		return data
-	case !hasBranch(headBranches, head):
-		data.Missing, data.MissingIn = head, headRepo
+	if missing != "" {
+		data.Missing, data.MissingIn = missing, in
 		return data
 	}
 	cmp, err := h.Services.Code.Compare(owner, repoName, headOwner, headName, base, head)
@@ -146,6 +158,19 @@ func (h *Handler) comparePreview(owner, repoName string, hc headChoice, baseBran
 	}
 	data.Comparison = cmp
 	return data
+}
+
+// listBranches is nil when listing failed, which missingBranch reports as errBranchListing.
+func (h *Handler) listBranches(owner, repoName, defaultBranch string) []service.BranchInfo {
+	refs, err := h.Services.Code.ListRefs(owner, repoName, defaultBranch)
+	if err != nil {
+		slog.Warn("new PR: list branches failed", "owner", owner, "repo", repoName, "error", err)
+		return nil
+	}
+	if refs == nil {
+		return nil
+	}
+	return refs.Branches
 }
 
 func hasBranch(branches []service.BranchInfo, name string) bool {
@@ -171,11 +196,7 @@ func (h *Handler) PageNewPullCompare(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "head repository not available")
 		return
 	}
-	var baseBranches []service.BranchInfo
-	if refs, err := h.Services.Code.ListRefs(owner, repoName, repo.DefaultBranch); err == nil && refs != nil {
-		baseBranches = refs.Branches
-	}
-	data := h.comparePreview(owner, repoName, hc, baseBranches, q.Get("base_branch"), q.Get("head_branch"))
+	data := h.comparePreview(owner, repoName, hc, h.listBranches(owner, repoName, repo.DefaultBranch), q.Get("base_branch"), q.Get("head_branch"))
 	if data == nil {
 		writeError(w, http.StatusBadRequest, "base_branch and head_branch are required")
 		return
@@ -198,11 +219,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	refs, _ := h.Services.Code.ListRefs(owner, repoName, repo.DefaultBranch)
-	var branches []service.BranchInfo
-	if refs != nil {
-		branches = refs.Branches
-	}
+	branches := h.listBranches(owner, repoName, repo.DefaultBranch)
 
 	if err := r.ParseForm(); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid form")
@@ -281,7 +298,12 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if p := h.comparePreview(owner, repoName, hc, branches, baseBranch, headBranch); p != nil && p.Missing != "" {
+	// Only the existence check: CreateFromHead computes the comparison itself.
+	switch missing, _, err := missingBranch(hc, branches, baseBranch, headBranch); {
+	case errors.Is(err, errBranchListing):
+		renderErr(view.BranchListingMessage)
+		return
+	case missing != "":
 		renderErr("Pick a base and head branch that exist.")
 		return
 	}
@@ -415,8 +437,6 @@ func (h *Handler) pickHead(ctx context.Context, base *model.Repository, viewerID
 	}
 	hc.repo = requested
 	owner, name, _ := strings.Cut(requested, "/")
-	if refs, err := h.Services.Code.ListRefs(owner, name, base.DefaultBranch); err == nil && refs != nil {
-		hc.branches = refs.Branches
-	}
+	hc.branches = h.listBranches(owner, name, base.DefaultBranch)
 	return hc
 }
