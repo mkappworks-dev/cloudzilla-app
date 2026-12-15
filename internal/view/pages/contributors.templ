@@ -43,7 +43,7 @@ templ Contributors(data view.ContributorsData) {
 								}
 								@components.TableHead(templ.Attributes{"scope": "col", "class": "hidden md:table-cell"}) {
 									Commits per week
-									<span class="block normal-case tracking-normal font-normal text-xs">oldest → latest week</span>
+									<span class="block normal-case tracking-normal font-normal text-xs">oldest → latest week, baseline 0, top = its own peak</span>
 								}
 							}
 						}
@@ -73,7 +73,7 @@ templ Contributors(data view.ContributorsData) {
 									@components.TableCell(templ.Attributes{"class": "hidden md:table-cell text-muted-foreground"}) {
 										<div class="flex items-center gap-2">
 											@components.Sparkline(row.Timeline, 80, 24, contributorActivityLabel(row))
-											<span class="font-mono text-xs leading-tight" aria-hidden="true">peak { strconv.Itoa(peakOf(row.Timeline)) }<br/>per week</span>
+											<span class="font-mono text-xs whitespace-nowrap" aria-hidden="true">0–{ strconv.Itoa(peakOf(row.Timeline)) } / week</span>
 										</div>
 									}
 								}

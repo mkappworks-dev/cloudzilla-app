@@ -100,9 +100,9 @@ func AttentionRow(item service.AttentionItem) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var5 string
-		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(attentionRowKindLabel(item.Kind) + ": " + item.Title)
+		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(item.Title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/attention_row.templ`, Line: 17, Col: 89}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/attention_row.templ`, Line: 17, Col: 47}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 		if templ_7745c5c3_Err != nil {
@@ -217,21 +217,6 @@ func attentionRowIcon(kind service.AttentionKind) templ.Component {
 		}
 		return nil
 	})
-}
-
-func attentionRowKindLabel(kind service.AttentionKind) string {
-	switch kind {
-	case service.AttentionPRReviewRequested:
-		return "Review"
-	case service.AttentionPRAssigned:
-		return "Assigned"
-	case service.AttentionIssueAssigned:
-		return "Assigned"
-	case service.AttentionMention:
-		return "Mention"
-	default:
-		return "Item"
-	}
 }
 
 func attentionWaitingLabel(kind service.AttentionKind, since time.Time) string {

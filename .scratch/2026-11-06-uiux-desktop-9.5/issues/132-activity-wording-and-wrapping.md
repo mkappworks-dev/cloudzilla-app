@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -25,8 +25,8 @@ Shot names refer to the wave 10 capture; the screenshots are not kept in the rep
 
 ## Acceptance criteria
 
-- [ ] The states named above are fixed in light and dark at 1440
-- [ ] The matching page in `mockups/` changes in the same PR when the layout or copy does
+- [x] The states named above are fixed in light and dark at 1440
+- [x] The matching page in `mockups/` changes in the same PR when the layout or copy does
 
 ## Verification
 
@@ -35,3 +35,9 @@ Seeded throwaway server, the named states at 1440 in light and dark, checked aga
 ## Comments
 
 2026-12-15 (wave 10 re-score): opened by ticket 22.
+
+2026-12-15 (implementation): Rows now read "opened issue #N" / "opened pull request #N" (and merged/closed likewise), with the
+icon beside the actor name instead of trailing. A repository name now wraps only after a slash or hyphen
+(`<wbr>`), and the home rail shows the icon too; the attention row drops its "Mention:"/"Assigned:"/"Review:" prefix, since the icon and the
+"mentioned/assigned/review requested" line already say it. Checked at 1440 in light and dark on a seeded throwaway
+server; `mockups/activity.html`, `home.html`, `attention.html` and `profile.html` match.

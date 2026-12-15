@@ -15,6 +15,7 @@ templ Sparkline(values []int, width, height int, label string) {
 			if label != "" {
 				<title>{ label }</title>
 			}
+			<line x1="0" y1={ sparkH(height) } x2={ sparkW(width) } y2={ sparkH(height) } stroke="currentColor" stroke-opacity="0.25" stroke-width="1"></line>
 			<polyline fill="none" stroke="currentColor" stroke-width="1.5" points={ sparkPoints(values, sparkWInt(width), sparkHInt(height)) }/>
 		</svg>
 	}

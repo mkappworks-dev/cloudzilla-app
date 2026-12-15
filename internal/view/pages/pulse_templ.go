@@ -17,7 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 )
 
-// hasActivity is false for a window with no events; an all-zero chart draws only a flat baseline that reads as broken.
 func peakOf(values []int) int {
 	peak := 0
 	for _, n := range values {
@@ -26,6 +25,7 @@ func peakOf(values []int) int {
 	return peak
 }
 
+// hasActivity is false for a window with no events; an all-zero chart draws only a flat baseline that reads as broken.
 func hasActivity(chart []int) bool {
 	for _, n := range chart {
 		if n > 0 {
@@ -35,7 +35,34 @@ func hasActivity(chart []int) bool {
 	return false
 }
 
-func pulseStatCard(label, opened, openedLabel, closed, closedLabel string, chart []int, chartMetric, accentOpen, accentClosed string) templ.Component {
+// zeroMuted drops a count's accent when it is 0, so "0 closed" doesn't read as a red alert.
+func zeroMuted(count int, accent string) string {
+	if count == 0 {
+		return "text-muted-foreground"
+	}
+	return accent
+}
+
+// statText formats a count; a negative one means the card has no such row and renders empty.
+func statText(n int) string {
+	if n < 0 {
+		return ""
+	}
+	return strconv.Itoa(n)
+}
+
+type pulseStat struct {
+	Label                    string
+	Opened                   int
+	OpenedLabel              string
+	Closed                   int // negative: no second row
+	ClosedLabel              string
+	Chart                    []int
+	ChartMetric              string
+	AccentOpen, AccentClosed string
+}
+
+func pulseStatCard(c pulseStat) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -57,9 +84,9 @@ func pulseStatCard(label, opened, openedLabel, closed, closedLabel string, chart
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
-		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(label)
+		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(c.Label)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 31, Col: 85}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 58, Col: 87}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
@@ -77,7 +104,7 @@ func pulseStatCard(label, opened, openedLabel, closed, closedLabel string, chart
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var3 = []any{"text-2xl font-semibold tabular-nums", accentOpen}
+			var templ_7745c5c3_Var3 = []any{"text-2xl font-semibold tabular-nums", zeroMuted(c.Opened, c.AccentOpen)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var3...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -110,9 +137,9 @@ func pulseStatCard(label, opened, openedLabel, closed, closedLabel string, chart
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var5 string
-		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(opened)
+		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(statText(c.Opened))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 35, Col: 79}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 62, Col: 114}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 		if templ_7745c5c3_Err != nil {
@@ -123,9 +150,9 @@ func pulseStatCard(label, opened, openedLabel, closed, closedLabel string, chart
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var6 string
-		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(openedLabel)
+		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(c.OpenedLabel)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 36, Col: 62}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 63, Col: 64}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 		if templ_7745c5c3_Err != nil {
@@ -143,7 +170,7 @@ func pulseStatCard(label, opened, openedLabel, closed, closedLabel string, chart
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var7 = []any{"text-2xl font-semibold tabular-nums", accentClosed}
+			var templ_7745c5c3_Var7 = []any{"text-2xl font-semibold tabular-nums", zeroMuted(c.Closed, c.AccentClosed)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var7...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -176,9 +203,9 @@ func pulseStatCard(label, opened, openedLabel, closed, closedLabel string, chart
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var9 string
-		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(closed)
+		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(statText(c.Closed))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 39, Col: 81}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 66, Col: 116}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 		if templ_7745c5c3_Err != nil {
@@ -189,9 +216,9 @@ func pulseStatCard(label, opened, openedLabel, closed, closedLabel string, chart
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var10 string
-		templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(closedLabel)
+		templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(c.ClosedLabel)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 40, Col: 62}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 67, Col: 64}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 		if templ_7745c5c3_Err != nil {
@@ -201,36 +228,36 @@ func pulseStatCard(label, opened, openedLabel, closed, closedLabel string, chart
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if hasActivity(chart) {
+		if hasActivity(c.Chart) {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<figure class=\"shrink-0 flex flex-col items-end gap-1\"><div class=\"text-muted-foreground/50\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = components.MiniChart(chart, 80, 32, components.ChartSummary(chartMetric+" per week, last 5 weeks", chart)).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.MiniChart(c.Chart, 80, 32, components.ChartSummary(c.ChartMetric+" per week, last 5 weeks", c.Chart)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</div><div class=\"flex w-[80px] justify-between font-mono text-xs text-muted-foreground\" aria-hidden=\"true\"><span>5w ago</span> <span>now</span></div><figcaption class=\"text-xs text-muted-foreground\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</div><figcaption class=\"text-xs text-muted-foreground text-right\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var11 string
-			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(chartMetric)
+			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(c.ChartMetric)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 52, Col: 68}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 75, Col: 81}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, " per week · peak ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, " per week<br>last 5 weeks · peak ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var12 string
-			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(peakOf(chart)))
+			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(peakOf(c.Chart)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 52, Col: 117}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 75, Col: 149}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 			if templ_7745c5c3_Err != nil {
@@ -294,36 +321,24 @@ func Pulse(data view.PulseData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = pulseStatCard(
-					"Issues",
-					strconv.Itoa(data.IssuesOpened), "opened",
-					strconv.Itoa(data.IssuesClosed), "closed",
-					data.IssuesLast30,
-					"Issues opened",
-					"text-success", "text-destructive",
-				).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = pulseStatCard(pulseStat{
+					Label: "Issues", Opened: data.IssuesOpened, OpenedLabel: "opened", Closed: data.IssuesClosed, ClosedLabel: "closed",
+					Chart: data.IssuesLast30, ChartMetric: "Issues opened", AccentOpen: "text-success", AccentClosed: "text-destructive",
+				}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = pulseStatCard(
-					"Pull requests",
-					strconv.Itoa(data.PullsOpened), "opened",
-					strconv.Itoa(data.PullsMerged), "merged",
-					data.PullsLast30,
-					"Pull requests opened",
-					"", "text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]",
-				).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = pulseStatCard(pulseStat{
+					Label: "Pull requests", Opened: data.PullsOpened, OpenedLabel: "opened", Closed: data.PullsMerged, ClosedLabel: "merged",
+					Chart: data.PullsLast30, ChartMetric: "Pull requests opened", AccentClosed: "text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]",
+				}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = pulseStatCard(
-					"Commits",
-					strconv.Itoa(data.RecentCommits), "commits",
-					"", "",
-					data.CommitsLast30,
-					"Commits",
-					"", "",
-				).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = pulseStatCard(pulseStat{
+					Label: "Commits", Opened: data.RecentCommits, OpenedLabel: "commits", Closed: -1,
+					Chart: data.CommitsLast30, ChartMetric: "Commits",
+				}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -339,7 +354,7 @@ func Pulse(data view.PulseData) templ.Component {
 					var templ_7745c5c3_Var16 string
 					templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/graphs/contributors")).ResolveURL(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 105, Col: 94}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 116, Col: 94}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
 					if templ_7745c5c3_Err != nil {
@@ -365,7 +380,7 @@ func Pulse(data view.PulseData) templ.Component {
 						var templ_7745c5c3_Var17 string
 						templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(c.Username)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 111, Col: 74}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 122, Col: 74}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
 						if templ_7745c5c3_Err != nil {
@@ -378,7 +393,7 @@ func Pulse(data view.PulseData) templ.Component {
 						var templ_7745c5c3_Var18 string
 						templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinStringErrs(components.Count(c.Commits, "commit", "commits"))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 112, Col: 124}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pulse.templ`, Line: 123, Col: 124}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var18))
 						if templ_7745c5c3_Err != nil {

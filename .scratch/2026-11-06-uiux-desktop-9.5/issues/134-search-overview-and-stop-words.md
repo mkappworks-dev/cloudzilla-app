@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -25,8 +25,8 @@ Shot names refer to the wave 10 capture; the screenshots are not kept in the rep
 
 ## Acceptance criteria
 
-- [ ] The states named above are fixed in light and dark at 1440
-- [ ] The matching page in `mockups/` changes in the same PR when the layout or copy does
+- [x] The states named above are fixed in light and dark at 1440
+- [x] The matching page in `mockups/` changes in the same PR when the layout or copy does
 
 ## Verification
 
@@ -35,3 +35,10 @@ Seeded throwaway server, the named states at 1440 in light and dark, checked aga
 ## Comments
 
 2026-12-15 (wave 10 re-score): opened by ticket 22.
+
+2026-12-15 (implementation): The All tab previews five rows per category (`service.SearchPreviewPerGroup`), each with a "View all
+N" link when more match, so Pull requests, Users and Organizations are no longer pushed below 20 issues. The Code tab
+says "counted on open" because code search only runs on its own page. The empty message quotes the query
+(`No results found for “the”.`), and an unknown `type` shows "Showing all results" (`SearchResults.TypeFallback`).
+Checked at 1440 in light and dark on a seeded throwaway server; `mockups/search.html` and `docs/api-reference.md`
+match.

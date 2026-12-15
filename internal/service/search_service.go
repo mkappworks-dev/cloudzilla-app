@@ -19,8 +19,11 @@ import (
 )
 
 const (
-	// SearchPerPage is the rows per page of one type, and per group on the All tab.
+	// SearchPerPage is the rows per page of one type.
 	SearchPerPage = 20
+	// SearchPreviewPerGroup is the rows per group on the All tab, so a type with many matches doesn't push the
+	// others below the fold; each group's "View all" link opens the full list.
+	SearchPreviewPerGroup = 5
 	// searchMaxPage bounds the OFFSET a request can ask Postgres to skip.
 	searchMaxPage = 100
 )
@@ -35,7 +38,7 @@ const (
 // searchTypes are the tab values Search honors; anything else, from a hand-typed or stale link, searches All.
 var searchTypes = []string{"all", "repos", "issues", "pulls", "users", "orgs"}
 
-// SearchParams is one search request. Page applies to a single type; the All tab shows each type's first page.
+// SearchParams is one search request. Page applies to a single type; the All tab shows only a preview per type.
 type SearchParams struct {
 	Query, Type, Sort string
 	Page              int
@@ -59,6 +62,8 @@ type SearchResults struct {
 	Type   string // "all","repos","issues","pulls","users","orgs"
 	Sort   string
 	Page   int
+	// TypeFallback means the request named a type that doesn't exist, so All was searched instead.
+	TypeFallback bool
 }
 
 // Empty reports whether nothing matched in any group.
@@ -101,7 +106,9 @@ func (s *SearchService) Search(ctx context.Context, p SearchParams) (*SearchResu
 	if p.Sort != SearchSortNewest && p.Sort != SearchSortUpdated {
 		p.Sort = SearchSortBest
 	}
-	if !slices.Contains(searchTypes, p.Type) {
+	known := slices.Contains(searchTypes, p.Type)
+	fallback := p.Type != "" && !known
+	if !known {
 		p.Type = ""
 	}
 	all := p.Type == "all" || p.Type == ""
@@ -109,8 +116,11 @@ func (s *SearchService) Search(ctx context.Context, p SearchParams) (*SearchResu
 	if !all {
 		page = min(max(p.Page, 1), searchMaxPage)
 	}
-	results := &SearchResults{Query: p.Query, Type: p.Type, Sort: p.Sort, Page: page}
+	results := &SearchResults{Query: p.Query, Type: p.Type, Sort: p.Sort, Page: page, TypeFallback: fallback}
 	opts := store.SearchOpts{Limit: SearchPerPage, Offset: (page - 1) * SearchPerPage, Sort: p.Sort}
+	if all {
+		opts.Limit = SearchPreviewPerGroup
+	}
 	lists := func(kind string) bool { return all || p.Type == kind }
 
 	var (
