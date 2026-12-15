@@ -80,8 +80,15 @@ templ Commit(data view.CommitData) {
 				}
 			</section>
 
-			for _, f := range data.Commit.Files {
-				@fragments.FileDiff(f)
+			if len(data.Commit.Files) > 0 {
+				<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+					@components.FileOutline(data.Commit.Files)
+					<div class="min-w-0 flex flex-col gap-6">
+						for i, f := range data.Commit.Files {
+							@fragments.FileDiff(f, "diff-"+strconv.Itoa(i))
+						}
+					</div>
+				</div>
 			}
 		</div>
 	}

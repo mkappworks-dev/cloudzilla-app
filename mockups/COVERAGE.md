@@ -252,11 +252,12 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `refs.html#q=dependabot` searches the branches; the data holds a capped `2,000+` row and a "No
   shared history" row. The real page says "No shared history" only when both histories fit within the 2,000-commit cap.
 - **Ahead of the app** ([code-history-and-branches](../.scratch/2026-12-15-code-history-and-branches/spec.md); each
-  ticket's PR brings its page level): `commit.html` with the changed-file outline (`#files=many` adds 57 entries and the
-  filter field), `new_file.html` without its Upload tab, and the new `upload_file.html` page (`#many|one|error`: several
-  files, one file, a refused batch).
+  ticket's PR brings its page level): `new_file.html` without its Upload tab, and the new `upload_file.html` page
+  (`#many|one|error`: several files, one file, a refused batch).
 - **Mock-only state:** `commit.html#menu=open` opens the Download menu (`.patch` and `.diff`); its links go nowhere in
-  the mock.
+  the mock. `commit.html#files=many` adds 57 outline entries of every status, which brings the filter field (the app
+  shows it above 20 files); the extra entries all link to the first diff. The mock marks the first entry
+  `aria-current="location"` and doesn't follow the scroll.
 - **Mock-only state:** `owner_packages.html?state=list|manage|delete|relink` shows the tab to anyone but the path owner,
   to the path owner (Delete and Re-link per row, and a package in a private repository they cannot read, named but not
   linked), and the two dialogs. Delete and Re-link only toast. The organization bar's Packages tab and

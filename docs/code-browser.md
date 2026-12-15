@@ -282,6 +282,22 @@ binary (a NUL byte in the first 8000). Every raw response carries `X-Content-Typ
 origin. Files over 25 MB get a 403 telling the user to clone instead, because go-git inflates a packed blob whole before
 the first byte can be read.
 
+---
+
+## Commit page
+
+### Commit outline
+
+The commit page lists its changed files in `components.FileOutline`: a sticky 260 px column beside the diffs from the
+`lg` breakpoint (the PR Files tab's width), and above them on narrower screens, as a `<details>` that the page renders
+open and `file-outline.js` closes, so without JavaScript a phone shows it expanded. An entry has a status mark (`+`
+added, `●` modified, `−` deleted, `→` renamed, each with a screen-reader label), the path (a rename reads `old → new`,
+truncated from the left with the full path in `title`), `+n −n` or "binary", and a link to `#diff-<index>`, the id
+`fragments.FileDiff` gives each card on the commit page and the PR Files tab gives each section. A mode-only change has
+no flag of its own on `FileDiff` and reads as a modification with `+0 −0`. The script marks the entry of the diff
+nearest the top `aria-current="location"`. Above 20 files a filter field (Alpine, hidden without JavaScript) narrows the
+entries by path. An empty commit renders no outline and no column.
+
 ### Commit patches
 
 The commit page's Download menu links `/{owner}/{repo}/commit/{sha}.patch` and `.diff`, served by `RawCommitPatch` from

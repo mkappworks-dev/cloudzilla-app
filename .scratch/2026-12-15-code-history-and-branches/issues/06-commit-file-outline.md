@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 
 Spec: [../spec.md](../spec.md) (Commit page). Mock: [commit.html](../../../mockups/commit.html) (`#files=many` for the
@@ -23,10 +23,31 @@ filter field). Blocked by 05 only because both edit `commit.templ` and `commit.h
 
 ## Acceptance criteria
 
-- [ ] Every changed file has one outline entry with the right status, counts and anchor, including a pure rename and a
+- [x] Every changed file has one outline entry with the right status, counts and anchor, including a pure rename and a
       mode-only change
-- [ ] The links jump to the diff with the sticky header not covering it; keyboard order is outline, then diffs
-- [ ] A commit with one file still shows the outline; a commit with none (empty commit) shows none and no empty column
-- [ ] A 60-file commit shows the filter field and it narrows entries
-- [ ] Layout holds at 1440 and at a phone width (outline collapsed)
-- [ ] Real page checked at 1440 in light and dark with the mock beside it
+- [x] The links jump to the diff with the sticky header not covering it; keyboard order is outline, then diffs
+- [x] A commit with one file still shows the outline; a commit with none (empty commit) shows none and no empty column
+- [x] A 60-file commit shows the filter field and it narrows entries
+- [x] Layout holds at 1440 and at a phone width (outline collapsed)
+- [x] Real page checked at 1440 in light and dark with the mock beside it
+
+## Comments
+
+**Claude, 2026-12-15.** Done. Notes and deviations:
+
+- `fragments.FileDiff(f, id)` takes the anchor; the commit page passes `diff-<index>`, the id the PR Files tab already
+  gives its sections, and the edit and preview pages pass `""`. The column is 260 px, the PR Files tab's and the file
+  tree sidebar's width (the mock had 17rem and now matches).
+- The app has no sticky site header, so the diffs take `scroll-mt-4` (the mock's `scroll-mt-20` came down with it); a
+  jump puts the file's header 16 px from the top. A jump to one of the last files, which can't reach the top, still
+  marks that entry current.
+- The filter is a few lines of Alpine: `file_tree.js`'s `fileTree` filters folders and saved open state, which the flat
+  outline doesn't have. It is `x-cloak`ed, so without JavaScript there's no dead field.
+- The outline renders open and `file-outline.js` closes it below `lg`, so without JavaScript a phone shows it expanded
+  above the diffs; at `lg` the summary can't collapse it.
+- `FileDiff` has no mode, so a mode-only change reads as Modified with `+0 −0` (`TestGetCommit_ListsPureRenameAndModeOnlyChange`
+  checks `GetCommit` lists it, and a pure rename, as one file each).
+- Checked on a throwaway server at 1440 in light and dark beside `commit.html` and `commit.html#files=many`: a six-file
+  commit (rename, delete, add, binary, mode-only, modify), a 60-file commit (filter narrows 60 to 3, Escape clears it,
+  the current entry follows the scroll), anchor jumps, Tab order (Download, parent, outline, then diffs), a one-file
+  commit (outline), an empty commit (no nav, no grid), and 390 px wide (collapsed, opens without horizontal scroll).

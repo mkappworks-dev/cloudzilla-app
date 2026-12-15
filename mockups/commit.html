@@ -96,9 +96,9 @@ Adds an is_private column with an index, and tightens the visibility check in Re
       </span>
     </section>
 
-    <div class="grid items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
       <nav aria-label="Changed files" class="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
-        <details id="outline" class="rounded-md border border-border bg-card">
+        <details id="outline" open class="rounded-md border border-border bg-card">
           <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-[12px] font-mono uppercase tracking-wider text-muted-foreground [&::-webkit-details-marker]:hidden lg:cursor-default">
             <span>Files changed <span id="outline-count" class="ml-1 rounded-full bg-muted px-1.5 text-xs normal-case">3</span></span>
           </summary>
@@ -106,15 +106,15 @@ Adds an is_private column with an index, and tightens the visibility check in Re
             <label for="outline-q" class="sr-only">Filter changed files</label>
             <input id="outline-q" type="text" autocomplete="off" placeholder="Filter files" class="h-8 w-full rounded border border-input bg-field px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
           </div>
-          <ul id="outline-list" class="border-t border-border p-1 text-[13px]">
-            <li><a href="#diff-0" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent" title="internal/service/repo_service.go"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>internal/service/repo_service.go</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+4</span> <span class="text-destructive">−1</span></span></a></li>
-            <li><a href="#diff-1" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent" title="internal/db/migrations/0042_repo_visibility.sql"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>internal/db/migrations/0042_repo_visibility.sql</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+2</span> <span class="text-destructive">−1</span></span></a></li>
-            <li><a href="#diff-2" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent" title="docs/git-transport.md"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>docs/git-transport.md</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+2</span> <span class="text-destructive">−0</span></span></a></li>
+          <ul id="outline-list" class="flex flex-col border-t border-border p-1 text-[13px]">
+            <li><a href="#diff-0" aria-current="location" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground" title="internal/service/repo_service.go"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>internal/service/repo_service.go</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+4</span> <span class="text-destructive">−1</span></span></a></li>
+            <li><a href="#diff-1" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground" title="internal/db/migrations/0042_repo_visibility.sql"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>internal/db/migrations/0042_repo_visibility.sql</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+2</span> <span class="text-destructive">−1</span></span></a></li>
+            <li><a href="#diff-2" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground" title="docs/git-transport.md"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>docs/git-transport.md</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+2</span> <span class="text-destructive">−0</span></span></a></li>
           </ul>
         </details>
       </nav>
-      <div class="min-w-0 space-y-6">
-<article id="diff-0" class="rounded-md border border-border bg-card overflow-hidden scroll-mt-20">
+      <div class="min-w-0 flex flex-col gap-6">
+<article id="diff-0" class="rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
 <div class="bg-muted/40 border-b border-border px-4 py-2 flex items-center justify-between">
 <code class="text-sm font-mono text-foreground">internal/service/repo_service.go</code>
 <div class="text-xs text-muted-foreground ml-4 shrink-0">
@@ -205,7 +205,7 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 </div>
 </article>
 
-<article id="diff-1" class="rounded-md border border-border bg-card overflow-hidden scroll-mt-20">
+<article id="diff-1" class="rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
 <div class="bg-muted/40 border-b border-border px-4 py-2 flex items-center justify-between">
 <code class="text-sm font-mono text-foreground">internal/db/migrations/0042_repo_visibility.sql</code>
 <div class="text-xs text-muted-foreground ml-4 shrink-0">
@@ -254,7 +254,7 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 </div>
 </article>
 
-<article id="diff-2" class="rounded-md border border-border bg-card overflow-hidden scroll-mt-20">
+<article id="diff-2" class="rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
 <div class="bg-muted/40 border-b border-border px-4 py-2 flex items-center justify-between">
 <code class="text-sm font-mono text-foreground">docs/git-transport.md</code>
 <div class="text-xs text-muted-foreground ml-4 shrink-0">
@@ -309,6 +309,7 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 (function () {
   var det = document.getElementById('outline');
   det.open = matchMedia('(min-width: 1024px)').matches;
+  det.querySelector('summary').addEventListener('click', function (e) { if (matchMedia('(min-width: 1024px)').matches) e.preventDefault(); });
   var list = document.getElementById('outline-list');
   if (/files=many/.test(location.hash)) {
     var K = { A: ['+', 'text-success', 'Added'], D: ['−', 'text-destructive', 'Deleted'], R: ['→', 'text-muted-foreground', 'Renamed'], M: ['●', 'text-warning', 'Modified'] };
@@ -316,7 +317,7 @@ Adds an is_private column with an index, and tightens the visibility check in Re
       var k = 'MMAMDRMA'[i % 8], p = (i % 3 ? 'internal/handler/' : 'internal/view/pages/') + 'file_' + i + (i % 3 ? '.go' : '.templ');
       var label = k === 'R' ? 'old_' + i + ' → ' + p : p;
       var li = document.createElement('li');
-      li.innerHTML = '<a href="#diff-0" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent" title="' + label + '"><span class="w-3 shrink-0 text-center font-mono ' + K[k][1] + '" aria-hidden="true">' + K[k][0] + '</span><span class="sr-only">' + K[k][2] + ':</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>' + label + '</bdi></span><span class="shrink-0 font-mono text-[11px]">' + (k === 'D' ? '<span class="text-destructive">−' + (i + 3) + '</span>' : '<span class="text-success">+' + (i + 1) + '</span> <span class="text-destructive">−' + (i % 5) + '</span>') + '</span></a>';
+      li.innerHTML = '<a href="#diff-0" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground" title="' + label + '"><span class="w-3 shrink-0 text-center font-mono ' + K[k][1] + '" aria-hidden="true">' + K[k][0] + '</span><span class="sr-only">' + K[k][2] + ':</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>' + label + '</bdi></span><span class="shrink-0 font-mono text-[11px]">' + (k === 'D' ? '<span class="text-destructive">−' + (i + 3) + '</span>' : '<span class="text-success">+' + (i + 1) + '</span> <span class="text-destructive">−' + (i % 5) + '</span>') + '</span></a>';
       list.appendChild(li);
     }
   }
