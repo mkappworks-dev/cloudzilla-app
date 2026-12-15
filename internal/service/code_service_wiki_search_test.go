@@ -161,3 +161,14 @@ func TestWikiSearch_RefusesBlankAndShortQueries(t *testing.T) {
 		t.Errorf("query kept %d runes, want %d", n, wikiMaxQuery)
 	}
 }
+
+func TestSnippetWindow_MatchLongerThanWindowKeepsWholeMatch(t *testing.T) {
+	word := strings.Repeat("x", 190)
+	line := "intro " + word + " tail words that follow the match for a while " + strings.Repeat("y ", 80)
+	ms := strings.Index(line, word)
+	me := ms + len(word)
+	start, end := snippetWindow(line, ms, me)
+	if start > ms || end < me || end > len(line) {
+		t.Fatalf("window [%d,%d) does not cover match [%d,%d)", start, end, ms, me)
+	}
+}

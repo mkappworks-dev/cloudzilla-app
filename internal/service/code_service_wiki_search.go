@@ -233,7 +233,11 @@ func snippetWindow(line string, ms, me int) (int, int) {
 	for end < len(line) && end > me && !utf8.RuneStart(line[end]) {
 		end--
 	}
-	if end < len(line) && line[end] != ' ' {
+	// A word longer than the window would leave end before the match end.
+	if end < me {
+		end = me
+	}
+	if end < len(line) && end > me && line[end] != ' ' {
 		if i := strings.LastIndexByte(line[me:end], ' '); i >= 0 {
 			end = me + i
 		}
