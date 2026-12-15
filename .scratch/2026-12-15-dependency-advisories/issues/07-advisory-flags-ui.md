@@ -21,8 +21,8 @@ Show each dependency's advisory verdict, a summary and the feed state on `PageDe
   version; the id links to `https://osv.dev/vulnerability/<id>` only when `advisories.external_links` is on. A package
   with one advisory and a pinned version stays one row tall until opened.
 - Table layout: columns Package, Type (only where `TracksDev`), Version, Advisories, so Advisories starts at the same x in
-  every group. `table-fixed`, Package `w-[30%]`, Type `w-24`, Version `w-40`, Advisories takes the rest. A group with
-  no Type column (`go`) keeps an empty `w-24` cell with an `sr-only` header, so every column lines up across groups. Rows are top-aligned (`align-top`).
+  every group. `table-fixed`, Package `w-[40%]`, Type `w-24`, Version `w-40`, Advisories takes the rest. A group with
+  no Type column (`go`) keeps an empty `w-24` cell with an `sr-only` header, so every column lines up across groups. The Advisories cells use `pl-4 pr-2` to trim the right padding. Rows are top-aligned (`align-top`).
   This moves Type before Version on the shipped page.
 - A summary line under the title: `N vulnerable dependencies · M advisories · 1 critical, 2 high` and a **Vulnerable
   only** link to `?show=vulnerable` (and back). The filter drops non-vulnerable rows and groups left empty; an empty
