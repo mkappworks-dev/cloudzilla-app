@@ -26,6 +26,7 @@
           if (window.htmx && htmx.process) htmx.process(tail);
         }
         applySearch();
+        applySelection();
         if (then) then();
       })
       .catch(function () { /* the note stays; the reader can retry or download the log */ });
@@ -55,22 +56,89 @@
   });
 
   var anchorTried = '';
+  var selAnchor = 0;
+
+  // "#L10" or "#L10-L25" as [from, to], from <= to; null for any other hash.
+  function parseRange(hash) {
+    var m = /^#L(\d+)(?:-L(\d+))?$/.exec(hash);
+    if (!m) return null;
+    var a = +m[1], b = m[2] ? +m[2] : a;
+    return [Math.min(a, b), Math.max(a, b)];
+  }
+
+  function rangeHash(a, b) { return '#L' + a + (b > a ? '-L' + b : ''); }
+
+  function applySelection() {
+    document.querySelectorAll('[data-sel]').forEach(function (r) { r.removeAttribute('data-sel'); });
+    var old = document.querySelector('[data-copy-link]');
+    if (old) old.remove();
+    var r = parseRange(location.hash);
+    if (!r) return;
+    for (var n = r[0]; n <= r[1]; n++) {
+      var row = document.getElementById('L' + n);
+      if (row) row.setAttribute('data-sel', '');
+    }
+    var first = document.getElementById('L' + r[0]), tpl = document.getElementById('line-copy-template');
+    if (!first || !tpl) return;
+    var btn = tpl.content.firstElementChild.cloneNode(true);
+    btn.querySelector('[data-copy-label]').textContent = r[1] > r[0] ? 'Copy link to lines ' + r[0] + '–' + r[1] : 'Copy link to line ' + r[0];
+    first.appendChild(btn);
+  }
+
+  document.addEventListener('click', function (e) {
+    var ln = e.target.closest('#job-log a[href^="#L"]');
+    if (!ln) return;
+    e.preventDefault();
+    var n = +ln.getAttribute('href').slice(2);
+    var from = e.shiftKey && selAnchor ? Math.min(selAnchor, n) : n;
+    var to = e.shiftKey && selAnchor ? Math.max(selAnchor, n) : n;
+    if (!e.shiftKey || !selAnchor) selAnchor = n;
+    history.replaceState(null, '', rangeHash(from, to));
+    applySelection();
+  });
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copy-link]');
+    if (!b) return;
+    var label = b.querySelector('[data-copy-label]'), status = document.getElementById('line-copy-status');
+    function done() {
+      var text = label.textContent;
+      label.textContent = 'Link copied';
+      if (status) status.textContent = 'Link copied';
+      setTimeout(function () { if (label.isConnected) label.textContent = text; if (status) status.textContent = ''; }, 1500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(location.href).then(done, function () { /* clipboard refused: the address bar holds the link */ });
+      return;
+    }
+    var ta = document.createElement('textarea');
+    ta.value = location.href;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (err) { /* the address bar holds the link */ }
+    ta.remove();
+  });
 
   function openAnchor() {
-    var m = /^#(L\d+)$/.exec(location.hash);
-    if (!m) return;
-    var row = document.getElementById(m[1]);
+    var r = parseRange(location.hash);
+    if (!r) return;
+    var row = document.getElementById('L' + r[0]);
     if (!row) {
       // A line past the rendered window: ask for the window around it once, then open it.
-      var body = document.getElementById('job-log');
-      if (body && body.dataset.windowUrl && anchorTried !== m[1]) {
-        anchorTried = m[1];
-        loadWindow(body.dataset.windowUrl + '?around=' + m[1].slice(1), openAnchor);
+      var body = document.getElementById('job-log'), key = 'L' + r[0];
+      if (body && body.dataset.windowUrl && anchorTried !== key) {
+        anchorTried = key;
+        loadWindow(body.dataset.windowUrl + '?around=' + r[0], openAnchor);
       }
       return;
     }
-    var d = row.closest('details');
-    if (d) d.open = true;
+    for (var n = r[0]; n <= r[1]; n++) {
+      var d = document.getElementById('L' + n);
+      d = d && d.closest('details');
+      if (d) d.open = true;
+    }
+    selAnchor = r[0];
+    applySelection();
     row.scrollIntoView({ block: 'center' });
   }
 

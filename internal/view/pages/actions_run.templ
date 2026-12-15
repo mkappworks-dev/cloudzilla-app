@@ -319,6 +319,13 @@ templ runJob(d view.ActionsRunData) {
 			@RunLogBody(j)
 		}
 	</section>
+	<template id="line-copy-template">
+		<button type="button" data-copy-link class="sticky right-3 z-10 order-last ml-auto mr-3 mt-px self-start inline-flex h-[22px] items-center gap-1.5 rounded-md border border-border bg-popover px-2.5 font-sans text-[12px] leading-none text-popover-foreground shadow-sm hover:bg-accent">
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
+			<span data-copy-label></span>
+		</button>
+	</template>
+	<span id="line-copy-status" role="status" class="sr-only"></span>
 }
 
 // RunLogBody is the log under the Job's header: the Steps and the note about the window of lines they hold. The
@@ -465,11 +472,14 @@ func thousands(n int) string {
 
 // Tailwind scans only .templ files: these are the background classes view.ParseANSI emits.
 // bg-muted bg-destructive/20 bg-success/20 bg-warning/20 bg-ring/20 bg-foreground/10
+// logRowSelected styles the rows of the selected line range, which actions_run.js marks with data-sel.
+const logRowSelected = "data-[sel]:bg-ring/15 data-[sel]:shadow-[inset_2px_0_0_var(--color-ring)]"
+
 func logRowClass(isErr bool) string {
 	if isErr {
-		return "flex target:bg-accent/30 bg-destructive/10"
+		return "flex bg-destructive/10 " + logRowSelected
 	}
-	return "flex target:bg-accent/30 hover:bg-muted/50"
+	return "flex hover:bg-muted/50 " + logRowSelected
 }
 
 templ runArtifacts(d view.ActionsRunData) {
