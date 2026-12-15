@@ -129,6 +129,16 @@ func TestRowDeleteButtons_AreQuietIcons(t *testing.T) {
 	}
 }
 
+func TestProjectRow_DeleteIsNamed(t *testing.T) {
+	out := render(t, pages.Projects(view.ProjectsData{
+		Owner: "alice", RepoName: "r", CanWrite: true, StateFilter: "open", OpenCount: 1,
+		Items: []service.ProjectListView{{Project: model.Project{ID: 3, Name: "Roadmap"}}},
+	}))
+	if !strings.Contains(out, "Delete project\n") && !strings.Contains(out, "Delete project</button>") {
+		t.Error("the project row's delete control has no visible label")
+	}
+}
+
 func TestAdminUser_SuspendAndRevokeAreNotFilled(t *testing.T) {
 	out := render(t, pages.AdminUser(view.AdminUserData{
 		BasePage: view.BasePage{CurrentUser: &middleware.Claims{UserID: 1, Username: "alice"}},
