@@ -101,7 +101,12 @@ func (h *Handler) CreateReply(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		replyBody = r.FormValue("body")
-		if pid := r.FormValue("parent_id"); pid != "" {
+		// reply_to is the card whose Reply was used; parent_id, its thread root, is the fallback.
+		pid := r.FormValue("reply_to")
+		if pid == "" {
+			pid = r.FormValue("parent_id")
+		}
+		if pid != "" {
 			v, err := strconv.ParseInt(pid, 10, 64)
 			if err != nil {
 				writeError(w, http.StatusBadRequest, service.ErrInvalidReplyParent.Error())

@@ -87,6 +87,7 @@ func TestDiscussionReplyCreated_ThreadNestsRepliesUnderTheRoot(t *testing.T) {
 	nested := view.RenderedDiscussionReply{
 		DiscussionReply: model.DiscussionReply{ID: 2, ParentID: sql.NullInt64{Int64: 1, Valid: true}, AuthorName: "yumi", CreatedAt: time.Now()},
 		ReplyToName:     "daisy",
+		ReplyToReplyID:  1,
 	}
 	var sb strings.Builder
 	if err := pages.DiscussionReplyCreated("acme", "widgets", 2, view.DiscussionThread{Root: root, Replies: []view.RenderedDiscussionReply{nested}}, 2, true, true, true).Render(context.Background(), &sb); err != nil {

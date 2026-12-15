@@ -51,6 +51,16 @@ func TestDiscussionReplies_NestOneLevelUnderTheRoot(t *testing.T) {
 	if grandchild.ParentID.Int64 != root.ID {
 		t.Errorf("a reply to a nested reply has parent %d, want the root %d", grandchild.ParentID.Int64, root.ID)
 	}
+	if !grandchild.ReplyToID.Valid || grandchild.ReplyToID.Int64 != child.ID {
+		t.Errorf("grandchild reply_to = %+v, want the nested reply %d", grandchild.ReplyToID, child.ID)
+	}
+	if !child.ReplyToID.Valid || child.ReplyToID.Int64 != root.ID {
+		t.Errorf("child reply_to = %+v, want the root %d", child.ReplyToID, root.ID)
+	}
+	stored, err := svc.ListReplies(ctx, d.ID)
+	if err != nil || len(stored) != 3 || stored[2].ReplyToID.Int64 != child.ID || stored[2].ParentID.Int64 != root.ID {
+		t.Errorf("stored replies = %+v, %v", stored, err)
+	}
 
 	other, err := svc.Create(ctx, repo.OwnerName, repo.Name, alice, "alice", d.CategoryID, "another", "")
 	if err != nil {

@@ -531,6 +531,20 @@ func TestDiscussions_ThreadedReplies(t *testing.T) {
 		t.Errorf("a reply to a nested reply has parent %d, want the root %d", got, root)
 	}
 
+	viaCard := e.do(t, metaReq{method: "POST", target: target, token: e.outsider.token, htmx: true,
+		form: url.Values{"body": {"to the nested card"}, "parent_id": {fmt.Sprint(root)}, "reply_to": {fmt.Sprint(nested)}}})
+	wantStatus(t, viaCard, http.StatusOK)
+	var replyTo, parent int64
+	if err := e.db.QueryRow(`SELECT parent_id, reply_to_id FROM discussion_replies WHERE body = 'to the nested card'`).Scan(&parent, &replyTo); err != nil {
+		t.Fatal(err)
+	}
+	if parent != root || replyTo != nested {
+		t.Errorf("reply_to form field stored parent %d reply_to %d, want %d and %d", parent, replyTo, root, nested)
+	}
+	if !strings.Contains(viaCard.Body.String(), fmt.Sprintf(`replied to <a href="#reply-%d" class="text-foreground hover:underline">%s</a>`, nested, e.writer.name)) {
+		t.Error("the swapped thread does not name the nested reply's author")
+	}
+
 	foreign := e.reply(t, other, e.owner.token, "other discussion")
 	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, token: e.owner.token, json: fmt.Sprintf(`{"body":"x","parent_id":%d}`, foreign)}), http.StatusBadRequest)
 
@@ -538,7 +552,8 @@ func TestDiscussions_ThreadedReplies(t *testing.T) {
 	wantStatus(t, e.do(t, metaReq{method: "PATCH", target: e.path("/discussions/%d", n), token: e.owner.token, json: fmt.Sprintf(`{"answer_id":%d}`, root)}), http.StatusNoContent)
 
 	page := e.page(t, e.pagePath("/discussions/%d", n), e.owner.token, false).Body.String()
-	for _, want := range []string{"Hide 2 replies", fmt.Sprintf(`replied to <a href="#reply-%d"`, root), "3 replies", "Answered", "Unmark answer", `name="parent_id"`} {
+	for _, want := range []string{"Hide 3 replies", fmt.Sprintf(`replied to <a href="#reply-%d"`, root),
+		fmt.Sprintf(`replied to <a href="#reply-%d" class="text-foreground hover:underline">%s</a>`, nested, e.writer.name), "4 replies", "Answered", "Unmark answer", `name="parent_id"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("detail page lacks %q", want)
 		}

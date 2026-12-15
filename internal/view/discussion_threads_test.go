@@ -31,3 +31,27 @@ func TestDiscussionThreads(t *testing.T) {
 		t.Error("a root has no ReplyToName")
 	}
 }
+
+// Alice starts a thread, Carol replies to Alice, Bob replies to Carol: Bob's card names Carol and links to her reply.
+func TestDiscussionThreads_RepliedToIsTheReplyAnswered(t *testing.T) {
+	alice := RenderedDiscussionReply{DiscussionReply: model.DiscussionReply{ID: 1, AuthorName: "alice"}}
+	carol := RenderedDiscussionReply{DiscussionReply: model.DiscussionReply{ID: 2, AuthorName: "carol",
+		ParentID: sql.NullInt64{Int64: 1, Valid: true}, ReplyToID: sql.NullInt64{Int64: 1, Valid: true}}}
+	bob := RenderedDiscussionReply{DiscussionReply: model.DiscussionReply{ID: 3, AuthorName: "bob",
+		ParentID: sql.NullInt64{Int64: 1, Valid: true}, ReplyToID: sql.NullInt64{Int64: 2, Valid: true}}}
+	gone := RenderedDiscussionReply{DiscussionReply: model.DiscussionReply{ID: 4, AuthorName: "dan",
+		ParentID: sql.NullInt64{Int64: 1, Valid: true}, ReplyToID: sql.NullInt64{Int64: 99, Valid: true}}}
+	got := DiscussionThreads([]RenderedDiscussionReply{alice, carol, bob, gone})
+	if len(got) != 1 || len(got[0].Replies) != 3 {
+		t.Fatalf("threads = %+v", got)
+	}
+	for i, want := range []struct {
+		name string
+		id   int64
+	}{{"alice", 1}, {"carol", 2}, {"alice", 1}} {
+		r := got[0].Replies[i]
+		if r.ReplyToName != want.name || r.ReplyToReplyID != want.id {
+			t.Errorf("reply %d replied to %q #%d, want %q #%d", r.ID, r.ReplyToName, r.ReplyToReplyID, want.name, want.id)
+		}
+	}
+}

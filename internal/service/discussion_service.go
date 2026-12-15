@@ -118,8 +118,8 @@ var ErrInvalidReplyParent = errors.New("parent_id must name a reply in this disc
 // ErrNestedAnswer is returned when a reply to a reply is marked as the answer: a thread is read from its root.
 var ErrNestedAnswer = errors.New("only a top-level reply can be the answer")
 
-// CreateReply posts a reply, under parentID when set. A reply to a nested reply is stored under that reply's root, so
-// threads are one level deep.
+// CreateReply posts a reply to parentID when set. It is stored under parentID's thread root, so threads are one level
+// deep, with parentID kept as its reply_to_id.
 func (s *DiscussionService) CreateReply(ctx context.Context, d model.Discussion, authorID int64, authorName, body string, parentID *int64) (*model.DiscussionReply, error) {
 	if body == "" {
 		return nil, fmt.Errorf("body is required")
@@ -143,6 +143,7 @@ func (s *DiscussionService) CreateReply(ctx context.Context, d model.Discussion,
 			root = parent.ParentID.Int64
 		}
 		r.ParentID = sql.NullInt64{Int64: root, Valid: true}
+		r.ReplyToID = sql.NullInt64{Int64: parent.ID, Valid: true}
 	}
 	if err := s.discussions.CreateReply(ctx, r); err != nil {
 		return nil, fmt.Errorf("create reply: %w", err)

@@ -321,6 +321,7 @@ templ discussionThreadForm(repliesURL, rootID string) {
 		class="rounded-md border border-border bg-card p-3 space-y-2"
 	>
 		<input type="hidden" name="parent_id" value={ rootID }/>
+		<input type="hidden" name="reply_to" value={ rootID } x-ref="replyTo"/>
 		<label for={ "reply-box-" + rootID } class="sr-only">Reply to thread</label>
 		<textarea id={ "reply-box-" + rootID } name="body" rows="3" required x-ref="box" class="w-full rounded-md border border-input bg-field px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" placeholder="Reply…"></textarea>
 		<div class="flex justify-end gap-2">
@@ -348,7 +349,7 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 				</span>
 			}
 			if reply.ReplyToName != "" {
-				<span class="text-muted-foreground">replied to <a href={ templ.SafeURL("#reply-" + strconv.FormatInt(reply.ParentID.Int64, 10)) } class="text-foreground hover:underline">{ reply.ReplyToName }</a></span>
+				<span class="text-muted-foreground">replied to <a href={ templ.SafeURL("#reply-" + strconv.FormatInt(reply.ReplyToReplyID, 10)) } class="text-foreground hover:underline">{ reply.ReplyToName }</a></span>
 			} else {
 				<span class="text-muted-foreground">replied</span>
 			}
@@ -363,10 +364,11 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 				<div class="ml-auto flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
 					if canReply {
 						@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
-							"type":       "button",
-							"class":      "h-10 lg:h-8",
-							"data-who":   reply.AuthorName,
-							"x-on:click": "replying = true; if ($refs.details) $refs.details.open = true; $nextTick(() => { $refs.box.value = '@' + $el.dataset.who + ' '; $refs.box.focus() })",
+							"type":          "button",
+							"class":         "h-10 lg:h-8",
+							"data-who":      reply.AuthorName,
+							"data-reply-to": strconv.FormatInt(reply.ID, 10),
+							"x-on:click":    "replying = true; if ($refs.details) $refs.details.open = true; $nextTick(() => { $refs.replyTo.value = $el.dataset.replyTo; $refs.box.value = '@' + $el.dataset.who + ' '; $refs.box.focus() })",
 						}) {
 							Reply
 						}

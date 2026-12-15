@@ -10,8 +10,9 @@ type RenderedDiscussionReply struct {
 	model.DiscussionReply
 	BodyHTML  string
 	Reactions []model.ReactionSummary
-	// ReplyToName is the author of the thread's root, set on a nested reply.
-	ReplyToName string
+	// ReplyToName and ReplyToReplyID name the reply a nested reply answered, set on nested replies only.
+	ReplyToName    string
+	ReplyToReplyID int64
 }
 
 // DiscussionThread is a top-level reply and the replies under it, each list oldest first.
@@ -21,10 +22,15 @@ type DiscussionThread struct {
 }
 
 // DiscussionThreads groups flat replies, oldest first, into threads. A reply whose root is missing becomes a thread of
-// its own rather than vanishing.
+// its own rather than vanishing. A nested reply's "replied to" is its reply_to_id reply in the same thread, else the
+// root.
 func DiscussionThreads(replies []RenderedDiscussionReply) []DiscussionThread {
 	var threads []DiscussionThread
 	at := map[int64]int{}
+	byID := make(map[int64]RenderedDiscussionReply, len(replies))
+	for _, r := range replies {
+		byID[r.ID] = r
+	}
 	for _, r := range replies {
 		if !r.ParentID.Valid {
 			at[r.ID] = len(threads)
@@ -41,7 +47,11 @@ func DiscussionThreads(replies []RenderedDiscussionReply) []DiscussionThread {
 			threads = append(threads, DiscussionThread{Root: r})
 			continue
 		}
-		r.ReplyToName = threads[i].Root.AuthorName
+		to := threads[i].Root
+		if t, ok := byID[r.ReplyToID.Int64]; r.ReplyToID.Valid && ok && (t.ID == to.ID || t.ParentID.Int64 == to.ID) {
+			to = t
+		}
+		r.ReplyToName, r.ReplyToReplyID = to.AuthorName, to.ID
 		threads[i].Replies = append(threads[i].Replies, r)
 	}
 	return threads

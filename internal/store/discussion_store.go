@@ -367,14 +367,14 @@ func (s *DiscussionStore) SetCategory(ctx context.Context, id, categoryID int64)
 func (s *DiscussionStore) CreateReply(ctx context.Context, reply *model.DiscussionReply) error {
 	return s.db.QueryRowContext(ctx,
 		`WITH r AS (
-		   INSERT INTO discussion_replies (discussion_id, parent_id, author_id, author_name, body)
-		   VALUES ($1, $2, $3, $4, $5)
+		   INSERT INTO discussion_replies (discussion_id, parent_id, reply_to_id, author_id, author_name, body)
+		   VALUES ($1, $2, $3, $4, $5, $6)
 		   RETURNING id, discussion_id, created_at, updated_at
 		 ), bump AS (
 		   UPDATE discussions SET updated_at = r.created_at FROM r WHERE discussions.id = r.discussion_id
 		 )
 		 SELECT id, created_at, updated_at FROM r`,
-		reply.DiscussionID, reply.ParentID, reply.AuthorID, reply.AuthorName, reply.Body,
+		reply.DiscussionID, reply.ParentID, reply.ReplyToID, reply.AuthorID, reply.AuthorName, reply.Body,
 	).Scan(&reply.ID, &reply.CreatedAt, &reply.UpdatedAt)
 }
 
@@ -382,9 +382,9 @@ func (s *DiscussionStore) CreateReply(ctx context.Context, reply *model.Discussi
 func (s *DiscussionStore) GetReply(ctx context.Context, id int64) (*model.DiscussionReply, error) {
 	var r model.DiscussionReply
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, discussion_id, parent_id, author_id, author_name, body, is_answer, created_at, updated_at
+		`SELECT id, discussion_id, parent_id, reply_to_id, author_id, author_name, body, is_answer, created_at, updated_at
 		 FROM discussion_replies WHERE id = $1`, id,
-	).Scan(&r.ID, &r.DiscussionID, &r.ParentID, &r.AuthorID, &r.AuthorName, &r.Body, &r.IsAnswer, &r.CreatedAt, &r.UpdatedAt)
+	).Scan(&r.ID, &r.DiscussionID, &r.ParentID, &r.ReplyToID, &r.AuthorID, &r.AuthorName, &r.Body, &r.IsAnswer, &r.CreatedAt, &r.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -396,7 +396,7 @@ func (s *DiscussionStore) GetReply(ctx context.Context, id int64) (*model.Discus
 
 func (s *DiscussionStore) ListReplies(ctx context.Context, discussionID int64) ([]model.DiscussionReply, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, discussion_id, parent_id, author_id, author_name, body, is_answer, created_at, updated_at
+		`SELECT id, discussion_id, parent_id, reply_to_id, author_id, author_name, body, is_answer, created_at, updated_at
 		 FROM discussion_replies WHERE discussion_id = $1 ORDER BY created_at ASC`,
 		discussionID,
 	)
@@ -407,7 +407,7 @@ func (s *DiscussionStore) ListReplies(ctx context.Context, discussionID int64) (
 	var replies []model.DiscussionReply
 	for rows.Next() {
 		var r model.DiscussionReply
-		if err := rows.Scan(&r.ID, &r.DiscussionID, &r.ParentID, &r.AuthorID, &r.AuthorName, &r.Body, &r.IsAnswer, &r.CreatedAt, &r.UpdatedAt); err != nil {
+		if err := rows.Scan(&r.ID, &r.DiscussionID, &r.ParentID, &r.ReplyToID, &r.AuthorID, &r.AuthorName, &r.Body, &r.IsAnswer, &r.CreatedAt, &r.UpdatedAt); err != nil {
 			return nil, err
 		}
 		replies = append(replies, r)
