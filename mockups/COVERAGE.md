@@ -235,7 +235,7 @@ Some controls and forms have no behaviour. In particular:
   `org_settings.html` show the package line with a quota; the real pages show usage alone when the quota is `0`.
 - **Mock-only state:** `unsubscribe.html?link=thread|all|invalid` shows the confirm page for a thread link, for an
   all-email link, and for an invalid or expired link. `search.html?state=error` shows a failed query, with the issues
-  group missing.
+  group missing, and `search.html?q=oauth&type=bogus` shows the "Showing all results" fallback for an unknown type.
 - **Mock-only state:** `admin_access_policies.html?state=on|off|confirm` shows the allowlist with rules, with none, and
   with the confirm dialog open.
 - **Mock-only state:** `package_detail.html?state=container|private|generic|delete|mismatch|relink|quota` shows a

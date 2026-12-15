@@ -8,6 +8,7 @@ type Tab struct {
 	URL      string
 	IsActive bool
 	Count    int // -1 means no count badge
+	Note     string // shown where the count would be when it isn't known, e.g. "counted on open"
 }
 
 // TabBar renders a horizontal tab navigation bar with optional count badges.
@@ -22,6 +23,8 @@ templ TabBar(tabs []Tab) {
 				{ t.Label }
 				if t.Count >= 0 {
 					<span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label={ Count(t.Count, "item", "items") }>{ strconv.Itoa(t.Count) }</span>
+				} else if t.Note != "" {
+					<span class="ml-0.5 text-xs text-muted-foreground">{ t.Note }</span>
 				}
 			}
 		}

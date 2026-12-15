@@ -67,6 +67,9 @@ templ Search(data view.SearchData) {
 			}
 			if data.Query != "" {
 				@components.TabBar(searchTabs(data))
+				if data.Results != nil && data.Results.TypeFallback {
+					<p class="text-sm text-muted-foreground">Showing all results.</p>
+				}
 				if data.Failed {
 					@components.Alert(components.AlertDestructive) {
 						@components.AlertTitle() {
@@ -146,7 +149,7 @@ templ Search(data view.SearchData) {
 						}
 					}
 					if data.Results.Empty() && !data.Failed {
-						@components.EmptyStateWithHint("No results found for " + data.Query + ".", "Try different keywords or broaden your search.")
+						@components.EmptyStateWithHint("No results found for “" + data.Query + "”.", "Try different keywords or broaden your search.")
 					}
 					if !searchIsAll(data) {
 						@components.Pager(data.Results.Page, data.Results.TotalPages(), searchPageURL(data, data.Results.Page-1), searchPageURL(data, data.Results.Page+1))
@@ -273,7 +276,7 @@ func searchTabs(data view.SearchData) []components.Tab {
 		{Label: "Issues", URL: href("issues"), IsActive: data.Type == "issues", Count: count(r.Totals.Issues)},
 		{Label: "Pull requests", URL: href("pulls"), IsActive: data.Type == "pulls", Count: count(r.Totals.Pulls)},
 		{Label: "Users", URL: href("users"), IsActive: data.Type == "users", Count: count(r.Totals.Users)},
-		{Label: "Code", URL: "/search/code?q=" + url.QueryEscape(data.Query), IsActive: data.Type == "code", Count: -1},
+		{Label: "Code", URL: "/search/code?q=" + url.QueryEscape(data.Query), IsActive: data.Type == "code", Count: -1, Note: "counted on open"},
 	}
 }
 

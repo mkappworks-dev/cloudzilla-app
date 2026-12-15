@@ -69,3 +69,39 @@ func TestSearch_AllTab_LinksToTheRestOfAGroup(t *testing.T) {
 		t.Error("the All tab has no pager")
 	}
 }
+
+func TestSearch_EmptyMessageQuotesTheQuery(t *testing.T) {
+	t.Parallel()
+	out := renderPage(t, pages.Search(view.SearchData{
+		Query: "the", Type: "all",
+		Results: &service.SearchResults{Query: "the", Type: "all"},
+	}))
+
+	if !strings.Contains(out, "No results found for “the”.") {
+		t.Error("the empty message should put the query in quotes so a stop word doesn't read as part of the sentence")
+	}
+}
+
+func TestSearch_TypeFallbackSaysAllResultsAreShown(t *testing.T) {
+	t.Parallel()
+	out := renderPage(t, pages.Search(view.SearchData{
+		Query: "brave", Type: "",
+		Results: &service.SearchResults{Query: "brave", TypeFallback: true},
+	}))
+
+	if !strings.Contains(out, "Showing all results.") {
+		t.Error("an unknown type should say it fell back to All")
+	}
+}
+
+func TestSearch_CodeTabSaysItIsCountedOnOpen(t *testing.T) {
+	t.Parallel()
+	out := renderPage(t, pages.Search(view.SearchData{
+		Query: "brave", Type: "all",
+		Results: &service.SearchResults{Query: "brave", Type: "all"},
+	}))
+
+	if !strings.Contains(out, "counted on open") {
+		t.Error("the Code tab has no count, so it should say why")
+	}
+}

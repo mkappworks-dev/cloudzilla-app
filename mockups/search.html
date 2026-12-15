@@ -72,15 +72,17 @@
   };
 
   // Mock-only: totals past the rows shown, standing in for SearchTotals, so the "View all" links and the pager appear.
-  var EXTRA = { repos: 40, issues: 22 };
+  var EXTRA = { repos: 40, issues: 22, pulls: 9 };
   var PER_PAGE = 20;
-  function total(res, k) { return res[k].length ? res[k].length + (EXTRA[k] || 0) : 0; }
+  var PREVIEW = 5;
+  function total(res, k) { return res.totals ? res.totals[k] : res[k].length ? res[k].length + (EXTRA[k] || 0) : 0; }
 
   function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
   function initials(n) { var p = n.trim().split(/\s+/); return (p.length > 1 ? p[0][0] + p[p.length - 1][0] : p[0][0]).toUpperCase(); }
 
   var query = '';
   var type = 'all';
+  var fellBack = false;
 
   // Marks words that start with a query token, like components.Highlight.
   function hl(text, q) {
@@ -195,7 +197,7 @@
     return '<section class="rounded-md border border-border bg-card overflow-hidden">' +
       (type === 'all' ? '<h2 class="px-6 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide bg-muted">' + GROUPS[key] + '</h2>' : '') +
       '<ul class="divide-y divide-border">' + rows + '</ul>' +
-      (type === 'all' && n > res[key].length
+      (type === 'all' && n > res[key + 'Shown'].length
         ? '<a href="search.html?q=' + encodeURIComponent(query) + '&type=' + key + '" data-type="' + key + '" class="block px-6 py-3 border-t border-border text-sm text-muted-foreground hover:text-foreground hover:bg-muted">View all ' + n + ' ' + GROUPS[key].toLowerCase() + ' →</a>'
         : '') +
       '</section>';
@@ -238,7 +240,7 @@
       var href = t[0] === 'code' ? 'code_search.html?q=' + encodeURIComponent(query) : 'search.html?q=' + encodeURIComponent(query) + '&type=' + t[0];
       return '<a href="' + href + '" data-type="' + t[0] + '"' + (active ? ' aria-current="page"' : '') +
         ' class="' + cls + (active ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground') + '">' + t[1] +
-        (counted ? '<span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="' + n + (n === 1 ? ' item' : ' items') + '">' + n + '</span>' : '') + '</a>';
+        (counted ? '<span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="' + n + (n === 1 ? ' item' : ' items') + '">' + n + '</span>' : t[0] === 'code' ? '<span class="ml-0.5 text-xs text-muted-foreground">counted on open</span>' : '') + '</a>';
     }).join('') + '</nav>';
   }
 
@@ -254,20 +256,26 @@
     var failed = new URLSearchParams(location.search).get('state') === 'error';
     var res = search(query);
     if (failed) res.issues = [];
+    var totals = {};
+    Object.keys(GROUPS).forEach(function (k) { totals[k] = total(res, k); });
+    res.totals = totals;
+    if (type === 'all') Object.keys(GROUPS).forEach(function (k) { res[k + 'Shown'] = res[k].slice(0, PREVIEW); });
+    else Object.keys(GROUPS).forEach(function (k) { res[k + 'Shown'] = res[k]; });
     var shows = function (k) { return type === 'all' || type === k; };
     var html = tabs(res);
+    if (fellBack) html += '<p class="text-sm text-muted-foreground">Showing all results.</p>';
     if (failed) html += ALERT;
     var empty = !res.repos.length && !res.orgs.length && !res.issues.length && !res.pulls.length && !res.users.length;
     if (!empty) html += toolbar(res);
-    if (shows('repos') && res.repos.length) html += group('repos', res.repos.map(function (r) { return repoRow(r, query); }).join(''), res);
-    if (shows('orgs') && res.orgs.length) html += group('orgs', res.orgs.map(function (o) { return personRow(o, query, 'org_profile.html'); }).join(''), res);
-    if (shows('issues') && res.issues.length) html += group('issues', res.issues.map(function (i) { return issueRow(i, query); }).join(''), res);
-    if (shows('pulls') && res.pulls.length) html += group('pulls', res.pulls.map(function (p) { return prRow(p, query); }).join(''), res);
-    if (shows('users') && res.users.length) html += group('users', res.users.map(function (u) { return personRow(u, query, 'profile.html'); }).join(''), res);
+    if (shows('repos') && res.repos.length) html += group('repos', res.reposShown.map(function (r) { return repoRow(r, query); }).join(''), res);
+    if (shows('orgs') && res.orgs.length) html += group('orgs', res.orgsShown.map(function (o) { return personRow(o, query, 'org_profile.html'); }).join(''), res);
+    if (shows('issues') && res.issues.length) html += group('issues', res.issuesShown.map(function (i) { return issueRow(i, query); }).join(''), res);
+    if (shows('pulls') && res.pulls.length) html += group('pulls', res.pullsShown.map(function (p) { return prRow(p, query); }).join(''), res);
+    if (shows('users') && res.users.length) html += group('users', res.usersShown.map(function (u) { return personRow(u, query, 'profile.html'); }).join(''), res);
     if (type !== 'all') html += pager(res);
     // The real page only shows this when every group is empty, not just the selected tab's, and not after an error.
     if (empty && !failed) {
-      html += '<div class="' + EMPTY + '"><p class="text-muted-foreground">No results found for ' + esc(query) + '.</p>' +
+      html += '<div class="' + EMPTY + '"><p class="text-muted-foreground">No results found for “' + esc(query) + '”.</p>' +
         '<p class="text-sm text-muted-foreground mt-2">Try different keywords or broaden your search.</p></div>';
     }
     out.innerHTML = html;
@@ -283,6 +291,7 @@
   function go(q, t, push) {
     query = q;
     type = t;
+    if (push) fellBack = false;
     input.value = q;
     syncClear();
     if (push) history.pushState(null, '', 'search.html?q=' + encodeURIComponent(q) + (t !== 'all' ? '&type=' + t : ''));
@@ -291,7 +300,9 @@
   function fromLocation() {
     var p = new URLSearchParams(location.search);
     var t = p.get('type');
-    go((p.get('q') || '').trim(), TYPES.some(function (x) { return x[0] === t && t !== 'code'; }) ? t : 'all', false);
+    var known = TYPES.some(function (x) { return x[0] === t && t !== 'code'; });
+    fellBack = !!t && !known;
+    go((p.get('q') || '').trim(), known ? t : 'all', false);
   }
 
   document.getElementById('search-form').addEventListener('submit', function (e) {
