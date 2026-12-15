@@ -33,6 +33,23 @@ Each `/`-separated segment of the name is path-escaped. `advisories.registry_url
 registry, leaving the others; a base that is not an absolute http(s) URL, or a manager not in the table, fails startup
 with an error naming the key. `advisories.external_links = false` renders every package name as text.
 
+## Exact pins
+
+Advisories are checked only for a dependency whose declared version is one exact release. The stored `version` cannot
+say so (the `package.json` parser strips `^~>=`, so `4.1.0` may have been `^4.1.0`), so each parser sets
+`repo_dependencies.pinned` (migration 174) from the manifest's original text and leaves the displayed version as it was:
+
+| Manifest                                                             | Pinned when the requirement is                                                                            |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `go.mod`, `Gemfile.lock`                                             | always                                                                                                    |
+| `package.json`                                                       | a bare `1.2.3` or `=1.2.3` (a pre-release too); not `^`, `~`, `>`, `<`, `*`, `x`, a range, a tag or a URL |
+| `Gemfile`                                                            | a bare `1.2.3` or `= 1.2.3`, and no second version string; not `~>` or `>=`                               |
+| `requirements.txt`, `pyproject.toml` (PEP 621 and Poetry), `Pipfile` | `==` or `===` of one release, no `*` and no second clause; Poetry's bare `1.2.3` is a caret               |
+| `Cargo.toml`                                                         | `=1.2.3`; a bare `1.2.3` is a caret requirement                                                           |
+
+A missing version is never pinned. Rows written before migration 174 default to unpinned and read "not checked" until
+the repository's next push to its default branch (or mirror sync) re-parses them. Nothing re-parses them in bulk.
+
 ## Advisory feed
 
 The instance never asks an advisory service about a package: advisories come from an offline OSV dump that an

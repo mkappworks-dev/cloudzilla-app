@@ -43,27 +43,21 @@ ON CONFLICT (repo_id) DO UPDATE SET commit_sha = EXCLUDED.commit_sha, branch = E
 		return tx.Commit()
 	}
 
-	// Insert in chunks to stay within PostgreSQL's 65535-parameter limit.
-	// With 5 params per row, 1000 rows = 5000 parameters per statement.
-	const chunkSize = 1000
+	// 6 params per row: 500 rows is 3000 parameters, far under PostgreSQL's 65535 limit.
+	const chunkSize = 500
 	for start := 0; start < len(deps); start += chunkSize {
-		end := start + chunkSize
-		if end > len(deps) {
-			end = len(deps)
-		}
-		chunk := deps[start:end]
-
+		chunk := deps[start:min(start+chunkSize, len(deps))]
 		placeholders := make([]string, len(chunk))
-		args := make([]interface{}, 0, len(chunk)*5)
+		args := make([]interface{}, 0, len(chunk)*6)
 		for i, d := range chunk {
-			base := i * 5
-			placeholders[i] = fmt.Sprintf("($%d, $%d, $%d, $%d, $%d)", base+1, base+2, base+3, base+4, base+5)
-			args = append(args, repoID, d.PackageMgr, d.Package, d.Version, d.IsDev)
+			b := i * 6
+			placeholders[i] = fmt.Sprintf("($%d, $%d, $%d, $%d, $%d, $%d)", b+1, b+2, b+3, b+4, b+5, b+6)
+			args = append(args, repoID, d.PackageMgr, d.Package, d.Version, d.IsDev, d.Pinned)
 		}
 
-		q := `INSERT INTO repo_dependencies (repo_id, package_mgr, package, version, is_dev) VALUES ` +
+		q := `INSERT INTO repo_dependencies (repo_id, package_mgr, package, version, is_dev, pinned) VALUES ` +
 			strings.Join(placeholders, ", ") +
-			` ON CONFLICT (repo_id, package_mgr, package) DO UPDATE SET version = EXCLUDED.version, is_dev = EXCLUDED.is_dev, updated_at = NOW()`
+			` ON CONFLICT (repo_id, package_mgr, package) DO UPDATE SET version = EXCLUDED.version, is_dev = EXCLUDED.is_dev, pinned = EXCLUDED.pinned, updated_at = NOW()`
 
 		if _, err := tx.ExecContext(ctx, q, args...); err != nil {
 			return fmt.Errorf("dependency replace insert: %w", err)
@@ -91,7 +85,7 @@ func (s *DependencyStore) GetScan(ctx context.Context, repoID int64) (*model.Dep
 // ListByRepo returns all dependencies for a repository, ordered by package manager then package name.
 func (s *DependencyStore) ListByRepo(ctx context.Context, repoID int64) ([]model.RepoDependency, error) {
 	const q = `
-SELECT id, repo_id, package_mgr, package, version, is_dev, updated_at
+SELECT id, repo_id, package_mgr, package, version, is_dev, pinned, updated_at
 FROM repo_dependencies
 WHERE repo_id = $1
 ORDER BY package_mgr, package`
@@ -105,7 +99,7 @@ ORDER BY package_mgr, package`
 	var deps []model.RepoDependency
 	for rows.Next() {
 		var d model.RepoDependency
-		if err := rows.Scan(&d.ID, &d.RepoID, &d.PackageMgr, &d.Package, &d.Version, &d.IsDev, &d.UpdatedAt); err != nil {
+		if err := rows.Scan(&d.ID, &d.RepoID, &d.PackageMgr, &d.Package, &d.Version, &d.IsDev, &d.Pinned, &d.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("scan dependency row: %w", err)
 		}
 		deps = append(deps, d)

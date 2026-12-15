@@ -45,9 +45,9 @@ DEPENDENCIES
 		t.Fatal(err)
 	}
 	assertDeps(t, got, []model.RepoDependency{
-		{PackageMgr: "rubygems", Package: "actionpack", Version: "7.1.3"},
-		{PackageMgr: "rubygems", Package: "nokogiri", Version: "1.16.2-x86_64-linux"},
-		{PackageMgr: "rubygems", Package: "rack", Version: "2.2.8"},
+		{PackageMgr: "rubygems", Package: "actionpack", Version: "7.1.3", Pinned: true},
+		{PackageMgr: "rubygems", Package: "nokogiri", Version: "1.16.2-x86_64-linux", Pinned: true},
+		{PackageMgr: "rubygems", Package: "rack", Version: "2.2.8", Pinned: true},
 	})
 }
 
@@ -81,7 +81,7 @@ gem("sidekiq", "7.0")
 		{PackageMgr: "rubygems", Package: "bootsnap"},
 		{PackageMgr: "rubygems", Package: "pry", IsDev: true},
 		{PackageMgr: "rubygems", Package: "rspec", IsDev: true},
-		{PackageMgr: "rubygems", Package: "byebug", Version: "1.2.3", IsDev: true},
-		{PackageMgr: "rubygems", Package: "sidekiq", Version: "7.0"},
+		{PackageMgr: "rubygems", Package: "byebug", Version: "1.2.3", IsDev: true, Pinned: true},
+		{PackageMgr: "rubygems", Package: "sidekiq", Version: "7.0", Pinned: true},
 	})
 }
