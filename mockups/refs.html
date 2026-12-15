@@ -30,7 +30,16 @@
         <h2 class="font-semibold text-foreground">Branches</h2>
         <button type="button" onclick="document.getElementById('new-branch-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>New branch</button>
       </div>
+      <div class="px-4 py-3 border-b border-border flex flex-wrap items-center gap-2">
+        <form id="branch-search" role="search" onsubmit="return false" class="relative min-w-56 flex-1">
+          <label for="branch-q" class="sr-only">Search branches</label>
+          <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+          <input id="branch-q" type="search" name="q" placeholder="Search branches" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
+        </form>
+        <p id="branch-count" class="text-[12px] text-muted-foreground" aria-live="polite"></p>
+      </div>
       <div id="branches-list"></div>
+      <nav id="branches-pager" class="px-4 py-3 border-t border-border flex items-center justify-center gap-4 text-[12px]" aria-label="Branches pagination"></nav>
     </div>
 
     <div class="rounded-md border border-border bg-card">
@@ -109,36 +118,82 @@
   var TRASH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>';
   var DATA = {
     branch: [
-      { name: 'main', hash: '420b44b', def: true },
-      { name: 'feat/phase-12.3-discussions', hash: '9f3c1ae' },
-      { name: 'fix/contributor-stats-sha-dedup', hash: '5d82e07' }
-    ],
+      { name: 'main', hash: '420b44b', def: true, subject: 'feat: add publish step to promote draft releases to published', author: 'Malith Kuruppu', when: '2 hours ago' },
+      { name: 'feat/phase-12.3-discussions', hash: '9f3c1ae', subject: 'feat(discussions): threaded replies and answer marking', author: 'Daisy K.', when: '3 days ago', ahead: 14, behind: 3 },
+      { name: 'fix/contributor-stats-sha-dedup', hash: '5d82e07', subject: 'fix(insights): count a commit once across merged branches', author: 'Rhea', when: '5 days ago', ahead: 2, behind: 0 },
+      { name: 'feat/release-assets', hash: 'a1c9d02', subject: 'feat(releases): asset download counts', author: 'Malith Kuruppu', when: '9 days ago', ahead: 6, behind: 41 },
+      { name: 'tech/storage-backends', hash: '77e0b13', subject: 'tech: move avatars behind the storage Backend', author: 'Daisy K.', when: '3 weeks ago', ahead: 0, behind: 126 },
+      { name: 'legacy/importer-v1', hash: '0c4f6aa', subject: 'chore: snapshot before the importer rewrite', author: 'Rhea', when: '2 years ago', ahead: 3, behind: 2000, capped: true },
+      { name: 'experiment/orphan-site', hash: 'e5b7210', subject: 'Initial commit', author: 'Rhea', when: '4 months ago', noBase: true }
+    ].concat(Array.from({ length: 19 }, function (_, i) {
+      var n = i + 1;
+      return { name: 'dependabot/npm_and_yarn/lib-' + n, hash: ('b' + n + 'd3f9a0').slice(0, 7), subject: 'build(deps): bump lib-' + n + ' from 1.' + n + '.0 to 1.' + (n + 1) + '.0', author: 'dependabot', when: (n + 1) + ' weeks ago', ahead: 1, behind: n * 4 };
+    })),
     tag: [
       { name: 'v0.2.0', hash: '420b44b' },
       { name: 'v0.1.0', hash: '1c7a9d3' }
     ]
   };
   function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function div(r) {
+    if (r.def) return '<span class="text-xs text-muted-foreground">Default branch</span>';
+    if (r.noBase) return '<span class="text-xs text-muted-foreground">No shared history</span>';
+    if (!r.ahead && !r.behind) return '<span class="text-xs text-muted-foreground">Up to date</span>';
+    function n(v, label) { return '<span class="whitespace-nowrap"><span class="font-mono text-foreground tabular-nums">' + (r.capped && label === 'behind' ? v.toLocaleString() + '+' : v) + '</span> <span class="text-muted-foreground">' + label + '</span></span>'; }
+    return '<span class="text-xs inline-flex items-center gap-1.5" title="Compared with main' + (r.capped ? '; counted up to 2,000 commits' : '') + '">' + n(r.ahead, 'ahead') + '<span class="text-muted-foreground" aria-hidden="true">·</span>' + n(r.behind, 'behind') + '</span>';
+  }
   function rowHTML(kind, r) {
-    return '<div data-row class="flex items-center justify-between px-4 py-3 border-b border-border last:border-b-0 ' + (r.def ? 'bg-muted/40' : 'hover:bg-muted/50') + '">' +
-      '<div class="flex items-center gap-2 min-w-0">' +
+    var meta = kind === 'branch'
+      ? '<p class="text-[12px] text-muted-foreground truncate"><a href="commit.html" class="hover:text-foreground hover:underline">' + esc(r.subject) + '</a> <span aria-hidden="true">·</span> ' + esc(r.author) + ' <span aria-hidden="true">·</span> ' + r.when + '</p>'
+      : '';
+    return '<div data-row class="flex items-center justify-between gap-4 px-4 py-3 border-b border-border last:border-b-0 ' + (r.def ? 'bg-muted/40' : 'hover:bg-muted/50') + '">' +
+      '<div class="min-w-0"><div class="flex items-center gap-2 min-w-0">' +
       '<a href="tree.html" class="font-mono text-sm text-foreground hover:underline truncate">' + esc(r.name) + '</a>' +
       (r.def ? DEFAULT_BADGE : '') +
-      '<span class="text-xs text-muted-foreground font-mono shrink-0">' + r.hash + '</span></div>' +
+      '<span class="text-xs text-muted-foreground font-mono shrink-0">' + r.hash + '</span></div>' + meta + '</div>' +
       '<div class="flex items-center gap-3 ml-4 shrink-0">' +
+      (kind === 'branch' ? '<span class="w-44 text-right">' + div(r) + '</span>' : '') +
       '<a href="commits.html" class="text-xs text-muted-foreground hover:text-foreground">commits</a>' +
       (r.def ? '<span class="w-[5.25rem] shrink-0" aria-hidden="true"></span>'
         : '<button type="button" data-delete="' + esc(r.name) + '" aria-label="Delete ' + kind + ' ' + esc(r.name) + '" class="' + DELETE_CLASS + '">' + TRASH + 'Delete</button>') +
       '</div></div>';
   }
   var PLURAL = { branch: 'branches', tag: 'tags' };
+  var PAGE = 20, st = { q: '', page: 1 };
+  var hq = /q=([^&]*)/.exec(location.hash);
+  if (hq) st.q = decodeURIComponent(hq[1].replace(/\+/g, ' '));
   function render(kind) {
     var list = document.getElementById(PLURAL[kind] + '-list');
     var rows = DATA[kind].filter(function (r) { return r.def; }).concat(DATA[kind].filter(function (r) { return !r.def; }));
+    if (kind === 'branch') {
+      var q = st.q.toLowerCase();
+      if (q) rows = rows.filter(function (r) { return r.name.toLowerCase().indexOf(q) >= 0; });
+      var total = rows.length, pages = Math.max(1, Math.ceil(total / PAGE));
+      st.page = Math.min(st.page, pages);
+      document.getElementById('branch-count').textContent = q ? total + (total === 1 ? ' branch' : ' branches') : '';
+      var pager = document.getElementById('branches-pager');
+      pager.classList.toggle('hidden', pages === 1);
+      pager.innerHTML = pages === 1 ? '' :
+        (st.page > 1 ? '<a href="#" data-page="' + (st.page - 1) + '" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted">← Previous</a>' : '<span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>') +
+        '<span class="font-mono text-muted-foreground">Page ' + st.page + ' of ' + pages + '</span>' +
+        (st.page < pages ? '<a href="#" data-page="' + (st.page + 1) + '" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>' : '<span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">Next →</span>');
+      rows = rows.slice((st.page - 1) * PAGE, st.page * PAGE);
+      if (!rows.length) {
+        list.innerHTML = '<div class="px-4 py-8 text-center text-muted-foreground text-sm">No branches match &ldquo;' + esc(st.q) + '&rdquo;. <a href="#" data-clear class="text-primary hover:underline">Clear search</a></div>';
+        return;
+      }
+    }
     list.innerHTML = rows.length
       ? rows.map(function (r) { return rowHTML(kind, r); }).join('')
       : '<div class="px-4 py-8 text-center text-muted-foreground text-sm">No ' + PLURAL[kind] + ' yet.</div>';
   }
+  document.getElementById('branch-q').value = st.q;
+  document.getElementById('branch-q').addEventListener('input', function (e) { st.q = e.target.value.trim(); st.page = 1; render('branch'); });
+  document.addEventListener('click', function (e) {
+    var pg = e.target.closest('[data-page]');
+    if (pg) { e.preventDefault(); st.page = +pg.dataset.page; render('branch'); return; }
+    if (e.target.closest('[data-clear]')) { e.preventDefault(); st.q = ''; st.page = 1; document.getElementById('branch-q').value = ''; render('branch'); }
+  });
   render('branch');
   render('tag');
 
@@ -152,7 +207,7 @@
         window.czToast('A ' + kind + ' named ' + name + ' already exists.');
         return;
       }
-      DATA[kind].push({ name: name, hash: Math.random().toString(16).slice(2, 9).padEnd(7, '0') });
+      DATA[kind].push({ name: name, hash: '420b44b', subject: 'feat: add publish step to promote draft releases to published', author: 'Malith Kuruppu', when: 'just now', ahead: 0, behind: 0 });
       render(kind);
       form.elements.name.value = '';
       if (form.closest('dialog')) form.closest('dialog').close();

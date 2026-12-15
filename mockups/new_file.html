@@ -79,15 +79,29 @@
           </div>
         </div>
         <div id="nf-pane-upload" role="tabpanel" aria-labelledby="nf-tab-upload" class="hidden p-5">
-        <p id="nf-file-label" class="block text-[12px] font-medium mb-1.5">Upload a file</p>
-        <div class="rounded-md border border-dashed border-border bg-muted/30 px-4 py-5 text-center">
-          <input id="nf-file" name="file" type="file" class="sr-only" tabindex="-1" aria-hidden="true" />
-          <p class="text-[13px] text-muted-foreground">Drop a file here, or</p>
-          <button type="button" onclick="document.getElementById('nf-file').click()" aria-describedby="nf-file-hint" aria-labelledby="nf-file-label nf-file-choose" class="mt-2 h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-            <span id="nf-file-choose">Choose file</span>
-          </button>
-          <p id="nf-file-hint" class="mt-2 text-[12px] text-muted-foreground">One file per commit, up to 25 MB. An uploaded file replaces the typed contents. End the path with / to keep the uploaded file's name.</p>
+        <p id="nf-file-label" class="block text-[12px] font-medium mb-1.5">Upload files</p>
+        <div id="nf-drop" class="rounded-md border border-dashed border-border bg-muted/30 px-4 py-5 text-center">
+          <input id="nf-file" name="file" type="file" multiple class="sr-only" tabindex="-1" aria-hidden="true" />
+          <input id="nf-folder" type="file" webkitdirectory class="sr-only" tabindex="-1" aria-hidden="true" />
+          <p class="text-[13px] text-muted-foreground">Drop files or a folder here, or</p>
+          <div class="mt-2 flex items-center justify-center gap-2">
+            <button type="button" onclick="document.getElementById('nf-file').click()" aria-describedby="nf-file-hint" aria-labelledby="nf-file-label nf-file-choose" class="h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              <span id="nf-file-choose">Choose files</span>
+            </button>
+            <button type="button" onclick="document.getElementById('nf-folder').click()" aria-describedby="nf-file-hint" class="h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path></svg>
+              Choose folder
+            </button>
+          </div>
+          <p id="nf-file-hint" class="mt-2 text-[12px] text-muted-foreground">Up to 100 files and 100 MB, 25 MB each, in one commit. Uploaded files replace the typed contents. With several files the path above is the folder they go in. Files already on the branch are replaced.</p>
+        </div>
+        <div id="nf-files" class="hidden mt-4">
+          <div class="flex items-center justify-between text-[12px] text-muted-foreground mb-1.5">
+            <p id="nf-files-count" aria-live="polite"></p>
+            <button type="button" id="nf-files-clear" class="text-primary hover:underline">Remove all</button>
+          </div>
+          <ul id="nf-files-list" class="rounded-md border border-border divide-y divide-border max-h-72 overflow-y-auto"></ul>
         </div>
         </div>
       </div>
@@ -220,6 +234,74 @@ if (location.hash === '#upload') document.getElementById('upload').scrollIntoVie
     show('preview');
   }
   if (location.hash === '#upload') show('upload');
+})();
+</script>
+<script>
+// Mock-only: #upload-many fills the list with a sample folder, #upload-error adds the refused-batch alert, #upload-one
+// shows a single file (the path then names the file, as today).
+(function () {
+  var SAMPLES = [
+    ['img/architecture.png', '182 KB'], ['img/request-flow.png', '96 KB'], ['img/login.png', '41 KB'],
+    ['deploy.md', '3 KB'], ['backup.md', '2 KB'], ['.env.example', '1 KB']
+  ];
+  var files = [];
+  var list = document.getElementById('nf-files-list');
+  var X = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
+  function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function render() {
+    var many = files.length > 1;
+    document.getElementById('nf-files').classList.toggle('hidden', !files.length);
+    document.getElementById('nf-file-choose').textContent = files.length ? 'Add more files' : 'Choose files';
+    document.getElementById('nf-files-count').textContent = files.length + (files.length === 1 ? ' file' : ' files') + ' · ' + (files.length * 0.5 + 0.2).toFixed(1) + ' MB';
+    var folder = (document.getElementById('nf-path').value.trim().replace(/\/$/, '') || '').replace(/^\/+/, '');
+    list.innerHTML = files.map(function (f, i) {
+      var dest = many ? (folder ? folder + '/' : '') + f[0] : (document.getElementById('nf-path').value || f[0].split('/').pop());
+      return '<li class="flex items-center gap-3 px-3 py-2 text-[13px]"><span class="min-w-0 flex-1"><span class="block truncate font-mono text-[12px]" title="' + esc(dest) + '">' + esc(dest) + '</span></span><span class="shrink-0 font-mono text-[11px] text-muted-foreground">' + f[1] + '</span><button type="button" data-remove="' + i + '" aria-label="Remove ' + esc(f[0]) + '" class="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">' + X + '</button></li>';
+    }).join('');
+    var lbl = document.querySelector('label[for="nf-path"]');
+    lbl.firstChild.textContent = many ? 'Upload to folder ' : 'File path ';
+    document.getElementById('nf-path').placeholder = many ? 'docs/ (blank for the repository root)' : 'path/to/file.md';
+    document.getElementById('nf-path').required = !many;
+    document.getElementById('nf-message').placeholder = many ? 'Add ' + files.length + ' files' : 'Add new file';
+    var branch = document.querySelector('input[name="target"]:checked').value === 'branch';
+    document.getElementById('nf-submit').textContent = many ? (branch ? 'Propose ' + files.length + ' files' : 'Commit ' + files.length + ' files') : (branch ? 'Propose new file' : 'Commit new file');
+  }
+  document.getElementById('nf-file').addEventListener('change', function (e) {
+    Array.from(e.target.files).forEach(function (f) { files.push([f.name, Math.max(1, Math.round(f.size / 1024)) + ' KB']); });
+    e.target.value = ''; render();
+  });
+  document.getElementById('nf-folder').addEventListener('change', function (e) {
+    Array.from(e.target.files).forEach(function (f) { files.push([f.webkitRelativePath || f.name, Math.max(1, Math.round(f.size / 1024)) + ' KB']); });
+    e.target.value = ''; render();
+  });
+  document.getElementById('nf-drop').addEventListener('dragover', function (e) { e.preventDefault(); });
+  document.getElementById('nf-drop').addEventListener('drop', function (e) {
+    e.preventDefault();
+    Array.from(e.dataTransfer.files).forEach(function (f) { files.push([f.name, Math.max(1, Math.round(f.size / 1024)) + ' KB']); });
+    render();
+  });
+  list.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-remove]');
+    if (!b) return;
+    files.splice(+b.dataset.remove, 1); render();
+  });
+  document.getElementById('nf-files-clear').addEventListener('click', function () { files = []; render(); });
+  document.getElementById('nf-path').addEventListener('input', render);
+  document.querySelectorAll('input[name="target"]').forEach(function (r) { r.addEventListener('change', render); });
+  if (/upload-(many|error|one)/.test(location.hash)) {
+    document.getElementById('nf-tab-upload').click();
+    files = /upload-one/.test(location.hash) ? [SAMPLES[3]] : /upload-error/.test(location.hash) ? [] : SAMPLES.slice();
+    if (!/upload-one/.test(location.hash)) document.getElementById('nf-path').value = 'docs/';
+    document.getElementById('nf-message').value = /upload-error/.test(location.hash) ? 'Add the deploy docs' : '';
+    render();
+  }
+  if (/upload-error/.test(location.hash)) {
+    var err = document.getElementById('nf-error') || document.querySelector('[role="alert"]');
+    if (err) {
+      err.hidden = false; err.classList.remove('hidden');
+      err.innerHTML = '<p>2 files weren&rsquo;t added, so nothing was committed.</p><ul class="mt-1 list-disc pl-5 font-mono text-[12px]"><li>docs/.env.example looks like it holds a secret: an AWS access key ID</li><li>docs/deploy.md is listed twice</li></ul><p class="mt-1">A browser can&rsquo;t keep chosen files across a refusal. Choose these again: <span class="font-mono text-[12px]">img/architecture.png, img/request-flow.png, img/login.png, deploy.md, backup.md, .env.example</span></p>';
+    }
+  }
 })();
 </script>
 </body>

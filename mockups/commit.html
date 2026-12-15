@@ -38,6 +38,17 @@ Adds an is_private column with an index, and tightens the visibility check in Re
         <span aria-hidden="true">·</span>
         <code class="font-mono px-2 py-0.5 rounded-sm text-[12px] bg-muted text-foreground border border-border break-all">96a6f51c3e0b8d47a2f19e5c7b4d6a80f3e12c95</code>
         <span data-signature="verified-ssh"></span>
+        <details class="relative ml-auto" data-pop>
+          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            Download
+            <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+          </summary>
+          <ul class="absolute right-0 top-full z-50 mt-1.5 w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
+            <li><a href="#" download="cloudzilla-96a6f51.patch" class="block rounded-md px-2 py-1.5 hover:bg-accent"><span class="block text-[13px] text-foreground">Patch <span class="font-mono text-xs text-muted-foreground">.patch</span></span><span class="block text-[12px] text-muted-foreground">An email-style patch for <span class="font-mono">git am</span></span></a></li>
+            <li><a href="#" download="cloudzilla-96a6f51.diff" class="block rounded-md px-2 py-1.5 hover:bg-accent"><span class="block text-[13px] text-foreground">Diff <span class="font-mono text-xs text-muted-foreground">.diff</span></span><span class="block text-[12px] text-muted-foreground">The unified diff alone, for <span class="font-mono">git apply</span></span></a></li>
+          </ul>
+        </details>
       </div>
       <div class="mt-2 text-[12px] text-muted-foreground">
         Parents:
@@ -85,7 +96,25 @@ Adds an is_private column with an index, and tightens the visibility check in Re
       </span>
     </section>
 
-<article class="rounded-md border border-border bg-card overflow-hidden">
+    <div class="grid items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <nav aria-label="Changed files" class="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+        <details id="outline" class="rounded-md border border-border bg-card">
+          <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-[12px] font-mono uppercase tracking-wider text-muted-foreground [&::-webkit-details-marker]:hidden lg:cursor-default">
+            <span>Files changed <span id="outline-count" class="ml-1 rounded-full bg-muted px-1.5 text-xs normal-case">3</span></span>
+          </summary>
+          <div id="outline-filter" class="hidden border-t border-border p-1.5">
+            <label for="outline-q" class="sr-only">Filter changed files</label>
+            <input id="outline-q" type="text" autocomplete="off" placeholder="Filter files" class="h-8 w-full rounded border border-input bg-field px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
+          </div>
+          <ul id="outline-list" class="border-t border-border p-1 text-[13px]">
+            <li><a href="#diff-0" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent" title="internal/service/repo_service.go"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>internal/service/repo_service.go</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+4</span> <span class="text-destructive">−1</span></span></a></li>
+            <li><a href="#diff-1" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent" title="internal/db/migrations/0042_repo_visibility.sql"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>internal/db/migrations/0042_repo_visibility.sql</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+2</span> <span class="text-destructive">−1</span></span></a></li>
+            <li><a href="#diff-2" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent" title="docs/git-transport.md"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>docs/git-transport.md</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+2</span> <span class="text-destructive">−0</span></span></a></li>
+          </ul>
+        </details>
+      </nav>
+      <div class="min-w-0 space-y-6">
+<article id="diff-0" class="rounded-md border border-border bg-card overflow-hidden scroll-mt-20">
 <div class="bg-muted/40 border-b border-border px-4 py-2 flex items-center justify-between">
 <code class="text-sm font-mono text-foreground">internal/service/repo_service.go</code>
 <div class="text-xs text-muted-foreground ml-4 shrink-0">
@@ -176,7 +205,7 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 </div>
 </article>
 
-<article class="rounded-md border border-border bg-card overflow-hidden">
+<article id="diff-1" class="rounded-md border border-border bg-card overflow-hidden scroll-mt-20">
 <div class="bg-muted/40 border-b border-border px-4 py-2 flex items-center justify-between">
 <code class="text-sm font-mono text-foreground">internal/db/migrations/0042_repo_visibility.sql</code>
 <div class="text-xs text-muted-foreground ml-4 shrink-0">
@@ -225,7 +254,7 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 </div>
 </article>
 
-<article class="rounded-md border border-border bg-card overflow-hidden">
+<article id="diff-2" class="rounded-md border border-border bg-card overflow-hidden scroll-mt-20">
 <div class="bg-muted/40 border-b border-border px-4 py-2 flex items-center justify-between">
 <code class="text-sm font-mono text-foreground">docs/git-transport.md</code>
 <div class="text-xs text-muted-foreground ml-4 shrink-0">
@@ -267,11 +296,44 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 </table>
 </div>
 </article>
+      </div>
+    </div>
   </div>
 </main>
 
 <div id="cz-footer"></div>
 <script src="shell.js"></script>
 <script src="signature-badge.js"></script>
+<script>
+// Mock-only: #files=many adds 57 sample entries (every status) to the outline to show the filter field.
+(function () {
+  var det = document.getElementById('outline');
+  det.open = matchMedia('(min-width: 1024px)').matches;
+  var list = document.getElementById('outline-list');
+  if (/files=many/.test(location.hash)) {
+    var K = { A: ['+', 'text-success', 'Added'], D: ['−', 'text-destructive', 'Deleted'], R: ['→', 'text-muted-foreground', 'Renamed'], M: ['●', 'text-warning', 'Modified'] };
+    for (var i = 0; i < 57; i++) {
+      var k = 'MMAMDRMA'[i % 8], p = (i % 3 ? 'internal/handler/' : 'internal/view/pages/') + 'file_' + i + (i % 3 ? '.go' : '.templ');
+      var label = k === 'R' ? 'old_' + i + ' → ' + p : p;
+      var li = document.createElement('li');
+      li.innerHTML = '<a href="#diff-0" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent" title="' + label + '"><span class="w-3 shrink-0 text-center font-mono ' + K[k][1] + '" aria-hidden="true">' + K[k][0] + '</span><span class="sr-only">' + K[k][2] + ':</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>' + label + '</bdi></span><span class="shrink-0 font-mono text-[11px]">' + (k === 'D' ? '<span class="text-destructive">−' + (i + 3) + '</span>' : '<span class="text-success">+' + (i + 1) + '</span> <span class="text-destructive">−' + (i % 5) + '</span>') + '</span></a>';
+      list.appendChild(li);
+    }
+  }
+  var n = list.children.length;
+  document.getElementById('outline-count').textContent = n;
+  var f = document.getElementById('outline-filter');
+  f.classList.toggle('hidden', n <= 20);
+  document.getElementById('outline-q').addEventListener('input', function (e) {
+    var q = e.target.value.toLowerCase();
+    Array.from(list.children).forEach(function (li) { li.hidden = q && li.textContent.toLowerCase().indexOf(q) < 0; });
+  });
+  document.addEventListener('click', function (e) {
+    document.querySelectorAll('details[data-pop][open]').forEach(function (p) { if (!p.contains(e.target)) p.open = false; });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('details[data-pop][open]').forEach(function (p) { p.open = false; }); });
+  if (/menu=open/.test(location.hash)) document.querySelector('details[data-pop]').open = true;
+})();
+</script>
 </body>
 </html>
