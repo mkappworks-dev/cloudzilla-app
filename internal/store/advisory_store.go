@@ -134,3 +134,43 @@ func (s *AdvisoryStore) ListFeeds(ctx context.Context) ([]model.AdvisoryFeed, er
 	}
 	return feeds, rows.Err()
 }
+
+// ListAffected returns the affected entries, joined to their advisories, of every package in pairs, in one query.
+func (s *AdvisoryStore) ListAffected(ctx context.Context, pairs []model.PackageRef) ([]model.AffectedAdvisory, error) {
+	if len(pairs) == 0 {
+		return nil, nil
+	}
+	placeholders := make([]string, len(pairs))
+	args := make([]any, 0, len(pairs)*2)
+	for i, p := range pairs {
+		placeholders[i] = fmt.Sprintf("($%d, $%d)", i*2+1, i*2+2)
+		args = append(args, p.PackageMgr, p.Package)
+	}
+	rows, err := s.db.QueryContext(ctx, `
+SELECT a.id, a.osv_id, a.summary, a.severity, a.published_at, a.modified_at,
+       af.id, af.package_mgr, af.package, af.ranges, af.versions
+FROM advisory_affected af
+JOIN advisories a ON a.id = af.advisory_id
+WHERE (af.package_mgr, af.package) IN (`+strings.Join(placeholders, ", ")+`)
+ORDER BY af.package_mgr, af.package, a.osv_id, af.id`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("list affected advisories: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []model.AffectedAdvisory
+	for rows.Next() {
+		var r model.AffectedAdvisory
+		var ranges []byte
+		if err := rows.Scan(&r.Advisory.ID, &r.Advisory.OSVID, &r.Advisory.Summary, &r.Advisory.Severity,
+			&r.Advisory.PublishedAt, &r.Advisory.ModifiedAt, &r.Affected.ID, &r.Affected.PackageMgr, &r.Affected.Package,
+			&ranges, &r.Affected.Versions); err != nil {
+			return nil, fmt.Errorf("scan affected advisory: %w", err)
+		}
+		if err := json.Unmarshal(ranges, &r.Affected.Ranges); err != nil {
+			return nil, fmt.Errorf("decode advisory ranges: %w", err)
+		}
+		r.Affected.AdvisoryID = r.Advisory.ID
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}

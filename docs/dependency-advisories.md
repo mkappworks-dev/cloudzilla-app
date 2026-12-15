@@ -94,3 +94,43 @@ Rules (migration 173: `advisories`, `advisory_affected`, `advisory_feeds`):
 - **Duplicates:** when one input holds the same OSV id twice, the copy with the later `modified` time wins.
 
 `cz-admin advisories status` lists each ecosystem's advisory count, sync time and source (a URL without its query).
+
+## Matching
+
+Matching runs when the page renders, not when manifests are parsed, so loading a new feed updates every repository's
+flags with no re-parse. `AdvisoryService.ForDependencies` returns one verdict per dependency from two queries: the feed
+rows, and one batched `(package_mgr, package) IN (...)` query over the pinned dependencies' packages
+(`AdvisoryStore.ListAffected`).
+
+A dependency is **not checked**, with a reason, when:
+
+| Reason        | When                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------- |
+| `no_version`  | the manifest names no version                                                          |
+| `range`       | the version is not an exact pin (see [Exact pins](#exact-pins))                        |
+| `no_feed`     | no feed of the manager's ecosystem is loaded                                           |
+| `unsupported` | the manager has no version order                                                       |
+| `unparseable` | the pinned version does not parse under the manager's order (a leading `=` is ignored) |
+
+A manager with no feed is never "checked with no advisories". Otherwise the verdict is **checked**, with zero or more
+matched advisories.
+
+Version orders:
+
+| Manager | Order                                                                                                         |
+| ------- | ------------------------------------------------------------------------------------------------------------- |
+| `go`    | SemVer 2.0 with Go's `v` prefix (OSV's Go ranges omit it); pre-releases, so pseudo-versions, order per SemVer |
+| `npm`   | SemVer 2.0                                                                                                    |
+| `cargo` | SemVer 2.0                                                                                                    |
+
+SemVer needs exactly `MAJOR.MINOR.PATCH`; build metadata (`+incompatible`) is ignored.
+
+An affected entry matches when the explicit `versions` list holds the pin (by string or by order), or when a range holds
+it. A range is evaluated as OSV specifies: its events are sorted by version (`introduced: "0"` first) and walked; an
+`introduced` at or below the pin turns "affected" on, a `fixed` or `limit` at or below it turns it off, and a
+`last_affected` below it turns it off. So `introduced` is inclusive and `fixed` exclusive.
+
+Each matched advisory carries its id, summary, severity, the range that matched (`≥ 10.0.0, < 10.9.3`, `< v5.11.0`,
+`≤ 1.2.3`, or the listed version) and that range's fixed version. One advisory matches a dependency at most once. The
+dependency's **fix** is the highest of its matches' fixed versions, the lowest release that clears them all; there is
+none when any match has no fixed version.

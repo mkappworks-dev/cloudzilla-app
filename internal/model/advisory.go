@@ -64,3 +64,9 @@ type AffectedAdvisory struct {
 	Advisory Advisory
 	Affected AdvisoryAffected
 }
+
+// PackageRef names one package of one package manager.
+type PackageRef struct {
+	PackageMgr string
+	Package    string
+}

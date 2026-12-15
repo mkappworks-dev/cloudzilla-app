@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03, 04
 
 See [spec](../spec.md).
@@ -31,10 +31,18 @@ and `cargo`. PyPI and RubyGems return "not checked" until ticket 06.
 
 ## Acceptance criteria
 
-- [ ] `ForDependencies` answers for go, npm and cargo pins from a loaded feed
-- [ ] Ranges, empty versions and unparseable versions come back `NotChecked` with the right reason
-- [ ] A manager with no feed rows comes back `no_feed`, never `Checked` with zero advisories
-- [ ] Fix version computed across several advisories; none when one has no fix
-- [ ] One batched query per call, not one per dependency (test counts queries or asserts the SQL shape)
-- [ ] Unit tests for the comparator and evaluator; integration test against `TEST_DATABASE_DSN`
-- [ ] Docs section written
+- [x] `ForDependencies` answers for go, npm and cargo pins from a loaded feed
+- [x] Ranges, empty versions and unparseable versions come back `NotChecked` with the right reason
+- [x] A manager with no feed rows comes back `no_feed`, never `Checked` with zero advisories
+- [x] Fix version computed across several advisories; none when one has no fix
+- [x] One batched query per call, not one per dependency (test counts queries or asserts the SQL shape)
+- [x] Unit tests for the comparator and evaluator; integration test against `TEST_DATABASE_DSN`
+- [x] Docs section written
+
+## Comments
+
+Claude, 2026-12-15: `ForDependencies` sends two queries, the feed rows and the one batched advisory query; the
+integration test pins that count with `testutil.OpenFreshCountingTestDB`, added for instance-wide tables. Checks run in
+the order `no_version`, `range`, `no_feed`, `unsupported`, `unparseable`. Go fix and range versions are shown with the
+`v` prefix the manifest uses. The Go, npm and Rust fixtures are hand-written in OSV's shape from the published
+GHSA-449p-3h89-pw88, GHSA-jf85-cpcp-j695 and RUSTSEC-2021-0003 records, not downloaded copies.

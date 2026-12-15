@@ -126,3 +126,101 @@ func feedSource(from string) string {
 func (s *AdvisoryService) FeedStatus(ctx context.Context) ([]model.AdvisoryFeed, error) {
 	return s.store.ListFeeds(ctx)
 }
+
+// Why a dependency was not checked against advisories.
+const (
+	AdvisoryReasonRange       = "range"
+	AdvisoryReasonNoVersion   = "no_version"
+	AdvisoryReasonUnparseable = "unparseable"
+	AdvisoryReasonNoFeed      = "no_feed"
+	AdvisoryReasonUnsupported = "unsupported"
+)
+
+// AdvisoryVerdict is the advisory check of one dependency. Checked with no Matches means no known advisories; a
+// dependency that was not checked carries a Reason and is never reported as safe.
+type AdvisoryVerdict struct {
+	Checked bool
+	Reason  string
+	Matches []AdvisoryMatch
+	// Fix is the lowest release that clears every match; empty when one match names no fixed version.
+	Fix string
+}
+
+var severityRank = map[string]int{
+	model.SeverityCritical: 4, model.SeverityHigh: 3, model.SeverityModerate: 2, model.SeverityLow: 1,
+}
+
+// WorstSeverity is the most severe match's severity, or "" with no matches.
+func (v AdvisoryVerdict) WorstSeverity() string {
+	worst := ""
+	for _, m := range v.Matches {
+		if worst == "" || severityRank[m.Severity] > severityRank[worst] {
+			worst = m.Severity
+		}
+	}
+	return worst
+}
+
+// ForDependencies returns one verdict per dependency, in order, from one feed query and one batched advisory query.
+func (s *AdvisoryService) ForDependencies(ctx context.Context, deps []model.RepoDependency) ([]AdvisoryVerdict, error) {
+	verdicts := make([]AdvisoryVerdict, len(deps))
+	if len(deps) == 0 {
+		return verdicts, nil
+	}
+	feeds, err := s.store.ListFeeds(ctx)
+	if err != nil {
+		return nil, err
+	}
+	loaded := make(map[string]bool, len(feeds))
+	for _, f := range feeds {
+		loaded[f.PackageMgr] = true
+	}
+
+	refs := make([]model.PackageRef, len(deps))
+	var pairs []model.PackageRef
+	seen := map[model.PackageRef]bool{}
+	for i, d := range deps {
+		switch {
+		case d.Version == "":
+			verdicts[i].Reason = AdvisoryReasonNoVersion
+		case !d.Pinned:
+			verdicts[i].Reason = AdvisoryReasonRange
+		case !loaded[d.PackageMgr]:
+			verdicts[i].Reason = AdvisoryReasonNoFeed
+		case versionSchemes[d.PackageMgr].parse == nil:
+			verdicts[i].Reason = AdvisoryReasonUnsupported
+		default:
+			name := d.Package
+			if d.PackageMgr == "pip" {
+				name = NormalizePipName(name)
+			}
+			refs[i] = model.PackageRef{PackageMgr: d.PackageMgr, Package: name}
+			if !seen[refs[i]] {
+				seen[refs[i]] = true
+				pairs = append(pairs, refs[i])
+			}
+		}
+	}
+
+	rows, err := s.store.ListAffected(ctx, pairs)
+	if err != nil {
+		return nil, err
+	}
+	byRef := map[model.PackageRef][]model.AffectedAdvisory{}
+	for _, r := range rows {
+		ref := model.PackageRef{PackageMgr: r.Affected.PackageMgr, Package: r.Affected.Package}
+		byRef[ref] = append(byRef[ref], r)
+	}
+	for i, d := range deps {
+		if verdicts[i].Reason != "" {
+			continue
+		}
+		matches, ok := matchAdvisories(d.PackageMgr, d.Version, byRef[refs[i]])
+		if !ok {
+			verdicts[i].Reason = AdvisoryReasonUnparseable
+			continue
+		}
+		verdicts[i] = AdvisoryVerdict{Checked: true, Matches: matches, Fix: fixVersion(d.PackageMgr, matches)}
+	}
+	return verdicts, nil
+}

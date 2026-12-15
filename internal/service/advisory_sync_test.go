@@ -140,3 +140,49 @@ func TestAdvisoryStore_ReplaceIsAtomic(t *testing.T) {
 		t.Errorf("feed row unchanged: %+v", feeds)
 	}
 }
+
+func TestForDependencies_SemverEcosystems(t *testing.T) {
+	db, queries := testutil.OpenFreshCountingTestDB(t)
+	ctx := context.Background()
+	svc := NewAdvisoryService(store.NewAdvisoryStore(db))
+	if _, err := svc.Sync(ctx, fixtureDir(t, "go.json", "npm.json", "pypi.json")); err != nil {
+		t.Fatal(err)
+	}
+
+	deps := []model.RepoDependency{
+		{PackageMgr: "go", Package: "github.com/go-git/go-git/v5", Version: "v5.4.2", Pinned: true},
+		{PackageMgr: "npm", Package: "lodash", Version: "4.17.21", Pinned: true},
+		{PackageMgr: "npm", Package: "lodash", Version: "4.17.11", Pinned: false},
+		{PackageMgr: "npm", Package: "left-pad", Pinned: true},
+		{PackageMgr: "npm", Package: "lodash", Version: "4.17", Pinned: true},
+		{PackageMgr: "cargo", Package: "smallvec", Version: "1.6.0", Pinned: true},
+		{PackageMgr: "pip", Package: "Jinja2", Version: "3.1.2", Pinned: true},
+		{PackageMgr: "npm", Package: "lodash-es", Version: "4.17.11", Pinned: true},
+	}
+	before := queries.Count()
+	got, err := svc.ForDependencies(ctx, deps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := queries.Count() - before; n != 2 {
+		t.Errorf("ForDependencies sent %d queries, want 2 (feeds and one batched advisory query)", n)
+	}
+
+	if v := got[0]; !v.Checked || len(v.Matches) != 1 || v.Fix != "v5.11.0" || v.WorstSeverity() != model.SeverityCritical {
+		t.Errorf("go-git v5.4.2 = %+v", v)
+	}
+	if v := got[1]; !v.Checked || len(v.Matches) != 0 {
+		t.Errorf("lodash 4.17.21 is checked with no advisories: %+v", v)
+	}
+	for i, reason := range map[int]string{
+		2: AdvisoryReasonRange, 3: AdvisoryReasonNoVersion, 4: AdvisoryReasonUnparseable,
+		5: AdvisoryReasonNoFeed, 6: AdvisoryReasonUnsupported,
+	} {
+		if v := got[i]; v.Checked || v.Reason != reason {
+			t.Errorf("%s %s = %+v, want not checked: %s", deps[i].Package, deps[i].Version, v, reason)
+		}
+	}
+	if v := got[7]; !v.Checked || v.Fix != "4.17.14" {
+		t.Errorf("lodash-es 4.17.11 = %+v", v)
+	}
+}
