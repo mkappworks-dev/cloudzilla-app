@@ -372,7 +372,12 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
 .dark .hover\:bg-gray-200:hover  { background-color: hsl(var(--accent)); }
 .dark .hover\:text-gray-700:hover { color: hsl(var(--foreground)); }
 
-/* Links (blue) */
+/* Links (blue). Markdown mentions are built in Go, so a `.mention` rule stands in for a utility the scanner can't see;
+   it sets both themes' colour itself, since prose's link colour would otherwise win in light. */
+.mention { color: hsl(221 83% 53%); text-decoration: none; }
+.mention:hover { text-decoration: underline; }
+.dark .mention { color: hsl(222 100% 71%); }
+
 .dark .text-blue-600,
 .dark .text-blue-700      { color: hsl(222 100% 71%); }
 .dark .hover\:text-blue-700:hover { color: hsl(222 100% 71%); opacity: 0.85; }

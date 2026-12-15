@@ -35,10 +35,10 @@ func renderMentions(html string, teamHref func(service.TeamMention) string) stri
 		user, team, isTeam := strings.Cut(match[1:], "/")
 		if isTeam {
 			if href := teamHref(service.TeamMention{Org: user, Slug: strings.ToLower(team)}); href != "" {
-				return `<a href="` + href + `" class="text-blue-600 hover:underline">` + match + `</a>`
+				return `<a href="` + href + `" class="mention">` + match + `</a>`
 			}
 		}
-		link := `<a href="/` + user + `" class="text-blue-600 hover:underline">@` + user + `</a>`
+		link := `<a href="/` + user + `" class="mention">@` + user + `</a>`
 		if isTeam {
 			return link + "/" + team
 		}

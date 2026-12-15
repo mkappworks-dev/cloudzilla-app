@@ -219,11 +219,11 @@
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   function label(id) { return LABELS.filter(function (l) { return l.id === id; })[0]; }
   var CHIP_STYLES = {
-    '#d73a4a': '--label-bg:#d73a4a;--label-fg:#ffffff;--label-border:#bd3341;--label-dark-bg:#d73a4a38;--label-dark-border:#d73a4a8c;--label-dark-fg:#e16b77',
-    '#fbca04': '--label-bg:#fbca04;--label-fg:#1f2328;--label-border:#ddb204;--label-dark-bg:#fbca0438;--label-dark-border:#fbca048c;--label-dark-fg:#fbca04',
-    '#5319e7': '--label-bg:#5319e7;--label-fg:#ffffff;--label-border:#4916cb;--label-dark-bg:#5319e738;--label-dark-border:#5319e78c;--label-dark-fg:#9875f1',
-    '#0075ca': '--label-bg:#0075ca;--label-fg:#ffffff;--label-border:#0067b2;--label-dark-bg:#0075ca38;--label-dark-border:#0075ca8c;--label-dark-fg:#4098d7',
-    '#7057ff': '--label-bg:#7057ff;--label-fg:#ffffff;--label-border:#634de0;--label-dark-bg:#7057ff38;--label-dark-border:#7057ff8c;--label-dark-fg:#9481ff'
+    '#d73a4a': '--label-bg:#d73a4a38;--label-border:#d73a4a8c;--label-fg:#a12c38;--label-dark-fg:#e16b77',
+    '#fbca04': '--label-bg:#fbca0438;--label-border:#fbca048c;--label-fg:#7e6502;--label-dark-fg:#fbca04',
+    '#5319e7': '--label-bg:#5319e738;--label-border:#5319e78c;--label-fg:#5319e7;--label-dark-fg:#9875f1',
+    '#0075ca': '--label-bg:#0075ca38;--label-border:#0075ca8c;--label-fg:#005ea2;--label-dark-fg:#4098d7',
+    '#7057ff': '--label-bg:#7057ff38;--label-border:#7057ff8c;--label-fg:#5a46cc;--label-dark-fg:#9481ff'
   };
   function chipStyle(color) { return CHIP_STYLES[color]; }
   function avatar(name, cls) {
@@ -261,7 +261,7 @@
     if (card.labels.length) {
       h += '<div class="mt-2 flex flex-wrap gap-1">' + card.labels.map(function (id) {
         var l = label(id);
-        return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="' + chipStyle(l.color) + '">' + esc(l.name) + '</span>';
+        return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="' + chipStyle(l.color) + '">' + esc(l.name) + '</span>';
       }).join('') + '</div>';
     }
     if (card.num) {
@@ -324,7 +324,7 @@
     return selected.map(function (v) {
       if (kind === 'assignees') return '<span class="inline-flex min-w-0 items-center gap-1">' + avatar(v) + '<span class="truncate">' + esc(v) + '</span></span>';
       var l = label(v);
-      return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="' + chipStyle(l.color) + '">' + esc(l.name) + '</span>';
+      return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="' + chipStyle(l.color) + '">' + esc(l.name) + '</span>';
     }).join('');
   }
   function renderMulti(kind) {
@@ -334,7 +334,7 @@
     box.querySelector('[data-multi-list]').innerHTML = (kind === 'assignees' ? PEOPLE : LABELS.map(function (l) { return l.id; })).map(function (v) {
       var on = sel.indexOf(v) !== -1;
       var inner = kind === 'assignees' ? avatar(v) + '<span class="flex-1 truncate">' + esc(v) + '</span>'
-        : '<span class="flex-1"><span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="' + chipStyle(label(v).color) + '">' + esc(label(v).name) + '</span></span>';
+        : '<span class="flex-1"><span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="' + chipStyle(label(v).color) + '">' + esc(label(v).name) + '</span></span>';
       return '<li role="option" aria-selected="' + on + '"><button type="button" data-multi-opt="' + esc(v) + '" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted">' + inner +
         (on ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>' : '') + '</button></li>';
     }).join('');

@@ -16,7 +16,8 @@ import (
 	"strconv"
 )
 
-// LabelChip draws a label pill in the label's colour, with text that keeps 4.5:1 contrast in both themes.
+// LabelChip draws a label pill as a tint of the label's colour over the page, with text that keeps 4.5:1 contrast in
+// both themes. Both themes share the tint; only the text colour differs.
 // A colour that isn't #rgb or #rrggbb gets the neutral muted pill.
 func LabelChip(name, hex string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -37,14 +38,14 @@ func LabelChip(name, hex string) templ.Component {
 		ctx = templ.ClearChildren(ctx)
 		style, ok := labelChipStyle(hex)
 		if ok {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<span class=\"inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)\" style=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<span class=\"inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)\" style=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(style)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/label_chip.templ`, Line: 15, Col: 318}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/label_chip.templ`, Line: 16, Col: 246}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 			if templ_7745c5c3_Err != nil {
@@ -57,7 +58,7 @@ func LabelChip(name, hex string) templ.Component {
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/label_chip.templ`, Line: 15, Col: 327}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/label_chip.templ`, Line: 16, Col: 255}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
@@ -75,7 +76,7 @@ func LabelChip(name, hex string) templ.Component {
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/label_chip.templ`, Line: 17, Col: 174}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/label_chip.templ`, Line: 18, Col: 174}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 			if templ_7745c5c3_Err != nil {
@@ -92,18 +93,21 @@ func LabelChip(name, hex string) templ.Component {
 
 const labelMinContrast = 4.5
 
-// Dark chips are the label colour at these alphas over the page, so they sit on any surface like a tint.
+// Chips are the label colour at these alphas over the page, so they sit on any surface.
 const (
-	labelDarkBgAlpha     = 0x38
-	labelDarkBorderAlpha = 0x8c
+	labelBgAlpha     = 0x38
+	labelBorderAlpha = 0x8c
 )
 
 var (
 	labelHexRe    = regexp.MustCompile(`^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
-	labelInkDark  = rgb{0x1f, 0x23, 0x28}
 	labelInkLight = rgb{0xff, 0xff, 0xff}
 	labelBlack    = rgb{0, 0, 0}
 )
+
+// labelLightSurface is the darkest surface a chip sits on in light mode (--muted, 240 4.8% 95.9%, in
+// tailwind/input.css): the worst case for dark text.
+var labelLightSurface = rgb{0xf4, 0xf4, 0xf5}
 
 // labelDarkSurface is the lightest surface a chip sits on in dark mode (--accent, 0 0% 15%, in
 // tailwind/input.css): the worst case for light text.
@@ -112,9 +116,9 @@ var labelDarkSurface = rgb{0x26, 0x26, 0x26}
 type rgb struct{ r, g, b uint8 }
 
 type labelChipColors struct {
-	bg, fg, border rgb
-	darkBase       rgb // drawn at labelDarkBgAlpha as the background and labelDarkBorderAlpha as the border
-	darkFg         rgb
+	base   rgb // drawn at labelBgAlpha as the background and labelBorderAlpha as the border
+	fg     rgb
+	darkFg rgb
 }
 
 // labelChipStyle sets the CSS variables LabelChip's classes read.
@@ -124,8 +128,8 @@ func labelChipStyle(hex string) (string, bool) {
 		return "", false
 	}
 	col := chipColors(c)
-	return fmt.Sprintf("--label-bg:%s;--label-fg:%s;--label-border:%s;--label-dark-bg:%s%02x;--label-dark-border:%s%02x;--label-dark-fg:%s",
-		col.bg, col.fg, col.border, col.darkBase, labelDarkBgAlpha, col.darkBase, labelDarkBorderAlpha, col.darkFg), true
+	return fmt.Sprintf("--label-bg:%s%02x;--label-border:%s%02x;--label-fg:%s;--label-dark-fg:%s",
+		col.base, labelBgAlpha, col.base, labelBorderAlpha, col.fg, col.darkFg), true
 }
 
 // labelSwatchStyle fills a colour dot, or leaves it to its class for an invalid colour.
@@ -137,22 +141,18 @@ func labelSwatchStyle(hex string) string {
 	return "background-color: " + c.String()
 }
 
-// chipColors fills the light chip with the label colour under whichever ink reads better, shifting the fill away
-// from the ink when neither reaches 4.5:1. The dark chip tints the page with the label and lightens the text instead.
+// chipColors tints the page with the label and moves the text away from the label colour (darker in light mode,
+// lighter in dark) until it reads on the tint over the worst-case surface.
 func chipColors(c rgb) labelChipColors {
-	fg, away := labelInkDark, labelInkLight
-	if contrastRatio(labelInkLight, c) > contrastRatio(labelInkDark, c) {
-		fg, away = labelInkLight, labelBlack
-	}
-	bg := shiftUntilReadable(c, away, func(bg rgb) float64 { return contrastRatio(fg, bg) })
-
-	darkBg := mix(labelDarkSurface, c, labelDarkBgAlpha/255.0)
+	lightBg := mix(labelLightSurface, c, labelBgAlpha/255.0)
+	fg := shiftUntilReadable(c, labelBlack, func(fg rgb) float64 { return contrastRatio(fg, lightBg) })
+	darkBg := mix(labelDarkSurface, c, labelBgAlpha/255.0)
 	darkFg := shiftUntilReadable(c, labelInkLight, func(fg rgb) float64 { return contrastRatio(fg, darkBg) })
-	return labelChipColors{bg: bg, fg: fg, border: mix(bg, labelBlack, 0.12), darkBase: c, darkFg: darkFg}
+	return labelChipColors{base: c, fg: fg, darkFg: darkFg}
 }
 
 // shiftUntilReadable mixes c towards target in 5% steps until contrast reaches labelMinContrast. Both targets
-// (black under white ink, white under dark ink or over a dark tint) pass on their own, so the last step always does.
+// (black on a light tint, white on a dark one) pass on their own, so the last step always does.
 func shiftUntilReadable(c, target rgb, contrast func(rgb) float64) rgb {
 	for step := 0; step < 20; step++ {
 		if m := mix(c, target, float64(step)/20); contrast(m) >= labelMinContrast {

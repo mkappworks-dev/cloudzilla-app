@@ -36,7 +36,7 @@ func TestMultiSelect_Structure(t *testing.T) {
 		`role="listbox"`, `aria-multiselectable="true"`, `id="ms-list"`,
 		`id="ms-opt-1"`, `id="ms-opt-2"`, `role="option"`, `data-value="1"`, `data-label="bug"`,
 		`x-bind:aria-selected="has($el.dataset.value).toString()"`,
-		`--label-bg:#d73a4a;--label-fg:#ffffff;`, `style="background-color: #d73a4a;"`, "Nobody", "No matches",
+		`--label-bg:#d73a4a38;`, `style="background-color: #d73a4a;"`, "Nobody", "No matches",
 		`@keydown.escape.prevent.stop="close()"`, `@keydown.tab="close(false)"`, `@click.outside="close(false)"`,
 		`@keydown.arrow-down.prevent="show()"`,
 	} {

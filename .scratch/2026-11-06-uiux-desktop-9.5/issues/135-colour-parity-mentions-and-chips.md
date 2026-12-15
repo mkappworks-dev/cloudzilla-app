@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -25,8 +25,8 @@ Shot names refer to the wave 10 capture; the screenshots are not kept in the rep
 
 ## Acceptance criteria
 
-- [ ] The states named above are fixed in light and dark at 1440
-- [ ] The matching page in `mockups/` changes in the same PR when the layout or copy does
+- [x] The states named above are fixed in light and dark at 1440
+- [x] The matching page in `mockups/` changes in the same PR when the layout or copy does
 
 ## Verification
 
@@ -35,3 +35,8 @@ Seeded throwaway server, the named states at 1440 in light and dark, checked aga
 ## Comments
 
 2026-12-15 (wave 10 re-score): opened by ticket 22.
+
+2026-12-15 (implemented): mentions now use a `.mention` rule in `tailwind/input.css` (the Go-built `text-blue-600` was
+never generated, so prose's black won in light); chips are one tint construction in both themes, so only the text colour
+differs; label dots get a `ring-foreground/25` ring. Checked at 1440 in light and dark on a throwaway server: the issue
+page, the issues Label menu (the Pull requests menu shares the component). The mock's issue comment gained a mention.

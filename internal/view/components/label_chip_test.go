@@ -13,6 +13,9 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/seed"
 )
 
+// Every surface a chip sits on in light mode: --background and --popover, --card, --muted, --secondary and --accent.
+var lightSurfaces = []rgb{{0xff, 0xff, 0xff}, {0xfa, 0xfa, 0xfa}, labelLightSurface}
+
 // Every surface a chip sits on in dark mode: --background, --card, --popover, --muted, --accent.
 var darkSurfaces = []rgb{{0x00, 0x00, 0x00}, {0x12, 0x12, 0x12}, {0x1a, 0x1a, 0x1a}, {0x1f, 0x1f, 0x1f}, labelDarkSurface}
 
@@ -38,11 +41,14 @@ func assertChipReadable(t *testing.T, hex string) {
 		t.Fatalf("%s: not a label colour", hex)
 	}
 	col := chipColors(c)
-	if r := contrastRatio(col.fg, col.bg); r < 4.5 {
-		t.Errorf("%s light: %s on %s is %.2f:1", hex, col.fg, col.bg, r)
+	for _, s := range lightSurfaces {
+		bg := mix(s, col.base, labelBgAlpha/255.0)
+		if r := contrastRatio(col.fg, bg); r < 4.5 {
+			t.Errorf("%s light on %s: %s on %s is %.2f:1", hex, s, col.fg, bg, r)
+		}
 	}
 	for _, s := range darkSurfaces {
-		bg := mix(s, col.darkBase, labelDarkBgAlpha/255.0)
+		bg := mix(s, col.base, labelBgAlpha/255.0)
 		if r := contrastRatio(col.darkFg, bg); r < 4.5 {
 			t.Errorf("%s dark on %s: %s on %s is %.2f:1", hex, s, col.darkFg, bg, r)
 		}
@@ -71,12 +77,12 @@ func TestLabelChip_EveryShortHexReadableInBothThemes(t *testing.T) {
 	}
 }
 
-func TestLabelChip_KeepsReadableColoursAsIs(t *testing.T) {
+func TestLabelChip_ShiftsTextAwayFromThePaleLabelColour(t *testing.T) {
 	col := chipColors(rgb{0xa2, 0xee, 0xef})
-	if col.bg != (rgb{0xa2, 0xee, 0xef}) || col.fg != labelInkDark {
-		t.Errorf("enhancement light chip = %s on %s, want %s on #a2eeef", col.fg, col.bg, labelInkDark)
+	if col.fg == col.base {
+		t.Errorf("enhancement light text = the label colour %s, which is unreadable on its own tint", col.fg)
 	}
-	if col.darkFg != (rgb{0xa2, 0xee, 0xef}) {
+	if col.darkFg != col.base {
 		t.Errorf("enhancement dark text = %s, want the label colour", col.darkFg)
 	}
 }
@@ -112,7 +118,7 @@ func TestLabelChip_ReadableOnPageAndSelectedRow(t *testing.T) {
 		c, _ := parseLabelHex(hex)
 		col := chipColors(c)
 		for _, s := range []rgb{page, selected, labelDarkSurface} {
-			bg := mix(s, col.darkBase, labelDarkBgAlpha/255.0)
+			bg := mix(s, col.base, labelBgAlpha/255.0)
 			if r := contrastRatio(col.darkFg, bg); r < 4.5 {
 				t.Errorf("%s dark on %s: %.2f:1", hex, s, r)
 			}
@@ -130,12 +136,12 @@ func TestLabelChip_Render(t *testing.T) {
 	}
 
 	out := render("bug", "#d73a4a")
-	for _, want := range []string{">bug</span>", "--label-bg:#d73a4a;--label-fg:#ffffff;", "--label-dark-bg:#d73a4a38;", "dark:text-(color:--label-dark-fg)"} {
+	for _, want := range []string{">bug</span>", "--label-bg:#d73a4a38;--label-border:#d73a4a8c;", "--label-fg:", "--label-dark-fg:", "dark:text-(color:--label-dark-fg)"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("chip missing %q: %s", want, out)
 		}
 	}
-	if short := render("x", "#abc"); !strings.Contains(short, "--label-bg:#aabbcc;") {
+	if short := render("x", "#abc"); !strings.Contains(short, "--label-bg:#aabbcc38;") {
 		t.Errorf("#abc not expanded: %s", short)
 	}
 	for _, hex := range []string{"", "none", "red", "#12345", `#fff;background:url(x)`} {
