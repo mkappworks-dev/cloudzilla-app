@@ -35,6 +35,8 @@ const (
 	loginAttemptWindow = 15 * time.Minute
 )
 
+const logSearchPerMinute = 60
+
 // Device login codes are unauthenticated, so the per-IP budget caps how many an address can mint.
 const (
 	deviceCodeLimit  = 20
@@ -65,6 +67,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	// Global middleware
 	r.Use(middleware.Metrics)
 	r.Use(chiMiddleware.RequestID)
+	// One instance, so the page and API search routes draw on the same per-client budget.
+	logSearchLimit := middleware.RateLimit(logSearchPerMinute, time.Minute)
 	r.Use(middleware.SecurityHeaders(cfg.Server.IsHTTPS()))
 	r.Use(middleware.ClientIP(trustedProxies))
 	r.Use(h.Recoverer)
@@ -304,6 +308,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions", h.PageActions)
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}", h.PageActionsRun)
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/tail", h.PageActionsJobTail)
+		r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/log-window", h.PageActionsJobLogWindow)
 		r.With(authMW).Post("/{owner}/{repo}/actions/dispatch", h.DispatchWorkflow)
 		r.With(authMW).Post("/{owner}/{repo}/actions/runs/{number}/cancel", h.CancelRun)
 		r.With(authMW).Post("/{owner}/{repo}/actions/runs/{number}/rerun", h.RerunRun)
@@ -312,6 +317,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}/artifacts/{id}", h.DownloadWorkflowArtifact)
 	r.With(optAuthMW).Head("/{owner}/{repo}/actions/runs/{number}/artifacts/{id}", h.DownloadWorkflowArtifact)
 	r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/log", h.DownloadWorkflowJobLog)
+	// A search reads every chunk of a log of up to 20 MiB, so it has a budget of its own.
+	r.With(optAuthMW, logSearchLimit).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/log-search", h.PageActionsJobLogSearch)
 	r.With(optAuthMW).Get("/{owner}/{repo}/stargazers", h.PageStargazers)
 	r.With(optAuthMW).Get("/{owner}/{repo}/milestones", h.PageMilestones)
 	r.With(authMW).Get("/{owner}/{repo}/milestones/new", h.PageNewMilestone)
@@ -484,6 +491,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Post("/{owner}/{repo}/actions/runs/{number}/rerun", h.RerunWorkflowRun)
 			r.With(authMW).Post("/{owner}/{repo}/actions/dispatch", h.DispatchWorkflowRun)
 			r.Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/logs", h.GetWorkflowJobLog)
+			r.With(logSearchLimit).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/logs/search", h.GetWorkflowJobLogSearch)
 			r.Get("/{owner}/{repo}/actions/runs/{number}/artifacts", h.ListWorkflowArtifacts)
 		}
 

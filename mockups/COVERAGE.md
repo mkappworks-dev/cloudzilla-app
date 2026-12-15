@@ -269,6 +269,11 @@ Some controls and forms have no behaviour. In particular:
 - **CI mocks.** `actions.html`, `actions_run.html`, `pr_checks.html` and `repo_settings_ci.html` carry a dashed "Mock
   state" bar (or `?state=` and `?role=reader|writer|admin`) that switches states and the viewer's role in the page. The
   real pages derive both from the data and the session, and have no such bar.
+- **Log viewer.** `actions_run.html` draws the log bar, per-line times and line ranges over its short sample logs. The
+  "Showing lines 1–5,000 of 41,230" window note appears in the Log truncated state only, search counts the marks on the
+  page where the real page asks the server for the whole log, and "Copy link" shows a toast instead of using the
+  clipboard. The mock has no Load earlier lines (it appears once a window starts past line 1) and no Step outside the
+  loaded window.
 - **Repository runners.** `settings.html` carries the Runners section; `repo_settings_ci.html` draws it inside the full
   CI/CD page, as the real settings page now does, with the enable toggle and secrets above it.
 - **Organization CI/CD.** `org_settings.html` carries the secrets and runners cards of an owner's page with no mock

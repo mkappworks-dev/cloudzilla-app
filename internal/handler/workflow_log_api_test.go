@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
@@ -197,5 +198,202 @@ func TestRunnerArtifact_RefusalsNameTheLimit(t *testing.T) {
 	_ = json.Unmarshal(rr.Body.Bytes(), &body)
 	if !strings.Contains(body["error"], "at most 10 artifacts") || !strings.Contains(body["error"], "ci.max_artifacts_per_run") {
 		t.Errorf("error = %q", body["error"])
+	}
+}
+
+func TestWorkflowLogSearch_FindsLinesThroughBothRoutes(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, "one\nTwo panic\n"), http.StatusOK)
+	wantCode(t, e.postLog(t, e.spec.Token, 1, 0, "three\npanic again\n"), http.StatusOK)
+
+	type result struct {
+		Matches []struct {
+			Line    int    `json:"line"`
+			Snippet string `json:"snippet"`
+		} `json:"matches"`
+		Total  int  `json:"total"`
+		Capped bool `json:"capped"`
+	}
+	for _, path := range []string{
+		fmt.Sprintf("%s/jobs/%d/logs/search", e.apiBase(), e.spec.JobID),
+		fmt.Sprintf("%s/jobs/%d/log-search", e.base(), e.spec.JobID),
+	} {
+		rr := e.raw(t, http.MethodGet, path+"?q=PANIC", e.r.owner.token, "", nil)
+		wantCode(t, rr, http.StatusOK)
+		got := decodeBody[result](t, rr)
+		if got.Total != 2 || len(got.Matches) != 2 || got.Matches[0].Line != 2 || got.Matches[1].Line != 4 || got.Capped {
+			t.Errorf("GET %s = %+v", path, got)
+		}
+		if cc := rr.Header().Get("Cache-Control"); !strings.Contains(cc, "no-store") {
+			t.Errorf("Cache-Control = %q, want no-store", cc)
+		}
+		got = decodeBody[result](t, e.raw(t, http.MethodGet, path+"?q=PANIC&case=1", e.r.owner.token, "", nil))
+		if got.Total != 0 {
+			t.Errorf("match case: %+v", got)
+		}
+		got = decodeBody[result](t, e.raw(t, http.MethodGet, path+"?q=panic&limit=1", e.r.owner.token, "", nil))
+		if len(got.Matches) != 1 || !got.Capped {
+			t.Errorf("limit: %+v", got)
+		}
+		wantCode(t, e.raw(t, http.MethodGet, path+"?q=", e.r.owner.token, "", nil), http.StatusBadRequest)
+		wantCode(t, e.raw(t, http.MethodGet, path+"?q="+strings.Repeat("x", 201), e.r.owner.token, "", nil), http.StatusBadRequest)
+		wantCode(t, e.raw(t, http.MethodGet, path+"?q=x&limit=0", e.r.owner.token, "", nil), http.StatusBadRequest)
+	}
+}
+
+func TestWorkflowLogSearch_NonReadersGetTheMissingRepos404(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, "secret panic\n"), http.StatusOK)
+	testutil.Exec(t, e.db, `UPDATE repositories SET private = true WHERE id = $1`, e.r.id)
+	stranger := seedSignedInUser(t, e.db)
+
+	api := fmt.Sprintf("%s/jobs/%d/logs/search?q=panic", e.apiBase(), e.spec.JobID)
+	page := fmt.Sprintf("%s/jobs/%d/log-search?q=panic", e.base(), e.spec.JobID)
+	for name, tok := range map[string]string{"signed out": "", "stranger": stranger.token} {
+		missingAPI := e.raw(t, http.MethodGet, fmt.Sprintf("/api/repos/%s/nosuchrepo/actions/runs/1/jobs/1/logs/search?q=panic", e.r.owner.name), tok, "", nil)
+		if got := e.raw(t, http.MethodGet, api, tok, "", nil); got.Code != http.StatusNotFound || got.Body.String() != missingAPI.Body.String() {
+			t.Errorf("%s search API = %d %q, want %d %q", name, got.Code, got.Body.String(), missingAPI.Code, missingAPI.Body.String())
+		}
+		missingPage := e.raw(t, http.MethodGet, fmt.Sprintf("/%s/nosuchrepo/actions/runs/1/jobs/1/log-search?q=panic", e.r.owner.name), tok, "", nil)
+		if got := e.raw(t, http.MethodGet, page, tok, "", nil); got.Code != http.StatusNotFound || got.Body.String() != missingPage.Body.String() {
+			t.Errorf("%s search page route = %d %q, want %d %q", name, got.Code, got.Body.String(), missingPage.Code, missingPage.Body.String())
+		}
+	}
+}
+
+func numberedLines(n int) string {
+	var b strings.Builder
+	for i := 1; i <= n; i++ {
+		fmt.Fprintf(&b, "line %d\n", i)
+	}
+	return b.String()
+}
+
+func hasRow(body string, no int) bool { return strings.Contains(body, fmt.Sprintf(`id="L%d"`, no)) }
+
+func TestWorkflowLogWindow_RendersOnlyTheRequestedLines(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, numberedLines(2000)), http.StatusOK)
+	win := fmt.Sprintf("%s/jobs/%d/log-window", e.base(), e.spec.JobID)
+
+	rr := e.raw(t, http.MethodGet, win+"?start=2&end=4", e.r.owner.token, "", nil)
+	wantCode(t, rr, http.StatusOK)
+	body := rr.Body.String()
+	if !hasRow(body, 3) || !hasRow(body, 4) || hasRow(body, 2) || hasRow(body, 5) {
+		t.Errorf("start=2&end=4 should hold lines 3 and 4 only: %s", body)
+	}
+	if !strings.Contains(body, "Showing lines 3–4 of 2,000") {
+		t.Errorf("window note missing: %s", body)
+	}
+	if !strings.Contains(body, `id="job-log"`) {
+		t.Errorf("the fragment must carry the #job-log container the page swaps")
+	}
+
+	body = e.raw(t, http.MethodGet, win+"?around=1500", e.r.owner.token, "", nil).Body.String()
+	if !hasRow(body, 1500) || !hasRow(body, 1000) || !hasRow(body, 1999) || hasRow(body, 999) || hasRow(body, 2000) {
+		t.Errorf("around=1500 should hold lines 1000–1999")
+	}
+}
+
+func TestWorkflowLogWindow_NeverRendersMoreThanTheCap(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, numberedLines(7000)), http.StatusOK)
+	win := fmt.Sprintf("%s/jobs/%d/log-window", e.base(), e.spec.JobID)
+
+	// Loading later from a window that already holds 5,000 lines drops the earliest lines to stay at the cap.
+	body := e.raw(t, http.MethodGet, win+"?start=0&end=6000&dir=after", e.r.owner.token, "", nil).Body.String()
+	if hasRow(body, 1000) || !hasRow(body, 1001) || !hasRow(body, 6000) || hasRow(body, 6001) {
+		t.Errorf("dir=after should keep the last 5,000 lines of 1–6000")
+	}
+	body = e.raw(t, http.MethodGet, win+"?start=1000&end=7000&dir=before", e.r.owner.token, "", nil).Body.String()
+	if !hasRow(body, 1001) || !hasRow(body, 6000) || hasRow(body, 6001) {
+		t.Errorf("dir=before should keep the first 5,000 lines of 1001–7000")
+	}
+}
+
+func TestWorkflowLogWindow_RefusalsAndNonReaders(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, "x\n"), http.StatusOK)
+	win := fmt.Sprintf("%s/jobs/%d/log-window", e.base(), e.spec.JobID)
+	for _, q := range []string{"?start=-1&end=2", "?start=x&end=2", "?start=5&end=2", "?around=0", "?around=x", "?start=0&end=2&dir=sideways"} {
+		wantCode(t, e.raw(t, http.MethodGet, win+q, e.r.owner.token, "", nil), http.StatusBadRequest)
+	}
+
+	testutil.Exec(t, e.db, `UPDATE repositories SET private = true WHERE id = $1`, e.r.id)
+	stranger := seedSignedInUser(t, e.db)
+	for name, tok := range map[string]string{"signed out": "", "stranger": stranger.token} {
+		want := e.raw(t, http.MethodGet, fmt.Sprintf("/%s/nosuchrepo/actions/runs/1/jobs/1/log-window?start=0&end=1", e.r.owner.name), tok, "", nil)
+		got := e.raw(t, http.MethodGet, win+"?start=0&end=1", tok, "", nil)
+		if got.Code != http.StatusNotFound || got.Body.String() != want.Body.String() {
+			t.Errorf("%s = %d %q, want a missing repo's %d %q", name, got.Code, got.Body.String(), want.Code, want.Body.String())
+		}
+	}
+}
+
+func TestWorkflowLogWindow_EveryLineShowsTheTimeItsChunkArrived(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, "a\nb\n"), http.StatusOK)
+	wantCode(t, e.postLog(t, e.spec.Token, 1, 0, "c\n"), http.StatusOK)
+	t0 := time.Date(2026, 12, 15, 14, 2, 7, 0, time.UTC)
+	t1 := t0.Add(31 * time.Second)
+	for seq, at := range map[int]time.Time{0: t0, 1: t1} {
+		testutil.Exec(t, e.db, `UPDATE workflow_log_chunks SET created_at = $1 WHERE job_id = $2 AND seq = $3`, at, e.spec.JobID, seq)
+	}
+
+	body := e.raw(t, http.MethodGet, fmt.Sprintf("%s/jobs/%d/log-window?start=0&end=3", e.base(), e.spec.JobID), e.r.owner.token, "", nil).Body.String()
+	for _, at := range []time.Time{t0, t1} {
+		if want := at.Local().Format("15:04:05"); strings.Count(body, ">"+want+"<") < 1 {
+			t.Errorf("fragment lacks the time %s: %s", want, body)
+		}
+	}
+	if got := strings.Count(body, "text-muted-foreground/40"); got != 1 {
+		t.Errorf("%d dimmed times, want 1 (line b repeats line a's time)", got)
+	}
+
+	rr := e.raw(t, http.MethodGet, fmt.Sprintf("%s/jobs/%d/logs", e.apiBase(), e.spec.JobID), e.r.owner.token, "", nil)
+	api := decodeBody[struct {
+		Times []time.Time `json:"times"`
+	}](t, rr)
+	if len(api.Times) != 3 || !api.Times[0].Equal(t0) || !api.Times[2].Equal(t1) {
+		t.Errorf("api times = %v, want [t0 t0 t1]", api.Times)
+	}
+}
+
+func TestWorkflowLogSearch_BothRoutesShareOnePerMinuteBudget(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, "x\n"), http.StatusOK)
+	api := fmt.Sprintf("%s/jobs/%d/logs/search?q=x", e.apiBase(), e.spec.JobID)
+	page := fmt.Sprintf("%s/jobs/%d/log-search?q=x", e.base(), e.spec.JobID)
+	for i := range 60 {
+		path := api
+		if i%2 == 1 {
+			path = page
+		}
+		wantCode(t, e.raw(t, http.MethodGet, path, e.r.owner.token, "", nil), http.StatusOK)
+	}
+	wantCode(t, e.raw(t, http.MethodGet, api, e.r.owner.token, "", nil), http.StatusTooManyRequests)
+	wantCode(t, e.raw(t, http.MethodGet, page, e.r.owner.token, "", nil), http.StatusTooManyRequests)
+}
+
+func TestWorkflowLogSearch_OnlyAFinishedJobsAnswerIsCacheable(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, "x\n"), http.StatusOK)
+	paths := []string{
+		fmt.Sprintf("%s/jobs/%d/logs/search?q=x", e.apiBase(), e.spec.JobID),
+		fmt.Sprintf("%s/jobs/%d/log-search?q=x", e.base(), e.spec.JobID),
+	}
+	for _, p := range paths {
+		if cc := e.raw(t, http.MethodGet, p, e.r.owner.token, "", nil).Header().Get("Cache-Control"); cc != "private, no-store" {
+			t.Errorf("running job, GET %s: Cache-Control = %q, want private, no-store", p, cc)
+		}
+	}
+	if err := e.svcs.WorkflowRun.FinishJob(context.Background(), e.spec.JobID, "success", ""); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range paths {
+		rr := e.raw(t, http.MethodGet, p, e.r.owner.token, "", nil)
+		if cc := rr.Header().Get("Cache-Control"); cc != "private, max-age=60" || !strings.Contains(rr.Header().Get("Vary"), "Cookie") {
+			t.Errorf("finished job, GET %s: Cache-Control = %q Vary = %q, want private, max-age=60 varying on credentials", p, cc, rr.Header().Get("Vary"))
+		}
 	}
 }
