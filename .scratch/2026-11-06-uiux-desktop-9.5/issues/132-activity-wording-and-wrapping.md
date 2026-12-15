@@ -37,7 +37,7 @@ Seeded throwaway server, the named states at 1440 in light and dark, checked aga
 2026-12-15 (wave 10 re-score): opened by ticket 22.
 
 2026-12-15 (implementation): Rows now read "opened issue #N" / "opened pull request #N" (and merged/closed likewise), with the
-icon beside the actor name instead of trailing. A repository name truncates with a full-name tooltip instead of
-breaking mid-word; the attention row drops its "Mention:"/"Assigned:"/"Review:" prefix, since the icon and the
+icon beside the actor name instead of trailing. A repository name now wraps only after a slash or hyphen
+(`<wbr>`), and the home rail shows the icon too; the attention row drops its "Mention:"/"Assigned:"/"Review:" prefix, since the icon and the
 "mentioned/assigned/review requested" line already say it. Checked at 1440 in light and dark on a seeded throwaway
 server; `mockups/activity.html`, `home.html`, `attention.html` and `profile.html` match.

@@ -39,5 +39,5 @@ Seeded throwaway server, the named states at 1440 in light and dark, checked aga
 2026-12-15 (implementation): The heatmap legend is one row, "Less" swatches "More", with the band values as tooltips on the
 swatches (the visually hidden table still carries the data). Pulse drops the "5w ago / now" axis for a caption that
 names the real range ("last 5 weeks · peak N"), and a 0 count loses its red or purple accent. Contributors keeps
-"peak N / week" on one line and says in the column header that each sparkline is scaled to its own peak. Checked at
+"peak N / week" on one line and draws a baseline under each sparkline and labels it "0–N / week", with the header saying the top is its own peak. Checked at
 1440 in light and dark on a seeded throwaway server; `home`, `profile`, `repo`, `pulse` and `contributors` mocks match.
