@@ -67,6 +67,7 @@ type CodeService struct {
 	// treeCacheKeys is a best-effort insert counter that drives the
 	// treeCacheMaxKeys-bounded eviction sweep.
 	treeCacheKeys int64
+	divergences   divergenceCache
 	// signatures is nil until WithSignatures; commits then carry a zero SignatureResult.
 	signatures *SignatureService
 	commits    serverCommitter

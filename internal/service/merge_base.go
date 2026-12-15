@@ -196,6 +196,12 @@ func (w *paintWalk) mark(n *paintNode, f uint8) {
 
 // step pops the newest queued commit and passes its flags to its parents.
 func (w *paintWalk) step() error {
+	_, err := w.next()
+	return err
+}
+
+// next is step, returning the popped commit with the flags it was popped with.
+func (w *paintWalk) next() (*paintNode, error) {
 	n := heap.Pop(&w.queue).(*paintNode)
 	n.queued = false
 	f := n.flags
@@ -211,14 +217,14 @@ func (w *paintWalk) step() error {
 		if p == nil {
 			c, err := w.repo.CommitObject(h)
 			if err != nil {
-				return err
+				return nil, err
 			}
 			p = &paintNode{commit: c}
 			w.nodes[h] = p
 		}
 		w.mark(p, f)
 	}
-	return nil
+	return n, nil
 }
 
 // busy reports whether a queued commit isn't known to be below one both sides
