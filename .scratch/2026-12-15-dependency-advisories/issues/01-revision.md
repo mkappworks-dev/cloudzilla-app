@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: none
 
 See [spec](../spec.md).
@@ -30,10 +30,17 @@ Make the Dependencies page say which commit its list was read from.
 
 ## Acceptance criteria
 
-- [ ] Migration adds `repo_dependency_scans`; `Replace` writes it in the same transaction
-- [ ] `ParseAndStore` reads every manifest at one resolved SHA
-- [ ] A push to the default branch updates the SHA the page shows
-- [ ] A repository with rows and no scan re-parses once and then shows its revision
-- [ ] The page links the short SHA to the commit; "Revision not recorded" is the fallback
-- [ ] Tests: store round-trip, `ParseAndStore` records the SHA, handler renders the line
+- [x] Migration adds `repo_dependency_scans`; `Replace` writes it in the same transaction
+- [x] `ParseAndStore` reads every manifest at one resolved SHA
+- [x] A push to the default branch updates the SHA the page shows
+- [x] A repository with rows and no scan re-parses once and then shows its revision
+- [x] The page links the short SHA to the commit; "Revision not recorded" is the fallback
+- [x] Tests: store round-trip, `ParseAndStore` records the SHA, handler renders the line
 - [ ] The mock matches; checked light and dark at 1440
+
+## Comments
+
+Claude, 2026-12-15: The revision line shows only when the page has dependency groups, so a repository with no
+dependencies keeps today's empty state (ticket 07's "page unchanged" criterion). The no-scan state uses the mock's
+wording, "Revision not recorded. It is read again on the next push." The light/dark check at 1440 is done once on the
+finished page in ticket 07, which ticks the last box here.

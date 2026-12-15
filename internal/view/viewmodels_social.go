@@ -1,6 +1,8 @@
 package view
 
 import (
+	"time"
+
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -232,6 +234,16 @@ type DependenciesData struct {
 	Groups   []components.DependencyGroupData
 	// UnsupportedManifest names a root manifest the graph can't read, set only when Groups is empty.
 	UnsupportedManifest string
+	Revision            DependencyRevision
+}
+
+// DependencyRevision is the commit the dependency rows were read from; a zero value means none is recorded.
+type DependencyRevision struct {
+	SHA       string
+	ShortSHA  string
+	Branch    string
+	CommitURL string
+	ScannedAt time.Time
 }
 
 type ProjectsData struct {

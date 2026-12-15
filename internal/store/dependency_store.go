@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -15,9 +16,9 @@ type DependencyStore struct{ db *sql.DB }
 // NewDependencyStore creates a DependencyStore backed by the given database.
 func NewDependencyStore(db *sql.DB) *DependencyStore { return &DependencyStore{db: db} }
 
-// Replace atomically replaces all dependencies for a repo in a single transaction.
-// It deletes all existing rows for the repo then inserts the new set.
-func (s *DependencyStore) Replace(ctx context.Context, repoID int64, deps []model.RepoDependency) error {
+// Replace atomically replaces all dependencies for a repo, and the scan that read them, in a single transaction.
+// A nil scan deletes the repo's scan row.
+func (s *DependencyStore) Replace(ctx context.Context, repoID int64, scan *model.DependencyScan, deps []model.RepoDependency) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("dependency replace begin tx: %w", err)
@@ -26,6 +27,16 @@ func (s *DependencyStore) Replace(ctx context.Context, repoID int64, deps []mode
 
 	if _, err := tx.ExecContext(ctx, `DELETE FROM repo_dependencies WHERE repo_id = $1`, repoID); err != nil {
 		return fmt.Errorf("dependency replace delete: %w", err)
+	}
+	if scan == nil {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM repo_dependency_scans WHERE repo_id = $1`, repoID); err != nil {
+			return fmt.Errorf("dependency replace delete scan: %w", err)
+		}
+	} else if _, err := tx.ExecContext(ctx, `
+INSERT INTO repo_dependency_scans (repo_id, commit_sha, branch, scanned_at) VALUES ($1, $2, $3, NOW())
+ON CONFLICT (repo_id) DO UPDATE SET commit_sha = EXCLUDED.commit_sha, branch = EXCLUDED.branch, scanned_at = NOW()`,
+		repoID, scan.CommitSHA, scan.Branch); err != nil {
+		return fmt.Errorf("dependency replace scan: %w", err)
 	}
 
 	if len(deps) == 0 {
@@ -60,6 +71,21 @@ func (s *DependencyStore) Replace(ctx context.Context, repoID int64, deps []mode
 	}
 
 	return tx.Commit()
+}
+
+// GetScan returns the repo's last recorded scan, or nil when none is recorded.
+func (s *DependencyStore) GetScan(ctx context.Context, repoID int64) (*model.DependencyScan, error) {
+	var sc model.DependencyScan
+	err := s.db.QueryRowContext(ctx,
+		`SELECT repo_id, commit_sha, branch, scanned_at FROM repo_dependency_scans WHERE repo_id = $1`, repoID,
+	).Scan(&sc.RepoID, &sc.CommitSHA, &sc.Branch, &sc.ScannedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get dependency scan: %w", err)
+	}
+	return &sc, nil
 }
 
 // ListByRepo returns all dependencies for a repository, ordered by package manager then package name.

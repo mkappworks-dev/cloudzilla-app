@@ -43,13 +43,22 @@ func (s *DependencyService) ParseAndStore(ctx context.Context, repo *model.Repos
 		{"Gemfile", parseGemfile, "rubygems"},
 	}
 
+	commit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
+	switch {
+	case errors.Is(err, ErrEmptyRepo), errors.Is(err, ErrRefNotFound):
+		return s.dep.Replace(ctx, repo.ID, nil, nil)
+	case err != nil:
+		return fmt.Errorf("dependency: resolve %s: %w", repo.DefaultBranch, err)
+	}
+	sha := commit.Hash.String()
+
 	var all []model.RepoDependency
 	infraErr := false
 	for _, m := range manifests {
 		if m.unlessMgr != "" && hasPackageMgr(all, m.unlessMgr) {
 			continue
 		}
-		raw, err := s.code.GetRawBlobBounded(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch, m.path, maxManifestSize)
+		raw, err := s.code.GetRawBlobBounded(ctx, repo.OwnerName, repo.Name, sha, m.path, maxManifestSize)
 		if err != nil {
 			switch {
 			case errors.Is(err, ErrEmptyRepo), errors.Is(err, ErrRefNotFound), errors.Is(err, object.ErrFileNotFound):
@@ -79,7 +88,12 @@ func (s *DependencyService) ParseAndStore(ctx context.Context, repo *model.Repos
 		return errors.New("dependency: manifest reads failed due to infrastructure errors; skipping replace")
 	}
 
-	return s.dep.Replace(ctx, repo.ID, all)
+	return s.dep.Replace(ctx, repo.ID, &model.DependencyScan{CommitSHA: sha, Branch: repo.DefaultBranch}, all)
+}
+
+// Scan returns the commit the repo's dependency rows were read from, or nil when none is recorded.
+func (s *DependencyService) Scan(ctx context.Context, repoID int64) (*model.DependencyScan, error) {
+	return s.dep.GetScan(ctx, repoID)
 }
 
 func hasPackageMgr(deps []model.RepoDependency, mgr string) bool {

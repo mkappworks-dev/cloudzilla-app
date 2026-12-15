@@ -48,7 +48,14 @@ func (h *Handler) PageDependencies(w http.ResponseWriter, r *http.Request) {
 		h.ServerError(w, r)
 		return
 	}
-	if len(deps) == 0 && shouldLazyParseDeps(repo.ID) {
+	scan, err := h.Services.Dependency.Scan(r.Context(), repo.ID)
+	if err != nil {
+		slog.Error("dependency: failed to load scan", "repo_id", repo.ID, "error", err)
+		h.ServerError(w, r)
+		return
+	}
+	// Rows without a scan predate the revision record, so they are read again once to learn it.
+	if (len(deps) == 0 || scan == nil) && shouldLazyParseDeps(repo.ID) {
 		if parseErr := h.Services.Dependency.ParseAndStore(r.Context(), repo); parseErr != nil {
 			slog.Warn("dependency: lazy parse failed", "repo_id", repo.ID, "error", parseErr)
 		} else {
@@ -57,6 +64,11 @@ func (h *Handler) PageDependencies(w http.ResponseWriter, r *http.Request) {
 				slog.Warn("dependency: lazy re-list failed", "repo_id", repo.ID, "error", listErr)
 			} else {
 				deps = refreshed
+			}
+			if refreshedScan, scanErr := h.Services.Dependency.Scan(r.Context(), repo.ID); scanErr != nil {
+				slog.Warn("dependency: lazy scan reload failed", "repo_id", repo.ID, "error", scanErr)
+			} else {
+				scan = refreshedScan
 			}
 		}
 	}
@@ -77,7 +89,25 @@ func (h *Handler) PageDependencies(w http.ResponseWriter, r *http.Request) {
 		Groups:   groups,
 
 		UnsupportedManifest: unsupported,
+		Revision:            dependencyRevision(scan, repo),
 	}))
+}
+
+func dependencyRevision(scan *model.DependencyScan, repo *model.Repository) view.DependencyRevision {
+	if scan == nil {
+		return view.DependencyRevision{}
+	}
+	short := scan.CommitSHA
+	if len(short) > 7 {
+		short = short[:7]
+	}
+	return view.DependencyRevision{
+		SHA:       scan.CommitSHA,
+		ShortSHA:  short,
+		Branch:    scan.Branch,
+		CommitURL: "/" + repo.OwnerName + "/" + repo.Name + "/commit/" + scan.CommitSHA,
+		ScannedAt: scan.ScannedAt,
+	}
 }
 
 func groupDependencies(deps []model.RepoDependency, manifests map[string]string, repo *model.Repository) []components.DependencyGroupData {
