@@ -3,6 +3,8 @@ package router_test
 import (
 	"fmt"
 	"net/http"
+	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -216,5 +218,58 @@ func TestProfilePages_FollowTabsEmptyStates(t *testing.T) {
 	}
 	if body := e.get(t, "/"+e.owner.name+"?tab=following", "").Body.String(); !strings.Contains(body, "Not following anyone.") {
 		t.Error("following tab lacks its empty state")
+	}
+}
+
+func TestFollowRoutes_FollowedNotificationInTheInbox(t *testing.T) {
+	e := newProfileEnv(t)
+	if code := e.send(t, http.MethodPost, "/api/users/"+e.owner.name+"/follow", e.viewer.token, false).StatusCode; code != http.StatusNoContent {
+		t.Fatalf("follow = %d", code)
+	}
+	var id int64
+	if err := e.db.QueryRow(`SELECT id FROM notifications WHERE user_id = $1 AND type = 'followed'`, e.owner.id).Scan(&id); err != nil {
+		t.Fatalf("no followed notification: %v", err)
+	}
+
+	inbox := e.get(t, "/notifications", e.owner.token)
+	wantStatus(t, inbox, http.StatusOK)
+	body := inbox.Body.String()
+	for _, want := range []string{
+		`href="/` + e.viewer.name + `"`, "@" + e.viewer.name + " started following you", ">People</h2>",
+		`aria-label="Notifications, 1 unread"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("inbox lacks %q", want)
+		}
+	}
+	if strings.Contains(body, ">/</h2>") || strings.Contains(body, "failed sanitization") {
+		t.Error("the inbox draws an empty repository heading or a blanked attribute")
+	}
+
+	for _, q := range []string{"?q=" + e.viewer.name, "?filter=unread"} {
+		if body := e.get(t, "/notifications"+q, e.owner.token).Body.String(); !strings.Contains(body, "started following you") {
+			t.Errorf("/notifications%s lacks the followed row", q)
+		}
+	}
+	for _, q := range []string{"?reason=mention", "?repo=" + e.owner.name + "/x", "?filter=saved"} {
+		rr := e.get(t, "/notifications"+q, e.owner.token)
+		wantStatus(t, rr, http.StatusOK)
+		if strings.Contains(rr.Body.String(), "started following you") {
+			t.Errorf("/notifications%s lists the followed row", q)
+		}
+	}
+
+	ids := url.Values{"ids": {strconv.FormatInt(id, 10)}}
+	for _, action := range []string{"save", "unsubscribe"} {
+		if rr := serve(e.h, browserRequest(http.MethodPost, "/api/notifications/"+action, e.owner.token, ids)); rr.Code != http.StatusNoContent {
+			t.Errorf("%s on the followed row = %d, want 204", action, rr.Code)
+		}
+	}
+	if rr := serve(e.h, browserRequest(http.MethodPost, "/api/notifications/done", e.owner.token, ids)); rr.Code != http.StatusNoContent {
+		t.Fatalf("mark read = %d, want 204", rr.Code)
+	}
+	read := e.get(t, "/notifications?filter=read", e.owner.token).Body.String()
+	if !strings.Contains(read, "started following you") || !strings.Contains(read, `aria-label="Notifications, none unread"`) {
+		t.Error("the read row is missing from the Read filter, or the bell still counts it")
 	}
 }

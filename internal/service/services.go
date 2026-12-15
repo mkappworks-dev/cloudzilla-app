@@ -258,7 +258,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Label:              labelSvc,
 		Assignee:           assigneeSvc,
 		Star:               NewStarService(stores.Star, stores.Repo, stores.User),
-		Follow:             NewFollowService(stores.Follow, stores.User),
+		Follow:             NewFollowService(stores.Follow, stores.User).WithNotifications(notifSvc),
 		Release:            NewReleaseService(stores.Release, stores.Repo, code).WithAssets(releaseAssetSvc).WithPushMirrors(pushMirrorSvc),
 		ReleaseAsset:       releaseAssetSvc,
 		CommitStatus:       commitStatusSvc,

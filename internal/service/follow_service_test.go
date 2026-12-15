@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -113,5 +114,63 @@ func TestFollowService_CountsAndListsNewestFirst(t *testing.T) {
 	among, err := env.svc.FollowedAmong(ctx, env.ids[0], []int64{env.ids[1], env.ids[3]})
 	if err != nil || among[env.ids[1]] || !among[env.ids[3]] {
 		t.Errorf("FollowedAmong = %v, %v; want only d", among, err)
+	}
+}
+
+func TestFollowService_NotifiesOncePerNewFollow(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	suffix := testutil.UniqueSuffix(t)
+	followee := testutil.SeedUser(t, db, "e"+suffix)
+	follower := testutil.SeedUser(t, db, "r"+suffix)
+	stores := store.New(db)
+	users := service.NewUserService(stores.User, config.AuthConfig{})
+	notifs := service.NewNotificationService(stores.Notification, stores.Watch, nil, service.NewEmailService(config.SMTPConfig{}), users)
+	svc := service.NewFollowService(stores.Follow, stores.User).WithNotifications(notifs)
+	ctx := context.Background()
+	count := func() int {
+		t.Helper()
+		var n int
+		if err := db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND type = 'followed'`, followee).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	follow := func() {
+		t.Helper()
+		if _, err := svc.Follow(ctx, follower, "testuser_e"+suffix); err != nil {
+			t.Fatalf("Follow: %v", err)
+		}
+	}
+
+	follow()
+	if n := count(); n != 1 {
+		t.Fatalf("%d notifications after the first follow, want 1", n)
+	}
+	follow()
+	if n := count(); n != 1 {
+		t.Fatalf("%d notifications after a repeated follow, want 1", n)
+	}
+	if _, err := svc.Unfollow(ctx, follower, "testuser_e"+suffix); err != nil {
+		t.Fatal(err)
+	}
+	follow()
+	if n := count(); n != 2 {
+		t.Fatalf("%d notifications after unfollow then follow, want 2", n)
+	}
+
+	var actor int64
+	var actorName, url string
+	var repoID *int64
+	var kind *string
+	if err := db.QueryRow(`SELECT actor_id, actor_name, subject_url, repo_id, subject_kind FROM notifications WHERE user_id = $1 ORDER BY id DESC LIMIT 1`, followee).
+		Scan(&actor, &actorName, &url, &repoID, &kind); err != nil {
+		t.Fatal(err)
+	}
+	if actor != follower || actorName != "testuser_r"+suffix || url != "/testuser_r"+suffix || repoID != nil || kind != nil {
+		t.Errorf("notification = actor %d %q, url %q, repo %v, kind %v; want the follower, their profile, no repo, no thread", actor, actorName, url, repoID, kind)
+	}
+	var mine int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE user_id = $1`, follower).Scan(&mine); err != nil || mine != 0 {
+		t.Errorf("the follower got %d notifications, want 0", mine)
 	}
 }

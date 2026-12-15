@@ -11,7 +11,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-const notificationCols = `id, user_id, actor_id, actor_name, type, repo_id, repo_name, owner_name, subject_id, subject_url, subject_title, COALESCE(subject_kind, ''), read, created_at`
+const notificationCols = `id, user_id, actor_id, actor_name, type, COALESCE(repo_id, 0), repo_name, owner_name, subject_id, subject_url, subject_title, COALESCE(subject_kind, ''), read, created_at`
 
 // Inbox filters for ListThreadPage and CountThreads.
 const (
@@ -77,7 +77,7 @@ func NewNotificationStore(db *sql.DB) *NotificationStore { return &NotificationS
 func (s *NotificationStore) Create(ctx context.Context, n *model.Notification) error {
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO notifications (user_id, actor_id, actor_name, type, repo_id, repo_name, owner_name, subject_id, subject_url, subject_title, subject_kind)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NULLIF($11, '')) RETURNING id`,
+		 VALUES ($1, $2, $3, $4, NULLIF($5::bigint, 0), $6, $7, $8, $9, $10, NULLIF($11, '')) RETURNING id`,
 		n.UserID, n.ActorID, n.ActorName, string(n.Type), n.RepoID, n.RepoName, n.OwnerName, n.SubjectID, n.SubjectURL, n.SubjectTitle, n.SubjectKind,
 	).Scan(&n.ID)
 	if err != nil {
@@ -122,14 +122,14 @@ func (s *NotificationStore) MarkRead(ctx context.Context, id, userID int64) erro
 }
 
 // ListUnreadReadable returns userID's unread notifications on repos the user
-// can still read; access may have been revoked since a notification was created.
-// A repository transfer still offered to the user counts as readable, since
-// its repo isn't until they accept.
+// can still read, and those that name no repo; access may have been revoked
+// since a notification was created. A repository transfer still offered to
+// the user counts as readable, since its repo isn't until they accept.
 func (s *NotificationStore) ListUnreadReadable(ctx context.Context, userID int64) ([]model.Notification, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT n.id, n.user_id, n.actor_id, n.actor_name, n.type, n.repo_id, n.repo_name, n.owner_name, n.subject_id, n.subject_url, n.subject_title, COALESCE(n.subject_kind, ''), n.read, n.created_at
-		 FROM notifications n JOIN repositories r ON r.id = n.repo_id
-		 WHERE n.user_id = $1 AND n.read = FALSE AND (`+readableBy("r", "$1")+`
+		`SELECT n.id, n.user_id, n.actor_id, n.actor_name, n.type, COALESCE(n.repo_id, 0), n.repo_name, n.owner_name, n.subject_id, n.subject_url, n.subject_title, COALESCE(n.subject_kind, ''), n.read, n.created_at
+		 FROM notifications n LEFT JOIN repositories r ON r.id = n.repo_id
+		 WHERE n.user_id = $1 AND n.read = FALSE AND (n.repo_id IS NULL OR `+readableBy("r", "$1")+`
 		    OR n.type = 'repo_transfer' AND EXISTS (SELECT 1 FROM repo_transfers t
 		       WHERE t.id = n.subject_id AND t.recipient_id = n.user_id AND t.expires_at > NOW()))
 		 ORDER BY n.created_at DESC`,
@@ -434,7 +434,7 @@ func (s *NotificationStore) DeleteReadBefore(ctx context.Context, cutoff time.Ti
 
 func (s *NotificationStore) Repos(ctx context.Context, userID int64, limit int) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT owner_name || '/' || repo_name FROM notifications WHERE user_id = $1
+		`SELECT owner_name || '/' || repo_name FROM notifications WHERE user_id = $1 AND repo_id IS NOT NULL
 		 GROUP BY owner_name, repo_name ORDER BY MAX(created_at) DESC, 1 LIMIT $2`, userID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("notification repos: %w", err)
