@@ -120,7 +120,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
       <div id="discussion-timeline" class="space-y-5">
         <div id="thread-1" data-thread class="space-y-3">
         <article id="reply-1" class="rounded-md border bg-card overflow-hidden border-success/40">
-          <header class="px-4 py-2.5 border-b flex items-center gap-2 text-[12.5px] border-success/30 bg-success/10">
+          <header class="px-4 py-2.5 border-b flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] border-success/30 bg-success/10">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="daisy">D</span>
             <strong class="text-foreground">daisy</strong>
           <span class="inline-flex items-center gap-1 text-success font-medium">
@@ -128,12 +128,12 @@ Not committing to anything yet — looking for a steer.</textarea></div>
             Answer
           </span>
             <span class="text-muted-foreground">replied</span>
-            <time class="text-muted-foreground ml-auto" title="May 12, 2026 11:42 UTC">May 12, 2026</time>
+            <time class="text-muted-foreground ml-auto whitespace-nowrap" title="May 12, 2026 11:42 UTC">May 12, 2026</time>
           </header>
           <div class="px-4 py-4 prose prose-sm dark:prose-invert max-w-none">
             <p>Strong +1 on keeping traces in-process behind a debug flag to start. An OTLP exporter is a config surface we'd have to support forever; a flag we can iterate on freely.</p>
           </div>
-          <footer class="px-4 py-2 border-t border-border flex items-center gap-2">
+          <footer class="px-4 py-2 border-t border-border flex flex-wrap items-center gap-2">
             <div class="flex flex-wrap items-center gap-1 mt-2">
               <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-sm border transition-colors hover:border-primary/40 bg-background border-border text-muted-foreground">👍 <span class="text-xs font-medium">4</span></button>
               <details class="relative">
@@ -150,8 +150,8 @@ Not committing to anything yet — looking for a steer.</textarea></div>
                 </div>
               </details>
             </div>
-            <div class="ml-auto flex items-center gap-2">
-              <button type="button" data-reply-to="1" data-reply-who="daisy" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Reply</button>
+            <div class="ml-auto flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
+              <button type="button" data-reply-to="1" data-reply-who="daisy" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Reply</button>
               <span class="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
               Marked as answer
@@ -161,19 +161,19 @@ Not committing to anything yet — looking for a steer.</textarea></div>
           </footer>
         </article>
         <details open class="ml-5 border-l-2 border-border pl-4">
-          <summary class="mb-3 -ml-px cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden"><span class="thread-open">Hide 1 reply</span><span class="thread-closed hidden">Show 1 reply</span></summary>
+          <summary class="py-3 lg:py-0 lg:mb-3 -ml-px cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden"><span class="thread-open">Hide 1 reply</span><span class="thread-closed hidden">Show 1 reply</span></summary>
           <div class="space-y-3" data-thread-replies>
           <article id="reply-2" class="rounded-md border bg-card overflow-hidden border-border">
-          <header class="px-4 py-2.5 border-b flex items-center gap-2 text-[12.5px] border-border bg-muted">
+          <header class="px-4 py-2.5 border-b flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] border-border bg-muted">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="yumi">Y</span>
             <strong class="text-foreground">yumi</strong>
             <span class="text-muted-foreground">replied to <a href="#reply-1" class="text-foreground hover:underline">daisy</a></span>
-            <time class="text-muted-foreground ml-auto" title="May 12, 2026 14:15 UTC">May 12, 2026</time>
+            <time class="text-muted-foreground ml-auto whitespace-nowrap" title="May 12, 2026 14:15 UTC">May 12, 2026</time>
           </header>
           <div class="px-4 py-4 prose prose-sm dark:prose-invert max-w-none">
             <p>The overhead worry is real for fetch. Could we sample — trace 1 in N pack negotiations rather than every one? That keeps the hot path cheap and still surfaces the slow outliers.</p>
           </div>
-          <footer class="px-4 py-2 border-t border-border flex items-center gap-2">
+          <footer class="px-4 py-2 border-t border-border flex flex-wrap items-center gap-2">
             <div class="flex flex-wrap items-center gap-1 mt-2">
               <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-sm border transition-colors hover:border-primary/40 bg-primary/10 border-primary ring-1 ring-primary text-foreground">👍 <span class="text-xs font-medium">3</span></button>
               <details class="relative">
@@ -190,8 +190,8 @@ Not committing to anything yet — looking for a steer.</textarea></div>
                 </div>
               </details>
             </div>
-            <div class="ml-auto flex items-center gap-2">
-              <button type="button" data-reply-to="1" data-reply-who="yumi" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Reply</button>
+            <div class="ml-auto flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
+              <button type="button" data-reply-to="1" data-reply-who="yumi" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Reply</button>
             </div>
           </footer>
         </article>
@@ -199,8 +199,8 @@ Not committing to anything yet — looking for a steer.</textarea></div>
             <label for="reply-box-1" class="sr-only">Reply to thread</label>
             <textarea id="reply-box-1" rows="3" class="w-full rounded-md border border-input bg-field px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" placeholder="Reply…"></textarea>
             <div class="flex justify-end gap-2">
-              <button type="button" data-reply-cancel class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
-              <button type="submit" class="inline-flex items-center justify-center rounded-md font-medium h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Reply</button>
+              <button type="button" data-reply-cancel class="h-10 lg:h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
+              <button type="submit" class="inline-flex items-center justify-center rounded-md font-medium h-10 lg:h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Reply</button>
             </div>
           </form>
           </div>
@@ -208,16 +208,16 @@ Not committing to anything yet — looking for a steer.</textarea></div>
       </div>
         <div id="thread-3" data-thread class="space-y-3">
         <article id="reply-3" class="rounded-md border bg-card overflow-hidden border-border">
-          <header class="px-4 py-2.5 border-b flex items-center gap-2 text-[12.5px] border-border bg-muted">
+          <header class="px-4 py-2.5 border-b flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] border-border bg-muted">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
             <strong class="text-foreground">malith</strong>
             <span class="text-muted-foreground">replied</span>
-            <time class="text-muted-foreground ml-auto" title="May 12, 2026 18:30 UTC">May 12, 2026</time>
+            <time class="text-muted-foreground ml-auto whitespace-nowrap" title="May 12, 2026 18:30 UTC">May 12, 2026</time>
           </header>
           <div class="px-4 py-4 prose prose-sm dark:prose-invert max-w-none">
             <p>Good steer, both. Plan: in-process spans behind a debug flag, with sampling on the fetch path. I'll write it up as a post-v1.0 item and link a tracking issue here.</p>
           </div>
-          <footer class="px-4 py-2 border-t border-border flex items-center gap-2">
+          <footer class="px-4 py-2 border-t border-border flex flex-wrap items-center gap-2">
             <div class="flex flex-wrap items-center gap-1 mt-2">
               <button type="button" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-sm border transition-colors hover:border-primary/40 bg-background border-border text-muted-foreground">🎉 <span class="text-xs font-medium">5</span></button>
               <details class="relative">
@@ -234,28 +234,28 @@ Not committing to anything yet — looking for a steer.</textarea></div>
                 </div>
               </details>
             </div>
-            <div class="ml-auto flex items-center gap-2">
-              <button type="button" data-reply-to="3" data-reply-who="malith" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Reply</button>
+            <div class="ml-auto flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
+              <button type="button" data-reply-to="3" data-reply-who="malith" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Reply</button>
               <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Mark as answer</button>
             </div>
           </footer>
         </article>
         <details open class="ml-5 border-l-2 border-border pl-4">
-          <summary class="mb-3 -ml-px cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden"><span class="thread-open">Hide 1 reply</span><span class="thread-closed hidden">Show 1 reply</span></summary>
+          <summary class="py-3 lg:py-0 lg:mb-3 -ml-px cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden"><span class="thread-open">Hide 1 reply</span><span class="thread-closed hidden">Show 1 reply</span></summary>
           <div class="space-y-3" data-thread-replies>
           <article id="reply-4" class="rounded-md border bg-card overflow-hidden border-border">
-            <header class="px-4 py-2.5 border-b flex items-center gap-2 text-[12.5px] border-border bg-muted">
+            <header class="px-4 py-2.5 border-b flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] border-border bg-muted">
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="daisy">D</span>
               <strong class="text-foreground">daisy</strong>
               <span class="text-muted-foreground">replied to <a href="#reply-3" class="text-foreground hover:underline">malith</a></span>
-              <time class="text-muted-foreground ml-auto" title="May 13, 2026 08:05 UTC">May 13, 2026</time>
+              <time class="text-muted-foreground ml-auto whitespace-nowrap" title="May 13, 2026 08:05 UTC">May 13, 2026</time>
             </header>
             <div class="px-4 py-4 prose prose-sm dark:prose-invert max-w-none">
               <p>Sampling sounds right. Please put the sample rate in <code>cz.toml</code> rather than an env var so it survives restarts.</p>
             </div>
-            <footer class="px-4 py-2 border-t border-border flex items-center gap-2">
-              <div class="ml-auto flex items-center gap-2">
-                <button type="button" data-reply-to="3" data-reply-who="daisy" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Reply</button>
+            <footer class="px-4 py-2 border-t border-border flex flex-wrap items-center gap-2">
+              <div class="ml-auto flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
+                <button type="button" data-reply-to="3" data-reply-who="daisy" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Reply</button>
               </div>
             </footer>
           </article>
@@ -263,8 +263,8 @@ Not committing to anything yet — looking for a steer.</textarea></div>
             <label for="reply-box-3" class="sr-only">Reply to thread</label>
             <textarea id="reply-box-3" rows="3" class="w-full rounded-md border border-input bg-field px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" placeholder="Reply…"></textarea>
             <div class="flex justify-end gap-2">
-              <button type="button" data-reply-cancel class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
-              <button type="submit" class="inline-flex items-center justify-center rounded-md font-medium h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Reply</button>
+              <button type="button" data-reply-cancel class="h-10 lg:h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
+              <button type="submit" class="inline-flex items-center justify-center rounded-md font-medium h-10 lg:h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Reply</button>
             </div>
           </form>
           </div>

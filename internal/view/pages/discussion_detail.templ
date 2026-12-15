@@ -288,7 +288,7 @@ templ discussionThread(owner, repoName string, number int, thread view.Discussio
 		if len(thread.Replies) > 0 {
 			<details open class="ml-5 border-l-2 border-border pl-4" x-ref="details" x-on:toggle="shown = $el.open">
 				{{ n := components.Count(len(thread.Replies), "reply", "replies") }}
-				<summary class="mb-3 -ml-px cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+				<summary class="py-3 lg:py-0 lg:mb-3 -ml-px cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
 					<span x-show="shown">Hide { n }</span>
 					<span x-show="!shown" x-cloak>Show { n }</span>
 				</summary>
@@ -324,8 +324,8 @@ templ discussionThreadForm(repliesURL, rootID string) {
 		<label for={ "reply-box-" + rootID } class="sr-only">Reply to thread</label>
 		<textarea id={ "reply-box-" + rootID } name="body" rows="3" required x-ref="box" class="w-full rounded-md border border-input bg-field px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" placeholder="Reply…"></textarea>
 		<div class="flex justify-end gap-2">
-			<button type="button" x-on:click="replying = false" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
-			<button type="submit" class="inline-flex items-center justify-center rounded-md font-medium h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Reply</button>
+			<button type="button" x-on:click="replying = false" class="h-10 lg:h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
+			<button type="submit" class="inline-flex items-center justify-center rounded-md font-medium h-10 lg:h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Reply</button>
 		</div>
 	</form>
 }
@@ -338,7 +338,7 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 		id={ "reply-" + strconv.FormatInt(reply.ID, 10) }
 		class={ "rounded-md border bg-card overflow-hidden", templ.KV("border-success/40", reply.IsAnswer), templ.KV("border-border", !reply.IsAnswer) }
 	>
-		<header class={ "px-4 py-2.5 border-b flex items-center gap-2 text-[12.5px]", templ.KV("border-success/30 bg-success/10", reply.IsAnswer), templ.KV("border-border bg-muted", !reply.IsAnswer) }>
+		<header class={ "px-4 py-2.5 border-b flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]", templ.KV("border-success/30 bg-success/10", reply.IsAnswer), templ.KV("border-border bg-muted", !reply.IsAnswer) }>
 			@components.Avatar(reply.AuthorName, components.AvatarSizeSM, reply.AuthorName)
 			<strong class="text-foreground">{ reply.AuthorName }</strong>
 			if reply.IsAnswer {
@@ -352,18 +352,19 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 			} else {
 				<span class="text-muted-foreground">replied</span>
 			}
-			<time class="text-muted-foreground ml-auto" datetime={ timefmt.ISO(reply.CreatedAt) } title={ timefmt.DateTime(reply.CreatedAt) }>{ timefmt.Date(reply.CreatedAt) }</time>
+			<time class="text-muted-foreground ml-auto whitespace-nowrap" datetime={ timefmt.ISO(reply.CreatedAt) } title={ timefmt.DateTime(reply.CreatedAt) }>{ timefmt.Date(reply.CreatedAt) }</time>
 		</header>
 		<div class="px-4 py-4 prose prose-sm dark:prose-invert max-w-none">
 			@templ.Raw(reply.BodyHTML)
 		</div>
-		<footer class="px-4 py-2 border-t border-border flex items-center gap-2">
+		<footer class="px-4 py-2 border-t border-border flex flex-wrap items-center gap-2">
 			@fragments.ReactionBar(patchURL+"/replies/"+strconv.FormatInt(reply.ID, 10)+"/reactions", "reactions-reply-"+strconv.FormatInt(reply.ID, 10), reply.Reactions, signedIn)
 			if canReply || canWrite && topLevel && (answerable || reply.IsAnswer) {
-				<div class="ml-auto flex items-center gap-2">
+				<div class="ml-auto flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
 					if canReply {
 						@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 							"type":       "button",
+							"class":      "h-10 lg:h-8",
 							"data-who":   reply.AuthorName,
 							"x-on:click": "replying = true; if ($refs.details) $refs.details.open = true; $nextTick(() => { $refs.box.value = '@' + $el.dataset.who + ' '; $refs.box.focus() })",
 						}) {
