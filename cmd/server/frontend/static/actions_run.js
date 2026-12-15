@@ -38,6 +38,22 @@
     loadWindow(b.dataset.windowUrl);
   });
 
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-expand-all], [data-collapse-all]');
+    if (!t) return;
+    var open = t.hasAttribute('data-expand-all');
+    document.querySelectorAll('#job-steps details').forEach(function (d) { d.open = open; });
+  });
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-jump-failure]');
+    if (!t) return;
+    var hash = '#L' + t.dataset.failureLine;
+    // Setting the same hash fires no hashchange, so a second click would do nothing.
+    if (location.hash === hash) openAnchor();
+    else location.hash = hash;
+  });
+
   var anchorTried = '';
 
   function openAnchor() {

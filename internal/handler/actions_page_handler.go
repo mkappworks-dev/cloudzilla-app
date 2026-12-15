@@ -642,6 +642,9 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 		return jd, runner
 	}
 	h.fillLog(ctx, jd, job, steps, runURL, 0, service.MaxLogLineLimit)
+	if job.Status == model.CIStatusFailure {
+		jd.FailureLine = h.failureLineNo(ctx, job.ID, steps)
+	}
 	_ = all
 	_ = run
 	return jd, runner
@@ -727,6 +730,31 @@ func stepViews(steps []model.WorkflowStep, lines []string, times []time.Time, fi
 		out = append(out, rest)
 	}
 	return out
+}
+
+// failureLineNo is the 1-based line of the first marked line (see failureLine) of the Job's first failed Step that wrote
+// output, or that Step's last line when none is marked. It reads the Step in windows, so it finds a line past the first
+// one the page renders; the cost is one pass over a Step of at most ci.max_log_bytes, paid only for a failed Job.
+func (h *Handler) failureLineNo(ctx context.Context, jobID int64, steps []model.WorkflowStep) int {
+	for _, st := range steps {
+		if st.Status != model.CIStatusFailure || st.LastLine <= st.FirstLine {
+			continue
+		}
+		for off := st.FirstLine; off < st.LastLine; {
+			page, err := h.Services.WorkflowLog.ReadLog(ctx, jobID, off, min(service.MaxLogLineLimit, st.LastLine-off))
+			if err != nil || len(page.Lines) == 0 {
+				break
+			}
+			for i, text := range page.Lines {
+				if logLine(off+i, text).Error {
+					return off + i + 1
+				}
+			}
+			off += len(page.Lines)
+		}
+		return st.LastLine
+	}
+	return 0
 }
 
 // timedLine stamps the line at window index i with the time of its chunk.

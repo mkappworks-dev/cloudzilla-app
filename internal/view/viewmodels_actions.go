@@ -223,6 +223,8 @@ type JobDetail struct {
 	// route that renders another window.
 	WindowStart, WindowEnd, TotalLines int
 	WindowURL                          string
+	// FailureLine is the 1-based line Jump to failure goes to; 0 when the Job did not fail or no Step wrote a line.
+	FailureLine int
 }
 
 // Earlier and Later say whether the log has lines before and after the window.

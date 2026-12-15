@@ -248,7 +248,7 @@ templ runControls(d view.ActionsRunData) {
 
 templ runJob(d view.ActionsRunData) {
 	{{ j := d.Selected }}
-	<section id="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-hidden" aria-labelledby="job-title">
+	<section id="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-clip" aria-labelledby="job-title">
 		<header class="px-4 py-3 bg-muted/30 flex flex-wrap items-center gap-3">
 			@components.RunStatusIconSized(j.Status, 16)
 			<div class="min-w-0">
@@ -259,17 +259,7 @@ templ runJob(d view.ActionsRunData) {
 				<span class="inline-flex items-center gap-1.5 text-[12px] text-warning"><span class="h-2 w-2 rounded-full bg-warning motion-safe:animate-pulse" aria-hidden="true"></span>Live</span>
 			}
 			if len(j.Steps) > 0 {
-				<div class="ml-auto flex flex-wrap items-center gap-1.5">
-					<label for="log-search" class="sr-only">Search this job's log</label>
-					<div class="relative">
-						<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
-						<input id="log-search" type="search" placeholder="Search log" autocomplete="off" class="w-44 h-8 pl-8 pr-3 text-[13px] bg-card border border-border rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-					</div>
-					<span data-match-count role="status" class="text-[12px] text-muted-foreground font-mono empty:hidden"></span>
-					<button type="button" data-ts-toggle aria-pressed="false" class={ runDownloadButton + " aria-pressed:bg-accent aria-pressed:border-foreground/40" }>
-						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>
-						Timestamps
-					</button>
+				<div class="ml-auto flex items-center gap-1.5">
 					<a href={ templ.SafeURL(j.DownloadURL) } class={ runDownloadButton }>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
 						Download log
@@ -277,6 +267,35 @@ templ runJob(d view.ActionsRunData) {
 				</div>
 			}
 		</header>
+		if len(j.Steps) > 0 {
+			<div id="log-bar" class="sticky top-0 z-20 flex flex-wrap items-center gap-1.5 px-4 py-2 bg-card/95 backdrop-blur">
+				<label for="log-search" class="sr-only">Search this job's log</label>
+				<div class="relative">
+				<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+				<input id="log-search" type="search" placeholder="Search log" autocomplete="off" class="w-44 h-8 pl-8 pr-3 text-[13px] bg-card border border-border rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+				</div>
+				<span data-match-count role="status" class="text-[12px] text-muted-foreground font-mono empty:hidden"></span>
+				<span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
+				if j.FailureLine > 0 {
+					<button type="button" data-jump-failure data-failure-line={ strconv.Itoa(j.FailureLine) } class={ runDownloadButton + " text-destructive border-destructive/40 hover:bg-destructive/10" }>
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+						Jump to failure
+					</button>
+				}
+				<button type="button" data-expand-all class={ runDownloadButton }>
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline></svg>
+					Expand all
+				</button>
+				<button type="button" data-collapse-all class={ runDownloadButton }>
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="17 11 12 6 7 11"></polyline><polyline points="17 18 12 13 7 18"></polyline></svg>
+					Collapse all
+				</button>
+				<button type="button" data-ts-toggle aria-pressed="false" class={ runDownloadButton + " ml-auto aria-pressed:bg-accent aria-pressed:border-foreground/40" }>
+				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>
+				Timestamps
+				</button>
+			</div>
+		}
 		if j.NoRunner != "" {
 			<div class="p-6">
 				<div role="status" class="rounded-md border border-warning/40 bg-warning/10 p-4 text-[13px]">

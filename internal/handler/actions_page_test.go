@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -300,4 +301,59 @@ func TestActionsRun_PrivateRepoLooksMissingToAStranger(t *testing.T) {
 	if rr := e.req(http.MethodPost, e.base()+"/runs/1/cancel", stranger.token, nil); rr.Code != http.StatusNotFound {
 		t.Errorf("stranger cancel = %d", rr.Code)
 	}
+}
+
+// failedJobPage runs the claimed Job's two Steps with the given logs and ends it with the given result, then returns
+// the Job's page. Step 1 fails when result is "failure".
+func failedJobPage(t *testing.T, e *actionsEnv, step0, step1, result string) string {
+	t.Helper()
+	runnerTok := e.registerRunner(t, nil)
+	spec := e.claim(t, runnerTok)
+	le := &logAPIEnv{runnerEnv: e.runnerEnv, spec: spec, run: spec.RunNumber}
+	for pos, text := range []string{step0, step1} {
+		status := "success"
+		if pos == 1 && result == "failure" {
+			status = "failure"
+		}
+		path := jobPath(spec.JobID, fmt.Sprintf("steps/%d", pos))
+		wantCode(t, e.call(t, http.MethodPost, path, runnerTok, runnerapi.StepRequest{Status: "running"}), http.StatusNoContent)
+		wantCode(t, le.postLog(t, spec.Token, pos, pos, text), http.StatusOK)
+		wantCode(t, e.call(t, http.MethodPost, path, runnerTok, runnerapi.StepRequest{Status: status}), http.StatusNoContent)
+	}
+	wantCode(t, e.call(t, http.MethodPost, jobPath(spec.JobID, "finish"), runnerTok, runnerapi.FinishRequest{Result: result}), http.StatusNoContent)
+	return e.get(t, e.base()+"/runs/1?job="+fmt.Sprint(spec.JobID), e.reader.token, http.StatusOK)
+}
+
+func TestActionsRun_FailedJobOffersAJumpToTheFirstMarkedLineOfItsFirstFailedStep(t *testing.T) {
+	e := newActionsEnv(t)
+	page := failedJobPage(t, e, "ok\nFAIL early noise in a passing step\n", "start\n--- FAIL: TestX\nlater\nERROR again\n", "failure")
+	mustContain(t, page, `data-failure-line="4"`, "Jump to failure", "Expand all", "Collapse all")
+}
+
+func TestActionsRun_JumpFallsBackToTheFailedStepsLastLine(t *testing.T) {
+	e := newActionsEnv(t)
+	page := failedJobPage(t, e, "ok\n", "a\nb\nc\n", "failure")
+	mustContain(t, page, `data-failure-line="4"`)
+}
+
+func TestActionsRun_JumpReachesAFailurePastTheFirstWindow(t *testing.T) {
+	e := newActionsEnv(t)
+	var step1 strings.Builder
+	for i := 1; i <= 6000; i++ {
+		if i == 5400 {
+			step1.WriteString("FAIL: deep in the log\n")
+			continue
+		}
+		fmt.Fprintf(&step1, "line %d\n", i)
+	}
+	page := failedJobPage(t, e, "one\n", step1.String(), "failure")
+	mustContain(t, page, `data-failure-line="5401"`)
+	mustNotContain(t, page, `id="L5401"`)
+}
+
+func TestActionsRun_SucceededJobHasNoJumpButKeepsExpandAndCollapse(t *testing.T) {
+	e := newActionsEnv(t)
+	page := failedJobPage(t, e, "ok\n", "fine\n", "success")
+	mustNotContain(t, page, "Jump to failure", "data-failure-line")
+	mustContain(t, page, "Expand all", "Collapse all")
 }
