@@ -509,7 +509,13 @@ type CommitsData struct {
 	Log      *service.CommitLog
 	RefsURL  string
 	// CI is the status badge of each commit by full SHA; a commit without statuses has none.
-	CI map[string]components.CIBadge
+	CI     map[string]components.CIBadge
+	Filter components.HistoryFilterData
+	// PrevURL and NextURL page through the same query; blank at either end.
+	PrevURL, NextURL string
+	// Scanned is how many commits a truncated filtered search read before its cap or time budget stopped it.
+	Truncated bool
+	Scanned   int
 }
 
 // CommitData holds template data for the single commit detail page.

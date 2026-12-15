@@ -133,7 +133,7 @@
               <a href="commit.html" class="block text-[13px] font-medium hover:underline truncate">Merge pull request #28 from daisy/fix-import-errors</a>
               <p class="text-[12px] text-muted-foreground"><span class="font-medium">Daisy K.</span> merged <a href="commit.html" class="font-mono hover:text-foreground hover:underline">8be41d0</a> at <time datetime="2026-05-09T21:30:00Z" title="May 9, 2026 21:30 UTC">21:30 UTC</time></p>
             </div>
-            <span class="inline-flex shrink-0 items-center h-[20px] px-2 rounded-full border border-border bg-accent text-[11px] font-medium text-muted-foreground" title="Merged 8be41d0 into this branch">Merge</span>
+            <span class="inline-flex shrink-0 items-center h-[20px] px-2 rounded-full border border-border bg-accent text-[11px] font-medium text-muted-foreground" title="Merged 8be41d0">Merge</span>
             <span data-signature="verified-gpg"></span>
             <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="e07a2c4">e07a2c4</a>
             <span class="inline-flex shrink-0"><button type="button" data-copy-text="e07a2c4" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
@@ -231,6 +231,7 @@
       var m = /^(author|since|until|merges):(.*)$/.exec(t);
       if (!m) { o.text.push(t); return; }
       var v = m[2].replace(/^"|"$/g, '');
+      if (!v) { bad.push(t); o.text.push(t); return; }
       if ((m[1] === 'since' || m[1] === 'until') && !/^\d{4}-\d{2}-\d{2}$/.test(v)) { bad.push(t); o.text.push(t); return; }
       if (m[1] === 'merges' && v !== 'only' && v !== 'hide') { bad.push(t); o.text.push(t); return; }
       o[m[1]] = v;
@@ -269,9 +270,13 @@
     var forced = /state=empty/.test(location.hash);
     var empty = forced || (filtered && shown === 0);
     chips.classList.toggle('hidden', !filtered);
-    chips.innerHTML = html.join('') + '<span class="text-muted-foreground">' + (forced ? 0 : shown) + (shown === 1 ? ' commit' : ' commits') + (shown ? ' <span aria-hidden="true">·</span> <a href="#" data-clear class="text-primary hover:underline">Clear filters</a>' : '') + '</span>';
+    chips.innerHTML = html.join('') + '<span class="text-muted-foreground">' + (forced ? 0 : shown) + (/state=truncated/.test(location.hash) ? '+' : '') + (shown === 1 ? ' commit' : ' commits') + (shown ? ' <span aria-hidden="true">·</span> <a href="#" data-clear class="text-primary hover:underline">Clear filters</a>' : '') + '</span>';
     document.getElementById('history-notice').classList.toggle('hidden', !o.bad.length);
-    document.getElementById('history-notice').textContent = o.bad.length ? 'Not a filter, searched as text: ' + o.bad.join(', ') : '';
+    document.getElementById('history-notice').textContent = o.bad.map(function (t) {
+      var k = t.split(':')[0];
+      return '\u201c' + t + '\u201d isn\u2019t a valid filter, so it was searched as text. ' +
+        (k === 'merges' ? 'merges: takes only or hide.' : k === 'author' ? 'author: takes part of a name or email.' : 'since: and until: take a date as YYYY-MM-DD.');
+    }).join(' ');
     document.getElementById('history-empty').classList.toggle('hidden', !empty);
     list.classList.toggle('hidden', empty);
     document.getElementById('history-truncated').classList.toggle('hidden', !/state=truncated/.test(location.hash));

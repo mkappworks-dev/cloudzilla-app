@@ -6,6 +6,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
 func branchCount(n int) string {
@@ -59,7 +60,7 @@ func branchPagerURL(data view.BranchesFragData, page, pages int) string {
 
 // divergenceNumber marks a count the walk stopped at, which Divergence reports as the limit itself.
 func divergenceNumber(n int, capped bool) string {
-	s := thousands(n)
+	s := components.Thousands(n)
 	if capped && n >= service.DivergenceLimit {
 		s += "+"
 	}
@@ -69,15 +70,7 @@ func divergenceNumber(n int, capped bool) string {
 func divergenceTitle(b service.BranchRow, defaultBranch string) string {
 	t := "Compared with " + defaultBranch
 	if b.Capped {
-		t += "; counted up to " + thousands(service.DivergenceLimit) + " commits"
+		t += "; counted up to " + components.Thousands(service.DivergenceLimit) + " commits"
 	}
 	return t
-}
-
-func thousands(n int) string {
-	s := strconv.Itoa(n)
-	for i := len(s) - 3; i > 0 && s[i-1] != '-'; i -= 3 {
-		s = s[:i] + "," + s[i:]
-	}
-	return s
 }

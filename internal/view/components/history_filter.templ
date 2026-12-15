@@ -1,0 +1,117 @@
+package components
+
+// HistoryFilterData drives the search field, Author, Date and Merges popovers and chips above the commit history. The
+// embedded ListFilterData's Text is the whole query, which the search field edits as one string. Every control is a
+// plain GET, so the page works without JavaScript.
+type HistoryFilterData struct {
+	ListFilterData
+	// AtLeast marks Total as the matches found so far: a later page has more, or the scan stopped short.
+	AtLeast                      bool
+	Author, Since, Until, Merges string
+	// AuthorBase, DateBase and MergesBase are the query without what that control sets; its form resubmits it as q.
+	AuthorBase, DateBase, MergesBase string
+}
+
+func historyCount(d HistoryFilterData) string {
+	s := Thousands(d.Total)
+	if d.AtLeast {
+		s += "+"
+	}
+	return s + " " + Pluralize(d.Total, "commit", "commits")
+}
+
+templ HistoryFilterBar(d HistoryFilterData) {
+	<div id="history-filter" class="space-y-2">
+		<div class="relative flex flex-wrap items-center gap-2">
+			<form method="GET" action={ templ.SafeURL(d.Action) } role="search" class="relative min-w-56 flex-1">
+				<label for="history-q" class="sr-only">Search or filter commits</label>
+				<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+					<circle cx="11" cy="11" r="7"></circle>
+					<path d="M21 21l-4.3-4.3"></path>
+				</svg>
+				<input id="history-q" type="search" name="q" value={ d.Text } placeholder={ d.Placeholder } autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+			</form>
+			@historyPopover("Author") {
+				<form method="GET" action={ templ.SafeURL(d.Action) } class={ historyPopoverPanel + " p-3 space-y-2" }>
+					<input type="hidden" name="q" value={ d.AuthorBase }/>
+					<label for="history-author" class="block text-[12px] font-medium text-muted-foreground">Author name or email</label>
+					<input id="history-author" type="text" name="author" value={ d.Author } autocomplete="off" placeholder="daisy" class="h-8 w-full px-2 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+					<button type="submit" class="h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Apply</button>
+				</form>
+			}
+			@historyPopover("Date") {
+				<form method="GET" action={ templ.SafeURL(d.Action) } class={ historyPopoverPanel + " p-3 space-y-2" }>
+					<input type="hidden" name="q" value={ d.DateBase }/>
+					<div>
+						<label for="history-since" class="block text-[12px] font-medium text-muted-foreground mb-1">From</label>
+						<input id="history-since" type="date" name="since" value={ d.Since } class="h-8 w-full px-2 text-[13px] bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+					</div>
+					<div>
+						<label for="history-until" class="block text-[12px] font-medium text-muted-foreground mb-1">To (inclusive)</label>
+						<input id="history-until" type="date" name="until" value={ d.Until } class="h-8 w-full px-2 text-[13px] bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+					</div>
+					<p class="text-[11px] text-muted-foreground">Author dates, in UTC.</p>
+					<button type="submit" class="h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Apply</button>
+				</form>
+			}
+			@historyPopover("Merges") {
+				<form x-ref="form" method="GET" action={ templ.SafeURL(d.Action) } class={ historyPopoverPanel }>
+					<input type="hidden" name="q" value={ d.MergesBase }/>
+					<fieldset class="m-0 min-w-0 border-0 p-1" x-on:change="$refs.form.requestSubmit()">
+						<legend class="sr-only">Filter by merges</legend>
+						@historyMergesOption("", "All commits", d.Merges)
+						@historyMergesOption("hide", "Hide merges", d.Merges)
+						@historyMergesOption("only", "Only merges", d.Merges)
+					</fieldset>
+					<div class="flex justify-end border-t border-border p-1.5" x-bind:hidden="true">
+						<button type="submit" class="h-7 rounded-md border border-input bg-accent px-3 text-[12px] text-accent-foreground hover:bg-accent/80">Apply</button>
+					</div>
+				</form>
+			}
+		</div>
+		for _, n := range d.Notices {
+			<p role="status" class="text-[12px] text-warning">{ n }</p>
+		}
+		if d.HasFilters {
+			<div class="flex flex-wrap items-center gap-1.5 text-[12px]">
+				for _, c := range d.Chips {
+					<a href={ templ.SafeURL(c.RemoveHref) } class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" aria-label={ "Remove filter " + c.Label }>
+						{ c.Label }
+						<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+					</a>
+				}
+				<span class="text-muted-foreground">
+					{ historyCount(d) }
+					if d.Total > 0 {
+						<span aria-hidden="true">·</span>
+						<a href={ templ.SafeURL(d.ClearHref) } class="text-primary hover:underline">Clear filters</a>
+					}
+				</span>
+			</div>
+		}
+	</div>
+}
+
+const historyPopoverPanel = "absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md"
+
+templ historyPopover(title string) {
+	<details
+		class="sm:relative"
+		x-data
+		x-on:click.outside="$el.open = false"
+		x-on:keydown.escape="$el.open = false; $el.querySelector('summary').focus()"
+	>
+		<summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
+			{ title }
+			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+		</summary>
+		{ children... }
+	</details>
+}
+
+templ historyMergesOption(value, label, current string) {
+	<label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground">
+		<input type="radio" name="merges" value={ value } checked?={ value == current } class="h-4 w-4 shrink-0 border-input"/>
+		{ label }
+	</label>
+}

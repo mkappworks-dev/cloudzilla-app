@@ -70,6 +70,8 @@ in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
   `IsBinary`; `ErrBlobTooLarge` past `maxBytes`. The caller closes it
 - `GetBlame(ctx, owner, repoName, ref, path)` → `*BlameResult`
 - `GetCommits(ctx, owner, repoName, ref, page, pageSize)` → `*CommitLog`
+- `FilterCommits(ctx, owner, repoName, ref, q, page, pageSize)` → `*FilteredCommitLog` — the commits a history query
+  matches; see [Commit history](#commit-history)
 - `GetCommit(ctx, owner, repoName, sha)` → `*CommitDetail`
 - `HighlightDiffs(ctx, owner, repoName, files)` — fills `DiffLine.HTML` in place; see
   [Syntax highlighting](#syntax-highlighting)
@@ -120,11 +122,44 @@ tooltip. `UserService.ResolveCommitAuthors` maps addresses to usernames through 
 address first, then a verified account email); an address that matches no account shows the git name, unlinked. A blob
 and its blame count the same lines: the newline ending the last line doesn't start another.
 
-- `CommitLog` — `Commits []CommitSummary`, `Ref`, `Page`, `PrevPage`, `NextPage`, `HasMore`
+- `CommitLog` — `Commits []CommitSummary`, `Ref`, `Page`, `PrevPage`, `NextPage`, `HasMore`; a `CommitSummary` carries
+  its `Parents` (full hashes), and `IsMerge()` is two or more
+- `FilteredCommitLog` — `CommitLog` plus `Scanned` and `Truncated`
 - `CommitDetail` — full commit with `Files []FileDiff` (hunks with add/del/ctx lines), `TotalAdded`, `TotalDeleted`
 - `RefsResult` — `Branches []BranchInfo` (`Name`, `Hash`, `IsDefault`), `Tags []TagInfo` (`Name`, `Hash`)
 
 ---
+
+## Commit history
+
+`/commits/{ref}` takes one `q` string, parsed by `internal/commitquery` (the `listquery` grammar: `key:value` tokens,
+double-quoted values, the last of a repeated key wins, and a token that is no valid qualifier stays free text):
+
+| Qualifier          | Matches                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| `author:daisy`     | a case-insensitive substring of the git author's name or email (no username mapping)    |
+| `since:2026-03-01` | author date at or after the start of that UTC day                                       |
+| `until:2026-03-31` | author date up to the end of that UTC day, so `since:X until:X` is the one day X        |
+| `merges:only`      | commits with two or more parents; `merges:hide` drops them                              |
+| free text          | a case-insensitive substring of the whole message, subject and body (no regex, no SHAs) |
+
+A `since:`/`until:` that isn't a `YYYY-MM-DD` date, a `merges:` other than `only` or `hide`, and a lone `author:` stay
+free text, and the page says so above the chips (`Query.Invalid`). The Author, Date and Merges popovers are GET forms
+that send the rest of the query as `q` plus their own fields (`author`, `since`, `until`, `merges`); `PageCommits` folds
+those into `q` and redirects (303) to the canonical `?q=`, so the page works without JavaScript and every view has one
+address. A blank field clears its qualifier.
+
+With no `q` the page keeps `GetCommits`. With one it calls `FilterCommits`, which walks in committer-time order from the
+tip like `GetCommits` and applies, per commit: `until` (skip newer), `since`, `merges`, author, then message. Paging
+counts matches, and every page scans from the tip. The scan stops at the page's last match (plus one, to know there is a
+next page), after `HistoryScanCap` (10,000) commits examined, or after 1.5 s, and the last two set `Truncated`: the page
+then says "Searched the latest 10,000 commits" (the real count) instead of an unexplained short or empty list. `since:`
+ends the walk after a run of `rangeWalkSlop` commits whose committer date is before it: a rebased run authored long ago
+sits above newer work, so stopping on author dates would end too early. On a 100k-commit history the benchmark put the
+capped scan at ~0.3-0.6 s and ~136 MB, the same as `GetCommits` at that depth.
+
+A row with two or more parents shows a `Merge` badge (tooltip "Merged <short second parent>") and "merged <second
+parent>" in its meta line, with or without a filter. `/commits/{ref}/{path...}` still ignores the path, filtered or not.
 
 ## Editing and Deleting Files
 
