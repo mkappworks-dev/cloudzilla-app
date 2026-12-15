@@ -44,6 +44,7 @@ Jobs, then an "Other statuses" card for external CI.
 | `pull_new.html`                               | `pull_compare.templ`                                                     |
 | `settings.html`                               | The push mirrors card, `push_mirrors.templ`                              |
 | `admin_user.html`                             | `AdminUser` in `admin_users.templ`                                       |
+| `pr_conflicts.html`, `compare.html`           | Not built yet: `.scratch/2026-12-15-pull-request-review-workflow/`       |
 
 ## States with no mock
 

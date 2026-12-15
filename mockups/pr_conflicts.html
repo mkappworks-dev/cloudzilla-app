@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Resolve conflicts · PR #341 · mkappworks/cloudzilla — Cloudzilla</title>
+<link rel="stylesheet" href="/assets/tailwind.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen flex flex-col antialiased font-sans">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div id="cz-header" data-repo-tab="pull_requests"></div>
+
+<main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
+  <section class="mb-4 border-b border-border pb-4" aria-labelledby="resolve-title">
+    <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
+      <a href="repo.html" class="hover:underline">cloudzilla</a>
+      <span aria-hidden="true">·</span>
+      <a href="pulls.html" class="hover:underline">Pull requests</a>
+      <span aria-hidden="true">·</span>
+      <a href="pr.html#merge=conflicts" class="hover:underline">#341</a>
+      <span aria-hidden="true">·</span>
+      <span aria-current="page">Resolve conflicts</span>
+    </p>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h1 id="resolve-title" class="text-2xl tracking-tight font-medium">Resolve conflicts <span class="text-muted-foreground font-normal">#341</span></h1>
+        <p class="mt-1 text-[13px] text-muted-foreground">
+          Merging <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span> as one new commit on that branch. Nothing reaches <span class="font-mono text-foreground">main</span> until the pull request is merged.
+        </p>
+      </div>
+      <a href="pr.html#merge=conflicts" class="h-8 px-3 inline-flex items-center text-[13px] border border-input rounded-md hover:bg-accent shrink-0">Back to pull request</a>
+    </div>
+  </section>
+
+  <div data-when="state=stale" class="mb-4 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-[13px] flex flex-wrap items-center gap-3" role="alert">
+    <svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
+    <span class="flex-1 min-w-0"><span class="font-mono">main</span> moved while you were resolving, so these choices no longer match. Nothing was committed.</span>
+    <button type="button" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Start again from the latest</button>
+  </div>
+
+  <div class="sticky top-0 z-10 -mx-2 px-2 py-2 mb-4 bg-background/95 backdrop-blur border-b border-border flex flex-wrap items-center gap-3">
+    <p id="progress-text" class="font-mono text-xs text-muted-foreground" aria-live="polite"></p>
+    <div class="h-1 w-40 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label="Files resolved" aria-valuemin="0" aria-valuemax="3" id="progress-bar-wrap"><div id="progress-bar" class="h-full bg-success"></div></div>
+    <div class="ml-auto flex items-center gap-2">
+      <span id="commit-reason" class="text-[12px] text-muted-foreground"></span>
+      <button type="button" id="commit-btn" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground">Commit merge</button>
+    </div>
+  </div>
+
+  <div id="layout-a" data-when="layout=files" class="grid lg:grid-cols-[260px_1fr] gap-4 items-start">
+    <nav aria-label="Conflicting files" class="lg:sticky lg:top-16">
+      <h2 class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Conflicting files</h2>
+      <ul id="file-list" class="text-[12.5px] space-y-0.5"></ul>
+    </nav>
+    <div id="editor-a" class="min-w-0"></div>
+  </div>
+
+  <div id="layout-b" data-when="layout=stack" class="flex flex-col gap-4 min-w-0"></div>
+
+  <div data-when="state=toolarge" class="mt-4 rounded-md border border-border bg-card px-4 py-3 text-[13px]">
+    <p class="font-medium">1 file is too large to resolve here</p>
+    <p class="mt-1 text-[12px] text-muted-foreground"><span class="font-mono text-foreground">db/seed/tokens.sql</span> is over 1 MiB. Merge <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span> on your machine instead. The steps are on the pull request.</p>
+  </div>
+
+  <section class="mt-6 rounded-md border border-border bg-card p-4" aria-labelledby="msg-title">
+    <h2 id="msg-title" class="text-[13px] font-medium">Commit message</h2>
+    <label for="msg" class="sr-only">Commit message</label>
+    <textarea id="msg" rows="3" class="mt-2 w-full rounded-md border border-input bg-field px-3 py-2 text-[13px] font-mono leading-relaxed shadow-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">Merge branch 'main' into 'daisy/oauth-scopes'</textarea>
+    <p class="mt-1.5 text-[12px] text-muted-foreground">Authored by you, with the parents <span class="font-mono">daisy/oauth-scopes</span> then <span class="font-mono">main</span>. Required checks run again on the new tip.</p>
+  </section>
+</main>
+
+<div id="cz-footer"></div>
+<script src="shell.js"></script>
+<script>
+(function () {
+  var state = { layout: 'files', state: 'editing' };
+  var I = {
+    check: '<svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+    dot: '<svg class="text-destructive shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle></svg>'
+  };
+  var HEAD = 'daisy/oauth-scopes', BASE = 'main';
+  var files = [
+    { path: 'internal/auth/scopes.go', kind: 'text', label: 'Both modified', hunks: [
+      { ctx: ['package auth', '', 'const ('], head: ['\tScopeRead  = "read"', '\tScopeWrite = "write"', '\tScopeAdmin = "admin"'], base: ['\tScopeRead  = "repo:read"', '\tScopeWrite = "repo:write"'], res: null },
+      { ctx: [')', '', '// Valid reports whether s names a known scope.'], head: ['func Valid(s string) bool { return known[s] }'], base: ['func Valid(s string) bool {', '\t_, ok := known[s]', '\treturn ok', '}'], res: null },
+      { ctx: ['', 'var known = map[string]bool{'], head: ['\tScopeRead: true, ScopeWrite: true, ScopeAdmin: true,'], base: ['\tScopeRead: true, ScopeWrite: true,'], res: null }
+    ] },
+    { path: 'docs/access-control.md', kind: 'modify-delete', label: 'Changed in head, deleted in base', hunks: [], res: null },
+    { path: 'docs/img/token-flow.png', kind: 'binary', label: 'Binary, changed in both', hunks: [], res: null }
+  ];
+  var current = 0;
+
+  function readHash() {
+    location.hash.slice(1).split('&').forEach(function (pair) {
+      var kv = pair.split('=');
+      if (kv[0] in state && kv[1]) state[kv[0]] = kv[1];
+    });
+    var f = /f=(\d)/.exec(location.hash);
+    if (f) current = +f[1];
+  }
+  function fileDone(f) {
+    if (f.kind === 'text') return f.hunks.every(function (h) { return h.res !== null; });
+    return f.res !== null;
+  }
+  function hunkLines(h) {
+    return h.res === 'head' ? h.head : h.res === 'base' ? h.base : h.res === 'both' ? h.head.concat(h.base) : [];
+  }
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function mono(lines, cls) {
+    return lines.map(function (l) { return '<div class="px-3 whitespace-pre ' + (cls || '') + '">' + (esc(l) || ' ') + '</div>'; }).join('');
+  }
+  var btn = 'h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent';
+
+  function hunkHtml(fi, hi, h) {
+    var n = hi + 1, total = files[fi].hunks.length;
+    var head = '<div class="flex items-center gap-2 px-3 py-1.5 border-y border-border bg-muted/40 text-[12px]"><span class="font-medium">Conflict ' + n + ' of ' + total + '</span>';
+    if (h.res) {
+      return mono(h.ctx, 'text-muted-foreground') + head +
+        '<span class="inline-flex items-center gap-1 text-success">' + I.check + 'Resolved with ' + (h.res === 'both' ? 'both versions' : (h.res === 'head' ? 'the head' : 'the base') + ' version') + '</span>' +
+        '<button type="button" data-undo="' + fi + ',' + hi + '" class="ml-auto ' + btn + '">Undo</button></div>' +
+        '<div class="bg-success/8">' + mono(hunkLines(h)) + '</div>';
+    }
+    return mono(h.ctx, 'text-muted-foreground') + head +
+      '<div class="ml-auto flex flex-wrap gap-1.5">' +
+      '<button type="button" data-pick="' + fi + ',' + hi + ',head" class="' + btn + '">Accept head</button>' +
+      '<button type="button" data-pick="' + fi + ',' + hi + ',base" class="' + btn + '">Accept base</button>' +
+      '<button type="button" data-pick="' + fi + ',' + hi + ',both" class="' + btn + '">Accept both</button></div></div>' +
+      '<div class="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">' +
+      '<div class="bg-success/8 py-1"><p class="px-3 py-1 font-sans text-[11px] font-medium text-success">Head · <span class="font-mono">' + HEAD + '</span></p>' + mono(h.head) + '</div>' +
+      '<div class="bg-warning/10 py-1"><p class="px-3 py-1 font-sans text-[11px] font-medium text-warning">Base · <span class="font-mono">' + BASE + '</span></p>' + mono(h.base) + '</div></div>';
+  }
+
+  function sideChoice(fi, f, left, right, noteL, noteR) {
+    var sel = function (v) { return f.res === v ? ' bg-accent border-foreground/40' : ''; };
+    return '<div class="p-4 space-y-3"><p class="text-[13px] text-muted-foreground">' + (f.kind === 'binary' ? 'A binary file can\'t be merged line by line. Keep one side\'s version.' : 'One branch changed this file and the other deleted it. Keep the file or delete it.') + '</p>' +
+      '<div class="grid sm:grid-cols-2 gap-2">' +
+      '<button type="button" data-side="' + fi + ',head" class="text-left rounded-md border border-input p-3 hover:bg-accent' + sel('head') + '"><span class="block text-[13px] font-medium">' + left + '</span><span class="block text-[12px] text-muted-foreground mt-0.5">' + noteL + '</span></button>' +
+      '<button type="button" data-side="' + fi + ',base" class="text-left rounded-md border border-input p-3 hover:bg-accent' + sel('base') + '"><span class="block text-[13px] font-medium">' + right + '</span><span class="block text-[12px] text-muted-foreground mt-0.5">' + noteR + '</span></button></div></div>';
+  }
+
+  function fileCard(fi) {
+    var f = files[fi], done = fileDone(f);
+    var body;
+    if (f.kind === 'text') {
+      body = '<div class="font-mono text-[12.5px] leading-relaxed py-1">' + f.hunks.map(function (h, hi) { return hunkHtml(fi, hi, h); }).join('') + '</div>' +
+        '<div class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground flex items-center gap-2"><button type="button" class="' + btn + '">Edit the whole file</button><span>Opens the merged text with no markers. Hunks you already picked are kept.</span></div>';
+    } else if (f.kind === 'binary') {
+      body = sideChoice(fi, f, 'Use the head\'s version', 'Use the base\'s version', '<span class="font-mono">' + HEAD + '</span> · 48 KB, 2 days ago', '<span class="font-mono">' + BASE + '</span> · 52 KB, 5 hours ago');
+    } else {
+      body = sideChoice(fi, f, 'Keep the file, as on the head', 'Delete the file, as on the base', 'Uses <span class="font-mono">' + HEAD + '</span>\'s edited text', 'Removes it from the merge');
+    }
+    return '<section id="file-' + fi + '" class="rounded-md border border-border bg-card" aria-label="' + f.path + '">' +
+      '<header class="px-4 py-2.5 border-b border-border flex flex-wrap items-center gap-2 rounded-t-md">' + (done ? I.check : I.dot) +
+      '<span class="font-mono text-[13px] min-w-0 truncate">' + f.path + '</span>' +
+      '<span class="inline-flex items-center h-[20px] px-2 rounded-full border border-border text-[11px] text-muted-foreground">' + f.label + '</span>' +
+      (done ? '<span class="ml-auto text-[12px] text-success">Resolved</span>' : '<span class="ml-auto text-[12px] text-destructive">Needs resolving</span>') + '</header>' + body + '</section>';
+  }
+
+  function render() {
+    var done = files.filter(fileDone).length;
+    document.getElementById('progress-text').textContent = done + ' / ' + files.length + ' files resolved';
+    document.getElementById('progress-bar').style.width = (done / files.length * 100) + '%';
+    document.getElementById('progress-bar-wrap').setAttribute('aria-valuenow', done);
+    var stale = state.state === 'stale', toolarge = state.state === 'toolarge';
+    var ok = done === files.length && !stale && !toolarge;
+    var cb = document.getElementById('commit-btn');
+    cb.disabled = !ok;
+    document.getElementById('commit-reason').textContent = stale ? 'The branches moved.' : toolarge ? 'A file is too large to resolve here.' : ok ? '' : (files.length - done) + ' to go';
+
+    document.getElementById('file-list').innerHTML = files.map(function (f, i) {
+      return '<li><a href="#" data-open="' + i + '" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent ' + (i === current ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground') + '"' + (i === current ? ' aria-current="true"' : '') + '>' +
+        (fileDone(f) ? I.check : I.dot) + '<span class="font-mono truncate">' + f.path + '</span></a></li>';
+    }).join('');
+    document.getElementById('editor-a').innerHTML = fileCard(current);
+    document.getElementById('layout-b').innerHTML = files.map(function (_, i) { return fileCard(i); }).join('');
+    document.querySelectorAll('[data-when]').forEach(function (el) {
+      el.hidden = !el.dataset.when.split(' ').every(function (c) { var kv = c.split('='); return kv[1].split(',').indexOf(state[kv[0]]) !== -1; });
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-pick],[data-undo],[data-side],[data-open]');
+    if (!t) return;
+    e.preventDefault();
+    if (t.dataset.pick) { var p = t.dataset.pick.split(','); files[+p[0]].hunks[+p[1]].res = p[2]; }
+    else if (t.dataset.undo) { var u = t.dataset.undo.split(','); files[+u[0]].hunks[+u[1]].res = null; }
+    else if (t.dataset.side) { var s = t.dataset.side.split(','); files[+s[0]].res = s[1]; }
+    else current = +t.dataset.open;
+    render();
+  });
+  document.getElementById('commit-btn').addEventListener('click', function () { location.href = 'pr.html#merge=ready'; });
+
+  window.addEventListener('hashchange', function () { readHash(); render(); });
+  readHash();
+  if (state.state === 'resolved') {
+    files.forEach(function (f) { f.hunks.forEach(function (h) { h.res = 'head'; }); if (f.kind !== 'text') f.res = 'head'; });
+  }
+  render();
+})();
+</script>
+</body>
+</html>

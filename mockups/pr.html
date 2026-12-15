@@ -766,6 +766,11 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-destructive shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg><span class="flex-1">This branch has conflicts with <span class="font-mono">main</span></span></li>
           </ul>
           <div class="px-5 py-4 border-t border-border flex flex-col gap-2.5">
+            <div data-when="head=same viewer=reviewer,author" class="flex flex-wrap items-center gap-3">
+              <a href="pr_conflicts.html" class="h-8 px-3 inline-flex items-center text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Resolve conflicts</a>
+              <p class="text-[12px] text-muted-foreground">Fix them here and commit one merge of <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span>.</p>
+            </div>
+            <p data-when="head=fork,hidden" class="text-[12px] text-muted-foreground">The head branch is in a fork, which Cloudzilla never writes to, so the conflicts can't be resolved here.</p>
             <h4 class="text-[13px] font-medium">Resolve the conflicts on your machine</h4>
             <p class="text-[12px] text-muted-foreground">Merge <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span> locally, fix the conflicted files and push. If this page doesn't update, check again.</p>
             <div class="flex flex-col gap-1">
@@ -880,6 +885,11 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
             <li class="px-5 py-3 flex items-center gap-3"><svg class="text-destructive shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg><span class="flex-1">This branch has conflicts with <span class="font-mono">main</span></span></li>
           </ul>
           <div class="px-5 py-4 border-t border-border flex flex-col gap-2.5">
+            <div data-when="head=same viewer=reviewer,author" class="flex flex-wrap items-center gap-3">
+              <a href="pr_conflicts.html" class="h-8 px-3 inline-flex items-center text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Resolve conflicts</a>
+              <p class="text-[12px] text-muted-foreground">Fix them here and commit one merge of <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span>.</p>
+            </div>
+            <p data-when="head=fork,hidden" class="text-[12px] text-muted-foreground">The head branch is in a fork, which Cloudzilla never writes to, so the conflicts can't be resolved here.</p>
             <h4 class="text-[13px] font-medium">Resolve the conflicts on your machine</h4>
             <p class="text-[12px] text-muted-foreground">Merge <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span> locally, fix the conflicted files and push. If this page doesn't update, check again.</p>
             <div class="flex flex-col gap-1">
