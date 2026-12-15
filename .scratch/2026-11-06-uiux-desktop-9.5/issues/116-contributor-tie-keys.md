@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ is fine.
 
 ## Acceptance criteria
 
-- [ ] A service test with two tied contributors gets the same order from all three paths
+- [x] A service test with two tied contributors gets the same order from all three paths
 
 ## Verification
 
@@ -36,3 +36,5 @@ is fine.
 
 2026-12-15 (wave 9 post-merge review): opened from the read-only review of the merged wave 9 PRs.
 
+
+2026-12-15 (fix/wave-9-insights-followups): `compareContributors` is now the one order (commits, name, email); `rankContributors` and `sortContributorStats` (sidebar, `GetContributors`) share it.

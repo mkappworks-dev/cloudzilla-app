@@ -27,3 +27,38 @@ func TestRankContributors_TiesBreakByUsername(t *testing.T) {
 		}
 	}
 }
+
+func TestContributorOrder_SameOnEveryPath(t *testing.T) {
+	stats := []ContributorStat{
+		{Name: "zed", Email: "z@x", Commits: 5},
+		{Name: "amara", Email: "a2@x", Commits: 5},
+		{Name: "amara", Email: "a1@x", Commits: 5},
+		{Name: "beatriz", Email: "b@x", Commits: 9},
+	}
+	want := []string{"b@x", "a1@x", "a2@x", "z@x"}
+
+	for range 50 {
+		rand.Shuffle(len(stats), func(i, j int) { stats[i], stats[j] = stats[j], stats[i] })
+		sorted := slices.Clone(stats)
+		sortContributorStats(sorted)
+
+		var got []string
+		for _, c := range sorted {
+			got = append(got, c.Email)
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("sidebar order = %v, want %v", got, want)
+		}
+
+		var page []ContributorWithTimeline
+		for _, c := range stats {
+			page = append(page, ContributorWithTimeline{Username: c.Name, Commits: c.Commits})
+		}
+		rankContributors(page)
+		for i, c := range page {
+			if c.Username != sorted[i].Name {
+				t.Fatalf("page position %d = %s, sidebar = %s", i, c.Username, sorted[i].Name)
+			}
+		}
+	}
+}

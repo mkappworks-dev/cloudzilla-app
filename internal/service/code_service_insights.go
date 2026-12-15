@@ -2,7 +2,6 @@ package service
 
 import (
 	"errors"
-	"sort"
 	"time"
 
 	gogit "github.com/go-git/go-git/v5"
@@ -87,12 +86,7 @@ func (s *CodeService) GetContributors(owner, repoName, ref string) ([]Contributo
 	for _, s := range statsMap {
 		out = append(out, *s)
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Commits != out[j].Commits {
-			return out[i].Commits > out[j].Commits
-		}
-		return out[i].Email < out[j].Email
-	})
+	sortContributorStats(out)
 	if len(out) > 100 {
 		out = out[:100]
 	}

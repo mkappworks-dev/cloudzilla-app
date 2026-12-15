@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"sort"
 	"strings"
 	"time"
 
@@ -60,12 +59,7 @@ func (s *RepoService) mergeContributorsByUser(ctx context.Context, stats []Contr
 		indexByUser[u.ID] = len(merged)
 		merged = append(merged, c)
 	}
-	sort.SliceStable(merged, func(i, j int) bool {
-		if merged[i].Commits != merged[j].Commits {
-			return merged[i].Commits > merged[j].Commits
-		}
-		return merged[i].Name < merged[j].Name
-	})
+	sortContributorStats(merged)
 	return merged, nil
 }
 
