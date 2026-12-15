@@ -88,9 +88,21 @@ func TestListColumnsWithCardsExpanded_LinkedCardWithTitle(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := cols[0].Cards[0]
+	if c.LinkCloseReason != "" {
+		t.Errorf("an open issue's card has close reason %q", c.LinkCloseReason)
+	}
 	if c.Kind != "note" || c.Title != "custom" || c.LinkKind != "issue" || c.LinkNumber != 7 || c.LinkState != "open" ||
 		c.LinkID != issueID || c.LinkTitle != "issue title" {
 		t.Errorf("card = %+v", c)
+	}
+
+	testutil.Exec(t, db, `UPDATE issues SET state = 'closed', close_reason = 'not_planned' WHERE id = $1`, issueID)
+	cols, err = e.svc.ListColumnsWithCardsExpanded(ctx, p.ID, &e.ownerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := cols[0].Cards[0]; c.LinkState != "closed" || c.LinkCloseReason != "not_planned" {
+		t.Errorf("a not planned issue's card = %q %q", c.LinkState, c.LinkCloseReason)
 	}
 }
 

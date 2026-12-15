@@ -634,6 +634,7 @@ func cardSelect(hidden string) string {
 	     COALESCE(i.title, '')       AS issue_title,
 	     COALESCE(i.number, 0)       AS issue_number,
 	     COALESCE(i.state, '')       AS issue_state,
+	     COALESCE(i.close_reason, '') AS issue_close_reason,
 	     COALESCE(pr.title, '')      AS pull_title,
 	     COALESCE(pr.number, 0)      AS pull_number,
 	     COALESCE(pr.state, '')      AS pull_state,
@@ -653,14 +654,14 @@ func scanCards(rows *sql.Rows) ([]model.ProjectCard, error) {
 		if err := rows.Scan(
 			&card.ID, &card.ColumnID, &issueID, &pullID,
 			&card.Title, &card.Note, &due, &card.Position, &card.CreatedAt,
-			&card.IssueTitle, &card.IssueNumber, &card.IssueState,
+			&card.IssueTitle, &card.IssueNumber, &card.IssueState, &card.IssueCloseReason,
 			&card.PullTitle, &card.PullNumber, &card.PullState,
 			&card.IssueHidden,
 		); err != nil {
 			return nil, err
 		}
 		if card.IssueHidden {
-			card.IssueTitle, card.IssueNumber, card.IssueState = "", 0, ""
+			card.IssueTitle, card.IssueNumber, card.IssueState, card.IssueCloseReason = "", 0, "", ""
 		}
 		if issueID.Valid {
 			card.IssueID = &issueID.Int64

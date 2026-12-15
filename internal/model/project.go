@@ -39,15 +39,16 @@ type ProjectCard struct {
 	CreatedAt time.Time  `db:"created_at"  json:"created_at"`
 
 	// Populated via JOIN — not stored columns
-	IssueTitle  string `db:"issue_title"  json:"issue_title,omitempty"`
-	IssueNumber int    `db:"issue_number" json:"issue_number,omitempty"`
-	IssueState  string `db:"issue_state"  json:"issue_state,omitempty"`
-	PullTitle   string `db:"pull_title"   json:"pull_title,omitempty"`
-	PullNumber  int    `db:"pull_number"  json:"pull_number,omitempty"`
-	PullState   string `db:"pull_state"   json:"pull_state,omitempty"`
+	IssueTitle       string `db:"issue_title"  json:"issue_title,omitempty"`
+	IssueNumber      int    `db:"issue_number" json:"issue_number,omitempty"`
+	IssueState       string `db:"issue_state"  json:"issue_state,omitempty"`
+	IssueCloseReason string `db:"issue_close_reason" json:"issue_close_reason,omitempty"`
+	PullTitle        string `db:"pull_title"   json:"pull_title,omitempty"`
+	PullNumber       int    `db:"pull_number"  json:"pull_number,omitempty"`
+	PullState        string `db:"pull_state"   json:"pull_state,omitempty"`
 
 	// IssueHidden marks a card whose private issue the viewer may not see; its
-	// IssueTitle, IssueNumber and IssueState are then left empty.
+	// IssueTitle, IssueNumber, IssueState and IssueCloseReason are then left empty.
 	IssueHidden bool `db:"-" json:"issue_hidden,omitempty"`
 }
 

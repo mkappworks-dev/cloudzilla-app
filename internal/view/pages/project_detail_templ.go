@@ -1312,7 +1312,7 @@ func kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, column
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = components.IssueStateBadge(card.LinkState, "").Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = components.IssueStateBadge(card.LinkState, card.LinkCloseReason).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
