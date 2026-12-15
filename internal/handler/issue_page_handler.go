@@ -180,7 +180,7 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// The body renders before the comments so it is first in line for the request's highlight budget.
-	bodyHTML := markdown.RenderCtx(r.Context(), issue.Body)
+	bodyHTML := h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), issue.Body))
 	rawComments, _ := h.Services.Comment.ListByIssue(r.Context(), issue.ID)
 	if rawComments == nil {
 		rawComments = []model.Comment{}

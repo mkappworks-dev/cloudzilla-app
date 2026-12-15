@@ -93,7 +93,7 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// The body renders before the comments so it is first in line for the request's highlight budget.
-	bodyHTML := markdown.RenderCtx(r.Context(), pull.Body)
+	bodyHTML := h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), pull.Body))
 	rawComments, err := h.Services.Comment.ListByPull(r.Context(), pull.ID)
 	if err != nil {
 		slog.Warn("pull detail: comment list failed; rendering without conversation",
