@@ -17,6 +17,8 @@ const (
 	KeyMilestone = "milestone"
 	KeyNo        = "no"
 	KeyReview    = "review"
+	KeyCI        = "ci"
+	KeyReason    = "reason"
 	KeyReviewer  = "reviewer"
 	KeyMentions  = "mentions"
 	KeyRepo      = "repo"
@@ -30,9 +32,11 @@ const Me = "@me"
 const defaultSort = "newest"
 
 var (
-	validStates = []string{"open", "closed", "draft", "merged"}
+	validStates = []string{"open", "closed", "draft", "merged", "ready", "saved"}
 	validNo     = []string{KeyLabel, KeyMilestone, KeyAssignee}
 	validReview = []string{"none", "required", "approved", "changes_requested"}
+	validCI     = []string{"passing", "failing", "pending"}
+	validReason = []string{"mention", "review_requested", "assigned", "subscribed"}
 	validSorts  = []string{"newest", "oldest", "updated", "comments"}
 )
 
@@ -47,6 +51,10 @@ type Query struct {
 	No        []string
 	// Review is a pull request list qualifier; the issue list ignores it.
 	Review string
+	// CI is a pull request list qualifier: the head commit's checks. The issue list ignores it.
+	CI string
+	// Reason is a notification inbox qualifier.
+	Reason string
 	// Reviewer is a pull request list qualifier: someone with a pending review request. The issue list ignores it.
 	Reviewer string
 	Mentions string
@@ -134,6 +142,12 @@ func (q Query) String() string {
 	if q.Review != "" {
 		parts = append(parts, KeyReview+":"+q.Review)
 	}
+	if q.CI != "" {
+		parts = append(parts, KeyCI+":"+q.CI)
+	}
+	if q.Reason != "" {
+		parts = append(parts, KeyReason+":"+q.Reason)
+	}
 	if q.Sort != "" {
 		parts = append(parts, KeySort+":"+q.Sort)
 	}
@@ -151,7 +165,7 @@ func Token(key, value string) string {
 // HasFilters reports whether q narrows the list beyond its state tab and sort.
 func (q Query) HasFilters() bool {
 	return q.Text != "" || q.Author != "" || q.Assignee != "" || len(q.Labels) > 0 || q.Milestone != "" ||
-		q.MilestoneID != 0 || len(q.No) > 0 || q.Review != "" ||
+		q.MilestoneID != 0 || len(q.No) > 0 || q.Review != "" || q.CI != "" || q.Reason != "" ||
 		q.Reviewer != "" || q.Mentions != "" || q.Repo != ""
 }
 
@@ -183,6 +197,10 @@ func (q Query) Without(key, value string) Query {
 		q.No = without(q.No, value)
 	case KeyReview:
 		q.Review = ""
+	case KeyCI:
+		q.CI = ""
+	case KeyReason:
+		q.Reason = ""
 	case KeyReviewer:
 		q.Reviewer = ""
 	case KeyMentions:
@@ -214,6 +232,10 @@ func (q Query) Has(key, value string) bool {
 		return containsFold(q.No, value)
 	case KeyReview:
 		return q.Review != "" && q.Review == strings.ToLower(value)
+	case KeyCI:
+		return q.CI != "" && q.CI == strings.ToLower(value)
+	case KeyReason:
+		return q.Reason != "" && q.Reason == strings.ToLower(value)
 	case KeyReviewer:
 		return strings.EqualFold(q.Reviewer, value)
 	case KeyMentions:
@@ -239,6 +261,10 @@ func (q *Query) set(key, val string) bool {
 		return setEnum(&q.State, validStates, val)
 	case KeyReview:
 		return setEnum(&q.Review, validReview, val)
+	case KeyCI:
+		return setEnum(&q.CI, validCI, val)
+	case KeyReason:
+		return setEnum(&q.Reason, validReason, val)
 	case KeySort:
 		if !setEnum(&q.Sort, validSorts, val) {
 			return false
@@ -364,6 +390,10 @@ func (q Query) Unrecognized() []string {
 			hint = "is: takes " + strings.Join(validStates, ", ") + "."
 		case KeyReview:
 			hint = "review: takes " + strings.Join(validReview, ", ") + "."
+		case KeyCI:
+			hint = "ci: takes " + strings.Join(validCI, ", ") + "."
+		case KeyReason:
+			hint = "reason: takes " + strings.Join(validReason, ", ") + "."
 		case KeySort:
 			hint = "sort: takes " + strings.Join(validSorts, ", ") + "."
 		case KeyNo:
@@ -393,7 +423,7 @@ func (q Query) UnknownKeys() []string {
 
 func knownKey(k string) bool {
 	switch k {
-	case KeyIs, KeyAuthor, KeyAssignee, KeyLabel, KeyMilestone, KeyNo, KeyReview, KeyReviewer, KeyMentions, KeyRepo, KeySort:
+	case KeyIs, KeyAuthor, KeyAssignee, KeyLabel, KeyMilestone, KeyNo, KeyReview, KeyCI, KeyReason, KeyReviewer, KeyMentions, KeyRepo, KeySort:
 		return true
 	}
 	return false

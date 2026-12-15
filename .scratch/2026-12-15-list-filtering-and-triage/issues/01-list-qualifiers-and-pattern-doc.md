@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -20,7 +20,7 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] `listquery` round-trips `is:ready`, `is:saved`, `ci:failing`, `reason:mention`; bad values stay text; tests added
-- [ ] No handler reads a `q` except through `listquery`
-- [ ] Glossary terms added; `docs/list-pattern.md` exists and is linked from `CLAUDE.md`
-- [ ] `npm run fmt:check` passes
+- [x] `listquery` round-trips `is:ready`, `is:saved`, `ci:failing`, `reason:mention`; bad values stay text; tests added
+- [x] No handler reads a `q` except through `listquery`
+- [x] Glossary terms added; `docs/list-pattern.md` exists and is linked from `CLAUDE.md`
+- [x] `npm run fmt:check` passes

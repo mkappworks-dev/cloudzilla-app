@@ -274,3 +274,35 @@ func TestAccountQualifiersRoundTrip(t *testing.T) {
 		t.Error("repo must count as a filter")
 	}
 }
+
+func TestReadinessAndInboxQualifiers(t *testing.T) {
+	q := Parse("reason:mention ci:failing is:ready review:approved crash")
+	want := "is:ready review:approved ci:failing reason:mention crash"
+	if got := q.String(); got != want {
+		t.Fatalf("String() = %q, want %q", got, want)
+	}
+	if !reflect.DeepEqual(Parse(q.String()), q) {
+		t.Errorf("String does not round-trip: %+v", q)
+	}
+	if !q.Has(KeyIs, "ready") || !q.Has(KeyCI, "FAILING") || !q.Has(KeyReason, "mention") {
+		t.Errorf("Has misses a qualifier in %+v", q)
+	}
+	if got := Parse("is:saved"); got.State != "saved" {
+		t.Errorf("is:saved parsed as %+v", got)
+	}
+	for _, bad := range []string{"ci:green", "reason:spam"} {
+		if got := Parse(bad); got.Text != bad || got.HasFilters() != true {
+			t.Errorf("%s should stay free text, got %+v", bad, got)
+		}
+	}
+	got := q.Without(KeyCI, "").Without(KeyReason, "")
+	if got.CI != "" || got.Reason != "" {
+		t.Errorf("Without left %+v", got)
+	}
+	if !(Query{CI: "passing"}).HasFilters() || !(Query{Reason: "mention"}).HasFilters() {
+		t.Error("ci and reason must count as filters")
+	}
+	if u := Parse("ci:green").Unrecognized(); len(u) != 1 || !strings.Contains(u[0], "passing") {
+		t.Errorf("Unrecognized = %v", u)
+	}
+}

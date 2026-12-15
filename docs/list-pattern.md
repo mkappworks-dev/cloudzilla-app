@@ -1,0 +1,51 @@
+# List pattern: filter, act per row, select many
+
+One pattern for every list a user triages: the issue and pull request lists, `/pulls` and `/issues`, the notification
+inbox and the project board. A list has up to three parts; use the shared piece for each.
+
+## Filter
+
+A search field that takes [qualifiers](../GLOSSARY.md), filter menus, removable chips, a result count and "Clear
+filters" (`components.ListFilterBar`, built by `listFilterData` in `internal/handler/list_query.go`).
+
+- The state is one `q` string plus `page`. `internal/listquery` is the only place a `q` is parsed or written: `Parse`,
+  `String` (canonical, so equal filters give equal URLs), `With`, `Without`, `Has`. A token that is not a qualifier with
+  a valid value stays free text, and `Unrecognized` explains the near-misses.
+- Qualifiers: `is:` (`open closed draft merged ready saved`), `author:`, `assignee:`, `label:`, `milestone:`, `no:`,
+  `review:`, `ci:`, `reviewer:`, `mentions:`, `repo:`, `reason:`, `sort:`. A list honours the ones that make sense for
+  it and strips the rest with a notice (`accountListQuery`).
+- Every control is a plain GET (a form or a link), so a filtered list works without JavaScript and every view has one
+  shareable address. The menus' forms send `f` (the query minus what the control sets) and `v`; `redirectListForm` turns
+  them into the canonical `?q=`.
+- Filtering and paging run in SQL (`store.ListFilter`); tab counts stay unfiltered.
+- A client-only surface, such as the project board, applies the same grammar in the browser and keeps `q` in the URL
+  hash.
+
+## Act per row
+
+A row's own actions are icon buttons that appear on hover or focus and stay visible on touch. Each has an `aria-label`,
+a tooltip naming its shortcut, and is disabled with a reason when it cannot apply to that row.
+
+- An action POSTs with the list's `q` and `page` (`hx-post` to `/api/...` plus the query) and the response swaps the
+  whole list container back (`NotificationsInbox` into `#notifications-view`), so the view stays where the caller was.
+- The row action and its bulk form share one server endpoint: a row posts one id, the bar posts the selected ids.
+
+## Select many
+
+A checkbox per row swaps the list header for a selection bar that carries the same actions.
+
+- Select-all covers the page; where the list pages, "Select all N" sends `all=1` and the server resolves the whole
+  filtered set from the same `q`, never from ids the browser holds.
+- A bar action that toggles (Save and Unsave) reads the whole selection: the second state shows only when every selected
+  row already has it.
+- Other users' ids are ignored. The two implementations (`BulkSelect` for issues and pull requests, the inbox's own bar)
+  stay separate components; they must keep the same copy, keyboard rules (`x` selects the focused row) and
+  `aria-label`s.
+
+## Adding a list
+
+1. Parse `q` with `listquery`; strip qualifiers the list cannot honour and say so.
+2. Build `ListFilterData`; render `ListFilterBar` and the filter-aware empty state ("No … match these filters." and
+   Clear filters).
+3. Put row actions on the row, bulk actions on the bar, both through one endpoint that takes `q`, `page`, `ids`, `all`.
+4. Mock the layout in `mockups/` first and keep the standing mock in step.
