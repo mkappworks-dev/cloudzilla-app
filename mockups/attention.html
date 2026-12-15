@@ -55,13 +55,13 @@
 <script>
 (function () {
   var ITEMS = [
-    { kind: 'reviews', label: 'Review', t: 'Rate-limit middleware', repo: 'acme-corp/api', n: 319, waiting: 'review requested yesterday', age: 30, href: 'pr.html' },
-    { kind: 'mentions', label: 'Mention', t: 'Schema migration rollback plan', repo: 'acme-corp/db', n: 88, waiting: 'mentioned 8 hours ago', age: 8, href: 'issue_detail.html' },
-    { kind: 'assigned', label: 'Assigned', t: 'Replay window UI', repo: 'ingest-pipeline', n: 298, waiting: 'assigned 3 days ago', age: 72, href: 'issue_detail.html' },
-    { kind: 'reviews', label: 'Review', t: 'Audit log filters', repo: 'acme-corp/api', n: 327, waiting: 'review requested 4 days ago', age: 96, href: 'pr.html' },
-    { kind: 'assigned', label: 'Assigned', t: 'Flaky test on push', repo: 'cloudzilla', n: 312, waiting: 'assigned 2 hours ago', age: 2, href: 'issue_detail.html' },
-    { kind: 'mentions', label: 'Mention', t: 'Wiki search ignores titles', repo: 'cloudzilla', n: 305, waiting: 'mentioned 6 days ago', age: 144, href: 'issue_detail.html' },
-    { kind: 'assigned', label: 'Assigned', t: 'Add OAuth scopes to access tokens', repo: 'cloudzilla', n: 341, waiting: 'assigned 5 days ago', age: 120, href: 'pr.html' }
+    { kind: 'reviews', t: 'Rate-limit middleware', repo: 'acme-corp/api', n: 319, waiting: 'review requested yesterday', age: 30, href: 'pr.html' },
+    { kind: 'mentions', t: 'Schema migration rollback plan', repo: 'acme-corp/db', n: 88, waiting: 'mentioned 8 hours ago', age: 8, href: 'issue_detail.html' },
+    { kind: 'assigned', t: 'Replay window UI', repo: 'ingest-pipeline', n: 298, waiting: 'assigned 3 days ago', age: 72, href: 'issue_detail.html' },
+    { kind: 'reviews', t: 'Audit log filters', repo: 'acme-corp/api', n: 327, waiting: 'review requested 4 days ago', age: 96, href: 'pr.html' },
+    { kind: 'assigned', t: 'Flaky test on push', repo: 'cloudzilla', n: 312, waiting: 'assigned 2 hours ago', age: 2, href: 'issue_detail.html' },
+    { kind: 'mentions', t: 'Wiki search ignores titles', repo: 'cloudzilla', n: 305, waiting: 'mentioned 6 days ago', age: 144, href: 'issue_detail.html' },
+    { kind: 'assigned', t: 'Add OAuth scopes to access tokens', repo: 'cloudzilla', n: 341, waiting: 'assigned 5 days ago', age: 120, href: 'pr.html' }
   ];
   var KIND = {
     reviews: ['text-success', '<path d="M5 12h14M12 5l7 7-7 7"></path>'],
@@ -74,7 +74,7 @@
   function row(i) {
     return '<li class="border-b border-border last:border-b-0"><a href="' + i.href + '" class="group flex items-center gap-3 border-l-2 border-l-transparent px-4 py-3 transition-all hover:border-l-foreground hover:bg-accent hover:pl-[18px]">' +
       '<span class="shrink-0 h-4 w-4 rounded-full grid place-items-center ' + KIND[i.kind][0] + '" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">' + KIND[i.kind][1] + '</svg></span>' +
-      '<div class="min-w-0 flex-1"><p class="text-[13px] truncate">' + i.label + ': ' + i.t + '</p><p class="text-xs text-muted-foreground mt-0.5"><span class="font-mono">' + i.repo + '</span><span aria-hidden="true"> · </span><span class="font-mono">#' + i.n + '</span><span aria-hidden="true"> · </span><time>' + i.waiting + '</time></p></div></a></li>';
+      '<div class="min-w-0 flex-1"><p class="text-[13px] truncate">' + i.t + '</p><p class="text-xs text-muted-foreground mt-0.5"><span class="font-mono">' + i.repo + '</span><span aria-hidden="true"> · </span><span class="font-mono">#' + i.n + '</span><span aria-hidden="true"> · </span><time>' + i.waiting + '</time></p></div></a></li>';
   }
   function menuItem(s) {
     var active = s[0] === sort;

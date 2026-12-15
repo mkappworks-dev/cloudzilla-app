@@ -14,7 +14,7 @@ templ AttentionRow(item service.AttentionItem) {
 			@attentionRowIcon(item.Kind)
 		</span>
 		<div class="min-w-0 flex-1">
-			<p class="text-[13px] truncate">{ attentionRowKindLabel(item.Kind) + ": " + item.Title }</p>
+			<p class="text-[13px] truncate">{ item.Title }</p>
 			<p class="text-xs text-muted-foreground mt-0.5">
 				<span class="font-mono">{ item.RepoName }</span>
 				<span aria-hidden="true"> · </span>
@@ -54,21 +54,6 @@ templ attentionRowIcon(kind service.AttentionKind) {
 			<circle cx="12" cy="12" r="9"></circle>
 			<path d="M12 7v5l3 2"></path>
 		</svg>
-	}
-}
-
-func attentionRowKindLabel(kind service.AttentionKind) string {
-	switch kind {
-	case service.AttentionPRReviewRequested:
-		return "Review"
-	case service.AttentionPRAssigned:
-		return "Assigned"
-	case service.AttentionIssueAssigned:
-		return "Assigned"
-	case service.AttentionMention:
-		return "Mention"
-	default:
-		return "Item"
 	}
 }
 

@@ -39,6 +39,9 @@ templ ActivityRow(a ActivityRowData) {
 		<div class="min-w-0 flex-1">
 			<p class="text-[13px]">
 				<a href={ templ.SafeURL("/" + a.Actor) } class="font-medium hover:underline">{ a.Actor }</a>
+				if !a.Compact {
+					<span class="mx-1 inline-flex align-middle">@activityIcon(a.Kind)</span>
+				}
 				if a.Kind == "push" {
 					<span class="text-muted-foreground">{ " pushed " }</span><span class="font-mono">{ Count(a.CommitTotal, "commit", "commits") }</span><span class="text-muted-foreground">{ " to " }</span><span class="font-mono text-muted-foreground">{ a.Branch }</span>
 				} else {
@@ -48,7 +51,7 @@ templ ActivityRow(a ActivityRowData) {
 					}
 				}
 				if a.RepoName != "" {
-					<span class="text-muted-foreground">{ activityRepoJoin(a.Kind) }</span><a href={ templ.SafeURL("/" + a.RepoName) } class="font-mono text-muted-foreground hover:underline">{ a.RepoName }</a>
+					<span class="text-muted-foreground">{ activityRepoJoin(a.Kind) }</span><a href={ templ.SafeURL("/" + a.RepoName) } title={ a.RepoName } class="inline-block max-w-full truncate align-bottom font-mono text-muted-foreground hover:underline">{ a.RepoName }</a>
 				}
 				if a.Kind != "push" && a.Count > 1 {
 					<span class="text-muted-foreground">{ " " + strconv.Itoa(a.Count) + " times" }</span>
@@ -70,9 +73,6 @@ templ ActivityRow(a ActivityRowData) {
 			}
 			<p class="mt-1 text-xs text-muted-foreground"><time datetime={ a.WhenISO } title={ a.WhenTitle }>{ a.When }</time></p>
 		</div>
-		if !a.Compact {
-			@activityIcon(a.Kind)
-		}
 	</li>
 }
 
@@ -81,15 +81,15 @@ func activityVerb(kind string) string {
 	case "push":
 		return "pushed"
 	case "pr_opened":
-		return "opened"
+		return "opened pull request"
 	case "pr_merged":
-		return "merged"
+		return "merged pull request"
 	case "pr_closed":
-		return "closed"
+		return "closed pull request"
 	case "issue_opened":
-		return "opened"
+		return "opened issue"
 	case "issue_closed":
-		return "closed"
+		return "closed issue"
 	case "comment":
 		return "commented on"
 	case "star":
