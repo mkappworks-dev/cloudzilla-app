@@ -727,10 +727,10 @@ Superadmin generates token link → shares manually. No SMTP required.
 An invite is usable only while unaccepted, unexpired, and no account has its email (case-insensitive). Every other
 token, unknown ones included, gets the same generic "no longer valid" page without the invitation, because accepted
 invitations stay in the table and their email now belongs to a registered account. That page, and the dead self-service
-sign-up link's, show the same recovery contact box as the forgot-password page (the contact, else the administrators'
-profiles, else "ask the person who runs it"), because a signed-out visitor has no other way to ask for a new link. A
-wrong email or password on `/login` is one form-level alert, "Email or password is incorrect.", and marks no field,
-since it can't say which was wrong.
+sign-up link's, show the same recovery contact box as the forgot-password page (the published contact, else "ask the
+person who runs it"; never a list of administrators, since any token reaches the page), because a signed-out visitor has
+no other way to ask for a new link. A wrong email or password on `/login` is one form-level alert, "Email or password is
+incorrect.", and marks no field, since it can't say which was wrong.
 
 ## Self-Service Signup
 

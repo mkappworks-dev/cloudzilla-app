@@ -67,7 +67,7 @@ func TestRegister_KeepsRulesBesideErrorsAndOffersGoogle(t *testing.T) {
 }
 
 func TestDeadLinks_ShowTheInstanceContact(t *testing.T) {
-	help := view.AuthContact{Contact: "help@example.test", Href: "mailto:help@example.test", Admins: []string{"root"}}
+	help := view.AuthContact{Contact: "help@example.test", Href: "mailto:help@example.test"}
 	invite := render(t, pages.Invite(view.InviteData{Help: help}))
 	signup := render(t, pages.RegisterComplete(view.RegisterCompleteData{Help: help}))
 	for name, out := range map[string]string{"invite": invite, "signup": signup} {
@@ -77,8 +77,8 @@ func TestDeadLinks_ShowTheInstanceContact(t *testing.T) {
 			}
 		}
 	}
-	noContact := render(t, pages.Invite(view.InviteData{Help: view.AuthContact{Admins: []string{"root"}}}))
-	if !strings.Contains(noContact, `href="/root"`) || !strings.Contains(noContact, "hasn't published a contact address") {
-		t.Errorf("with no contact the dead end names the administrators: %s", noContact)
+	noContact := render(t, pages.Invite(view.InviteData{}))
+	if strings.Contains(noContact, "href=\"/") && strings.Contains(noContact, "outside Cloudzilla") || !strings.Contains(noContact, "hasn't published a contact address") {
+		t.Errorf("with no contact the dead end says so and names no account: %s", noContact)
 	}
 }

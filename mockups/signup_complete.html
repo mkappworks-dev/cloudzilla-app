@@ -60,7 +60,7 @@
   // Mock only: &contact=none draws the box for an instance with no recovery contact set.
   if (new URLSearchParams(location.search).get('contact') === 'none') {
     document.querySelector('#contact').innerHTML =
-      '<p class="font-medium">Not getting the email?</p><p class="text-muted-foreground">This instance hasn\u2019t published a contact address. Reach one of its administrators outside Cloudzilla:</p><ul class="list-none space-y-1"><li><a href="profile.html" class="text-foreground hover:underline">malith</a></li></ul>';
+      '<p class="font-medium">Not getting the email?</p><p class="text-muted-foreground">This instance hasn\u2019t published a contact address. Ask the person who runs it.</p>';
   }
   }
   document.getElementById('form').addEventListener('submit', function (e) {

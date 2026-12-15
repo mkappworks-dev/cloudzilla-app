@@ -36,12 +36,10 @@ type SetupData struct {
 	AskContact bool
 }
 
-// AuthContact is who a signed-out visitor can reach when a link has died. Admins names the people to ask when the
-// instance has published no Contact.
+// AuthContact is the recovery contact a signed-out visitor can reach when a link has died.
 type AuthContact struct {
 	Contact string
 	Href    string
-	Admins  []string
 }
 
 // InviteData holds template data for the invitation acceptance page. Help is drawn only when Invitation is nil.
