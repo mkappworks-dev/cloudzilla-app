@@ -1,0 +1,62 @@
+package fragments
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+)
+
+const followButtonBase = "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px]"
+
+templ FollowButton(data view.FollowButtonData) {
+	<div id={ "follow-" + data.Username } class="shrink-0" data-follow>
+		if !data.LoggedIn {
+			<a href="/login" class={ followButtonBase + " bg-primary text-primary-foreground hover:bg-primary/90" }>Follow</a>
+		} else if data.Following {
+			<button
+				hx-delete={ "/api/users/" + data.Username + "/follow" }
+				hx-target="closest [data-follow]"
+				hx-swap="outerHTML"
+				type="button"
+				aria-pressed="true"
+				class={ "group " + followButtonBase + " border border-input bg-transparent hover:bg-accent" }
+			>
+				<span class="group-hover:sr-only group-focus-visible:sr-only">Following</span>
+				<span class="hidden group-hover:inline group-focus-visible:inline" aria-hidden="true">Unfollow</span>
+			</button>
+		} else {
+			<button
+				hx-post={ "/api/users/" + data.Username + "/follow" }
+				hx-target="closest [data-follow]"
+				hx-swap="outerHTML"
+				type="button"
+				aria-pressed="false"
+				class={ followButtonBase + " bg-primary text-primary-foreground hover:bg-primary/90" }
+			>
+				Follow
+			</button>
+		}
+	</div>
+}
+
+// FollowerCount is username's follower count; its id lets a follow anywhere on the page update it.
+templ FollowerCount(username string, n int, oob bool) {
+	<span id={ "followers-count-" + username } if oob { hx-swap-oob="true" }><span class="font-semibold text-foreground">{ strconv.Itoa(n) }</span> { followerWord(n) }</span>
+}
+
+templ FollowingCount(username string, n int, oob bool) {
+	<span id={ "following-count-" + username } if oob { hx-swap-oob="true" }><span class="font-semibold text-foreground">{ strconv.Itoa(n) }</span> following</span>
+}
+
+func followerWord(n int) string {
+	if n == 1 {
+		return "follower"
+	}
+	return "followers"
+}
+
+templ FollowSwap(data view.FollowSwapData) {
+	@FollowButton(data.Button)
+	@FollowerCount(data.Button.Username, data.FolloweeFollowers, true)
+	@FollowingCount(data.Follower, data.FollowerFollowing, true)
+}

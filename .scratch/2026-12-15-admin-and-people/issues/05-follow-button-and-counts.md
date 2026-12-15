@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 
 Spec: [../spec.md](../spec.md)
@@ -21,9 +21,9 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] Following and unfollowing from the profile swaps the button and the follower count without a reload (handler test
+- [x] Following and unfollowing from the profile swaps the button and the follower count without a reload (handler test
   on the fragment)
-- [ ] No button on your own profile; signed out, it links to `/login`
-- [ ] The count links reach the tabs from ticket 06
-- [ ] `mockups/profile.html` and the real page checked at 1440, light and dark
+- [x] No button on your own profile; signed out, it links to `/login`
+- [x] The count links reach the tabs from ticket 06
+- [x] `mockups/profile.html` and the real page checked at 1440, light and dark
 

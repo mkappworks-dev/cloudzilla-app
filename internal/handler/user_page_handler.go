@@ -160,6 +160,17 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 		gistsTotal = 0
 	}
 
+	follows, err := h.Services.Follow.Counts(r.Context(), user.ID)
+	if err != nil {
+		slog.Warn("user profile: failed to count follows", "username", username, "error", err)
+	}
+	followButton := view.FollowButtonData{Username: user.Username, LoggedIn: viewerID != nil}
+	if viewerID != nil && !isOwn {
+		if followButton.Following, err = h.Services.Follow.IsFollowing(r.Context(), viewerUserID, user.ID); err != nil {
+			slog.Warn("user profile: failed to load follow state", "username", username, "error", err)
+		}
+	}
+
 	data := view.UserData{
 		BasePage:                 basePage(r, h.Services),
 		User:                     *user,
@@ -180,6 +191,8 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 		ReposTotal:               len(repos),
 		StarsTotal:               starsTotal,
 		GistsTotal:               gistsTotal,
+		Follows:                  follows,
+		Follow:                   followButton,
 	}
 	data.OwnerContext = user.Username
 
