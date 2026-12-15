@@ -139,7 +139,7 @@ func Refs(data view.RefsData) templ.Component {
 				templ_7745c5c3_Err = components.Input(templ.Attributes{
 					"id":          "new-tag-name",
 					"name":        "name",
-					"placeholder": "v1.0.0",
+					"placeholder": "tag name",
 					"required":    "required",
 				}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
