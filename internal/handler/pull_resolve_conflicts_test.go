@@ -112,6 +112,10 @@ func TestResolveConflicts_Refusals(t *testing.T) {
 	if rr := requestAPIBody(f.app, http.MethodPost, path, f.writer.token, moved); rr.Code != http.StatusConflict {
 		t.Errorf("stale head: want 409, got %d: %s", rr.Code, rr.Body.String())
 	}
+	movedBase := strings.Replace(f.resolveBody(t, "x\n"), branchHash(t, f.git, "main").String(), "2222222222222222222222222222222222222222", 1)
+	if rr := requestAPIBody(f.app, http.MethodPost, path, f.writer.token, movedBase); rr.Code != http.StatusConflict {
+		t.Errorf("stale base: want 409, got %d: %s", rr.Code, rr.Body.String())
+	}
 	wrongPaths := strings.Replace(f.resolveBody(t, "x\n"), `"a.txt"`, `"other.txt"`, 1)
 	if rr := requestAPIBody(f.app, http.MethodPost, path, f.writer.token, wrongPaths); rr.Code != http.StatusUnprocessableEntity {
 		t.Errorf("wrong path set: want 422, got %d: %s", rr.Code, rr.Body.String())

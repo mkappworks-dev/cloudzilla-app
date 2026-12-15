@@ -14,7 +14,6 @@
         ...f,
         editing: false,
         edited: null,
-        // Per hunk: null until picked. A file with no hunk left to choose is resolved from the start.
         picks: (f.chunks || []).filter((c) => c.conflict).map(() => null),
         choice: f.autoChoice || null,
       }));
@@ -79,7 +78,6 @@
           f.editing = false;
         },
 
-        // The rows the editor shows: context around each hunk with long stable runs collapsed.
         rows(f) {
           const rows = [];
           let n = 0;

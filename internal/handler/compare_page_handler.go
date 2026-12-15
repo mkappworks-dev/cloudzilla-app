@@ -95,6 +95,8 @@ func (h *Handler) PageCompare(w http.ResponseWriter, r *http.Request) {
 	data.CreateURL, data.CreateNote = h.compareCreate(r, repo, head, viewer, base, headBranch)
 	if head.ID != repo.ID {
 		data.SwapURL = "/" + head.OwnerName + "/" + head.Name + "/compare/" + escapeRefPath(headBranch) + "..." + owner + "/" + repoName + ":" + escapeRefPath(base)
+	} else {
+		data.SwapURL = "/" + owner + "/" + repoName + "/compare/" + escapeRefPath(headBranch) + "..." + escapeRefPath(base)
 	}
 	h.renderCompare(w, r, http.StatusOK, data)
 }

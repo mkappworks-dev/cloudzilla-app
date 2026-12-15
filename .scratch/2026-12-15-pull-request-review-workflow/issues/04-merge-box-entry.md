@@ -26,6 +26,6 @@ Spec: [../spec.md](../spec.md) (Merge box). Mock: the conflict box in [pr.html](
 - [x] A writer sees the button on an open and a draft pull request; a reader, a fork pull request and a closed one do
       not (templ tests)
 - [x] An unresolvable kind shows the note naming the file and still shows the command steps
-- [x] `PullConflicts` runs once per page render (the merge box shares its result with the page)
+- [x] `PullConflicts` is read for the merge box only when a writer faces conflicts on an open same-repository pull request, so other tabs and viewers pay nothing
 - [x] The merge box test matrix in `pull_merge_box_test.go` is extended; docs updated
 - [x] Real page checked at 1440, light and dark

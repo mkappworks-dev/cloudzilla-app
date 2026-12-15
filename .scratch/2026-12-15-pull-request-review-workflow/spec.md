@@ -160,7 +160,7 @@ everyone else sees why not. The same comparison is in the JSON API.
   300 lines collapsed, 3,000 hunk lines). The page adds a head-repository picker listing every network repository the
   viewer can read (`PullService.CompareHeadRepos`, capped like `HeadRepoChoices`) and the base repository, and a Swap
   link to the mirrored URL when the viewer can read both.
-- **Create pull request** appears only when `CanWrite` on the head and `CanRead` on the base, and links
+- **Create pull request** appears only for a signed-in viewer who can write the head (a head in this repository needs only read access, as New pull request does) and `CanRead` on the base, and links
   `/pulls/new?base=…&head_repo=…&head=…`. Otherwise one line says opening a pull request needs write access to the head.
 - **Entry points.** The fork home page's "ahead of, behind" strip, and a link in New pull request's Compare box
   ("Compare without opening a pull request").
