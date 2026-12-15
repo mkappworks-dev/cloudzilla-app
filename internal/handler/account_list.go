@@ -92,7 +92,7 @@ func accountListNav(base, noun string, scopes []accountScope, withReview bool, q
 		Filter:      accountFilterData(base, noun, withReview, q, total, repos, people),
 		StateFilter: state,
 		Sort:        q.Sort,
-		OpenURL:     link(q.Without(listquery.KeyIs, "")),
+		OpenURL:     link(q.Without(listquery.KeyIs, "").Without(listquery.KeyClose, "")),
 		ClosedURL:   link(q.With(listquery.KeyIs, "closed")),
 		ClearURL:    link(listquery.Query{State: q.State}),
 		Counts:      counts,
@@ -185,6 +185,10 @@ func accountListQuery(v url.Values, issues bool) (listquery.Query, []string) {
 	case !issues && q.Review == "required":
 		q = q.Without(listquery.KeyReview, "")
 		notes = append(notes, "review:required depends on each repository’s branch rules, so it was ignored here.")
+	}
+	if !issues && q.Close != "" {
+		q = q.Without(listquery.KeyClose, "")
+		notes = append(notes, "close: applies to issues, so it was ignored.")
 	}
 	if !issues && !slices.Contains([]string{"", "open", "closed", "draft", "merged", "ready"}, q.State) {
 		notes = append(notes, "is:"+q.State+" applies to notifications, so it was ignored.")

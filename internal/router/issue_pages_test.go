@@ -320,3 +320,45 @@ func TestIssuePages_MetadataFailureStillCreatesTheIssueWithAWarning(t *testing.T
 		t.Errorf("issue count = %d, want 1", n)
 	}
 }
+
+func TestIssuePages_CloseReasonShowsAndFilters(t *testing.T) {
+	e := newMetaEnv(t)
+	e.seedPageIssue(t, 10, "StillOpenIssue", "open", "public", e.owner.id, 300)
+	done := e.seedPageIssue(t, 11, "ShippedIssue", "closed", "public", e.owner.id, 200)
+	dropped := e.seedPageIssue(t, 12, "DroppedIssue", "closed", "public", e.owner.id, 100)
+	e.pagesSQL(t, `UPDATE issues SET close_reason = 'completed', closed_at = NOW() WHERE id = $1`, done.id)
+	e.pagesSQL(t, `UPDATE issues SET close_reason = 'not_planned', closed_at = NOW() WHERE id = $1`, dropped.id)
+
+	closed := e.pagesBody(t, "/issues?q=is:closed", "")
+	if !strings.Contains(closed, `aria-label="Closed as not planned"`) || !strings.Contains(closed, "closed as not planned") {
+		t.Error("a not planned row has no slash icon or verb")
+	}
+	if strings.Count(closed, `aria-label="Closed as not planned"`) != 1 {
+		t.Error("only the not planned row gets the not planned icon")
+	}
+	if !strings.Contains(closed, "close:not_planned") {
+		t.Error("the closed tab's placeholder hints close:not_planned")
+	}
+
+	np := e.pagesBody(t, "/issues?q="+url.QueryEscape("close:not_planned"), "")
+	if !strings.Contains(np, "DroppedIssue") || strings.Contains(np, "ShippedIssue") || strings.Contains(np, "StillOpenIssue") {
+		t.Error("close:not_planned keeps only the not planned issue, on the closed tab")
+	}
+	if !strings.Contains(np, `aria-label="Remove filter close:not_planned"`) {
+		t.Error("close:not_planned has no chip")
+	}
+	if body := e.pagesBody(t, "/issues?q="+url.QueryEscape("is:closed close:completed"), ""); !strings.Contains(body, "ShippedIssue") || strings.Contains(body, "DroppedIssue") {
+		t.Error("close:completed keeps only the completed issue")
+	}
+	if body := e.pagesBody(t, "/issues?q="+url.QueryEscape("is:closed close:x"), ""); strings.Contains(body, "ShippedIssue") {
+		t.Error("close:x is searched as text and matches no title")
+	}
+
+	detail := e.pagesBody(t, "/issues/12", "")
+	if !strings.Contains(detail, "Closed · not planned") {
+		t.Error("the detail header has no not planned badge")
+	}
+	if body := e.pagesBody(t, "/issues/11", ""); strings.Contains(body, "Closed · not planned") || !strings.Contains(body, ">Closed<") && !strings.Contains(body, "Closed\n") {
+		t.Error("a completed issue shows not planned")
+	}
+}

@@ -287,12 +287,7 @@ func (h *Handler) PageAccountIssues(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q, notices := accountListQuery(r.URL.Query(), true)
-	state := "open"
-	if q.State == "closed" {
-		state = "closed"
-	} else {
-		q = q.Without(listquery.KeyIs, "")
-	}
+	q, state := issueListState(q)
 
 	page := listPage(r)
 	asked := page

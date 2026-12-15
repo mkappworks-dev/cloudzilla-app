@@ -59,12 +59,7 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := listMilestoneTitle(listquery.FromValues(r.URL.Query()), allMilestones).Without(listquery.KeyReview, "").Without(listquery.KeyReviewer, "").Without(listquery.KeyRepo, "")
-	state := "open"
-	if q.State == "closed" {
-		state = "closed"
-	} else {
-		q = q.Without(listquery.KeyIs, "")
-	}
+	q, state := issueListState(q)
 
 	page := listPage(r)
 	asked := page
@@ -123,6 +118,10 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 		nextURL = listURL(base, q, page+1)
 	}
 	_, signedIn := middleware.ClaimsFromContext(r.Context())
+	filter := listFilterData(base, "issue", false, q, total, people, signedIn, allLabels, allMilestones)
+	if state == "closed" {
+		filter.Placeholder = closedIssuePlaceholder
+	}
 
 	h.render(w, r, pages.Issues(view.IssuesData{
 		BasePage:       h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage),
@@ -135,9 +134,9 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 		IssueAssignees: issueAssignees,
 		CommentCounts:  commentCounts,
 		StateFilter:    state,
-		OpenTabURL:     listURL(base, q.Without(listquery.KeyIs, ""), 1),
+		OpenTabURL:     listURL(base, q.Without(listquery.KeyIs, "").Without(listquery.KeyClose, ""), 1),
 		ClosedTabURL:   listURL(base, q.With(listquery.KeyIs, "closed"), 1),
-		Filter:         withPageNotice(listFilterData(base, "issue", false, q, total, people, signedIn, allLabels, allMilestones), asked, page),
+		Filter:         withPageNotice(filter, asked, page),
 		ClearURL:       listURL(base, listquery.Query{State: q.State}, 1),
 		Page:           page,
 		TotalPages:     totalPages,

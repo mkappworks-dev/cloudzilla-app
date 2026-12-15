@@ -66,19 +66,20 @@ func AccountIssues(data view.AccountIssuesData) templ.Component {
 				}
 				for _, is := range data.Issues {
 					templ_7745c5c3_Err = components.IssueListRow(components.IssueListRowData{
-						Href:      fmt.Sprintf("/%s/issues/%d", is.RepoFullName, is.Number),
-						Repo:      is.RepoFullName,
-						Number:    is.Number,
-						Title:     is.Title,
-						Author:    is.AuthorName,
-						State:     is.State,
-						HideState: is.State == data.StateFilter,
-						Private:   is.Visibility == "private",
-						At:        is.UpdatedAt,
-						AtVerb:    "updated",
-						Labels:    issueLabelChips(data.IssueLabels[is.ID]),
-						Priority:  issuePriority(is.Priority),
-						Comments:  data.IssueComments[is.ID],
+						Href:        fmt.Sprintf("/%s/issues/%d", is.RepoFullName, is.Number),
+						Repo:        is.RepoFullName,
+						Number:      is.Number,
+						Title:       is.Title,
+						Author:      is.AuthorName,
+						State:       is.State,
+						CloseReason: is.CloseReason,
+						HideState:   is.State == data.StateFilter,
+						Private:     is.Visibility == "private",
+						At:          is.UpdatedAt,
+						AtVerb:      "updated",
+						Labels:      issueLabelChips(data.IssueLabels[is.ID]),
+						Priority:    issuePriority(is.Priority),
+						Comments:    data.IssueComments[is.ID],
 					}).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -163,7 +164,7 @@ func accountListTabs(label string, nav view.AccountListNav) templ.Component {
 					var templ_7745c5c3_Var6 string
 					templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(tab.Label)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/account_issues.templ`, Line: 59, Col: 15}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/account_issues.templ`, Line: 60, Col: 15}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 					if templ_7745c5c3_Err != nil {
@@ -278,7 +279,7 @@ func accountListNoMatch(noun, state, clearURL string) templ.Component {
 		var templ_7745c5c3_Var10 string
 		templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs("No " + state + " " + noun + " match these filters.")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/account_issues.templ`, Line: 82, Col: 89}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/account_issues.templ`, Line: 83, Col: 89}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 		if templ_7745c5c3_Err != nil {
@@ -291,7 +292,7 @@ func accountListNoMatch(noun, state, clearURL string) templ.Component {
 		var templ_7745c5c3_Var11 string
 		templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(clearURL)).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/account_issues.templ`, Line: 83, Col: 35}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/account_issues.templ`, Line: 84, Col: 35}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 		if templ_7745c5c3_Err != nil {
@@ -331,7 +332,7 @@ func tabCountBadge(counts map[string]int, key string) templ.Component {
 			var templ_7745c5c3_Var13 string
 			templ_7745c5c3_Var13, templ_7745c5c3_Err = templruntime.NewAttributeExpression(components.Count(counts[key], "item", "items")).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/account_issues.templ`, Line: 90, Col: 122}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/account_issues.templ`, Line: 91, Col: 122}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var13)
 			if templ_7745c5c3_Err != nil {
@@ -344,7 +345,7 @@ func tabCountBadge(counts map[string]int, key string) templ.Component {
 			var templ_7745c5c3_Var14 string
 			templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(counts[key]))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/account_issues.templ`, Line: 90, Col: 152}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/account_issues.templ`, Line: 91, Col: 152}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 			if templ_7745c5c3_Err != nil {

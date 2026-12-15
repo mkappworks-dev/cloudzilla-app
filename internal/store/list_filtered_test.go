@@ -339,3 +339,41 @@ func TestPullStore_ReviewFilterAndStates(t *testing.T) {
 		t.Errorf("BaseBranches = %v, %v", branches, err)
 	}
 }
+
+func TestIssueStore_ListFilteredByCloseReason(t *testing.T) {
+	ctx := context.Background()
+	f := seedListFixture(t, ctx)
+	f.exec(t, ctx, `INSERT INTO issues (repo_id, number, author_id, title, body, state, close_reason) VALUES
+		($1, 1, $2, 'a', '', 'open', NULL), ($1, 2, $2, 'b', '', 'closed', 'completed'),
+		($1, 3, $2, 'c', '', 'closed', 'not_planned'), ($1, 4, $2, 'd', '', 'closed', 'not_planned')`,
+		f.repoID, f.aliceID)
+	s := store.NewIssueStore(f.db)
+	for _, tt := range []struct {
+		fl   store.ListFilter
+		want []int
+	}{
+		{store.ListFilter{CloseReason: "not_planned"}, []int{4, 3}},
+		{store.ListFilter{State: "closed", CloseReason: "completed"}, []int{2}},
+		{store.ListFilter{State: "open", CloseReason: "completed"}, nil},
+		{store.ListFilter{CloseReason: "not_planned", Limit: 1, Offset: 1}, []int{3}},
+	} {
+		got, total, err := s.ListFiltered(ctx, f.repoID, &f.aliceID, tt.fl)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var nums []int
+		for _, iss := range got {
+			nums = append(nums, iss.Number)
+		}
+		if !reflect.DeepEqual(nums, tt.want) {
+			t.Errorf("%+v: numbers = %v, want %v", tt.fl, nums, tt.want)
+		}
+		if tt.fl.Limit == 0 && total != len(tt.want) || tt.fl.Limit != 0 && total != 2 {
+			t.Errorf("%+v: total = %d", tt.fl, total)
+		}
+	}
+	got, _, err := s.ListFiltered(ctx, f.repoID, &f.aliceID, store.ListFilter{CloseReason: "not_planned"})
+	if err != nil || len(got) == 0 || got[0].CloseReason != "not_planned" {
+		t.Errorf("rows do not carry the close reason: %+v %v", got, err)
+	}
+}

@@ -171,7 +171,7 @@ templ milestoneIssueRow(owner, repoName string, iss model.Issue) {
 				<time datetime={ timefmt.ISO(iss.CreatedAt) }>{ timefmt.Date(iss.CreatedAt) }</time>
 			</div>
 		</div>
-		@components.IssueStateBadge(string(iss.State))
+		@components.IssueStateBadge(string(iss.State), iss.CloseReason)
 	</li>
 }
 

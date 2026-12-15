@@ -312,3 +312,37 @@ func TestReadinessAndInboxQualifiers(t *testing.T) {
 		t.Errorf("Unrecognized = %v", u)
 	}
 }
+
+func TestCloseQualifier(t *testing.T) {
+	q := Parse("crash label:bug close:Not_Planned is:closed")
+	if q.Close != "not_planned" {
+		t.Fatalf("close parsed as %+v", q)
+	}
+	if got, want := q.String(), "is:closed close:not_planned label:bug crash"; got != want {
+		t.Errorf("String() = %q, want %q", got, want)
+	}
+	if !reflect.DeepEqual(Parse(q.String()), q) {
+		t.Errorf("String does not round-trip: %+v", q)
+	}
+	if !q.Has(KeyClose, "not_planned") || q.Has(KeyClose, "completed") {
+		t.Errorf("Has(close) wrong for %+v", q)
+	}
+	if got := q.Without(KeyClose, ""); got.Close != "" || got.String() != "is:closed label:bug crash" {
+		t.Errorf("Without(close) = %q", got.String())
+	}
+	if got := Parse("is:closed").With(KeyClose, "completed").String(); got != "is:closed close:completed" {
+		t.Errorf("With(close) = %q", got)
+	}
+	if !(Query{Close: "completed"}).HasFilters() {
+		t.Error("close must count as a filter")
+	}
+	if got := Parse("close:x"); got.Text != "close:x" || got.Close != "" {
+		t.Errorf("close:x should stay text, got %+v", got)
+	}
+	if u := Parse("close:x").Unrecognized(); len(u) != 1 || !strings.Contains(u[0], "not_planned") {
+		t.Errorf("Unrecognized = %v", u)
+	}
+	if u := Parse("close:x").UnknownKeys(); u != nil {
+		t.Errorf("close is a known key, got %v", u)
+	}
+}

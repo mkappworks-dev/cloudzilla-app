@@ -12,6 +12,7 @@ const (
 	BadgeDestructive BadgeVariant = "destructive"
 	BadgeMerged      BadgeVariant = "merged" // purple, for merged-PR semantics
 	BadgeDraft       BadgeVariant = "draft"  // muted, for draft state
+	BadgeMuted       BadgeVariant = "muted"
 )
 
 func badgeVariantClass(v BadgeVariant) string {
@@ -31,6 +32,8 @@ func badgeVariantClass(v BadgeVariant) string {
 		return "bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]"
 	case BadgeDraft:
 		return "bg-muted text-muted-foreground border-transparent"
+	case BadgeMuted:
+		return "bg-muted text-muted-foreground border-border"
 	default:
 		return "bg-primary text-primary-foreground border-transparent"
 	}
@@ -43,12 +46,15 @@ templ Badge(variant BadgeVariant) {
 	</span>
 }
 
-// IssueStateBadge renders an open (green) or closed (red) pill badge for an issue.
-// Kept as a wrapper around Badge for existing callers.
-templ IssueStateBadge(state string) {
+// IssueStateBadge renders an open (green), closed (red) or closed as not planned (muted) pill badge for an issue.
+templ IssueStateBadge(state, closeReason string) {
 	if state == "open" {
 		@Badge(BadgeSuccess) {
 			Open
+		}
+	} else if closeReason == "not_planned" {
+		@Badge(BadgeMuted) {
+			Closed · not planned
 		}
 	} else {
 		@Badge(BadgeDestructive) {

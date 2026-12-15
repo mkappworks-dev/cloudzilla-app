@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md).
@@ -27,10 +27,10 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] A not planned issue shows the slash icon and verb on every list that shows issue rows, and the badge and timeline
+- [x] A not planned issue shows the slash icon and verb on every list that shows issue rows, and the badge and timeline
       icon on its page; a completed one is unchanged
-- [ ] The state is not carried by colour alone (shape plus accessible name)
-- [ ] `close:not_planned` and `close:completed` filter in SQL, round-trip through `listquery`, and survive paging and
+- [x] The state is not carried by colour alone (shape plus accessible name)
+- [x] `close:not_planned` and `close:completed` filter in SQL, round-trip through `listquery`, and survive paging and
       the chip row; `close:x` stays text; tests added
-- [ ] Standing mocks updated; verified at 1440 in light and dark
-- [ ] `npm run fmt:check` passes
+- [x] Standing mocks updated; verified at 1440 in light and dark
+- [x] `npm run fmt:check` passes

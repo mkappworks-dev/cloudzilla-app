@@ -14,6 +14,8 @@ type IssueListRowData struct {
 	Title    string
 	Author   string
 	State    string // "open" or "closed"
+	// CloseReason is "not_planned" for an issue closed as not planned; anything else draws as completed.
+	CloseReason string
 	// HideState drops the state badge where the list is already filtered to this row's state.
 	HideState bool
 	Private  bool
@@ -37,7 +39,7 @@ templ IssueListRow(d IssueListRowData) {
 		}
 		<a href={ templ.SafeURL(d.Href) } class={ "group relative block px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", templ.KV(rowHoverLink, d.SelectID == 0), templ.KV("min-w-0 flex-1", d.SelectID != 0) }>
 			<div class="flex items-start gap-3 mb-1.5">
-				@issueStateIcon(d.State)
+				@issueStateIcon(d.State, d.CloseReason)
 				<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
 					if d.Repo != "" {
 						<span class="font-mono text-[12px] text-muted-foreground">{ d.Repo }</span>
@@ -48,7 +50,7 @@ templ IssueListRow(d IssueListRowData) {
 					}
 					<p class="text-[13.5px] font-medium leading-snug group-hover:underline">@Highlight(d.Title, d.Query)</p>
 					if !d.HideState {
-						@issueStateBadge(d.State)
+						@IssueStateBadge(d.State, d.CloseReason)
 					}
 				</div>
 			</div>
@@ -85,8 +87,14 @@ templ IssueListRow(d IssueListRowData) {
 	</li>
 }
 
-templ issueStateIcon(state string) {
-	if state == "closed" {
+templ issueStateIcon(state, closeReason string) {
+	if state == "closed" && closeReason == "not_planned" {
+		<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-0.5 text-muted-foreground" role="img" aria-label="Closed as not planned">
+			<title>Closed as not planned</title>
+			<circle cx="12" cy="12" r="9"></circle>
+			<path d="M5.6 5.6l12.8 12.8"></path>
+		</svg>
+	} else if state == "closed" {
 		<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true">
 			<circle cx="12" cy="12" r="9"></circle>
 			<path d="M9 12l2 2 4-4"></path>
@@ -96,18 +104,6 @@ templ issueStateIcon(state string) {
 			<circle cx="12" cy="12" r="9"></circle>
 			<circle cx="12" cy="12" r="3"></circle>
 		</svg>
-	}
-}
-
-templ issueStateBadge(state string) {
-	if state == "closed" {
-		@Badge(BadgeDestructive) {
-			Closed
-		}
-	} else {
-		@Badge(BadgeSuccess) {
-			Open
-		}
 	}
 }
 

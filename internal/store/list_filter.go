@@ -18,6 +18,8 @@ type ListFilter struct {
 	Sort string
 	// State is "open"/"closed" for issues. For pulls it is "open" (non-draft), "ready" (the same), "draft", "merged" or "closed".
 	State string
+	// CloseReason is "completed" or "not_planned" and implies closed; issues only.
+	CloseReason string
 	// Review is a pull request review state: "none", "required", "approved" or "changes_requested".
 	Review string
 	// CI is "passing", "failing" or "pending" on the head commit's statuses; a pull request with none matches no value.
@@ -80,6 +82,9 @@ func (f ListFilter) where(t listTable, b *listBuilder) []string {
 	}
 	if f.MilestoneID != 0 {
 		w = append(w, a+`.milestone_id = `+b.arg(f.MilestoneID))
+	}
+	if f.CloseReason != "" && t == issueListTable {
+		w = append(w, "i.state = 'closed' AND i.close_reason = "+b.arg(f.CloseReason))
 	}
 	if f.Review != "" && t == pullListTable {
 		// Review state means something only while a PR can still be reviewed.

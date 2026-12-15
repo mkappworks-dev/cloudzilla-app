@@ -208,3 +208,28 @@ func TestAccountListPeople(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+func TestIssueListStateAndCloseFilter(t *testing.T) {
+	q, state := issueListState(listquery.Parse("close:not_planned label:bug"))
+	if state != "closed" || q.State != "closed" {
+		t.Errorf("close: must pick the closed tab, got %q %+v", state, q)
+	}
+	if f := listStoreFilter(nil, q, state, 1); f.CloseReason != "not_planned" || f.State != "closed" {
+		t.Errorf("store filter = %+v", f)
+	}
+	if _, state := issueListState(listquery.Parse("is:open")); state != "open" {
+		t.Errorf("is:open state = %q", state)
+	}
+	d := listFilterData("/o/r/issues", "issue", false, q, 1, nil, false, nil, nil)
+	if len(d.Chips) == 0 || d.Chips[0].Label != "close:not_planned" || strings.Contains(d.Chips[0].RemoveHref, "close%3A") {
+		t.Errorf("chips = %+v", d.Chips)
+	}
+	example := strings.TrimPrefix(closedIssuePlaceholder, "Search or filter, e.g. ")
+	if p := listquery.Parse(example); p.Text != "" || p.Close != "not_planned" {
+		t.Errorf("closed placeholder %q does not parse into qualifiers: %+v", example, p)
+	}
+	pq, notes := accountListQuery(map[string][]string{"q": {"close:completed"}}, false)
+	if pq.Close != "" || len(notes) != 1 {
+		t.Errorf("a pull list must drop close: with a notice, got %+v %v", pq, notes)
+	}
+}

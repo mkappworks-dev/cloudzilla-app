@@ -76,6 +76,21 @@ func listTotalPages(total int) int {
 }
 
 // listViewer is the signed-in user, or nil.
+// issueListState picks an issue list's tab: closed for is:closed or any close: qualifier, which implies it, else open
+// with is: dropped.
+func issueListState(q listquery.Query) (listquery.Query, string) {
+	if q.Close != "" {
+		q.State = "closed"
+	}
+	if q.State == "closed" {
+		return q, "closed"
+	}
+	return q.Without(listquery.KeyIs, ""), "open"
+}
+
+// closedIssuePlaceholder is the search hint on a closed issue tab, where close: is the qualifier worth discovering.
+const closedIssuePlaceholder = "Search or filter, e.g. is:closed close:not_planned label:bug"
+
 func listViewer(r *http.Request) *middleware.Claims {
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		return &claims
@@ -93,6 +108,7 @@ func listStoreFilter(viewer *middleware.Claims, q listquery.Query, state string,
 		Milestone:   q.Milestone,
 		MilestoneID: q.MilestoneID,
 		No:          q.No,
+		CloseReason: q.Close,
 		Review:      q.Review,
 		CI:          q.CI,
 		Reviewer:    q.Reviewer,
@@ -261,6 +277,9 @@ func listChips(link func(listquery.Query) string, q listquery.Query) []component
 	var chips []components.ListFilterChip
 	add := func(key, value string) {
 		chips = append(chips, components.ListFilterChip{Label: listquery.Token(key, value), RemoveHref: link(q.Without(key, value))})
+	}
+	if q.Close != "" {
+		add(listquery.KeyClose, q.Close)
 	}
 	if q.Author != "" {
 		add(listquery.KeyAuthor, q.Author)

@@ -51,7 +51,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("pulls: participants failed", "owner", owner, "repo", repoName, "error", err)
 	}
 
-	q := listMilestoneTitle(listquery.FromValues(r.URL.Query()), allMilestones).Without(listquery.KeyRepo, "")
+	q := listMilestoneTitle(listquery.FromValues(r.URL.Query()), allMilestones).Without(listquery.KeyRepo, "").Without(listquery.KeyClose, "")
 	// The repository list's Open tab is already the non-drafts, so ready is that tab; saved is a notification state.
 	if q.State == "ready" {
 		q.State = "open"

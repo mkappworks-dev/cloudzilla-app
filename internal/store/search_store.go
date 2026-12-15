@@ -120,7 +120,7 @@ func (s *SearchStore) SearchIssues(ctx context.Context, query string, requesting
 	}
 	q := `
 SELECT i.id, i.repo_id, i.number, i.author_id, u.username, i.title, i.body, i.state,
-       i.created_at, i.updated_at, i.closed_at, i.visibility, r.owner_name, r.name` + searchIssuesFrom + `
+       i.created_at, i.updated_at, i.closed_at, i.visibility, r.owner_name, r.name, COALESCE(i.close_reason, '')` + searchIssuesFrom + `
   AND ` + readableBy("r", "$2") + `
   AND ` + issueVisibleTo("i", "$2") + `
 ORDER BY ` + searchOrder(opts.Sort, "i", "ts_rank(i.search_vector, "+searchTSQuery("$1")+") DESC") + `
@@ -315,7 +315,7 @@ func scanIssues(rows *sql.Rows) ([]model.Issue, error) {
 		if err := rows.Scan(
 			&i.ID, &i.RepoID, &i.Number, &i.AuthorID, &i.AuthorName,
 			&i.Title, &i.Body, &i.State, &i.CreatedAt, &i.UpdatedAt, &closedAt,
-			&i.Visibility, &i.RepoOwner, &i.RepoName,
+			&i.Visibility, &i.RepoOwner, &i.RepoName, &i.CloseReason,
 		); err != nil {
 			return nil, err
 		}
@@ -364,7 +364,7 @@ func (s *SearchStore) PaletteIssues(ctx context.Context, query string, number in
 	}
 	q := `
 SELECT i.id, i.repo_id, i.number, i.author_id, u.username, i.title, i.body, i.state,
-       i.created_at, i.updated_at, i.closed_at, i.visibility, r.owner_name, r.name
+       i.created_at, i.updated_at, i.closed_at, i.visibility, r.owner_name, r.name, COALESCE(i.close_reason, '')
 FROM issues i
 JOIN users u ON u.id = i.author_id
 JOIN repositories r ON r.id = i.repo_id

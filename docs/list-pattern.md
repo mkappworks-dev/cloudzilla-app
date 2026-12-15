@@ -11,9 +11,10 @@ filters" (`components.ListFilterBar`, built by `listFilterData` in `internal/han
 - The state is one `q` string plus `page`. `internal/listquery` is the only place a `q` is parsed or written: `Parse`,
   `String` (canonical, so equal filters give equal URLs), `With`, `Without`, `Has`. A token that is not a qualifier with
   a valid value stays free text, and `Unrecognized` explains the near-misses.
-- Qualifiers: `is:` (`open closed draft merged ready saved`), `author:`, `assignee:`, `label:`, `milestone:`, `no:`,
-  `review:`, `ci:`, `reviewer:`, `mentions:`, `repo:`, `reason:`, `sort:`. A list honours the ones that make sense for
-  it and strips the rest with a notice (`accountListQuery`).
+- Qualifiers: `is:` (`open closed draft merged ready saved`), `close:` (`completed not_planned`, issues only; it implies
+  `is:closed`), `author:`, `assignee:`, `label:`, `milestone:`, `no:`, `review:`, `ci:`, `reviewer:`, `mentions:`,
+  `repo:`, `reason:`, `sort:`. A list honours the ones that make sense for it and strips the rest with a notice
+  (`accountListQuery`).
 - Every control is a plain GET (a form or a link), so a filtered list works without JavaScript and every view has one
   shareable address. The menus' forms send `f` (the query minus what the control sets) and `v`; `redirectListForm` turns
   them into the canonical `?q=`.
