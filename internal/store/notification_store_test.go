@@ -123,6 +123,74 @@ func TestNotificationStore_CountUnread_CountsThreadsLikeTheInbox(t *testing.T) {
 	}
 }
 
+func TestNotificationStore_CountUnread_OneThreadMixingReadAndUnreadCountsOnceWhileAnyIsUnread(t *testing.T) {
+	ctx := context.Background()
+	ns, userID, actorID, repoID, owner, repo := seedNotifDeps(t)
+
+	var ids []int64
+	for range 3 {
+		n := makeNotif(userID, actorID, repoID, owner, repo)
+		n.SubjectKind = model.ThreadKindIssue
+		if err := ns.Create(ctx, n); err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+		ids = append(ids, n.ID)
+	}
+	count := func() int {
+		t.Helper()
+		got, err := ns.CountUnread(ctx, userID)
+		if err != nil {
+			t.Fatalf("CountUnread: %v", err)
+		}
+		return got
+	}
+
+	for _, id := range ids[:2] {
+		if err := ns.MarkRead(ctx, id, userID); err != nil {
+			t.Fatalf("MarkRead: %v", err)
+		}
+	}
+	if got := count(); got != 1 {
+		t.Errorf("two read and one unread row on one thread: CountUnread = %d, want 1", got)
+	}
+	if err := ns.MarkRead(ctx, ids[2], userID); err != nil {
+		t.Fatalf("MarkRead: %v", err)
+	}
+	if got := count(); got != 0 {
+		t.Errorf("every row of the thread read: CountUnread = %d, want 0", got)
+	}
+}
+
+func TestNotificationStore_CountUnread_RowsWithoutASubjectKindCountEachOnTheirOwn(t *testing.T) {
+	ctx := context.Background()
+	ns, userID, actorID, repoID, owner, repo := seedNotifDeps(t)
+
+	for range 3 {
+		n := makeNotif(userID, actorID, repoID, owner, repo)
+		n.Type = model.NotifRepoTransfer
+		if err := ns.Create(ctx, n); err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+	}
+	threaded := makeNotif(userID, actorID, repoID, owner, repo)
+	threaded.SubjectKind = model.ThreadKindIssue
+	if err := ns.Create(ctx, threaded); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+
+	got, err := ns.CountUnread(ctx, userID)
+	if err != nil {
+		t.Fatalf("CountUnread: %v", err)
+	}
+	inbox, err := ns.CountThreads(ctx, userID, store.NotifFilterUnread, "")
+	if err != nil {
+		t.Fatalf("CountThreads: %v", err)
+	}
+	if got != 4 || got != inbox {
+		t.Errorf("CountUnread = %d, inbox Unread = %d; want both 4 (three threadless rows, one thread)", got, inbox)
+	}
+}
+
 // TestNotificationStore_MarkRead_DecreasesCount verifies that MarkRead marks a single
 // notification as read, reducing the unread count.
 func TestNotificationStore_MarkRead_DecreasesCount(t *testing.T) {
