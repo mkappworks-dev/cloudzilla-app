@@ -381,6 +381,7 @@ func (h *Handler) PageDiscussionDetail(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("discussion detail: subscription lookup failed; rendering as not subscribed", "owner", owner, "repo", repoName, "discussion", discussion.Number, "error", err)
 	}
 
+	replyTo, _ := strconv.ParseInt(r.URL.Query().Get("reply_to"), 10, 64)
 	h.render(w, h.withAvatars(r, participants...), pages.DiscussionDetail(view.DiscussionDetailData{
 		BasePage:           h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "discussions", canManage),
 		Repo:               *repo,
@@ -393,6 +394,7 @@ func (h *Handler) PageDiscussionDetail(w http.ResponseWriter, r *http.Request) {
 		AllLabels:          allLabels,
 		Replies:            replies,
 		Threads:            view.DiscussionThreads(replies),
+		ReplyTo:            replyTo,
 		Participants:       participants,
 		OPReactions:        opReactions,
 		BodyHTML:           bodyHTML,

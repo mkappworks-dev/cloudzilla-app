@@ -133,7 +133,7 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 					</h2>
 					<div id="discussion-timeline" class="flex flex-col gap-5">
 						for _, thread := range data.Threads {
-							@discussionThread(data.Owner, data.RepoName, data.Discussion.Number, thread, data.CanWrite, data.BasePage.CurrentUser != nil, data.Category.AcceptsAnswers(), discussionCanReply(data))
+							@discussionThread(data.Owner, data.RepoName, data.Discussion.Number, thread, data.CanWrite, data.BasePage.CurrentUser != nil, data.Category.AcceptsAnswers(), discussionCanReply(data), data.ReplyTo)
 						}
 					</div>
 					<script>
@@ -278,12 +278,30 @@ func discussionCanReply(data view.DiscussionDetailData) bool {
 	return data.BasePage.CurrentUser != nil && !data.Discussion.IsLocked
 }
 
+// discussionReplyTarget is the reply in thread with id replyTo, or nil.
+func discussionReplyTarget(thread view.DiscussionThread, replyTo int64) *view.RenderedDiscussionReply {
+	if replyTo == 0 {
+		return nil
+	}
+	if thread.Root.ID == replyTo {
+		return &thread.Root
+	}
+	for i := range thread.Replies {
+		if thread.Replies[i].ID == replyTo {
+			return &thread.Replies[i]
+		}
+	}
+	return nil
+}
+
 // discussionThread is a top-level reply with its replies indented under it, a Hide/Show toggle, and the thread's one
-// inline Reply form. Posting the form swaps the whole thread back, which closes the form.
-templ discussionThread(owner, repoName string, number int, thread view.DiscussionThread, canWrite, signedIn, answerable, canReply bool) {
+// inline Reply form. Posting the form swaps the whole thread back, which closes the form. replyTo, from ?reply_to=,
+// server-renders the form open for that reply, so Reply works without Alpine.
+templ discussionThread(owner, repoName string, number int, thread view.DiscussionThread, canWrite, signedIn, answerable, canReply bool, replyTo int64) {
 	{{ rootID := strconv.FormatInt(thread.Root.ID, 10) }}
 	{{ repliesURL := "/api/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "/replies" }}
-	<div id={ "thread-" + rootID } data-thread class="flex flex-col gap-3" x-data="{ replying: false, shown: true }" x-on:keydown.escape="replying = false">
+	{{ target := discussionReplyTarget(thread, replyTo) }}
+	<div id={ "thread-" + rootID } data-thread class="flex flex-col gap-3" x-data={ "{ replying: " + strconv.FormatBool(target != nil) + ", shown: true }" } x-on:keydown.escape="replying = false">
 		@discussionReply(owner, repoName, number, thread.Root, canWrite, signedIn, answerable, canReply)
 		if len(thread.Replies) > 0 {
 			<details open class="ml-5 border-l-2 border-border pl-4" x-ref="details" x-on:toggle="shown = $el.open">
@@ -297,22 +315,29 @@ templ discussionThread(owner, repoName string, number int, thread view.Discussio
 						@discussionReply(owner, repoName, number, reply, canWrite, signedIn, answerable, canReply)
 					}
 					if canReply {
-						@discussionThreadForm(repliesURL, rootID)
+						@discussionThreadForm(owner, repoName, number, repliesURL, rootID, target)
 					}
 				</div>
 			</details>
 		} else if canReply {
-			<div class="ml-5 border-l-2 border-border pl-4" x-show="replying" x-cloak>
-				@discussionThreadForm(repliesURL, rootID)
+			<div class="ml-5 border-l-2 border-border pl-4" x-show="replying" if target == nil { x-cloak }>
+				@discussionThreadForm(owner, repoName, number, repliesURL, rootID, target)
 			</div>
 		}
 	</div>
 }
 
-templ discussionThreadForm(repliesURL, rootID string) {
+templ discussionThreadForm(owner, repoName string, number int, repliesURL, rootID string, target *view.RenderedDiscussionReply) {
+	{{ replyTo, prefill := rootID, "" }}
+	if target != nil {
+		{{ replyTo, prefill = strconv.FormatInt(target.ID, 10), "@"+target.AuthorName+" " }}
+	}
 	<form
+		id={ "reply-form-" + rootID }
 		x-show="replying"
-		x-cloak
+		if target == nil {
+			x-cloak
+		}
 		method="post"
 		action={ templ.SafeURL(repliesURL) }
 		hx-post={ repliesURL }
@@ -321,14 +346,23 @@ templ discussionThreadForm(repliesURL, rootID string) {
 		class="rounded-md border border-border bg-card p-3 space-y-2"
 	>
 		<input type="hidden" name="parent_id" value={ rootID }/>
-		<input type="hidden" name="reply_to" value={ rootID } x-ref="replyTo"/>
+		<input type="hidden" name="reply_to" value={ replyTo } x-ref="replyTo"/>
 		<label for={ "reply-box-" + rootID } class="sr-only">Reply to thread</label>
-		<textarea id={ "reply-box-" + rootID } name="body" rows="3" required x-ref="box" class="w-full rounded-md border border-input bg-field px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" placeholder="Reply…"></textarea>
+		<textarea id={ "reply-box-" + rootID } name="body" rows="3" required x-ref="box" class="w-full rounded-md border border-input bg-field px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" placeholder="Reply…">{ prefill }</textarea>
 		<div class="flex justify-end gap-2">
-			<button type="button" x-on:click="replying = false" class="h-10 lg:h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
+			<a href={ templ.SafeURL("/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "#thread-" + rootID) } x-on:click.prevent="replying = false" class="inline-flex items-center h-10 lg:h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</a>
 			<button type="submit" class="inline-flex items-center justify-center rounded-md font-medium h-10 lg:h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Reply</button>
 		</div>
 	</form>
+}
+
+// discussionReplyHref opens reply's thread form server-side, for when Alpine does not run.
+func discussionReplyHref(reply view.RenderedDiscussionReply) string {
+	root := reply.ID
+	if reply.ParentID.Valid {
+		root = reply.ParentID.Int64
+	}
+	return "?reply_to=" + strconv.FormatInt(reply.ID, 10) + "#reply-form-" + strconv.FormatInt(root, 10)
 }
 
 // discussionReply is one reply card. Only a top-level reply can be marked as the answer.
@@ -363,12 +397,11 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 			if canReply || canWrite && topLevel && (answerable || reply.IsAnswer) {
 				<div class="ml-auto flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
 					if canReply {
-						@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
-							"type":          "button",
-							"class":         "h-10 lg:h-8",
-							"data-who":      reply.AuthorName,
-							"data-reply-to": strconv.FormatInt(reply.ID, 10),
-							"x-on:click":    "replying = true; if ($refs.details) $refs.details.open = true; $nextTick(() => { $refs.replyTo.value = $el.dataset.replyTo; $refs.box.value = '@' + $el.dataset.who + ' '; $refs.box.focus() })",
+						@components.LinkButton(discussionReplyHref(reply), components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+							"class":              "h-10 lg:h-8",
+							"data-who":           reply.AuthorName,
+							"data-reply-to":      strconv.FormatInt(reply.ID, 10),
+							"x-on:click.prevent": "replying = true; if ($refs.details) $refs.details.open = true; $nextTick(() => { $refs.replyTo.value = $el.dataset.replyTo; $refs.box.value = '@' + $el.dataset.who + ' '; $refs.box.focus() })",
 						}) {
 							Reply
 						}
@@ -405,7 +438,7 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 // DiscussionReplyCreated is the response after posting a reply: the reply's thread (appended to #discussion-timeline
 // for a new top-level reply, else swapped over its old self) plus out-of-band swaps refreshing both reply counts.
 templ DiscussionReplyCreated(owner, repoName string, number int, thread view.DiscussionThread, replyCount int, canWrite, signedIn, answerable bool) {
-	@discussionThread(owner, repoName, number, thread, canWrite, signedIn, answerable, signedIn)
+	@discussionThread(owner, repoName, number, thread, canWrite, signedIn, answerable, signedIn, 0)
 	@discussionReplyCount("discussion-reply-count-meta", replyCount, true)
 	@discussionReplyCount("discussion-reply-count-heading", replyCount, true)
 }

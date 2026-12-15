@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
@@ -106,5 +107,39 @@ func TestDiscussionReplyCreated_ThreadNestsRepliesUnderTheRoot(t *testing.T) {
 	}
 	if n := strings.Count(out, "Mark as answer"); n != 1 {
 		t.Errorf("Mark as answer appears %d times, want once, on the root only", n)
+	}
+}
+
+func TestDiscussionDetail_ReplyToRendersTheThreadFormOpen(t *testing.T) {
+	root := view.RenderedDiscussionReply{DiscussionReply: model.DiscussionReply{ID: 1, AuthorName: "daisy", CreatedAt: time.Now()}}
+	nested := view.RenderedDiscussionReply{DiscussionReply: model.DiscussionReply{ID: 2, ParentID: sql.NullInt64{Int64: 1, Valid: true}, AuthorName: "yumi", CreatedAt: time.Now()}, ReplyToName: "daisy", ReplyToReplyID: 1}
+	thread := view.DiscussionThread{Root: root, Replies: []view.RenderedDiscussionReply{nested}}
+	data := view.DiscussionDetailData{
+		BasePage: view.BasePage{CurrentUser: &middleware.Claims{UserID: 1, Username: "acme"}},
+		Owner:    "acme", RepoName: "widgets", Discussion: model.Discussion{ID: 5, Number: 2},
+		Replies: []view.RenderedDiscussionReply{root, nested}, Threads: []view.DiscussionThread{thread},
+	}
+	render := func(d view.DiscussionDetailData) string {
+		var sb strings.Builder
+		if err := pages.DiscussionDetail(d).Render(context.Background(), &sb); err != nil {
+			t.Fatal(err)
+		}
+		return sb.String()
+	}
+	closed := render(data)
+	for _, want := range []string{`href="?reply_to=2#reply-form-1"`, `id="reply-form-1"`, `method="post"`, `x-data="{ replying: false, shown: true }"`} {
+		if !strings.Contains(closed, want) {
+			t.Errorf("closed page lacks %q", want)
+		}
+	}
+	data.ReplyTo = 2
+	open := render(data)
+	form := open[strings.Index(open, `id="reply-form-1"`):]
+	form = form[:strings.Index(form, "</form>")]
+	if strings.Contains(form, "x-cloak") || !strings.Contains(form, `name="reply_to" value="2"`) || !strings.Contains(form, ">@yumi </textarea>") {
+		t.Errorf("?reply_to=2 does not open the form for yumi's reply:\n%s", form)
+	}
+	if !strings.Contains(open, `x-data="{ replying: true, shown: true }"`) {
+		t.Error("the thread does not start with replying on")
 	}
 }

@@ -92,16 +92,18 @@ type DiscussionsData struct {
 
 type DiscussionDetailData struct {
 	BasePage
-	Repo               model.Repository
-	Owner              string
-	RepoName           string
-	Discussion         model.Discussion
-	Category           model.DiscussionCategory
-	AllCategories      []model.DiscussionCategory
-	Labels             []model.Label
-	AllLabels          []model.Label
-	Replies            []RenderedDiscussionReply
-	Threads            []DiscussionThread
+	Repo          model.Repository
+	Owner         string
+	RepoName      string
+	Discussion    model.Discussion
+	Category      model.DiscussionCategory
+	AllCategories []model.DiscussionCategory
+	Labels        []model.Label
+	AllLabels     []model.Label
+	Replies       []RenderedDiscussionReply
+	Threads       []DiscussionThread
+	// ReplyTo, from ?reply_to=, opens that reply's thread form without Alpine.
+	ReplyTo            int64
 	Participants       []string
 	OPReactions        []model.ReactionSummary
 	BodyHTML           string
