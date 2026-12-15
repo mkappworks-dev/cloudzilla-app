@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: none
 
 See [spec](../spec.md).
@@ -26,9 +26,16 @@ Each package name on the Dependencies page links to its public registry page, bu
 
 ## Acceptance criteria
 
-- [ ] Links for go, npm (scoped too), pip, cargo and rubygems match the spec's bases
-- [ ] `external_links = false` renders every package as text
-- [ ] An override in `registry_urls.npm` changes the npm links only
-- [ ] A bad base URL fails startup with an error naming the key
-- [ ] Tests: `registryURL` table, config validation, templ renders the anchor and its absence
+- [x] Links for go, npm (scoped too), pip, cargo and rubygems match the spec's bases
+- [x] `external_links = false` renders every package as text
+- [x] An override in `registry_urls.npm` changes the npm links only
+- [x] A bad base URL fails startup with an error naming the key
+- [x] Tests: `registryURL` table, config validation, templ renders the anchor and its absence
 - [ ] Config docs, `docs/dependency-advisories.md` and the mock match; light and dark at 1440
+
+## Comments
+
+Claude, 2026-12-15: `registryURL` is exported as `service.RegistryURL` (the handler calls it), with
+`service.NormalizePipName` beside it for ticket 03's ingest. The npm base is `https://www.npmjs.com/package`, as in the
+mock. A `registry_urls` key naming a manager outside the five also fails startup. The light/dark check at 1440 is done
+on the finished page in ticket 07, which ticks the last box here.

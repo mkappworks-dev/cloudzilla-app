@@ -605,3 +605,37 @@ func TestLoad_RetentionRejectsNegative(t *testing.T) {
 		t.Error("want an error for a negative retention")
 	}
 }
+
+func TestLoad_AdvisoriesDefaultsAndEnv(t *testing.T) {
+	cfg, err := config.Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if !cfg.Advisories.ExternalLinks || cfg.Advisories.RegistryURLs["npm"] != "https://www.npmjs.com/package" ||
+		cfg.Advisories.RegistryURLs["go"] != "https://pkg.go.dev" {
+		t.Errorf("defaults: %+v", cfg.Advisories)
+	}
+
+	t.Setenv("CZ_ADVISORIES_EXTERNAL_LINKS", "false")
+	t.Setenv("CZ_ADVISORIES_REGISTRY_URLS_NPM", "https://npm.corp.example/pkg")
+	cfg, err = config.Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Advisories.ExternalLinks || cfg.Advisories.RegistryURLs["npm"] != "https://npm.corp.example/pkg" ||
+		cfg.Advisories.RegistryURLs["cargo"] != "https://crates.io/crates" {
+		t.Errorf("env: %+v", cfg.Advisories)
+	}
+}
+
+func TestLoad_AdvisoriesRejectsABadRegistryURL(t *testing.T) {
+	for _, value := range []string{"ftp://npm.example", "npm.example/pkg", "https://"} {
+		t.Run(value, func(t *testing.T) {
+			t.Setenv("CZ_ADVISORIES_REGISTRY_URLS_NPM", value)
+			_, err := config.Load("")
+			if err == nil || !strings.Contains(err.Error(), "advisories.registry_urls.npm") {
+				t.Errorf("registry_urls.npm=%q: want an error naming the key, got %v", value, err)
+			}
+		})
+	}
+}

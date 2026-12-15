@@ -8,7 +8,9 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
@@ -75,7 +77,7 @@ func (h *Handler) PageDependencies(w http.ResponseWriter, r *http.Request) {
 
 	canManage := userID != nil && h.Services.Repo.CanManage(r.Context(), repo, *userID)
 
-	groups := groupDependencies(deps, h.Services.Dependency.ManifestPaths(r.Context(), repo), repo)
+	groups := groupDependencies(deps, h.Services.Dependency.ManifestPaths(r.Context(), repo), repo, h.Cfg.Advisories)
 	unsupported := ""
 	if len(groups) == 0 {
 		unsupported = h.Services.Dependency.UnsupportedManifest(r.Context(), repo)
@@ -110,11 +112,12 @@ func dependencyRevision(scan *model.DependencyScan, repo *model.Repository) view
 	}
 }
 
-func groupDependencies(deps []model.RepoDependency, manifests map[string]string, repo *model.Repository) []components.DependencyGroupData {
+func groupDependencies(deps []model.RepoDependency, manifests map[string]string, repo *model.Repository, cfg config.AdvisoriesConfig) []components.DependencyGroupData {
 	byMgr := map[string][]components.DependencyRow{}
 	for _, d := range deps {
+		registryURL, _ := service.RegistryURL(d.PackageMgr, d.Package, cfg)
 		byMgr[d.PackageMgr] = append(byMgr[d.PackageMgr], components.DependencyRow{
-			Package: d.Package, Version: d.Version, IsDev: d.IsDev,
+			Package: d.Package, Version: d.Version, IsDev: d.IsDev, RegistryURL: registryURL,
 		})
 	}
 	out := make([]components.DependencyGroupData, 0, len(byMgr))

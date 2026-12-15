@@ -15,6 +15,8 @@ type DependencyRow struct {
 	Package string
 	Version string
 	IsDev   bool
+	// RegistryURL is the package's registry page; empty renders the name as text.
+	RegistryURL string
 }
 
 templ DependencyGroup(d DependencyGroupData) {
@@ -42,7 +44,16 @@ templ DependencyGroup(d DependencyGroupData) {
 			<tbody class="divide-y divide-border">
 				for _, r := range d.Rows {
 					<tr class="hover:bg-muted/40">
-						<td class="px-4 py-2 font-mono break-all">{ r.Package }</td>
+						<td class="px-4 py-2 font-mono break-all">
+							if r.RegistryURL != "" {
+								<a href={ templ.SafeURL(r.RegistryURL) } target="_blank" rel="noopener noreferrer" class="hover:underline inline-flex items-center gap-1">
+									{ r.Package }
+									@externalLinkIcon()
+								</a>
+							} else {
+								{ r.Package }
+							}
+						</td>
 						<td class="px-4 py-2 text-xs text-muted-foreground font-mono">
 							if r.Version == "" {
 								<span title="The manifest doesn't pin a version, so any version is accepted">any version</span>
@@ -76,4 +87,8 @@ func dependencyHasUnpinned(rows []DependencyRow) bool {
 		}
 	}
 	return false
+}
+
+templ externalLinkIcon() {
+	<svg class="size-3 shrink-0 text-muted-foreground" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"></path></svg>
 }

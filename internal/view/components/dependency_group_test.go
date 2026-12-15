@@ -51,3 +51,21 @@ func TestDependencyGroup_NoTypeColumnWhenManifestHasNoDevSplit(t *testing.T) {
 		t.Errorf("a manager without a dev split must not label rows prod: %s", buf.String())
 	}
 }
+
+func TestDependencyGroup_LinksPackagesWithARegistryURL(t *testing.T) {
+	var buf bytes.Buffer
+	d := DependencyGroupData{PackageMgr: "npm", Label: "package.json", TracksDev: true, Rows: []DependencyRow{
+		{Package: "mermaid", Version: "10.9.0", RegistryURL: "https://www.npmjs.com/package/mermaid"},
+		{Package: "internal-lib", Version: "1.0.0"},
+	}}
+	if err := DependencyGroup(d).Render(context.Background(), &buf); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	out := buf.String()
+	if !strings.Contains(out, `<a href="https://www.npmjs.com/package/mermaid" target="_blank" rel="noopener noreferrer"`) {
+		t.Errorf("mermaid should link to its registry page: %s", out)
+	}
+	if strings.Count(out, "<a ") != 1 || !strings.Contains(out, "internal-lib") {
+		t.Errorf("a row without a URL renders its name as text: %s", out)
+	}
+}

@@ -116,6 +116,8 @@ always override config file values.
 | `metrics.listen_addr`                  | `""`                                         | `CZ_METRICS_LISTEN_ADDR`                  | Address of a second listener that serves only `GET /metrics`, e.g. `127.0.0.1:9090`. Empty turns it off. See [Metrics](./deployment.md#metrics)            |
 | `retention.webhook_deliveries`         | `720h` (30 days)                             | `CZ_RETENTION_WEBHOOK_DELIVERIES`         | How long webhook deliveries, payload included, are kept (`0` keeps them forever); see [Retention](#retention)                                              |
 | `retention.read_notifications`         | `2160h` (90 days)                            | `CZ_RETENTION_READ_NOTIFICATIONS`         | How long read notifications are kept, counted from when they were created (`0` keeps them forever)                                                         |
+| `advisories.external_links`            | `true`                                       | `CZ_ADVISORIES_EXTERNAL_LINKS`            | Registry and osv.dev links on the Dependencies page; `false` removes every outbound link, for an air-gapped install                                        |
+| `advisories.registry_urls.<mgr>`       | the public registry                          | `CZ_ADVISORIES_REGISTRY_URLS_<MGR>`       | Base URL of a manager's package links; see [Registry links](./dependency-advisories.md#registry-links)                                                     |
 
 ### Secret key
 
