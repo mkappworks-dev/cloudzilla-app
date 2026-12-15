@@ -261,6 +261,7 @@ func (s *WorkflowLogService) ReadLog(ctx context.Context, jobID int64, offset, l
 		}
 		for i := max(page.NextOffset-c.FirstLine, 0); i < len(lines) && len(page.Lines) < limit; i++ {
 			page.Lines = append(page.Lines, lines[i])
+			page.Times = append(page.Times, c.CreatedAt)
 			page.NextOffset++
 		}
 	}

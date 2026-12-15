@@ -656,7 +656,7 @@ func (h *Handler) fillLog(ctx context.Context, jd *view.JobDetail, job *model.Wo
 		slog.Warn("job detail: read log failed", "job", job.ID, "error", err)
 		page = &model.WorkflowLogPage{}
 	}
-	jd.Steps = stepViews(steps, page.Lines, start)
+	jd.Steps = stepViews(steps, page.Lines, page.Times, start)
 	if !jd.Live && start == 0 {
 		switch {
 		case len(jd.Steps) == 0:
@@ -694,7 +694,7 @@ func tailURL(runURL string, jobID int64, offset int) string {
 
 // stepViews puts each line of a log window (starting at line index first) under the Step whose line range holds it.
 // Lines in no Step's range, such as the truncation notice, go under a trailing "Job output" group.
-func stepViews(steps []model.WorkflowStep, lines []string, first int) []view.StepView {
+func stepViews(steps []model.WorkflowStep, lines []string, times []time.Time, first int) []view.StepView {
 	out := make([]view.StepView, 0, len(steps)+1)
 	claimed := make([]bool, len(lines))
 	for _, st := range steps {
@@ -710,7 +710,7 @@ func stepViews(steps []model.WorkflowStep, lines []string, first int) []view.Ste
 			sv.Started = st.StartedAt.Local().Format("15:04:05")
 		}
 		for i := max(st.FirstLine, first); i < st.LastLine && i-first < len(lines); i++ {
-			sv.Lines = append(sv.Lines, logLine(i, lines[i-first]))
+			sv.Lines = append(sv.Lines, timedLine(logLine(i, lines[i-first]), times, i-first))
 			claimed[i-first] = true
 		}
 		sv.Outside = sv.LastLine > 0 && len(sv.Lines) == 0 && len(lines) > 0
@@ -719,7 +719,7 @@ func stepViews(steps []model.WorkflowStep, lines []string, first int) []view.Ste
 	var rest view.StepView
 	for i, l := range lines {
 		if !claimed[i] {
-			rest.Lines = append(rest.Lines, logLine(first+i, l))
+			rest.Lines = append(rest.Lines, timedLine(logLine(first+i, l), times, i))
 		}
 	}
 	if len(rest.Lines) > 0 {
@@ -727,6 +727,15 @@ func stepViews(steps []model.WorkflowStep, lines []string, first int) []view.Ste
 		out = append(out, rest)
 	}
 	return out
+}
+
+// timedLine stamps the line at window index i with the time of its chunk.
+func timedLine(ll view.LogLine, times []time.Time, i int) view.LogLine {
+	if i < len(times) {
+		ll.Time = times[i].Local().Format("15:04:05")
+		ll.SameTime = i > 0 && times[i].Equal(times[i-1])
+	}
+	return ll
 }
 
 func logLine(index int, text string) view.LogLine {
@@ -776,7 +785,7 @@ func (h *Handler) PageActionsJobTail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	runURL := actionsBase(repo) + "/runs/" + strconv.Itoa(run.Number)
-	all := stepViews(steps, page.Lines, offset)
+	all := stepViews(steps, page.Lines, page.Times, offset)
 	data := view.TailData{Job: job.ID, NextURL: tailURL(runURL, job.ID, page.NextOffset)}
 	for _, sv := range all {
 		// Lines outside every Step have no container to append to; the reload at the Job's end shows them.

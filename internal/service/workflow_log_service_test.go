@@ -537,3 +537,29 @@ func TestWorkflowLog_SearchOfAJobWithNoChunksFindsNothing(t *testing.T) {
 		t.Errorf("got %+v", res)
 	}
 }
+
+func TestWorkflowLog_EachLineCarriesTheTimeItsChunkArrived(t *testing.T) {
+	e := newLogEnv(t, nil)
+	e.append(0, 0, "a\nb\n")
+	e.append(1, 0, "c\nd\n")
+	t0 := time.Date(2026, 12, 15, 14, 2, 7, 0, time.UTC)
+	t1 := t0.Add(31 * time.Second)
+	for seq, at := range map[int]time.Time{0: t0, 1: t1} {
+		if _, err := e.db.Exec(`UPDATE workflow_log_chunks SET created_at = $1 WHERE job_id = $2 AND seq = $3`, at, e.tok.JobID, seq); err != nil {
+			t.Fatal(err)
+		}
+	}
+	page, err := e.svcs.WorkflowLog.ReadLog(testCtx, e.tok.JobID, 1, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []time.Time{t0, t1, t1}
+	if len(page.Times) != len(want) || len(page.Lines) != len(want) {
+		t.Fatalf("lines %v times %v, want %d of each", page.Lines, page.Times, len(want))
+	}
+	for i := range want {
+		if !page.Times[i].Equal(want[i]) {
+			t.Errorf("line %q time = %v, want %v", page.Lines[i], page.Times[i], want[i])
+		}
+	}
+}

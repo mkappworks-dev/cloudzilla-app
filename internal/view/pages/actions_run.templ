@@ -248,7 +248,7 @@ templ runControls(d view.ActionsRunData) {
 
 templ runJob(d view.ActionsRunData) {
 	{{ j := d.Selected }}
-	<section id="job" class="rounded-md border border-border bg-card divide-y divide-border overflow-hidden" aria-labelledby="job-title">
+	<section id="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-hidden" aria-labelledby="job-title">
 		<header class="px-4 py-3 bg-muted/30 flex flex-wrap items-center gap-3">
 			@components.RunStatusIconSized(j.Status, 16)
 			<div class="min-w-0">
@@ -358,7 +358,7 @@ templ runStep(st view.StepView, windowBase string) {
 			</span>
 			<span class="flex items-center gap-3 shrink-0">
 				if st.Started != "" {
-					<span data-ts hidden class="font-mono text-xs text-muted-foreground">{ st.Started }</span>
+					<span class="hidden group-data-[ts]/job:inline font-mono text-xs text-muted-foreground">{ st.Started }</span>
 				}
 				@stepDuration(st)
 				<svg class="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -404,6 +404,9 @@ templ runLogRows(lines []view.LogLine) {
 	for _, l := range lines {
 		<div id={ "L" + strconv.Itoa(l.No) } class={ logRowClass(l.Error) }>
 			<a href={ templ.SafeURL("#L" + strconv.Itoa(l.No)) } class="select-none text-muted-foreground pr-4 pl-4 w-16 box-border text-right shrink-0 border-r border-border hover:text-foreground">{ strconv.Itoa(l.No) }</a>
+			if l.Time != "" {
+				<span class={ "hidden group-data-[ts]/job:inline-block select-none shrink-0 w-[4.75rem] pl-3 tabular-nums", templ.KV("text-muted-foreground/40", l.SameTime), templ.KV("text-muted-foreground", !l.SameTime) }>{ l.Time }</span>
+			}
 			<span data-line class={ "pl-4 pr-4 whitespace-pre", templ.KV("text-destructive", l.Error) }>
 				for _, sp := range l.Spans {
 					if sp.Class != "" {

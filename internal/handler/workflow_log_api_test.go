@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
@@ -326,5 +327,34 @@ func TestWorkflowLogWindow_RefusalsAndNonReaders(t *testing.T) {
 		if got.Code != http.StatusNotFound || got.Body.String() != want.Body.String() {
 			t.Errorf("%s = %d %q, want a missing repo's %d %q", name, got.Code, got.Body.String(), want.Code, want.Body.String())
 		}
+	}
+}
+
+func TestWorkflowLogWindow_EveryLineShowsTheTimeItsChunkArrived(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, "a\nb\n"), http.StatusOK)
+	wantCode(t, e.postLog(t, e.spec.Token, 1, 0, "c\n"), http.StatusOK)
+	t0 := time.Date(2026, 12, 15, 14, 2, 7, 0, time.UTC)
+	t1 := t0.Add(31 * time.Second)
+	for seq, at := range map[int]time.Time{0: t0, 1: t1} {
+		testutil.Exec(t, e.db, `UPDATE workflow_log_chunks SET created_at = $1 WHERE job_id = $2 AND seq = $3`, at, e.spec.JobID, seq)
+	}
+
+	body := e.raw(t, http.MethodGet, fmt.Sprintf("%s/jobs/%d/log-window?start=0&end=3", e.base(), e.spec.JobID), e.r.owner.token, "", nil).Body.String()
+	for _, at := range []time.Time{t0, t1} {
+		if want := at.Local().Format("15:04:05"); strings.Count(body, ">"+want+"<") < 1 {
+			t.Errorf("fragment lacks the time %s: %s", want, body)
+		}
+	}
+	if got := strings.Count(body, "text-muted-foreground/40"); got != 1 {
+		t.Errorf("%d dimmed times, want 1 (line b repeats line a's time)", got)
+	}
+
+	rr := e.raw(t, http.MethodGet, fmt.Sprintf("%s/jobs/%d/logs", e.apiBase(), e.spec.JobID), e.r.owner.token, "", nil)
+	api := decodeBody[struct {
+		Times []time.Time `json:"times"`
+	}](t, rr)
+	if len(api.Times) != 3 || !api.Times[0].Equal(t0) || !api.Times[2].Equal(t1) {
+		t.Errorf("api times = %v, want [t0 t0 t1]", api.Times)
 	}
 }

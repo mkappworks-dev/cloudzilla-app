@@ -1,4 +1,4 @@
-// Run page: log search, timestamps toggle, and opening the step that holds a #L<n> anchor.
+// Run page: log search, timestamps toggle, log windows, and opening the step that holds a #L<n> anchor.
 (function () {
   var query = '';
 
@@ -103,12 +103,14 @@
     applySearch();
   });
 
+  // The toggle is an attribute on the Job, so rows a window load or the live tail adds follow it with no script.
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-ts-toggle]');
     if (!t) return;
     var on = t.getAttribute('aria-pressed') !== 'true';
     t.setAttribute('aria-pressed', String(on));
-    document.querySelectorAll('[data-ts]').forEach(function (el) { el.hidden = !on; });
+    var job = document.getElementById('job');
+    if (job) job.toggleAttribute('data-ts', on);
   });
 
   // The live tail appends rows under a search that is still active; mark them too.

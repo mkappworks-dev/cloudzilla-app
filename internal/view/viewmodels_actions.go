@@ -117,6 +117,10 @@ type LogLine struct {
 	No    int
 	Spans []LogSpan
 	Error bool
+	// Time is when the server received the line's chunk (HH:MM:SS, empty when unknown); SameTime marks a line that
+	// shares it with the line above.
+	Time     string
+	SameTime bool
 }
 
 // StepView is a Step with the log lines in its range.

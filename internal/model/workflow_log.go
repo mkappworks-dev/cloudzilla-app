@@ -30,6 +30,8 @@ type WorkflowLogPage struct {
 	TotalLines int      `json:"total_lines"`
 	Truncated  bool     `json:"truncated"`
 	Lines      []string `json:"lines"`
+	// Times[i] is when the server received the chunk that holds Lines[i], so the lines of one chunk share a time.
+	Times []time.Time `json:"times,omitempty"`
 }
 
 // WorkflowArtifact is an archive a Job uploaded. StorageKey never leaves the server.
