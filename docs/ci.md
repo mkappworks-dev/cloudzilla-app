@@ -352,9 +352,10 @@ to load them. The sticky log bar holds:
 
 - **Search** over the whole log, on the server (`logs/search`; the Job page's own copy is
   `/{owner}/{repo}/actions/runs/{number}/jobs/{id}/log-search`; the two share a limit of 60 requests a minute per
-  client). It matches the text the page shows: colour codes are ignored and a line rewritten with `\r` counts only its
-  last state. Next and previous load the window around a match that is not on the page. The count reads `n of m`, with
-  `+` when the 1,000 match cap stopped the scan.
+  client). A finished Job's answer may be cached by the browser for a minute; a running Job's never is. It matches the
+  text the page shows: colour codes are ignored and a line rewritten with `\r` counts only its last state. Next and
+  previous load the window around a match that is not on the page. The count reads `n of m`, with `+` when the 1,000
+  match cap stopped the scan.
 - **Jump to failure** on a failed Job: the first line the page marks as an error in the Job's first failed Step, or that
   Step's last line when none is marked, however far into the log it is.
 - **Expand all** and **Collapse all** for the Steps.
