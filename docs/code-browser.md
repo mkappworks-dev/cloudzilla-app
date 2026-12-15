@@ -61,7 +61,10 @@ in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
   or transferred repo's name, is always listed fresh. "Last commit" is what `git log -1 -- <path>` names, and
   `LastCommitForPath` (the blob and tree headers) agrees with it: the newest commit whose entry for the path differs
   from its parents', skipping any commit that matches a parent and following that parent alone. go-git's `PathFilter`
-  log is not used, since it names the commit after a merge for paths that commit left alone
+  log is not used, since it names the commit after a merge for paths that commit left alone. A listing resolves all its
+  entries in one walk (`lastCommitsInDir`): a parent whose directory hash matches takes every pending entry without a
+  tree read, and only a differing directory is compared entry by entry, so a wide directory costs one pass over the
+  history, not one per untouched entry
 - `GetBlob(owner, repoName, ref, path)` → `*BlobResult`
 - `OpenRawBlob(owner, repoName, ref, path, maxBytes)` → `*RawBlob` — the file open for streaming, with `Size` and
   `IsBinary`; `ErrBlobTooLarge` past `maxBytes`. The caller closes it
