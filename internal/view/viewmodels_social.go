@@ -10,6 +10,41 @@ type RenderedDiscussionReply struct {
 	model.DiscussionReply
 	BodyHTML  string
 	Reactions []model.ReactionSummary
+	// ReplyToName is the author of the thread's root, set on a nested reply.
+	ReplyToName string
+}
+
+// DiscussionThread is a top-level reply and the replies under it, each list oldest first.
+type DiscussionThread struct {
+	Root    RenderedDiscussionReply
+	Replies []RenderedDiscussionReply
+}
+
+// DiscussionThreads groups flat replies, oldest first, into threads. A reply whose root is missing becomes a thread of
+// its own rather than vanishing.
+func DiscussionThreads(replies []RenderedDiscussionReply) []DiscussionThread {
+	var threads []DiscussionThread
+	at := map[int64]int{}
+	for _, r := range replies {
+		if !r.ParentID.Valid {
+			at[r.ID] = len(threads)
+			threads = append(threads, DiscussionThread{Root: r})
+		}
+	}
+	for _, r := range replies {
+		if !r.ParentID.Valid {
+			continue
+		}
+		i, ok := at[r.ParentID.Int64]
+		if !ok {
+			at[r.ID] = len(threads)
+			threads = append(threads, DiscussionThread{Root: r})
+			continue
+		}
+		r.ReplyToName = threads[i].Root.AuthorName
+		threads[i].Replies = append(threads[i].Replies, r)
+	}
+	return threads
 }
 
 type DiscussionsData struct {
@@ -56,6 +91,7 @@ type DiscussionDetailData struct {
 	Labels             []model.Label
 	AllLabels          []model.Label
 	Replies            []RenderedDiscussionReply
+	Threads            []DiscussionThread
 	Participants       []string
 	OPReactions        []model.ReactionSummary
 	BodyHTML           string

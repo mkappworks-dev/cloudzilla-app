@@ -984,13 +984,19 @@ pages return 404 and the directory stays with `<repo>.wiki`.
 | Method | Path                                                                | Auth     | Description                                                                              |
 | ------ | ------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------- |
 | POST   | `/api/repos/:owner/:repo/discussions`                               | Required | Create a discussion                                                                      |
-| POST   | `/api/repos/:owner/:repo/discussions/:number/replies`               | Required | Reply to a discussion                                                                    |
+| POST   | `/api/repos/:owner/:repo/discussions/:number/replies`               | Required | Reply to a discussion; `parent_id` threads it (see below)                                |
 | PATCH  | `/api/repos/:owner/:repo/discussions/:number`                       | Required | Mark a reply as the accepted answer                                                      |
 | DELETE | `/api/repos/:owner/:repo/discussions/:number/replies/:id`           | Required | Delete a reply                                                                           |
 | POST   | `/api/repos/:owner/:repo/discussions/:number/labels/:labelID`       | CanWrite | Add a label to a discussion                                                              |
 | DELETE | `/api/repos/:owner/:repo/discussions/:number/labels/:labelID`       | CanWrite | Remove it                                                                                |
 | POST   | `/api/repos/:owner/:repo/discussions/:number/reactions`             | Required | Toggle a reaction (`emoji`); answers the reaction bar HTML, 400 for an unsupported emoji |
 | POST   | `/api/repos/:owner/:repo/discussions/:number/replies/:id/reactions` | Required | Toggle a reaction on a reply                                                             |
+
+Threads are one level deep. A reply's `parent_id` must name a reply of the same discussion, else `400`; when that reply
+is itself nested, the new reply is stored under its top-level reply instead, so `parent_id` in the response may differ
+from the one sent. Only a top-level reply can be marked as the answer: `answer_id` naming a nested reply is `400`. A
+plain form post (`application/x-www-form-urlencoded`, without `HX-Request`) answers `303` to the reply's anchor on the
+discussion page.
 
 ## Gists
 

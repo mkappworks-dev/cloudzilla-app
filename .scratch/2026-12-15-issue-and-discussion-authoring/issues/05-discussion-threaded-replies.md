@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -27,12 +27,12 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] A reply to a reply nests under the root; a reply to a nested reply lands under the same root with "replied to";
+- [x] A reply to a reply nests under the root; a reply to a nested reply lands under the same root with "replied to";
       a `parent_id` from another discussion is rejected; tests in `internal/service` and `internal/handler`
-- [ ] Mark as answer appears on top-level replies only; marking and unmarking still update the banner
-- [ ] The posted reply appears in its thread without a reload, counts update, and the form closes; works with the
+- [x] Mark as answer appears on top-level replies only; marking and unmarking still update the banner
+- [x] The posted reply appears in its thread without a reload, counts update, and the form closes; works with the
       no-JavaScript form post (redirect to the anchor)
-- [ ] A reply notifies the parent author through the existing subscriber path, and not a muted one; test
-- [ ] Hide/Show and the inline form are keyboard operable; a deep link to a collapsed reply opens it
-- [ ] Standing mock updated; verified at 1440 in light and dark
-- [ ] `npm run fmt:check` passes
+- [x] A reply notifies the parent author through the existing subscriber path, and not a muted one; test
+- [x] Hide/Show and the inline form are keyboard operable; a deep link to a collapsed reply opens it
+- [x] Standing mock updated; verified at 1440 in light and dark
+- [x] `npm run fmt:check` passes

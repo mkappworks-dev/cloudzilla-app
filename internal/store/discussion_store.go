@@ -378,6 +378,22 @@ func (s *DiscussionStore) CreateReply(ctx context.Context, reply *model.Discussi
 	).Scan(&reply.ID, &reply.CreatedAt, &reply.UpdatedAt)
 }
 
+// GetReply returns a reply by id, or nil when there is none.
+func (s *DiscussionStore) GetReply(ctx context.Context, id int64) (*model.DiscussionReply, error) {
+	var r model.DiscussionReply
+	err := s.db.QueryRowContext(ctx,
+		`SELECT id, discussion_id, parent_id, author_id, author_name, body, is_answer, created_at, updated_at
+		 FROM discussion_replies WHERE id = $1`, id,
+	).Scan(&r.ID, &r.DiscussionID, &r.ParentID, &r.AuthorID, &r.AuthorName, &r.Body, &r.IsAnswer, &r.CreatedAt, &r.UpdatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reply get: %w", err)
+	}
+	return &r, nil
+}
+
 func (s *DiscussionStore) ListReplies(ctx context.Context, discussionID int64) ([]model.DiscussionReply, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, discussion_id, parent_id, author_id, author_name, body, is_answer, created_at, updated_at

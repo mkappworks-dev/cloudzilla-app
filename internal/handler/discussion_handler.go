@@ -10,8 +10,8 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
@@ -90,19 +90,24 @@ func (h *Handler) CreateReply(w http.ResponseWriter, r *http.Request) {
 	}
 
 	hxRequest := r.Header.Get("HX-Request") == "true"
+	// A plain form post, when htmx is not handling the form, answers with a redirect to the new reply.
+	formPost := !hxRequest && strings.HasPrefix(r.Header.Get("Content-Type"), "application/x-www-form-urlencoded")
 
 	var replyBody string
 	var parentID *int64
-	if hxRequest {
+	if hxRequest || formPost {
 		if err := r.ParseForm(); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid form")
 			return
 		}
 		replyBody = r.FormValue("body")
 		if pid := r.FormValue("parent_id"); pid != "" {
-			if v, err := strconv.ParseInt(pid, 10, 64); err == nil {
-				parentID = &v
+			v, err := strconv.ParseInt(pid, 10, 64)
+			if err != nil {
+				writeError(w, http.StatusBadRequest, service.ErrInvalidReplyParent.Error())
+				return
 			}
+			parentID = &v
 		}
 	} else {
 		var body struct {
@@ -124,18 +129,39 @@ func (h *Handler) CreateReply(w http.ResponseWriter, r *http.Request) {
 
 	go h.Services.Notification.NotifyDiscussionReply(context.WithoutCancel(r.Context()), *repo, *discussion, claims.UserID, claims.Username)
 
+	if formPost {
+		http.Redirect(w, r, "/"+owner+"/"+repoName+"/discussions/"+strconv.Itoa(number)+"#reply-"+strconv.FormatInt(reply.ID, 10), http.StatusSeeOther)
+		return
+	}
 	if hxRequest {
 		canWrite := h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
-		allReplies, _ := h.Services.Discussion.ListReplies(r.Context(), discussion.ID)
-		rendered := view.RenderedDiscussionReply{
-			DiscussionReply: *reply,
-			BodyHTML:        h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), reply.Body)),
+		allReplies, err := h.Services.Discussion.ListReplies(r.Context(), discussion.ID)
+		if err != nil {
+			slog.Warn("create reply: reply list failed", "discussion", discussion.ID, "error", err)
+		}
+		rootID := reply.ID
+		if reply.ParentID.Valid {
+			rootID = reply.ParentID.Int64
+		}
+		var inThread []model.DiscussionReply
+		for _, rr := range allReplies {
+			if rr.ID == rootID || rr.ParentID.Valid && rr.ParentID.Int64 == rootID {
+				inThread = append(inThread, rr)
+			}
+		}
+		thread := view.DiscussionThread{Root: view.RenderedDiscussionReply{DiscussionReply: *reply}}
+		if threads := view.DiscussionThreads(h.renderDiscussionReplies(r, inThread, claims.UserID)); len(threads) > 0 {
+			thread = threads[0]
 		}
 		answerable := false
-		if c, err := h.Services.Discussion.GetCategory(r.Context(), discussion.CategoryID); err == nil {
+		if c, err := h.Services.Discussion.GetCategory(r.Context(), discussion.CategoryID); err == nil && c != nil {
 			answerable = c.AcceptsAnswers()
 		}
-		h.render(w, h.withAvatars(r, reply.AuthorName), pages.DiscussionReplyCreated(owner, repoName, number, rendered, len(allReplies), canWrite, true, answerable))
+		names := []string{thread.Root.AuthorName}
+		for _, rr := range thread.Replies {
+			names = append(names, rr.AuthorName)
+		}
+		h.render(w, h.withAvatars(r, names...), pages.DiscussionReplyCreated(owner, repoName, number, thread, len(allReplies), canWrite, true, answerable))
 		return
 	}
 	writeJSON(w, http.StatusCreated, reply)

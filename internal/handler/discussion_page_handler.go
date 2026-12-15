@@ -327,18 +327,7 @@ func (h *Handler) PageDiscussionDetail(w http.ResponseWriter, r *http.Request) {
 	if userID != nil {
 		callerID = *userID
 	}
-	replies := make([]view.RenderedDiscussionReply, len(rawReplies))
-	for i, rr := range rawReplies {
-		rxn, rerr := h.Services.Reaction.ListByReply(r.Context(), rr.ID, callerID)
-		if rerr != nil {
-			slog.Warn("discussion detail: reply reactions failed", "discussion", discussion.ID, "reply", rr.ID, "error", rerr)
-		}
-		replies[i] = view.RenderedDiscussionReply{
-			DiscussionReply: rr,
-			BodyHTML:        h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), rr.Body)),
-			Reactions:       rxn,
-		}
-	}
+	replies := h.renderDiscussionReplies(r, rawReplies, callerID)
 	opReactions, opRxnErr := h.Services.Reaction.ListByDiscussion(r.Context(), discussion.ID, callerID)
 	if opRxnErr != nil {
 		slog.Warn("discussion detail: OP reactions failed", "discussion", discussion.ID, "error", opRxnErr)
@@ -403,12 +392,30 @@ func (h *Handler) PageDiscussionDetail(w http.ResponseWriter, r *http.Request) {
 		Labels:             labels,
 		AllLabels:          allLabels,
 		Replies:            replies,
+		Threads:            view.DiscussionThreads(replies),
 		Participants:       participants,
 		OPReactions:        opReactions,
 		BodyHTML:           bodyHTML,
 		CanWrite:           canWrite,
 		ThreadSubscription: threadSub,
 	}))
+}
+
+// renderDiscussionReplies renders each reply's Markdown and loads its reactions as callerID sees them.
+func (h *Handler) renderDiscussionReplies(r *http.Request, raw []model.DiscussionReply, callerID int64) []view.RenderedDiscussionReply {
+	out := make([]view.RenderedDiscussionReply, len(raw))
+	for i, rr := range raw {
+		rxn, err := h.Services.Reaction.ListByReply(r.Context(), rr.ID, callerID)
+		if err != nil {
+			slog.Warn("discussion: reply reactions failed", "discussion", rr.DiscussionID, "reply", rr.ID, "error", err)
+		}
+		out[i] = view.RenderedDiscussionReply{
+			DiscussionReply: rr,
+			BodyHTML:        h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), rr.Body)),
+			Reactions:       rxn,
+		}
+	}
+	return out
 }
 
 func resolveDiscussionCategory(r *http.Request, categories []model.DiscussionCategory) int64 {

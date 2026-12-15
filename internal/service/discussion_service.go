@@ -112,6 +112,14 @@ func (s *DiscussionService) Create(ctx context.Context, owner, repoName string, 
 	return d, nil
 }
 
+// ErrInvalidReplyParent is returned for a parent_id that names no reply of the discussion.
+var ErrInvalidReplyParent = errors.New("parent_id must name a reply in this discussion")
+
+// ErrNestedAnswer is returned when a reply to a reply is marked as the answer: a thread is read from its root.
+var ErrNestedAnswer = errors.New("only a top-level reply can be the answer")
+
+// CreateReply posts a reply, under parentID when set. A reply to a nested reply is stored under that reply's root, so
+// threads are one level deep.
 func (s *DiscussionService) CreateReply(ctx context.Context, d model.Discussion, authorID int64, authorName, body string, parentID *int64) (*model.DiscussionReply, error) {
 	if body == "" {
 		return nil, fmt.Errorf("body is required")
@@ -123,7 +131,18 @@ func (s *DiscussionService) CreateReply(ctx context.Context, d model.Discussion,
 		Body:         body,
 	}
 	if parentID != nil {
-		r.ParentID = sql.NullInt64{Int64: *parentID, Valid: true}
+		parent, err := s.discussions.GetReply(ctx, *parentID)
+		if err != nil {
+			return nil, err
+		}
+		if parent == nil || parent.DiscussionID != d.ID {
+			return nil, ErrInvalidReplyParent
+		}
+		root := parent.ID
+		if parent.ParentID.Valid {
+			root = parent.ParentID.Int64
+		}
+		r.ParentID = sql.NullInt64{Int64: root, Valid: true}
 	}
 	if err := s.discussions.CreateReply(ctx, r); err != nil {
 		return nil, fmt.Errorf("create reply: %w", err)
@@ -136,7 +155,17 @@ func (s *DiscussionService) ListReplies(ctx context.Context, discussionID int64)
 	return s.discussions.ListReplies(ctx, discussionID)
 }
 
+// SetAnswer marks replyID as the answer, or clears it when nil. Only a top-level reply can be the answer.
 func (s *DiscussionService) SetAnswer(ctx context.Context, discussionID int64, replyID *int64) error {
+	if replyID != nil {
+		reply, err := s.discussions.GetReply(ctx, *replyID)
+		if err != nil {
+			return err
+		}
+		if reply != nil && reply.DiscussionID == discussionID && reply.ParentID.Valid {
+			return ErrNestedAnswer
+		}
+	}
 	return s.discussions.SetAnswer(ctx, discussionID, replyID)
 }
 

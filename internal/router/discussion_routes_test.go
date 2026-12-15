@@ -129,9 +129,9 @@ func TestDiscussions_Replies(t *testing.T) {
 	if got := e.count(t, `SELECT COUNT(*) FROM discussion_replies WHERE parent_id = $1`, first); got != 1 {
 		t.Errorf("threaded replies = %d, want 1", got)
 	}
-	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, token: e.writer.token, htmx: true, form: url.Values{"body": {"ignored parent"}, "parent_id": {"abc"}}}), http.StatusOK)
-	if count() != 3 {
-		t.Fatalf("replies = %d, want 3", count())
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, token: e.writer.token, htmx: true, form: url.Values{"body": {"bad parent"}, "parent_id": {"abc"}}}), http.StatusBadRequest)
+	if count() != 2 {
+		t.Fatalf("replies = %d, want 2", count())
 	}
 
 	cases := []struct {
@@ -150,7 +150,7 @@ func TestDiscussions_Replies(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { wantStatus(t, e.do(t, c.req), c.want) })
 	}
-	if count() != 3 {
+	if count() != 2 {
 		t.Errorf("refused requests added replies: %d", count())
 	}
 
@@ -479,5 +479,78 @@ func TestDiscussions_ListSearchFiltersAndLegacyURLs(t *testing.T) {
 		if rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != e.pagePath("/discussions")+want {
 			t.Errorf("%s = %d to %q, want %q", legacy, rr.Code, rr.Header().Get("Location"), want)
 		}
+	}
+}
+
+func TestDiscussions_ThreadedReplies(t *testing.T) {
+	e := newGitMetaEnv(t)
+	cats := e.categories(t)
+	var qa int64
+	if err := e.db.QueryRow(`SELECT id FROM discussion_categories WHERE name = 'Q&A'`).Scan(&qa); err != nil {
+		t.Fatal(err)
+	}
+	n := e.startDiscussion(t, "threads", qa)
+	other := e.startDiscussion(t, "elsewhere", cats[0])
+	target := e.path("/discussions/%d/replies", n)
+	root := e.reply(t, n, e.outsider.token, "root reply")
+	parentOf := func(id int64) int64 {
+		t.Helper()
+		var p *int64
+		if err := e.db.QueryRow(`SELECT parent_id FROM discussion_replies WHERE id = $1`, id).Scan(&p); err != nil {
+			t.Fatal(err)
+		}
+		if p == nil {
+			return 0
+		}
+		return *p
+	}
+
+	rr := e.do(t, metaReq{method: "POST", target: target, token: e.writer.token, htmx: true, form: url.Values{"body": {"nested **one**"}, "parent_id": {fmt.Sprint(root)}}})
+	wantStatus(t, rr, http.StatusOK)
+	body := rr.Body.String()
+	for _, want := range []string{fmt.Sprintf(`id="thread-%d"`, root), "root reply", "<strong>one</strong>", "Hide 1 reply", `hx-swap-oob="true"`, "2 replies"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("htmx thread response lacks %q", want)
+		}
+	}
+	var nested int64
+	if err := e.db.QueryRow(`SELECT MAX(id) FROM discussion_replies WHERE parent_id = $1`, root).Scan(&nested); err != nil {
+		t.Fatal(err)
+	}
+
+	form := e.do(t, metaReq{method: "POST", target: target, token: e.owner.token, form: url.Values{"body": {"@writer deeper"}, "parent_id": {fmt.Sprint(nested)}}})
+	wantStatus(t, form, http.StatusSeeOther)
+	var deeper int64
+	if err := e.db.QueryRow(`SELECT MAX(id) FROM discussion_replies`).Scan(&deeper); err != nil {
+		t.Fatal(err)
+	}
+	if loc := form.Header().Get("Location"); loc != e.pagePath("/discussions/%d#reply-%d", n, deeper) {
+		t.Errorf("form post redirects to %q", loc)
+	}
+	if got := parentOf(deeper); got != root {
+		t.Errorf("a reply to a nested reply has parent %d, want the root %d", got, root)
+	}
+
+	foreign := e.reply(t, other, e.owner.token, "other discussion")
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, token: e.owner.token, json: fmt.Sprintf(`{"body":"x","parent_id":%d}`, foreign)}), http.StatusBadRequest)
+
+	wantStatus(t, e.do(t, metaReq{method: "PATCH", target: e.path("/discussions/%d", n), token: e.owner.token, json: fmt.Sprintf(`{"answer_id":%d}`, nested)}), http.StatusBadRequest)
+	wantStatus(t, e.do(t, metaReq{method: "PATCH", target: e.path("/discussions/%d", n), token: e.owner.token, json: fmt.Sprintf(`{"answer_id":%d}`, root)}), http.StatusNoContent)
+
+	page := e.page(t, e.pagePath("/discussions/%d", n), e.owner.token, false).Body.String()
+	for _, want := range []string{"Hide 2 replies", fmt.Sprintf(`replied to <a href="#reply-%d"`, root), "3 replies", "Answered", "Unmark answer", `name="parent_id"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("detail page lacks %q", want)
+		}
+	}
+	if strings.Contains(page, "Mark as answer") {
+		t.Error("a nested reply offers Mark as answer while the root is the answer")
+	}
+	if anon := e.page(t, e.pagePath("/discussions/%d", n), "", false).Body.String(); strings.Contains(anon, "data-who=") || strings.Contains(anon, `name="parent_id"`) {
+		t.Error("a signed-out viewer gets Reply buttons")
+	}
+	testutil.Exec(t, e.db, `UPDATE discussions SET is_locked = TRUE WHERE repo_id = $1 AND number = $2`, e.repoID, n)
+	if locked := e.page(t, e.pagePath("/discussions/%d", n), e.owner.token, false).Body.String(); strings.Contains(locked, "data-who=") {
+		t.Error("a locked discussion offers Reply buttons")
 	}
 }
