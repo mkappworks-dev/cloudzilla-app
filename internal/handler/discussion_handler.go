@@ -129,7 +129,7 @@ func (h *Handler) CreateReply(w http.ResponseWriter, r *http.Request) {
 		allReplies, _ := h.Services.Discussion.ListReplies(r.Context(), discussion.ID)
 		rendered := view.RenderedDiscussionReply{
 			DiscussionReply: *reply,
-			BodyHTML:        markdown.RenderCtx(r.Context(), reply.Body),
+			BodyHTML:        h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), reply.Body)),
 		}
 		answerable := false
 		if c, err := h.Services.Discussion.GetCategory(r.Context(), discussion.CategoryID); err == nil {

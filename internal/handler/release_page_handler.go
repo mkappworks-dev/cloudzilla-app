@@ -88,7 +88,7 @@ func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 		rv := view.ReleaseView{
 			Release:    rel,
 			AuthorName: name,
-			BodyHTML:   markdown.RenderCtx(r.Context(), releaseListBody(rel.Body)),
+			BodyHTML:   h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), releaseListBody(rel.Body))),
 			Long:       strings.Count(rel.Body, "\n") >= releaseListLines || len(rel.Body) > releaseListBytes,
 		}
 		if latest != nil && rel.ID == latest.ID {
@@ -232,7 +232,7 @@ func (h *Handler) PageReleaseDetail(w http.ResponseWriter, r *http.Request) {
 		Owner:      owner,
 		RepoName:   repoName,
 		Release:    *release,
-		BodyHTML:   markdown.RenderCtx(r.Context(), release.Body),
+		BodyHTML:   h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), release.Body)),
 		CanWrite:   canWrite,
 		AuthorName: authorName,
 		IsLatest:   isLatest,

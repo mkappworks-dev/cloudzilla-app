@@ -187,7 +187,7 @@ func (h *Handler) PageDiscussionDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// The body renders before the replies so it is first in line for the request's highlight budget.
-	bodyHTML := markdown.RenderCtx(r.Context(), discussion.Body)
+	bodyHTML := h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), discussion.Body))
 	rawReplies, repliesErr := h.Services.Discussion.ListReplies(r.Context(), discussion.ID)
 	if repliesErr != nil {
 		slog.Warn("discussion detail: reply fetch failed", "owner", owner, "repo", repoName, "discussion", discussion.ID, "error", repliesErr)
@@ -207,7 +207,7 @@ func (h *Handler) PageDiscussionDetail(w http.ResponseWriter, r *http.Request) {
 		}
 		replies[i] = view.RenderedDiscussionReply{
 			DiscussionReply: rr,
-			BodyHTML:        markdown.RenderCtx(r.Context(), rr.Body),
+			BodyHTML:        h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), rr.Body)),
 			Reactions:       rxn,
 		}
 	}

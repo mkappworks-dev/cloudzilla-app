@@ -130,7 +130,7 @@ func (h *Handler) ReleaseBodySection(w http.ResponseWriter, r *http.Request) {
 		RepoName:  repoName,
 		ReleaseID: release.ID,
 		Body:      release.Body,
-		BodyHTML:  markdown.RenderCtx(r.Context(), release.Body),
+		BodyHTML:  h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), release.Body)),
 		CanWrite:  canWrite,
 		Editing:   r.URL.Query().Get("mode") == "edit",
 	}))
@@ -241,7 +241,7 @@ func (h *Handler) EditReleaseBody(w http.ResponseWriter, r *http.Request) {
 		RepoName:  repoName,
 		ReleaseID: updated.ID,
 		Body:      updated.Body,
-		BodyHTML:  markdown.RenderCtx(r.Context(), updated.Body),
+		BodyHTML:  h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), updated.Body)),
 		CanWrite:  true,
 		Editing:   false,
 	})
