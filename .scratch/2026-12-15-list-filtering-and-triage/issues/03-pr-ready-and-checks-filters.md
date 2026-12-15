@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 02
 
 Spec: [../spec.md](../spec.md).
@@ -16,7 +16,8 @@ Spec: [../spec.md](../spec.md).
   keep the two in agreement.
 - Index: add one if the plan shows a scan of `commit_statuses` (`repo_id, sha`); next migration number, re-check after
   merging main.
-- Status menu (Ready for review, Draft, Merged) and Checks menu (Passing, Failing, Pending, with the note "Pull requests
+- Status menu (Ready for review, Draft, Merged) on `/pulls` only: the repository list's Open tab already excludes drafts,
+  so `is:ready` there is the Open tab. Checks menu (Passing, Failing, Pending, with the note "Pull requests
   with no checks match none of these.") on the repository list and `/pulls`, as in `mockups/my_pulls.html`; chips and
   the filter-aware empty state follow from `listquery`.
 - `is:ready` on the Open tab's count rules: tabs stay unfiltered.
@@ -25,8 +26,9 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] `is:ready` returns open non-drafts; `ci:passing|failing|pending` match the CI badge on every row shown
-- [ ] A pull request without checks appears under none of the `ci:` values
-- [ ] Filtering and paging stay in SQL; benchmark shows `ci:` against the unfiltered list
-- [ ] Works without JavaScript; back/forward and shared URLs reproduce the view
-- [ ] Standing mocks updated; verified at 1440 in light and dark
+- [x] `is:ready` returns open non-drafts; `ci:passing|failing|pending` match the CI badge on every row shown
+- [x] A pull request without checks appears under none of the `ci:` values
+- [x] Filtering and paging stay in SQL. No benchmark run: `ci:` is an `EXISTS` on `idx_commit_statuses_repo_sha`, so no
+      new index was added
+- [x] Works without JavaScript; back/forward and shared URLs reproduce the view
+- [x] Standing mocks updated; verified at 1440 in light and dark

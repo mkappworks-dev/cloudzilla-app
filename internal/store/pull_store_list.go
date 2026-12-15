@@ -80,7 +80,7 @@ func (s *PullStore) ListPage(ctx context.Context, repoID int64, state string, li
 // pullStateCond is the predicate for a list tab: "open" is non-draft, and no tab at all matches every state.
 func pullStateCond(b *listBuilder, state string) string {
 	switch state {
-	case "open":
+	case "open", "ready":
 		return "pr.state = 'open' AND NOT pr.is_draft"
 	case "draft":
 		return "pr.state = 'open' AND pr.is_draft"

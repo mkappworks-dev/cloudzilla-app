@@ -94,6 +94,7 @@ func listStoreFilter(viewer *middleware.Claims, q listquery.Query, state string,
 		MilestoneID: q.MilestoneID,
 		No:          q.No,
 		Review:      q.Review,
+		CI:          q.CI,
 		Reviewer:    q.Reviewer,
 		Mentions:    q.Mentions,
 		Sort:        q.Sort,
@@ -148,7 +149,7 @@ func listFilterData(base, noun string, withReview bool, q listquery.Query, total
 	if total == 0 {
 		keys := "is:, author:, assignee:, label:, milestone:, no: and sort:"
 		if withReview {
-			keys = "is:, author:, assignee:, label:, milestone:, no:, review: and sort:"
+			keys = "is:, author:, assignee:, label:, milestone:, no:, review:, ci: and sort:"
 		}
 		for _, tok := range q.UnknownKeys() {
 			d.Notices = append(d.Notices, "“"+tok+"” isn’t a filter, so it was searched as text. Filters are "+keys)
@@ -229,6 +230,16 @@ func listFilterData(base, noun string, withReview bool, q listquery.Query, total
 		d.Menus = append(d.Menus, menu("Review", false, func(q listquery.Query) listquery.Query {
 			return q.Without(listquery.KeyReview, "")
 		}, reviewOpts))
+
+		var ciOpts []components.ListFilterOption
+		for _, c := range []struct{ value, label string }{{"passing", "Passing"}, {"failing", "Failing"}, {"pending", "Pending"}} {
+			ciOpts = append(ciOpts, opt(listquery.KeyCI, c.value, c.label))
+		}
+		checks := menu("Checks", false, func(q listquery.Query) listquery.Query {
+			return q.Without(listquery.KeyCI, "")
+		}, ciOpts)
+		checks.Note = "Pull requests with no checks match none of these."
+		d.Menus = append(d.Menus, checks)
 	}
 
 	var sortOpts []components.ListFilterOption
@@ -277,6 +288,9 @@ func listChips(link func(listquery.Query) string, q listquery.Query) []component
 	}
 	if q.Review != "" {
 		add(listquery.KeyReview, q.Review)
+	}
+	if q.CI != "" {
+		add(listquery.KeyCI, q.CI)
 	}
 	if q.Sort != "" {
 		add(listquery.KeySort, q.Sort)

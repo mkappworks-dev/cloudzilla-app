@@ -16,10 +16,12 @@ type ListFilter struct {
 	No          []string // "label", "milestone", "assignee"
 	// Sort is "oldest", "updated" or "comments"; anything else is newest first.
 	Sort string
-	// State is "open"/"closed" for issues. For pulls it is "open" (non-draft), "draft", "merged" or "closed".
+	// State is "open"/"closed" for issues. For pulls it is "open" (non-draft), "ready" (the same), "draft", "merged" or "closed".
 	State string
 	// Review is a pull request review state: "none", "required", "approved" or "changes_requested".
 	Review string
+	// CI is "passing", "failing" or "pending" on the head commit's statuses; a pull request with none matches no value.
+	CI string
 	// Reviewer is a username with a pending review request; pull requests only.
 	Reviewer string
 	// Mentions is a username mentioned in a comment.
@@ -83,6 +85,9 @@ func (f ListFilter) where(t listTable, b *listBuilder) []string {
 		// Review state means something only while a PR can still be reviewed.
 		w = append(w, "pr.state = 'open' AND NOT pr.is_draft AND "+reviewStateExpr(b, f.ReviewRequired)+" = "+b.arg(f.Review))
 	}
+	if f.CI != "" && t == pullListTable {
+		w = append(w, ciPredicate(f.CI))
+	}
 	if f.Reviewer != "" && t == pullListTable {
 		w = append(w, `EXISTS (SELECT 1 FROM pull_reviews rr JOIN users ru ON ru.id = rr.author_id
 			WHERE rr.pull_id = pr.id AND rr.state = 'requested' AND LOWER(ru.username) = LOWER(`+b.arg(f.Reviewer)+`))`)
@@ -124,4 +129,20 @@ func (f ListFilter) orderBy(t listTable) string {
 // escapeLike makes s literal inside a LIKE pattern whose escape character is a backslash.
 func escapeLike(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}
+
+// ciPredicate matches the combined state CombineStates gives the pull request's head commit: any error or failure is
+// failing, else any pending is pending, else every status passing. A head with no statuses matches none.
+func ciPredicate(ci string) string {
+	const statuses = `FROM commit_statuses cs WHERE cs.repo_id = pr.repo_id AND cs.sha = pr.head_sha`
+	switch ci {
+	case "failing":
+		return `EXISTS (SELECT 1 ` + statuses + ` AND cs.state IN ('failure', 'error'))`
+	case "pending":
+		return `EXISTS (SELECT 1 ` + statuses + ` AND cs.state = 'pending')
+			AND NOT EXISTS (SELECT 1 ` + statuses + ` AND cs.state IN ('failure', 'error'))`
+	case "passing":
+		return `EXISTS (SELECT 1 ` + statuses + `) AND NOT EXISTS (SELECT 1 ` + statuses + ` AND cs.state <> 'success')`
+	}
+	return "FALSE"
 }

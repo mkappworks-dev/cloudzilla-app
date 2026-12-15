@@ -52,6 +52,13 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := listMilestoneTitle(listquery.FromValues(r.URL.Query()), allMilestones).Without(listquery.KeyRepo, "")
+	// The repository list's Open tab is already the non-drafts, so ready is that tab; saved is a notification state.
+	switch q.State {
+	case "ready":
+		q.State = "open"
+	case "saved":
+		q.State = ""
+	}
 	stateFilter := q.State
 	if stateFilter == "" {
 		stateFilter = "open"
