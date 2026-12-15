@@ -1303,7 +1303,7 @@ func adminUserActions(data view.AdminUserData) templ.Component {
 								}()
 							}
 							ctx = templ.InitializeContext(ctx)
-							templ_7745c5c3_Err = adminActionButton(components.ButtonOutline, "Make superadmin", "Make @"+u.Username+" a superadmin?", "@"+u.Username+" gets full instance administration, including over your account.", true).Render(ctx, templ_7745c5c3_Buffer)
+							templ_7745c5c3_Err = adminActionButton(components.ButtonDestructiveOutline, "Make superadmin", "Make @"+u.Username+" a superadmin?", "@"+u.Username+" gets full instance administration, including over your account.", true).Render(ctx, templ_7745c5c3_Buffer)
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}

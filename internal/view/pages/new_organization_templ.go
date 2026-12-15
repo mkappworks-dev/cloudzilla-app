@@ -44,7 +44,7 @@ func NewOrganization(data view.NewOrganizationData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-6\"><section aria-labelledby=\"no-title\"><p class=\"font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2\"><a href=\"/organizations\" class=\"hover:underline\">Organizations</a> · New</p><h1 id=\"no-title\" class=\"text-2xl font-semibold tracking-tight\">Tell us about your organization</h1><p class=\"mt-1 text-[13px] text-muted-foreground\">Set up an organization to collaborate on repositories with your team.</p></section><div class=\"grid lg:grid-cols-[1fr_280px] gap-8\"><div class=\"min-w-0\"><form method=\"post\" action=\"/organizations/new\" x-data=\"{ name: '', tos: false, orgReason() { return !this.name.trim() ? 'Enter an organization name.' : !this.tos ? 'Accept the Terms of Service.' : '' } }\" class=\"space-y-5 rounded-md border border-border bg-card p-6\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-6\"><section aria-labelledby=\"no-title\"><p class=\"font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2\"><a href=\"/organizations\" class=\"hover:underline\">Organizations</a> · New</p><h1 id=\"no-title\" class=\"text-2xl font-semibold tracking-tight\">Tell us about your organization</h1><p class=\"mt-1 text-[13px] text-muted-foreground\">Set up an organization to collaborate on repositories with your team.</p></section><div class=\"grid lg:grid-cols-[1fr_280px] gap-8\"><div class=\"min-w-0\"><form method=\"post\" action=\"/organizations/new\" x-data=\"{ name: '', tos: false, orgReason() { const todo = []; if (!this.name.trim()) todo.push('enter an organization name'); if (!this.tos) todo.push('accept the Terms of Service'); return todo.length ? 'To create it, ' + todo.join(' and ') + '.' : '' } }\" class=\"space-y-5 rounded-md border border-border bg-card p-6\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -162,7 +162,6 @@ func NewOrganization(data view.NewOrganizationData) templ.Component {
 			templ_7745c5c3_Err = components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{
 				"type":              "submit",
 				":disabled":         "!name.trim() || !tos",
-				":class":            "(!name.trim() || !tos) ? 'opacity-50 cursor-not-allowed' : ''",
 				":aria-describedby": "orgReason() ? 'org-submit-reason' : null",
 				":title":            "orgReason() || null",
 			}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)

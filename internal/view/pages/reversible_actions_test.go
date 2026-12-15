@@ -46,14 +46,14 @@ func TestCloseIssue_IsReversibleSoItIsNotRed(t *testing.T) {
 	}
 }
 
-func TestMakeSuperadmin_IsOutlinedNotFilled(t *testing.T) {
+func TestMakeSuperadmin_IsOutlinedDestructiveNotFilled(t *testing.T) {
 	out := render(t, pages.AdminUser(view.AdminUserData{
 		BasePage: view.BasePage{CurrentUser: &middleware.Claims{UserID: 1, Username: "alice"}},
 		Detail:   service.AdminUserDetail{User: model.User{ID: 2, Username: "bob"}},
 	}))
 	tag := buttonTag(t, out, func(tag string) bool { return strings.Contains(tag, `data-confirm-label="Make superadmin"`) })
-	if strings.Contains(tag, filledRed) || !strings.Contains(tag, "border-input") {
-		t.Errorf("Make superadmin should be the outline variant: %s", tag)
+	if strings.Contains(tag, filledRed) || !strings.Contains(tag, "border-destructive/40") {
+		t.Errorf("Make superadmin should be the destructive outline variant: %s", tag)
 	}
 }
 

@@ -20,7 +20,7 @@ templ NewOrganization(data view.NewOrganizationData) {
 
 			<div class="grid lg:grid-cols-[1fr_280px] gap-8">
 				<div class="min-w-0">
-					<form method="post" action="/organizations/new" x-data="{ name: '', tos: false, orgReason() { return !this.name.trim() ? 'Enter an organization name.' : !this.tos ? 'Accept the Terms of Service.' : '' } }" class="space-y-5 rounded-md border border-border bg-card p-6">
+					<form method="post" action="/organizations/new" x-data="{ name: '', tos: false, orgReason() { const todo = []; if (!this.name.trim()) todo.push('enter an organization name'); if (!this.tos) todo.push('accept the Terms of Service'); return todo.length ? 'To create it, ' + todo.join(' and ') + '.' : '' } }" class="space-y-5 rounded-md border border-border bg-card p-6">
 						if data.Error != "" {
 							<div role="alert" class="text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2">{ data.Error }</div>
 						}
@@ -71,7 +71,6 @@ templ NewOrganization(data view.NewOrganizationData) {
 							@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{
 								"type":             "submit",
 								":disabled":        "!name.trim() || !tos",
-								":class":           "(!name.trim() || !tos) ? 'opacity-50 cursor-not-allowed' : ''",
 								":aria-describedby": "orgReason() ? 'org-submit-reason' : null",
 								":title":           "orgReason() || null",
 							}) {

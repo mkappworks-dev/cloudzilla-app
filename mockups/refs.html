@@ -105,8 +105,8 @@
 <script>
 (function () {
   var DEFAULT_BADGE = '<span class="shrink-0"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">default</span></span>';
-  var DELETE_CLASS = 'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 w-8';
-  var DELETE_BRANCH_CLASS = 'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 w-[5.25rem] text-[13px] text-destructive hover:bg-destructive/10 hover:text-destructive';
+  var DELETE_CLASS = 'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 w-8';
+  var DELETE_BRANCH_CLASS = 'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 w-[5.25rem] text-[13px] text-destructive hover:bg-destructive/10 hover:text-destructive';
   var TRASH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>';
   var DATA = {
     branch: [

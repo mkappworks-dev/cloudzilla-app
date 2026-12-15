@@ -319,7 +319,7 @@ func orgListRow(e view.OrgListEntry, viewerUsername string) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+			templ_7745c5c3_Err = components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
 				"hx-delete":            "/api/orgs/" + e.Org.Name + "/members/" + viewerUsername,
 				"hx-swap":              "none",
 				"hx-confirm":           "You will lose access to all repositories in " + e.Org.Name + ".",
