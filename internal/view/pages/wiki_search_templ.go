@@ -158,7 +158,7 @@ func WikiSearch(data view.WikiSearchData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" method=\"get\" class=\"flex items-center gap-2\"><label for=\"wiki-search-main\" class=\"sr-only\">Search the wiki</label> <input id=\"wiki-search-main\" type=\"search\" name=\"q\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" method=\"get\" class=\"hidden lg:flex items-center gap-2\"><label for=\"wiki-search-main\" class=\"sr-only\">Search the wiki</label> <input id=\"wiki-search-main\" type=\"search\" name=\"q\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

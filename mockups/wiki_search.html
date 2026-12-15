@@ -24,8 +24,12 @@
   </section>
 
   <div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
+    <form role="search" action="wiki_search.html" method="get" class="lg:hidden">
+        <label for="wiki-search-top" class="sr-only">Search the wiki</label>
+        <input id="wiki-search-top" type="search" name="q" placeholder="Search the wiki" value="release" class="flex h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
+          </form>
     <aside aria-label="Wiki pages" class="order-last lg:order-first">
-      <form role="search" action="wiki_search.html" method="get" class="mb-4">
+      <form role="search" action="wiki_search.html" method="get" class="hidden lg:block mb-4">
         <label for="wiki-search" class="sr-only">Search the wiki</label>
         <input id="wiki-search" type="search" name="q" placeholder="Search the wiki" value="release" class="flex h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
       </form>
@@ -41,7 +45,7 @@
       <a href="wiki_new.html" class="inline-block mt-3 text-[12px] text-muted-foreground hover:text-foreground px-2 py-1.5">+ New page</a>
     </aside>
     <div class="min-w-0 space-y-4">
-      <form role="search" action="wiki_search.html" method="get" class="flex items-center gap-2">
+      <form role="search" action="wiki_search.html" method="get" class="hidden lg:flex items-center gap-2">
         <label for="wiki-search-main" class="sr-only">Search the wiki</label>
         <input id="wiki-search-main" type="search" name="q" value="release" class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
         <button type="submit" class="inline-flex items-center justify-center rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm shrink-0">Search</button>

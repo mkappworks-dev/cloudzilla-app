@@ -299,7 +299,7 @@ func (h *Handler) PageWikiHistory(w http.ResponseWriter, r *http.Request) {
 	repoName := chi.URLParam(r, "repo")
 	slug := chi.URLParam(r, "slug")
 	if !validWikiSlug.MatchString(slug) {
-		http.Error(w, "not found", http.StatusNotFound)
+		http.Error(w, "invalid page name", http.StatusBadRequest)
 		return
 	}
 	acc, ok := h.readableWiki(w, r, owner, repoName)
@@ -341,7 +341,7 @@ func (h *Handler) PageWikiRevision(w http.ResponseWriter, r *http.Request) {
 	repoName := chi.URLParam(r, "repo")
 	slug := chi.URLParam(r, "slug")
 	if !validWikiSlug.MatchString(slug) {
-		http.Error(w, "not found", http.StatusNotFound)
+		http.Error(w, "invalid page name", http.StatusBadRequest)
 		return
 	}
 	acc, ok := h.readableWiki(w, r, owner, repoName)

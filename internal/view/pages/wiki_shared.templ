@@ -41,12 +41,11 @@ func wikiSearchURL(owner, repoName string) string {
 	return "/" + owner + "/" + repoName + "/wiki"
 }
 
+// Below lg the sidebar sits after the page, so the search form is also rendered first in the grid.
 templ wikiSidebar(owner, repoName, activeSlug, query string, pages []service.WikiPageMeta, canWrite, canReorder bool) {
+	@wikiSearchForm(owner, repoName, query, "wiki-search-top", "lg:hidden")
 	<aside aria-label="Wiki pages" class="order-last lg:order-first">
-		<form role="search" action={ templ.SafeURL(wikiSearchURL(owner, repoName)) } method="get" class="mb-4">
-			<label for="wiki-search" class="sr-only">Search the wiki</label>
-			<input id="wiki-search" type="search" name="q" placeholder="Search the wiki" value={ query } maxlength="200" class="flex h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"/>
-		</form>
+		@wikiSearchForm(owner, repoName, query, "wiki-search", "hidden lg:block mb-4")
 		<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Pages</p>
 		<ul id="wiki-page-list" class="space-y-0.5 text-[13px]">
 			for _, pg := range pages {
@@ -183,4 +182,11 @@ templ wikiSidebar(owner, repoName, activeSlug, query string, pages []service.Wik
 			</script>
 		}
 	</aside>
+}
+
+templ wikiSearchForm(owner, repoName, query, id, class string) {
+	<form role="search" action={ templ.SafeURL(wikiSearchURL(owner, repoName)) } method="get" class={ class }>
+		<label for={ id } class="sr-only">Search the wiki</label>
+		<input id={ id } type="search" name="q" placeholder="Search the wiki" value={ query } maxlength="200" class="flex h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"/>
+	</form>
 }

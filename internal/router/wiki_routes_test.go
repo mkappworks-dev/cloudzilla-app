@@ -248,6 +248,9 @@ func TestWikiRoutes_HistoryPagesThroughRevisions(t *testing.T) {
 		}
 	}
 	wantStatus(t, e.form(t, http.MethodGet, e.wikiPage("Never")+"/history", "", nil, false), http.StatusNotFound)
+	for _, path := range []string{e.wikiPage("bad.slug") + "/history", e.wikiPage("bad.slug") + "/history/abcdef1"} {
+		wantStatus(t, e.form(t, http.MethodGet, path, "", nil, false), http.StatusBadRequest)
+	}
 }
 
 func TestWikiRoutes_RevisionShowsItsChanges(t *testing.T) {
