@@ -259,3 +259,72 @@ func TestWorkflowLogSearch_NonReadersGetTheMissingRepos404(t *testing.T) {
 		}
 	}
 }
+
+func numberedLines(n int) string {
+	var b strings.Builder
+	for i := 1; i <= n; i++ {
+		fmt.Fprintf(&b, "line %d\n", i)
+	}
+	return b.String()
+}
+
+func hasRow(body string, no int) bool { return strings.Contains(body, fmt.Sprintf(`id="L%d"`, no)) }
+
+func TestWorkflowLogWindow_RendersOnlyTheRequestedLines(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, numberedLines(2000)), http.StatusOK)
+	win := fmt.Sprintf("%s/jobs/%d/log-window", e.base(), e.spec.JobID)
+
+	rr := e.raw(t, http.MethodGet, win+"?start=2&end=4", e.r.owner.token, "", nil)
+	wantCode(t, rr, http.StatusOK)
+	body := rr.Body.String()
+	if !hasRow(body, 3) || !hasRow(body, 4) || hasRow(body, 2) || hasRow(body, 5) {
+		t.Errorf("start=2&end=4 should hold lines 3 and 4 only: %s", body)
+	}
+	if !strings.Contains(body, "Showing lines 3–4 of 2,000") {
+		t.Errorf("window note missing: %s", body)
+	}
+	if !strings.Contains(body, `id="job-log"`) {
+		t.Errorf("the fragment must carry the #job-log container the page swaps")
+	}
+
+	body = e.raw(t, http.MethodGet, win+"?around=1500", e.r.owner.token, "", nil).Body.String()
+	if !hasRow(body, 1500) || !hasRow(body, 1000) || !hasRow(body, 1999) || hasRow(body, 999) || hasRow(body, 2000) {
+		t.Errorf("around=1500 should hold lines 1000–1999")
+	}
+}
+
+func TestWorkflowLogWindow_NeverRendersMoreThanTheCap(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, numberedLines(7000)), http.StatusOK)
+	win := fmt.Sprintf("%s/jobs/%d/log-window", e.base(), e.spec.JobID)
+
+	// Loading later from a window that already holds 5,000 lines drops the earliest lines to stay at the cap.
+	body := e.raw(t, http.MethodGet, win+"?start=0&end=6000&dir=after", e.r.owner.token, "", nil).Body.String()
+	if hasRow(body, 1000) || !hasRow(body, 1001) || !hasRow(body, 6000) || hasRow(body, 6001) {
+		t.Errorf("dir=after should keep the last 5,000 lines of 1–6000")
+	}
+	body = e.raw(t, http.MethodGet, win+"?start=1000&end=7000&dir=before", e.r.owner.token, "", nil).Body.String()
+	if !hasRow(body, 1001) || !hasRow(body, 6000) || hasRow(body, 6001) {
+		t.Errorf("dir=before should keep the first 5,000 lines of 1001–7000")
+	}
+}
+
+func TestWorkflowLogWindow_RefusalsAndNonReaders(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, "x\n"), http.StatusOK)
+	win := fmt.Sprintf("%s/jobs/%d/log-window", e.base(), e.spec.JobID)
+	for _, q := range []string{"?start=-1&end=2", "?start=x&end=2", "?start=5&end=2", "?around=0", "?around=x", "?start=0&end=2&dir=sideways"} {
+		wantCode(t, e.raw(t, http.MethodGet, win+q, e.r.owner.token, "", nil), http.StatusBadRequest)
+	}
+
+	testutil.Exec(t, e.db, `UPDATE repositories SET private = true WHERE id = $1`, e.r.id)
+	stranger := seedSignedInUser(t, e.db)
+	for name, tok := range map[string]string{"signed out": "", "stranger": stranger.token} {
+		want := e.raw(t, http.MethodGet, fmt.Sprintf("/%s/nosuchrepo/actions/runs/1/jobs/1/log-window?start=0&end=1", e.r.owner.name), tok, "", nil)
+		got := e.raw(t, http.MethodGet, win+"?start=0&end=1", tok, "", nil)
+		if got.Code != http.StatusNotFound || got.Body.String() != want.Body.String() {
+			t.Errorf("%s = %d %q, want a missing repo's %d %q", name, got.Code, got.Body.String(), want.Code, want.Body.String())
+		}
+	}
+}

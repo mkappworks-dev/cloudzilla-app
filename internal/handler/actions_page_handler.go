@@ -641,13 +641,23 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 		slog.Warn("job detail: list steps failed", "job", job.ID, "error", err)
 		return jd, runner
 	}
-	page, err := h.Services.WorkflowLog.ReadLog(ctx, job.ID, 0, service.MaxLogLineLimit)
+	h.fillLog(ctx, jd, job, steps, runURL, 0, service.MaxLogLineLimit)
+	_ = all
+	_ = run
+	return jd, runner
+}
+
+// fillLog reads the window of lines [start, start+limit) of the Job's log into jd, under the Steps whose ranges hold them.
+// The live tail starts only when the window reaches the end of the log, so a poll never appends lines that do not follow
+// the last row.
+func (h *Handler) fillLog(ctx context.Context, jd *view.JobDetail, job *model.WorkflowJob, steps []model.WorkflowStep, runURL string, start, limit int) {
+	page, err := h.Services.WorkflowLog.ReadLog(ctx, job.ID, start, limit)
 	if err != nil {
 		slog.Warn("job detail: read log failed", "job", job.ID, "error", err)
 		page = &model.WorkflowLogPage{}
 	}
-	jd.Steps = stepViews(steps, page.Lines, 0)
-	if !jd.Live {
+	jd.Steps = stepViews(steps, page.Lines, start)
+	if !jd.Live && start == 0 {
 		switch {
 		case len(jd.Steps) == 0:
 			jd.Placeholder, jd.PlaceholderDetail = noStepsText, noLogHint
@@ -655,16 +665,14 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 			jd.NoLogNote = noLogText + " " + noLogHint
 		}
 	}
-	jd.More = page.TotalLines > page.NextOffset
+	jd.WindowStart, jd.WindowEnd, jd.TotalLines = start, page.NextOffset, page.TotalLines
+	jd.WindowURL = runURL + "/jobs/" + strconv.FormatInt(job.ID, 10) + "/log-window"
 	if page.Truncated {
 		jd.TruncatedMsg = "The log hit its size limit and the rest of this job's output was dropped."
 	}
-	if jd.Live {
+	if jd.Live && page.NextOffset >= page.TotalLines {
 		jd.TailURL = tailURL(runURL, job.ID, page.NextOffset)
 	}
-	_ = all
-	_ = run
-	return jd, runner
 }
 
 const (
@@ -691,6 +699,9 @@ func stepViews(steps []model.WorkflowStep, lines []string, first int) []view.Ste
 	claimed := make([]bool, len(lines))
 	for _, st := range steps {
 		sv := view.StepView{Position: st.Position, Name: st.Name, Status: string(st.Status), Open: st.Status == model.CIStatusFailure || st.Status == model.CIStatusRunning}
+		if st.LastLine > st.FirstLine {
+			sv.FirstLine, sv.LastLine = st.FirstLine+1, st.LastLine
+		}
 		if st.StartedAt != nil {
 			sv.Duration = spanText(*st.StartedAt, st.FinishedAt)
 			if st.FinishedAt == nil && st.Status != model.CIStatusRunning {
@@ -702,6 +713,7 @@ func stepViews(steps []model.WorkflowStep, lines []string, first int) []view.Ste
 			sv.Lines = append(sv.Lines, logLine(i, lines[i-first]))
 			claimed[i-first] = true
 		}
+		sv.Outside = sv.LastLine > 0 && len(sv.Lines) == 0 && len(lines) > 0
 		out = append(out, sv)
 	}
 	var rest view.StepView
@@ -773,4 +785,69 @@ func (h *Handler) PageActionsJobTail(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.render(w, r, pages.ActionsTail(data))
+}
+
+// logWindowAround is how many lines of a window lie before the line it is centred on; the window holds LogWindowStep.
+const logWindowAround = view.LogWindowStep / 2
+
+// PageActionsJobLogWindow handles GET .../jobs/{jobID}/log-window: the Job's log body for one window of lines, for the
+// page to swap in. ?start= and ?end= are line offsets (end exclusive); a span over MaxLogLineLimit is trimmed on the side
+// ?dir=before|after did not ask for. ?around=<line> centres a window on a 1-based line.
+func (h *Handler) PageActionsJobLogWindow(w http.ResponseWriter, r *http.Request) {
+	repo, run, job, _, ok := h.readableJob(r)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	q := r.URL.Query()
+	var start, end int
+	if v := q.Get("around"); v != "" {
+		line, err := strconv.Atoi(v)
+		if err != nil || line < 1 {
+			http.Error(w, "bad around", http.StatusBadRequest)
+			return
+		}
+		start = max(line-1-logWindowAround, 0)
+		end = start + view.LogWindowStep
+	} else {
+		var err1, err2 error
+		start, err1 = strconv.Atoi(q.Get("start"))
+		end, err2 = strconv.Atoi(q.Get("end"))
+		if err1 != nil || err2 != nil || start < 0 || end <= start {
+			http.Error(w, "bad window", http.StatusBadRequest)
+			return
+		}
+		switch dir := q.Get("dir"); {
+		case end-start <= service.MaxLogLineLimit:
+		case dir == "after":
+			start = end - service.MaxLogLineLimit
+		case dir == "before":
+			end = start + service.MaxLogLineLimit
+		default:
+			http.Error(w, "window too large", http.StatusBadRequest)
+			return
+		}
+		if dir := q.Get("dir"); dir != "" && dir != "before" && dir != "after" {
+			http.Error(w, "bad dir", http.StatusBadRequest)
+			return
+		}
+	}
+	ctx := r.Context()
+	fresh, err := h.Services.WorkflowRun.GetJob(ctx, job.ID)
+	if err != nil {
+		h.ServerError(w, r)
+		return
+	}
+	steps, err := h.Services.WorkflowRun.ListSteps(ctx, job.ID)
+	if err != nil {
+		slog.Warn("log window: list steps failed", "job", job.ID, "error", err)
+		h.ServerError(w, r)
+		return
+	}
+	runURL := actionsBase(repo) + "/runs/" + strconv.Itoa(run.Number)
+	jd := &view.JobDetail{ID: job.ID, Live: fresh.Status == model.CIStatusRunning,
+		DownloadURL: runURL + "/jobs/" + strconv.FormatInt(job.ID, 10) + "/log"}
+	h.fillLog(ctx, jd, fresh, steps, runURL, start, end-start)
+	w.Header().Set("Cache-Control", "private, no-store")
+	h.render(w, r, pages.ActionsLogWindow(jd))
 }

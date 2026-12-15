@@ -306,6 +306,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions", h.PageActions)
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}", h.PageActionsRun)
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/tail", h.PageActionsJobTail)
+		r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/log-window", h.PageActionsJobLogWindow)
 		r.With(authMW).Post("/{owner}/{repo}/actions/dispatch", h.DispatchWorkflow)
 		r.With(authMW).Post("/{owner}/{repo}/actions/runs/{number}/cancel", h.CancelRun)
 		r.With(authMW).Post("/{owner}/{repo}/actions/runs/{number}/rerun", h.RerunRun)

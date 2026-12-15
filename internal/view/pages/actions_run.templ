@@ -2,6 +2,7 @@ package pages
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -296,25 +297,59 @@ templ runJob(d view.ActionsRunData) {
 				}
 			</div>
 		} else {
-			if j.NoLogNote != "" {
-				<p role="status" class="px-4 py-3 text-[13px] text-muted-foreground bg-muted/20">{ j.NoLogNote }</p>
-			}
-			<div id="job-steps" class="divide-y divide-border">
-				for _, st := range j.Steps {
-					@runStep(st)
-				}
-			</div>
-			if j.TruncatedMsg != "" {
-				<p class="px-4 py-3 text-[12px] text-warning">{ j.TruncatedMsg }</p>
-			}
-			if j.More {
-				<p class="px-4 py-3 text-[12px] text-muted-foreground">This page shows the first lines of a long log. <a href={ templ.SafeURL(j.DownloadURL) } class="text-foreground underline underline-offset-2">Download the full log</a>.</p>
-			}
+			@RunLogBody(j)
 		}
 	</section>
 }
 
-templ runStep(st view.StepView) {
+// RunLogBody is the log under the Job's header: the Steps and the note about the window of lines they hold. The
+// window route renders it alone and the page swaps it for the one it shows.
+templ RunLogBody(j *view.JobDetail) {
+	<div id="job-log" data-window-url={ j.WindowURL } class="divide-y divide-border">
+		if j.NoLogNote != "" {
+			<p role="status" class="px-4 py-3 text-[13px] text-muted-foreground bg-muted/20">{ j.NoLogNote }</p>
+		}
+		<div id="job-steps" class="divide-y divide-border">
+			for _, st := range j.Steps {
+				@runStep(st, j.WindowURL)
+			}
+		</div>
+		if j.TruncatedMsg != "" {
+			<p class="px-4 py-3 text-[12px] text-warning">{ j.TruncatedMsg }</p>
+		}
+		if j.Earlier() || j.Later() {
+			@logWindowNote(j)
+		}
+	</div>
+}
+
+// ActionsLogWindow answers the window route: the log body, and the tail poll for the end of the log it may now show.
+templ ActionsLogWindow(j *view.JobDetail) {
+	@RunLogBody(j)
+	if j.TailURL != "" {
+		<div id="job-tail" hidden hx-swap-oob="true" hx-get={ j.TailURL } hx-trigger="every 2s" hx-swap="outerHTML"></div>
+	} else {
+		<div id="job-tail" hidden hx-swap-oob="true"></div>
+	}
+}
+
+templ logWindowNote(j *view.JobDetail) {
+	<div class="px-4 py-2.5 text-[13px] flex flex-wrap items-center gap-x-4 gap-y-1">
+		<span class="font-mono text-[12px] text-muted-foreground">Showing lines { thousands(j.WindowStart + 1) }–{ thousands(j.WindowEnd) } of { thousands(j.TotalLines) }</span>
+		if j.Earlier() {
+			<button type="button" data-window-url={ windowURL(j.WindowURL, j.WindowStart-view.LogWindowStep, j.WindowEnd, "before") } class={ linkButton }>Load earlier lines</button>
+		}
+		if j.Later() {
+			<button type="button" data-window-url={ windowURL(j.WindowURL, j.WindowStart, j.WindowEnd+view.LogWindowStep, "after") } class={ linkButton }>Load later lines</button>
+		}
+		if j.Earlier() {
+			<button type="button" data-window-url={ windowURL(j.WindowURL, 0, view.LogWindowFirst, "") } class={ linkButton }>Back to the first lines</button>
+		}
+		<a href={ templ.SafeURL(j.DownloadURL) } class="text-foreground underline underline-offset-2">Download the full log</a>
+	</div>
+}
+
+templ runStep(st view.StepView, windowBase string) {
 	<details class="group" data-step={ strconv.Itoa(st.Position) } open?={ st.Open }>
 		<summary class="flex w-full items-center justify-between px-4 py-3 text-sm font-medium cursor-pointer hover:bg-muted/50 transition-colors list-none [&::-webkit-details-marker]:hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring">
 			<span class="flex items-center gap-2 min-w-0">
@@ -343,7 +378,13 @@ templ runStep(st view.StepView) {
 				@runLogRows(st.Lines)
 			</div>
 		</div>
-		if len(st.Lines) == 0 && (st.Status == "success" || st.Status == "failure" || st.Status == "cancelled" || st.Status == "skipped") {
+		if st.Outside {
+			<p class="px-4 pb-3 text-[12px] text-muted-foreground">
+				Lines { thousands(st.FirstLine) }–{ thousands(st.LastLine) } are outside the lines shown.
+				<button type="button" data-window-url={ windowURL(windowBase, 0, 0, "around-"+strconv.Itoa(st.FirstLine)) } class={ linkButton }>Load them</button>
+			</p>
+		}
+		if !st.Outside && len(st.Lines) == 0 && (st.Status == "success" || st.Status == "failure" || st.Status == "cancelled" || st.Status == "skipped") {
 			<p class="px-4 pb-3 text-[12px] text-muted-foreground">No output.</p>
 		}
 	</details>
@@ -374,6 +415,30 @@ templ runLogRows(lines []view.LogLine) {
 			</span>
 		</div>
 	}
+}
+
+const linkButton = "text-foreground underline underline-offset-2 hover:no-underline cursor-pointer"
+
+// windowURL is the window route for the lines [start, end) of a log. dir says which side to trim when the span is over
+// the cap; "around-N" asks for the window centred on line N instead.
+func windowURL(base string, start, end int, dir string) string {
+	if n, ok := strings.CutPrefix(dir, "around-"); ok {
+		return base + "?around=" + n
+	}
+	q := "?start=" + strconv.Itoa(max(start, 0)) + "&end=" + strconv.Itoa(end)
+	if dir != "" {
+		q += "&dir=" + dir
+	}
+	return base + q
+}
+
+// thousands writes n with a comma between each group of three digits.
+func thousands(n int) string {
+	s := strconv.Itoa(n)
+	for i := len(s) - 3; i > 0 && s[i-1] != '-'; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
 }
 
 // Tailwind scans only .templ files: these are the background classes view.ParseANSI emits.
