@@ -335,11 +335,11 @@
   function renderGraph() {
     var j = JOBS[state];
     document.querySelector('[data-f=graph]').innerHTML = STAGES.map(function (stage, i) {
-      var col = '<li class="flex flex-col gap-2 flex-1 min-w-0 sm:min-w-44 sm:max-w-80">' + stage.map(function (name) {
+      var col = '<li class="flex flex-col gap-2 flex-1 min-w-0 sm:min-w-44 sm:max-w-lg">' + stage.map(function (name) {
         var s = j[name], on = name === job;
-        return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="true"' : '') + ' class="flex items-center gap-1.5 h-8 w-full px-2 sm:gap-2 sm:px-2.5 rounded-md border border-input text-[12px] sm:text-[12.5px] ' +
+        return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="true"' : '') + ' class="flex items-center gap-1.5 min-h-8 py-1 w-full px-2 sm:gap-2 sm:px-2.5 rounded-md border border-input text-[12px] sm:text-[12.5px] ' +
           (on ? 'bg-accent font-medium text-foreground' : 'bg-background text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
-          icon(s[0]) + '<span class="font-mono truncate" title="' + name + '">' + name + '</span>' +
+          icon(s[0]) + '<span class="font-mono min-w-0 break-words" title="' + name + '">' + name + '</span>' +
           (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-xs text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
           (s[1] ? '<span class="hidden sm:inline ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
       }).join('') + '</li>';
@@ -354,22 +354,24 @@
       var s = j[name], on = name === job;
       return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="page"' : '') + ' class="flex items-center gap-2 px-3 py-1.5 rounded-sm ' +
         (on ? 'bg-accent text-foreground font-medium' : 'text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
-        icon(s[0]) + '<span class="font-mono truncate" title="' + name + '">' + name + '</span>' +
+        icon(s[0]) + '<span class="font-mono min-w-0 break-words" title="' + name + '">' + name + '</span>' +
         (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-xs text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
         (s[1] ? '<span class="hidden sm:inline ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
     }).join('');
   }
 
-  function logTable(stepIdx, lines) {
-    return '<div class="overflow-x-auto bg-background border-t border-border"><table class="w-full font-mono text-[12px] leading-[1.6]"><tbody data-log="' + stepIdx + '">' +
-      lines.map(function (l, n) { return logRow(stepIdx, n + 1, l); }).join('') + '</tbody></table></div>';
+  function logTable(stepIdx, lines, offset) {
+    var gap = offset > 0 ? '<p class="min-w-max border-t border-border px-4 py-1 font-mono text-[12px] text-muted-foreground bg-muted/30">' + (offset === 1 ? 'Line 1 is in an earlier step' : 'Lines 1–' + offset + ' are in earlier steps') + '</p>' : '';
+    return '<div class="overflow-x-auto bg-background">' + gap + '<table class="w-full border-t border-border font-mono text-[12px] leading-[1.6]"><tbody data-log="' + stepIdx + '" data-offset="' + offset + '">' +
+      lines.map(function (l, n) { return logRow(stepIdx, n + 1, l, offset); }).join('') + '</tbody></table></div>';
   }
-  function logRow(stepIdx, n, l) {
+  var FAIL_LINE = /^\s*(--- )?(FAIL|ERROR)\b|exit (status|code)[: ]+[1-9]|Error: process exited|runner lost/;
+  function logRow(stepIdx, n, l, offset) {
     var id = job + '-' + stepIdx + '-L' + n;
-    var err = /Error: process exited|runner lost/.test(l[1]);
+    var err = FAIL_LINE.test(l[1].replace(/<[^>]*>/g, ''));
     return '<tr id="' + id + '" class="target:bg-accent/30 hover:bg-muted/50' + (err ? ' bg-destructive/10' : '') + '">' +
-      '<td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border"><a href="#' + id + '" class="hover:text-foreground">' + n + '</a></td>' +
-      '<td data-line class="pl-4 pr-4 py-0 whitespace-pre">' + l[1] + '</td></tr>';
+      '<td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border"><a href="#' + id + '" class="hover:text-foreground">' + (n + (offset || 0)) + '</a></td>' +
+      '<td data-line class="pl-4 pr-4 py-0 whitespace-pre' + (err ? ' text-destructive' : '') + '">' + l[1] + '</td></tr>';
   }
 
   function renderJob() {
@@ -386,9 +388,9 @@
       '<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>' +
       '<input id="log-search" type="search" placeholder="Search log" class="w-44 h-8 pl-8 pr-3 text-[13px] bg-card border border-border rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/></div>' +
       '<span data-match-count role="status" class="text-[12px] text-muted-foreground font-mono empty:hidden"></span>' +
-      '<button type="button" data-ts-toggle aria-pressed="' + showTs + '" class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground inline-flex items-center gap-1.5">' +
+      '<button type="button" data-ts-toggle aria-pressed="' + showTs + '" class="h-8 px-3 text-[13px] border border-border rounded-md hover:bg-accent aria-pressed:bg-accent aria-pressed:border-foreground/40 inline-flex items-center gap-1.5">' +
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>Timestamps</button>' +
-      '<a href="#" data-download class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent inline-flex items-center gap-1.5">' +
+      '<a href="#" data-download class="h-8 px-3 text-[13px] border border-border rounded-md hover:bg-accent inline-flex items-center gap-1.5">' +
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>Download log</a>' +
       '</div></header>';
     var body;
@@ -404,14 +406,17 @@
     } else if (state === 'no-log' && s[0] === 'failure') {
       body = '<div class="p-8 text-center"><p class="text-muted-foreground">No steps or output were stored for this job.</p><p class="text-sm text-muted-foreground mt-2">Re-run it to capture one, or check that a runner is online.</p></div>';
     } else {
+      var lineOffset = 0;
       body = stepsFor(job, s[0], r.sha).map(function (st, i) {
+        var offset = lineOffset;
+        lineOffset += st[3].length;
         var open = st[1] === 'failure' || st[1] === 'running';
         return '<details class="group" data-step="' + i + '"' + (open ? ' open' : '') + '>' +
           '<summary class="flex w-full items-center justify-between px-4 py-3 text-sm font-medium cursor-pointer hover:bg-muted/50 transition-colors list-none [&::-webkit-details-marker]:hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring">' +
           '<span class="flex items-center gap-2 min-w-0">' + icon(st[1]) + '<span class="truncate">' + esc(st[0]) + '</span></span>' +
           '<span class="flex items-center gap-3 shrink-0">' + (st[3].length ? '<span data-ts class="font-mono text-xs text-muted-foreground"' + (showTs ? '' : ' hidden') + '>' + st[3][0][0].slice(0, 8) + '</span>' : '') + '<span class="font-mono text-xs text-muted-foreground">' + st[2] + '</span>' +
           '<svg class="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"></polyline></svg></span>' +
-          '</summary>' + (st[3].length ? logTable(i, st[3]) : '<p class="px-4 pb-3 text-[12px] text-muted-foreground">No output.</p>') + '</details>';
+          '</summary>' + (st[3].length ? logTable(i, st[3], offset) : '<p class="px-4 pb-3 text-[12px] text-muted-foreground">No output.</p>') + '</details>';
       }).join('');
     }
     sec.innerHTML = header + body;
@@ -481,7 +486,7 @@
       var tb = document.querySelector('[data-log="3"]');
       if (!tb) return;
       var n = tb.rows.length + 1;
-      tb.insertAdjacentHTML('beforeend', logRow(3, n, ['10:02:' + (32 + n * 2) + '.000', LIVE_MORE[i++]]));
+      tb.insertAdjacentHTML('beforeend', logRow(3, n, ['10:02:' + (32 + n * 2) + '.000', LIVE_MORE[i++]], +tb.dataset.offset));
       applySearch();
     }, 1200);
   }

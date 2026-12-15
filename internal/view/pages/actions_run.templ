@@ -76,7 +76,7 @@ templ ActionsRun(d view.ActionsRunData) {
 							for _, j := range d.Jobs {
 								<a href={ templ.SafeURL(j.URL) } aria-current?={ j.Selected } class={ jobNavClass(j.Selected) }>
 									@components.RunStatusIcon(j.Status)
-									<span class="font-mono truncate" title={ j.Name }>{ j.Name }</span>
+									<span class="font-mono min-w-0 break-words" title={ j.Name }>{ j.Name }</span>
 									@components.RunStatusWord(j.Status)
 									if j.Duration != "" {
 										<span class="hidden sm:inline ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">{ j.Duration }</span>
@@ -134,11 +134,11 @@ templ ActionsRun(d view.ActionsRunData) {
 							<div class="p-4 overflow-x-auto">
 								<ol class="flex items-center gap-1.5 w-full sm:gap-3" aria-label="Job graph">
 									for i, stage := range d.Stages {
-										<li class="flex flex-col gap-2 flex-1 min-w-0 sm:min-w-44 sm:max-w-80">
+										<li class="flex flex-col gap-2 flex-1 min-w-0 sm:min-w-44 sm:max-w-lg">
 											for _, j := range stage {
 												<a href={ templ.SafeURL(j.URL) } aria-current?={ j.Selected } class={ jobGraphClass(j.Selected) }>
 													@components.RunStatusIcon(j.Status)
-													<span class="font-mono truncate" title={ j.Name }>{ j.Name }</span>
+													<span class="font-mono min-w-0 break-words" title={ j.Name }>{ j.Name }</span>
 													@components.RunStatusWord(j.Status)
 													if j.Duration != "" {
 														<span class="hidden sm:inline ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">{ j.Duration }</span>
@@ -194,7 +194,7 @@ func jobNavClass(on bool) string {
 
 // Stages share the card's width and chips stretch to fill it, scrolling only when they can't fit; durations hide below sm.
 func jobGraphClass(on bool) string {
-	base := "flex items-center gap-1.5 h-8 w-full px-2 sm:gap-2 sm:px-2.5 rounded-md border border-border text-[12px] sm:text-[12.5px] "
+	base := "flex items-center gap-1.5 min-h-8 py-1 w-full px-2 sm:gap-2 sm:px-2.5 rounded-md border border-border text-[12px] sm:text-[12.5px] "
 	if on {
 		return base + "bg-accent font-medium text-foreground"
 	}
@@ -265,7 +265,7 @@ templ runJob(d view.ActionsRunData) {
 						<input id="log-search" type="search" placeholder="Search log" autocomplete="off" class="w-44 h-8 pl-8 pr-3 text-[13px] bg-card border border-border rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 					</div>
 					<span data-match-count role="status" class="text-[12px] text-muted-foreground font-mono empty:hidden"></span>
-					<button type="button" data-ts-toggle aria-pressed="false" class="h-8 px-3 text-[13px] border border-input rounded-md hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground inline-flex items-center gap-1.5">
+					<button type="button" data-ts-toggle aria-pressed="false" class={ runDownloadButton + " aria-pressed:bg-accent aria-pressed:border-foreground/40" }>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>
 						Timestamps
 					</button>
@@ -330,6 +330,15 @@ templ runStep(st view.StepView) {
 			</span>
 		</summary>
 		<div class="overflow-x-auto bg-background">
+			if len(st.Lines) > 0 && st.Lines[0].No > 1 {
+				<p class="min-w-max border-t border-border px-4 py-1 font-mono text-[12px] text-muted-foreground bg-muted/30">
+					if st.Lines[0].No == 2 {
+						Line 1 is in an earlier step
+					} else {
+						Lines 1–{ strconv.Itoa(st.Lines[0].No - 1) } are in earlier steps
+					}
+				</p>
+			}
 			<div id={ "step-" + strconv.Itoa(st.Position) + "-log" } class="min-w-max border-t border-border empty:hidden font-mono text-[12px] leading-[1.6]">
 				@runLogRows(st.Lines)
 			</div>
@@ -354,7 +363,7 @@ templ runLogRows(lines []view.LogLine) {
 	for _, l := range lines {
 		<div id={ "L" + strconv.Itoa(l.No) } class={ logRowClass(l.Error) }>
 			<a href={ templ.SafeURL("#L" + strconv.Itoa(l.No)) } class="select-none text-muted-foreground pr-4 pl-4 w-16 box-border text-right shrink-0 border-r border-border hover:text-foreground">{ strconv.Itoa(l.No) }</a>
-			<span data-line class="pl-4 pr-4 whitespace-pre">
+			<span data-line class={ "pl-4 pr-4 whitespace-pre", templ.KV("text-destructive", l.Error) }>
 				for _, sp := range l.Spans {
 					if sp.Class != "" {
 						<span class={ sp.Class }>{ sp.Text }</span>
