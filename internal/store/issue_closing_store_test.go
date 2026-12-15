@@ -365,3 +365,19 @@ func TestIssueCloseReasonIsStoredOnTheIssue(t *testing.T) {
 		t.Errorf("UpdateState reopen left %q", got)
 	}
 }
+
+func TestIssueCloseReasonOnlyTakesKnownValues(t *testing.T) {
+	db := openStoreDB(t)
+	pullID, repoID := seedPull(t, db)
+	var authorID int64
+	if err := db.QueryRow(`SELECT author_id FROM pull_requests WHERE id = $1`, pullID).Scan(&authorID); err != nil {
+		t.Fatal(err)
+	}
+	id := seedNumberedIssue(t, db, repoID, authorID, 320)
+	if _, err := db.Exec(`UPDATE issues SET state = 'closed', close_reason = 'wontfix' WHERE id = $1`, id); err == nil {
+		t.Error("close_reason accepted 'wontfix'")
+	}
+	if _, err := db.Exec(`UPDATE issues SET close_reason = NULL WHERE id = $1`, id); err != nil {
+		t.Errorf("close_reason refused NULL: %v", err)
+	}
+}

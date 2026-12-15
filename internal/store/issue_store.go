@@ -384,8 +384,7 @@ func (s *IssueStore) GetByID(ctx context.Context, id int64) (*model.Issue, error
 	return &issues[0], nil
 }
 
-// UpdateState opens or closes an issue without recording an event. reason is
-// stored on a close, completed when empty.
+// UpdateState opens or closes an issue without recording an event. reason is stored on a close, completed when empty.
 func (s *IssueStore) UpdateState(ctx context.Context, id int64, state model.IssueState, reason string) error {
 	now := time.Now().UTC()
 	if state == model.IssueStateClosed {
