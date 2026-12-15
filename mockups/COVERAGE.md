@@ -243,14 +243,15 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `org_profile.html?state=empty` shows the overview of an organization with nothing public (an
   owner gets New repository), and `org_team.html?repos=none` the Repositories section when no repository is left to add.
   Removing every token in `account_settings.html` shows the token empty state.
-- **Mock-only state:** `new_file.html#preview` fills a sample file and opens Preview changes, `new_file.html#upload`
-  opens the upload tab. In `gist_new.html` and `gist_edit.html`, type a `.md` filename to get the Markdown tools back.
+- **Mock-only state:** `new_file.html#preview` fills a sample file and opens Preview changes. In `gist_new.html` and
+  `gist_edit.html`, type a `.md` filename to get the Markdown tools back.
 - **Ahead of the app** ([code-history-and-branches](../.scratch/2026-12-15-code-history-and-branches/spec.md); each
   ticket's PR brings its page level): `refs.html` branch rows with last commit, ahead/behind and paging (`#q=dependabot`
   searches, a capped `2,000+` count and a "No shared history" row are in the data), `commits.html` with the filter bar
   and a Merge row (`#q=author:daisy+since:2026-05-09`, `merges:only`, `#state=empty|truncated`), `commit.html` with the
   changed-file outline and Download menu (`#files=many` adds 57 entries and the filter field, `#menu=open` opens the
-  menu), and `new_file.html#upload-many|upload-one|upload-error` (several files, one file, a refused batch).
+  menu), `new_file.html` without its Upload tab, and the new `upload_file.html` page (`#many|one|error`: several files,
+  one file, a refused batch).
 - **Mock-only state:** `owner_packages.html?state=list|manage|delete|relink` shows the tab to anyone but the path owner,
   to the path owner (Delete and Re-link per row, and a package in a private repository they cannot read, named but not
   linked), and the two dialogs. Delete and Re-link only toast. The organization bar's Packages tab and

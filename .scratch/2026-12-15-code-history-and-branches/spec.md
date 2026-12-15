@@ -11,7 +11,8 @@ Parent: "Feature gaps" 5 (branch and history context) and 7 (multi-file upload) 
 precedent: [ticket 117](../2026-11-06-uiux-desktop-9.5/issues/117-last-commit-benchmark.md).
 
 Design: layouts are mocked in `mockups/` ([refs.html](../../mockups/refs.html), [commits.html](../../mockups/commits.html),
-[commit.html](../../mockups/commit.html), [new_file.html](../../mockups/new_file.html)), checked at 1440 in light and
+[commit.html](../../mockups/commit.html), [new_file.html](../../mockups/new_file.html),
+[upload_file.html](../../mockups/upload_file.html)), checked at 1440 in light and
 dark. The standing mocks lead the code until the tickets land; each ticket's PR keeps its mock and the page in step.
 
 | Branch                           | Worktree                                      | PR title                                                                              |
@@ -50,8 +51,8 @@ menus, chips and a result count. A merge commit carries a **Merge** badge naming
 each a link to that file's diff. A Download menu offers `.patch` (a `git am`-able mail) and `.diff` (a plain unified
 diff).
 
-**Add files adds several at once.** The Upload tab takes many files, or a folder, and commits them together as one
-commit on the branch or on a new branch.
+**Add files adds several at once.** Uploading moves off Add a file onto its own Upload files page, which takes many
+files, or a folder, and commits them together as one commit on the branch or on a new branch.
 
 ## Decisions
 
@@ -100,12 +101,17 @@ maintainer yet, so each is open to a veto before its ticket starts.
   patch is the same kind of cost.
 - **The outline lists every changed file** with no cap of its own, and gains a filter field above 20 files. It is the
   commit page's own table of contents: the page already renders every file.
-- **Multi-file upload commits to the same branch as one commit,** with the one Upload tab, the one commit message and the
-  one target choice (`direct` or a new branch). Limits: 25 MB a file (unchanged), 100 files and 100 MB a request. Peak
+- **Upload is its own page, not a tab.** `GET`/`POST /{owner}/{repo}/upload/{ref}[/{dir...}]`, opened from the Add file
+  menu's "Upload files" item (today `/new/{ref}#upload`). Add a file keeps two tabs, Create new file and Preview changes,
+  and both pages are full width (no `max-w-5xl`). Preview only ever covered typed contents, so a tab beside it that it
+  never previewed was confusing; GitHub splits the two the same way. An old `/new/{ref}#upload` link lands on the upload
+  page.
+- **Multi-file upload commits to the same branch as one commit,** with one commit message and one target choice
+  (`direct` or a new branch). Limits: 25 MB a file (unchanged), 100 files and 100 MB a request. Peak
   memory is one file, not the sum.
-- **Several files change what the path means.** With one file the path is the file's path, or a folder when it ends in `/`,
-  as today. With several, it is the folder they go in (a trailing `/` is optional), and each file lands at
-  `<folder>/<its relative path>`. A dropped folder keeps its structure.
+- **The upload page's path is always a folder** (blank for the repository root, trailing `/` optional), and each file,
+  one or many, lands at `<folder>/<its relative path>` under its own name. A dropped or chosen folder keeps its structure.
+  Renaming an upload is a later edit; the typed path that names a file stays on Add a file.
 - **A file already on the branch is replaced,** as a single upload does today, and the commit page shows it as a
   modification. The upload list can't know the branch's current files without a lookup per row, so it doesn't warn: an
   accepted cost, listed under Out of Scope.
@@ -208,16 +214,22 @@ maintainer yet, so each is open to a veto before its ticket starts.
   `CommitFilesOnNewBranch(…)`, where `UploadedFile` is a path and an `io.Reader` opened by the caller. It cleans every path
   (`CleanFilePath`), refuses duplicates and file/folder collisions before writing anything, writes each blob as it reads
   it (so memory holds one file), builds one tree with `insertEntry`, and makes one commit through `commitOnto` (or
-  `commitNewBranch`). `CommitFile` stays as it is for the single-file and typed paths.
-- **Form.** The Upload tab's input gains `multiple`, and a "Choose folder" button (`webkitdirectory`) and a drop zone that
+  `commitNewBranch`). `CommitFile` stays as it is for typed contents.
+- **Page.** A new `upload_file.templ` page (mock `mockups/upload_file.html`): breadcrumb and title "Upload files", an
+  "Upload to folder" field, the drop zone and file list, then the commit card. The submit button stays disabled until a
+  file is chosen and reads "Commit N files" / "Propose N files". `new_file.templ` loses its Upload tab, its `file` input
+  and the `UploadName` note; its Alpine `x-data` sends a `#upload` hash to the upload page.
+- **Form.** The upload input takes `multiple`, and a "Choose folder" button (`webkitdirectory`) and a drop zone that
   walks a dropped directory. The client builds the multipart body itself: one `file` part per file plus a `file_path` field
   carrying its relative path (Go drops directories from a multipart filename). A list under the zone shows each file's
   destination and size with a Remove button; the commit message placeholder reads "Add N files". The size check
-  (`newfile-form`'s submit script) grows to the 100 MB and 100-file limits. Without JavaScript the plain input still
+  (today `newfile-form`'s submit script, moved to the upload form) grows to the 100 MB and 100-file limits. Without JavaScript the plain input still
   works, one name per file.
-- **Handler.** `SubmitNewFile` reads one or many `file` parts and takes the one-file path unchanged when there is one.
-  `MaxNewFileBodyBytes` becomes the batch cap (100 MB plus form overhead); the 25 MB per-file check stays. Push
-  protection scans every file and a refusal lists each blocked path; branch protection, storage quota, mirror and archived
+- **Handler.** `PageUpload` and `SubmitUpload` in `repo_files_page_handler.go` / `repo_files_handler.go`. `SubmitUpload`
+  reads one or many `file` parts and always goes through `CommitFiles`; `SubmitNewFile` keeps typed contents only, and
+  the upload tests in `repo_files_handler_test.go` move to `SubmitUpload`. A new `MaxUploadBodyBytes` is the batch cap
+  (100 MB plus form overhead), applied on the upload route; the router-wide `MaxFormBodySize(MaxNewFileBodyBytes)` must
+  not cut the upload body short. The 25 MB per-file check stays. Push protection scans every file and a refusal lists each blocked path; branch protection, storage quota, mirror and archived
   checks run once. `PushService.AfterWebCommit` runs once with the one `RefUpdate`.
 - **Refusal copy.** One alert names the failing paths ("2 files weren't added: `a/b` is a folder on this branch, `c.txt` is
   listed twice") with the form kept, as the single-file alert does. The already-chosen files are re-listed as "choose
