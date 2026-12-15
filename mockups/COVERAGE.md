@@ -264,6 +264,9 @@ Some controls and forms have no behaviour. In particular:
   "N of M in Shipped"; the bar is hidden for a board with no cards.
 - **Project board cards.** Every card opens the card dialog, with the linked issue or PR shown as a link inside it. In
   the real app only note cards open the dialog; a linked issue or PR card navigates straight to that item.
+- **Log viewer design mock.** `actions_run_log_viewer.html` is a design mock for the unshipped CI log viewer
+  ([spec](../.scratch/2026-12-15-ci-log-viewer/spec.md)): two layouts (A, B) and five states behind a dashed bar. It has
+  no templ yet; the last ticket of the spec folds the chosen layout into `actions_run.html` and deletes this file.
 - **CI mocks.** `actions.html`, `actions_run.html`, `pr_checks.html` and `repo_settings_ci.html` carry a dashed "Mock
   state" bar (or `?state=` and `?role=reader|writer|admin`) that switches states and the viewer's role in the page. The
   real pages derive both from the data and the session, and have no such bar.
