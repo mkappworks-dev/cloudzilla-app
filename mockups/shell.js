@@ -561,8 +561,28 @@
     var text = b.dataset.copyText !== undefined ? b.dataset.copyText : src && (src.value || src.innerText).trim();
     if (navigator.clipboard && text) navigator.clipboard.writeText(text);
     var c = b.querySelector('[data-icon-copy]'), d = b.querySelector('[data-icon-done]');
+    var what = (b.getAttribute('aria-label') || 'Copy').replace(/^Copy /, '');
+    var wrap = b.parentNode, pill = wrap.querySelector('[data-copied-pill]'), live = wrap.querySelector('[data-copied-live]');
+    if (!pill) {
+      wrap.classList.add('relative');
+      pill = document.createElement('span');
+      pill.setAttribute('data-copied-pill', '');
+      pill.setAttribute('aria-hidden', 'true');
+      pill.className = 'pointer-events-none absolute right-full top-1/2 z-10 mr-1 -translate-y-1/2 whitespace-nowrap rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-success shadow-sm';
+      pill.textContent = 'Copied';
+      live = document.createElement('span');
+      live.setAttribute('data-copied-live', '');
+      live.className = 'sr-only';
+      live.setAttribute('role', 'status');
+      live.setAttribute('aria-live', 'polite');
+      wrap.insertBefore(pill, b); wrap.appendChild(live);
+    }
+    pill.hidden = false; live.textContent = 'Copied ' + what;
     c.hidden = true; d.hidden = false; b.classList.add('text-success');
-    setTimeout(function () { c.hidden = false; d.hidden = true; b.classList.remove('text-success'); }, 1500);
+    clearTimeout(b._copied);
+    b._copied = setTimeout(function () {
+      c.hidden = false; d.hidden = true; b.classList.remove('text-success'); pill.hidden = true; live.textContent = '';
+    }, 2000);
   });
 
   // Anything left unwired says so instead of failing silently: a `#` link or a button that changed nothing on the
