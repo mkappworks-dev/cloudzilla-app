@@ -43,7 +43,7 @@
     <div class="flex items-start justify-between gap-4">
       <div class="min-w-0">
         <h2 class="text-[13px] font-semibold leading-none tracking-tight">Instance runners</h2>
-        <p class="text-[12px] text-muted-foreground mt-1.5">Claim Jobs from every repository that has CI on. A repository's own runners are managed in its Settings.</p>
+        <p class="text-[12px] text-muted-foreground mt-1.5">Claim jobs from every repository that has CI on. Jobs stay queued until a runner claims them. A repository's own runners are managed in its Settings.</p>
       </div>
       <button type="button" data-runner-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">New runner</button>
     </div>
@@ -106,15 +106,15 @@
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-[13px] font-semibold leading-none tracking-tight">CI limits</h2>
-    <p class="text-[12px] text-muted-foreground">Read-only here. Change them under <span class="font-mono">ci.*</span> in <span class="font-mono">config.yaml</span> or with <span class="font-mono">CZ_CI_*</span> and restart.</p>
+    <p class="text-[12px] text-muted-foreground">Read-only here. Change a limit under <span class="font-mono">ci.*</span> in <span class="font-mono">config.yaml</span> or with <span class="font-mono">CZ_CI_*</span> and restart; the <a href="https://github.com/mkappworks-dev/cloudzilla-app/blob/main/docs/configuration.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-foreground">configuration reference</a> lists each one.</p>
   </div>
   <div class="p-5">
     <dl class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-4 text-[13px]">
-      <div class="space-y-1"><dt class="text-xs font-medium text-muted-foreground font-mono">ci.max_jobs_per_run</dt><dd>50</dd></div>
-      <div class="space-y-1"><dt class="text-xs font-medium text-muted-foreground font-mono">ci.max_steps_per_run</dt><dd>200</dd></div>
-      <div class="space-y-1"><dt class="text-xs font-medium text-muted-foreground font-mono">ci.max_queued_runs_per_repo</dt><dd>20</dd></div>
-      <div class="space-y-1"><dt class="text-xs font-medium text-muted-foreground font-mono">ci.max_concurrent_runs_per_repo</dt><dd>5</dd></div>
-      <div class="space-y-1"><dt class="text-xs font-medium text-muted-foreground font-mono">ci.max_job_minutes</dt><dd>360</dd></div>
+      <div class="space-y-1"><dt class="text-xs font-medium text-muted-foreground">Most jobs per run</dt><dd>50</dd><dd class="font-mono text-[11px] text-muted-foreground">ci.max_jobs_per_run</dd></div>
+      <div class="space-y-1"><dt class="text-xs font-medium text-muted-foreground">Most steps per run</dt><dd>200</dd><dd class="font-mono text-[11px] text-muted-foreground">ci.max_steps_per_run</dd></div>
+      <div class="space-y-1"><dt class="text-xs font-medium text-muted-foreground">Most queued runs per repository</dt><dd>20</dd><dd class="font-mono text-[11px] text-muted-foreground">ci.max_queued_runs_per_repo</dd></div>
+      <div class="space-y-1"><dt class="text-xs font-medium text-muted-foreground">Most concurrent runs per repository</dt><dd>5</dd><dd class="font-mono text-[11px] text-muted-foreground">ci.max_concurrent_runs_per_repo</dd></div>
+      <div class="space-y-1"><dt class="text-xs font-medium text-muted-foreground">Longest job, minutes</dt><dd>360</dd><dd class="font-mono text-[11px] text-muted-foreground">ci.max_job_minutes</dd></div>
     </dl>
   </div>
 </div>

@@ -1097,7 +1097,8 @@ organization settings page). [ADR 1](./adr/0001-superadmin-admin-mode.md) record
   failure limit. It sets an HttpOnly `<auth.cookie_name>_admin` cookie holding a random token; `admin_modes`
   (migration 117) keeps its SHA-256, the user, the `session_version` at entry, `expires_at` and `ended_at`. Only that
   browser has admin rights.
-- **Length.** `auth.admin_mode_ttl`, one hour by default ([configuration](./configuration.md)).
+- **Length.** `auth.admin_mode_ttl`, one hour by default ([configuration](./configuration.md)). The admin-mode page says
+  so: it ends after that time, or sooner on Leave admin mode, sign-out or a password change.
 - **Ending.** `POST /admin/mode/leave`, logout, a `session_version` bump (**Sign out other sessions**, a password change
   or reset, suspension), losing the superadmin role, or the expiry. The banner, the admin-mode page and the **Admin
   mode** tab at the end of the admin tab strip show when it ends; outside admin mode the tab says it is off.

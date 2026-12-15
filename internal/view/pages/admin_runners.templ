@@ -67,15 +67,16 @@ templ AdminRunners(data view.AdminRunnersData) {
 						CI limits
 					}
 					@components.CardDescription() {
-						Read-only here. Change them under <span class="font-mono">ci.*</span> in <span class="font-mono">config.yaml</span> or with <span class="font-mono">CZ_CI_*</span> and restart.
+						Read-only here. Change a limit under <span class="font-mono">ci.*</span> in <span class="font-mono">config.yaml</span> or with <span class="font-mono">CZ_CI_*</span> and restart; the <a href="https://github.com/mkappworks-dev/cloudzilla-app/blob/main/docs/configuration.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-foreground">configuration reference</a> lists each one.
 					}
 				}
 				@components.CardContent() {
 					<dl class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-4 text-[13px]">
 						for _, l := range data.Limits {
 							<div class="space-y-1">
-								<dt class="text-xs font-medium text-muted-foreground font-mono">{ l.Key }</dt>
+								<dt class="text-xs font-medium text-muted-foreground">{ l.Label }</dt>
 								<dd>{ l.Value }</dd>
+								<dd class="font-mono text-[11px] text-muted-foreground">{ l.Key }</dd>
 							</div>
 						}
 					</dl>
