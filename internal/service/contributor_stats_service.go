@@ -79,17 +79,32 @@ func (s *ContributorStatsService) ForRepo(ctx context.Context, repoID int64) ([]
 	return out, nil
 }
 
-// rankContributors orders by commits, most first, then by username: the groups come out of a map, so without the
-// tie-break equal counts swap places on every load.
+// rankContributors orders with compareContributors: the groups come out of a map, so without the tie-break equal
+// counts swap places on every load.
 func rankContributors(out []ContributorWithTimeline) {
 	slices.SortFunc(out, func(a, b ContributorWithTimeline) int {
-		if a.Commits != b.Commits {
-			return b.Commits - a.Commits
-		}
-		return strings.Compare(a.Username, b.Username)
+		return compareContributors(a.Commits, a.Username, "", b.Commits, b.Username, "")
 	})
+}
+
+// compareContributors is the one contributor order: commits descending, then name, then email for authors who share
+// a name. The sidebar and the Contributors page must agree on it.
+func compareContributors(aCommits int, aName, aEmail string, bCommits int, bName, bEmail string) int {
+	if aCommits != bCommits {
+		return bCommits - aCommits
+	}
+	if c := strings.Compare(aName, bName); c != 0 {
+		return c
+	}
+	return strings.Compare(aEmail, bEmail)
 }
 
 func (s *ContributorStatsService) IngestCommit(ctx context.Context, repoID, userID int64, when time.Time, sha string, additions, deletions int) error {
 	return s.stats.IngestCommitTx(ctx, repoID, userID, sha, when, additions, deletions)
+}
+
+func sortContributorStats(stats []ContributorStat) {
+	slices.SortFunc(stats, func(a, b ContributorStat) int {
+		return compareContributors(a.Commits, a.Name, a.Email, b.Commits, b.Name, b.Email)
+	})
 }
