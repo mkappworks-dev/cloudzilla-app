@@ -6,6 +6,7 @@ import (
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/storer"
 	"github.com/go-git/go-git/v5/storage"
 )
@@ -34,36 +35,52 @@ func (s fallbackStorer) EncodedObject(t plumbing.ObjectType, h plumbing.Hash) (p
 	return o, err
 }
 
+// openForCompare opens the base repository. For a fork head it also returns the head branch's tip, with the base's
+// store widened to read the fork's objects where they are: a comparison must not copy them into the base.
+func (s *CodeService) openForCompare(owner, repoName, headOwner, headName, headBranch string) (*gogit.Repository, plumbing.Hash, error) {
+	repo, err := s.openRepo(owner, repoName)
+	if err != nil {
+		return nil, plumbing.ZeroHash, err
+	}
+	if headOwner == "" {
+		return repo, plumbing.ZeroHash, nil
+	}
+	headRepo, err := s.openRepo(headOwner, headName)
+	if err != nil {
+		return nil, plumbing.ZeroHash, fmt.Errorf("open head repository: %w", err)
+	}
+	ref, err := headRepo.Reference(plumbing.NewBranchReferenceName(headBranch), true)
+	if err != nil {
+		return nil, plumbing.ZeroHash, fmt.Errorf("head branch %q: %w", headBranch, ErrRefNotFound)
+	}
+	widened, err := gogit.Open(fallbackStorer{repo.Storer, headRepo.Storer}, nil)
+	if err != nil {
+		return nil, plumbing.ZeroHash, err
+	}
+	return widened, ref.Hash(), nil
+}
+
+// compareHead resolves the head commit: headHash when the head is a fork's branch, else headBranch in repo.
+func compareHead(repo *gogit.Repository, headBranch string, headHash plumbing.Hash) (*object.Commit, error) {
+	if !headHash.IsZero() {
+		return repo.CommitObject(headHash)
+	}
+	c, _, err := resolveRef(repo, headBranch)
+	return c, err
+}
+
 // Compare previews a pull request from headBranch into base. headOwner and headName are empty unless the head is a
 // fork, whose objects are read where they are: a preview must not copy them into the base repository.
 func (s *CodeService) Compare(owner, repoName, headOwner, headName, base, headBranch string) (*Comparison, error) {
-	repo, err := s.openRepo(owner, repoName)
+	repo, headHash, err := s.openForCompare(owner, repoName, headOwner, headName, headBranch)
 	if err != nil {
 		return nil, err
-	}
-	var headHash plumbing.Hash
-	if headOwner != "" {
-		headRepo, err := s.openRepo(headOwner, headName)
-		if err != nil {
-			return nil, fmt.Errorf("open head repository: %w", err)
-		}
-		ref, err := headRepo.Reference(plumbing.NewBranchReferenceName(headBranch), true)
-		if err != nil {
-			return nil, fmt.Errorf("head branch %q: %w", headBranch, err)
-		}
-		headHash = ref.Hash()
-		if repo, err = gogit.Open(fallbackStorer{repo.Storer, headRepo.Storer}, nil); err != nil {
-			return nil, err
-		}
 	}
 	baseCommit, _, err := resolveRef(repo, base)
 	if err != nil {
 		return nil, err
 	}
-	headCommit, _, err := resolveRef(repo, headBranch)
-	if headOwner != "" {
-		headCommit, err = repo.CommitObject(headHash)
-	}
+	headCommit, err := compareHead(repo, headBranch, headHash)
 	if err != nil {
 		return nil, err
 	}

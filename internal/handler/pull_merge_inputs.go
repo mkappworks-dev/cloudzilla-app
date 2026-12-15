@@ -59,6 +59,7 @@ func (h *Handler) loadMergeInputs(ctx context.Context, repo *model.Repository, o
 		box.CanSquash = !mg.HasConflicts && mg.Ahead > 0
 		box.CanRebase = !mg.HasConflicts && mg.Ahead > 0
 	}
+	h.resolveConflictsOffer(ctx, &box, repo, owner, repoName, pull, canWrite, warn)
 	box.UpdateFromFork = pull.CrossRepo && !box.Unavailable && box.Behind > 0
 	box.CanUpdateBranch = canWrite && !pull.CrossRepo && !repo.ContentReadOnly() && !pull.IsDraft && !box.Unavailable &&
 		!box.HasConflicts && box.Ahead > 0 && box.Behind > 0
@@ -144,4 +145,36 @@ func (h *Handler) pullBlockers(ctx context.Context, repo *model.Repository, owne
 		return nil
 	}
 	return blockerStrip(h.loadMergeInputs(ctx, repo, owner, repoName, pull, canWrite, canManage), owner, repoName, pull)
+}
+
+// crossRepoResolveNote is shown on a fork pull request's conflicts instead of the resolver button.
+const crossRepoResolveNote = "The head branch is in a fork, which Cloudzilla never writes to, so the conflicts can't be resolved here."
+
+// resolveConflictsOffer decides whether the merge box offers the resolver, reading the conflicts only when a writer
+// could use them so the other tabs' blocker strips cost nothing extra.
+func (h *Handler) resolveConflictsOffer(ctx context.Context, box *components.MergeabilityBoxData, repo *model.Repository, owner, repoName string, pull *model.PullRequest, canWrite bool, warn func(string, error)) {
+	if !box.HasConflicts || box.Unavailable || !canWrite || pull.State != model.PRStateOpen || repo.ContentReadOnly() {
+		return
+	}
+	if pull.CrossRepo {
+		box.ResolveNote = crossRepoResolveNote
+		return
+	}
+	conflicts, err := h.Services.Code.PullConflicts(ctx, owner, repoName, pull.BaseBranch, pull.HeadRef())
+	if err != nil {
+		warn("reading the conflicts failed; the merge box won't offer the resolver", err)
+		return
+	}
+	if u := conflicts.Unresolvable; u.Cause != "" {
+		box.ResolveNote = "These conflicts can't be resolved here: " + u.Cause
+		if u.Path != "" {
+			box.ResolveNote += " (" + u.Path + ")"
+		}
+		box.ResolveNote += "."
+		return
+	}
+	if len(conflicts.Files) > 0 {
+		box.CanResolveConflicts = true
+		box.ResolveURL = fmt.Sprintf("/%s/%s/pulls/%d/resolve-conflicts", owner, repoName, pull.Number)
+	}
 }
