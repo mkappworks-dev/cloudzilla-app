@@ -61,6 +61,11 @@ type UserData struct {
 	StarsTabPage       int
 	StarsTabTotalPages int
 
+	// Followers and Following tabs — populated only when ?tab=followers or ?tab=following
+	FollowTabRows       []FollowRow
+	FollowTabPage       int
+	FollowTabTotalPages int
+
 	// Gists tab — populated only when ?tab=gists
 	GistsTabItems      []GistTabItem
 	GistsTabPage       int
@@ -72,6 +77,13 @@ type FollowButtonData struct {
 	Username  string
 	Following bool
 	LoggedIn  bool
+}
+
+// FollowRow is one person on the Followers or Following tab. Button is unused when the row is the viewer.
+type FollowRow struct {
+	model.FollowEntry
+	Button FollowButtonData
+	IsSelf bool
 }
 
 // FollowSwapData is what a follow or unfollow sends back: the new button and both users' new counts.

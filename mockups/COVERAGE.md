@@ -210,10 +210,10 @@ Some controls and forms have no behaviour. In particular:
 - **Ahead of the app (admin-and-people, `.scratch/2026-12-15-admin-and-people`):** until its tickets land,
   `admin_users.html` draws Invite user and New user (header buttons, `?dialog=invite` or `?dialog=newuser` opens a
   dialog, `&state=link` shows the link; the dialogs ask for the password first and show a canned link), "Username or
-  email contains" and a Two-factor filter; `profile.html` draws follower and following counts, the Followers and
-  Following tabs (`?tab=followers`, `?tab=following`) and, with `?state=other`, another user's profile with a Follow
-  button; `stars.html` draws a search box, Sort, paging (4 a page here) and an Unstar button on each row. The real pages
-  have none of these yet.
+  email contains" and a Two-factor filter; `stars.html` draws a search box, Sort, paging (4 a page here) and an Unstar
+  button on each row. The real Stars page has none of these yet.
+- **Mock-only state:** `profile.html?state=other` draws another user's profile, with Follow in place of Edit profile and
+  Share; `?tab=followers` and `?tab=following` draw the two lists the counts link to.
 - **Mock-only state:** `invite.html?state=invalid` and `signup_complete.html?state=invalid` draw the dead-link pages
   with the recovery contact box (`&contact=none` draws the box with no published contact);
   `verify_email.html?state=expired` and `?state=invalid` draw the dead verification link, signed out, and with

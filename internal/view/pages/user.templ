@@ -275,6 +275,14 @@ templ User(data view.UserData) {
 				@userGistsTab(data)
 			}
 
+			if data.Tab == "followers" {
+				@userFollowTab(data, "Followers", followersSummary(data), "No followers yet.")
+			}
+
+			if data.Tab == "following" {
+				@userFollowTab(data, "Following", followingSummary(data), "Not following anyone.")
+			}
+
 		</div>
 	}
 }
@@ -470,6 +478,72 @@ templ userGistsTab(data view.UserData) {
 			</div>
 		}
 	</section>
+}
+
+templ userFollowTab(data view.UserData, title, summary, empty string) {
+	{{ id := data.Tab + "-tab-heading" }}
+	<section aria-labelledby={ id }>
+		<div class="mb-6 min-w-0">
+			<h2 id={ id } class="text-2xl font-semibold tracking-tight">{ title }</h2>
+			<p class="mt-1 text-[13px] text-muted-foreground">{ summary }</p>
+		</div>
+		if len(data.FollowTabRows) > 0 {
+			<ul class="border border-border rounded-md bg-card divide-y divide-border overflow-hidden" aria-label={ title }>
+				for _, row := range data.FollowTabRows {
+					<li class="flex items-center gap-3 px-4 py-3">
+						@components.Avatar(row.Username, components.AvatarSizeMD, "")
+						<div class="min-w-0 flex-1">
+							<a href={ templ.SafeURL("/" + row.Username) } class="text-[13.5px] font-medium hover:underline">{ row.Username }</a>
+							if line := followRowLine(row); line != "" {
+								<p class="text-xs text-muted-foreground truncate">{ line }</p>
+							}
+						</div>
+						if !row.IsSelf {
+							@fragments.FollowButton(row.Button)
+						}
+					</li>
+				}
+			</ul>
+			@profilePagination(data.FollowTabPage, data.FollowTabTotalPages, "/"+data.User.Username+"?tab="+data.Tab)
+		} else {
+			<div class="border border-border rounded-md bg-card px-5 py-12 text-center text-[13px] text-muted-foreground">
+				{ empty }
+			</div>
+		}
+	</section>
+}
+
+// followRowLine is the line under a person's name: their name and location, or else their bio.
+func followRowLine(row view.FollowRow) string {
+	parts := []string{}
+	for _, p := range []string{row.Name, row.Location} {
+		if p != "" {
+			parts = append(parts, p)
+		}
+	}
+	if len(parts) == 0 {
+		return row.Bio
+	}
+	return strings.Join(parts, " · ")
+}
+
+func peopleCount(n int) string {
+	if n == 1 {
+		return "1 person"
+	}
+	return strconv.Itoa(n) + " people"
+}
+
+func followersSummary(data view.UserData) string {
+	verb := " follow "
+	if data.Follows.Followers == 1 {
+		verb = " follows "
+	}
+	return peopleCount(data.Follows.Followers) + verb + data.User.Username + "."
+}
+
+func followingSummary(data view.UserData) string {
+	return data.User.Username + " follows " + peopleCount(data.Follows.Following) + "."
 }
 
 templ userGistRow(g view.GistTabItem) {

@@ -1,6 +1,7 @@
 package router_test
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -134,5 +135,86 @@ func TestProfilePages_FollowButtonAndCounts(t *testing.T) {
 		if strings.Contains(page, "failed sanitization") {
 			t.Error("the profile holds a blanked attribute")
 		}
+	}
+}
+
+func TestProfilePages_FollowTabsListInOrderAndPage(t *testing.T) {
+	e := newProfileEnv(t)
+	var names []string
+	for i := range 21 {
+		tag := fmt.Sprintf("f%02d", i)
+		id := testutil.SeedUser(t, e.db, tag+e.suffix)
+		names = append(names, "testuser_"+tag+e.suffix)
+		testutil.Exec(t, e.db, `INSERT INTO user_follows (follower_id, followee_id, created_at) VALUES ($1, $2, NOW() - $3 * interval '1 minute')`, id, e.owner.id, 100-i)
+	}
+	testutil.Exec(t, e.db, `UPDATE users SET name = 'Newest Name', location = 'Lisbon' WHERE username = $1`, names[20])
+	testutil.Exec(t, e.db, `INSERT INTO user_follows (follower_id, followee_id) VALUES ($1, $2)`, e.viewer.id, userIDByName(t, e, names[19]))
+	testutil.Exec(t, e.db, `INSERT INTO user_follows (follower_id, followee_id) VALUES ($1, $2), ($1, $3)`, e.owner.id, e.other.id, e.viewer.id)
+
+	page1 := e.get(t, "/"+e.owner.name+"?tab=followers", e.viewer.token).Body.String()
+	if !strings.Contains(page1, "21 people follow "+e.owner.name+".") {
+		t.Error("followers tab lacks its summary")
+	}
+	last := -1
+	for i := 20; i >= 1; i-- {
+		at := strings.Index(page1, `href="/`+names[i]+`"`)
+		if at < 0 {
+			t.Fatalf("page 1 lacks %s", names[i])
+		}
+		if at < last {
+			t.Errorf("%s is out of order", names[i])
+		}
+		last = at
+	}
+	if strings.Contains(page1, `href="/`+names[0]+`"`) {
+		t.Error("page 1 holds the oldest follower, who belongs on page 2")
+	}
+	if !strings.Contains(page1, "Newest Name · Lisbon") {
+		t.Error("the row lacks the name and location line")
+	}
+	if !strings.Contains(page1, `hx-delete="/api/users/`+names[19]+`/follow"`) || !strings.Contains(page1, `hx-post="/api/users/`+names[18]+`/follow"`) {
+		t.Error("row buttons don't show the viewer's follow state")
+	}
+	page2 := e.get(t, "/"+e.owner.name+"?tab=followers&page=2", e.viewer.token).Body.String()
+	if !strings.Contains(page2, `href="/`+names[0]+`"`) || strings.Contains(page2, `href="/`+names[1]+`"`) {
+		t.Error("page 2 does not hold just the oldest follower")
+	}
+
+	following := e.get(t, "/"+e.owner.name+"?tab=following", e.viewer.token).Body.String()
+	if !strings.Contains(following, e.owner.name+" follows 2 people.") {
+		t.Error("following tab lacks its summary")
+	}
+	if !strings.Contains(following, `href="/`+e.viewer.name+`"`) || !strings.Contains(following, `href="/`+e.other.name+`"`) {
+		t.Error("following tab lacks the followed users")
+	}
+	if strings.Contains(following, `id="follow-`+e.viewer.name+`"`) {
+		t.Error("the viewer's own row has a Follow button")
+	}
+	if !strings.Contains(following, `id="follow-`+e.other.name+`"`) {
+		t.Error("another user's row lacks its Follow button")
+	}
+	for _, page := range []string{page1, page2, following} {
+		if strings.Contains(page, "failed sanitization") {
+			t.Error("a follow tab holds a blanked attribute")
+		}
+	}
+}
+
+func userIDByName(t *testing.T, e profileEnv, name string) int64 {
+	t.Helper()
+	var id int64
+	if err := e.db.QueryRow(`SELECT id FROM users WHERE username = $1`, name).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func TestProfilePages_FollowTabsEmptyStates(t *testing.T) {
+	e := newProfileEnv(t)
+	if body := e.get(t, "/"+e.owner.name+"?tab=followers", "").Body.String(); !strings.Contains(body, "No followers yet.") {
+		t.Error("followers tab lacks its empty state")
+	}
+	if body := e.get(t, "/"+e.owner.name+"?tab=following", "").Body.String(); !strings.Contains(body, "Not following anyone.") {
+		t.Error("following tab lacks its empty state")
 	}
 }

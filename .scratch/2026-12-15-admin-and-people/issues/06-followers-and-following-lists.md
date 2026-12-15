@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 
 Spec: [../spec.md](../spec.md)
@@ -17,8 +17,8 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] Each tab lists the right users in order and pages (handler test)
-- [ ] The row button follows and unfollows in place
-- [ ] Empty states render for a user with no followers and one following nobody
-- [ ] `mockups/profile.html` and the real page checked at 1440, light and dark
+- [x] Each tab lists the right users in order and pages (handler test)
+- [x] The row button follows and unfollows in place
+- [x] Empty states render for a user with no followers and one following nobody
+- [x] `mockups/profile.html` and the real page checked at 1440, light and dark
 

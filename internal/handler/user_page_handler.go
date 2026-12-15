@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"html/template"
 	"log/slog"
 	"net/http"
@@ -86,7 +87,7 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 
 	tab := r.URL.Query().Get("tab")
 	switch tab {
-	case "repositories", "stars", "gists", "packages":
+	case "repositories", "stars", "gists", "packages", "followers", "following":
 	default:
 		tab = "overview"
 	}
@@ -203,6 +204,10 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 		data = h.buildStarsTabData(r, data, username, page)
 	case "gists":
 		data = h.buildGistsTabData(r, data, user.ID, isOwn, page, gistsTotal)
+	case "followers":
+		data = h.buildFollowersTabData(r, data, viewerID, page)
+	case "following":
+		data = h.buildFollowingTabData(r, data, viewerID, page)
 	case "packages":
 		if data.Packages, err = h.ownerPackagesData(r, user.Username); err != nil {
 			slog.Error("user profile: failed to load packages", "username", username, "error", err)
@@ -212,6 +217,9 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	keys := map[string]string{user.Username: user.AvatarKey}
+	for _, row := range data.FollowTabRows {
+		keys[row.Username] = row.AvatarKey
+	}
 	for _, m := range orgs {
 		keys[m.Org.Name] = m.Org.AvatarKey
 	}
@@ -369,6 +377,46 @@ func (h *Handler) buildStarsTabData(r *http.Request, data view.UserData, usernam
 	data.StarredRepos = all[start:end]
 	data.StarsTabPage = page
 	data.StarsTabTotalPages = totalPages
+	return data
+}
+
+func (h *Handler) buildFollowersTabData(r *http.Request, data view.UserData, viewerID *int64, page int) view.UserData {
+	return h.buildFollowTabData(r, data, viewerID, page, data.Follows.Followers, h.Services.Follow.ListFollowers)
+}
+
+func (h *Handler) buildFollowingTabData(r *http.Request, data view.UserData, viewerID *int64, page int) view.UserData {
+	return h.buildFollowTabData(r, data, viewerID, page, data.Follows.Following, h.Services.Follow.ListFollowing)
+}
+
+func (h *Handler) buildFollowTabData(r *http.Request, data view.UserData, viewerID *int64, page, total int,
+	list func(context.Context, int64, int, int) ([]model.FollowEntry, error)) view.UserData {
+	totalPages := max(1, (total+profileTabPageSize-1)/profileTabPageSize)
+	page = min(page, totalPages)
+	entries, err := list(r.Context(), data.User.ID, page, profileTabPageSize)
+	if err != nil {
+		slog.Warn("user profile follow tab: failed to list users", "username", data.User.Username, "tab", data.Tab, "error", err)
+	}
+	followed := map[int64]bool{}
+	if viewerID != nil && len(entries) > 0 {
+		ids := make([]int64, len(entries))
+		for i, e := range entries {
+			ids[i] = e.UserID
+		}
+		if followed, err = h.Services.Follow.FollowedAmong(r.Context(), *viewerID, ids); err != nil {
+			slog.Warn("user profile follow tab: failed to load follow state", "username", data.User.Username, "error", err)
+		}
+	}
+	rows := make([]view.FollowRow, len(entries))
+	for i, e := range entries {
+		rows[i] = view.FollowRow{
+			FollowEntry: e,
+			Button:      view.FollowButtonData{Username: e.Username, Following: followed[e.UserID], LoggedIn: viewerID != nil},
+			IsSelf:      viewerID != nil && *viewerID == e.UserID,
+		}
+	}
+	data.FollowTabRows = rows
+	data.FollowTabPage = page
+	data.FollowTabTotalPages = totalPages
 	return data
 }
 
