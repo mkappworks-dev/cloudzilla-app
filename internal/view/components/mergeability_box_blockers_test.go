@@ -69,7 +69,7 @@ func TestMergeabilityBox_UnresolvedThreadsNoteUnlessARuleBlocks(t *testing.T) {
 	if !strings.Contains(out, `data-merge-note="unresolved-threads"`) || !strings.Contains(out, "2 unresolved threads") {
 		t.Errorf("expected the unresolved threads note: %s", out)
 	}
-	if !strings.Contains(out, mergeTitle(mergeStateOf(d))) {
+	if !strings.Contains(out, mergeTitle(d, mergeStateOf(d))) {
 		t.Errorf("the note must not change the merge state: %s", out)
 	}
 

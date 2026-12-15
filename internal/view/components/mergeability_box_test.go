@@ -305,3 +305,32 @@ func TestMergeabilityBox_SaysWhenApprovalsPredateThePush(t *testing.T) {
 		t.Errorf("missing %q in %s", want, out)
 	}
 }
+
+func TestMergeabilityBox_ReadyTitleNamesWhatRemains(t *testing.T) {
+	d := writerBox()
+	d.Mergeable, d.Ahead = true, 3
+	if out := renderBox(t, d); !strings.Contains(out, ">Ready to merge<") {
+		t.Errorf("a clean box says plain Ready to merge: %s", out)
+	}
+	d.Behind, d.UnresolvedThreads = 2, 1
+	out := renderBox(t, d)
+	if !strings.Contains(out, ">Ready to merge, 2 behind the base branch, 1 unresolved thread<") {
+		t.Errorf("the title says what remains: %s", out)
+	}
+	d.RuleBlocks = []RuleBlock{{BlockerResolvedThreads, "1 unresolved conversation"}}
+	if got := mergeTitle(d, mergeStateOf(d)); strings.Contains(got, "Ready to merge") {
+		t.Errorf("a blocking thread rule is no Ready: %q", got)
+	}
+}
+
+func TestMergeabilityBox_DraftWithConflictsLeadsWithTheConflict(t *testing.T) {
+	d := writerBox()
+	d.Draft, d.HasConflicts = true, true
+	out := renderBox(t, d)
+	if !strings.Contains(out, ">Draft with merge conflicts<") {
+		t.Errorf("the title leads with the conflict: %s", out)
+	}
+	if note, button := strings.Index(out, "Resolve the conflicts first"), strings.Index(out, ">Ready for review<"); note < 0 || button < 0 || note > button {
+		t.Errorf("the conflict note comes before Ready for review (%d, %d): %s", note, button, out)
+	}
+}

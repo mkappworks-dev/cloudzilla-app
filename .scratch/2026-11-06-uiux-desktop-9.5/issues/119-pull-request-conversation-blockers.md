@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -28,8 +28,8 @@ Shot names refer to the wave 10 capture; the screenshots are not kept in the rep
 
 ## Acceptance criteria
 
-- [ ] The states named above are fixed in light and dark at 1440
-- [ ] The matching page in `mockups/` changes in the same PR when the layout or copy does
+- [x] The states named above are fixed in light and dark at 1440
+- [x] The matching page in `mockups/` changes in the same PR when the layout or copy does
 
 ## Verification
 
@@ -38,3 +38,5 @@ Seeded throwaway server, the named states at 1440 in light and dark, checked aga
 ## Comments
 
 2026-12-15 (wave 10 re-score): opened by ticket 22.
+
+2026-12-15 (Claude): done. The Conversation tab shows the same "Blocked" row as the other three, with a "Jump to merge box" link, so the nav sits at the same y on all four tabs (263 px at 1440 on a conflicted pull request). The green box says "Ready to merge" alone only when nothing remains, otherwise "Ready to merge, 3 behind the base branch, 1 unresolved thread". A draft with conflicts reads "Draft with merge conflicts" and the conflict note comes before Ready for review. `mockups/pr.html` carries the strip and both titles. Checked in light and dark at 1440 on a seeded throwaway server.

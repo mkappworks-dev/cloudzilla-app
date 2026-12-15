@@ -238,8 +238,12 @@ Auto-merge is offered only in "Review required" and "Waiting on checks": failing
 first. Once armed, any non-draft state shows who armed it and the strategy, with Disable. With no branch protection rule
 there are no required reviews or checks, so the box goes from Ready straight to Merge.
 
+**Ready title.** A green box says "Ready to merge" alone only when nothing is left to note. Behind the base branch, or
+with unresolved threads no rule blocks on, it names what remains: "Ready to merge, 2 behind the base branch".
+
 **Blocker strip.** Every PR tab (Conversation, Commits, Checks, Files) shows a "Blocked" row under the "wants to merge"
-line, one link per blocker. `Handler.loadMergeInputs` reads everything the box depends on (draft, `Mergeability`,
+line, one link per blocker, so the header is the same height on all four. The Conversation tab adds a "Jump to merge
+box" link at the row's end. `Handler.loadMergeInputs` reads everything the box depends on (draft, `Mergeability`,
 standing requests for changes, required review and check counts) into a `MergeabilityBoxData`. The Conversation tab
 renders the box from it; the other tabs call `loadMergeInputs` through `pullBlockers`. `components.MergeBlockers` maps
 those inputs to the ordered list, so the strip's first item is always the box's state:
@@ -265,8 +269,8 @@ merge.
 **Conflicts:** the box lists up to 10 conflicting paths, each linked to its file on the Files tab, then "and N more"
 (`Mergeability.ConflictPaths`, from the same in-memory merge as the check, so there is no second merge). It then lists
 the commands for merging base into head locally (`git fetch`, `git switch`, `git merge`, `git push`) and a Check again
-button. A draft with conflicts shows the same paths and steps beneath its Draft header. There is no in-browser conflict
-editor.
+button. A draft with conflicts shows the same paths and steps beneath a "Draft with merge conflicts" header, and its
+footer puts the conflict note before Ready for review. There is no in-browser conflict editor.
 
 **Empty comparison:** `PullService.CreateFromHead` returns `ErrPullNoChanges` when head has no commit base lacks. The
 JSON API answers `422` and the form re-renders with the compare page's sentence. On the new pull request form, a compare
