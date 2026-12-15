@@ -391,18 +391,6 @@ type PullCompareData struct {
 // BranchListingMessage is shown when branches couldn't be listed.
 const BranchListingMessage = "Couldn't list branches, try again."
 
-// MissingSentence says which branch the repository lacks, or is empty when none is missing.
-func (d *PullCompareData) MissingSentence() string {
-	if d == nil || d.Missing == "" {
-		return ""
-	}
-	where := "this repository"
-	if d.MissingIn != "" {
-		where = d.MissingIn
-	}
-	return "There's no branch " + d.Missing + " in " + where + "."
-}
-
 // ReviewThreadItem is one line of a review's thread list on the Conversation tab.
 type ReviewThreadItem struct {
 	ID       int64

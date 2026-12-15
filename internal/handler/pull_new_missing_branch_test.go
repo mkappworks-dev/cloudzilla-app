@@ -20,7 +20,7 @@ func TestPageNewPull_MissingHeadNamesTheBranchAndBlocksSubmit(t *testing.T) {
 
 	assertContains(t, page, `There's no branch <span class="font-mono">chore/apply-session</span> in this repository.`)
 	assertContains(t, page, `<option value="chore/apply-session" selected>`)
-	assertContains(t, page, "{ reason: &#34;There&#39;s no branch chore/apply-session in this repository.")
+	assertContains(t, page, "{ reason: &#34;Fix the branches above")
 	if strings.Contains(page, "The comparison couldn&#39;t be loaded") {
 		t.Error("a missing branch reads as a transient load failure")
 	}

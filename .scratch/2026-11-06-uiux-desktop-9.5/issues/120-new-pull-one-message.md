@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -27,8 +27,8 @@ Shot names refer to the wave 10 capture; the screenshots are not kept in the rep
 
 ## Acceptance criteria
 
-- [ ] The states named above are fixed in light and dark at 1440
-- [ ] The matching page in `mockups/` changes in the same PR when the layout or copy does
+- [x] The states named above are fixed in light and dark at 1440
+- [x] The matching page in `mockups/` changes in the same PR when the layout or copy does
 
 ## Verification
 
@@ -37,3 +37,5 @@ Seeded throwaway server, the named states at 1440 in light and dark, checked aga
 ## Comments
 
 2026-12-15 (wave 10 re-score): opened by ticket 22.
+
+2026-12-15 (Claude): done. Each blocked state is said once, in the summary under the pickers; the buttons carry only "Fix the branches above", and "Comparing a → b" shows only for a loaded comparison. A listing failure has a Retry button that re-runs the compare in place and keeps the title and description. The empty-repository card links to the repository's page (`EmptyStateAction`, "See push instructions"). The disabled buttons use the solid style from ticket 125; this ticket adds none. A rejected submit whose message the summary already gives isn't repeated in an alert. `mockups/pull_new.html` adds `#norepo` and a Retry. Checked in light and dark at 1440.

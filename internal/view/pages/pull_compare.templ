@@ -22,18 +22,13 @@ func pullCompareEmpty(data *view.PullCompareData) bool {
 	return data != nil && data.Comparison != nil && data.Comparison.TotalCommits == 0
 }
 
-const nothingToCompare = "Nothing to compare: pick two branches that differ."
+// fixBranchesReason is all the submit buttons say: the summary under the pickers holds the one full message.
+const fixBranchesReason = "Fix the branches above"
 
 // pullCompareReason is why the submit buttons are off for this comparison, or empty when they are on.
 func pullCompareReason(data *view.PullCompareData) string {
-	if data != nil && data.ListFailed {
-		return view.BranchListingMessage
-	}
-	if s := data.MissingSentence(); s != "" {
-		return s
-	}
-	if pullCompareEmpty(data) {
-		return nothingToCompare
+	if data != nil && (data.ListFailed || data.Missing != "" || pullCompareEmpty(data)) {
+		return fixBranchesReason
 	}
 	return ""
 }
@@ -56,11 +51,19 @@ templ PullCompareFragment(data *view.PullCompareData) {
 
 templ pullCompareSummary(data *view.PullCompareData, oob bool) {
 	<div id="compare-summary" class="mt-3 space-y-1.5 text-[12px] text-muted-foreground" role="status" x-init={ pullCompareInit(data) } if oob { hx-swap-oob="true" }>
-		<p>
-			Comparing <span class="font-mono text-foreground">{ data.HeadLabel }</span> → <span class="font-mono text-foreground">{ data.Base }</span>.
-		</p>
 		if data.ListFailed {
-			<p class="text-destructive">{ view.BranchListingMessage }</p>
+			<p class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-destructive">
+				{ view.BranchListingMessage }
+				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+					"type":       "button",
+					"hx-get":     "/" + data.Owner + "/" + data.RepoName + "/pulls/new/compare",
+					"hx-include": "#base_branch, #head_branch, #head_repo",
+					"hx-target":  "#compare-summary",
+					"hx-swap":    "outerHTML",
+				}) {
+					Retry
+				}
+			</p>
 		} else if data.Missing != "" {
 			<p class="text-destructive">There's no branch <span class="font-mono">{ data.Missing }</span> in { missingWhere(data) }.</p>
 		} else if c := data.Comparison; c == nil {
@@ -68,6 +71,9 @@ templ pullCompareSummary(data *view.PullCompareData, oob bool) {
 		} else if c.TotalCommits == 0 {
 			<p><span class="font-mono text-foreground">{ data.Base }</span> already has everything on this branch. Pick a different head branch.</p>
 		} else {
+			<p>
+				Comparing <span class="font-mono text-foreground">{ data.HeadLabel }</span> → <span class="font-mono text-foreground">{ data.Base }</span>.
+			</p>
 			<p class="flex flex-wrap items-center gap-x-2 gap-y-1">
 				if c.Mergeability.HasConflicts {
 					@components.Badge(components.BadgeDestructive) {
