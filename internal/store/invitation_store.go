@@ -26,12 +26,19 @@ func NewInvitationStore(db *sql.DB) *InvitationStore {
 	return &InvitationStore{db: db}
 }
 
+// Create refuses with ErrEmailTaken an email an account already has, in any case:
+// GetUsableByToken would treat that invitation as dead from the start.
 func (s *InvitationStore) Create(ctx context.Context, inv *model.Invitation) error {
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO invitations (token, email, invited_by_id, expires_at, created_at)
-		 VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+		 SELECT $1, $2, $3, $4, $5
+		 WHERE NOT EXISTS (SELECT 1 FROM users WHERE lower(users.email) = lower($2))
+		 RETURNING id`,
 		inv.Token, inv.Email, inv.InvitedByID, inv.ExpiresAt, inv.CreatedAt,
 	).Scan(&inv.ID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrEmailTaken
+	}
 	if err != nil {
 		return fmt.Errorf("invitation create: %w", err)
 	}
@@ -52,6 +59,15 @@ func (s *InvitationStore) GetUsableByToken(ctx context.Context, token string) (*
 		return nil, fmt.Errorf("invitation get usable by token: %w", err)
 	}
 	return inv, nil
+}
+
+// CountPending counts the invitations whose link still works.
+func (s *InvitationStore) CountPending(ctx context.Context) (int, error) {
+	var n int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM invitations WHERE `+usableInvitationCond).Scan(&n); err != nil {
+		return 0, fmt.Errorf("invitation count pending: %w", err)
+	}
+	return n, nil
 }
 
 func (s *InvitationStore) ListAll(ctx context.Context) ([]model.Invitation, error) {

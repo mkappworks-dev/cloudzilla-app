@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -23,7 +24,13 @@ func NewInvitationService(s *store.InvitationStore) *InvitationService {
 	return &InvitationService{store: s}
 }
 
+// Create returns ErrInvalidEmail for a malformed address and ErrEmailTaken for
+// one an account already has.
 func (s *InvitationService) Create(ctx context.Context, invitedByID int64, email string) (*model.Invitation, error) {
+	email = strings.TrimSpace(email)
+	if !emailRe.MatchString(email) {
+		return nil, ErrInvalidEmail
+	}
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
 		return nil, fmt.Errorf("generate token: %w", err)
@@ -49,6 +56,10 @@ func (s *InvitationService) GetUsable(ctx context.Context, token string) (*model
 
 func (s *InvitationService) List(ctx context.Context) ([]model.Invitation, error) {
 	return s.store.ListAll(ctx)
+}
+
+func (s *InvitationService) CountPending(ctx context.Context) (int, error) {
+	return s.store.CountPending(ctx)
 }
 
 func (s *InvitationService) Delete(ctx context.Context, id int64) error {

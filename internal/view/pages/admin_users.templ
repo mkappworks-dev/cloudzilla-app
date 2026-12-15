@@ -7,21 +7,37 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
 templ AdminUsers(data view.AdminUsersData) {
 	@layout.Base(data.BasePage, "Users") {
+		if data.Confirm.Any() {
+			@components.ConfirmIdentityDialog(data.Confirm)
+		}
+		@adminUsersDialog(fragments.AdminInviteDialogID) {
+			@fragments.AdminInviteForm(view.AdminInviteFormData{})
+		}
+		@adminUsersDialogScript()
 		<div class="space-y-6">
 			if data.RecoveryGap {
 				@recoveryGapAlert("/admin/settings#recovery-contact")
 			}
 			@adminTabs(data.BasePage, "/admin/users")
-			<div class="flex justify-between items-center">
-				<h1 class="text-2xl font-semibold tracking-tight">Users</h1>
-				<span class="text-sm text-muted-foreground">{ components.Count(data.TotalCount, "account", "accounts") }</span>
+			<div class="flex flex-wrap justify-between items-center gap-3">
+				<div class="flex items-baseline gap-3">
+					<h1 class="text-2xl font-semibold tracking-tight">Users</h1>
+					<span class="text-sm text-muted-foreground">{ components.Count(data.TotalCount, "account", "accounts") }</span>
+				</div>
+				<div class="flex items-center gap-2">
+					@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "button", "data-admin-dialog": fragments.AdminInviteDialogID}) {
+						Invite user
+					}
+				</div>
 			</div>
+			@fragments.AdminUsersPending(data.PendingInvitations, false)
 			<div class="rounded-md border border-border bg-card p-4">
 				<form method="GET" action="/admin/users" class="flex flex-wrap gap-4 items-end">
 					<div class="space-y-1.5">
@@ -132,6 +148,40 @@ templ AdminUsers(data view.AdminUsersData) {
 			@components.Pager(data.Page, totalPages, prevURL, nextURL)
 		</div>
 	}
+}
+
+// adminUsersDialog holds its form in a template and starts from a fresh copy on every open and close, so a link shown
+// once is gone when the dialog closes.
+templ adminUsersDialog(id string) {
+	<dialog id={ id } aria-labelledby={ id + "-title" } class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[20vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
+		<template>
+			{ children... }
+		</template>
+		<div id={ id + "-body" }></div>
+	</dialog>
+}
+
+templ adminUsersDialogScript() {
+	<script>
+		(function () {
+			function reset(d) {
+				var body = document.getElementById(d.id + '-body');
+				body.replaceChildren(d.querySelector('template').content.cloneNode(true));
+				if (window.htmx) htmx.process(body);
+			}
+			document.addEventListener('click', function (e) {
+				var b = e.target.closest && e.target.closest('[data-admin-dialog]');
+				if (!b) return;
+				var d = document.getElementById(b.getAttribute('data-admin-dialog'));
+				reset(d);
+				d.showModal();
+			});
+			document.querySelectorAll('dialog[id] > template').forEach(function (t) {
+				var d = t.parentElement;
+				d.addEventListener('close', function () { reset(d); });
+			});
+		})();
+	</script>
 }
 
 templ adminRoleBadge(superadmin bool) {

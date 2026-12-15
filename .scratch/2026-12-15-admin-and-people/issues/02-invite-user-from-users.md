@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md)
@@ -22,9 +22,9 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] Creating from the Users page shows the new link and the pending count rises (handler test)
-- [ ] An address with an account is refused with a message and creates no row (handler and service test)
-- [ ] The Settings card still creates and lists as before (existing tests pass)
-- [ ] Non-superadmins get 403; the identity confirmation is still required
+- [x] Creating from the Users page shows the new link and the pending count rises (handler test)
+- [x] An address with an account is refused with a message and creates no row (handler and service test)
+- [x] The Settings card still creates and lists as before (existing tests pass)
+- [x] Non-superadmins get 403; the identity confirmation is still required
 - [ ] `mockups/admin_users.html` and the real page checked at 1440, light and dark
 

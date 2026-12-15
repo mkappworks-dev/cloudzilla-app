@@ -106,22 +106,52 @@ func (h *Handler) CreateInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	email := r.FormValue("email")
+	email := strings.TrimSpace(r.FormValue("email"))
 	if email == "" {
 		http.Error(w, "email is required", http.StatusBadRequest)
 		return
 	}
-	if !h.confirmAction(w, r, claims.UserID, confirmationFrom(r), "") {
+	htmx := r.Header.Get("HX-Request") == "true"
+	usersDialog := htmx && r.FormValue("from") == "users"
+	slot := ""
+	if usersDialog {
+		slot = fragments.AdminInviteErrorSlot
+	}
+	if !h.confirmAction(w, r, claims.UserID, confirmationFrom(r), slot) {
 		return
 	}
 
-	_, err := h.Services.Invitation.Create(r.Context(), claims.UserID, email)
+	inv, err := h.Services.Invitation.Create(r.Context(), claims.UserID, email)
+	if refusal, status := invitationRefusal(err); refusal != "" {
+		switch {
+		case usersDialog:
+			h.render(w, r, fragments.AdminInviteForm(view.AdminInviteFormData{Email: email, Error: refusal}))
+		case htmx:
+			writeError(w, status, refusal)
+		default:
+			http.Error(w, refusal, status)
+		}
+		return
+	}
 	if err != nil {
+		slog.Error("create invitation", "error", err)
 		http.Error(w, "failed to create invitation", http.StatusInternalServerError)
 		return
 	}
 
-	if r.Header.Get("HX-Request") == "true" {
+	if usersDialog {
+		pending, err := h.Services.Invitation.CountPending(r.Context())
+		if err != nil {
+			slog.Error("count pending invitations", "error", err)
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		h.render(w, r, fragments.AdminInviteCreated(view.AdminInviteCreatedData{
+			Link:               h.Cfg.Server.BaseURL + "/invite/" + inv.Token,
+			PendingInvitations: pending,
+		}))
+		return
+	}
+	if htmx {
 		invitations, _ := h.Services.Invitation.List(r.Context())
 		if invitations == nil {
 			invitations = []model.Invitation{}
@@ -131,6 +161,17 @@ func (h *Handler) CreateInvitation(w http.ResponseWriter, r *http.Request) {
 	}
 
 	http.Redirect(w, r, "/admin/settings", http.StatusSeeOther)
+}
+
+// invitationRefusal is the message and status for an address the invitation service refuses, or "" for any other error.
+func invitationRefusal(err error) (string, int) {
+	switch {
+	case errors.Is(err, service.ErrEmailTaken):
+		return "This address already has an account.", http.StatusConflict
+	case errors.Is(err, service.ErrInvalidEmail):
+		return "Enter a valid email address.", http.StatusBadRequest
+	}
+	return "", 0
 }
 
 // AdminVerifyEmail handles POST /api/admin/users/verify-email: a superadmin

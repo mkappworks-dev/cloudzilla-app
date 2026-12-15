@@ -715,12 +715,21 @@ Terms of service text (`terms_content`) is saved with `POST /api/admin/terms` an
 
 Superadmin generates token link → shares manually. No SMTP required.
 
-1. Superadmin POSTs `email` to `/api/admin/invitations` → 32-byte hex token, 7-day expiry
+1. Superadmin POSTs `email` to `/api/admin/invitations` → 32-byte hex token, 7-day expiry. An address an account already
+   has (any case) is refused and no row is written, since `GetUsableByToken` would treat that invitation as dead from
+   the start.
 2. Admin panel displays `/invite/{token}` link for copying (the button reads **Create invitation link**: Cloudzilla
    never emails an invitation)
 3. Recipient visits link → form with `email` pre-filled (read-only)
 4. On submit: one transaction claims the invite (`accepted_at`) and creates the user with `is_invited = TRUE`, JWT
    cookie set → redirect `/`
+
+There are two entry points. The Invitations card on `/admin/settings#invitations` lists every invitation and gets the
+list back. **Invite user** on `/admin/users` opens a dialog that posts `from=users` and gets back the full
+`<base_url>/invite/{token}` link with a Copy button in place of its form, plus the page's "N pending invitations" line
+(invitations whose link still works, linking to the Settings card; hidden at zero). Both sit behind the
+[identity confirmation](#confirming-sensitive-actions). A refused address comes back as the dialog's form with an inline
+error, or as a 409 (`writeError`, shown as a toast) to the Settings card.
 
 `is_invited` users always bypass `allow_registration` and `allow_login` checks.
 
