@@ -62,9 +62,9 @@
         <div class="ml-auto flex items-center gap-2" data-when="viewer=writer">
           <a href="pull_new.html" class="h-8 px-3 inline-flex items-center text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Create pull request</a>
         </div>
-        <p data-when="viewer=reader" class="ml-auto text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
+        <p data-when="viewer=reader,anon" class="ml-auto text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
           <svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
-          Opening a pull request needs write access to <span class="font-mono">daisy/cloudzilla</span>.
+          <span data-when="viewer=reader">Opening a pull request needs write access to <span class="font-mono">daisy/cloudzilla</span>.</span><span data-when="viewer=anon">Sign in to open a pull request.</span>
         </p>
       </div>
       <section class="rounded-md border border-border bg-card" aria-labelledby="compare-commits-title">

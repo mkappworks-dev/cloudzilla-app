@@ -638,4 +638,6 @@ nothing, so a private fork's existence doesn't leak. A readable repository outsi
 fork of"). The head picker lists the base and every network repository the viewer can read (`CompareHeadRepos`, capped
 like the New pull request picker). **Create pull request** appears for a signed-in viewer who can write the head (any
 signed-in reader when the head is the repository itself) and opens `/pulls/new` prefilled with `base`, `head` and
-`head_repo`; otherwise one line says why. **Swap** mirrors the comparison onto the head repository.
+`head_repo`; otherwise one line says why. **Swap** mirrors the comparison: onto the head repository for a fork, or base
+and head exchanged for a branch of the repository itself. A signed-out viewer sees "Sign in to open a pull request." in
+place of the button.
