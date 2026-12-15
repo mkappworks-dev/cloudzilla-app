@@ -80,7 +80,7 @@ The current order, updated after each re-score. Rows in one step run as parallel
 | ✅    | 22 (wave 9)                | after step 17                                   | re-scored at 8.63 (one reviewer, scored at 1b30b181); see audit.md |
 | ✅    | 99–108 (wave 9 polish)     | four branches and PRs, grouped by the code they touch (table under Polish findings), a commit per ticket in number order; all four in parallel | merged (#392–#395) |
 | ✅    | 109–117 (wave 9 review)    | four branches and PRs from the post-merge review of #392–#395; each PR adds its own tickets | merged (#397–#400; 109, 110, 117 measured, no code change) |
-| 20   | 118 (last-commit walk)     | one branch and PR, `fix/last-commit-shared-walk`; the ticket lands with its PR | `ready-for-agent` |
+| ✅    | 118 (last-commit walk)     | one branch and PR, `fix/last-commit-shared-walk`; the ticket lands with its PR | one shared walk, 97.6 s → 9.8 s (10×) |
 | —    | 21 mock generator          | —                                               | wontfix: mocks stay hand-written            |
 
 Polish tickets update the hand mocks in `mockups/` in the same PR as the page (ticket 21, the generator, is `wontfix`).
@@ -283,7 +283,7 @@ tickets, so the files arrived with the fixes.
 | ✅   | 115 | Contributor row with no line changes                                   | `fix/wave-9-form-and-table-polish` | fixed (#397)                   |
 | ✅   | 116 | One contributor tie-break order                                        | `fix/wave-9-insights-followups`    | fixed (#398)                   |
 | ✅   | 117 | Last-commit walk benchmark                                             | `fix/wave-9-insights-followups`    | 134 s on main vs 304 s before #393; opened 118 |
-| 20   | 118 | Listing a wide directory walks the whole history once per untouched entry | `fix/last-commit-shared-walk`   | `ready-for-agent`              |
+| ✅   | 118 | Wide listing walks the whole history per untouched entry               | `fix/last-commit-shared-walk`      | 10× faster (97.6 s → 9.8 s)    |
 
 ### Mocks track
 

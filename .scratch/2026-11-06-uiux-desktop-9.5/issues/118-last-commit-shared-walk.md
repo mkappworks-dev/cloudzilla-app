@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -33,13 +33,13 @@ usable, so the first view of a large imported or mirrored repo after each push, 
 
 ## Acceptance criteria
 
-- [ ] A randomized equivalence test runs the old per-entry walk and the new shared walk on generated histories with
+- [x] A randomized equivalence test runs the old per-entry walk and the new shared walk on generated histories with
       merges, renames, deletions and re-additions, and they agree on every entry. The old walk is kept in the test as
       the oracle.
-- [ ] `code_service_tree_last_commit_merge_test.go` passes unchanged
-- [ ] On ticket 117's benchmark (100k commits, 200 entries, 10 untouched since the first commit), the listing is at
+- [x] `code_service_tree_last_commit_merge_test.go` passes unchanged
+- [x] On ticket 117's benchmark (100k commits, 200 entries, 10 untouched since the first commit), the listing is at
       least 10× faster than 134 s. Record the before and after numbers in the ticket's comments.
-- [ ] `docs/code-browser.md` describes the shared walk in one or two sentences
+- [x] `docs/code-browser.md` describes the shared walk in one or two sentences
 
 ## Verification
 
@@ -49,3 +49,19 @@ on main and on the branch.
 ## Comments
 
 2026-12-15 (wave 9 post-merge review): opened from ticket 117's benchmark (#398).
+
+2026-12-15 (fix/last-commit-shared-walk): `lastCommitsInDir` (`code_service_tree_last_commit_walk.go`) resolves a whole
+directory in one walk. The frontier is keyed by commit and popped newest committer time first. A parent with the same
+directory hash takes every pending entry without a tree read; otherwise only that parent's directory is read and the
+pending entries are compared once. `lastCommitTouching` stays for `LastCommitForPath`. The equivalence test runs 150
+random histories (merges, deletions, re-additions, renames, shuffled commit times) against a copy of the old walk.
+
+Ticket 117's benchmark again, one run each on an M5, fresh `CodeService` and repo opened per run:
+
+| Build                             | Time   | Allocated | Allocs |
+| --------------------------------- | ------ | --------- | ------ |
+| main (`0649b563`, per-entry walk) | 97.6 s | 71.6 GB   | 838 M  |
+| This branch (shared walk)         | 9.8 s  | 7.1 GB    | 83 M   |
+
+10× on the same machine in the same session, and 13.7× against the 134 s in ticket 117. What remains is go-git reopening
+the packfile for each of the three objects read per commit (commit, root tree, `wide/` tree), about 300k reads.

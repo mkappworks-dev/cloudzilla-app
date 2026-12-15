@@ -91,8 +91,18 @@ func (s *CodeService) ListEntriesWithLastCommit(ctx context.Context, r *model.Re
 		}
 	}
 
+	lasts, err := lastCommitsInDir(ctx, repo, commit, dir, tree.Entries)
+	if err != nil {
+		// Cancellation must propagate; otherwise partial entries ship with empty LastCommit.
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return nil, err
+		}
+		slog.Warn("tree last-commit walk failed",
+			"owner", owner, "repo", repoName, "ref", ref, "dir", dir, "error", err)
+	}
+
 	out := make([]TreeEntryWithLastCommit, 0, len(tree.Entries))
-	for _, entry := range tree.Entries {
+	for i, entry := range tree.Entries {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
@@ -101,20 +111,7 @@ func (s *CodeService) ListEntriesWithLastCommit(ctx context.Context, r *model.Re
 			Path:  joinPath(dir, entry.Name),
 			IsDir: entry.Mode == filemode.Dir || entry.Mode == filemode.Submodule,
 		}
-		last, err := s.lastCommitTouching(ctx, repo, commit, e.Path)
-		if err != nil {
-			// Cancellation must propagate; otherwise partial entries ship with empty LastCommit.
-			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-				return nil, err
-			}
-			slog.Warn("tree last-commit lookup failed",
-				"owner", owner,
-				"repo", repoName,
-				"ref", ref,
-				"path", e.Path,
-				"error", err,
-			)
-		} else if last != nil {
+		if last := lasts[i]; last != nil {
 			e.LastCommit.SHA = last.Hash.String()
 			e.LastCommit.Message = FirstLine(last.Message)
 			e.LastCommit.Author = last.Author.Name
