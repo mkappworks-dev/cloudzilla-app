@@ -11,7 +11,10 @@ func TestCopyButton(t *testing.T) {
 		`x-data="{ copied: false }"`,
 		// A live region beside the button: the icon swap alone tells a screen reader nothing.
 		`role="status" aria-live="polite"`,
-		`x-text="copied ? 'Copied' : ''"`,
+		`data-msg="Copied clone URL"`,
+		`x-text="copied ? $el.dataset.msg : ''"`,
+		// The visible confirmation names the action for sighted users; the status span carries what was copied.
+		`>Copied</span>`,
 	)
 }
 
@@ -24,7 +27,8 @@ func TestCopyText(t *testing.T) {
 		`x-data="{ copied: false }"`,
 		`x-show="copied"`,
 		`role="status" aria-live="polite"`,
-		`x-text="copied ? 'Copied' : ''"`,
+		`data-msg="Copied commit SHA"`,
+		`>Copied</span>`,
 	)
 }
 

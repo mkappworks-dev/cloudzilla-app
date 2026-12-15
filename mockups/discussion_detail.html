@@ -37,11 +37,7 @@
        </div>
       </div>
       <div id="title-edit" hidden>
-       <div class="flex items-center gap-2">
-        <input id="dd-title-input" type="text" value="RFC: Should we add OpenTelemetry tracing to the git transport layer?" class="flex-1 min-w-0 h-9 rounded-md border border-input bg-field px-3 text-sm"/>
-        <button type="button" id="title-save" class="inline-flex items-center h-9 px-4 text-[13px] rounded-md font-medium bg-foreground text-background">Save</button>
-        <button type="button" id="title-cancel" class="inline-flex items-center h-9 px-3 text-[13px] rounded-md text-muted-foreground hover:underline">Cancel</button>
-       </div>
+        <input id="dd-title-input" type="text" name="title" form="desc-editor" aria-label="Discussion title" required value="RFC: Should we add OpenTelemetry tracing to the git transport layer?" class="w-full h-9 rounded-md border border-input bg-field px-3 text-lg font-medium"/>
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
@@ -68,10 +64,6 @@
           <strong class="text-foreground">malith</strong>
           <span class="text-muted-foreground">started the discussion</span>
           <time class="text-muted-foreground">May 12, 2026</time>
-          <button type="button" id="edit-desc-btn" class="ml-auto inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-accent text-[12px] text-muted-foreground">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-            Edit
-          </button>
         </header>
         <div class="px-4 py-4">
           <div id="desc-rendered" class="prose prose-sm dark:prose-invert max-w-none">
@@ -98,7 +90,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
             </div>
             <div class="flex justify-end gap-2 mt-2">
               <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Cancel</button>
-              <button type="submit" id="desc-save" class="h-8 px-3 text-[13px] rounded-md font-medium bg-foreground text-background">Save</button>
+              <button type="submit" id="desc-save" class="h-8 px-3 text-[13px] rounded-md font-medium bg-foreground text-background">Save changes</button>
             </div>
           </form>
         </div>
@@ -345,19 +337,16 @@ Not committing to anything yet — looking for a steer.</textarea></div>
   function toggle(a, b, showB) { a.hidden = showB; b.hidden = !showB; }
 
   var tv = $('title-view'), te = $('title-edit');
-  $('edit-title-btn').addEventListener('click', function () { toggle(tv, te, true); $('dd-title-input').focus(); });
-  $('title-cancel').addEventListener('click', function () { toggle(tv, te, false); });
-  $('title-save').addEventListener('click', function () { $('title-text').textContent = $('dd-title-input').value; toggle(tv, te, false); });
-
-  var rendered = $('desc-rendered'), editor = $('desc-editor'), editBtn = $('edit-desc-btn');
+  var rendered = $('desc-rendered'), editor = $('desc-editor');
   function editing(on) {
+    toggle(tv, te, on);
     rendered.hidden = on;
     editor.hidden = !on;
-    editBtn.hidden = on;
+    if (on) $('dd-title-input').focus();
   }
-  editBtn.addEventListener('click', function () { editing(true); });
+  $('edit-title-btn').addEventListener('click', function () { editing(true); });
   $('desc-cancel').addEventListener('click', function () { editing(false); });
-  editor.addEventListener('submit', function (e) { e.preventDefault(); editing(false); });
+  editor.addEventListener('submit', function (e) { e.preventDefault(); $('title-text').textContent = $('dd-title-input').value; editing(false); });
 
   document.addEventListener('click', function (e) {
     var go = e.target.closest('[data-href]');

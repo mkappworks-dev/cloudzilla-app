@@ -77,7 +77,7 @@
               <span class="text-[13px] text-muted-foreground font-mono">/</span>
               <input id="org-slug" type="text" name="name" value="acme-corp" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" />
             </div>
-            <button type="submit" id="rename-btn" disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Rename</button>
+            <button type="submit" id="rename-btn" disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Rename</button>
           </div>
           <p id="rename-hint" class="text-[12px] text-muted-foreground">Change the slug to enable Rename.</p>
           <p class="text-[12px] text-muted-foreground">Old links and git remotes keep redirecting to the new name until another user or organization takes the old one. Update your remotes with <span class="font-mono">git remote set-url</span> when convenient.</p>
@@ -112,8 +112,8 @@
           </div>
 
           <div class="flex items-center justify-end gap-2">
-            <button type="reset" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
-            <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+            <button type="reset" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
+            <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
           </div>
         </form>
       </section>
@@ -206,7 +206,7 @@
             <h2 class="text-base font-semibold tracking-tight mb-1">Teams</h2>
             <p class="text-[12.5px] text-muted-foreground">Name a group of members. Any member of acme-corp can see teams; only owners change them.</p>
           </div>
-          <button type="button" onclick="document.getElementById('team-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">New team</button>
+          <button type="button" onclick="document.getElementById('team-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">New team</button>
         </div>
         <div id="org-teams-list">
           <ul id="teams-rows" class="divide-y divide-border border border-border rounded-md">
@@ -257,8 +257,8 @@
           </div>
 
           <div class="flex items-center justify-end gap-2">
-            <button type="reset" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
-            <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+            <button type="reset" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
+            <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
           </div>
         </form>
       </section>
@@ -269,7 +269,7 @@
             <h2 class="text-base font-semibold tracking-tight mb-1">Webhooks</h2>
             <p class="text-[12.5px] text-muted-foreground">Receive HTTP POSTs for events in every repository of acme-corp. Signed with HMAC-SHA256.</p>
           </div>
-          <button type="button" onclick="document.getElementById('webhook-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add webhook</button>
+          <button type="button" onclick="document.getElementById('webhook-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add webhook</button>
         </div>
         <div id="webhooks-list" class="space-y-2">
         <div>
@@ -292,14 +292,14 @@
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="workflow_run" value="1" class="rounded-sm border-input accent-foreground" /> workflow_run</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="release" value="1" class="rounded-sm border-input accent-foreground" /> release</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="pull_request_review" value="1" class="rounded-sm border-input accent-foreground" /> pull_request_review</label>
-                  <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px] mt-2">Save</button>
+                  <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px] mt-2">Save</button>
                 </form>
               </div>
               <p class="text-xs mt-1 text-success">Active</p>
             </div>
             <div class="flex gap-2 ml-4 shrink-0">
-              <button type="button" onclick="document.getElementById('webhook-deliveries-1').innerHTML='<p class=&quot;text-muted-foreground text-sm mt-3&quot;>No deliveries yet.</p>'" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Deliveries</button>
-              <button type="button" data-remove-hook data-confirm-title="Remove this webhook?" data-confirm="acme-corp will stop sending events to https://ci.example.com/hooks/cloudzilla." data-confirm-label="Remove" data-confirm-danger data-toast="Webhook removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+              <button type="button" onclick="document.getElementById('webhook-deliveries-1').innerHTML='<p class=&quot;text-muted-foreground text-sm mt-3&quot;>No deliveries yet.</p>'" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Deliveries</button>
+              <button type="button" data-remove-hook data-confirm-title="Remove this webhook?" data-confirm="acme-corp will stop sending events to https://ci.example.com/hooks/cloudzilla." data-confirm-label="Remove" data-confirm-danger data-toast="Webhook removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
             </div>
           </div>
           <div id="webhook-deliveries-1"></div>
@@ -324,14 +324,14 @@
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="workflow_run" value="1" class="rounded-sm border-input accent-foreground" /> workflow_run</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="release" value="1" class="rounded-sm border-input accent-foreground" /> release</label>
               <label class="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" name="pull_request_review" value="1" class="rounded-sm border-input accent-foreground" /> pull_request_review</label>
-                  <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px] mt-2">Save</button>
+                  <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px] mt-2">Save</button>
                 </form>
               </div>
               <p class="text-xs mt-1 text-muted-foreground">Inactive</p>
             </div>
             <div class="flex gap-2 ml-4 shrink-0">
-              <button type="button" onclick="document.getElementById('webhook-deliveries-2').innerHTML='<p class=&quot;text-muted-foreground text-sm mt-3&quot;>No deliveries yet.</p>'" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Deliveries</button>
-              <button type="button" data-remove-hook data-confirm-title="Remove this webhook?" data-confirm="acme-corp will stop sending events to https://chat.example.com/integrations/git." data-confirm-label="Remove" data-confirm-danger data-toast="Webhook removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
+              <button type="button" onclick="document.getElementById('webhook-deliveries-2').innerHTML='<p class=&quot;text-muted-foreground text-sm mt-3&quot;>No deliveries yet.</p>'" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Deliveries</button>
+              <button type="button" data-remove-hook data-confirm-title="Remove this webhook?" data-confirm="acme-corp will stop sending events to https://chat.example.com/integrations/git." data-confirm-label="Remove" data-confirm-danger data-toast="Webhook removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Remove</button>
             </div>
           </div>
           <div id="webhook-deliveries-2"></div>
@@ -348,7 +348,7 @@
                 <h2 class="text-[13px] font-semibold leading-none tracking-tight">Secrets</h2>
                 <p class="text-[12px] text-muted-foreground">Available to workflows in every repository of acme-corp as <span class="font-mono">${{ secrets.NAME }}</span>. A repository's own secret of the same name takes precedence. Values are write-only.</p>
               </div>
-              <button type="button" data-secret-open="add" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">Add secret</button>
+              <button type="button" data-secret-open="add" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">Add secret</button>
             </div>
           </div>
           <div class="p-5 space-y-4">
@@ -372,8 +372,8 @@
                     <td class="py-3 text-muted-foreground">malith</td>
                     <td class="py-3 text-muted-foreground text-xs">Nov 2, 2026</td>
                     <td class="py-3 text-right whitespace-nowrap">
-                      <button type="button" data-secret-open="replace" data-name="DEPLOY_TOKEN" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
-                      <button type="button" data-ci-confirm data-confirm-title="Delete DEPLOY_TOKEN?" data-confirm="Workflows that read it get an empty value from the next Run." data-confirm-label="Delete" data-confirm-danger data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
+                      <button type="button" data-secret-open="replace" data-name="DEPLOY_TOKEN" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
+                      <button type="button" data-ci-confirm data-confirm-title="Delete DEPLOY_TOKEN?" data-confirm="Workflows that read it get an empty value from the next Run." data-confirm-label="Delete" data-confirm-danger data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
                     </td>
                   </tr>
                   <tr>
@@ -381,8 +381,8 @@
                     <td class="py-3 text-muted-foreground">daisy</td>
                     <td class="py-3 text-muted-foreground text-xs">Oct 21, 2026</td>
                     <td class="py-3 text-right whitespace-nowrap">
-                      <button type="button" data-secret-open="replace" data-name="REGISTRY_PASSWORD" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
-                      <button type="button" data-ci-confirm data-confirm-title="Delete REGISTRY_PASSWORD?" data-confirm="Workflows that read it get an empty value from the next Run." data-confirm-label="Delete" data-confirm-danger data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
+                      <button type="button" data-secret-open="replace" data-name="REGISTRY_PASSWORD" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Replace</button>
+                      <button type="button" data-ci-confirm data-confirm-title="Delete REGISTRY_PASSWORD?" data-confirm="Workflows that read it get an empty value from the next Run." data-confirm-label="Delete" data-confirm-danger data-toast="Secret deleted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-1">Delete</button>
                     </td>
                   </tr>
                 </tbody>
@@ -400,7 +400,7 @@
                 <h2 class="text-[13px] font-semibold leading-none tracking-tight">Runners</h2>
                 <p class="text-[12px] text-muted-foreground">Machines that run Jobs of this organization's repositories only. Instance runners and a repository's own runners also pick up its Jobs.</p>
               </div>
-              <button type="button" data-runner-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">New runner</button>
+              <button type="button" data-runner-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">New runner</button>
             </div>
           </div>
           <div class="p-5">
@@ -421,14 +421,14 @@
                     <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">linux</span></span></td>
                     <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Online</span></td>
                     <td class="py-3 text-muted-foreground text-xs">12 seconds ago</td>
-                    <td class="py-3 text-right"><button type="button" data-ci-confirm data-confirm-title="Revoke build-box-01?" data-confirm="Its token stops working on the next request. A Job it is running fails with runner lost." data-confirm-label="Revoke" data-confirm-danger data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
+                    <td class="py-3 text-right"><button type="button" data-ci-confirm data-confirm-title="Revoke build-box-01?" data-confirm="Its token stops working on the next request. A Job it is running fails with runner lost." data-confirm-label="Revoke" data-confirm-danger data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
                   </tr>
                   <tr>
                     <td class="py-3 font-mono font-medium text-foreground">arm-runner</td>
                     <td class="py-3"><span class="inline-flex gap-1"><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">docker</span><span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">arm64</span></span></td>
                     <td class="py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">Offline</span></td>
                     <td class="py-3 text-muted-foreground text-xs">3 days ago</td>
-                    <td class="py-3 text-right"><button type="button" data-ci-confirm data-confirm-title="Revoke arm-runner?" data-confirm="Its token stops working on the next request." data-confirm-label="Revoke" data-confirm-danger data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
+                    <td class="py-3 text-right"><button type="button" data-ci-confirm data-confirm-title="Revoke arm-runner?" data-confirm="Its token stops working on the next request." data-confirm-label="Revoke" data-confirm-danger data-toast="Runner revoked" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Revoke</button></td>
                   </tr>
                 </tbody>
               </table>
@@ -586,7 +586,7 @@
     </div>
     <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
       <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create team</button>
+      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create team</button>
     </div>
   </form>
 </dialog>
@@ -613,7 +613,7 @@
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-    <button type="submit" form="webhook-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add webhook</button>
+    <button type="submit" form="webhook-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add webhook</button>
   </div>
 </dialog>
 
@@ -636,7 +636,7 @@
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-    <button type="submit" form="secret-form" id="secret-save" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save secret</button>
+    <button type="submit" form="secret-form" id="secret-save" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save secret</button>
   </div>
 </dialog>
 
@@ -670,7 +670,7 @@
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Close</button>
-    <button type="button" id="runner-generate" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Generate token</button>
+    <button type="button" id="runner-generate" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Generate token</button>
   </div>
 </dialog>
 

@@ -432,15 +432,12 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 
 	canManage := false
 	var viewerRole *model.OrgRole
-	var viewerJoined *time.Time
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		canManage = h.Services.Org.IsOwner(r.Context(), org.ID, claims.UserID)
 		for _, m := range members {
 			if m.UserID == claims.UserID {
 				role := m.Role
 				viewerRole = &role
-				joined := m.CreatedAt
-				viewerJoined = &joined
 				break
 			}
 		}
@@ -530,7 +527,6 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 		Packages:      packagesTab,
 		TopLangs:      langBarItems(h.Services.Language.AggregateForOrg(r.Context(), repos, 5)),
 		ViewerRole:    viewerRole,
-		ViewerJoined:  viewerJoined,
 	}))
 }
 

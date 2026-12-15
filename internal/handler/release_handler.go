@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -81,7 +82,7 @@ func (h *Handler) ReleaseTitleSection(w http.ResponseWriter, r *http.Request) {
 	}
 	status := h.releaseStatus(r.Context(), owner, repoName, *release)
 	editing := r.URL.Query().Get("mode") == "edit"
-	h.render(w, r, fragments.ReleaseTitleSection(owner, repoName, release.ID, release.Name, release.TagName, status, canWrite, editing))
+	h.render(w, r, fragments.ReleaseTitleSection(owner, repoName, release.ID, release.Name, release.TagName, status, canWrite, editing, false))
 }
 
 func (h *Handler) EditReleaseTitle(w http.ResponseWriter, r *http.Request) {
@@ -100,7 +101,7 @@ func (h *Handler) EditReleaseTitle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	status := h.releaseStatus(r.Context(), owner, repoName, *updated)
-	h.render(w, r, fragments.ReleaseTitleSection(owner, repoName, updated.ID, updated.Name, updated.TagName, status, canWrite, false))
+	h.render(w, r, fragments.ReleaseTitleSection(owner, repoName, updated.ID, updated.Name, updated.TagName, status, canWrite, false, false))
 }
 
 func (h *Handler) ReleaseBodySection(w http.ResponseWriter, r *http.Request) {
@@ -213,7 +214,7 @@ func (h *Handler) EditReleasePrerelease(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *Handler) EditReleaseBody(w http.ResponseWriter, r *http.Request) {
-	owner, repoName, release, _, ok := h.releaseWriteContext(w, r)
+	owner, repoName, release, canWrite, ok := h.releaseWriteContext(w, r)
 	if !ok {
 		return
 	}
@@ -221,13 +222,21 @@ func (h *Handler) EditReleaseBody(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
+	renamed := r.Form.Has("name")
+	if renamed {
+		if _, err := h.Services.Release.EditName(r.Context(), owner, repoName, release.ID, r.FormValue("name")); err != nil {
+			slog.Error("edit release title failed", "owner", owner, "repo", repoName, "id", release.ID, "error", err)
+			writeError(w, http.StatusInternalServerError, "internal server error")
+			return
+		}
+	}
 	updated, err := h.Services.Release.EditBody(r.Context(), owner, repoName, release.ID, r.FormValue("body"))
 	if err != nil {
 		slog.Error("edit release body failed", "owner", owner, "repo", repoName, "id", release.ID, "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
-	h.render(w, r, fragments.ReleaseBodyCard(view.ReleaseBodyCardData{
+	card := fragments.ReleaseBodyCard(view.ReleaseBodyCardData{
 		Owner:     owner,
 		RepoName:  repoName,
 		ReleaseID: updated.ID,
@@ -235,7 +244,13 @@ func (h *Handler) EditReleaseBody(w http.ResponseWriter, r *http.Request) {
 		BodyHTML:  markdown.RenderCtx(r.Context(), updated.Body),
 		CanWrite:  true,
 		Editing:   false,
-	}))
+	})
+	if !renamed {
+		h.render(w, r, card)
+		return
+	}
+	status := h.releaseStatus(r.Context(), owner, repoName, *updated)
+	h.render(w, r, templ.Join(card, fragments.ReleaseTitleSection(owner, repoName, updated.ID, updated.Name, updated.TagName, status, canWrite, false, true)))
 }
 
 func (h *Handler) ListReleases(w http.ResponseWriter, r *http.Request) {

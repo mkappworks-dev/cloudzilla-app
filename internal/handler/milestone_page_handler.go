@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -377,7 +378,7 @@ func (h *Handler) MilestoneTitleSection(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
-	h.render(w, r, fragments.MilestoneTitleSection(owner, repoName, number, m.Title, canWrite, r.URL.Query().Get("mode") == "edit"))
+	h.render(w, r, fragments.MilestoneTitleSection(owner, repoName, number, m.Title, canWrite, r.URL.Query().Get("mode") == "edit", false))
 }
 
 func (h *Handler) EditMilestoneTitle(w http.ResponseWriter, r *http.Request) {
@@ -407,7 +408,7 @@ func (h *Handler) EditMilestoneTitle(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
-	h.render(w, r, fragments.MilestoneTitleSaved(owner, repoName, number, updated.Title))
+	h.render(w, r, fragments.MilestoneTitleSaved(owner, repoName, number, updated.Title, false))
 }
 
 func (h *Handler) MilestoneBodySection(w http.ResponseWriter, r *http.Request) {
@@ -449,14 +450,21 @@ func (h *Handler) EditMilestoneBody(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid form")
 		return
 	}
-	description := r.FormValue("description")
-	updated, err := h.Services.Milestone.Update(r.Context(), owner, repoName, number, m.Title, description, m.DueDate, viewerOf(r))
+	title, retitled := m.Title, r.Form.Has("title")
+	if retitled {
+		title = strings.TrimSpace(r.FormValue("title"))
+		if title == "" {
+			writeError(w, http.StatusBadRequest, "title is required")
+			return
+		}
+	}
+	updated, err := h.Services.Milestone.Update(r.Context(), owner, repoName, number, title, r.FormValue("description"), m.DueDate, viewerOf(r))
 	if err != nil {
 		slog.Error("edit milestone body failed", "owner", owner, "repo", repoName, "number", number, "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
-	h.render(w, r, fragments.MilestoneBodyCard(view.MilestoneBodyCardData{
+	card := fragments.MilestoneBodyCard(view.MilestoneBodyCardData{
 		Owner:           owner,
 		RepoName:        repoName,
 		Number:          number,
@@ -464,7 +472,12 @@ func (h *Handler) EditMilestoneBody(w http.ResponseWriter, r *http.Request) {
 		DescriptionHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), updated.Description)),
 		CanWrite:        true,
 		Editing:         false,
-	}))
+	})
+	if !retitled {
+		h.render(w, r, card)
+		return
+	}
+	h.render(w, r, templ.Join(card, fragments.MilestoneTitleSaved(owner, repoName, number, updated.Title, true)))
 }
 
 func (h *Handler) MilestoneDueSection(w http.ResponseWriter, r *http.Request) {

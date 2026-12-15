@@ -98,7 +98,7 @@ func TestProjectDetail_CardNamesItsOverdueMoveMenuAndWrapsWords(t *testing.T) {
 	if !strings.Contains(out, "· Overdue") {
 		t.Error("a late card does not say Overdue in words")
 	}
-	for _, want := range []string{`aria-label="Move to column"`, "moveCard($el, 3)", `Move card Ship the beta to another column`} {
+	for _, want := range []string{`aria-label="Move to column"`, "moveCard($el, 3)", `aria-label="Card actions"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("board missing %q", want)
 		}

@@ -70,10 +70,6 @@ templ Org(data view.OrgData) {
 							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
 							New repository
 						}
-						@components.LinkButton("/orgs/"+data.Org.Name+"/settings", components.ButtonOutline, components.ButtonSizeSM, nil) {
-							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"></path></svg>
-							Settings
-						}
 					}
 				</div>
 			</section>
@@ -221,27 +217,6 @@ templ Org(data view.OrgData) {
 						<section aria-labelledby="org-langs-heading">
 							<h2 id="org-langs-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Top languages</h2>
 							@components.LanguagesBar(data.TopLangs)
-						</section>
-					}
-
-					<section aria-labelledby="org-created-heading">
-						<h2 id="org-created-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Created</h2>
-						<p class="text-[12.5px]"><time datetime={ timefmt.ISO(data.Org.CreatedAt) }>{ timefmt.MonthYear(data.Org.CreatedAt) }</time></p>
-					</section>
-
-					if data.ViewerRole != nil {
-						<section aria-labelledby="viewer-role-heading">
-							<h2 id="viewer-role-heading" class="font-mono uppercase tracking-wider text-xs text-muted-foreground mb-2">Your role</h2>
-							<p class="inline-flex items-center gap-2 text-[12.5px]">
-								@components.Badge(components.BadgeOutline) {
-									{ orgRoleDisplay(*data.ViewerRole) }
-								}
-							</p>
-							if data.ViewerJoined != nil {
-								<p class="mt-1.5 text-xs text-muted-foreground">
-									Joined <time datetime={ timefmt.ISO(*data.ViewerJoined) }>{ timefmt.Date(*data.ViewerJoined) }</time>
-								</p>
-							}
 						</section>
 					}
 				</aside>

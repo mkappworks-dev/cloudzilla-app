@@ -7,41 +7,44 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-templ ReleaseTitleSection(owner, repoName string, id int64, name, tagName, status string, canWrite, editing bool) {
+// ReleaseEditFormID is the form the title input joins from outside the notes card, so one Save covers both.
+const ReleaseEditFormID = "release-edit-form"
+
+// ReleaseTitleSection is the title, tag and status with an Edit button, or in edit mode just the input: the notes
+// card's form owns Save and Cancel. oob swaps the section in with the response of the combined save.
+templ ReleaseTitleSection(owner, repoName string, id int64, name, tagName, status string, canWrite, editing, oob bool) {
 	{{ base := "/api/repos/" + owner + "/" + repoName + "/releases/" + strconv.FormatInt(id, 10) + "/title" }}
-	<div id="release-title-section" class="flex flex-wrap items-center gap-2">
+	<div
+		id="release-title-section"
+		class="flex flex-wrap items-center gap-2"
 		if editing {
-			<form
-				hx-patch={ base }
-				hx-target="#release-title-section"
-				hx-swap="outerHTML"
-				class="flex flex-1 items-center gap-2 min-w-0"
-			>
-				<h1 id="rel-title" class="sr-only">
-					if name != "" {
-						{ name }
-					} else {
-						{ tagName }
-					}
-				</h1>
-				<input
-					type="text"
-					name="name"
-					value={ name }
-					autofocus
-					placeholder={ tagName }
-					aria-label="Release title"
-					class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"
-				/>
-				<button type="submit" class="h-9 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 shrink-0">Save</button>
-				<button
-					type="button"
-					hx-get={ base }
-					hx-target="#release-title-section"
-					hx-swap="outerHTML"
-					class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted shrink-0"
-				>Cancel</button>
-			</form>
+			hx-get={ base }
+			hx-trigger="release-edit-cancel from:body"
+			hx-target="this"
+			hx-swap="outerHTML"
+		}
+		if oob {
+			hx-swap-oob="true"
+		}
+	>
+		if editing {
+			<h1 id="rel-title" class="sr-only">
+				if name != "" {
+					{ name }
+				} else {
+					{ tagName }
+				}
+			</h1>
+			<input
+				type="text"
+				name="name"
+				form={ ReleaseEditFormID }
+				value={ name }
+				autofocus
+				placeholder={ tagName }
+				aria-label="Release title"
+				class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"
+			/>
 		} else {
 			<h1 id="rel-title" class="text-2xl font-semibold tracking-tight">
 				if name != "" {
@@ -71,6 +74,7 @@ templ ReleaseTitleSection(owner, repoName string, id int64, name, tagName, statu
 					hx-get={ base + "?mode=edit" }
 					hx-target="#release-title-section"
 					hx-swap="outerHTML"
+					onclick="document.body.dispatchEvent(new CustomEvent('release-edit-start'))"
 					class="ml-auto h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0"
 				>Edit</button>
 			}
@@ -80,24 +84,27 @@ templ ReleaseTitleSection(owner, repoName string, id int64, name, tagName, statu
 
 templ ReleaseBodyCard(data view.ReleaseBodyCardData) {
 	{{ base := "/api/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.ReleaseID, 10) + "/body" }}
-	<section id="release-body-card" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="rel-notes-heading">
+	<section
+		id="release-body-card"
+		class="rounded-md border border-border bg-card overflow-hidden"
+		aria-labelledby="rel-notes-heading"
+		if data.CanWrite && data.Editing {
+			hx-get={ base }
+			hx-trigger="release-edit-cancel from:body"
+			hx-target="this"
+			hx-swap="outerHTML"
+		} else if data.CanWrite {
+			hx-get={ base + "?mode=edit" }
+			hx-trigger="release-edit-start from:body"
+			hx-target="this"
+			hx-swap="outerHTML"
+		}
+	>
 		<header class="px-5 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
 			<h2 id="rel-notes-heading" class="text-[13px] font-medium">Release notes</h2>
-			if data.CanWrite && !data.Editing {
-				<button
-					type="button"
-					hx-get={ base + "?mode=edit" }
-					hx-target="#release-body-card"
-					hx-swap="outerHTML"
-					class="ml-auto inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-muted text-[12px] text-muted-foreground"
-				>
-					@metaEditIcon()
-					Edit
-				</button>
-			}
 		</header>
 		if data.Editing {
-			<form hx-patch={ base } hx-target="#release-body-card" hx-swap="outerHTML" class="px-5 py-4" x-data="{ tab: 'write', wrap(b, a) { const t = $refs.body, s = t.selectionStart, e = t.selectionEnd; t.setRangeText(b + t.value.slice(s, e) + a, s, e, 'end'); t.focus(); } }">
+			<form id={ ReleaseEditFormID } hx-patch={ base } hx-target="#release-body-card" hx-swap="outerHTML" class="px-5 py-4" x-data="{ tab: 'write', wrap(b, a) { const t = $refs.body, s = t.selectionStart, e = t.selectionEnd; t.setRangeText(b + t.value.slice(s, e) + a, s, e, 'end'); t.focus(); } }">
 				<label for="release-body-textarea" class="sr-only">Release notes</label>
 				<div class="border border-border rounded-md bg-card overflow-hidden">
 					<header class="px-3 border-b border-border bg-background flex items-center gap-3">
@@ -155,12 +162,10 @@ templ ReleaseBodyCard(data view.ReleaseBodyCardData) {
 				<div class="flex justify-end gap-2 mt-3">
 					<button
 						type="button"
-						hx-get={ base }
-						hx-target="#release-body-card"
-						hx-swap="outerHTML"
+						onclick="document.body.dispatchEvent(new CustomEvent('release-edit-cancel'))"
 						class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted"
 					>Cancel</button>
-					<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
+					<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save changes</button>
 				</div>
 			</form>
 		} else {

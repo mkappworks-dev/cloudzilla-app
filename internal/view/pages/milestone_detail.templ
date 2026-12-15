@@ -70,7 +70,7 @@ templ MilestoneDetail(data view.MilestoneDetailData) {
 templ milestoneDetailHeader(data view.MilestoneDetailData) {
 	{{ open := data.Milestone.State == "open" }}
 	<div class="space-y-2">
-		@fragments.MilestoneTitleSection(data.Owner, data.RepoName, data.Milestone.Number, data.Milestone.Title, data.CanWrite, false)
+		@fragments.MilestoneTitleSection(data.Owner, data.RepoName, data.Milestone.Number, data.Milestone.Title, data.CanWrite, false, false)
 		<div class="flex flex-wrap items-center gap-3">
 			if open {
 				<span class="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[12px] font-medium bg-success/15 text-success border border-success/30">

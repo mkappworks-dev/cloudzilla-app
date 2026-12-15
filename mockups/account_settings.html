@@ -689,11 +689,11 @@
                 </p>
                 <p class="mt-0.5 text-[12.5px] text-muted-foreground">Download your profile, public SSH keys, issues, comments, pull requests and reviews, gists, stars and watches as a zip of JSON files. Repositories and wikis aren't included: clone them. Tokens, password hashes and two-factor secrets never are.</p>
               </div>
-              <button type="button" data-export-request data-export-for="idle failed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">Request export</button>
+              <button type="button" data-export-request data-export-for="idle failed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] shrink-0">Request export</button>
             </div>
             <p data-export-state="requested" hidden role="status" class="mt-3 text-[12.5px] text-muted-foreground">Preparing your export. Reload this page to check on it. We'll email you when it's ready.</p>
             <form data-export-state="ready" hidden method="POST" action="#" data-confirm-identity="Download" onsubmit="return false" class="mt-3 flex flex-wrap items-end gap-3">
-              <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Download zip</button>
+              <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Download zip</button>
               <p class="basis-full text-[12px] text-muted-foreground">Ready since <time datetime="2026-11-12T09:14:00Z">Nov 12, 2026 09:14 UTC</time>; deleted after <time datetime="2026-11-19">Nov 19, 2026</time>. Downloading needs your password.</p>
             </form>
             <p data-export-state="failed" hidden role="alert" class="mt-3 text-[12.5px] text-destructive">The export failed. Request a new one.</p>
@@ -864,7 +864,7 @@
       </div>
       <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
         <button type="button" data-close class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-        <button type="submit" id="generate-token-submit" disabled class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground">Generate token</button>
+        <button type="submit" id="generate-token-submit" disabled class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground">Generate token</button>
       </div>
     </form>
   </dialog>

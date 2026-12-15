@@ -31,11 +31,9 @@
       <code id="title-tag" class="font-mono px-2 py-0.5 border border-border bg-muted rounded-sm text-[12px]">v0.2.0</code>
       <span id="title-badge" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Latest</span>
       <button type="button" id="edit-title-btn" class="ml-auto h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0">Edit</button>
-      <form id="title-form" class="hidden flex-1 items-center gap-2 min-w-0">
-        <input type="text" id="title-input" value="Phase 15.3 — Dependency graph" placeholder="v0.2.0" aria-label="Release title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring" />
-        <button type="submit" class="h-9 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 shrink-0">Save</button>
-        <button type="button" id="title-cancel" class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted shrink-0">Cancel</button>
-      </form>
+      <div id="title-form" class="hidden flex-1 min-w-0">
+        <input type="text" id="title-input" name="name" form="desc-form" value="Phase 15.3 — Dependency graph" placeholder="v0.2.0" aria-label="Release title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring" />
+      </div>
     </div>
     <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
       <span class="inline-flex items-center gap-1.5">
@@ -54,10 +52,6 @@
       <section id="release-body-card" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="rel-notes-heading">
         <header class="px-5 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
           <h2 id="rel-notes-heading" class="text-[13px] font-medium">Release notes</h2>
-          <button type="button" id="edit-desc-btn" class="ml-auto inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-muted text-[12px] text-muted-foreground">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-            Edit
-          </button>
         </header>
         <div id="desc-rendered" class="px-5 py-4 prose prose-sm dark:prose-invert max-w-none [&_h1]:text-[17px] [&_h2]:text-[15px] [&_h3]:text-sm">
           <h2>Dependency graph</h2>
@@ -93,7 +87,7 @@ No migrations are required. The dependency graph is computed on first view and c
           </div>
           <div class="flex justify-end gap-2 mt-3">
             <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
-            <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
+            <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save changes</button>
           </div>
         </form>
       </section>
@@ -104,7 +98,7 @@ No migrations are required. The dependency graph is computed on first view and c
           <h2 id="assets-heading" class="text-[13px] font-medium">Attached files</h2>
           <span id="assets-count" class="text-[12px] text-muted-foreground">2</span>
           <input type="file" id="asset-file" class="sr-only" tabindex="-1" aria-label="Choose a file to add as an asset" />
-          <button type="button" id="asset-add" class="ml-auto h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground">
+          <button type="button" id="asset-add" class="ml-auto h-7 px-2.5 border border-input rounded-md hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 text-[12px] disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
             Add asset
           </button>
@@ -197,13 +191,6 @@ No migrations are required. The dependency graph is computed on first view and c
         </p>
       </section>
 
-      <section aria-labelledby="rel-status-heading" class="border-t border-border pt-5">
-        <h2 id="rel-status-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Status</h2>
-        <p>
-          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Latest</span>
-        </p>
-      </section>
-
       <section aria-labelledby="rel-contributors-heading" class="border-t border-border pt-5">
         <h2 id="rel-contributors-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Contributors</h2>
         <div class="flex items-center gap-1.5">
@@ -273,37 +260,28 @@ No migrations are required. The dependency graph is computed on first view and c
     b.addEventListener('click', function () { document.getElementById(b.dataset.open).showModal(); });
   });
 
-  var section = document.getElementById('release-title-section');
   var form = document.getElementById('title-form');
   var editBtn = document.getElementById('edit-title-btn');
   var heading = document.getElementById('rel-title');
   var input = document.getElementById('title-input');
   var viewEls = [heading, document.getElementById('title-tag'), document.getElementById('title-badge'), editBtn];
-  function editTitle(on) {
-    viewEls.forEach(function (el) { el.classList.toggle('hidden', on); });
-    form.classList.toggle('hidden', on === false);
-    form.classList.toggle('flex', on);
-    if (on) input.focus();
-  }
-  editBtn.addEventListener('click', function () { editTitle(true); });
-  document.getElementById('title-cancel').addEventListener('click', function () { editTitle(false); });
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    heading.textContent = input.value.trim() || 'v0.2.0';
-    editTitle(false);
-  });
-
   var rendered = document.getElementById('desc-rendered');
   var descForm = document.getElementById('desc-form');
-  var descBtn = document.getElementById('edit-desc-btn');
-  function editDesc(on) {
+  function editing(on) {
+    viewEls.forEach(function (el) { el.classList.toggle('hidden', on); });
+    form.classList.toggle('hidden', !on);
+    form.classList.toggle('flex', on);
     rendered.classList.toggle('hidden', on);
     descForm.classList.toggle('hidden', !on);
-    descBtn.classList.toggle('hidden', on);
+    if (on) input.focus();
   }
-  descBtn.addEventListener('click', function () { editDesc(true); });
-  document.getElementById('desc-cancel').addEventListener('click', function () { editDesc(false); });
-  descForm.addEventListener('submit', function (e) { e.preventDefault(); editDesc(false); });
+  editBtn.addEventListener('click', function () { editing(true); });
+  document.getElementById('desc-cancel').addEventListener('click', function () { editing(false); });
+  descForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    heading.textContent = input.value.trim() || 'v0.2.0';
+    editing(false);
+  });
 
   var assetList = document.getElementById('asset-list');
   var assetCount = document.getElementById('assets-count');

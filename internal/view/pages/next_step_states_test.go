@@ -22,12 +22,14 @@ func requireAll(t *testing.T, name, out string, want ...string) {
 func TestEmptyStates_PointToTheNextStep(t *testing.T) {
 	owner := orgFixture()
 	owner.CanManage = true
+	owner.Tabs = view.OrgSubnavInfo{OrgName: "acme", CanManage: true}
 	owner.RecentRepos, owner.PinnedRepos = nil, nil
 	requireAll(t, "owner overview", renderOrg(t, owner),
 		`href="/repos/new?owner=acme"`, `href="/orgs/acme/settings"`)
 
 	member := owner
 	member.CanManage = false
+	member.Tabs.CanManage = false
 	if out := renderOrg(t, member); strings.Contains(out, "/repos/new?owner=acme") || strings.Contains(out, "/orgs/acme/settings") {
 		t.Error("a non-owner is offered owner actions")
 	}

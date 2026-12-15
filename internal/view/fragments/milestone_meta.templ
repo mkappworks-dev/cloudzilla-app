@@ -10,34 +10,37 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-templ MilestoneTitleSection(owner, repoName string, number int, title string, canWrite, editing bool) {
+// MilestoneEditFormID is the form the title input joins from outside the body card, so one Save covers both.
+const MilestoneEditFormID = "milestone-edit-form"
+
+// MilestoneTitleSection is the title and its Edit button, or in edit mode just the input: the body card's form owns
+// Save and Cancel. oob swaps the section in with the response of the combined save.
+templ MilestoneTitleSection(owner, repoName string, number int, title string, canWrite, editing, oob bool) {
 	{{ base := "/api/repos/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(number) + "/title" }}
-	<div id="milestone-title-section" class="flex flex-wrap items-start justify-between gap-3">
+	<div
+		id="milestone-title-section"
+		class="flex flex-wrap items-start justify-between gap-3"
 		if editing {
-			<form
-				hx-patch={ base }
-				hx-target="#milestone-title-section"
-				hx-swap="outerHTML"
-				class="flex flex-1 items-center gap-2 min-w-0"
-			>
-				<input
-					type="text"
-					name="title"
-					value={ title }
-					required
-					autofocus
-					aria-label="Milestone title"
-					class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"
-				/>
-				<button type="submit" class="h-9 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 shrink-0">Save</button>
-				<button
-					type="button"
-					hx-get={ base }
-					hx-target="#milestone-title-section"
-					hx-swap="outerHTML"
-					class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted shrink-0"
-				>Cancel</button>
-			</form>
+			hx-get={ base }
+			hx-trigger="milestone-edit-cancel from:body"
+			hx-target="this"
+			hx-swap="outerHTML"
+		}
+		if oob {
+			hx-swap-oob="true"
+		}
+	>
+		if editing {
+			<input
+				type="text"
+				name="title"
+				form={ MilestoneEditFormID }
+				value={ title }
+				required
+				autofocus
+				aria-label="Milestone title"
+				class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"
+			/>
 		} else {
 			<h1 class="text-2xl font-semibold tracking-tight min-w-0">{ title }</h1>
 			if canWrite {
@@ -46,6 +49,7 @@ templ MilestoneTitleSection(owner, repoName string, number int, title string, ca
 					hx-get={ base + "?mode=edit" }
 					hx-target="#milestone-title-section"
 					hx-swap="outerHTML"
+					onclick="document.body.dispatchEvent(new CustomEvent('milestone-edit-start'))"
 					class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0"
 				>Edit</button>
 			}
@@ -55,9 +59,9 @@ templ MilestoneTitleSection(owner, repoName string, number int, title string, ca
 
 // MilestoneTitleSaved answers a title edit. htmx sets document.title from a
 // <title> inside a <head>, and the breadcrumb swaps out of band.
-templ MilestoneTitleSaved(owner, repoName string, number int, title string) {
+templ MilestoneTitleSaved(owner, repoName string, number int, title string, oob bool) {
 	<head><title>{ title } · { owner }/{ repoName } — Cloudzilla</title></head>
-	@MilestoneTitleSection(owner, repoName, number, title, true, false)
+	@MilestoneTitleSection(owner, repoName, number, title, true, false, oob)
 	@MilestoneBreadcrumbTitle(title, true)
 }
 
@@ -88,34 +92,35 @@ templ MilestoneHeaderDue(m model.Milestone, oob bool) {
 
 templ MilestoneBodyCard(data view.MilestoneBodyCardData) {
 	{{ base := "/api/repos/" + data.Owner + "/" + data.RepoName + "/milestones/" + strconv.Itoa(data.Number) + "/body" }}
-	<section id="milestone-body-card" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Milestone description">
+	<section
+		id="milestone-body-card"
+		class="rounded-md border border-border bg-card overflow-hidden"
+		aria-label="Milestone description"
+		if data.CanWrite && data.Editing {
+			hx-get={ base }
+			hx-trigger="milestone-edit-cancel from:body"
+			hx-target="this"
+			hx-swap="outerHTML"
+		} else if data.CanWrite {
+			hx-get={ base + "?mode=edit" }
+			hx-trigger="milestone-edit-start from:body"
+			hx-target="this"
+			hx-swap="outerHTML"
+		}
+	>
 		<header class="px-4 py-2.5 border-b border-border bg-muted/50 flex items-center gap-2 text-[12.5px]">
 			<strong class="text-foreground">Description</strong>
-			if data.CanWrite && !data.Editing {
-				<button
-					type="button"
-					hx-get={ base + "?mode=edit" }
-					hx-target="#milestone-body-card"
-					hx-swap="outerHTML"
-					class="ml-auto inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-muted text-[12px] text-muted-foreground"
-				>
-					@metaEditIcon()
-					Edit
-				</button>
-			}
 		</header>
 		if data.Editing {
-			<form hx-patch={ base } hx-target="#milestone-body-card" hx-swap="outerHTML" class="px-4 py-4">
+			<form id={ MilestoneEditFormID } hx-patch={ base } hx-target="#milestone-body-card" hx-swap="outerHTML" class="px-4 py-4">
 				@components.MarkdownEditor("milestone-body", "description", data.Description, "Describe what this milestone delivers. Markdown supported.", 10)
 				<div class="flex justify-end gap-2 mt-3">
 					<button
 						type="button"
-						hx-get={ base }
-						hx-target="#milestone-body-card"
-						hx-swap="outerHTML"
+						onclick="document.body.dispatchEvent(new CustomEvent('milestone-edit-cancel'))"
 						class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted"
 					>Cancel</button>
-					<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
+					<button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save changes</button>
 				</div>
 			</form>
 		} else {

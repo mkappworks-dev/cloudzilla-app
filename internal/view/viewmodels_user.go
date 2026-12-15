@@ -93,7 +93,6 @@ type OrgData struct {
 	Packages      OwnerPackagesData
 	TopLangs      []components.LangBarItem
 	ViewerRole    *model.OrgRole // nil if the viewer is not a member
-	ViewerJoined  *time.Time     // nil if the viewer is not a member
 }
 
 // OrgListData holds template data for the organizations listing page.
