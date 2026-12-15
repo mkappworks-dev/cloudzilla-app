@@ -331,8 +331,23 @@
     });
     var box = document.getElementById('disc-chips'); box.hidden = false;
     var x = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
-    box.innerHTML = chips.map(function (c) { return '<a href="discussions.html" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" aria-label="Remove filter ' + c + '">' + c + ' ' + x + '</a>'; }).join('') +
-      '<span class="text-muted-foreground">' + shown + (shown === 1 ? ' result' : ' results') + ' <span aria-hidden="true">·</span> <a href="discussions.html" class="text-primary hover:underline">Clear filters</a></span>';
+    box.textContent = '';
+    chips.forEach(function (c) {
+      var a = document.createElement('a');
+      a.href = 'discussions.html';
+      a.className = 'inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent';
+      a.setAttribute('aria-label', 'Remove filter ' + c);
+      a.appendChild(document.createTextNode(c + ' '));
+      a.insertAdjacentHTML('beforeend', x);
+      box.appendChild(a);
+    });
+    var count = document.createElement('span');
+    count.className = 'text-muted-foreground';
+    count.appendChild(document.createTextNode(shown + (shown === 1 ? ' result' : ' results') + ' \u00b7 '));
+    var clear = document.createElement('a');
+    clear.href = 'discussions.html'; clear.className = 'text-primary hover:underline'; clear.textContent = 'Clear filters';
+    count.appendChild(clear);
+    box.appendChild(count);
     if (!shown) {
       document.querySelector('section[aria-labelledby="disc-list"]').hidden = true;
       document.getElementById('disc-nomatch').hidden = false;
