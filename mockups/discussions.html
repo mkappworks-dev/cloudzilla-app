@@ -65,6 +65,52 @@
         <span class="ml-0.5 font-mono text-xs text-muted-foreground" aria-label="1 closed">1</span>
       </a>
     </nav>
+    <div class="space-y-2">
+      <div class="relative flex flex-wrap items-center gap-2">
+        <form method="GET" action="discussions.html" onsubmit="return false" role="search" class="relative min-w-56 flex-1">
+          <label for="list-filter-search" class="sr-only">Search or filter discussions</label>
+          <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+          <input id="list-filter-search" type="search" name="q" value="" placeholder="Search or filter, e.g. tracing category:ideas author:daisy" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+        </form>
+        <details class="sm:relative">
+          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">Author <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></summary>
+          <form method="GET" action="discussions.html" onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+            <fieldset class="m-0 min-w-0 border-0 p-0"><legend class="sr-only">Filter by Author</legend>
+              <ul class="max-h-64 overflow-y-auto scroll-shadow-b p-1">
+                <li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="author:daisy" class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">daisy</span></span></label></li>
+                <li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="author:malith" class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">malith</span></span></label></li>
+                <li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="author:yumi" class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">yumi</span></span></label></li>
+              </ul>
+            </fieldset>
+          </form>
+        </details>
+        <details class="sm:relative">
+          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">Label <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></summary>
+          <form method="GET" action="discussions.html" onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+            <fieldset class="m-0 min-w-0 border-0 p-0"><legend class="sr-only">Filter by Label</legend>
+              <ul class="max-h-64 overflow-y-auto scroll-shadow-b p-1">
+                <li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="label:question" class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">question</span></span></label></li>
+                <li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="label:roadmap" class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">roadmap</span></span></label></li>
+              </ul>
+            </fieldset>
+          </form>
+        </details>
+        <details class="sm:relative">
+          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">Sort <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></summary>
+          <form method="GET" action="discussions.html" onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+            <fieldset class="m-0 min-w-0 border-0 p-0"><legend class="sr-only">Filter by Sort</legend>
+              <ul class="max-h-64 overflow-y-auto scroll-shadow-b p-1">
+                <li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="sort:newest" checked class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">Newest</span></span></label></li>
+                <li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="sort:oldest" class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">Oldest</span></span></label></li>
+                <li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="sort:updated" class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">Recently active</span></span></label></li>
+                <li><label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="v" value="sort:comments" class="h-4 w-4 shrink-0 border-input"><span class="min-w-0 flex-1"><span class="block truncate">Most replies</span></span></label></li>
+              </ul>
+            </fieldset>
+          </form>
+        </details>
+      </div>
+      <div id="disc-chips" hidden class="flex flex-wrap items-center gap-1.5 text-[12px]"></div>
+    </div>
     <section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="disc-list">
       <h2 id="disc-list" class="sr-only">Discussion threads</h2>
       <ol class="divide-y divide-border">
@@ -251,6 +297,10 @@
         </li>
       </ol>
     </section>
+    <div id="disc-nomatch" hidden class="bg-background border border-border rounded-lg p-8 text-center">
+      <p class="text-muted-foreground">No open discussions match these filters.</p>
+      <a href="discussions.html" class="mt-2 inline-block text-sm text-primary hover:underline">Clear filters</a>
+    </div>
     <nav id="discussions-pager" class="mt-6 flex items-center justify-center gap-4 text-[12px] hidden" aria-label="Pagination">
       <span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true">← Previous</span>
       <span class="font-mono text-muted-foreground">Page 1 of 2</span>
@@ -265,6 +315,29 @@
   if (new URLSearchParams(location.search).has('paged')) {
     document.getElementById('discussions-pager').classList.remove('hidden');
   }
+</script>
+<script>
+  // Mock only: ?q=tracing or ?q=tracing+sort:comments filters the rows below; ?q=zzz shows the no-match state.
+  (function () {
+    var q = new URLSearchParams(location.search).get('q');
+    if (!q) return;
+    document.getElementById('list-filter-search').value = q;
+    var toks = q.split(/\s+/).filter(Boolean), text = [], chips = [];
+    toks.forEach(function (t) { (/^[a-z]+:\S+$/.test(t) ? chips : text).push(t); });
+    var needle = text.join(' ').toLowerCase(), shown = 0;
+    document.querySelectorAll('#disc-list ~ ol > li, section[aria-labelledby="disc-list"] ol > li').forEach(function (li) {
+      var hit = !needle || li.textContent.toLowerCase().indexOf(needle) !== -1;
+      li.hidden = !hit; if (hit) shown++;
+    });
+    var box = document.getElementById('disc-chips'); box.hidden = false;
+    var x = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
+    box.innerHTML = chips.map(function (c) { return '<a href="discussions.html" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" aria-label="Remove filter ' + c + '">' + c + ' ' + x + '</a>'; }).join('') +
+      '<span class="text-muted-foreground">' + shown + (shown === 1 ? ' result' : ' results') + ' <span aria-hidden="true">·</span> <a href="discussions.html" class="text-primary hover:underline">Clear filters</a></span>';
+    if (!shown) {
+      document.querySelector('section[aria-labelledby="disc-list"]').hidden = true;
+      document.getElementById('disc-nomatch').hidden = false;
+    }
+  })();
 </script>
 </body>
 </html>

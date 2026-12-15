@@ -55,6 +55,19 @@
           <p class="mt-1 text-[12px] text-muted-foreground">Start from an empty body.</p>
         </a>
       </div>
+          <div data-contact hidden class="mt-6">
+        <h2 class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-3">Other ways to get help</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <a href="https://example.test/chat" target="_blank" rel="noopener noreferrer" class="rounded-md border border-border bg-card p-4 hover:bg-muted/50 transition">
+            <p class="text-[13px] font-medium inline-flex items-center gap-1.5">Community chat <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 17L17 7M8 7h9v9"></path></svg><span class="sr-only">(opens in a new tab)</span></p>
+            <p class="mt-1 text-[12px] text-muted-foreground">Ask the maintainers and other users.</p>
+          </a>
+          <a href="discussions.html" class="rounded-md border border-border bg-card p-4 hover:bg-muted/50 transition">
+            <p class="text-[13px] font-medium">Discussions</p>
+            <p class="mt-1 text-[12px] text-muted-foreground">Questions and ideas that are not bugs.</p>
+          </a>
+        </div>
+      </div>
     </section>
 
     <div class="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-8" data-form-state>
@@ -500,6 +513,12 @@
       document.querySelectorAll('[data-form-state]').forEach(function (el) { el.hidden = true; });
       document.querySelector('[data-chooser-state]').hidden = false;
       document.querySelector('#new-title + p').textContent = 'Pick a template to pre-fill the form, or start from a blank issue.';
+      // ?config=1: the repository's ISSUE_TEMPLATE/config.yml sets blank_issues_enabled: false and lists contact links.
+      if (q.get('config') === '1') {
+        document.querySelector('[data-contact]').hidden = false;
+        document.querySelector('[data-chooser-state] a[href$="blank=1"]').remove();
+        document.querySelector('#new-title + p').textContent = 'Pick a template to pre-fill the form.';
+      }
       return;
     }
     var T = {
