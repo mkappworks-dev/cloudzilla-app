@@ -561,3 +561,24 @@ func TestProjectDetail_CardDialogHasACloseX(t *testing.T) {
 		}
 	}
 }
+
+func TestProjectDetail_FilterBarReadsTheCards(t *testing.T) {
+	for _, canWrite := range []bool{false, true} {
+		out := renderBoard(t, boardData(canWrite))
+		for _, want := range []string{
+			`x-data="boardFilter"`,
+			// The menus offer what is on the cards, whoever views the board.
+			`data-options="{&#34;assignees&#34;:[&#34;daisy&#34;],&#34;labels&#34;:[{&#34;name&#34;:&#34;bug&#34;,&#34;color&#34;:&#34;#d73a4a&#34;}]}"`,
+			`data-filter="{&#34;t&#34;:&#34;Ship the beta Blocked on #1 #5&#34;,&#34;a&#34;:[&#34;daisy&#34;],&#34;l&#34;:[&#34;bug&#34;],&#34;k&#34;:&#34;note&#34;}"`,
+			`data-column-count`,
+			`data-filter-empty`,
+		} {
+			if !strings.Contains(out, want) {
+				t.Errorf("canWrite=%v: board missing %q", canWrite, want)
+			}
+		}
+	}
+	if !strings.Contains(renderBoard(t, boardData(true)), "in-data-filtering:hidden") {
+		t.Error("the drag grip must hide while a filter pauses dragging")
+	}
+}

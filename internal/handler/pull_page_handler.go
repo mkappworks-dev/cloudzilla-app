@@ -52,6 +52,11 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := listMilestoneTitle(listquery.FromValues(r.URL.Query()), allMilestones).Without(listquery.KeyRepo, "")
+	// The repository list's Open tab is already the non-drafts, so ready is that tab; saved is a notification state.
+	if q.State == "ready" {
+		q.State = "open"
+	}
+	q = q.OnlyStates("open", "draft", "merged", "closed")
 	stateFilter := q.State
 	if stateFilter == "" {
 		stateFilter = "open"
@@ -109,6 +114,8 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 			CITotal:      sr.CITotal,
 			CommentCount: sr.CommentCount,
 			ReviewState:  sr.ReviewState,
+			HeadBranch:   sr.HeadBranch,
+			BaseBranch:   sr.BaseBranch,
 			LabelChips:   labelChips,
 			Reviewers:    reviewers,
 			OpenedAt:     pullFormatRelative(sr.CreatedAt),

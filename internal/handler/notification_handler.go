@@ -18,8 +18,7 @@ import (
 // The returned request carries the actors' avatars and is the one to render with.
 func (h *Handler) notificationsData(r *http.Request, userID int64) (view.NotificationsData, *http.Request, error) {
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	q := r.URL.Query()
-	np, err := h.Services.Notification.ListPage(r.Context(), userID, q.Get("filter"), q.Get("reason"), page)
+	np, err := h.Services.Notification.ListPage(r.Context(), userID, notificationFilter(r.URL.Query()), page)
 	if err != nil {
 		return view.NotificationsData{}, r, err
 	}
@@ -33,6 +32,9 @@ func (h *Handler) notificationsData(r *http.Request, userID int64) (view.Notific
 		Groups:      np.Items,
 		Filter:      np.Filter,
 		Reason:      np.Reason,
+		Repo:        np.Repo,
+		Text:        np.Text,
+		FilterBar:   notificationFilterBar(np),
 		Page:        np.Page,
 		TotalPages:  np.TotalPages,
 		PerPage:     service.NotificationsPerPage,
@@ -40,6 +42,7 @@ func (h *Handler) notificationsData(r *http.Request, userID int64) (view.Notific
 		InboxCount:  np.InboxCount,
 		UnreadCount: np.UnreadCount,
 		ReadCount:   np.ReadCount,
+		SavedCount:  np.SavedCount,
 	}, r, nil
 }
 
@@ -78,6 +81,14 @@ func (h *Handler) UnsubscribeNotifications(w http.ResponseWriter, r *http.Reques
 	h.bulkNotificationAction(w, r, "failed to unsubscribe", h.Services.Notification.MuteThreads)
 }
 
+func (h *Handler) SaveNotifications(w http.ResponseWriter, r *http.Request) {
+	h.bulkNotificationAction(w, r, "failed to save", h.Services.Notification.SaveThreads)
+}
+
+func (h *Handler) UnsaveNotifications(w http.ResponseWriter, r *http.Request) {
+	h.bulkNotificationAction(w, r, "failed to unsave", h.Services.Notification.UnsaveThreads)
+}
+
 func (h *Handler) bulkNotificationAction(w http.ResponseWriter, r *http.Request, failMsg string, act func(ctx context.Context, userID int64, ids []int64) error) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -86,9 +97,8 @@ func (h *Handler) bulkNotificationAction(w http.ResponseWriter, r *http.Request,
 	}
 	ids := bulkNotificationIDs(r)
 	if r.PostForm.Get("all") == "1" {
-		q := r.URL.Query()
 		var err error
-		if ids, err = h.Services.Notification.MatchingIDs(r.Context(), claims.UserID, q.Get("filter"), q.Get("reason")); err != nil {
+		if ids, err = h.Services.Notification.MatchingIDs(r.Context(), claims.UserID, notificationFilter(r.URL.Query())); err != nil {
 			slog.Error("notifications: resolve select-all failed", "user_id", claims.UserID, "error", err)
 			writeError(w, http.StatusInternalServerError, failMsg)
 			return

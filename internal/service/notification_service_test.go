@@ -252,7 +252,7 @@ func TestNotification_ListPage_ClampsAndCounts(t *testing.T) {
 		t.Fatalf("MarkRead: %v", err)
 	}
 
-	p, err := svc.ListPage(ctx, userID, "inbox", "", 99)
+	p, err := svc.ListPage(ctx, userID, store.NotifFilter{State: "inbox"}, 99)
 	if err != nil {
 		t.Fatalf("ListPage: %v", err)
 	}
@@ -263,7 +263,7 @@ func TestNotification_ListPage_ClampsAndCounts(t *testing.T) {
 		t.Errorf("counts = %d/%d/%d", p.InboxCount, p.UnreadCount, p.ReadCount)
 	}
 
-	read, err := svc.ListPage(ctx, userID, "read", "", 0)
+	read, err := svc.ListPage(ctx, userID, store.NotifFilter{State: "read"}, 0)
 	if err != nil || read.Page != 1 || read.TotalPages != 1 || len(read.Items) != 1 {
 		t.Errorf("read page = %+v, %v", read, err)
 	}
@@ -384,7 +384,7 @@ func TestNotification_ListPage_CountsThreadsAndNormalisesReason(t *testing.T) {
 		t.Fatalf("MarkRead: %v", err)
 	}
 
-	p, err := svc.ListPage(ctx, userID, "inbox", "bogus", 1)
+	p, err := svc.ListPage(ctx, userID, store.NotifFilter{State: "inbox", Reason: "bogus"}, 1)
 	if err != nil {
 		t.Fatalf("ListPage: %v", err)
 	}
@@ -395,7 +395,7 @@ func TestNotification_ListPage_CountsThreadsAndNormalisesReason(t *testing.T) {
 		t.Errorf("counts = %d/%d/%d; want threads 2/2/1", p.InboxCount, p.UnreadCount, p.ReadCount)
 	}
 
-	m, err := svc.ListPage(ctx, userID, "unread", store.NotifReasonMention, 1)
+	m, err := svc.ListPage(ctx, userID, store.NotifFilter{State: "unread", Reason: store.NotifReasonMention}, 1)
 	if err != nil {
 		t.Fatalf("ListPage(mention): %v", err)
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,6 +18,7 @@ const (
 	NotifFilterInbox  = "inbox"
 	NotifFilterUnread = "unread"
 	NotifFilterRead   = "read"
+	NotifFilterSaved  = "saved"
 )
 
 // filterClause returns a fixed SQL fragment, never one built from input; an unknown filter means inbox.
@@ -26,6 +28,8 @@ func filterClause(filter string) string {
 		return " AND read = FALSE"
 	case NotifFilterRead:
 		return " AND read = TRUE"
+	case NotifFilterSaved:
+		return " AND " + savedThread("n")
 	}
 	return ""
 }
@@ -106,7 +110,7 @@ func (s *NotificationStore) ListByUser(ctx context.Context, userID int64) ([]mod
 // CountUnread counts threads with an unread notification, the number the inbox shows as Unread, so the header bell
 // and the page it opens agree.
 func (s *NotificationStore) CountUnread(ctx context.Context, userID int64) (int, error) {
-	return s.CountThreads(ctx, userID, NotifFilterUnread, "")
+	return s.CountThreads(ctx, userID, NotifFilter{State: NotifFilterUnread})
 }
 
 func (s *NotificationStore) MarkRead(ctx context.Context, id, userID int64) error {
@@ -206,15 +210,16 @@ func (s *NotificationStore) MarkUnread(ctx context.Context, userID int64, ids []
 
 // ThreadHeadIDs returns the id of the newest notification in each group ListThreadPage pages through,
 // newest group first: what "select all" stands for when the groups outnumber a page.
-func (s *NotificationStore) ThreadHeadIDs(ctx context.Context, userID int64, filter, reason string) ([]int64, error) {
+func (s *NotificationStore) ThreadHeadIDs(ctx context.Context, userID int64, f NotifFilter) ([]int64, error) {
+	inner, args := threadRows(f, userID)
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id FROM (
 		   SELECT DISTINCT ON (repo_id, subject_kind, subject_id, solo) id, created_at
-		   FROM (`+threadRows(filter, reason)+`) t
+		   FROM (`+inner+`) t
 		   ORDER BY repo_id, subject_kind, subject_id, solo, created_at DESC, id DESC
 		 ) g
 		 ORDER BY created_at DESC, id DESC`,
-		userID,
+		args...,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("notification thread heads: %w", err)
@@ -287,26 +292,87 @@ func (s *NotificationStore) MarkThreadsRead(ctx context.Context, userID int64, i
 	return nil
 }
 
-// threadRows selects userID's notifications matching filter and reason, with solo set to the id of
-// a row that names no thread so it never merges with another.
-func threadRows(filter, reason string) string {
-	return `SELECT n.*, CASE WHEN n.subject_kind IS NULL THEN n.id END AS solo
-		FROM notifications n WHERE n.user_id = $1` + filterClause(filter) + reasonClause(reason)
+// savedThread is a fixed predicate: alias n's notification belongs to a thread its user saved.
+func savedThread(n string) string {
+	return `EXISTS (SELECT 1 FROM saved_threads st WHERE st.user_id = ` + n + `.user_id AND st.repo_id = ` + n + `.repo_id
+		AND st.kind = ` + n + `.subject_kind AND st.number = ` + n + `.subject_id)`
+}
+
+// SaveThreads saves the threads of userID's notifications among ids, selected or not. Ids that aren't userID's, and
+// rows with no thread, save nothing; saving a saved thread is a no-op.
+func (s *NotificationStore) SaveThreads(ctx context.Context, userID int64, ids []int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	ph, args := inPlaceholders(2, ids)
+	_, err := s.db.ExecContext(ctx,
+		`INSERT INTO saved_threads (user_id, repo_id, kind, number)
+		 SELECT DISTINCT user_id, repo_id, subject_kind, subject_id FROM notifications
+		 WHERE user_id = $1 AND subject_kind IS NOT NULL AND id IN (`+ph+`)
+		 ON CONFLICT DO NOTHING`,
+		append([]any{userID}, args...)...)
+	if err != nil {
+		return fmt.Errorf("notification save threads: %w", err)
+	}
+	return nil
+}
+
+func (s *NotificationStore) UnsaveThreads(ctx context.Context, userID int64, ids []int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	ph, args := inPlaceholders(2, ids)
+	_, err := s.db.ExecContext(ctx,
+		`DELETE FROM saved_threads st USING notifications n
+		 WHERE n.user_id = $1 AND n.id IN (`+ph+`) AND st.user_id = n.user_id AND st.repo_id = n.repo_id
+		   AND st.kind = n.subject_kind AND st.number = n.subject_id`,
+		append([]any{userID}, args...)...)
+	if err != nil {
+		return fmt.Errorf("notification unsave threads: %w", err)
+	}
+	return nil
+}
+
+// NotifFilter narrows the inbox. State is one of the NotifFilter* constants (empty means inbox); Reason one of the
+// NotifReason* values; Repo is "owner/name"; Text is a case-insensitive substring of the subject, repository or actor.
+type NotifFilter struct {
+	State, Reason, Repo, Text string
+}
+
+// threadRows selects userID's notifications matching f, with solo set to the id of a row that names no thread so it
+// never merges with another. The statement's arguments are userID, then the filter's.
+func threadRows(f NotifFilter, userID int64) (string, []any) {
+	args := []any{userID}
+	q := `SELECT n.*, CASE WHEN n.subject_kind IS NULL THEN n.id END AS solo
+		FROM notifications n WHERE n.user_id = $1` + filterClause(f.State) + reasonClause(f.Reason)
+	if f.Repo != "" {
+		args = append(args, f.Repo)
+		q += ` AND LOWER(n.owner_name || '/' || n.repo_name) = LOWER($` + strconv.Itoa(len(args)) + `)`
+	}
+	if f.Text != "" {
+		args = append(args, "%"+escapeLike(f.Text)+"%")
+		p := `$` + strconv.Itoa(len(args))
+		q += ` AND (n.subject_title ILIKE ` + p + ` ESCAPE '\' OR (n.owner_name || '/' || n.repo_name) ILIKE ` + p + ` ESCAPE '\'
+			OR n.actor_name ILIKE ` + p + ` ESCAPE '\')`
+	}
+	return q, args
 }
 
 // ListThreadPage returns one page of userID's notification groups, newest first. Filter and reason
 // pick the notifications before grouping, so a group counts only its matching ones.
-func (s *NotificationStore) ListThreadPage(ctx context.Context, userID int64, filter, reason string, limit, offset int) ([]model.NotificationGroup, error) {
+func (s *NotificationStore) ListThreadPage(ctx context.Context, userID int64, f NotifFilter, limit, offset int) ([]model.NotificationGroup, error) {
+	inner, args := threadRows(f, userID)
+	lim, off := "$"+strconv.Itoa(len(args)+1), "$"+strconv.Itoa(len(args)+2)
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT `+notificationCols+`, count, unread FROM (
+		`SELECT `+notificationCols+`, count, unread, `+savedThread("g")+` AS saved FROM (
 		   SELECT DISTINCT ON (repo_id, subject_kind, subject_id, solo) *,
 		     COUNT(*) OVER w AS count, COUNT(*) FILTER (WHERE NOT read) OVER w AS unread
-		   FROM (`+threadRows(filter, reason)+`) t
+		   FROM (`+inner+`) t
 		   WINDOW w AS (PARTITION BY repo_id, subject_kind, subject_id, solo)
 		   ORDER BY repo_id, subject_kind, subject_id, solo, created_at DESC, id DESC
 		 ) g
-		 ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`,
-		userID, limit, offset,
+		 ORDER BY created_at DESC, id DESC LIMIT `+lim+` OFFSET `+off,
+		append(args, limit, offset)...,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("notification list thread page: %w", err)
@@ -315,7 +381,7 @@ func (s *NotificationStore) ListThreadPage(ctx context.Context, userID int64, fi
 	var groups []model.NotificationGroup
 	for rows.Next() {
 		var g model.NotificationGroup
-		if err := rows.Scan(&g.ID, &g.UserID, &g.ActorID, &g.ActorName, &g.Type, &g.RepoID, &g.RepoName, &g.OwnerName, &g.SubjectID, &g.SubjectURL, &g.SubjectTitle, &g.SubjectKind, &g.Read, &g.CreatedAt, &g.Count, &g.Unread); err != nil {
+		if err := rows.Scan(&g.ID, &g.UserID, &g.ActorID, &g.ActorName, &g.Type, &g.RepoID, &g.RepoName, &g.OwnerName, &g.SubjectID, &g.SubjectURL, &g.SubjectTitle, &g.SubjectKind, &g.Read, &g.CreatedAt, &g.Count, &g.Unread, &g.Saved); err != nil {
 			return nil, fmt.Errorf("notification list thread page: scan: %w", err)
 		}
 		groups = append(groups, g)
@@ -324,11 +390,12 @@ func (s *NotificationStore) ListThreadPage(ctx context.Context, userID int64, fi
 }
 
 // CountThreads counts the groups ListThreadPage pages through.
-func (s *NotificationStore) CountThreads(ctx context.Context, userID int64, filter, reason string) (int, error) {
+func (s *NotificationStore) CountThreads(ctx context.Context, userID int64, f NotifFilter) (int, error) {
 	var count int
+	inner, args := threadRows(f, userID)
 	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM (SELECT DISTINCT repo_id, subject_kind, subject_id, solo FROM (`+threadRows(filter, reason)+`) t) g`,
-		userID,
+		`SELECT COUNT(*) FROM (SELECT DISTINCT repo_id, subject_kind, subject_id, solo FROM (`+inner+`) t) g`,
+		args...,
 	).Scan(&count)
 	if err != nil {
 		return 0, fmt.Errorf("notification count threads: %w", err)
@@ -358,9 +425,28 @@ func renameNotificationText(ctx context.Context, x dbExec, repoID int64, oldOwne
 func (s *NotificationStore) DeleteReadBefore(ctx context.Context, cutoff time.Time, limit int) (int64, error) {
 	res, err := s.db.ExecContext(ctx,
 		`DELETE FROM notifications WHERE id IN (
-			SELECT id FROM notifications WHERE read AND created_at < $1 LIMIT $2)`, cutoff, limit)
+			SELECT n.id FROM notifications n WHERE n.read AND n.created_at < $1 AND NOT `+savedThread("n")+` LIMIT $2)`, cutoff, limit)
 	if err != nil {
 		return 0, fmt.Errorf("delete old read notifications: %w", err)
 	}
 	return res.RowsAffected()
+}
+
+func (s *NotificationStore) Repos(ctx context.Context, userID int64, limit int) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT owner_name || '/' || repo_name FROM notifications WHERE user_id = $1
+		 GROUP BY owner_name, repo_name ORDER BY MAX(created_at) DESC, 1 LIMIT $2`, userID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("notification repos: %w", err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var r string
+		if err := rows.Scan(&r); err != nil {
+			return nil, fmt.Errorf("notification repos: scan: %w", err)
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
 }

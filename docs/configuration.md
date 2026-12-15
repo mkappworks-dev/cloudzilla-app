@@ -216,8 +216,8 @@ backup larger:
 
 - **Webhook deliveries** older than `retention.webhook_deliveries`, payload and response included, unless the delivery
   is still due a retry. The delivery log on a hook's settings page shows the newest 50 anyway.
-- **Read notifications** created more than `retention.read_notifications` ago. Unread ones are never swept, whatever
-  their age.
+- **Read notifications** created more than `retention.read_notifications` ago, except those on a thread the user saved.
+  Unread ones are never swept, whatever their age.
 
 `0` keeps that table's rows forever, and a negative value stops the server at startup. Deletes run in batches of 5,000
 so they don't hold long locks.

@@ -134,6 +134,14 @@ func accountFilterData(base, noun string, withReview bool, q listquery.Query, to
 		})
 	}
 
+	// The tabs say open or closed; the rest of the pull request lifecycle is a menu, since "ready" is not a tab.
+	statusMenu := components.ListFilterMenu{Title: "Status", Base: q.Without(listquery.KeyIs, "").String(), Note: "Ready for review is open and not a draft."}
+	for _, s := range []struct{ value, label string }{{"ready", "Ready for review"}, {"draft", "Draft"}, {"merged", "Merged"}} {
+		statusMenu.Options = append(statusMenu.Options, components.ListFilterOption{
+			Token: listquery.Token(listquery.KeyIs, s.value), Label: s.label, Checked: q.Has(listquery.KeyIs, s.value),
+		})
+	}
+
 	menus := d.Menus[:0:0]
 	for _, m := range d.Menus {
 		switch m.Title {
@@ -147,6 +155,9 @@ func accountFilterData(base, noun string, withReview bool, q listquery.Query, to
 				return o.Token == listquery.Token(listquery.KeyReview, "required")
 			})
 		case "Sort":
+			if withReview {
+				menus = append(menus, statusMenu)
+			}
 			if len(repoMenu.Options) > 0 {
 				menus = append(menus, repoMenu)
 			}
@@ -168,12 +179,16 @@ func accountListQuery(v url.Values, issues bool) (listquery.Query, []string) {
 	q := listquery.FromValues(v)
 	var notes []string
 	switch {
-	case issues && (q.Review != "" || q.Reviewer != ""):
-		q = q.Without(listquery.KeyReview, "").Without(listquery.KeyReviewer, "")
-		notes = append(notes, "review: and reviewer: apply to pull requests, so they were ignored.")
+	case issues && (q.Review != "" || q.Reviewer != "" || q.CI != ""):
+		q = q.Without(listquery.KeyReview, "").Without(listquery.KeyReviewer, "").Without(listquery.KeyCI, "")
+		notes = append(notes, "review:, reviewer: and ci: apply to pull requests, so they were ignored.")
 	case !issues && q.Review == "required":
 		q = q.Without(listquery.KeyReview, "")
 		notes = append(notes, "review:required depends on each repository’s branch rules, so it was ignored here.")
+	}
+	if !issues && !slices.Contains([]string{"", "open", "closed", "draft", "merged", "ready"}, q.State) {
+		notes = append(notes, "is:"+q.State+" applies to notifications, so it was ignored.")
+		q = q.Without(listquery.KeyIs, "")
 	}
 	return q, notes
 }

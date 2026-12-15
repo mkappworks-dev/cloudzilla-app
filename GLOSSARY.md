@@ -35,8 +35,14 @@ revoke `admin`.
 **Pull request** — a request to merge a head branch into a base branch, merged by fast-forward, merge commit, squash or
 rebase.
 
-**Qualifier** — a `key:value` token in an issue or pull request list's search (`label:bug`, `author:@me`) that the
-server parses into a filter. Text with no qualifier matches titles.
+**Qualifier** — a `key:value` token in an issue, pull request or notification list's search (`label:bug`, `author:@me`,
+`reason:mention`) that the server parses into a filter. Text with no qualifier matches titles.
+
+**Ready (pull request)** — open and not a draft (`is:ready`). It says nothing about approvals, checks or conflicts;
+`review:` and `ci:` ask for those.
+
+**Saved thread** — a notification thread the user starred. It stays in the Saved view and the read-notification sweep
+never deletes its notifications until it is unsaved.
 
 **Wiki** — a Repository's Markdown pages, stored in a separate bare Git repository named `<repo>.wiki.git`.
 

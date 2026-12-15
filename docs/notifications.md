@@ -167,20 +167,22 @@ notification, the number the inbox shows as Unread, not unread rows.
 
 ## Pages & API
 
-| Route / Endpoint                          | Auth          | Description                                                                                                                                                      |
-| ----------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET `/notifications/unsubscribe/{token}`  | Optional      | Confirm muting the token's thread, or turning off notification email ([Email](#headers-footer-and-unsubscribe))                                                  |
-| POST `/notifications/unsubscribe/{token}` | None, no CSRF | Apply the token; mail providers POST here for one-click unsubscribe                                                                                              |
-| GET `/notifications`                      | Required      | Inbox, 25 thread groups per page: `?filter=inbox\|unread\|read`, `?reason=mention\|review_requested\|assigned\|subscribed`, `?page=N` (clamped to the last page) |
-| PATCH `/api/notifications/{id}`           | Required      | Mark single notification as read (HTMX-aware)                                                                                                                    |
-| POST `/api/notifications/read-all`        | Required      | Mark all notifications as read (HTMX-aware)                                                                                                                      |
-| GET `/api/notifications/unread-count`     | Required      | Returns `{"count": N}` JSON                                                                                                                                      |
-| POST `/api/notifications/done`            | Required      | Mark the notifications in repeated form field `ids` as read (at most 100; other users' ids are ignored)                                                          |
-| POST `/api/notifications/unread`          | Required      | Mark the notifications in `ids` unread (same limits)                                                                                                             |
-| POST `/api/notifications/unsubscribe`     | Required      | Mute the thread behind each notification in `ids` and mark that thread's unread notifications read (other users' ids are ignored)                                |
+| Route / Endpoint                          | Auth          | Description                                                                                                                                                                                                      |
+| ----------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET `/notifications/unsubscribe/{token}`  | Optional      | Confirm muting the token's thread, or turning off notification email ([Email](#headers-footer-and-unsubscribe))                                                                                                  |
+| POST `/notifications/unsubscribe/{token}` | None, no CSRF | Apply the token; mail providers POST here for one-click unsubscribe                                                                                                                                              |
+| GET `/notifications`                      | Required      | Inbox, 25 thread groups per page: `?filter=inbox\|unread\|read\|saved`, `?reason=mention\|review_requested\|assigned\|subscribed`, `?repo=owner/name`, `?q=` (search text), `?page=N` (clamped to the last page) |
+| PATCH `/api/notifications/{id}`           | Required      | Mark single notification as read (HTMX-aware)                                                                                                                                                                    |
+| POST `/api/notifications/read-all`        | Required      | Mark all notifications as read (HTMX-aware)                                                                                                                                                                      |
+| GET `/api/notifications/unread-count`     | Required      | Returns `{"count": N}` JSON                                                                                                                                                                                      |
+| POST `/api/notifications/done`            | Required      | Mark the notifications in repeated form field `ids` as read (at most 100; other users' ids are ignored)                                                                                                          |
+| POST `/api/notifications/unread`          | Required      | Mark the notifications in `ids` unread (same limits)                                                                                                                                                             |
+| POST `/api/notifications/save`            | Required      | Save the thread behind each notification in `ids` (same limits); a saved thread's notifications survive the retention sweep                                                                                      |
+| POST `/api/notifications/unsave`          | Required      | Remove the saved mark from those threads                                                                                                                                                                         |
+| POST `/api/notifications/unsubscribe`     | Required      | Mute the thread behind each notification in `ids` and mark that thread's unread notifications read (other users' ids are ignored)                                                                                |
 
-The mark-read and bulk endpoints take the same `?filter`, `?reason` and `?page`, and their HTMX responses swap
-`pages.NotificationsInbox` into `#notifications-view`, so the view stays on the caller's page.
+The mark-read and bulk endpoints take the same `?filter`, `?reason`, `?repo`, `?q` and `?page`, and their HTMX responses
+swap `pages.NotificationsInbox` into `#notifications-view`, so the view stays on the caller's page.
 
 Each row has a checkbox, the actor's avatar and, on hover or focus, Mark as read (Mark as unread on a read row) and
 Unsubscribe buttons; ticking rows swaps the list header for a bulk bar. Unsubscribe mutes the notification's thread
@@ -195,12 +197,18 @@ Unmuting is the thread sidebar's Subscribe button. The inbox says "read" everywh
 tooltips); the row stays in the inbox and moves to the Read filter. The endpoint keeps its `done` name.
 
 Read notifications leave the Read filter for good once they are older than `retention.read_notifications` (90 days by
-default, counted from creation), when the daily retention sweep deletes them; unread ones are kept. See
-[configuration](./configuration.md#retention).
+default, counted from creation), when the daily retention sweep deletes them; unread ones are kept, and so are those on
+a [saved thread](#saved-threads). See [configuration](./configuration.md#retention).
 
 Ticking every row on a page offers "Select all N threads", which sends `all=1` with the bulk request. The server then
-ignores `ids` and acts on every inbox row matching the request's `filter` and `reason`, found with
-`NotificationService.MatchingIDs` (one newest id per thread) and applied in chunks of 1000.
+ignores `ids` and acts on every inbox row matching the request's filter, found with `NotificationService.MatchingIDs`
+(one newest id per thread) and applied in chunks of 1000.
+
+The search bar above the list is the shared filter bar ([list-pattern](./list-pattern.md)): free text matches the
+subject title, repository or actor name (case-insensitive substring), a Reason menu and a Repository menu set `reason:`
+and `repo:`, and `is:saved`, `is:unread` and `is:read` pick a sidebar tab. `store.NotifFilter` carries the state,
+reason, repo and text; the form's GET (`?f=` and `?q=`) redirects to the canonical `?filter&reason&repo&q` address.
+Counts in the sidebar follow the reason, repo and text but not the tab. "Mark all as read" is hidden under any filter.
 
 Notifications are grouped by thread before pagination, then displayed under their repo. Reason filters match mentions or
 current review requests, assignments, and subscriptions. The inbox supports `j`/`k` navigation, `e` to mark read, `u` to
@@ -210,13 +218,13 @@ text.
 
 ## NotificationService (`internal/service/notification_service.go`)
 
-- `ListPage(ctx, userID, filter, reason, page)` → `(NotificationPage, error)` — one page plus the inbox/unread/read
-  counts the sidebar shows
+- `ListPage(ctx, userID, f store.NotifFilter, page)` → `(NotificationPage, error)` — one page plus the
+  inbox/unread/read/saved counts the sidebar shows and the Repository menu's choices
 - `List(ctx, userID)` → `([]Notification, error)` — newest 50
 - `ListUnreadForDigest(ctx, u, mode)` → `([]Notification, error)`
 - `MarkDone(ctx, userID, ids)` → `error` — mark read; ids that aren't the user's are ignored
 - `MarkUnread(ctx, userID, ids)` → `error` — ids that aren't the user's are ignored
-- `MatchingIDs(ctx, userID, filter, reason)` → `([]int64, error)` — newest id of every inbox row, all pages
+- `MatchingIDs(ctx, userID, f store.NotifFilter)` → `([]int64, error)` — newest id of every inbox row, all pages
 - `MuteThreads(ctx, userID, ids)` → `error` — see [Pages & API](#pages--api); needs `WithThreadSubscriptions`
 - `CountUnread(ctx, userID)` → `(int, error)` — threads with an unread notification, the inbox's Unread count
 - `MarkRead(ctx, id, userID)` → `error`
@@ -242,3 +250,13 @@ text.
 
 Handlers run the `Notify*` calls in a goroutine with `context.WithoutCancel(r.Context())`: net/http cancels the request
 context as soon as the handler returns, which would abort the inserts and the email.
+
+## Saved threads
+
+A star on an inbox row keeps the thread for later. It is stored in `saved_threads`, keyed by user and thread (`repo_id`,
+`subject_kind`, `subject_id`), so later notifications on a saved thread are saved too, and
+`NotificationStore.DeleteReadBefore` skips every notification whose thread is saved. A row that names no thread
+(`repo_transfer`, system events) can't be saved, as it can't be unsubscribed from; its Save button is disabled. The
+sidebar's **Saved** item lists saved threads, read or unread (`?filter=saved`), and the selection bar shows Unsave in
+place of Save only when every selected thread is saved. `s` toggles Save on the focused row. Save is per user and
+touches neither the thread subscription nor the repo watch.

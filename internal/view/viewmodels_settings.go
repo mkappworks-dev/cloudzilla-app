@@ -68,8 +68,11 @@ type NotificationsData struct {
 	BasePage
 	Groups []model.NotificationGroup
 
-	Filter     string // "inbox", "unread" or "read"
+	Filter     string // "inbox", "unread", "read" or "saved"
 	Reason     string // a store.NotifReason* value, or empty for any
+	Repo       string // "owner/name", or empty for any
+	Text       string // search text
+	FilterBar  components.ListFilterData
 	Page       int
 	TotalPages int
 	PerPage    int
@@ -78,6 +81,7 @@ type NotificationsData struct {
 	InboxCount  int
 	UnreadCount int
 	ReadCount   int
+	SavedCount  int
 }
 
 // AdminSettingsData holds template data for the admin settings page.
@@ -169,11 +173,6 @@ type OAuthAuthorizeData struct {
 	State       string
 	Confirm     components.ConfirmFactors
 	Error       string
-}
-
-// NotificationReason holds the label and empty-state copy for an inbox reason filter.
-type NotificationReason struct {
-	Value, Label, Empty string
 }
 
 type AdminModeData struct {

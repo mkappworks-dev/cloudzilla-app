@@ -175,3 +175,5 @@ then renders `<html data-shortcuts="off">` and the script ignores single keys. `
 Markdown editor text in `localStorage` under the viewer, the page path and the editor id, restores it on the next visit
 and clears it once the form submits; sign-out drops every draft, so a shared browser never shows one account's draft to
 another.
+
+A list that filters, acts per row and selects many follows [list-pattern](./list-pattern.md).

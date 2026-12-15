@@ -74,4 +74,5 @@ type NotificationGroup struct {
 	Notification
 	Count  int // notifications in the group
 	Unread int
+	Saved  bool // the user starred the thread
 }

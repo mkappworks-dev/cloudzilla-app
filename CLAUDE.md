@@ -98,6 +98,7 @@ Read the matching doc before working in an area:
 - [organizations](./docs/organizations.md) — `OrgService`; `/{owner}` resolves user first, then org
 - [webhooks](./docs/webhooks.md) — events, HMAC signing, fire-and-forget `Dispatch`
 - [notifications](./docs/notifications.md) — types; skipped when `actorID == authorID`
+- [list-pattern](./docs/list-pattern.md) — filter, act per row, select many; `listquery` qualifiers
 - [htmx-patterns](./docs/htmx-patterns.md) — fragments, attribute inheritance, error swaps, `hx-on`, toasts (htmx 4)
 - [ui-overhaul-class-map](./docs/ui-overhaul-class-map.md) — mockup → token classes, Tailwind v3 → v4 names
 - [mockups](./mockups/README.md) — standing mocks of the shipped pages, `make mockups`,

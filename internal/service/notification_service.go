@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -116,27 +117,33 @@ const NotificationsPerPage = 25
 
 // NotificationPage is one page of inbox rows, one per thread, plus the thread counts the filter sidebar shows.
 type NotificationPage struct {
-	Items       []model.NotificationGroup
-	Filter      string
-	Reason      string // empty for any
+	Items  []model.NotificationGroup
+	Filter string
+	Reason string // empty for any
+	Repo   string // "owner/name"; empty for any
+	Text   string
+	// Repos are the Repository menu's choices, most recently active first.
+	Repos       []string
 	Page        int
 	TotalPages  int
 	Total       int // matching Filter and Reason
 	InboxCount  int
 	UnreadCount int
 	ReadCount   int
+	SavedCount  int
 }
 
 var notifReasons = []string{store.NotifReasonMention, store.NotifReasonReviewRequested, store.NotifReasonAssigned, store.NotifReasonSubscribed}
 
-func normalizeInbox(filter, reason string) (string, string) {
-	if filter != store.NotifFilterUnread && filter != store.NotifFilterRead {
-		filter = store.NotifFilterInbox
+func normalizeInbox(f store.NotifFilter) store.NotifFilter {
+	if f.State != store.NotifFilterUnread && f.State != store.NotifFilterRead && f.State != store.NotifFilterSaved {
+		f.State = store.NotifFilterInbox
 	}
-	if !slices.Contains(notifReasons, reason) {
-		reason = ""
+	if !slices.Contains(notifReasons, f.Reason) {
+		f.Reason = ""
 	}
-	return filter, reason
+	f.Repo, f.Text = strings.TrimSpace(f.Repo), strings.TrimSpace(f.Text)
+	return f
 }
 
 // bulkChunk keeps one statement under Postgres's bind-parameter limit when a bulk action spans every page.
@@ -153,37 +160,44 @@ func inChunks(ids []int64, fn func([]int64) error) error {
 	return nil
 }
 
-// MatchingIDs returns one notification id per inbox row matching filter and reason, across all pages.
-func (s *NotificationService) MatchingIDs(ctx context.Context, userID int64, filter, reason string) ([]int64, error) {
-	filter, reason = normalizeInbox(filter, reason)
-	return s.notifs.ThreadHeadIDs(ctx, userID, filter, reason)
+// MatchingIDs returns one notification id per inbox row matching f, across all pages.
+func (s *NotificationService) MatchingIDs(ctx context.Context, userID int64, f store.NotifFilter) ([]int64, error) {
+	return s.notifs.ThreadHeadIDs(ctx, userID, normalizeInbox(f))
 }
 
-// ListPage returns the requested page of userID's inbox rows. An unknown filter means the inbox, an
-// unknown reason means any, and a page past the end clamps to the last page. The counts follow the
-// reason, and a thread with read and unread notifications counts under both Unread and Read.
-func (s *NotificationService) ListPage(ctx context.Context, userID int64, filter, reason string, page int) (NotificationPage, error) {
-	filter, reason = normalizeInbox(filter, reason)
-	p := NotificationPage{Filter: filter, Reason: reason}
-	for f, n := range map[string]*int{store.NotifFilterInbox: &p.InboxCount, store.NotifFilterUnread: &p.UnreadCount, store.NotifFilterRead: &p.ReadCount} {
+const MaxInboxRepos = 50
+
+// ListPage returns the requested page of userID's inbox rows. An unknown state means the inbox, an unknown reason means
+// any, and a page past the end clamps to the last page. The counts follow the reason, repository and text, and a thread
+// with read and unread notifications counts under both Unread and Read.
+func (s *NotificationService) ListPage(ctx context.Context, userID int64, f store.NotifFilter, page int) (NotificationPage, error) {
+	f = normalizeInbox(f)
+	p := NotificationPage{Filter: f.State, Reason: f.Reason, Repo: f.Repo, Text: f.Text}
+	for state, n := range map[string]*int{store.NotifFilterInbox: &p.InboxCount, store.NotifFilterUnread: &p.UnreadCount, store.NotifFilterRead: &p.ReadCount, store.NotifFilterSaved: &p.SavedCount} {
 		var err error
-		if *n, err = s.notifs.CountThreads(ctx, userID, f, reason); err != nil {
+		cf := f
+		cf.State = state
+		if *n, err = s.notifs.CountThreads(ctx, userID, cf); err != nil {
 			return NotificationPage{}, err
 		}
 	}
-	switch filter {
+	switch f.State {
 	case store.NotifFilterUnread:
 		p.Total = p.UnreadCount
 	case store.NotifFilterRead:
 		p.Total = p.ReadCount
+	case store.NotifFilterSaved:
+		p.Total = p.SavedCount
 	default:
 		p.Total = p.InboxCount
 	}
 	p.TotalPages = max(1, (p.Total+NotificationsPerPage-1)/NotificationsPerPage)
 	p.Page = min(max(page, 1), p.TotalPages)
 	var err error
-	p.Items, err = s.notifs.ListThreadPage(ctx, userID, filter, reason, NotificationsPerPage, (p.Page-1)*NotificationsPerPage)
-	if err != nil {
+	if p.Items, err = s.notifs.ListThreadPage(ctx, userID, f, NotificationsPerPage, (p.Page-1)*NotificationsPerPage); err != nil {
+		return NotificationPage{}, err
+	}
+	if p.Repos, err = s.notifs.Repos(ctx, userID, MaxInboxRepos); err != nil {
 		return NotificationPage{}, err
 	}
 	return p, nil
@@ -198,6 +212,17 @@ func (s *NotificationService) MarkDone(ctx context.Context, userID int64, ids []
 // MarkUnread marks userID's notifications among ids unread. Ids that aren't userID's are ignored.
 func (s *NotificationService) MarkUnread(ctx context.Context, userID int64, ids []int64) error {
 	return inChunks(ids, func(c []int64) error { return s.notifs.MarkUnread(ctx, userID, c) })
+}
+
+// SaveThreads stars the thread behind each of userID's notifications among ids, so the read-notification sweep keeps it.
+// Ids that aren't userID's, and rows with no thread, are ignored.
+func (s *NotificationService) SaveThreads(ctx context.Context, userID int64, ids []int64) error {
+	return inChunks(ids, func(c []int64) error { return s.notifs.SaveThreads(ctx, userID, c) })
+}
+
+// UnsaveThreads removes the star SaveThreads set.
+func (s *NotificationService) UnsaveThreads(ctx context.Context, userID int64, ids []int64) error {
+	return inChunks(ids, func(c []int64) error { return s.notifs.UnsaveThreads(ctx, userID, c) })
 }
 
 // MuteThreads mutes each thread behind userID's notifications among ids and marks all of those

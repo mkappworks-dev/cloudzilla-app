@@ -21,6 +21,8 @@ type PullListItem struct {
 	RepoFullName string // "<owner_username>/<repo_name>"
 	UpdatedAt    time.Time
 	CreatedAt    time.Time
+	HeadBranch   string
+	BaseBranch   string
 }
 
 // PullStore provides database operations for pull requests.
@@ -650,7 +652,7 @@ func (s *PullStore) ListForUser(ctx context.Context, userID int64, mode, state s
 		cond = `p.author_id = $1`
 	}
 	q := `SELECT DISTINCT p.id, p.number, p.title, p.state, p.is_draft, p.author_id, COALESCE(u.username, ''),
-	             r.owner_name || '/' || r.name AS repo_full_name, p.updated_at, p.created_at
+	             r.owner_name || '/' || r.name AS repo_full_name, p.updated_at, p.created_at, p.head_branch, p.base_branch
 	      FROM pull_requests p
 	      JOIN repositories r ON r.id = p.repo_id
 	      LEFT JOIN users u ON u.id = p.author_id
@@ -673,7 +675,7 @@ func (s *PullStore) ListByIDs(ctx context.Context, userID int64, ids []int64, st
 		args = append(args, id)
 	}
 	q := `SELECT DISTINCT p.id, p.number, p.title, p.state, p.is_draft, p.author_id, COALESCE(u.username, ''),
-	             r.owner_name || '/' || r.name AS repo_full_name, p.updated_at, p.created_at
+	             r.owner_name || '/' || r.name AS repo_full_name, p.updated_at, p.created_at, p.head_branch, p.base_branch
 	      FROM pull_requests p
 	      JOIN repositories r ON r.id = p.repo_id
 	      LEFT JOIN users u ON u.id = p.author_id
@@ -693,7 +695,7 @@ func (s *PullStore) scanPullListItems(ctx context.Context, q string, args ...any
 	out := []PullListItem{}
 	for rows.Next() {
 		var it PullListItem
-		if err := rows.Scan(&it.ID, &it.Number, &it.Title, &it.State, &it.IsDraft, &it.AuthorID, &it.AuthorName, &it.RepoFullName, &it.UpdatedAt, &it.CreatedAt); err != nil {
+		if err := rows.Scan(&it.ID, &it.Number, &it.Title, &it.State, &it.IsDraft, &it.AuthorID, &it.AuthorName, &it.RepoFullName, &it.UpdatedAt, &it.CreatedAt, &it.HeadBranch, &it.BaseBranch); err != nil {
 			return nil, err
 		}
 		out = append(out, it)

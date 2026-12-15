@@ -788,6 +788,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/done", h.MarkNotificationsDone)
 		r.Post("/unread", h.MarkNotificationsUnread)
 		r.Post("/unsubscribe", h.UnsubscribeNotifications)
+		r.Post("/save", h.SaveNotifications)
+		r.Post("/unsave", h.UnsaveNotifications)
 		r.Patch("/{id}", h.MarkNotificationRead)
 		r.Get("/unread-count", h.GetUnreadCount)
 	})
