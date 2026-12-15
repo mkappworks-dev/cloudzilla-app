@@ -26,7 +26,7 @@ const nothingToCompare = "Nothing to compare: pick two branches that differ."
 
 // pullCompareReason is why the submit buttons are off for this comparison, or empty when they are on.
 func pullCompareReason(data *view.PullCompareData) string {
-	if data.ListFailed {
+	if data != nil && data.ListFailed {
 		return view.BranchListingMessage
 	}
 	if s := data.MissingSentence(); s != "" {
