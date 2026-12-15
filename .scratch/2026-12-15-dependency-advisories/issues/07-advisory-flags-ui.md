@@ -20,10 +20,12 @@ Show each dependency's advisory verdict, a summary and the feed state on `PageDe
   version", "no PyPI feed"). An expandable `<details>` row lists id, summary, severity, affected range and fixed
   version; the id links to `https://osv.dev/vulnerability/<id>` only when `advisories.external_links` is on. A package
   with one advisory and a pinned version stays one row tall until opened.
-- Table layout: columns Package, Type (only where `TracksDev`), Version, Advisories, so Advisories starts at the same x in
-  every group. `table-fixed`, Package `w-[50%]`, Type `w-24`, Version `w-40`, Advisories takes the rest. A group with
-  no Type column (`go`) keeps an empty `w-24` cell with an `sr-only` header, so every column lines up across groups. Rows are top-aligned (`align-top`).
-  This moves Type before Version on the shipped page.
+- Table layout: columns Package, Type (only where `TracksDev`), Version, Advisories. From `md` up the table is
+  `table-fixed` and every column lines up across groups (a group with no Type column, `go`, keeps an empty Type cell
+  with an `sr-only` header): at `lg` Package `w-[50%]`, Type `w-24`, Version `w-40`, Advisories the rest; at `md`
+  Package takes the rest, Type `w-20`, Version `w-28`, Advisories `w-56`. Below `md` the header is hidden and each row
+  stacks: the package on its own line, then the Type badge and version, then the advisory cell (the empty go Type cell
+  is hidden). Rows are top-aligned. This moves Type before Version on the shipped page.
 - A summary line under the title: `N vulnerable dependencies · M advisories · 1 critical, 2 high` and a **Vulnerable
   only** link to `?show=vulnerable` (and back). The filter drops non-vulnerable rows and groups left empty; an empty
   result says "No vulnerable dependencies in the checked versions" and states how many were not checked.
@@ -60,3 +62,7 @@ the mock leaves open: moderate badges use the warning tone, low and unknown the 
 only for a range row, as in the mock, and the old "any version" footnote stays only while no feed is loaded; the
 stale notice uses the oldest feed among the managers the repository uses; summary counts are distinct advisories and
 are taken before the filter; the group header counts the rows shown. `mockups/index.html` now lists the mock's states.
+
+- Claude, 2026-12-15: the table was fixed-width only, which squeezed Advisories to ~100px at 768 and overflowed on
+  mobile. Made it responsive (above) in the templ and `mockups/dependencies.html`, and checked the real page against the
+  mock at 1440, 768 and 375 in light and dark: column positions match and there is no horizontal scroll.

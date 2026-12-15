@@ -60,27 +60,27 @@ templ DependencyGroup(d DependencyGroupData) {
 			</h2>
 			<span class="text-xs text-muted-foreground">{ d.PackageMgr } · { Count(len(d.Rows), "dependency", "dependencies") }</span>
 		</header>
-		<table class="w-full table-fixed text-sm">
-			<thead class="border-b border-border bg-muted/40 text-left text-xs font-mono uppercase tracking-wider text-muted-foreground">
+		<table class="w-full text-sm max-md:block md:table-fixed">
+			<thead class="border-b border-border bg-muted/40 text-left text-xs font-mono uppercase tracking-wider text-muted-foreground max-md:hidden">
 				<tr>
-					<th scope="col" class="px-4 py-2 font-medium w-[50%]">Package</th>
+					<th scope="col" class="px-4 py-2 font-medium lg:w-[50%]">Package</th>
 					if d.TracksDev {
-						<th scope="col" class="px-4 py-2 font-medium w-24">Type</th>
+						<th scope="col" class="px-4 py-2 font-medium w-20 lg:w-24">Type</th>
 					} else {
-						<th scope="col" class="px-4 py-2 w-24"><span class="sr-only">Type</span></th>
+						<th scope="col" class="px-4 py-2 w-20 lg:w-24"><span class="sr-only">Type</span></th>
 					}
-					<th scope="col" class="px-4 py-2 font-medium w-40">Version</th>
+					<th scope="col" class="px-4 py-2 font-medium w-28 lg:w-40">Version</th>
 					if d.ShowAdvisories {
-						<th scope="col" class="px-4 py-2 font-medium">Advisories</th>
+						<th scope="col" class="px-4 py-2 font-medium md:w-56 lg:w-auto">Advisories</th>
 					}
 				</tr>
 			</thead>
-			<tbody class="divide-y divide-border">
+			<tbody class="divide-y divide-border max-md:block">
 				for _, r := range d.Rows {
-					<tr class="hover:bg-muted/40 align-top">
-						<td class="px-4 py-2 font-mono break-all">
+					<tr class="hover:bg-muted/40 align-top max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1.5 max-md:px-4 max-md:py-3">
+						<td class="px-4 py-2 font-mono break-all max-md:basis-full max-md:p-0">
 							if r.RegistryURL != "" {
-								<a href={ templ.SafeURL(r.RegistryURL) } target="_blank" rel="noopener noreferrer" class="hover:underline inline-flex items-center gap-1">
+								<a href={ templ.SafeURL(r.RegistryURL) } target="_blank" rel="noopener noreferrer" class="hover:underline">
 									{ r.Package }
 									@externalLinkIcon()
 								</a>
@@ -88,14 +88,14 @@ templ DependencyGroup(d DependencyGroupData) {
 								{ r.Package }
 							}
 						</td>
-						<td class="px-4 py-2">
+						<td class={ "px-4 py-2 max-md:p-0", templ.KV("max-md:hidden", !d.TracksDev) }>
 							if d.TracksDev && r.IsDev {
 								<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-transparent">dev</span>
 							} else if d.TracksDev {
 								<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">prod</span>
 							}
 						</td>
-						<td class="px-4 py-2 text-xs text-muted-foreground font-mono break-all">
+						<td class="px-4 py-2 text-xs text-muted-foreground font-mono break-all max-md:p-0">
 							if r.Version == "" {
 								<span title="The manifest doesn't pin a version, so any version is accepted">any version</span>
 							} else {
@@ -103,7 +103,7 @@ templ DependencyGroup(d DependencyGroupData) {
 							}
 						</td>
 						if d.ShowAdvisories {
-							<td class="px-4 py-2">
+							<td class="px-4 py-2 max-md:basis-full max-md:p-0">
 								@dependencyAdvisoryCell(r.Advisory)
 							</td>
 						}
@@ -194,5 +194,5 @@ func dependencyHasRange(rows []DependencyRow) bool {
 }
 
 templ externalLinkIcon() {
-	<svg class="size-3 shrink-0 text-muted-foreground" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"></path></svg>
+	<svg class="inline size-3 ml-1 -mt-0.5 text-muted-foreground" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"></path></svg>
 }
