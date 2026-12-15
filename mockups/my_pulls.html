@@ -54,9 +54,9 @@
 <script>
 (function () {
   var CHIP_STYLES = {
-    '#22c55e': '--label-bg:#22c55e;--label-fg:#1f2328;--label-border:#1ead53;--label-dark-bg:#22c55e38;--label-dark-border:#22c55e8c;--label-dark-fg:#22c55e',
-    '#3b82f6': '--label-bg:#4588f6;--label-fg:#1f2328;--label-border:#3d78d8;--label-dark-bg:#3b82f638;--label-dark-border:#3b82f68c;--label-dark-fg:#5895f7',
-    '#ef4444': '--label-bg:#f15757;--label-fg:#1f2328;--label-border:#d44d4d;--label-dark-bg:#ef444438;--label-dark-border:#ef44448c;--label-dark-fg:#f26969'
+    '#22c55e': '--label-bg:#22c55e38;--label-border:#22c55e8c;--label-fg:#136c34;--label-dark-fg:#22c55e',
+    '#3b82f6': '--label-bg:#3b82f638;--label-border:#3b82f68c;--label-fg:#295bac;--label-dark-fg:#5895f7',
+    '#ef4444': '--label-bg:#ef444438;--label-border:#ef44448c;--label-fg:#a73030;--label-dark-fg:#f26969'
   };
   var PRS = [
     { repo: 'mkappworks/cloudzilla', n: 341, t: 'Add OAuth scopes to access tokens', state: 'open', f: ['created', 'review_requested'], when: '2 hours ago', labels: [['feature', '#22c55e'], ['api', '#3b82f6']], ci: [4, 4], rev: ['daisy', 'yuki'], c: 6, k: 3 },
@@ -86,7 +86,7 @@
       return '<span class="rounded-full ring-2 ring-card" title="' + r + '"><span class="inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">' + r.slice(0, 1).toUpperCase() + '</span></span>';
     }).join('') + (p.rev.length > 2 ? '<span class="inline-grid place-items-center h-6 min-w-6 px-1 rounded-full bg-muted border border-border ring-2 ring-card text-xs font-medium text-muted-foreground" title="' + p.rev.slice(2).join(', ') + '">+' + (p.rev.length - 2) + '</span>' : '') + '</span>' : '';
     var labels = p.labels.length ? '<span class="opacity-50 mx-0.5" aria-hidden="true">·</span>' + p.labels.map(function (l) {
-      return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:border-(color:--label-dark-border) dark:bg-(color:--label-dark-bg) dark:text-(color:--label-dark-fg)" style="' + CHIP_STYLES[l[1]] + '">' + l[0] + '</span>';
+      return '<span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="' + CHIP_STYLES[l[1]] + '">' + l[0] + '</span>';
     }).join('') : '';
     var comments = p.c ? '<span class="text-muted-foreground inline-flex items-center gap-1 text-[12px]"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg>' + p.c + '</span>' : '';
     return '<li><a href="pr.html" class="group relative block px-4 py-3 transition-[padding] hover:bg-accent hover:pl-[18px] before:content-[\'\'] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity hover:before:opacity-100 focus-visible:bg-accent focus-visible:before:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">' +

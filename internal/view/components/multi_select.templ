@@ -121,7 +121,7 @@ templ MultiSelect(p MultiSelectProps) {
 						if o.Avatar {
 							@Avatar(o.Label, AvatarSizeXS, "")
 						} else {
-							<span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-muted" style={ labelSwatchStyle(o.Color) }></span>
+							<span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-muted ring-1 ring-inset ring-foreground/25" style={ labelSwatchStyle(o.Color) }></span>
 						}
 						<span class="min-w-0 flex-1 truncate">{ o.Label }</span>
 					</li>
