@@ -56,6 +56,9 @@ func affectedPackages(t *testing.T, db *sql.DB, mgr string) []string {
 		_ = rows.Scan(&p)
 		out = append(out, p)
 	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
 	return out
 }
 

@@ -290,4 +290,3 @@ func dependencyPageQuery(t *testing.T, h *handler.Handler, path, query, token st
 	}
 	return rr.Body.String()
 }
-
