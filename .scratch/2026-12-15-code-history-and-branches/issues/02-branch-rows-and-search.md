@@ -26,8 +26,17 @@ Spec: [../spec.md](../spec.md) (Branches). Mock: [refs.html](../../../mockups/re
 - Update `mockups/refs.html` and `mockups/COVERAGE.md`; write the "Branches" section of `docs/code-browser.md`
   (rows, divergence base and cap, the sort, the query parameters).
 
+- **New tag goes in a dialog, like New branch.** Move the inline tag form at the bottom of the Tags card in
+  `refs.templ` into a `newTagDialog` built from `components.Dialog` (title "New tag", "Tag name", "Target" as a text
+  input taking a branch, tag or full SHA, defaulting to the default branch, with the same `hx-post` to
+  `/api/repos/{o}/{r}/tags`, `hx-target="#tags-list"` and close-on-success as the branch dialog). A "New tag" button
+  sits right-aligned in the Tags header, the same as "New branch" in the Branches header; both show only to writers.
+  Mock: `mockups/refs.html`.
+
 ## Acceptance criteria
 
+- [ ] "New tag" in the Tags header opens a dialog; creating a tag closes it and refreshes the list; a refused name shows
+      the error inside the dialog, as the branch dialog does
 - [ ] Each row shows subject, author and time of the tip commit and the counts against the default branch; the default
       row says so and has no counts
 - [ ] A 25-branch repository shows 20 and a working pager; `?q=` filters names; `?sort=name` orders by name

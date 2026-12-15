@@ -43,23 +43,11 @@
     </div>
 
     <div class="rounded-md border border-border bg-card">
-      <div class="px-4 py-3 border-b border-border">
+      <div class="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
         <h2 class="font-semibold text-foreground">Tags</h2>
+        <button type="button" onclick="document.getElementById('new-tag-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>New tag</button>
       </div>
       <div id="tags-list"></div>
-      <div class="px-4 py-4 border-t border-border bg-muted/40">
-        <form data-create="tag" class="flex flex-wrap gap-2 items-end">
-          <div>
-            <label for="new-tag-name" class="block text-xs font-medium text-muted-foreground mb-1">Tag name</label>
-            <input id="new-tag-name" name="name" placeholder="tag name" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" />
-          </div>
-          <div>
-            <label for="new-tag-from" class="block text-xs font-medium text-muted-foreground mb-1">From ref</label>
-            <input id="new-tag-from" name="from" value="main" placeholder="branch, tag, or SHA" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" />
-          </div>
-          <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Create tag</button>
-        </form>
-      </div>
     </div>
   </div>
 </main>
@@ -95,6 +83,32 @@
     <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
       <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
       <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Create branch</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="new-tag-dialog" aria-labelledby="new-tag-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
+  <form data-create="tag">
+    <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+      <h2 id="new-tag-dialog-title" class="text-base font-semibold leading-tight">New tag</h2>
+      <p class="text-[13px] text-muted-foreground leading-snug">Marks the commit that the branch, tag or SHA you name points to.</p>
+    </div>
+    <div class="p-5 text-sm">
+      <div class="flex flex-col gap-4">
+        <div>
+          <label for="new-tag-name" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Tag name</label>
+          <input id="new-tag-name" name="name" placeholder="v1.0.0" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" />
+        </div>
+        <div>
+          <label for="new-tag-from" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Target</label>
+          <input id="new-tag-from" name="from" value="main" placeholder="branch, tag, or SHA" required autocomplete="off" spellcheck="false" aria-describedby="new-tag-from-hint" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs transition-colors placeholder:text-muted-foreground" />
+          <p id="new-tag-from-hint" class="mt-1 text-xs text-muted-foreground">A branch, tag or full commit SHA.</p>
+        </div>
+      </div>
+    </div>
+    <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+      <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+      <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Create tag</button>
     </div>
   </form>
 </dialog>
