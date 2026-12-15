@@ -296,17 +296,16 @@ func TestDiscussions_ListPage(t *testing.T) {
 	if body := list("", ""); !strings.Contains(body, "an open topic") || strings.Contains(body, "an answered topic") || strings.Contains(body, "a closed topic") {
 		t.Error("the default tab must list only open discussions")
 	}
-	if body := list("?state=answered", e.owner.token); !strings.Contains(body, "an answered topic") || strings.Contains(body, "an open topic") {
+	if body := list("?q=is:answered", e.owner.token); !strings.Contains(body, "an answered topic") || strings.Contains(body, "an open topic") {
 		t.Error("answered tab lists the wrong discussions")
 	}
-	if body := list("?state=closed", ""); !strings.Contains(body, "a closed topic") || strings.Contains(body, "an open topic") {
+	if body := list("?q=is:closed", ""); !strings.Contains(body, "a closed topic") || strings.Contains(body, "an open topic") {
 		t.Error("closed tab lists the wrong discussions")
 	}
-	if body := list(fmt.Sprintf("?category=%d", cats[1]), ""); strings.Contains(body, "an open topic") {
+	if body := list("?q="+url.QueryEscape("category:q&a"), ""); strings.Contains(body, "an open topic") {
 		t.Error("category filter still lists discussions of other categories")
 	}
-	list("?state=bogus&category=abc", "")
-	list(fmt.Sprintf("?category=%d&state=answered", cats[1]), "")
+	list("?q="+url.QueryEscape("is:bogus category:nope"), "")
 
 	wantStatus(t, e.page(t, "/"+e.owner.name+"/nope/discussions", "", false), http.StatusNotFound)
 	testutil.Exec(t, e.db, `UPDATE repositories SET allow_discussions = FALSE WHERE id = $1`, e.repoID)
@@ -324,16 +323,16 @@ func TestDiscussions_ListPagesKeepFilters(t *testing.T) {
 	testutil.Exec(t, e.db, `UPDATE discussions SET created_at = NOW() - make_interval(mins => number) WHERE repo_id = $1`, e.repoID)
 	e.reply(t, 1, e.outsider.token, "first reply")
 
-	first := e.page(t, e.pagePath("/discussions")+fmt.Sprintf("?category=%d", cats[0]), "", false)
+	first := e.page(t, e.pagePath("/discussions")+"?q=category:general", "", false)
 	wantStatus(t, first, http.StatusOK)
 	body := first.Body.String()
 	if !strings.Contains(body, "topic-00") || !strings.Contains(body, "topic-24") || strings.Contains(body, "topic-25") {
 		t.Error("page 1 must list the 25 newest discussions")
 	}
-	if !strings.Contains(body, "Page 1 of 2") || !strings.Contains(body, fmt.Sprintf("category=%d&amp;page=2", cats[0])) {
+	if !strings.Contains(body, "Page 1 of 2") || !strings.Contains(body, "page=2&amp;q=category%3AGeneral") {
 		t.Error("page 1 lacks a pager that keeps the category filter")
 	}
-	second := e.page(t, e.pagePath("/discussions")+fmt.Sprintf("?category=%d&page=2", cats[0]), "", false)
+	second := e.page(t, e.pagePath("/discussions")+"?q=category:General&page=2", "", false)
 	if body := second.Body.String(); !strings.Contains(body, "topic-26") || strings.Contains(body, "topic-24") {
 		t.Error("page 2 must list the rest")
 	}
@@ -425,5 +424,60 @@ func TestDiscussions_NewPageAndSubmit(t *testing.T) {
 	wantStatus(t, e.page(t, newPage, e.owner.token, false), http.StatusNotFound)
 	if r := submit(e.owner.token, url.Values{"title": {"x"}, "category_id": {cat}}); r.code != http.StatusNotFound {
 		t.Errorf("submit with discussions disabled = %d, want 404", r.code)
+	}
+}
+
+func TestDiscussions_ListSearchFiltersAndLegacyURLs(t *testing.T) {
+	e := newGitMetaEnv(t)
+	cats := e.categories(t)
+	tracing := e.startDiscussion(t, "Tracing spans", cats[0])
+	e.startDiscussion(t, "Unrelated idea", cats[2])
+	answered := e.startDiscussion(t, "Answered tracing question", cats[1])
+	reply := e.reply(t, answered, e.outsider.token, "solved")
+	wantStatus(t, e.do(t, metaReq{method: "PATCH", target: e.path("/discussions/%d", answered), token: e.owner.token, json: fmt.Sprintf(`{"answer_id":%d}`, reply)}), http.StatusNoContent)
+	bug := e.seedLabel(t, "bug")
+	e.pagesSQL(t, `INSERT INTO discussion_labels (discussion_id, label_id) SELECT id, $2 FROM discussions WHERE repo_id = $1 AND number = $3`, e.repoID, bug, tracing)
+
+	list := func(q string) string {
+		t.Helper()
+		rr := e.page(t, e.pagePath("/discussions")+"?q="+url.QueryEscape(q), "", false)
+		wantStatus(t, rr, http.StatusOK)
+		return rr.Body.String()
+	}
+	if body := list("TRACING"); !strings.Contains(body, `<mark class="bg-warning/25 text-inherit rounded-sm">Tracing</mark>`) || strings.Contains(body, "Unrelated idea") || strings.Contains(body, "question</p>") {
+		t.Error("free text must match open titles and highlight them")
+	}
+	if body := list("is:answered tracing"); !strings.Contains(body, "question</p>") || strings.Contains(body, "spans") {
+		t.Error("is:answered with text")
+	}
+	if body := list("category:ideas"); !strings.Contains(body, "Unrelated idea") || strings.Contains(body, "Tracing spans") || !strings.Contains(body, `aria-label="Remove filter category:Ideas"`) {
+		t.Error("category: by name, in any case, with a chip")
+	}
+	if body := list("label:bug"); !strings.Contains(body, "Tracing spans") || strings.Contains(body, "Unrelated idea") {
+		t.Error("label: filter")
+	}
+	if body := list("author:" + e.writer.name); !strings.Contains(body, "Tracing spans") {
+		t.Error("author: filter")
+	}
+	if body := list("author:nobody"); !strings.Contains(body, "No open discussions match these filters.") || !strings.Contains(body, "Clear filters") {
+		t.Error("the filtered empty state is missing")
+	}
+	if body := list("category:nope"); strings.Contains(body, "Tracing spans") {
+		t.Error("an unknown category is searched as text and matches nothing")
+	}
+	if body := list("sort:comments"); !strings.Contains(body, `aria-label="Remove filter sort:comments"`) {
+		t.Error("sort chip")
+	}
+
+	for legacy, want := range map[string]string{
+		"?state=answered":                                        "?q=is%3Aanswered",
+		fmt.Sprintf("?category=%d", cats[2]):                     "?q=category%3AIdeas",
+		fmt.Sprintf("?category=%d&state=closed&page=2", cats[2]): "?page=2&q=is%3Aclosed+category%3AIdeas",
+		"?f=is%3Aanswered&q=tracing":                             "?q=is%3Aanswered+tracing",
+	} {
+		rr := e.page(t, e.pagePath("/discussions")+legacy, "", false)
+		if rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != e.pagePath("/discussions")+want {
+			t.Errorf("%s = %d to %q, want %q", legacy, rr.Code, rr.Header().Get("Location"), want)
+		}
 	}
 }

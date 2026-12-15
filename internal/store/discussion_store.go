@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -95,19 +96,52 @@ func (s *DiscussionStore) Create(ctx context.Context, d *model.Discussion) error
 type DiscussionListFilter struct {
 	CategoryID int64
 	State      string
-	Limit      int
-	Offset     int
+	// Text matches the title or body as a case-insensitive substring; replies are not searched.
+	Text       string
+	AuthorName string
+	// LabelIDs must all be on the discussion.
+	LabelIDs []int64
+	// Sort is "oldest", "updated" (last activity), "comments" (most replies) or newest first.
+	Sort   string
+	Limit  int
+	Offset int
 }
 
-// ListPage returns one page of the repo's discussions, newest first, and how many match in all. Body is left empty:
-// the list never shows it.
+// ListPage returns one page of the repo's discussions and how many match in all. Body is left empty: the list never
+// shows it.
 func (s *DiscussionStore) ListPage(ctx context.Context, repoID int64, f DiscussionListFilter) ([]model.Discussion, int, error) {
-	where := `repo_id = $1 AND ($2 = 0 OR category_id = $2) AND ` + discussionStatePredicate(f.State)
+	b := &listBuilder{args: []any{repoID}}
+	where := []string{"d.repo_id = $1", discussionStatePredicate(f.State)}
+	if f.CategoryID != 0 {
+		where = append(where, "d.category_id = "+b.arg(f.CategoryID))
+	}
+	if f.Text != "" {
+		p := b.arg("%" + escapeLike(f.Text) + "%")
+		where = append(where, `(d.title ILIKE `+p+` ESCAPE '\' OR d.body ILIKE `+p+` ESCAPE '\')`)
+	}
+	if f.AuthorName != "" {
+		where = append(where, "LOWER(d.author_name) = LOWER("+b.arg(f.AuthorName)+")")
+	}
+	for _, id := range f.LabelIDs {
+		where = append(where, "EXISTS (SELECT 1 FROM discussion_labels dl WHERE dl.discussion_id = d.id AND dl.label_id = "+b.arg(id)+")")
+	}
+	cond := strings.Join(where, " AND ")
+	order := "d.created_at DESC, d.id DESC"
+	switch f.Sort {
+	case "oldest":
+		order = "d.created_at ASC, d.id ASC"
+	case "updated":
+		order = "d.updated_at DESC, d.id DESC"
+	case "comments":
+		// A per-row count before LIMIT, served by idx_discussion_replies_discussion: accepted as for the issue list.
+		order = "(SELECT COUNT(*) FROM discussion_replies sr WHERE sr.discussion_id = d.id) DESC, d.created_at DESC, d.id DESC"
+	}
+	countArgs := len(b.args)
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, repo_id, category_id, number, title, '', author_id, author_name, is_locked, is_answered, answer_id, created_at, updated_at,
-		        COUNT(*) OVER ()
-		 FROM discussions WHERE `+where+` ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4`,
-		repoID, f.CategoryID, f.Limit, f.Offset,
+		`SELECT d.id, d.repo_id, d.category_id, d.number, d.title, '', d.author_id, d.author_name, d.is_locked, d.is_answered,
+		        d.answer_id, d.created_at, d.updated_at, COUNT(*) OVER ()
+		 FROM discussions d WHERE `+cond+` ORDER BY `+order+` LIMIT `+b.arg(f.Limit)+` OFFSET `+b.arg(f.Offset),
+		b.args...,
 	)
 	if err != nil {
 		return nil, 0, fmt.Errorf("discussion list: %w", err)
@@ -126,7 +160,7 @@ func (s *DiscussionStore) ListPage(ctx context.Context, repoID int64, f Discussi
 		return nil, 0, err
 	}
 	if len(list) == 0 && f.Offset > 0 {
-		err = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM discussions WHERE `+where, repoID, f.CategoryID).Scan(&total)
+		err = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM discussions d WHERE `+cond, b.args[:countArgs]...).Scan(&total)
 	}
 	return list, total, err
 }
@@ -134,11 +168,11 @@ func (s *DiscussionStore) ListPage(ctx context.Context, repoID int64, f Discussi
 func discussionStatePredicate(state string) string {
 	switch state {
 	case "answered":
-		return `is_answered`
+		return `d.is_answered`
 	case "closed":
-		return `is_locked AND NOT is_answered`
+		return `d.is_locked AND NOT d.is_answered`
 	default:
-		return `NOT is_answered AND NOT is_locked`
+		return `NOT d.is_answered AND NOT d.is_locked`
 	}
 }
 
@@ -210,6 +244,25 @@ func (s *DiscussionStore) ReplyStats(ctx context.Context, discussionIDs []int64)
 		}
 	}
 	return counts, repliers, rows.Err()
+}
+
+// Authors lists who started the repo's discussions, by name, for the list's Author menu.
+func (s *DiscussionStore) Authors(ctx context.Context, repoID int64) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT DISTINCT author_name FROM discussions WHERE repo_id = $1 AND author_name <> '' ORDER BY author_name LIMIT 100`, repoID)
+	if err != nil {
+		return nil, fmt.Errorf("discussion authors: %w", err)
+	}
+	defer rows.Close()
+	var names []string
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			return nil, err
+		}
+		names = append(names, n)
+	}
+	return names, rows.Err()
 }
 
 func (s *DiscussionStore) CountByRepo(ctx context.Context, repoID int64) (int, error) {
@@ -310,11 +363,17 @@ func (s *DiscussionStore) SetCategory(ctx context.Context, id, categoryID int64)
 
 // ---- Replies ----
 
+// CreateReply also bumps the discussion's updated_at, so sort:updated means last activity.
 func (s *DiscussionStore) CreateReply(ctx context.Context, reply *model.DiscussionReply) error {
 	return s.db.QueryRowContext(ctx,
-		`INSERT INTO discussion_replies (discussion_id, parent_id, author_id, author_name, body)
-		 VALUES ($1, $2, $3, $4, $5)
-		 RETURNING id, created_at, updated_at`,
+		`WITH r AS (
+		   INSERT INTO discussion_replies (discussion_id, parent_id, author_id, author_name, body)
+		   VALUES ($1, $2, $3, $4, $5)
+		   RETURNING id, discussion_id, created_at, updated_at
+		 ), bump AS (
+		   UPDATE discussions SET updated_at = r.created_at FROM r WHERE discussions.id = r.discussion_id
+		 )
+		 SELECT id, created_at, updated_at FROM r`,
 		reply.DiscussionID, reply.ParentID, reply.AuthorID, reply.AuthorName, reply.Body,
 	).Scan(&reply.ID, &reply.CreatedAt, &reply.UpdatedAt)
 }

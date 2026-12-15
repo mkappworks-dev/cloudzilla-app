@@ -1,7 +1,7 @@
 # List pattern: filter, act per row, select many
 
-One pattern for every list a user triages: the issue and pull request lists, `/pulls` and `/issues`, the notification
-inbox and the project board. A list has up to three parts; use the shared piece for each.
+One pattern for every list a user triages: the issue, pull request and discussion lists, `/pulls` and `/issues`, the
+notification inbox and the project board. A list has up to three parts; use the shared piece for each.
 
 ## Filter
 
@@ -11,10 +11,10 @@ filters" (`components.ListFilterBar`, built by `listFilterData` in `internal/han
 - The state is one `q` string plus `page`. `internal/listquery` is the only place a `q` is parsed or written: `Parse`,
   `String` (canonical, so equal filters give equal URLs), `With`, `Without`, `Has`. A token that is not a qualifier with
   a valid value stays free text, and `Unrecognized` explains the near-misses.
-- Qualifiers: `is:` (`open closed draft merged ready saved`), `close:` (`completed not_planned`, issues only; it implies
-  `is:closed`), `author:`, `assignee:`, `label:`, `milestone:`, `no:`, `review:`, `ci:`, `reviewer:`, `mentions:`,
-  `repo:`, `reason:`, `sort:`. A list honours the ones that make sense for it and strips the rest with a notice
-  (`accountListQuery`).
+- Qualifiers: `is:` (`open closed answered draft merged ready saved`), `close:` (`completed not_planned`, issues only;
+  it implies `is:closed`), `category:` (a discussion category by name; an unknown name is searched as text), `author:`,
+  `assignee:`, `label:`, `milestone:`, `no:`, `review:`, `ci:`, `reviewer:`, `mentions:`, `repo:`, `reason:`, `sort:`. A
+  list honours the ones that make sense for it and strips the rest with a notice (`accountListQuery`).
 - Every control is a plain GET (a form or a link), so a filtered list works without JavaScript and every view has one
   shareable address. The menus' forms send `f` (the query minus what the control sets) and `v`; `redirectListForm` turns
   them into the canonical `?q=`.
@@ -50,3 +50,11 @@ A checkbox per row swaps the list header for a selection bar that carries the sa
    Clear filters).
 3. Put row actions on the row, bulk actions on the bar, both through one endpoint that takes `q`, `page`, `ids`, `all`.
 4. Mock the layout in `mockups/` first and keep the standing mock in step.
+
+## The discussion list
+
+`PageDiscussions` honours free text (title and body, not replies), `is:` (`open answered closed`), `category:`,
+`author:`, `label:` and `sort:` (`newest oldest updated comments`, where `updated` is the last reply and `comments` the
+reply count), and drops every other qualifier. The category pills and state tabs are links built with `With` and
+`Without`, so they keep the rest of `q`; the menus are Author, Label and Sort (`discussionFilterData`). The old
+`?state=` and `?category=<id>` addresses redirect to their `?q=`. Tab and pill counts ignore the filter.

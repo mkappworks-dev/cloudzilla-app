@@ -176,7 +176,7 @@ func accountFilterData(base, noun string, withReview bool, q listquery.Query, to
 
 // accountListQuery is the request's query with what the list can't honour taken out, and a notice for each.
 func accountListQuery(v url.Values, issues bool) (listquery.Query, []string) {
-	q := listquery.FromValues(v)
+	q := listquery.FromValues(v).Without(listquery.KeyCategory, "")
 	var notes []string
 	switch {
 	case issues && (q.Review != "" || q.Reviewer != "" || q.CI != ""):

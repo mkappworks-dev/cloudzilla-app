@@ -5,17 +5,20 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/listquery"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageDiscussions renders /{owner}/{repo}/discussions
+// PageDiscussions renders /{owner}/{repo}/discussions, filtered by q (see listquery).
 func (h *Handler) PageDiscussions(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -28,22 +31,11 @@ func (h *Handler) PageDiscussions(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
+	base := "/" + url.PathEscape(owner) + "/" + url.PathEscape(repoName) + "/discussions"
+	if redirectListForm(w, r, base) {
+		return
+	}
 	userID := viewerOf(r)
-
-	var activeCategoryID int64
-	if cidStr := r.URL.Query().Get("category"); cidStr != "" {
-		if cid, err := strconv.ParseInt(cidStr, 10, 64); err == nil {
-			activeCategoryID = cid
-		}
-	}
-
-	stateFilter := r.URL.Query().Get("state")
-	switch stateFilter {
-	case "answered", "closed":
-		// valid
-	default:
-		stateFilter = "open"
-	}
 
 	categories, err := h.Services.Discussion.ListCategories(r.Context())
 	if err != nil {
@@ -53,14 +45,52 @@ func (h *Handler) PageDiscussions(w http.ResponseWriter, r *http.Request) {
 		categories = []model.DiscussionCategory{}
 	}
 
+	qv := r.URL.Query()
+	q := discussionQuery(listquery.FromValues(qv), qv.Get("category"), categories)
+	if qv.Has("state") || qv.Has("category") || qv.Has("label") || qv.Has("sort") {
+		http.Redirect(w, r, listURL(base, q, listPage(r)), http.StatusSeeOther)
+		return
+	}
+	state := q.State
+	if state == "" {
+		state = "open"
+	}
+	var activeCategoryID int64
+	if c := discussionCategoryNamed(categories, q.Category); c != nil {
+		activeCategoryID = c.ID
+	}
+
 	counts, err := h.Services.Discussion.Counts(r.Context(), repo.ID)
 	if err != nil {
 		slog.Warn("discussions: counts failed", "owner", owner, "repo", repoName, "error", err)
 	}
+	allLabels, err := h.Services.Label.ListByRepo(r.Context(), owner, repoName)
+	if err != nil {
+		slog.Warn("discussions: label list failed", "owner", owner, "repo", repoName, "error", err)
+	}
+	authors, err := h.Services.Discussion.Authors(r.Context(), repo.ID)
+	if err != nil {
+		slog.Warn("discussions: author list failed", "owner", owner, "repo", repoName, "error", err)
+	}
+
+	filter := store.DiscussionListFilter{CategoryID: activeCategoryID, State: state, Text: q.Text, AuthorName: q.Author, Sort: q.Sort, Limit: listPageSize}
+	viewer := listViewer(r)
+	if strings.EqualFold(filter.AuthorName, listquery.Me) && viewer != nil {
+		filter.AuthorName = viewer.Username
+	}
+	for _, name := range q.Labels {
+		// Label 0 never exists, so an unknown label name matches nothing rather than being dropped.
+		var id int64
+		for _, l := range allLabels {
+			if strings.EqualFold(l.Name, name) {
+				id = l.ID
+			}
+		}
+		filter.LabelIDs = append(filter.LabelIDs, id)
+	}
 
 	page := listPage(r)
 	asked := page
-	filter := store.DiscussionListFilter{CategoryID: activeCategoryID, State: stateFilter, Limit: listPageSize}
 	listAt := func(page int) ([]model.Discussion, int, error) {
 		filter.Offset = (page - 1) * listPageSize
 		return h.Services.Discussion.ListPage(r.Context(), repo.ID, filter)
@@ -100,30 +130,22 @@ func (h *Handler) PageDiscussions(w http.ResponseWriter, r *http.Request) {
 		participantsByDisc[d.ID] = parts
 	}
 
-	pageURL := func(p int) string {
-		v := url.Values{}
-		if activeCategoryID != 0 {
-			v.Set("category", strconv.FormatInt(activeCategoryID, 10))
-		}
-		if stateFilter != "open" {
-			v.Set("state", stateFilter)
-		}
-		if p > 1 {
-			v.Set("page", strconv.Itoa(p))
-		}
-		base := "/" + owner + "/" + repoName + "/discussions"
-		if len(v) == 0 {
-			return base
-		}
-		return base + "?" + v.Encode()
-	}
 	totalPages := listTotalPages(total)
 	var prevURL, nextURL string
 	if page > 1 {
-		prevURL = pageURL(page - 1)
+		prevURL = listURL(base, q, page-1)
 	}
 	if page < totalPages {
-		nextURL = pageURL(page + 1)
+		nextURL = listURL(base, q, page+1)
+	}
+	link := func(q listquery.Query) string { return listURL(base, q, 1) }
+	categoryURLs := make(map[int64]string, len(categories))
+	for _, c := range categories {
+		categoryURLs[c.ID] = link(q.With(listquery.KeyCategory, c.Name))
+	}
+	stateURLs := map[string]string{"open": link(q.Without(listquery.KeyIs, ""))}
+	for _, s := range []string{"answered", "closed"} {
+		stateURLs[s] = link(q.With(listquery.KeyIs, s))
 	}
 
 	canWrite := userID != nil && h.Services.Repo.CanWrite(r.Context(), repo, *userID)
@@ -143,7 +165,7 @@ func (h *Handler) PageDiscussions(w http.ResponseWriter, r *http.Request) {
 		ActiveCategoryID: activeCategoryID,
 		CategoryCounts:   counts.ByCategory,
 		TotalCount:       counts.Total(),
-		StateFilter:      stateFilter,
+		StateFilter:      state,
 		OpenCount:        counts.Open,
 		AnsweredCount:    counts.Answered,
 		ClosedCount:      counts.Closed,
@@ -156,7 +178,113 @@ func (h *Handler) PageDiscussions(w http.ResponseWriter, r *http.Request) {
 		PrevURL:          prevURL,
 		NextURL:          nextURL,
 		PageNotice:       pageNotice(asked, page),
+		Filter:           discussionFilterData(base, q, total, authors, viewer != nil, allLabels),
+		Query:            q.Text,
+		AllCategoriesURL: link(q.Without(listquery.KeyCategory, "")),
+		CategoryURLs:     categoryURLs,
+		StateURLs:        stateURLs,
+		ClearURL:         link(listquery.Query{State: q.State}),
 	}))
+}
+
+// discussionQuery keeps the qualifiers the discussion list honours, folds a legacy ?category=<id> into category:, and
+// turns a category name that names no category back into search text.
+func discussionQuery(in listquery.Query, legacyCategory string, categories []model.DiscussionCategory) listquery.Query {
+	q := listquery.Query{Text: in.Text, State: in.State, Category: in.Category, Author: in.Author, Labels: in.Labels, Sort: in.Sort}
+	q = q.OnlyStates("open", "answered", "closed")
+	if q.State == "open" {
+		q.State = ""
+	}
+	if q.Category == "" {
+		if id, err := strconv.ParseInt(legacyCategory, 10, 64); err == nil {
+			for _, c := range categories {
+				if c.ID == id {
+					q.Category = c.Name
+				}
+			}
+		}
+	}
+	if q.Category != "" {
+		if c := discussionCategoryNamed(categories, q.Category); c != nil {
+			q.Category = c.Name
+		} else {
+			q.Text = strings.TrimSpace(q.Text + " " + listquery.Token(listquery.KeyCategory, q.Category))
+			q.Category = ""
+		}
+	}
+	return q
+}
+
+func discussionCategoryNamed(categories []model.DiscussionCategory, name string) *model.DiscussionCategory {
+	for i := range categories {
+		if name != "" && strings.EqualFold(categories[i].Name, name) {
+			return &categories[i]
+		}
+	}
+	return nil
+}
+
+// discussionFilterData builds the search field, Author, Label and Sort menus and chips above the discussion list. The
+// state tabs and category pills sit above it, so neither has a menu.
+func discussionFilterData(base string, q listquery.Query, total int, authors []string, signedIn bool, labels []model.Label) components.ListFilterData {
+	link := func(q listquery.Query) string { return listURL(base, q, 1) }
+	d := components.ListFilterData{
+		Action:      base,
+		Placeholder: "Search or filter, e.g. tracing category:ideas author:daisy",
+		Text:        q.Text,
+		SearchBase:  q.Without(listquery.KeyText, "").String(),
+		ClearHref:   link(listquery.Query{State: q.State}),
+		HasFilters:  q.HasFilters(),
+		Total:       total,
+		Noun:        "discussion",
+		Notices:     q.Unrecognized(),
+	}
+	if q.Category != "" {
+		d.Chips = append(d.Chips, components.ListFilterChip{Label: listquery.Token(listquery.KeyCategory, q.Category), RemoveHref: link(q.Without(listquery.KeyCategory, ""))})
+	}
+	d.Chips = append(d.Chips, listChips(link, q)...)
+	if total == 0 {
+		for _, tok := range q.UnknownKeys() {
+			d.Notices = append(d.Notices, "“"+tok+"” isn’t a filter, so it was searched as text. Filters are is:, category:, author:, label: and sort:")
+		}
+	}
+
+	opt := func(key, value, label string) components.ListFilterOption {
+		return components.ListFilterOption{Token: listquery.Token(key, value), Label: label, Checked: q.Has(key, value)}
+	}
+	names := authors
+	if signedIn {
+		names = append([]string{listquery.Me}, authors...)
+	}
+	author := components.ListFilterMenu{Title: "Author", Base: q.Without(listquery.KeyAuthor, "").String()}
+	for _, n := range names {
+		author.Options = append(author.Options, opt(listquery.KeyAuthor, n, n))
+	}
+
+	withoutLabels := q
+	for _, l := range q.Labels {
+		withoutLabels = withoutLabels.Without(listquery.KeyLabel, l)
+	}
+	label := components.ListFilterMenu{Title: "Label", Multi: true, Base: withoutLabels.String()}
+	for _, l := range labels {
+		o := opt(listquery.KeyLabel, l.Name, l.Name)
+		o.Color = l.Color
+		label.Options = append(label.Options, o)
+		if o.Checked {
+			label.Selected++
+		}
+	}
+
+	sort := components.ListFilterMenu{Title: "Sort", Base: q.Without(listquery.KeySort, "").String()}
+	for _, s := range []struct{ value, label string }{
+		{"newest", "Newest"}, {"oldest", "Oldest"}, {"updated", "Recently active"}, {"comments", "Most replies"},
+	} {
+		o := opt(listquery.KeySort, s.value, s.label)
+		o.Checked = q.Sort == s.value || q.Sort == "" && s.value == "newest"
+		sort.Options = append(sort.Options, o)
+	}
+	d.Menus = []components.ListFilterMenu{author, label, sort}
+	return d
 }
 
 // PageDiscussionDetail renders /{owner}/{repo}/discussions/{number}

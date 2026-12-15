@@ -35,6 +35,14 @@ type DiscussionsData struct {
 	PrevURL          string
 	NextURL          string
 	PageNotice       string
+	Filter           components.ListFilterData
+	// Query is the free text, highlighted in titles.
+	Query string
+	// The category pills and state tabs keep the rest of q.
+	AllCategoriesURL string
+	CategoryURLs     map[int64]string
+	StateURLs        map[string]string
+	ClearURL         string
 }
 
 type DiscussionDetailData struct {

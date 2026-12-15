@@ -59,6 +59,10 @@ func (s *DiscussionService) ListPage(ctx context.Context, repoID int64, f store.
 	return s.discussions.ListPage(ctx, repoID, f)
 }
 
+func (s *DiscussionService) Authors(ctx context.Context, repoID int64) ([]string, error) {
+	return s.discussions.Authors(ctx, repoID)
+}
+
 func (s *DiscussionService) Counts(ctx context.Context, repoID int64) (store.DiscussionCounts, error) {
 	return s.discussions.Counts(ctx, repoID)
 }

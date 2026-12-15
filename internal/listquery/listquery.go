@@ -1,4 +1,4 @@
-// Package listquery parses the search string of the issue and pull request lists into qualifiers.
+// Package listquery parses the search string of the issue, pull request and discussion lists into qualifiers.
 package listquery
 
 import (
@@ -12,6 +12,7 @@ import (
 const (
 	KeyIs        = "is"
 	KeyClose     = "close"
+	KeyCategory  = "category"
 	KeyAuthor    = "author"
 	KeyAssignee  = "assignee"
 	KeyLabel     = "label"
@@ -33,7 +34,7 @@ const Me = "@me"
 const defaultSort = "newest"
 
 var (
-	validStates = []string{"open", "closed", "draft", "merged", "ready", "saved", "unread", "read"}
+	validStates = []string{"open", "closed", "answered", "draft", "merged", "ready", "saved", "unread", "read"}
 	validNo     = []string{KeyLabel, KeyMilestone, KeyAssignee}
 	validReview = []string{"none", "required", "approved", "changes_requested"}
 	validCI     = []string{"passing", "failing", "pending"}
@@ -47,7 +48,9 @@ type Query struct {
 	Text  string
 	State string
 	// Close is an issue's close reason; the pull request lists ignore it.
-	Close     string
+	Close string
+	// Category is a discussion category name, unresolved; the issue and pull request lists ignore it.
+	Category  string
 	Author    string
 	Assignee  string
 	Labels    []string
@@ -121,6 +124,9 @@ func (q Query) String() string {
 	if q.Close != "" {
 		parts = append(parts, KeyClose+":"+q.Close)
 	}
+	if q.Category != "" {
+		parts = append(parts, KeyCategory+":"+quote(q.Category))
+	}
 	if q.Author != "" {
 		parts = append(parts, KeyAuthor+":"+quote(q.Author))
 	}
@@ -177,7 +183,7 @@ func (q Query) OnlyStates(allowed ...string) Query {
 
 // HasFilters reports whether q narrows the list beyond its state tab and sort.
 func (q Query) HasFilters() bool {
-	return q.Text != "" || q.Close != "" || q.Author != "" || q.Assignee != "" || len(q.Labels) > 0 || q.Milestone != "" ||
+	return q.Text != "" || q.Close != "" || q.Category != "" || q.Author != "" || q.Assignee != "" || len(q.Labels) > 0 || q.Milestone != "" ||
 		q.MilestoneID != 0 || len(q.No) > 0 || q.Review != "" || q.CI != "" || q.Reason != "" ||
 		q.Reviewer != "" || q.Mentions != "" || q.Repo != ""
 }
@@ -200,6 +206,8 @@ func (q Query) Without(key, value string) Query {
 		q.State = ""
 	case KeyClose:
 		q.Close = ""
+	case KeyCategory:
+		q.Category = ""
 	case KeyAuthor:
 		q.Author = ""
 	case KeyAssignee:
@@ -237,6 +245,8 @@ func (q Query) Has(key, value string) bool {
 		return q.State != "" && q.State == strings.ToLower(value)
 	case KeyClose:
 		return q.Close != "" && q.Close == strings.ToLower(value)
+	case KeyCategory:
+		return q.Category != "" && strings.EqualFold(q.Category, value)
 	case KeyAuthor:
 		return strings.EqualFold(q.Author, value)
 	case KeyAssignee:
@@ -293,6 +303,8 @@ func (q *Query) set(key, val string) bool {
 			q.Sort = ""
 		}
 		return true
+	case KeyCategory:
+		q.Category = val
 	case KeyAuthor:
 		q.Author = val
 	case KeyAssignee:
@@ -444,7 +456,7 @@ func (q Query) UnknownKeys() []string {
 
 func knownKey(k string) bool {
 	switch k {
-	case KeyIs, KeyClose, KeyAuthor, KeyAssignee, KeyLabel, KeyMilestone, KeyNo, KeyReview, KeyCI, KeyReason, KeyReviewer, KeyMentions, KeyRepo, KeySort:
+	case KeyIs, KeyClose, KeyCategory, KeyAuthor, KeyAssignee, KeyLabel, KeyMilestone, KeyNo, KeyReview, KeyCI, KeyReason, KeyReviewer, KeyMentions, KeyRepo, KeySort:
 		return true
 	}
 	return false

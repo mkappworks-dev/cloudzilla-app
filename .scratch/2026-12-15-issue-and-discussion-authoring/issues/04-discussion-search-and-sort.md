@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -27,11 +27,11 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] Free text, `category:`, `author:`, `label:`, `is:answered|closed` and each sort work singly and together, in SQL
+- [x] Free text, `category:`, `author:`, `label:`, `is:answered|closed` and each sort work singly and together, in SQL
       and across pages; a `%` or `_` in the text matches literally
-- [ ] `sort:updated` moves a discussion up when someone replies; `sort:comments` orders by reply count
-- [ ] Works without JavaScript; back/forward and shared URLs reproduce the view; the old `?state=` and `?category=` URLs
+- [x] `sort:updated` moves a discussion up when someone replies; `sort:comments` orders by reply count
+- [x] Works without JavaScript; back/forward and shared URLs reproduce the view; the old `?state=` and `?category=` URLs
       still resolve
-- [ ] Standing mock updated; verified at 1440 in light and dark
-- [ ] The search and `comments` sort are timed on a repository with thousands of discussions against the unfiltered list
-- [ ] `npm run fmt:check` passes
+- [x] Standing mock updated; verified at 1440 in light and dark
+- [x] The search and `comments` sort are timed on a repository with thousands of discussions against the unfiltered list
+- [x] `npm run fmt:check` passes

@@ -59,7 +59,7 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("issues: participants failed", "owner", owner, "repo", repoName, "error", err)
 	}
 
-	q := listMilestoneTitle(listquery.FromValues(r.URL.Query()), allMilestones).Without(listquery.KeyReview, "").Without(listquery.KeyReviewer, "").Without(listquery.KeyRepo, "")
+	q := listMilestoneTitle(listquery.FromValues(r.URL.Query()), allMilestones).Without(listquery.KeyReview, "").Without(listquery.KeyReviewer, "").Without(listquery.KeyRepo, "").Without(listquery.KeyCategory, "")
 	q, state := issueListState(q)
 
 	page := listPage(r)
