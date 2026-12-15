@@ -764,7 +764,7 @@ func Releases(data view.ReleasesData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(data.Releases) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 66, "<script>\n\t\t\t(function () {\n\t\t\t\tfunction openTarget() {\n\t\t\t\t\tvar id = decodeURIComponent(location.hash.slice(1));\n\t\t\t\t\tvar el = id && document.getElementById(id);\n\t\t\t\t\tvar card = el && el.closest('article[id^=\"rel-\"]');\n\t\t\t\t\tvar details = card && card.querySelector('details');\n\t\t\t\t\tif (!details || details.open) return;\n\t\t\t\t\tdetails.open = true;\n\t\t\t\t\tel.scrollIntoView();\n\t\t\t\t}\n\t\t\t\topenTarget();\n\t\t\t\twindow.addEventListener('hashchange', openTarget);\n\t\t\t})();\n\t\t\t</script>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 66, "<script>\n\t\t\t(function () {\n\t\t\t\tfunction openTarget() {\n\t\t\t\t\tvar id;\n\t\t\t\t\ttry { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }\n\t\t\t\t\tvar el = id && document.getElementById(id);\n\t\t\t\t\tvar card = el && el.closest('article[id^=\"rel-\"]');\n\t\t\t\t\tvar details = card && card.querySelector('details');\n\t\t\t\t\tif (!details || details.open) return;\n\t\t\t\t\tdetails.open = true;\n\t\t\t\t\tel.scrollIntoView();\n\t\t\t\t}\n\t\t\t\topenTarget();\n\t\t\t\twindow.addEventListener('hashchange', openTarget);\n\t\t\t})();\n\t\t\t</script>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

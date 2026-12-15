@@ -184,7 +184,8 @@ templ Releases(data view.ReleasesData) {
 			<script>
 			(function () {
 				function openTarget() {
-					var id = decodeURIComponent(location.hash.slice(1));
+					var id;
+					try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
 					var el = id && document.getElementById(id);
 					var card = el && el.closest('article[id^="rel-"]');
 					var details = card && card.querySelector('details');

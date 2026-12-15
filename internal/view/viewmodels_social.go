@@ -217,7 +217,7 @@ type WikiPageData struct {
 	CanWrite    bool
 	CanManage   bool
 	Exists      bool
-	// LastEdit is nil when the page does not exist.
+	// LastEdit is nil when the page has no revision or the history could not be read.
 	LastEdit      *WikiRevisionView
 	RevisionCount int
 }
@@ -283,7 +283,7 @@ type WikiSearchData struct {
 
 type WikiSearchHitView struct {
 	service.WikiSearchHit
-	// LastEdit is nil when the history walk failed.
+	// LastEdit is nil when the slug has no revision or the history could not be read.
 	LastEdit *WikiRevisionView
 }
 

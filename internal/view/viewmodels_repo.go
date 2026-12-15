@@ -196,7 +196,6 @@ type ReleaseView struct {
 	// Long notes are cut off on the list, with a link to the release.
 	Long   bool
 	Assets []model.ReleaseAsset
-	// TotalDownloads sums the download counts of Assets.
 	TotalDownloads int64
 	// Expanded releases show their notes and files; the rest fold them into a disclosure.
 	Expanded bool
