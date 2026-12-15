@@ -77,26 +77,32 @@ func (h *Handler) GetWorkflowJobLogSearch(w http.ResponseWriter, r *http.Request
 		notFoundJSON(w, visible)
 		return
 	}
-	h.searchJobLog(w, r, job.ID)
+	h.searchJobLog(w, r, job)
 }
 
-func (h *Handler) searchJobLog(w http.ResponseWriter, r *http.Request, jobID int64) {
+func (h *Handler) searchJobLog(w http.ResponseWriter, r *http.Request, job *model.WorkflowJob) {
 	limit, err := queryInt(r, "limit", service.MaxSearchMatches)
 	if err != nil || limit < 1 {
 		writeError(w, http.StatusBadRequest, "limit must be a positive number of lines")
 		return
 	}
-	res, err := h.Services.WorkflowLog.SearchLog(r.Context(), jobID, r.URL.Query().Get("q"), r.URL.Query().Get("case") == "1", limit)
+	res, err := h.Services.WorkflowLog.SearchLog(r.Context(), job.ID, r.URL.Query().Get("q"), r.URL.Query().Get("case") == "1", limit)
 	if errors.Is(err, service.ErrLogQuery) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	if err != nil {
-		slog.Error("search job log", "job", jobID, "error", err)
+		slog.Error("search job log", "job", job.ID, "error", err)
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
-	w.Header().Set("Cache-Control", "private, no-store")
+	// A finished Job's log no longer grows, so a repeated query can come from the browser. The minute bounds how long
+	// a result outlives the retention sweep; access is rechecked on every request that reaches the server.
+	if job.Status.Finished() {
+		w.Header().Set("Cache-Control", "private, max-age=60")
+	} else {
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
 	w.Header().Set("Vary", "Authorization, Cookie")
 	writeJSON(w, http.StatusOK, res)
 }

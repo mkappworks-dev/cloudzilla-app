@@ -374,3 +374,26 @@ func TestWorkflowLogSearch_BothRoutesShareOnePerMinuteBudget(t *testing.T) {
 	wantCode(t, e.raw(t, http.MethodGet, api, e.r.owner.token, "", nil), http.StatusTooManyRequests)
 	wantCode(t, e.raw(t, http.MethodGet, page, e.r.owner.token, "", nil), http.StatusTooManyRequests)
 }
+
+func TestWorkflowLogSearch_OnlyAFinishedJobsAnswerIsCacheable(t *testing.T) {
+	e := newLogAPIEnv(t)
+	wantCode(t, e.postLog(t, e.spec.Token, 0, 0, "x\n"), http.StatusOK)
+	paths := []string{
+		fmt.Sprintf("%s/jobs/%d/logs/search?q=x", e.apiBase(), e.spec.JobID),
+		fmt.Sprintf("%s/jobs/%d/log-search?q=x", e.base(), e.spec.JobID),
+	}
+	for _, p := range paths {
+		if cc := e.raw(t, http.MethodGet, p, e.r.owner.token, "", nil).Header().Get("Cache-Control"); cc != "private, no-store" {
+			t.Errorf("running job, GET %s: Cache-Control = %q, want private, no-store", p, cc)
+		}
+	}
+	if err := e.svcs.WorkflowRun.FinishJob(context.Background(), e.spec.JobID, "success", ""); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range paths {
+		rr := e.raw(t, http.MethodGet, p, e.r.owner.token, "", nil)
+		if cc := rr.Header().Get("Cache-Control"); cc != "private, max-age=60" || !strings.Contains(rr.Header().Get("Vary"), "Cookie") {
+			t.Errorf("finished job, GET %s: Cache-Control = %q Vary = %q, want private, max-age=60 varying on credentials", p, cc, rr.Header().Get("Vary"))
+		}
+	}
+}

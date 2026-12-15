@@ -898,5 +898,5 @@ func (h *Handler) PageActionsJobLogSearch(w http.ResponseWriter, r *http.Request
 		http.NotFound(w, r)
 		return
 	}
-	h.searchJobLog(w, r, job.ID)
+	h.searchJobLog(w, r, job)
 }
