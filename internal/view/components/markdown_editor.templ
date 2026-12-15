@@ -128,3 +128,23 @@ templ mdSavedReplies(compact bool) {
 		<div data-saved-replies-menu hidden></div>
 	</div>
 }
+
+// GistFilenameHeader is the bar above a gist file's editor: a labelled, bordered filename field, so renaming a file
+// (or typing .md for Markdown tools) reads as an input and not as a heading. file-editor-kind.js finds it by data-file-kind.
+templ GistFilenameHeader(id, value, placeholder string) {
+	<header class="px-3 py-2 border-b border-border bg-accent flex items-center gap-2">
+		@Label(id, true, templ.Attributes{"class": "shrink-0 text-[12px] font-medium text-muted-foreground"}) {
+			Filename
+		}
+		<input
+			id={ id }
+			type="text"
+			name="filename[]"
+			value={ value }
+			placeholder={ placeholder }
+			data-file-kind
+			required
+			class="h-8 flex-1 min-w-0 rounded-md border border-input bg-field px-2.5 font-mono text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"
+		/>
+	</header>
+}

@@ -59,7 +59,11 @@ func GistNew(data view.GistNewData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div><fieldset class=\"space-y-1.5\"><legend class=\"block text-[12px] font-medium text-muted-foreground\">Visibility</legend><div class=\"flex flex-wrap items-center gap-x-5 gap-y-1\"><label class=\"flex items-center gap-1.5 text-[13px]\"><input type=\"radio\" name=\"visibility\" value=\"private\" checked> Private</label> <label class=\"flex items-center gap-1.5 text-[13px]\"><input type=\"radio\" name=\"visibility\" value=\"public\"> Public</label></div><p class=\"text-[12px] text-muted-foreground\">Private gists are visible only to you. Public gists are listed for everyone.</p></fieldset><div id=\"file-rows\" class=\"space-y-4\"><section class=\"rounded-md border border-border bg-card overflow-hidden\"><header class=\"px-3 py-2 border-b border-border bg-accent flex items-center gap-2\"><label for=\"gist-filename-0\" class=\"shrink-0 text-[12px] font-medium text-muted-foreground\">Filename <span class=\"text-destructive ml-0.5\" aria-hidden=\"true\">*</span></label> <input id=\"gist-filename-0\" class=\"font-mono text-[13px] flex-1 bg-transparent focus:outline-hidden placeholder:text-muted-foreground\" type=\"text\" name=\"filename[]\" placeholder=\"filename.ext\" data-file-kind required></header>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div><fieldset class=\"space-y-1.5\"><legend class=\"block text-[12px] font-medium text-muted-foreground\">Visibility</legend><div class=\"flex flex-wrap items-center gap-x-5 gap-y-1\"><label class=\"flex items-center gap-1.5 text-[13px]\"><input type=\"radio\" name=\"visibility\" value=\"private\" checked> Private</label> <label class=\"flex items-center gap-1.5 text-[13px]\"><input type=\"radio\" name=\"visibility\" value=\"public\"> Public</label></div><p class=\"text-[12px] text-muted-foreground\">Private gists are visible only to you. Public gists are listed for everyone.</p></fieldset><div id=\"file-rows\" class=\"space-y-4\"><section class=\"rounded-md border border-border bg-card overflow-hidden\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = components.GistFilenameHeader("gist-filename-0", "", "filename.ext").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -158,7 +162,7 @@ func GistNew(data view.GistNewData) templ.Component {
 			var templ_7745c5c3_Var6 string
 			templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(assets.URL("/static/file-editor-kind.js")).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/gist_new.templ`, Line: 110, Col: 57}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/gist_new.templ`, Line: 99, Col: 57}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
 			if templ_7745c5c3_Err != nil {

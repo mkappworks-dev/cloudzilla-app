@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/highlight"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
@@ -29,7 +30,7 @@ templ GistDetail(data view.GistDetailData) {
 					<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 						<a href="/gists" class="hover:underline">Gists</a>
 						<span aria-hidden="true">·</span>
-						{ data.Gist.ID }
+						<span aria-current="page" class="normal-case tracking-normal">{ gistLabel(data.Gist, data.Files) }</span>
 					</p>
 					<h1 id="gist-title" class="text-2xl font-semibold tracking-tight">
 						if data.Gist.Description != "" {
@@ -43,6 +44,8 @@ templ GistDetail(data view.GistDetailData) {
 						<a href={ templ.SafeURL("/" + data.Gist.OwnerName) } class="hover:text-foreground font-medium">{ data.Gist.OwnerName }</a>
 						<span aria-hidden="true">·</span>
 						<time datetime={ timefmt.ISO(data.Gist.CreatedAt) }>{ timefmt.Date(data.Gist.CreatedAt) }</time>
+						<span aria-hidden="true">·</span>
+						<span class="font-mono">{ data.Gist.ID }</span>
 						<span aria-hidden="true">·</span>
 						if data.Gist.Public {
 							@components.Badge(components.BadgeSuccess) {
@@ -170,6 +173,17 @@ func gistRawURL(id, filename string) string {
 		segments[i] = url.PathEscape(s)
 	}
 	return "/gists/" + id + "/raw/" + strings.Join(segments, "/")
+}
+
+// gistLabel is what a gist is called where an id would be unreadable: its description, else its first filename.
+func gistLabel(g model.Gist, files []model.GistFile) string {
+	if g.Description != "" {
+		return g.Description
+	}
+	if len(files) > 0 {
+		return files[0].Filename
+	}
+	return g.ID
 }
 
 func gistDetailTitle(data view.GistDetailData) string {

@@ -49,3 +49,12 @@ func TestMilestones_EmptyTabsSayWhatToDo(t *testing.T) {
 		t.Errorf("an empty Closed tab says where closed milestones go")
 	}
 }
+
+func TestRepoFork_NamesTheSourceAndShowsVisibilityAsABadge(t *testing.T) {
+	out := renderPage(t, pages.RepoFork(view.RepoForkData{SourceOwner: "ada", SourceName: "engine", Private: true, Owners: []view.ForkOwner{{Name: "grace"}}}))
+	for _, want := range []string{`aria-label="Breadcrumb"`, `href="/ada/engine"`, ">Fork<", ">Private<"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("fork page lacks %q", want)
+		}
+	}
+}

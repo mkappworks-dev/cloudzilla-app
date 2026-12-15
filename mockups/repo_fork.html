@@ -16,6 +16,13 @@
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
 <section class="mb-6">
+  <nav aria-label="Breadcrumb" class="mb-2 flex items-center gap-1 text-sm">
+    <a href="profile.html" class="flex items-center px-2 h-7 rounded-md hover:bg-accent font-medium">mkappworks</a>
+    <svg class="text-muted-foreground mx-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" focusable="false"><path d="M16 4L8 20"/></svg>
+    <a href="repo.html" class="flex items-center px-2 h-7 rounded-md hover:bg-accent font-medium">cloudzilla</a>
+    <svg class="text-muted-foreground mx-0.5" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" focusable="false"><path d="M16 4L8 20"/></svg>
+    <span class="px-2 h-7 inline-flex items-center font-medium" aria-current="page">Fork</span>
+  </nav>
   <h1 class="text-2xl font-semibold tracking-tight">Create a new fork</h1>
   <p class="mt-1 text-[13px] text-muted-foreground">A fork is a copy of <a href="repo.html" class="font-mono text-primary hover:underline">mkappworks/cloudzilla</a>. Changes you make in the fork don't affect the original.</p>
 </section>
@@ -61,7 +68,7 @@
 
       <div>
         <p class="text-[12px] font-medium text-muted-foreground mb-1">Visibility</p>
-        <p class="text-[13px]">Public</p>
+        <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Public</span>
         <p class="mt-1 text-[12px] text-muted-foreground">Forks keep the visibility of the repository they are forked from.</p>
       </div>
 
