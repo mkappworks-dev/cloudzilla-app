@@ -38,8 +38,7 @@ const (
 // searchTypes are the tab values Search honors; anything else, from a hand-typed or stale link, searches All.
 var searchTypes = []string{"all", "repos", "issues", "pulls", "users", "orgs"}
 
-// SearchParams is one search request. Page applies to a single type; the All tab shows each type's first
-// SearchPreviewPerGroup rows.
+// SearchParams is one search request. Page applies to a single type; the All tab shows only a preview per type.
 type SearchParams struct {
 	Query, Type, Sort string
 	Page              int
@@ -107,8 +106,9 @@ func (s *SearchService) Search(ctx context.Context, p SearchParams) (*SearchResu
 	if p.Sort != SearchSortNewest && p.Sort != SearchSortUpdated {
 		p.Sort = SearchSortBest
 	}
-	fallback := p.Type != "" && !slices.Contains(searchTypes, p.Type)
-	if !slices.Contains(searchTypes, p.Type) {
+	known := slices.Contains(searchTypes, p.Type)
+	fallback := p.Type != "" && !known
+	if !known {
 		p.Type = ""
 	}
 	all := p.Type == "all" || p.Type == ""

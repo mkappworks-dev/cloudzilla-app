@@ -27,24 +27,32 @@ func hasActivity(chart []int) bool {
 }
 
 // zeroMuted drops a count's accent when it is 0, so "0 closed" doesn't read as a red alert.
-func zeroMuted(count, accent string) string {
-	if count == "0" {
+func zeroMuted(count int, accent string) string {
+	if count == 0 {
 		return "text-muted-foreground"
 	}
 	return accent
 }
 
-templ pulseStatCard(label, opened, openedLabel, closed, closedLabel string, chart []int, chartMetric, accentOpen, accentClosed string) {
+// statText formats a count; a negative one means the card has no such row and renders empty.
+func statText(n int) string {
+	if n < 0 {
+		return ""
+	}
+	return strconv.Itoa(n)
+}
+
+templ pulseStatCard(label string, opened int, openedLabel string, closed int, closedLabel string, chart []int, chartMetric, accentOpen, accentClosed string) {
 	<div class="rounded-md border border-border bg-card p-4 flex flex-col gap-3">
 		<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider">{ label } <span class="normal-case tracking-normal">· last 30 days</span></p>
 		<div class="flex items-end justify-between gap-4">
 			<div class="space-y-1">
 				<div class="flex items-baseline gap-2">
-					<span class={ "text-2xl font-semibold tabular-nums", zeroMuted(opened, accentOpen) }>{ opened }</span>
+					<span class={ "text-2xl font-semibold tabular-nums", zeroMuted(opened, accentOpen) }>{ statText(opened) }</span>
 					<span class="text-xs text-muted-foreground">{ openedLabel }</span>
 				</div>
 				<div class="flex items-baseline gap-2">
-					<span class={ "text-2xl font-semibold tabular-nums", zeroMuted(closed, accentClosed) }>{ closed }</span>
+					<span class={ "text-2xl font-semibold tabular-nums", zeroMuted(closed, accentClosed) }>{ statText(closed) }</span>
 					<span class="text-xs text-muted-foreground">{ closedLabel }</span>
 				</div>
 			</div>
@@ -77,24 +85,24 @@ templ Pulse(data view.PulseData) {
 				<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 					@pulseStatCard(
 						"Issues",
-						strconv.Itoa(data.IssuesOpened), "opened",
-						strconv.Itoa(data.IssuesClosed), "closed",
+						data.IssuesOpened, "opened",
+						data.IssuesClosed, "closed",
 						data.IssuesLast30,
 						"Issues opened",
 						"text-success", "text-destructive",
 					)
 					@pulseStatCard(
 						"Pull requests",
-						strconv.Itoa(data.PullsOpened), "opened",
-						strconv.Itoa(data.PullsMerged), "merged",
+						data.PullsOpened, "opened",
+						data.PullsMerged, "merged",
 						data.PullsLast30,
 						"Pull requests opened",
 						"", "text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]",
 					)
 					@pulseStatCard(
 						"Commits",
-						strconv.Itoa(data.RecentCommits), "commits",
-						"", "",
+						data.RecentCommits, "commits",
+						-1, "",
 						data.CommitsLast30,
 						"Commits",
 						"", "",

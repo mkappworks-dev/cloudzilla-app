@@ -13,11 +13,11 @@ import "strconv"
 
 // Tab describes a single tab in a TabBar.
 type Tab struct {
-	Label    string
-	URL      string
-	IsActive bool
-	Count    int    // -1 means no count badge
-	Note     string // shown where the count would be when it isn't known, e.g. "counted on open"
+	Label     string
+	URL       string
+	IsActive  bool
+	Count     int    // -1 means no count badge
+	CountNote string // shown where the count would be when it isn't known, e.g. "counted on open"
 }
 
 // TabBar renders a horizontal tab navigation bar with optional count badges.
@@ -103,15 +103,15 @@ func TabBar(tabs []Tab) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-				} else if t.Note != "" {
+				} else if t.CountNote != "" {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<span class=\"ml-0.5 text-xs text-muted-foreground\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var6 string
-					templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(t.Note)
+					templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(t.CountNote)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/tabs.templ`, Line: 27, Col: 64}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/tabs.templ`, Line: 27, Col: 69}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 					if templ_7745c5c3_Err != nil {

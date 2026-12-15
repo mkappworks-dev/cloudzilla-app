@@ -876,7 +876,7 @@ func searchTabs(data view.SearchData) []components.Tab {
 		{Label: "Issues", URL: href("issues"), IsActive: data.Type == "issues", Count: count(r.Totals.Issues)},
 		{Label: "Pull requests", URL: href("pulls"), IsActive: data.Type == "pulls", Count: count(r.Totals.Pulls)},
 		{Label: "Users", URL: href("users"), IsActive: data.Type == "users", Count: count(r.Totals.Users)},
-		{Label: "Code", URL: "/search/code?q=" + url.QueryEscape(data.Query), IsActive: data.Type == "code", Count: -1, Note: "counted on open"},
+		{Label: "Code", URL: "/search/code?q=" + url.QueryEscape(data.Query), IsActive: data.Type == "code", Count: -1, CountNote: "counted on open"},
 	}
 }
 
