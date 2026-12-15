@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -26,8 +26,8 @@ Shot names refer to the wave 10 capture; the screenshots are not kept in the rep
 
 ## Acceptance criteria
 
-- [ ] The states named above are fixed in light and dark at 1440
-- [ ] The matching page in `mockups/` changes in the same PR when the layout or copy does
+- [x] The states named above are fixed in light and dark at 1440
+- [x] The matching page in `mockups/` changes in the same PR when the layout or copy does
 
 ## Verification
 
@@ -36,3 +36,5 @@ Seeded throwaway server, the named states at 1440 in light and dark, checked aga
 ## Comments
 
 2026-12-15 (wave 10 re-score): opened by ticket 22.
+
+2026-12-15 (Claude): done. Discussion, milestone and release now have one Edit, in the header, which opens the title and the description or notes together; the body card has none. They follow the issue page: the title input joins the body form through `form=`, so one "Save changes" saves both. `EditMilestoneBody` and `EditReleaseBody` take an optional `title`/`name` and answer with the card plus an out-of-band title section; Cancel reloads both. Org profile: dropped the header Settings button (the tab stays), the "Created" and "Your role" sidebar blocks ("Founded" and the header role chip stay), and the unused `ViewerJoined`. Release: dropped the sidebar Status block, so "Latest" shows once, in the title row. Checked on a seeded throwaway server in light and dark at 1440, including a combined save and a cancel for each.

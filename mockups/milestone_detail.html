@@ -25,11 +25,9 @@
     <div class="space-y-2">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <h1 id="ms-title-text" class="text-2xl font-semibold tracking-tight min-w-0">Milestone 2: Public beta</h1>
-        <form id="ms-title-form" hidden class="flex flex-1 items-center gap-2 min-w-0">
-          <input type="text" id="ms-title-input" value="Milestone 2: Public beta" required aria-label="Milestone title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-          <button type="submit" class="h-9 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 shrink-0">Save</button>
-          <button type="button" id="ms-title-cancel" class="h-9 px-3 text-[13px] rounded-md border border-input hover:bg-muted shrink-0">Cancel</button>
-        </form>
+        <div id="ms-title-form" hidden class="flex flex-1 min-w-0">
+          <input type="text" id="ms-title-input" name="title" form="desc-form" value="Milestone 2: Public beta" required aria-label="Milestone title" class="flex-1 min-w-0 h-9 px-3 rounded-md border border-input bg-field text-lg font-medium focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+        </div>
         <button type="button" id="ms-title-edit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted inline-flex items-center shrink-0">Edit</button>
       </div>
       <div class="flex flex-wrap items-center gap-3">
@@ -47,10 +45,6 @@
         <section id="milestone-body-card" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Milestone description">
           <header class="px-4 py-2.5 border-b border-border bg-muted/50 flex items-center gap-2 text-[12.5px]">
             <strong class="text-foreground">Description</strong>
-            <button type="button" id="desc-edit" class="ml-auto inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input hover:bg-muted text-[12px] text-muted-foreground">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-              Edit
-            </button>
           </header>
           <div id="desc-rendered" class="px-4 py-4 prose prose-sm dark:prose-invert max-w-none">
             <p>Open the product to external testers. This milestone covers the invite-code sign-up path, a friendlier onboarding experience and the feedback loop we need to triage beta reports.</p>
@@ -112,7 +106,7 @@ Exit criteria:
       </div>
             <div class="flex justify-end gap-2 mt-3">
               <button type="button" id="desc-cancel" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</button>
-              <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
+              <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save changes</button>
             </div>
           </form>
         </section>
@@ -506,21 +500,22 @@ Exit criteria:
     viewEls.forEach(function (el) { el.hidden = on; });
     formEl.hidden = !on;
   }
-  var tv = [$('ms-title-text'), $('ms-title-edit')];
-  $('ms-title-edit').addEventListener('click', function () { swap(tv, $('ms-title-form'), true); $('ms-title-input').focus(); });
-  $('ms-title-cancel').addEventListener('click', function () { swap(tv, $('ms-title-form'), false); });
-  $('ms-title-form').addEventListener('submit', function (e) {
+  var tv = [$('ms-title-text'), $('ms-title-edit')], dv = [$('desc-rendered')];
+  function editing(on) {
+    swap(tv, $('ms-title-form'), on);
+    swap(dv, $('desc-form'), on);
+    if (on) $('ms-title-input').focus();
+  }
+  $('ms-title-edit').addEventListener('click', function () { editing(true); });
+  $('desc-cancel').addEventListener('click', function () { editing(false); });
+  $('desc-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var title = $('ms-title-input').value;
     $('ms-title-text').textContent = title;
     $('milestone-breadcrumb-title').textContent = title;
     document.title = title + ' · mkappworks/cloudzilla — Cloudzilla';
-    swap(tv, $('ms-title-form'), false);
+    editing(false);
   });
-  var dv = [$('desc-rendered'), $('desc-edit')];
-  $('desc-edit').addEventListener('click', function () { swap(dv, $('desc-form'), true); });
-  $('desc-cancel').addEventListener('click', function () { swap(dv, $('desc-form'), false); });
-  $('desc-form').addEventListener('submit', function (e) { e.preventDefault(); swap(dv, $('desc-form'), false); });
   var uv = [$('due-view'), $('due-edit')];
   $('due-edit').addEventListener('click', function () { swap(uv, $('due-form'), true); });
   $('due-cancel').addEventListener('click', function () { swap(uv, $('due-form'), false); });

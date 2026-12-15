@@ -25,7 +25,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 					<span aria-hidden="true">·</span>
 					<span>{ data.Release.TagName }</span>
 				</p>
-				@fragments.ReleaseTitleSection(data.Owner, data.RepoName, data.Release.ID, data.Release.Name, data.Release.TagName, releaseStatus(data), data.CanWrite, false)
+				@fragments.ReleaseTitleSection(data.Owner, data.RepoName, data.Release.ID, data.Release.Name, data.Release.TagName, releaseStatus(data), data.CanWrite, false, false)
 				<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
 					if data.AuthorName != "" {
 						<span class="inline-flex items-center gap-1.5">
@@ -184,27 +184,6 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 							</p>
 						</section>
 					}
-
-					<section aria-labelledby="rel-status-heading" class="border-t border-border pt-5">
-						<h2 id="rel-status-heading" class="text-[12px] font-medium text-muted-foreground mb-2">Status</h2>
-						<p>
-							if data.IsLatest {
-								@components.Badge(components.BadgeSuccess) {
-									Latest
-								}
-							} else if data.Release.IsPrerelease {
-								@components.Badge(components.BadgeWarning) {
-									Pre-release
-								}
-							} else if data.Release.IsDraft {
-								@components.Badge(components.BadgeDraft) {
-									Draft
-								}
-							} else {
-								<span class="text-muted-foreground">—</span>
-							}
-						</p>
-					</section>
 
 					if data.AuthorName != "" {
 						<section aria-labelledby="rel-contributors-heading" class="border-t border-border pt-5">
