@@ -74,29 +74,6 @@ The compose `postgres` service runs `postgres:18-alpine` with `postgres_data` mo
 image keeps its cluster in the versioned subdirectory `18/docker`. Don't mount the volume at `/var/lib/postgresql/data`
 — the image refuses to start with a mount there.
 
-#### Upgrading from PostgreSQL 17
-
-Postgres 18 can't open a volume created by the old `postgres:17-alpine` service; the container exits with
-`Error: in 18+, these Docker images are configured to store database data in a format ...`. Dump the database before
-switching compose files, then restore it into a fresh volume:
-
-```bash
-# 1. Still on the Postgres 17 compose file (already switched? check out the old docker-compose.yml for this step)
-docker compose exec -T postgres pg_dump -U cloudzilla -Fc cloudzilla > cloudzilla.dump
-docker compose down
-
-# 2. Remove only the Postgres volume. Not `down -v`: that also deletes cloudzilla_data (git repos, SSH host key)
-docker volume ls --filter name=postgres_data
-docker volume rm <project>_postgres_data
-
-# 3. On the Postgres 18 compose file
-docker compose up -d --wait postgres
-docker compose exec -T postgres pg_restore -U cloudzilla -d cloudzilla < cloudzilla.dump
-docker compose up -d
-```
-
-Keep `cloudzilla.dump` until you've checked the restored instance.
-
 ### Key environment variables (Viper `CZ_` prefix)
 
 ```
