@@ -773,6 +773,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/signing-key/rotate", h.RotateInstanceSigningKey)
 		r.Post("/invitations", h.CreateInvitation)
 		r.Delete("/invitations/{id}", h.DeleteInvitation)
+		r.Post("/users", h.AdminCreateUser)
 		r.Post("/users/verify-email", h.AdminVerifyEmail)
 		r.Post("/users/{username}/suspend", h.AdminSuspendUser)
 		r.Post("/users/{username}/unsuspend", h.AdminUnsuspendUser)

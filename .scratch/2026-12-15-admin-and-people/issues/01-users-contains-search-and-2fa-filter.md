@@ -25,5 +25,5 @@ Spec: [../spec.md](../spec.md)
   (store test, extending the existing wildcard test)
 - [x] The two-factor filter returns only on, only off, or all, and combines with Role, Status and the search (store test)
 - [x] Sorting and paging keep every filter (helper test)
-- [ ] `mockups/admin_users.html` and the real page checked at 1440, light and dark
+- [x] `mockups/admin_users.html` and the real page checked at 1440, light and dark
 

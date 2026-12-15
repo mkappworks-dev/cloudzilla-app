@@ -6,8 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/a-h/templ"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
@@ -98,6 +100,32 @@ func TestAuditLog_ShowsDetailsAndKeepsSortAcrossPages(t *testing.T) {
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("page lacks %s", want)
+		}
+	}
+}
+
+// templ blanks an on* attribute with a string value, so the dialogs' buttons close through data-dialog-close.
+func TestAdminUsers_DialogButtonsRenderAndClose(t *testing.T) {
+	var sb strings.Builder
+	ctx := context.Background()
+	for _, c := range []templ.Component{
+		pages.AdminUsers(view.AdminUsersData{PerPage: 50}),
+		fragments.AdminInviteForm(view.AdminInviteFormData{Email: "a@example.test", Error: "taken"}),
+		fragments.AdminInviteCreated(view.AdminInviteCreatedData{Link: "http://x/invite/t", PendingInvitations: 2}),
+		fragments.AdminNewUserForm(view.AdminNewUserFormData{UsernameError: "taken"}),
+		fragments.AdminUserCreated(view.AdminUserCreatedData{Username: "alice", Link: "http://x/auth/password/reset/t"}),
+	} {
+		if err := c.Render(ctx, &sb); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out := sb.String()
+	if strings.Contains(out, "failed sanitization") {
+		t.Error("a dialog attribute failed templ's sanitization")
+	}
+	for _, want := range []string{`data-dialog-close`, `data-admin-dialog="invite-dialog"`, `data-admin-dialog="newuser-dialog"`, `2 pending invitations`, `@alice created`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("dialogs lack %s", want)
 		}
 	}
 }

@@ -29,6 +29,23 @@ type AdminInviteFormData struct {
 	Error string
 }
 
+// AdminNewUserFormData is the Users page's New user dialog form, re-rendered with a field's error when refused.
+type AdminNewUserFormData struct {
+	Username      string
+	Email         string
+	Name          string
+	UsernameError string
+	EmailError    string
+	// Error is a refusal that belongs to no one field.
+	Error string
+}
+
+// AdminUserCreatedData is the New user dialog's answer: the set-password link, shown once.
+type AdminUserCreatedData struct {
+	Username string
+	Link     string
+}
+
 // AdminInviteCreatedData is the Invite dialog's answer once the invitation exists.
 type AdminInviteCreatedData struct {
 	Link               string

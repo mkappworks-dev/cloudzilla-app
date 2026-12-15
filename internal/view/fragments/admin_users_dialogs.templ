@@ -5,10 +5,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
+// The error slots take a refused confirmation, which the identity dialog moves into itself.
 const (
-	AdminInviteDialogID = "invite-dialog"
-	// AdminInviteErrorSlot takes a refused confirmation, which the identity dialog moves into itself.
-	AdminInviteErrorSlot = "#invite-dialog-error"
+	AdminInviteDialogID   = "invite-dialog"
+	AdminInviteErrorSlot  = "#invite-dialog-error"
+	AdminNewUserDialogID  = "newuser-dialog"
+	AdminNewUserErrorSlot = "#newuser-dialog-error"
 )
 
 // AdminUsersPending links the Users page to the invitations on Settings; hidden at zero so a created one can fill it.
@@ -44,7 +46,7 @@ templ adminDialogField(id, name, label, typ, placeholder, value, errMsg string, 
 }
 
 templ adminDialogCloseButton(variant components.ButtonVariant, label string) {
-	@components.Button(variant, components.ButtonSizeDefault, templ.Attributes{"type": "button", "onclick": "this.closest('dialog').close()"}) {
+	@components.Button(variant, components.ButtonSizeDefault, templ.Attributes{"type": "button", "data-dialog-close": true}) {
 		{ label }
 	}
 }
@@ -83,4 +85,28 @@ templ adminDialogLink(id, title, description, link string) {
 templ AdminInviteCreated(data view.AdminInviteCreatedData) {
 	@adminDialogLink(AdminInviteDialogID, "Invitation link created", "Send this link to the address you invited. It works once and lasts 7 days.", data.Link)
 	@AdminUsersPending(data.PendingInvitations, true)
+}
+
+templ AdminNewUserForm(data view.AdminNewUserFormData) {
+	<form hx-post="/api/admin/users" hx-target={ "#" + AdminNewUserDialogID + "-body" } hx-swap="innerHTML" data-confirm-identity="Create user" data-validate novalidate class="p-5 space-y-4">
+		<div id="newuser-dialog-error" class="empty:hidden">
+			if data.Error != "" {
+				<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert">{ data.Error }</div>
+			}
+		</div>
+		@adminDialogHeading(AdminNewUserDialogID, "New user", "Creates the account without a usable password and gives you a 24-hour link to set one.")
+		@adminDialogField("newuser-username", "username", "Username", "text", "alice", data.Username, data.UsernameError, true)
+		@adminDialogField("newuser-email", "email", "Email", "email", "alice@example.com", data.Email, data.EmailError, true)
+		@adminDialogField("newuser-name", "name", "Name (optional)", "text", "", data.Name, "", false)
+		<div class="flex items-center justify-end gap-2 pt-1">
+			@adminDialogCloseButton(components.ButtonOutline, "Cancel")
+			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+				Create user
+			}
+		</div>
+	</form>
+}
+
+templ AdminUserCreated(data view.AdminUserCreatedData) {
+	@adminDialogLink(AdminNewUserDialogID, "@"+data.Username+" created", "Send this link to the new user. It works once, lasts 24 hours, and you won't see it again.", data.Link)
 }

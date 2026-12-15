@@ -26,5 +26,5 @@ Spec: [../spec.md](../spec.md)
 - [x] An address with an account is refused with a message and creates no row (handler and service test)
 - [x] The Settings card still creates and lists as before (existing tests pass)
 - [x] Non-superadmins get 403; the identity confirmation is still required
-- [ ] `mockups/admin_users.html` and the real page checked at 1440, light and dark
+- [x] `mockups/admin_users.html` and the real page checked at 1440, light and dark
 

@@ -233,3 +233,78 @@ func (h *Handler) AdminDeleteUser(w http.ResponseWriter, r *http.Request) {
 	}
 	http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
 }
+
+// AdminCreateUser handles POST /api/admin/users: it creates an account nobody knows the password of and answers with
+// the link that sets one, shown once. The Users page's dialog gets a fragment; anything else gets JSON.
+func (h *Handler) AdminCreateUser(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok || !claims.IsSuperadmin {
+		writeError(w, http.StatusForbidden, "forbidden")
+		return
+	}
+	htmx := r.Header.Get("HX-Request") == "true"
+	slot := ""
+	if htmx {
+		slot = fragments.AdminNewUserErrorSlot
+	}
+	if !h.confirmAction(w, r, claims.UserID, confirmationFrom(r), slot) {
+		return
+	}
+	form := view.AdminNewUserFormData{
+		Username: strings.TrimSpace(r.FormValue("username")),
+		Email:    strings.TrimSpace(r.FormValue("email")),
+		Name:     strings.TrimSpace(r.FormValue("name")),
+	}
+	refuse := func(status int, msg string) {
+		if htmx {
+			h.render(w, r, fragments.AdminNewUserForm(form))
+			return
+		}
+		writeError(w, status, msg)
+	}
+
+	u, link, err := h.Services.AdminUser.CreateUser(r.Context(), form.Username, form.Email, form.Name)
+	switch {
+	case errors.Is(err, service.ErrInvalidOwnerName):
+		form.UsernameError = "Use 1-39 letters, digits, - or _, starting with a letter or digit, and not a reserved name."
+		refuse(http.StatusBadRequest, form.UsernameError)
+		return
+	case errors.Is(err, service.ErrUsernameTaken):
+		form.UsernameError = "This username is already taken."
+		refuse(http.StatusConflict, form.UsernameError)
+		return
+	case errors.Is(err, service.ErrInvalidEmail):
+		form.EmailError = "Enter a valid email address."
+		refuse(http.StatusBadRequest, form.EmailError)
+		return
+	case errors.Is(err, service.ErrEmailTaken):
+		form.EmailError = "This address already has an account."
+		refuse(http.StatusConflict, form.EmailError)
+		return
+	case err != nil && u == nil:
+		slog.Error("admin create user", "username", form.Username, "error", err)
+		form.Error = "Couldn't create the account. Please try again."
+		refuse(http.StatusInternalServerError, form.Error)
+		return
+	}
+
+	auditErr := h.Services.AuditLog.RecordNow(r.Context(), r, claims.UserID, claims.Username, model.AuditActionAdminUserCreate,
+		model.AuditTargetUser, u.ID, u.Username, map[string]any{"email": u.Email})
+	if err != nil || auditErr != nil {
+		slog.Error("admin create user: link", "username", u.Username, "error", err, "audit_error", auditErr)
+		// A link that isn't in the audit log is never shown.
+		form.Error = "@" + u.Username + " was created, but its set-password link couldn't be shown. Issue one from the account's page."
+		refuse(http.StatusInternalServerError, form.Error)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	if !htmx {
+		writeJSON(w, http.StatusCreated, map[string]any{
+			"username":   u.Username,
+			"link":       link,
+			"expires_at": time.Now().Add(service.PasswordResetManualTTL).UTC().Format(time.RFC3339),
+		})
+		return
+	}
+	h.render(w, r, fragments.AdminUserCreated(view.AdminUserCreatedData{Username: u.Username, Link: link}))
+}

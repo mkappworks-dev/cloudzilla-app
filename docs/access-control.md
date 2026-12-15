@@ -115,8 +115,8 @@ with neither confirms with `email_code`, a code emailed to it. It applies to:
 - deleting a repository, an organization or the account;
 - downloading an account export (`POST /settings/export/{id}/download`);
 - superadmin changes: site settings, invitations, manual email verification, the LDAP and SAML configuration, including
-  turning a provider on or off and testing its settings, every [account action](#managing-accounts) and
-  [adding an organization owner](#adding-an-organization-owner).
+  turning a provider on or off and testing its settings, every [account action](#managing-accounts),
+  [creating an account](#creating-an-account) and [adding an organization owner](#adding-an-organization-owner).
 
 Editing a webhook's events needs nothing: it can't point the webhook somewhere new.
 
@@ -1039,6 +1039,27 @@ each lock every active superadmin row (`SELECT … FOR NO KEY UPDATE`, ordered b
 re-count in the same transaction (`keepActiveSuperadmin`), so of two admins removing each other, the second fails with
 `ErrLastSuperadmin`.
 
+### Creating an account
+
+**New user** on `/admin/users` opens a dialog (username, email, optional name) that posts to `POST /api/admin/users`,
+behind the admin's [confirmation](#confirming-sensitive-actions). `UserService.CreateByAdmin` validates the username
+(`ValidateOwnerName`) and the address, and refuses a taken one (any case) with `ErrUsernameTaken` or `ErrEmailTaken`,
+which the dialog shows inline on the field. The account:
+
+- gets a bcrypt hash of 32 random bytes nobody sees, not an empty hash: an empty one marks a single sign-on account,
+  which `IssueLink` refuses and the forgot-password mail treats as having no password. No password signs it in until the
+  link sets one;
+- is `is_invited = TRUE`, so `allow_login = false` doesn't lock out an account an admin just made, as for an accepted
+  [invitation](#invitation-system);
+- starts with its email unverified, and is mailed the verification link when SMTP is configured (an admin can still
+  [mark it verified](#email-verification)).
+
+The handler then issues `PasswordResetService.IssueLink(…, PasswordResetByAdmin)` and writes `admin.user.create` (target
+the new account, metadata `email`) with `RecordNow` before answering: a link that isn't in the audit log is never shown.
+The dialog shows the [reset link](#resetting-a-forgotten-password) once, with Copy and a note that it works once and
+lasts 24 hours; only its hash is stored, and closing the dialog drops it from the page. Without HTMX the route answers
+`201` with `username`, `link` and `expires_at`, or a `writeError` 400/409.
+
 ### Adding an organization owner
 
 Org permission checks look only at `org_members`, so a superadmin has no standing access to an organization outside
@@ -1173,6 +1194,7 @@ owns keep serving the users who authorized them.
 | POST     | `/api/admin/signing-key/rotate`                                                                                                         | authMW + superadminMW | Superadmin only                                | RotateInstanceSigningKey                                                                                                                             |
 | POST     | `/api/admin/invitations`                                                                                                                | authMW + superadminMW | Superadmin only                                | CreateInvitation                                                                                                                                     |
 | DELETE   | `/api/admin/invitations/{id}`                                                                                                           | authMW + superadminMW | Superadmin only                                | DeleteInvitation                                                                                                                                     |
+| POST     | `/api/admin/users`                                                                                                                      | authMW + superadminMW | Superadmin only, with confirmation             | AdminCreateUser                                                                                                                                      |
 | POST     | `/api/admin/users/verify-email`                                                                                                         | authMW + superadminMW | Superadmin only                                | AdminVerifyEmail                                                                                                                                     |
 | POST     | `/api/admin/users/{username}/suspend`, `/unsuspend`, `/promote`, `/demote`, `/reset-2fa`, `/revoke-credentials`, `/password-reset-link` | authMW + superadminMW | Superadmin only, not on their own account      | AdminSuspendUser, AdminUnsuspendUser, AdminPromoteUser, AdminDemoteUser, AdminResetUserTOTP, AdminRevokeUserCredentials, AdminIssuePasswordResetLink |
 | POST     | `/api/admin/users/{username}/delete`                                                                                                    | authMW + superadminMW | Superadmin only, not on their own account      | AdminDeleteUser                                                                                                                                      |

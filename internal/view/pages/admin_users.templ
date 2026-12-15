@@ -20,6 +20,9 @@ templ AdminUsers(data view.AdminUsersData) {
 		@adminUsersDialog(fragments.AdminInviteDialogID) {
 			@fragments.AdminInviteForm(view.AdminInviteFormData{})
 		}
+		@adminUsersDialog(fragments.AdminNewUserDialogID) {
+			@fragments.AdminNewUserForm(view.AdminNewUserFormData{})
+		}
 		@adminUsersDialogScript()
 		<div class="space-y-6">
 			if data.RecoveryGap {
@@ -34,6 +37,9 @@ templ AdminUsers(data view.AdminUsersData) {
 				<div class="flex items-center gap-2">
 					@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "button", "data-admin-dialog": fragments.AdminInviteDialogID}) {
 						Invite user
+					}
+					@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "button", "data-admin-dialog": fragments.AdminNewUserDialogID}) {
+						New user
 					}
 				</div>
 			</div>
@@ -170,7 +176,13 @@ templ adminUsersDialogScript() {
 				if (window.htmx) htmx.process(body);
 			}
 			document.addEventListener('click', function (e) {
-				var b = e.target.closest && e.target.closest('[data-admin-dialog]');
+				if (!e.target.closest) return;
+				var c = e.target.closest('dialog [data-dialog-close]');
+				if (c) {
+					c.closest('dialog').close();
+					return;
+				}
+				var b = e.target.closest('[data-admin-dialog]');
 				if (!b) return;
 				var d = document.getElementById(b.getAttribute('data-admin-dialog'));
 				reset(d);
