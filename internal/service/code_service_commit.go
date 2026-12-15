@@ -201,30 +201,9 @@ func (s *CodeService) loadCommit(ctx context.Context, owner, repoName, sha strin
 		parentHashes = append(parentHashes, ph.String())
 	}
 
-	commitTree, err := commit.Tree()
+	patch, err := firstParentPatch(context.Background(), commit)
 	if err != nil {
 		return nil, nil, err
-	}
-
-	var patch *object.Patch
-	if commit.NumParents() == 0 {
-		changes, err := object.DiffTree(nil, commitTree)
-		if err != nil {
-			return nil, nil, err
-		}
-		patch, err = changes.Patch()
-		if err != nil {
-			return nil, nil, err
-		}
-	} else {
-		parent, err := commit.Parent(0)
-		if err != nil {
-			return nil, nil, err
-		}
-		patch, err = parent.Patch(commit)
-		if err != nil {
-			return nil, nil, err
-		}
 	}
 
 	var files []FileDiff

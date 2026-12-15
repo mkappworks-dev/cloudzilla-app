@@ -12,6 +12,8 @@
 | Commit log              | `/{owner}/{repo}/commits/{ref}`                |
 | Commit log (file scope) | `/{owner}/{repo}/commits/{ref}/{path...}`      |
 | Single commit diff      | `/{owner}/{repo}/commit/{sha}`                 |
+| Commit as a patch       | `/{owner}/{repo}/commit/{sha}.patch`           |
+| Commit as a diff        | `/{owner}/{repo}/commit/{sha}.diff`            |
 | Branches & Tags         | `/{owner}/{repo}/refs`                         |
 | Edit file (GET/POST)    | `/{owner}/{repo}/edit/{ref}/{path...}`         |
 | Edit preview (POST)     | `/{owner}/{repo}/edit-preview/{ref}/{path...}` |
@@ -73,6 +75,8 @@ in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
 - `FilterCommits(ctx, owner, repoName, ref, q, page, pageSize)` → `*FilteredCommitLog` — the commits a history query
   matches; see [Commit history](#commit-history)
 - `GetCommit(ctx, owner, repoName, sha)` → `*CommitDetail`
+- `WriteCommitPatch(ctx, owner, repoName, sha, format, w)` — the commit as a `.patch` or `.diff`; see
+  [Commit patches](#commit-patches)
 - `HighlightDiffs(ctx, owner, repoName, files)` — fills `DiffLine.HTML` in place; see
   [Syntax highlighting](#syntax-highlighting)
 - `ListRefs(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — an annotated tag's `Hash` is its tag object's
@@ -277,6 +281,23 @@ binary (a NUL byte in the first 8000). Every raw response carries `X-Content-Typ
 `Content-Security-Policy: default-src 'none'; sandbox`, so an uploaded `.html` or `.svg` can't run script on the forge's
 origin. Files over 25 MB get a 403 telling the user to clone instead, because go-git inflates a packed blob whole before
 the first byte can be read.
+
+### Commit patches
+
+The commit page's Download menu links `/{owner}/{repo}/commit/{sha}.patch` and `.diff`, served by `RawCommitPatch` from
+`CodeService.WriteCommitPatch`. Both are the commit's first-parent diff, as the page shows it: a merge commit's against
+its first parent, a root commit's against the empty tree (every file added). The diff is go-git's `object.Patch.Encode`,
+with renames detected. `.patch` wraps it in the `git format-patch` mail shape (`From <sha> Mon Sep 17 00:00:00 2001`,
+`From:`, `Date:`, `Subject: [PATCH] …`, the body, `---`, a diffstat, the diff, `-- `), with RFC 2047 headers and a MIME
+`Content-Type` when the author or message isn't ASCII, so `git am` recreates the author, date and message. `.diff` is
+the diff alone, for `git apply`. A binary file is a `Binary files a/x and b/x differ` line, not a `GIT binary patch`, so
+a patch that touches one is for reading: `git apply` refuses it.
+
+The routes need a full 40-character SHA (an abbreviated, unknown or non-commit hash is a 404, as on the commit page) and
+read access (the same 404 otherwise). The response is `text/plain; charset=utf-8`, an `attachment` named
+`<repo>-<short sha>.patch` (or `.diff`), with the raw files' `nosniff` and sandbox CSP, and the headers are set only
+once the patch is written, so a 404 carries none of them. A download counts against the `archive` rate-limit resource
+and lifts the server's read and write deadlines, as the zip does.
 
 ---
 

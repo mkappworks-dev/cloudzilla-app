@@ -1,0 +1,20 @@
+From 3edc64b2eeb05287403a1ba2ff39899bc0b8b4bb Mon Sep 17 00:00:00 2001
+From: Daisy Duke <daisy@example.com>
+Date: Wed, 29 Apr 2026 16:00:00 +0200
+Subject: [PATCH] Merge branch 'side'
+
+---
+ side.txt | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 side.txt
+
+diff --git a/side.txt b/side.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..019baac0b22b67c222d34329437949578b827da3
+--- /dev/null
++++ b/side.txt
+@@ -0,0 +1 @@
++from the side
+-- 
+Cloudzilla
+

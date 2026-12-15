@@ -17,7 +17,7 @@ to a signing key, so a leaked one can't spend its owner's budget. Each bucket ha
 | ---------- | -------------------------------------------------------------------------------------------- | --------- | --------- |
 | `core`     | everything not listed below, including `POST /api/repos/{owner}/{repo}/archive`              | 5000      | 1000      |
 | `git`      | `GET …/info/refs`, `POST …/git-upload-pack`, `POST …/git-receive-pack`                       | 1000      | 200       |
-| `archive`  | `GET /{owner}/{repo}/archive/…`                                                              | 100       | 20        |
+| `archive`  | `GET /{owner}/{repo}/archive/…`, `GET /{owner}/{repo}/commit/{sha}.patch` and `.diff`        | 100       | 20        |
 | `search`   | `GET /search`, `/search/code`, `/search/suggest`, `/search/palette`, `/search/palette/files` | 600       | 60        |
 | `registry` | `/v2/*` except `GET /v2/token`                                                               | 20000     | 2000      |
 | `lfs`      | Git LFS endpoints (`…/info/lfs/…`, `…/lfs/objects/…`)                                        | 20000     | 2000      |

@@ -1,0 +1,50 @@
+From ca63dddf37f4f19c31dfaa09810aaf97f6c778c4 Mon Sep 17 00:00:00 2001
+From: Daisy Duke <daisy@example.com>
+Date: Wed, 29 Apr 2026 13:00:00 +0200
+Subject: [PATCH] Edit, add, delete and rename
+
+Touches four files
+in one commit.
+---
+ a.txt                  | 2 +-
+ gone.txt               | 1 -
+ new.txt                | 1 +
+ old.txt => renamed.txt | 0
+ 4 files changed, 2 insertions(+), 2 deletions(-)
+ delete mode 100644 gone.txt
+ create mode 100644 new.txt
+ rename old.txt => renamed.txt
+
+diff --git a/a.txt b/a.txt
+index c9e9e05f445e6b772f19fea1449759b7458a446e..7155914b3e2999c8b0588cbf18442cd9975fa0ce 100644
+--- a/a.txt
++++ b/a.txt
+@@ -2,7 +2,7 @@ one
+ two
+ three
+ four
+-five
++FIVE
+ six
+ seven
+ eight
+diff --git a/gone.txt b/gone.txt
+deleted file mode 100644
+index b023018cabc396e7692c70bbf5784a93d3f738ab..0000000000000000000000000000000000000000
+--- a/gone.txt
++++ /dev/null
+@@ -1 +0,0 @@
+-bye
+diff --git a/new.txt b/new.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..d5a09df94c94924d13f8b5cd72a193b3eddb08cb
+--- /dev/null
++++ b/new.txt
+@@ -0,0 +1 @@
++brand new
+diff --git a/old.txt b/renamed.txt
+rename from old.txt
+rename to renamed.txt
+-- 
+Cloudzilla
+

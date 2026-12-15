@@ -40,6 +40,7 @@ templ Commit(data view.CommitData) {
 					<span aria-hidden="true">·</span>
 					<code class="font-mono px-2 py-0.5 rounded-sm text-[12px] bg-muted text-foreground border border-border break-all">{ data.Commit.FullHash }</code>
 					@components.SignatureBadge(data.Commit.Signature)
+					@commitDownloadMenu(data)
 				</div>
 				if len(data.Commit.ParentHashes) > 0 {
 					<div class="mt-2 text-[12px] text-muted-foreground">
@@ -84,6 +85,39 @@ templ Commit(data view.CommitData) {
 			}
 		</div>
 	}
+}
+
+templ commitDownloadMenu(data view.CommitData) {
+	<details
+		class="relative ml-auto"
+		x-data
+		x-on:click.outside="$el.open = false"
+		x-on:keydown.escape="$el.open = false; $el.querySelector('summary').focus()"
+	>
+		<summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
+			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+			Download
+			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+		</summary>
+		<ul class="absolute right-0 top-full z-50 mt-1.5 w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
+			<li>
+				<a href={ templ.SafeURL(commitPatchURL(data, ".patch")) } download class="block rounded-md px-2 py-1.5 hover:bg-accent">
+					<span class="block text-[13px] text-foreground">Patch <span class="font-mono text-xs text-muted-foreground">.patch</span></span>
+					<span class="block text-[12px] text-muted-foreground">An email-style patch for <span class="font-mono">git am</span></span>
+				</a>
+			</li>
+			<li>
+				<a href={ templ.SafeURL(commitPatchURL(data, ".diff")) } download class="block rounded-md px-2 py-1.5 hover:bg-accent">
+					<span class="block text-[13px] text-foreground">Diff <span class="font-mono text-xs text-muted-foreground">.diff</span></span>
+					<span class="block text-[12px] text-muted-foreground">The unified diff alone, for <span class="font-mono">git apply</span></span>
+				</a>
+			</li>
+		</ul>
+	</details>
+}
+
+func commitPatchURL(data view.CommitData, ext string) string {
+	return "/" + data.Owner + "/" + data.RepoName + "/commit/" + data.Commit.FullHash + ext
 }
 
 // commitFilesChanged drops the trailing comma when no +/− counts follow, as for a pure rename or mode change.

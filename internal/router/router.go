@@ -365,6 +365,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/{owner}/{repo}/commits/{ref}", h.PageCommits)
 	r.With(optAuthMW).Get("/{owner}/{repo}/commits/{ref}/*", h.PageCommits)
 	r.With(optAuthMW).Get("/{owner}/{repo}/commit/{sha}", h.PageCommit)
+	r.With(optAuthMW).Get("/{owner}/{repo}/commit/{sha}.patch", h.RawCommitPatch)
+	r.With(optAuthMW).Get("/{owner}/{repo}/commit/{sha}.diff", h.RawCommitPatch)
 	r.With(optAuthMW).Get("/{owner}/{repo}/pulse", h.PagePulse)
 	r.With(optAuthMW).Get("/{owner}/{repo}/graphs/contributors", h.PageContributors)
 	r.With(optAuthMW).Get("/{owner}/{repo}/network/dependencies", h.PageDependencies)

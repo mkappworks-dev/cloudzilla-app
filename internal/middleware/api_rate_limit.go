@@ -209,7 +209,8 @@ func classifyRequest(r *http.Request) (string, bool) {
 	case len(seg) == 4 && seg[2] == "info" && seg[3] == "refs",
 		len(seg) == 3 && (seg[2] == "git-upload-pack" || seg[2] == "git-receive-pack"):
 		return ResourceGit, true
-	case len(seg) >= 4 && seg[2] == "archive":
+	case len(seg) >= 4 && seg[2] == "archive",
+		len(seg) == 4 && seg[2] == "commit" && (strings.HasSuffix(seg[3], ".patch") || strings.HasSuffix(seg[3], ".diff")):
 		return ResourceArchive, true
 	}
 	return ResourceCore, true
