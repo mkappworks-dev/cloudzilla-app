@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -24,9 +24,9 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] `config.yml` with blank issues off hides Blank issue on the chooser and for `?blank=1`; the API still creates a
+- [x] `config.yml` with blank issues off hides Blank issue on the chooser and for `?blank=1`; the API still creates a
       blank issue; with no templates the form still shows
-- [ ] Contact links render, open in a new tab, and a `javascript:` URL is dropped; tests for the parser (defaults,
+- [x] Contact links render, open in a new tab, and a `javascript:` URL is dropped; tests for the parser (defaults,
       malformed, any-case name) and the handler
-- [ ] Standing mock updated; verified at 1440 in light and dark
-- [ ] `npm run fmt:check` passes
+- [x] Standing mock updated; verified at 1440 in light and dark
+- [x] `npm run fmt:check` passes

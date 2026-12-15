@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -172,6 +173,45 @@ func TestGetPRTemplate_Locations(t *testing.T) {
 			}
 			if got != tt.want {
 				t.Errorf("GetPRTemplate = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestGetIssueTemplateConfig(t *testing.T) {
+	defaults := IssueTemplateConfig{BlankIssuesEnabled: true}
+	tests := []struct {
+		name  string
+		files map[string]string
+		want  IssueTemplateConfig
+	}{
+		{"no file", map[string]string{"README.md": "x"}, defaults},
+		{"no .github", map[string]string{"a.txt": "x"}, defaults},
+		{
+			"blank off and links, any-case name",
+			map[string]string{".github/issue_template/Config.YML": "blank_issues_enabled: false\n" +
+				"contact_links:\n" +
+				"  - name: Community chat\n    url: https://chat.example.test/\n    about: Ask the maintainers.\n" +
+				"  - name: Bad scheme\n    url: javascript:alert(1)\n    about: x\n" +
+				"  - name: ''\n    url: https://nameless.example.test/\n" +
+				"  - name: Plain http\n    url: http://docs.example.test/help\n"},
+			IssueTemplateConfig{BlankIssuesEnabled: false, ContactLinks: []IssueContactLink{
+				{Name: "Community chat", URL: "https://chat.example.test/", About: "Ask the maintainers."},
+				{Name: "Plain http", URL: "http://docs.example.test/help"},
+			}},
+		},
+		{"only config.yml is read", map[string]string{".github/ISSUE_TEMPLATE/config.yaml": "blank_issues_enabled: false\n"}, defaults},
+		{"malformed", map[string]string{".github/ISSUE_TEMPLATE/config.yml": "blank_issues_enabled: [nope\n"}, defaults},
+		{"wrong types", map[string]string{".github/ISSUE_TEMPLATE/config.yml": "blank_issues_enabled: maybe\n"}, defaults},
+		{"blank omitted", map[string]string{".github/ISSUE_TEMPLATE/config.yml": "contact_links: []\n"}, defaults},
+		{"oversized", map[string]string{".github/ISSUE_TEMPLATE/config.yml": "blank_issues_enabled: false\n#" + strings.Repeat("x", maxIssueTemplateConfigSize)}, defaults},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svc := templateRepo(t, tt.files)
+			got := svc.GetIssueTemplateConfig(context.Background(), "acme", "app", "master")
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("config = %+v, want %+v", got, tt.want)
 			}
 		})
 	}

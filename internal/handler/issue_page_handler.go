@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -292,6 +293,7 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 	}
 
 	templates, _ := h.Services.Code.GetIssueTemplates(r.Context(), owner, repoName, repo.DefaultBranch)
+	cfg := h.issueTemplateConfig(r.Context(), repo, templates)
 
 	slug := r.URL.Query().Get("template")
 	blank := r.URL.Query().Get("blank") == "1"
@@ -302,7 +304,7 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 	}
-	showForm := blank || selected != nil || len(templates) == 0
+	showForm := blank && cfg.BlankIssuesEnabled || selected != nil || len(templates) == 0
 
 	canWrite := h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	canManage := h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
@@ -314,6 +316,8 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 		Templates: templates,
 		ShowForm:  showForm,
 		CanWrite:  canWrite,
+
+		TemplateConfig: cfg,
 	}
 	if selected != nil {
 		data.Selected = selected.Body
@@ -326,6 +330,16 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.render(w, h.withAvatars(r, data.Collaborators...), pages.IssueNew(data))
+}
+
+// issueTemplateConfig is the repository's template config. Blank issues stay on without templates, so a config cannot
+// leave the form unreachable.
+func (h *Handler) issueTemplateConfig(ctx context.Context, repo *model.Repository, templates []service.IssueTemplate) service.IssueTemplateConfig {
+	cfg := h.Services.Code.GetIssueTemplateConfig(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
+	if len(templates) == 0 {
+		cfg.BlankIssuesEnabled = true
+	}
+	return cfg
 }
 
 // presetIssueMetadata preselects a template's labels and assignees. Names match in any case; one that is not a
@@ -473,17 +487,18 @@ func (h *Handler) PageNewIssueSubmit(w http.ResponseWriter, r *http.Request) {
 	templates, _ := h.Services.Code.GetIssueTemplates(r.Context(), owner, repoName, repo.DefaultBranch)
 	renderErr := func(msg, titleErr string) {
 		data := view.IssueNewData{
-			BasePage:   h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage),
-			Repo:       *repo,
-			Owner:      owner,
-			RepoName:   repoName,
-			Templates:  templates,
-			Selected:   body,
-			ShowForm:   true,
-			CanWrite:   canWrite,
-			Error:      msg,
-			Title:      title,
-			TitleError: titleErr,
+			BasePage:       h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage),
+			Repo:           *repo,
+			Owner:          owner,
+			RepoName:       repoName,
+			Templates:      templates,
+			TemplateConfig: h.issueTemplateConfig(r.Context(), repo, templates),
+			Selected:       body,
+			ShowForm:       true,
+			CanWrite:       canWrite,
+			Error:          msg,
+			Title:          title,
+			TitleError:     titleErr,
 		}
 		if canWrite {
 			h.loadIssueSidebarOptions(r, &data, repo, owner, repoName)
