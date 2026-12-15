@@ -42,6 +42,39 @@ func TestAdminUsers_SortHeadersAndPaging(t *testing.T) {
 	}
 }
 
+func TestAdminUsers_SortAndPagingKeepEveryFilter(t *testing.T) {
+	var sb strings.Builder
+	data := view.AdminUsersData{
+		Users: []model.AdminUserRow{{User: model.User{Username: "ada", Email: "ada@example.test", CreatedAt: time.Now()}}},
+		Filter: model.AdminUserFilter{
+			Query: "novak", Role: model.AdminUserRoleUser, Status: model.AdminUserStatusActive,
+			TwoFactor: model.AdminUserTwoFactorOff, Sort: "email",
+		},
+		TotalCount: 120, Page: 2, PerPage: 50,
+	}
+	if err := pages.AdminUsers(data).Render(context.Background(), &sb); err != nil {
+		t.Fatal(err)
+	}
+	out := sb.String()
+	const keep = `q=novak&amp;role=user&amp;sort=email&amp;status=active&amp;twofactor=off`
+	for _, want := range []string{
+		`href="/admin/users?dir=desc&amp;page=1&amp;` + keep + `"`,
+		`href="/admin/users?dir=asc&amp;page=1&amp;` + keep + `"`,
+		`href="/admin/users?dir=asc&amp;page=3&amp;` + keep + `"`,
+		`Username or email contains`,
+		`<option value="off" selected>Off</option>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("page lacks %s", want)
+		}
+	}
+	for _, sorted := range []string{"username", "created"} {
+		if !strings.Contains(out, `sort=`+sorted+`&amp;status=active&amp;twofactor=off"`) {
+			t.Errorf("%s header drops the filter", sorted)
+		}
+	}
+}
+
 func TestAuditLog_ShowsDetailsAndKeepsSortAcrossPages(t *testing.T) {
 	var sb strings.Builder
 	data := view.AuditLogData{

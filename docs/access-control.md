@@ -989,22 +989,24 @@ adds such a reference must give it an `ON DELETE` action or add it to the list;
 
 ## Managing accounts
 
-`/admin/users` lists every account but the ghost, 50 a page, newest first. `q` matches a username or email prefix,
-ignoring case (`%` and `_` are literal); `role` (`superadmin`, `user`) and `status` (`active`, `suspended`) filter it.
-`sort` (`created`, `username`, `email`) and `dir` (`asc`, `desc`) order it; an unknown value falls back to newest first.
-`/admin/audit-log` takes the same two parameters over `time`, `actor`, `action` and `target`, and filters by `actor` (a
-case-insensitive name prefix), `action`, `target_type` and `from` / `to` (`YYYY-MM-DD`, both UTC days inclusive; an
-unparsable date is ignored). Action and target type are selects of the values in `model.AuditActions` and
-`model.AuditTargetTypes`, each with a readable label (`TestAuditChoices_CoverEveryConstant` fails when a new
-`AuditAction*` or `AuditTarget*` constant has none); a value outside the list, from an old bookmark, stays selected. A
-filtered empty result names the filters in force and offers **Clear filters**. It shows each entry's metadata in a
-Details column, where a value that is an RFC 3339 time renders as a UTC date and time. The row times carry
-`data-local-time="fixed"`, which `static/local-time.js` skips, so the filters, the rows and the labels all name UTC
-whatever zone the browser is in. The actor links to its profile, and a `user`, `org` or `repo` target to its page, only
-while the row still exists (`AuditLogStore.List` joins them, so there is no per-row lookup). `/admin/users/{username}`
-shows one account (email and verification, role, status, 2FA, sign-in methods, created date, last web sign-in from the
-latest `login` audit entry, organizations it solely owns) and its actions; the action rows say the account is emailed
-only when SMTP is configured. An unknown username or the ghost is a 404.
+`/admin/users` lists every account but the ghost, 50 a page, newest first. `q` matches any part of a username or email,
+ignoring case (`%`, `_` and `\` are literal; the leading wildcard means a scan of `users`, accepted for its size);
+`role` (`superadmin`, `user`), `status` (`active`, `suspended`) and `twofactor` (`on`, `off`) filter it, and an unknown
+value matches everything. Sorting and paging keep every filter. `sort` (`created`, `username`, `email`) and `dir`
+(`asc`, `desc`) order it; an unknown value falls back to newest first. `/admin/audit-log` takes the same two parameters
+over `time`, `actor`, `action` and `target`, and filters by `actor` (a case-insensitive name prefix), `action`,
+`target_type` and `from` / `to` (`YYYY-MM-DD`, both UTC days inclusive; an unparsable date is ignored). Action and
+target type are selects of the values in `model.AuditActions` and `model.AuditTargetTypes`, each with a readable label
+(`TestAuditChoices_CoverEveryConstant` fails when a new `AuditAction*` or `AuditTarget*` constant has none); a value
+outside the list, from an old bookmark, stays selected. A filtered empty result names the filters in force and offers
+**Clear filters**. It shows each entry's metadata in a Details column, where a value that is an RFC 3339 time renders as
+a UTC date and time. The row times carry `data-local-time="fixed"`, which `static/local-time.js` skips, so the filters,
+the rows and the labels all name UTC whatever zone the browser is in. The actor links to its profile, and a `user`,
+`org` or `repo` target to its page, only while the row still exists (`AuditLogStore.List` joins them, so there is no
+per-row lookup). `/admin/users/{username}` shows one account (email and verification, role, status, 2FA, sign-in
+methods, created date, last web sign-in from the latest `login` audit entry, organizations it solely owns) and its
+actions; the action rows say the account is emailed only when SMTP is configured. An unknown username or the ghost is
+a 404.
 
 Each action is a `POST /api/admin/users/{username}/…`, needs the acting admin's
 [confirmation](#confirming-sensitive-actions), refuses the admin's own account (`ErrAdminSelf`; use Settings), and

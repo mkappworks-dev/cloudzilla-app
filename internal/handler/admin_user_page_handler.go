@@ -27,9 +27,10 @@ func (h *Handler) PageAdminUsers(w http.ResponseWriter, r *http.Request) {
 		page = min(n, maxAdminUsersPage)
 	}
 	f := model.AdminUserFilter{
-		Query:  strings.TrimSpace(r.URL.Query().Get("q")),
-		Role:   r.URL.Query().Get("role"),
-		Status: r.URL.Query().Get("status"),
+		Query:     strings.TrimSpace(r.URL.Query().Get("q")),
+		Role:      r.URL.Query().Get("role"),
+		Status:    r.URL.Query().Get("status"),
+		TwoFactor: r.URL.Query().Get("twofactor"),
 	}
 	f.Sort, f.Desc = model.AdminUserSort.Resolve(r.URL.Query().Get("sort"), r.URL.Query().Get("dir"))
 	users, total, err := h.Services.AdminUser.List(r.Context(), f, page, adminUsersPerPage)

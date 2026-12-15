@@ -235,6 +235,18 @@ func TestUserStore_ListForAdmin(t *testing.T) {
 	if got, _ := ids(model.AdminUserFilter{Query: "%"}, 1, 50); len(got) != 0 {
 		t.Errorf("percent = %v, want none", got)
 	}
+	if got, _ := ids(model.AdminUserFilter{Query: "R_X"}, 1, 50); !slices.Equal(got, []int64{wild}) {
+		t.Errorf("contains literal underscore = %v", got)
+	}
+	if got, _ := ids(model.AdminUserFilter{Query: "@test"}, 1, 50); len(got) != 4 {
+		t.Errorf("email middle = %v, want all four", got)
+	}
+	if got, _ := ids(model.AdminUserFilter{TwoFactor: "on"}, 1, 50); len(got) != 0 {
+		t.Errorf("2fa on before any is enabled = %v", got)
+	}
+	if got, _ := ids(model.AdminUserFilter{TwoFactor: "sideways"}, 1, 50); len(got) != 4 {
+		t.Errorf("unknown 2fa value = %v, want it ignored", got)
+	}
 	// Sorting is by lower-cased name with ties broken by id in the same direction.
 	if got, _ := ids(model.AdminUserFilter{Sort: "username"}, 1, 50); !slices.Equal(got, []int64{admin, plain, suspended, wild}) {
 		t.Errorf("username asc = %v", got)
@@ -244,5 +256,66 @@ func TestUserStore_ListForAdmin(t *testing.T) {
 	}
 	if got, _ := ids(model.AdminUserFilter{Sort: "created"}, 1, 50); !slices.Equal(got, []int64{wild, suspended, plain, admin}) {
 		t.Errorf("created asc = %v", got)
+	}
+}
+
+func TestUserStore_ListForAdmin_ContainsAndTwoFactor(t *testing.T) {
+	db := testutil.OpenFreshTestDB(t)
+	ctx := context.Background()
+	users := store.NewUserStore(db)
+	seed := func(username, email string, superadmin, totp, suspended bool) int64 {
+		t.Helper()
+		var id int64
+		err := db.QueryRowContext(ctx,
+			`INSERT INTO users (username, email, password_hash, is_superadmin, totp_enabled, suspended_at)
+			 VALUES ($1, $2, 'x', $3, $4, CASE WHEN $5 THEN NOW() END) RETURNING id`,
+			username, email, superadmin, totp, suspended).Scan(&id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	ines := seed("ines", "ines.novak@example.com", false, true, false)
+	ci := seed("novak-ci", "ci@example.com", false, false, false)
+	boss := seed("boss", "boss@example.com", true, true, false)
+	gone := seed("gonenovak", "gone@example.com", false, true, true)
+	odd := seed("pct", "100%_sure@example.com", false, false, false)
+
+	ids := func(f model.AdminUserFilter) []int64 {
+		t.Helper()
+		rows, _, err := users.ListForAdmin(ctx, f, 1, 50)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []int64
+		for _, r := range rows {
+			out = append(out, r.User.ID)
+		}
+		slices.Sort(out)
+		return out
+	}
+	sorted := func(v ...int64) []int64 { slices.Sort(v); return v }
+
+	for _, c := range []struct {
+		name string
+		f    model.AdminUserFilter
+		want []int64
+	}{
+		{"contains username or email", model.AdminUserFilter{Query: "NOVAK"}, sorted(ines, ci, gone)},
+		{"underscore is literal", model.AdminUserFilter{Query: "_"}, sorted(odd)},
+		{"percent is literal", model.AdminUserFilter{Query: "%"}, sorted(odd)},
+		{"backslash is literal", model.AdminUserFilter{Query: `\`}, nil},
+		{"2fa on", model.AdminUserFilter{TwoFactor: model.AdminUserTwoFactorOn}, sorted(ines, boss, gone)},
+		{"2fa off", model.AdminUserFilter{TwoFactor: model.AdminUserTwoFactorOff}, sorted(ci, odd)},
+		{"2fa any", model.AdminUserFilter{}, sorted(ines, ci, boss, gone, odd)},
+		{"2fa on and search", model.AdminUserFilter{Query: "novak", TwoFactor: model.AdminUserTwoFactorOn}, sorted(ines, gone)},
+		{"2fa off and search", model.AdminUserFilter{Query: "novak", TwoFactor: model.AdminUserTwoFactorOff}, sorted(ci)},
+		{"2fa on and role", model.AdminUserFilter{Role: model.AdminUserRoleSuperadmin, TwoFactor: model.AdminUserTwoFactorOn}, sorted(boss)},
+		{"2fa on and status", model.AdminUserFilter{Status: model.AdminUserStatusActive, TwoFactor: model.AdminUserTwoFactorOn}, sorted(ines, boss)},
+		{"2fa on, suspended, search", model.AdminUserFilter{Query: "novak", Status: model.AdminUserStatusSuspended, TwoFactor: model.AdminUserTwoFactorOn}, sorted(gone)},
+	} {
+		if got := ids(c.f); !slices.Equal(got, c.want) {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
 	}
 }

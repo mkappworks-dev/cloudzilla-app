@@ -25,7 +25,7 @@ templ AdminUsers(data view.AdminUsersData) {
 			<div class="rounded-md border border-border bg-card p-4">
 				<form method="GET" action="/admin/users" class="flex flex-wrap gap-4 items-end">
 					<div class="space-y-1.5">
-						<label for="users-q" class="block text-xs font-medium text-muted-foreground">Username or email starts with</label>
+						<label for="users-q" class="block text-xs font-medium text-muted-foreground">Username or email contains</label>
 						@components.Input(templ.Attributes{
 							"id":          "users-q",
 							"type":        "search",
@@ -49,6 +49,14 @@ templ AdminUsers(data view.AdminUsersData) {
 							<option value="" selected?={ data.Filter.Status == "" }>All</option>
 							<option value={ model.AdminUserStatusActive } selected?={ data.Filter.Status == model.AdminUserStatusActive }>Active</option>
 							<option value={ model.AdminUserStatusSuspended } selected?={ data.Filter.Status == model.AdminUserStatusSuspended }>Suspended</option>
+						}
+					</div>
+					<div class="space-y-1.5">
+						<label for="users-2fa" class="block text-xs font-medium text-muted-foreground">Two-factor</label>
+						@components.Select(templ.Attributes{"id": "users-2fa", "name": "twofactor", "class": "w-36"}) {
+							<option value="" selected?={ data.Filter.TwoFactor == "" }>All</option>
+							<option value={ model.AdminUserTwoFactorOn } selected?={ data.Filter.TwoFactor == model.AdminUserTwoFactorOn }>On</option>
+							<option value={ model.AdminUserTwoFactorOff } selected?={ data.Filter.TwoFactor == model.AdminUserTwoFactorOff }>Off</option>
 						}
 					</div>
 					<div class="flex gap-2">

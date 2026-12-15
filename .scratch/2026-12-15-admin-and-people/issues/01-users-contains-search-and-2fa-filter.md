@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md)
@@ -21,9 +21,9 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] "novak" finds `ines.novak@example.com` and `novak-ci`; a search for `_` or `%` matches only those characters
+- [x] "novak" finds `ines.novak@example.com` and `novak-ci`; a search for `_` or `%` matches only those characters
   (store test, extending the existing wildcard test)
-- [ ] The two-factor filter returns only on, only off, or all, and combines with Role, Status and the search (store test)
-- [ ] Sorting and paging keep every filter (helper test)
+- [x] The two-factor filter returns only on, only off, or all, and combines with Role, Status and the search (store test)
+- [x] Sorting and paging keep every filter (helper test)
 - [ ] `mockups/admin_users.html` and the real page checked at 1440, light and dark
 
