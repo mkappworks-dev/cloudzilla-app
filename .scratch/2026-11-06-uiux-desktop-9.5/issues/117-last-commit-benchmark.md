@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -28,9 +28,9 @@ what `git log -1 …`".
 
 ## Acceptance criteria
 
-- [ ] The before and after numbers are in the ticket's comments
-- [ ] `code_service_tree_last_commit_merge_test.go` still passes
-- [ ] The doc sentence reads correctly; `npm run fmt:check` passes
+- [x] The before and after numbers are in the ticket's comments
+- [x] `code_service_tree_last_commit_merge_test.go` still passes
+- [x] The doc sentence reads correctly; `npm run fmt:check` passes
 
 ## Verification
 
@@ -40,3 +40,17 @@ The throwaway benchmark (not committed) and `go test ./internal/service/ -run La
 
 2026-12-15 (wave 9 post-merge review): opened from the read-only review of the merged wave 9 PRs.
 
+
+2026-12-15 (fix/wave-9-insights-followups): benchmarked `ListEntriesWithLastCommit` on a 100k-commit fast-import repo with a
+200-entry `wide/` directory (10 entries never touched after the first commit, so each walks all 100k commits; one run
+each on an M5, fresh `CodeService`, repo opened per run):
+
+| Build | Time | Allocated | Allocs |
+| --- | --- | --- | --- |
+| Before #393 (`8104f9d4^`, `PathFilter` log) | 304.2 s | 301.7 GB | 5.35 G |
+| main (per-entry first-parent walk) | 133.8 s | 70.7 GB | 0.84 G |
+
+Main is 2.3× faster, not slower, so the walk is not restructured. Both are slow in absolute terms for an uncached
+listing of a wide directory with deep-idle entries; the 60s tree cache is what keeps the page usable. Sharing one walk
+across entries would be the next step if that cost shows up in practice. Fixed the run-on sentence in
+`docs/code-browser.md`.
