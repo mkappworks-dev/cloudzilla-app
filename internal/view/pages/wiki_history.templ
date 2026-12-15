@@ -41,7 +41,7 @@ templ WikiHistory(data view.WikiHistoryData) {
 				<p class="mt-1 text-[13px] text-muted-foreground">{ wikiRevisionCount(data.Total) }, newest first. A rename keeps the history of the page's earlier name.</p>
 			</section>
 			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
-				@wikiSidebar(data.Owner, data.RepoName, data.Slug, data.PageList, data.CanWrite, false)
+				@wikiSidebar(data.Owner, data.RepoName, data.Slug, "", data.PageList, data.CanWrite, false)
 				<div class="min-w-0">
 					<div class="rounded-md border border-border bg-card overflow-hidden">
 						<ol class="divide-y divide-border" aria-label={ "Revisions of " + data.Slug }>
@@ -115,7 +115,7 @@ templ WikiRevision(data view.WikiRevisionData) {
 				</div>
 			</section>
 			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
-				@wikiSidebar(data.Owner, data.RepoName, data.Slug, data.PageList, data.CanWrite, false)
+				@wikiSidebar(data.Owner, data.RepoName, data.Slug, "", data.PageList, data.CanWrite, false)
 				<div class="min-w-0 space-y-4">
 					if data.Number < data.Total {
 						<div role="note" class="rounded-md border border-warning/30 bg-warning/10 px-4 py-2.5 text-[13px]">

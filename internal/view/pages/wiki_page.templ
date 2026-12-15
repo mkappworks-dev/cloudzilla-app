@@ -52,7 +52,7 @@ templ WikiPage(data view.WikiPageData) {
 			</section>
 
 			<div class="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
-				@wikiSidebar(data.Owner, data.RepoName, data.Slug, data.PageList, data.CanWrite, data.CanWrite && len(data.PageList) > 1)
+				@wikiSidebar(data.Owner, data.RepoName, data.Slug, "", data.PageList, data.CanWrite, data.CanWrite && len(data.PageList) > 1)
 
 				<article class="rounded-md border border-border bg-card p-6">
 					if data.Exists {

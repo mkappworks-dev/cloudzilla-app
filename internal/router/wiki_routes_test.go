@@ -3,6 +3,7 @@ package router_test
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strconv"
 	"strings"
@@ -316,4 +317,62 @@ func TestWikiRoutes_HistoryOfAPrivateOrDisabledWikiIsNotFound(t *testing.T) {
 	e.disableWiki(t)
 	wantStatus(t, e.form(t, http.MethodGet, e.wikiPage("Home")+"/history", e.owner.token, nil, false), http.StatusNotFound)
 	wantStatus(t, e.form(t, http.MethodGet, e.wikiPage("Home")+"/history/"+home.Revisions[0].SHA, e.owner.token, nil, false), http.StatusNotFound)
+}
+
+func TestWikiRoutes_SearchListsMatchingPages(t *testing.T) {
+	e := newR2Env(t)
+	search := func(q string) *httptest.ResponseRecorder {
+		t.Helper()
+		rr := e.form(t, http.MethodGet, "/"+e.owner.name+"/proj/wiki?q="+url.QueryEscape(q), "", nil, false)
+		wantStatus(t, rr, http.StatusOK)
+		return rr
+	}
+	bodyHas(t, search("release"), "This wiki has no pages to search yet.")
+
+	e.saveWiki(t, e.writer.token, "Release-process", "# Release process\n\nTag it, then <script>alert(1)</script> release.")
+	e.saveWiki(t, e.owner.token, "Notes", "# Notes\n\nOne release.")
+
+	rr := search("release")
+	bodyHas(t, rr, "2 pages match “release”.")
+	bodyHas(t, rr, `<mark class="rounded-xs bg-warning/25 text-foreground px-0.5">Release</mark> process`)
+	bodyHas(t, rr, "&lt;script&gt;alert(1)&lt;/script&gt; <mark")
+	bodyHas(t, rr, "Last edited by "+e.writer.name+" on")
+	bodyHas(t, rr, `value="release"`)
+	if strings.Contains(rr.Body.String(), "<script>alert(1)") {
+		t.Error("a page's text reached the results unescaped")
+	}
+	if strings.Index(rr.Body.String(), "/wiki/Release-process\"") > strings.Index(rr.Body.String(), "/wiki/Notes\" class=\"hover:underline\"") {
+		t.Error("the title match is not ranked first")
+	}
+
+	bodyHas(t, search("notes"), "1 page matches “notes”.")
+	bodyHas(t, search("nothing-like-it"), "No pages match “nothing-like-it”.")
+	bodyHas(t, search("   "), "Type a word to search.")
+	bodyHas(t, search("a b"), "Use at least 2 characters.")
+}
+
+func TestWikiRoutes_SearchFormIsInTheSidebar(t *testing.T) {
+	e := newR2Env(t)
+	e.saveWiki(t, e.owner.token, "Home", "x")
+	form := `<form role="search" action="/` + e.owner.name + `/proj/wiki" method="get"`
+	for _, path := range []string{e.wikiPage("Home"), e.wikiPage("Home") + "/edit", "/" + e.owner.name + "/proj/wiki/new", e.wikiPage("Home") + "/history"} {
+		rr := e.form(t, http.MethodGet, path, e.owner.token, nil, false)
+		wantStatus(t, rr, http.StatusOK)
+		bodyHas(t, rr, form)
+	}
+}
+
+func TestWikiRoutes_SearchOfAPrivateOrDisabledWikiIsNotFound(t *testing.T) {
+	e := newR2Env(t)
+	if _, err := e.svc.Repo.Create(context.Background(), e.owner.id, e.owner.name, "vault", "", true, service.RepoInitOptions{AddREADME: true}); err != nil {
+		t.Fatalf("create private repo: %v", err)
+	}
+	wantStatus(t, e.form(t, http.MethodPost, "/api/repos/"+e.owner.name+"/vault/wiki/Home", e.owner.token, url.Values{"content": {"secret"}}, false), http.StatusSeeOther)
+	vault := "/" + e.owner.name + "/vault/wiki?q=secret"
+	wantStatus(t, e.form(t, http.MethodGet, vault, "", nil, false), http.StatusNotFound)
+	wantStatus(t, e.form(t, http.MethodGet, vault, e.outsider.token, nil, false), http.StatusNotFound)
+	wantStatus(t, e.form(t, http.MethodGet, vault, e.owner.token, nil, false), http.StatusOK)
+
+	e.disableWiki(t)
+	wantStatus(t, e.form(t, http.MethodGet, "/"+e.owner.name+"/proj/wiki?q=x", e.owner.token, nil, false), http.StatusNotFound)
 }

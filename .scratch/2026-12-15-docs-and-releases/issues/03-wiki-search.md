@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md)
@@ -29,13 +29,13 @@ Search the pages of one wiki, per `mockups/wiki_search.html`.
 
 ## Acceptance criteria
 
-- [ ] `release` finds a page titled "Release process" above a page that mentions it once (service test)
-- [ ] `release process` returns only pages containing both words, in any order
-- [ ] Case is ignored; a match in the slug counts; a 1 MiB+ page is skipped without an error
-- [ ] 51 matching pages show 50
-- [ ] The snippet is correct with the match at the start and at the end of a long line, and the template escapes it
+- [x] `release` finds a page titled "Release process" above a page that mentions it once (service test)
+- [x] `release process` returns only pages containing both words, in any order
+- [x] Case is ignored; a match in the slug counts; a 1 MiB+ page is skipped without an error
+- [x] 51 matching pages show 50
+- [x] The snippet is correct with the match at the start and at the end of a long line, and the template escapes it
       (no `templ.Raw`; an `<script>` in a page shows as text)
-- [ ] Each message above renders; `/wiki` with no `q` redirects to `Home`
-- [ ] A private wiki is 404 to an anonymous viewer; a disabled wiki is 404
-- [ ] The sidebar form shows on the page, new and edit views; checked live at 1440, light and dark
-- [ ] `docs/wiki.md` updated
+- [x] Each message above renders; `/wiki` with no `q` redirects to `Home`
+- [x] A private wiki is 404 to an anonymous viewer; a disabled wiki is 404
+- [x] The sidebar form shows on the page, new and edit views; checked live at 1440, light and dark
+- [x] `docs/wiki.md` updated

@@ -9,7 +9,8 @@ and `CodeService` are the only writers.
 
 - A page is `<slug>.md` at the root of the wiki tree. A slug matches `^[A-Za-z0-9_-]{1,100}$` (`validWikiSlug`);
   anything else is 400.
-- `/{owner}/{repo}/wiki` redirects to the `Home` page.
+- `/{owner}/{repo}/wiki` redirects to the `Home` page, unless it has a `q` parameter: then it is the wiki's
+  [search](#search).
 - The sidebar lists pages in the order of the `.order` file (one slug per line), then any page it does not name
   alphabetically. A page's title is its first heading.
 - Every save, rename, delete and reorder is one commit authored by the signed-in user (`UserService.CommitAuthor`).
@@ -34,6 +35,23 @@ with their message, author, date and short SHA. A revision page shows the change
 rendered as it was, through the same renderer as the page. There is no restore: copy from the rendered text into the
 editor. The history routes need two path segments after `wiki`, so a page named `history` still renders at
 `/wiki/history`.
+
+## Search
+
+Every wiki page's sidebar has a search form that submits `GET /{owner}/{repo}/wiki?q=…`. Search lives on the wiki home
+route because every other path segment after `wiki` is a page name (`search` would shadow a page). Without `q`, the
+route still redirects to `Home`.
+
+- `CodeService.WikiSearch` matches each whitespace-separated word, ignoring case, as a substring of the page's slug or
+  Markdown (which holds its title, the first heading). Every word must match. Words under 2 characters are dropped, and
+  a query with none left answers "Use at least 2 characters."; a blank one "Type a word to search."
+- Results rank pages with a title or slug match first, then by the number of matches, then in sidebar order.
+- There is no index: the HEAD tree is read per request, pages over 1 MiB are skipped, at most 50 results are shown, and
+  the query is cut at 200 characters.
+- Each result shows its title, slug, a snippet (the first matching line after the title, cut to about 160 characters
+  around the match), the match count and the page's last edit, from one `WikiPageLastEdits` walk for all results. The
+  title and snippet are text segments with a match flag, so the template marks matches without `templ.Raw`.
+- Access is the page's: `CanRead`, 404 for a private wiki the viewer cannot read and for a disabled wiki.
 
 ## Access
 
@@ -66,7 +84,7 @@ reloads and retries (`service.ErrRefMoved`, as for [pr-merge](./pr-merge.md#merg
 
 | Method | Path                                        | Auth                | Description                                                                                         |
 | ------ | ------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------- |
-| GET    | `/{owner}/{repo}/wiki`                      | Optional            | Redirect to `Home`                                                                                  |
+| GET    | `/{owner}/{repo}/wiki`                      | Optional            | Redirect to `Home`; with `?q=`, search the wiki                                                     |
 | GET    | `/{owner}/{repo}/wiki/new`                  | Required, CanWrite  | New page form                                                                                       |
 | GET    | `/{owner}/{repo}/wiki/{slug}`               | Optional            | A page                                                                                              |
 | GET    | `/{owner}/{repo}/wiki/{slug}/edit`          | Required, CanWrite  | Edit form                                                                                           |

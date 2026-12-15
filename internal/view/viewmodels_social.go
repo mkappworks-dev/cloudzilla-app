@@ -260,6 +260,33 @@ type WikiRevisionData struct {
 	ContentHTML string
 }
 
+// Reasons a wiki search was not run.
+const (
+	WikiSearchBlank    = "blank"
+	WikiSearchTooShort = "short"
+)
+
+type WikiSearchData struct {
+	BasePage
+	Repo     model.Repository
+	Owner    string
+	RepoName string
+	PageList []service.WikiPageMeta
+	CanWrite bool
+	Query    string
+	// Refused is the reason a query was not run, "" when it was.
+	Refused string
+	Hits    []WikiSearchHitView
+	// Pages counts the wiki's pages; 0 means there was nothing to search.
+	Pages int
+}
+
+type WikiSearchHitView struct {
+	service.WikiSearchHit
+	// LastEdit is nil when the history walk failed.
+	LastEdit *WikiRevisionView
+}
+
 type WikiEditData struct {
 	BasePage
 	Repo     model.Repository

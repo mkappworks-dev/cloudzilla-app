@@ -21,6 +21,13 @@ func wikiRevisionCount(n int) string {
 	return strconv.Itoa(n) + " revisions"
 }
 
+func wikiRevisionAuthor(rev view.WikiRevisionView) string {
+	if rev.AuthorUsername != "" {
+		return rev.AuthorUsername
+	}
+	return rev.AuthorName
+}
+
 // wikiAuthorName links the author to their profile, or shows the git name when the address matches no account.
 templ wikiAuthorName(rev view.WikiRevisionView) {
 	if rev.AuthorUsername != "" {
@@ -30,8 +37,16 @@ templ wikiAuthorName(rev view.WikiRevisionView) {
 	}
 }
 
-templ wikiSidebar(owner, repoName, activeSlug string, pages []service.WikiPageMeta, canWrite, canReorder bool) {
+func wikiSearchURL(owner, repoName string) string {
+	return "/" + owner + "/" + repoName + "/wiki"
+}
+
+templ wikiSidebar(owner, repoName, activeSlug, query string, pages []service.WikiPageMeta, canWrite, canReorder bool) {
 	<aside aria-label="Wiki pages" class="order-last lg:order-first">
+		<form role="search" action={ templ.SafeURL(wikiSearchURL(owner, repoName)) } method="get" class="mb-4">
+			<label for="wiki-search" class="sr-only">Search the wiki</label>
+			<input id="wiki-search" type="search" name="q" placeholder="Search the wiki" value={ query } maxlength="200" class="flex h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-[13px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"/>
+		</form>
 		<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Pages</p>
 		<ul id="wiki-page-list" class="space-y-0.5 text-[13px]">
 			for _, pg := range pages {

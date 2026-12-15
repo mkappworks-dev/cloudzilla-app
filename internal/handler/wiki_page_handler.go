@@ -16,11 +16,71 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageWikiHome redirects /{owner}/{repo}/wiki → /{owner}/{repo}/wiki/Home.
+// PageWikiHome searches the wiki when the query has a q parameter, and otherwise redirects to the Home page.
 func (h *Handler) PageWikiHome(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
-	http.Redirect(w, r, "/"+owner+"/"+repoName+"/wiki/Home", http.StatusFound)
+	if !r.URL.Query().Has("q") {
+		http.Redirect(w, r, "/"+owner+"/"+repoName+"/wiki/Home", http.StatusFound)
+		return
+	}
+	acc, ok := h.readableWiki(w, r, owner, repoName)
+	if !ok {
+		return
+	}
+
+	data := view.WikiSearchData{
+		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), acc.repo, "wiki", acc.canManage),
+		Repo:     *acc.repo,
+		Owner:    owner,
+		RepoName: repoName,
+		PageList: h.wikiPageList(owner, repoName),
+		CanWrite: acc.canWrite,
+	}
+	result, err := h.Services.Code.WikiSearch(owner, repoName, r.URL.Query().Get("q"))
+	data.Query, data.Pages = result.Query, result.Pages
+	switch {
+	case errors.Is(err, service.ErrWikiQueryBlank):
+		data.Refused = view.WikiSearchBlank
+	case errors.Is(err, service.ErrWikiQueryTooShort):
+		data.Refused = view.WikiSearchTooShort
+	case err != nil:
+		slog.Error("wiki search failed", "owner", owner, "repo", repoName, "error", err)
+		h.ServerError(w, r)
+		return
+	default:
+		data.Hits = h.wikiSearchHits(r, owner, repoName, result.Hits)
+	}
+	h.render(w, r, pages.WikiSearch(data))
+}
+
+func (h *Handler) wikiSearchHits(r *http.Request, owner, repoName string, hits []service.WikiSearchHit) []view.WikiSearchHitView {
+	out := make([]view.WikiSearchHitView, len(hits))
+	slugs := make([]string, len(hits))
+	for i, hit := range hits {
+		out[i].WikiSearchHit = hit
+		slugs[i] = hit.Slug
+	}
+	edits, err := h.Services.Code.WikiPageLastEdits(owner, repoName, slugs)
+	if err != nil {
+		slog.Error("failed to read wiki last edits", "owner", owner, "repo", repoName, "error", err)
+		return out
+	}
+	revs := make([]service.WikiRevision, 0, len(edits))
+	for _, hit := range hits {
+		if rev, ok := edits[hit.Slug]; ok {
+			revs = append(revs, rev)
+		}
+	}
+	views := h.wikiRevisionViews(r.Context(), revs)
+	bySlug := make(map[string]*view.WikiRevisionView, len(views))
+	for i := range views {
+		bySlug[views[i].Slug] = &views[i]
+	}
+	for i := range out {
+		out[i].LastEdit = bySlug[out[i].Slug]
+	}
+	return out
 }
 
 // wikiReader is the viewer's access to a readable wiki.
