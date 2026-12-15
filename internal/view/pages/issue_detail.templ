@@ -47,7 +47,7 @@ templ IssueDetail(data view.IssueDetailData) {
 
 			<div class="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-8">
 
-				<article class="space-y-5 min-w-0">
+				<article class="group/issue space-y-5 min-w-0">
 
 					@fragments.IssueBodyCard(view.IssueBodyCardData{
 						Owner:       data.Owner,
@@ -73,6 +73,8 @@ templ IssueDetail(data view.IssueDetailData) {
 
 					if !data.Issue.IsLocked || data.CanManage {
 						if data.BasePage.CurrentUser != nil {
+							@issueEditingBar(data.Issue.State == "open")
+							<div class="group-has-[#issue-edit-form]/issue:hidden">
 							@components.CommentEditor(templ.Attributes{
 								"hx-post":               "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number) + "/comments",
 								"hx-target":             "#comments",
@@ -106,6 +108,7 @@ templ IssueDetail(data view.IssueDetailData) {
 									}
 								}
 							}
+							</div>
 						}
 					}
 					if data.Issue.IsLocked && !data.CanManage {
@@ -210,6 +213,21 @@ templ IssueDetail(data view.IssueDetailData) {
 			}
 		}
 	}
+}
+
+// issueEditingBar stands in for the comment composer while the title and description are being edited. The composer
+// stays in the DOM, hidden, so a draft survives; the form's presence is the signal, so Save and Cancel need no event.
+templ issueEditingBar(open bool) {
+	<div class="hidden group-has-[#issue-edit-form]/issue:flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
+		<p class="text-[13px] text-muted-foreground flex-1">Finish editing to comment.</p>
+		@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "button", "disabled": true}) {
+			if open {
+				Close issue
+			} else {
+				Reopen issue
+			}
+		}
+	</div>
 }
 
 // MaintainerSection renders the pin/lock controls. The pin/lock handlers

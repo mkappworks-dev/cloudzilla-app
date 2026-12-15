@@ -48,3 +48,15 @@ func TestIssueTitleSection_ErrorMarksTheInputAndSitsUnderIt(t *testing.T) {
 		t.Errorf("the error should follow the input: %s", got)
 	}
 }
+
+func TestIssueBodyCard_EditorHasTheCommentComposerToolbar(t *testing.T) {
+	var card bytes.Buffer
+	if err := IssueBodyCard(view.IssueBodyCardData{Owner: "o", RepoName: "r", IssueNumber: 7, AuthorName: "a", Body: "b", CanWrite: true, Editing: true}).Render(context.Background(), &card); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`data-md-editor`, `data-md-action="quote"`, `data-md-action="task"`, `data-saved-replies`} {
+		if !strings.Contains(card.String(), want) {
+			t.Errorf("description editor is missing %q", want)
+		}
+	}
+}
