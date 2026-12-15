@@ -262,8 +262,10 @@ func (s *CodeService) APICommitDetail(owner, repoName, ref string) (*APICommitDe
 
 // APICompare summarises head against base the way a pull request from head into base would: commits head has that base
 // lacks, and the diff from their merge base.
-func (s *CodeService) APICompare(owner, repoName, base, head string) (*APIComparison, error) {
-	repo, err := s.openRepo(owner, repoName)
+//
+// headOwner and headName are empty unless head is a branch of a fork, which is read where it is, copying nothing.
+func (s *CodeService) APICompare(owner, repoName, headOwner, headName, base, head string) (*APIComparison, error) {
+	repo, headHash, err := s.openForCompare(owner, repoName, headOwner, headName, head)
 	if err != nil {
 		return nil, err
 	}
@@ -271,7 +273,7 @@ func (s *CodeService) APICompare(owner, repoName, base, head string) (*APICompar
 	if err != nil {
 		return nil, err
 	}
-	headCommit, _, err := resolveRef(repo, head)
+	headCommit, err := compareHead(repo, head, headHash)
 	if err != nil {
 		return nil, err
 	}

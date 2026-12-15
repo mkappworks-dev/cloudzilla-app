@@ -106,11 +106,21 @@ type JobView struct {
 	Stage    int
 }
 
+const (
+	// LogWindowStep is how many lines Load earlier and Load later add; LogWindowFirst is the window a page opens on.
+	LogWindowStep  = 1000
+	LogWindowFirst = 5000
+)
+
 // LogLine is one numbered line of a Job's log.
 type LogLine struct {
 	No    int
 	Spans []LogSpan
 	Error bool
+	// Time is when the server received the line's chunk (HH:MM:SS, empty when unknown); SameTime marks a line that
+	// shares it with the line above.
+	Time     string
+	SameTime bool
 }
 
 // StepView is a Step with the log lines in its range.
@@ -122,6 +132,10 @@ type StepView struct {
 	Started  string
 	Open     bool
 	Lines    []LogLine
+	// FirstLine and LastLine are the 1-based lines the Step wrote, both 0 when it wrote none. Outside is set when it
+	// wrote some and the loaded window holds none of them.
+	FirstLine, LastLine int
+	Outside             bool
 }
 
 // ArtifactRow is one downloadable Artifact.
@@ -205,9 +219,17 @@ type JobDetail struct {
 	DownloadURL  string
 	TailURL      string
 	TruncatedMsg string
-	// More is set when the log has lines past what this page renders.
-	More bool
+	// WindowStart and WindowEnd are the line offsets (end exclusive) the page renders out of TotalLines; WindowURL is the
+	// route that renders another window.
+	WindowStart, WindowEnd, TotalLines int
+	WindowURL, SearchURL               string
+	// FailureLine is the 1-based line Jump to failure goes to; 0 when the Job did not fail or no Step wrote a line.
+	FailureLine int
 }
+
+// Earlier and Later say whether the log has lines before and after the window.
+func (j JobDetail) Earlier() bool { return j.WindowStart > 0 }
+func (j JobDetail) Later() bool   { return j.WindowEnd < j.TotalLines }
 
 // TailData is one poll's answer: every Step with its status and the lines past the last offset, and the next poll.
 type TailData struct {

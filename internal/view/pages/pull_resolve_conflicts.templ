@@ -1,0 +1,191 @@
+package pages
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+)
+
+// PullResolveConflicts is the in-browser conflict resolver. Its state lives in the Alpine component of
+// static/resolve-conflicts.js, which reads the conflicts from the embedded JSON.
+templ PullResolveConflicts(data view.PullResolveData) {
+	@layout.Base(data.BasePage, "Resolve conflicts · #"+strconv.Itoa(data.Number)+" · "+data.Owner+"/"+data.RepoName) {
+		@templ.JSONScript("resolver-data", data.Payload)
+		<div x-data="conflictResolver" x-cloak>
+			<section class="mb-4 border-b border-border pb-4" aria-labelledby="resolve-title">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
+					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
+					<span aria-hidden="true">·</span>
+					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/pulls") } class="hover:underline">Pull requests</a>
+					<span aria-hidden="true">·</span>
+					<a href={ templ.SafeURL(data.PullURL) } class="hover:underline">#{ strconv.Itoa(data.Number) }</a>
+					<span aria-hidden="true">·</span>
+					<span aria-current="page">Resolve conflicts</span>
+				</p>
+				<div class="flex flex-wrap items-start justify-between gap-3">
+					<div class="min-w-0">
+						<h1 id="resolve-title" class="text-2xl tracking-tight font-medium">Resolve conflicts <span class="text-muted-foreground font-normal">#{ strconv.Itoa(data.Number) }</span></h1>
+						<p class="mt-1 text-[13px] text-muted-foreground">
+							Merging <span class="font-mono text-foreground">{ data.Base }</span> into <span class="font-mono text-foreground">{ data.Head }</span> as one new commit on that branch. Nothing reaches <span class="font-mono text-foreground">{ data.Base }</span> until the pull request is merged.
+						</p>
+					</div>
+					<a href={ templ.SafeURL(data.PullURL) } class="h-8 px-3 inline-flex items-center text-[13px] border border-input rounded-md hover:bg-accent shrink-0">Back to pull request</a>
+				</div>
+			</section>
+			<div x-show="stale" class="mb-4 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-[13px] flex flex-wrap items-center gap-3" role="alert">
+				<svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
+				<span class="flex-1 min-w-0">A branch moved while you were resolving, so these choices no longer match. Nothing was committed.</span>
+				<button type="button" x-on:click="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Start again from the latest</button>
+			</div>
+			<div class="sticky top-0 z-10 -mx-2 px-2 py-2 mb-4 bg-background/95 backdrop-blur border-b border-border flex flex-wrap items-center gap-3">
+				<p class="font-mono text-xs text-muted-foreground" role="status" aria-live="polite" x-text="doneCount + ' / ' + files.length + ' files resolved'"></p>
+				<div class="h-1 w-40 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label="Files resolved" aria-valuemin="0" x-bind:aria-valuemax="files.length" x-bind:aria-valuenow="doneCount">
+					<div class="h-full bg-success" x-bind:style="'width:' + (doneCount / files.length * 100) + '%'"></div>
+				</div>
+				<div class="ml-auto flex items-center gap-2">
+					<span class="text-[12px]" x-bind:class="error ? 'text-destructive' : 'text-muted-foreground'" x-text="error || reason"></span>
+					<button type="button" x-on:click="commit()" x-bind:disabled="!canCommit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground">
+						<span x-text="busy ? 'Committing…' : 'Commit merge'"></span>
+					</button>
+				</div>
+			</div>
+			<div class="grid lg:grid-cols-[260px_1fr] gap-4 items-start">
+				<nav aria-label="Conflicting files" class="lg:sticky lg:top-16">
+					<h2 class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">Conflicting files</h2>
+					<ul class="text-[12.5px] space-y-0.5">
+						<template x-for="(f, i) in files" x-bind:key="f.path">
+							<li>
+								<a
+									href="#"
+									x-on:click.prevent="select(i)"
+									class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent"
+									x-bind:class="i === current ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground'"
+									x-bind:aria-current="i === current ? 'true' : null"
+								>
+									<svg x-show="isDone(f)" class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+									<svg x-show="!isDone(f)" class="text-destructive shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle></svg>
+									<span class="font-mono truncate" x-text="f.path"></span>
+									<span class="sr-only" x-text="isDone(f) ? '(resolved)' : '(needs resolving)'"></span>
+								</a>
+							</li>
+						</template>
+					</ul>
+				</nav>
+				<div class="min-w-0">
+					<template x-if="file">
+						<section class="rounded-md border border-border bg-card" x-bind:aria-label="file.path">
+							<header class="px-4 py-2.5 border-b border-border flex flex-wrap items-center gap-2 rounded-t-md">
+								<span class="font-mono text-[13px] min-w-0 truncate" x-text="file.path"></span>
+								<span class="inline-flex items-center h-[20px] px-2 rounded-full border border-border text-[11px] text-muted-foreground" x-text="file.label"></span>
+								<span x-show="file.auto &amp;&amp; file.kind === 'text'" class="inline-flex items-center h-[20px] px-2 rounded-full border border-success/30 bg-success/15 text-[11px] text-success">Merged automatically</span>
+								<span class="ml-auto text-[12px]" x-bind:class="isDone(file) ? 'text-success' : 'text-destructive'" x-text="isDone(file) ? 'Resolved' : 'Needs resolving'"></span>
+							</header>
+							<template x-if="file.kind === 'text' &amp;&amp; file.editing">
+								<div class="p-3 space-y-2">
+									<label for="whole-file" class="sr-only">Merged text of the whole file</label>
+									<textarea id="whole-file" x-model="file.edited" rows="24" spellcheck="false" class="w-full rounded-md border border-input bg-field px-3 py-2 text-[12.5px] font-mono leading-relaxed shadow-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"></textarea>
+									<button type="button" x-on:click="discardEdit(file)" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Back to hunks</button>
+								</div>
+							</template>
+							<template x-if="file.kind === 'text' &amp;&amp; !file.editing">
+								<div>
+									<div class="font-mono text-[12.5px] leading-relaxed py-1">
+										<template x-for="row in rows(file)" x-bind:key="row.key">
+											<div>
+												<template x-if="row.type === 'ctx'">
+													<div class="text-muted-foreground">
+														<template x-for="(l, li) in row.lines" x-bind:key="li"><div class="px-3 whitespace-pre" x-text="show(l)"></div></template>
+													</div>
+												</template>
+												<template x-if="row.type === 'skip'">
+													<div class="px-3 py-0.5 text-[11px] font-sans text-muted-foreground" x-text="row.n + ' unchanged ' + (row.n === 1 ? 'line' : 'lines')"></div>
+												</template>
+												<template x-if="row.type === 'hunk'">
+													<div>
+														<div class="flex flex-wrap items-center gap-2 px-3 py-1.5 border-y border-border bg-muted/40 text-[12px] font-sans">
+															<span class="font-medium" x-text="'Conflict ' + row.n + ' of ' + row.total"></span>
+															<template x-if="row.res">
+																<span class="inline-flex items-center gap-1 text-success">
+																	<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+																	<span x-text="'Resolved with ' + (row.res === 'both' ? 'both versions' : 'the ' + row.res + ' version')"></span>
+																</span>
+															</template>
+															<template x-if="row.res">
+																<button type="button" x-on:click="pick(file, row.ci, null)" class="ml-auto h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Undo</button>
+															</template>
+															<template x-if="!row.res">
+																<div class="ml-auto flex flex-wrap gap-1.5">
+																	<button type="button" x-on:click="pick(file, row.ci, 'head')" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Accept head</button>
+																	<button type="button" x-on:click="pick(file, row.ci, 'base')" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Accept base</button>
+																	<button type="button" x-on:click="pick(file, row.ci, 'both')" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Accept both</button>
+																</div>
+															</template>
+														</div>
+														<template x-if="row.res">
+															<div class="bg-success/8"><template x-for="(l, li) in row.picked" x-bind:key="li"><div class="px-3 whitespace-pre" x-text="show(l)"></div></template></div>
+														</template>
+														<template x-if="!row.res">
+															<div class="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">
+																<div class="bg-success/8 py-1">
+																	<p class="px-3 py-1 font-sans text-[11px] font-medium text-success">Head · <span class="font-mono" x-text="headBranch"></span></p>
+																	<template x-for="(l, li) in row.head" x-bind:key="li"><div class="px-3 whitespace-pre" x-text="show(l)"></div></template>
+																</div>
+																<div class="bg-warning/10 py-1">
+																	<p class="px-3 py-1 font-sans text-[11px] font-medium text-warning">Base · <span class="font-mono" x-text="baseBranch"></span></p>
+																	<template x-for="(l, li) in row.base" x-bind:key="li"><div class="px-3 whitespace-pre" x-text="show(l)"></div></template>
+																</div>
+															</div>
+														</template>
+													</div>
+												</template>
+											</div>
+										</template>
+									</div>
+									<div class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground flex flex-wrap items-center gap-2">
+										<button type="button" x-on:click="startEdit(file)" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Edit the whole file</button>
+										<span>Opens the merged text with no markers. Hunks you already picked are kept; the rest start as the head's lines.</span>
+									</div>
+								</div>
+							</template>
+							<template x-if="file.kind !== 'text'">
+								<div class="p-4 space-y-3">
+									<p class="text-[13px] text-muted-foreground" x-text="sideIntro(file)"></p>
+									<template x-if="file.autoChoice">
+										<p class="text-[13px]">Both branches deleted this file, so it is removed.</p>
+									</template>
+									<template x-if="!file.autoChoice">
+										<div class="grid sm:grid-cols-2 gap-2">
+											<template x-for="o in sideOptions(file)" x-bind:key="o.value">
+												<button
+													type="button"
+													x-on:click="file.choice = o.value"
+													class="text-left rounded-md border border-input p-3 hover:bg-accent"
+													x-bind:class="file.choice === o.value ? 'bg-accent border-foreground/40' : ''"
+													x-bind:aria-pressed="file.choice === o.value ? 'true' : 'false'"
+												>
+													<span class="block text-[13px] font-medium" x-text="o.title"></span>
+													<span class="block text-[12px] text-muted-foreground mt-0.5" x-text="o.note"></span>
+												</button>
+											</template>
+										</div>
+									</template>
+								</div>
+							</template>
+						</section>
+					</template>
+				</div>
+			</div>
+			<section class="mt-6 rounded-md border border-border bg-card p-4" aria-labelledby="msg-title">
+				<h2 id="msg-title" class="text-[13px] font-medium">Commit message</h2>
+				<label for="commit-message" class="sr-only">Commit message</label>
+				<textarea id="commit-message" x-model="message" rows="3" class="mt-2 w-full rounded-md border border-input bg-field px-3 py-2 text-[13px] font-mono leading-relaxed shadow-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"></textarea>
+				<p class="mt-1.5 text-[12px] text-muted-foreground">
+					Authored by you, with the parents <span class="font-mono">{ data.Head }</span> then <span class="font-mono">{ data.Base }</span>. Required checks run again on the new tip.
+				</p>
+			</section>
+		</div>
+		<script src={ assets.URL("/static/resolve-conflicts.js") } defer></script>
+	}
+}

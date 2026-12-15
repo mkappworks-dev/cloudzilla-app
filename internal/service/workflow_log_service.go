@@ -11,6 +11,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -29,6 +30,7 @@ var (
 	ErrArtifactLimit     = errors.New("run has too many artifacts")
 	ErrArtifactNameTaken = errors.New("job already has an artifact with this name")
 	ErrArtifactName      = errors.New("artifact name is empty")
+	ErrLogQuery          = errors.New("search text must be 1 to 200 bytes")
 )
 
 // LimitError carries a refusal that names the limit and the config key that sets it, so the runner log says which
@@ -49,7 +51,23 @@ const (
 	// MaxLogLineLimit caps the lines one ReadLog returns.
 	MaxLogLineLimit = 5000
 	DefaultLogLimit = 1000
+	// MaxSearchMatches caps the lines one SearchLog returns; MaxSearchQuery the bytes of its text.
+	MaxSearchMatches = 1000
+	MaxSearchQuery   = 200
+	searchSnippet    = 200
 )
+
+var logEscape = regexp.MustCompile("\x1b(\\[[0-9;]*[A-Za-z])?")
+
+// displayedText is what the viewer shows for a raw log line: the text after the last carriage return, without escape
+// codes. Search runs on it, so a coloured word still matches and a rewritten progress bar does not.
+func displayedText(line string) string {
+	line = strings.TrimRight(line, "\r")
+	if i := strings.LastIndexByte(line, '\r'); i >= 0 {
+		line = line[i+1:]
+	}
+	return logEscape.ReplaceAllString(line, "")
+}
 
 // SecretSource yields the secret values of a repository for the log backstop. A nil source masks nothing.
 type SecretSource interface {
@@ -243,10 +261,68 @@ func (s *WorkflowLogService) ReadLog(ctx context.Context, jobID int64, offset, l
 		}
 		for i := max(page.NextOffset-c.FirstLine, 0); i < len(lines) && len(page.Lines) < limit; i++ {
 			page.Lines = append(page.Lines, lines[i])
+			page.Times = append(page.Times, c.CreatedAt)
 			page.NextOffset++
 		}
 	}
 	return page, nil
+}
+
+// SearchLog scans the whole stored log of the Job, one chunk at a time, for the lines whose displayed text holds q. It
+// stops at limit matches (at most MaxSearchMatches) and sets Capped when another line matched. An expired chunk ends
+// the scan, as it ends a read.
+func (s *WorkflowLogService) SearchLog(ctx context.Context, jobID int64, q string, matchCase bool, limit int) (*model.WorkflowLogSearch, error) {
+	if len(q) == 0 || len(q) > MaxSearchQuery {
+		return nil, ErrLogQuery
+	}
+	if s.backend == nil {
+		return nil, ErrStorageUnconfigured
+	}
+	if limit <= 0 || limit > MaxSearchMatches {
+		limit = MaxSearchMatches
+	}
+	if !matchCase {
+		q = strings.ToLower(q)
+	}
+	res := &model.WorkflowLogSearch{Matches: []model.WorkflowLogMatch{}}
+	chunks, err := s.logs.ChunksBetween(ctx, jobID, 0, 1<<31-1)
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range chunks {
+		lines, err := s.chunkLines(ctx, c)
+		if errors.Is(err, storage.ErrNotFound) {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		for i, raw := range lines {
+			text := displayedText(raw)
+			hay := text
+			if !matchCase {
+				hay = strings.ToLower(text)
+			}
+			if !strings.Contains(hay, q) {
+				continue
+			}
+			if len(res.Matches) == limit {
+				res.Capped = true
+				return res, nil
+			}
+			res.Matches = append(res.Matches, model.WorkflowLogMatch{Line: c.FirstLine + i + 1, Snippet: snippet(text)})
+			res.Total++
+		}
+	}
+	return res, nil
+}
+
+func snippet(text string) string {
+	r := []rune(text)
+	if len(r) <= searchSnippet {
+		return text
+	}
+	return string(r[:searchSnippet]) + "…"
 }
 
 func (s *WorkflowLogService) chunkLines(ctx context.Context, c model.WorkflowLogChunk) ([]string, error) {

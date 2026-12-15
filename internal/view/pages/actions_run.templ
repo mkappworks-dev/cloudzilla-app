@@ -2,6 +2,7 @@ package pages
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -247,7 +248,7 @@ templ runControls(d view.ActionsRunData) {
 
 templ runJob(d view.ActionsRunData) {
 	{{ j := d.Selected }}
-	<section id="job" class="rounded-md border border-border bg-card divide-y divide-border overflow-hidden" aria-labelledby="job-title">
+	<section id="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-clip" aria-labelledby="job-title">
 		<header class="px-4 py-3 bg-muted/30 flex flex-wrap items-center gap-3">
 			@components.RunStatusIconSized(j.Status, 16)
 			<div class="min-w-0">
@@ -258,17 +259,7 @@ templ runJob(d view.ActionsRunData) {
 				<span class="inline-flex items-center gap-1.5 text-[12px] text-warning"><span class="h-2 w-2 rounded-full bg-warning motion-safe:animate-pulse" aria-hidden="true"></span>Live</span>
 			}
 			if len(j.Steps) > 0 {
-				<div class="ml-auto flex flex-wrap items-center gap-1.5">
-					<label for="log-search" class="sr-only">Search this job's log</label>
-					<div class="relative">
-						<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
-						<input id="log-search" type="search" placeholder="Search log" autocomplete="off" class="w-44 h-8 pl-8 pr-3 text-[13px] bg-card border border-border rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-					</div>
-					<span data-match-count role="status" class="text-[12px] text-muted-foreground font-mono empty:hidden"></span>
-					<button type="button" data-ts-toggle aria-pressed="false" class={ runDownloadButton + " aria-pressed:bg-accent aria-pressed:border-foreground/40" }>
-						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>
-						Timestamps
-					</button>
+				<div class="ml-auto flex items-center gap-1.5">
 					<a href={ templ.SafeURL(j.DownloadURL) } class={ runDownloadButton }>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
 						Download log
@@ -276,6 +267,42 @@ templ runJob(d view.ActionsRunData) {
 				</div>
 			}
 		</header>
+		if len(j.Steps) > 0 {
+			<div id="log-bar" class="sticky top-0 z-20 flex flex-wrap items-center gap-1.5 px-4 py-2 bg-card/95 backdrop-blur">
+				<label for="log-search" class="sr-only">Search this job's log</label>
+				<div class="relative">
+				<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+				<input id="log-search" type="search" placeholder="Search log" autocomplete="off" data-url={ j.SearchURL } data-mark-class="bg-warning/30 text-foreground rounded-xs" data-mark-current-class="bg-warning/70 text-foreground ring-1 ring-warning rounded-xs" class="w-44 h-8 pl-8 pr-3 text-[13px] bg-card border border-border rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+				</div>
+				<span data-match-count role="status" class="min-w-[4.5rem] text-[12px] text-muted-foreground font-mono empty:hidden"></span>
+				<button type="button" data-search-prev disabled aria-label="Previous match" class={ runDownloadButton + " px-2 disabled:opacity-50 disabled:pointer-events-none" }>
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="18 15 12 9 6 15"></polyline></svg>
+				</button>
+				<button type="button" data-search-next disabled aria-label="Next match" class={ runDownloadButton + " px-2 disabled:opacity-50 disabled:pointer-events-none" }>
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"></polyline></svg>
+				</button>
+				<button type="button" data-search-case aria-pressed="false" aria-label="Match case" title="Match case" class={ runDownloadButton + " px-2 font-mono aria-pressed:bg-accent aria-pressed:border-foreground/40" }>Aa</button>
+				<span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
+				if j.FailureLine > 0 {
+					<button type="button" data-jump-failure data-failure-line={ strconv.Itoa(j.FailureLine) } class={ runDownloadButton + " text-destructive border-destructive/40 hover:bg-destructive/10" }>
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+						Jump to failure
+					</button>
+				}
+				<button type="button" data-expand-all class={ runDownloadButton }>
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline></svg>
+					Expand all
+				</button>
+				<button type="button" data-collapse-all class={ runDownloadButton }>
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="17 11 12 6 7 11"></polyline><polyline points="17 18 12 13 7 18"></polyline></svg>
+					Collapse all
+				</button>
+				<button type="button" data-ts-toggle aria-pressed="false" class={ runDownloadButton + " ml-auto aria-pressed:bg-accent aria-pressed:border-foreground/40" }>
+				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>
+				Timestamps
+				</button>
+			</div>
+		}
 		if j.NoRunner != "" {
 			<div class="p-6">
 				<div role="status" class="rounded-md border border-warning/40 bg-warning/10 p-4 text-[13px]">
@@ -296,25 +323,66 @@ templ runJob(d view.ActionsRunData) {
 				}
 			</div>
 		} else {
-			if j.NoLogNote != "" {
-				<p role="status" class="px-4 py-3 text-[13px] text-muted-foreground bg-muted/20">{ j.NoLogNote }</p>
-			}
-			<div id="job-steps" class="divide-y divide-border">
-				for _, st := range j.Steps {
-					@runStep(st)
-				}
-			</div>
-			if j.TruncatedMsg != "" {
-				<p class="px-4 py-3 text-[12px] text-warning">{ j.TruncatedMsg }</p>
-			}
-			if j.More {
-				<p class="px-4 py-3 text-[12px] text-muted-foreground">This page shows the first lines of a long log. <a href={ templ.SafeURL(j.DownloadURL) } class="text-foreground underline underline-offset-2">Download the full log</a>.</p>
-			}
+			@RunLogBody(j)
 		}
 	</section>
+	<template id="line-copy-template">
+		<button type="button" data-copy-link class="sticky right-3 z-10 order-last ml-auto mr-3 mt-px self-start inline-flex h-[22px] items-center gap-1.5 rounded-md border border-border bg-popover px-2.5 font-sans text-[12px] leading-none text-popover-foreground shadow-sm hover:bg-accent">
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
+			<span data-copy-label></span>
+		</button>
+	</template>
+	<span id="line-copy-status" role="status" class="sr-only"></span>
 }
 
-templ runStep(st view.StepView) {
+// RunLogBody is the log under the Job's header: the Steps and the note about the window of lines they hold. The
+// window route renders it alone and the page swaps it for the one it shows.
+templ RunLogBody(j *view.JobDetail) {
+	<div id="job-log" data-window-url={ j.WindowURL } class="divide-y divide-border">
+		if j.NoLogNote != "" {
+			<p role="status" class="px-4 py-3 text-[13px] text-muted-foreground bg-muted/20">{ j.NoLogNote }</p>
+		}
+		<div id="job-steps" class="divide-y divide-border">
+			for _, st := range j.Steps {
+				@runStep(st, j.WindowURL)
+			}
+		</div>
+		if j.TruncatedMsg != "" {
+			<p class="px-4 py-3 text-[12px] text-warning">{ j.TruncatedMsg }</p>
+		}
+		if j.Earlier() || j.Later() {
+			@logWindowNote(j)
+		}
+	</div>
+}
+
+// ActionsLogWindow answers the window route: the log body, and the tail poll for the end of the log it may now show.
+templ ActionsLogWindow(j *view.JobDetail) {
+	@RunLogBody(j)
+	if j.TailURL != "" {
+		<div id="job-tail" hidden hx-swap-oob="true" hx-get={ j.TailURL } hx-trigger="every 2s" hx-swap="outerHTML"></div>
+	} else {
+		<div id="job-tail" hidden hx-swap-oob="true"></div>
+	}
+}
+
+templ logWindowNote(j *view.JobDetail) {
+	<div class="px-4 py-2.5 text-[13px] flex flex-wrap items-center gap-x-4 gap-y-1">
+		<span class="font-mono text-[12px] text-muted-foreground">Showing lines { thousands(j.WindowStart + 1) }–{ thousands(j.WindowEnd) } of { thousands(j.TotalLines) }</span>
+		if j.Earlier() {
+			<button type="button" data-window-url={ windowURL(j.WindowURL, j.WindowStart-view.LogWindowStep, j.WindowEnd, "before") } class={ linkButton }>Load earlier lines</button>
+		}
+		if j.Later() {
+			<button type="button" data-window-url={ windowURL(j.WindowURL, j.WindowStart, j.WindowEnd+view.LogWindowStep, "after") } class={ linkButton }>Load later lines</button>
+		}
+		if j.Earlier() {
+			<button type="button" data-window-url={ windowURL(j.WindowURL, 0, view.LogWindowFirst, "") } class={ linkButton }>Back to the first lines</button>
+		}
+		<a href={ templ.SafeURL(j.DownloadURL) } class="text-foreground underline underline-offset-2">Download the full log</a>
+	</div>
+}
+
+templ runStep(st view.StepView, windowBase string) {
 	<details class="group" data-step={ strconv.Itoa(st.Position) } open?={ st.Open }>
 		<summary class="flex w-full items-center justify-between px-4 py-3 text-sm font-medium cursor-pointer hover:bg-muted/50 transition-colors list-none [&::-webkit-details-marker]:hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring">
 			<span class="flex items-center gap-2 min-w-0">
@@ -323,7 +391,7 @@ templ runStep(st view.StepView) {
 			</span>
 			<span class="flex items-center gap-3 shrink-0">
 				if st.Started != "" {
-					<span data-ts hidden class="font-mono text-xs text-muted-foreground">{ st.Started }</span>
+					<span class="hidden group-data-[ts]/job:inline font-mono text-xs text-muted-foreground">{ st.Started }</span>
 				}
 				@stepDuration(st)
 				<svg class="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -343,7 +411,13 @@ templ runStep(st view.StepView) {
 				@runLogRows(st.Lines)
 			</div>
 		</div>
-		if len(st.Lines) == 0 && (st.Status == "success" || st.Status == "failure" || st.Status == "cancelled" || st.Status == "skipped") {
+		if st.Outside {
+			<p class="px-4 pb-3 text-[12px] text-muted-foreground">
+				Lines { thousands(st.FirstLine) }–{ thousands(st.LastLine) } are outside the lines shown.
+				<button type="button" data-window-url={ windowURL(windowBase, 0, 0, "around-"+strconv.Itoa(st.FirstLine)) } class={ linkButton }>Load them</button>
+			</p>
+		}
+		if !st.Outside && len(st.Lines) == 0 && (st.Status == "success" || st.Status == "failure" || st.Status == "cancelled" || st.Status == "skipped") {
 			<p class="px-4 pb-3 text-[12px] text-muted-foreground">No output.</p>
 		}
 	</details>
@@ -363,6 +437,9 @@ templ runLogRows(lines []view.LogLine) {
 	for _, l := range lines {
 		<div id={ "L" + strconv.Itoa(l.No) } class={ logRowClass(l.Error) }>
 			<a href={ templ.SafeURL("#L" + strconv.Itoa(l.No)) } class="select-none text-muted-foreground pr-4 pl-4 w-16 box-border text-right shrink-0 border-r border-border hover:text-foreground">{ strconv.Itoa(l.No) }</a>
+			if l.Time != "" {
+				<span class={ "hidden group-data-[ts]/job:inline-block select-none shrink-0 w-[4.75rem] pl-3 tabular-nums", templ.KV("text-muted-foreground/40", l.SameTime), templ.KV("text-muted-foreground", !l.SameTime) }>{ l.Time }</span>
+			}
 			<span data-line class={ "pl-4 pr-4 whitespace-pre", templ.KV("text-destructive", l.Error) }>
 				for _, sp := range l.Spans {
 					if sp.Class != "" {
@@ -376,11 +453,40 @@ templ runLogRows(lines []view.LogLine) {
 	}
 }
 
+const linkButton = "text-foreground underline underline-offset-2 hover:no-underline cursor-pointer"
+
+// windowURL is the window route for the lines [start, end) of a log. dir says which side to trim when the span is over
+// the cap; "around-N" asks for the window centred on line N instead.
+func windowURL(base string, start, end int, dir string) string {
+	if n, ok := strings.CutPrefix(dir, "around-"); ok {
+		return base + "?around=" + n
+	}
+	q := "?start=" + strconv.Itoa(max(start, 0)) + "&end=" + strconv.Itoa(end)
+	if dir != "" {
+		q += "&dir=" + dir
+	}
+	return base + q
+}
+
+// thousands writes n with a comma between each group of three digits.
+func thousands(n int) string {
+	s := strconv.Itoa(n)
+	for i := len(s) - 3; i > 0 && s[i-1] != '-'; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
+}
+
+// Tailwind scans only .templ files: these are the background classes view.ParseANSI emits.
+// bg-muted bg-destructive/20 bg-success/20 bg-warning/20 bg-ring/20 bg-foreground/10
+// logRowSelected styles the rows of the selected line range, which actions_run.js marks with data-sel.
+const logRowSelected = "data-[sel]:bg-ring/15 data-[sel]:shadow-[inset_2px_0_0_var(--color-ring)]"
+
 func logRowClass(isErr bool) string {
 	if isErr {
-		return "flex target:bg-accent/30 bg-destructive/10"
+		return "flex bg-destructive/10 " + logRowSelected
 	}
-	return "flex target:bg-accent/30 hover:bg-muted/50"
+	return "flex hover:bg-muted/50 " + logRowSelected
 }
 
 templ runArtifacts(d view.ActionsRunData) {

@@ -254,6 +254,8 @@ Job output and `artifacts:` archives from built-in CI ([ci](./ci.md#logs-and-art
   what the chunks hold, so the 20 MiB cap (`ci.max_log_bytes`) is a column read and survives the chunks' expiry. A
   chunk's row insert and the counter update are one statement-guarded transaction: if another chunk of the Job committed
   first, the write is retried with fresh offsets (three tries).
+- **Line times:** a log line has no time of its own. The viewer shows the `created_at` of the chunk that holds it (about
+  a second of output), so a Job whose chunks have expired has none.
 - **Artifacts:** the runner's zip is spooled to a temp file while its SHA-256 is computed, then put with its exact size.
   `workflow_artifacts` holds the name, size, SHA-256, key and expiry. The count limit is checked under a lock on the Run
   row. Names are cleaned like release asset names, so they never reach the key.
