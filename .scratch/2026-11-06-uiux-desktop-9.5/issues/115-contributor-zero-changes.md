@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: bug
-Status: ready-for-agent
+Status: done
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
 | --- | --- | --- | --- | --- | --- |
@@ -21,9 +21,9 @@ Render an em dash for 0 additions and 0 deletions, with the `aria-label` "No lin
 
 ## Acceptance criteria
 
-- [ ] The 0/0 row shows "—" with an accessible name
-- [ ] A view test renders a 0/0 contributor
-- [ ] The mock is updated and checked in light and dark
+- [x] The 0/0 row shows "—" with an accessible name
+- [x] A view test renders a 0/0 contributor
+- [x] The mock is updated and checked in light and dark
 
 ## Verification
 
@@ -33,3 +33,5 @@ Render an em dash for 0 additions and 0 deletions, with the `aria-label` "No lin
 
 2026-12-15 (wave 9 post-merge review): opened from the read-only review of the merged wave 9 PRs.
 
+2026-12-15 (implementation): a 0/0 row renders `—` with `aria-label="No line changes"`; `contributors_test.go` covers it
+and the mock has a `modeonly` row. Checked on a seeded server after a `chmod +x`-only commit, light and dark.

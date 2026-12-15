@@ -60,6 +60,9 @@ templ Contributors(data view.ContributorsData) {
 										{ strconv.Itoa(row.Commits) }
 									}
 									@components.TableCell(templ.Attributes{"class": "text-right hidden sm:table-cell font-mono text-[12px]"}) {
+										if row.Additions == 0 && row.Deletions == 0 {
+											<span class="text-muted-foreground" role="img" aria-label="No line changes">—</span>
+										}
 										if row.Additions > 0 {
 											<span class="text-success">+{ strconv.Itoa(row.Additions) }</span>
 										}
