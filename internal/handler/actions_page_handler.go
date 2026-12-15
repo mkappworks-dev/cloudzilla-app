@@ -889,3 +889,14 @@ func (h *Handler) PageActionsJobLogWindow(w http.ResponseWriter, r *http.Request
 	w.Header().Set("Cache-Control", "private, no-store")
 	h.render(w, r, pages.ActionsLogWindow(jd))
 }
+
+// PageActionsJobLogSearch handles GET .../jobs/{jobID}/log-search: the same answer for the run page's own script,
+// under the page's session cookie and with the page's plain 404.
+func (h *Handler) PageActionsJobLogSearch(w http.ResponseWriter, r *http.Request) {
+	_, _, job, _, ok := h.readableJob(r)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	h.searchJobLog(w, r, job.ID)
+}

@@ -132,6 +132,7 @@
       }
       return;
     }
+    anchorTried = '';
     for (var n = r[0]; n <= r[1]; n++) {
       var d = document.getElementById('L' + n);
       d = d && d.closest('details');

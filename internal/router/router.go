@@ -35,7 +35,7 @@ const (
 	loginAttemptWindow = 15 * time.Minute
 )
 
-const logSearchLimit = 60
+const logSearchPerMinute = 60
 
 // Device login codes are unauthenticated, so the per-IP budget caps how many an address can mint.
 const (
@@ -316,7 +316,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Head("/{owner}/{repo}/actions/runs/{number}/artifacts/{id}", h.DownloadWorkflowArtifact)
 	r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/log", h.DownloadWorkflowJobLog)
 	// A search reads every chunk of a log of up to 20 MiB, so it has a budget of its own.
-	r.With(optAuthMW, middleware.RateLimit(logSearchLimit, time.Minute)).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/log-search", h.PageWorkflowJobLogSearch)
+	r.With(optAuthMW, middleware.RateLimit(logSearchPerMinute, time.Minute)).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/log-search", h.PageActionsJobLogSearch)
 	r.With(optAuthMW).Get("/{owner}/{repo}/stargazers", h.PageStargazers)
 	r.With(optAuthMW).Get("/{owner}/{repo}/milestones", h.PageMilestones)
 	r.With(authMW).Get("/{owner}/{repo}/milestones/new", h.PageNewMilestone)
