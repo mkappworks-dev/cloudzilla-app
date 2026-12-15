@@ -80,7 +80,6 @@ func listTotalPages(total int) int {
 	return max(1, (total+listPageSize-1)/listPageSize)
 }
 
-// listViewer is the signed-in user, or nil.
 // foreignQualifiers takes out what belongs to another kind of list, with a notice for each: is:answered and category:
 // are discussion qualifiers, and close: applies to issues only.
 func foreignQualifiers(q listquery.Query, issues bool) (listquery.Query, []string) {
@@ -115,6 +114,7 @@ func issueListState(q listquery.Query) (listquery.Query, string) {
 // closedIssuePlaceholder is the search hint on a closed issue tab, where close: is the qualifier worth discovering.
 const closedIssuePlaceholder = "Search or filter, e.g. is:closed close:not_planned label:bug"
 
+// listViewer is the signed-in user, or nil.
 func listViewer(r *http.Request) *middleware.Claims {
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		return &claims
