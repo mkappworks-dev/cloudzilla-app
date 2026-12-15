@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 
 Spec: [../spec.md](../spec.md) (Cross-fork compare, Route)
@@ -17,7 +17,7 @@ Spec: [../spec.md](../spec.md) (Cross-fork compare, Route)
 
 ## Acceptance criteria
 
-- [ ] A fork head returns the same commits and files as the page (handler test)
-- [ ] Unreadable and missing heads are identical 404s; outside the network is 422
-- [ ] A same-repository compare is byte-for-byte unchanged (existing tests pass)
-- [ ] `repo:read` token scope is enough; docs updated
+- [x] A fork head returns the same commits and files as the page (handler test)
+- [x] Unreadable and missing heads are identical 404s; outside the network is 422
+- [x] A same-repository compare is byte-for-byte unchanged (existing tests pass)
+- [x] `repo:read` token scope is enough; docs updated

@@ -734,6 +734,11 @@ symlink `content` is the link target. A file over 1 MiB is answered `200` with i
 first, at most 250; `files` is the diff from the merge base, at most 300 entries, with the totals counting all of them.
 A missing `...` is `400`.
 
+`:head` is a branch of the repository, or `owner/name:branch` of a repository in its fork network that the caller can
+read (`owner/name:` alone is that repository's default branch). The fork is read where it is and nothing is copied. A
+head repository that doesn't exist or can't be read is the same `404`, a readable repository outside the network is
+`422`, and `repo:read` is enough on a token.
+
 There is no JSON search endpoint: `/search` and `/search/code` render pages with their own rate budget.
 
 ## Branches & Tags
