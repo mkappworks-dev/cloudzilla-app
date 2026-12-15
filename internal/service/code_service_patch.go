@@ -58,7 +58,7 @@ func (s *CodeService) WriteCommitPatch(ctx context.Context, owner, repoName, sha
 	if err != nil {
 		return err
 	}
-	size, err := changedBlobBytes(repo, changes)
+	size, err := changedBlobBytes(repo, changes, maxPatchSourceBytes)
 	if err != nil {
 		return err
 	}
@@ -91,19 +91,23 @@ func (s *CodeService) WriteCommitPatch(ctx context.Context, owner, repoName, sha
 	return out.Flush()
 }
 
-// changedBlobBytes sums both sides of every change from the object headers, without reading the contents.
-func changedBlobBytes(repo *gogit.Repository, changes object.Changes) (int64, error) {
+// changedBlobBytes sums both sides of every change from the object headers alone (EncodedObject would inflate each
+// blob), stopping once the sum passes limit.
+func changedBlobBytes(repo *gogit.Repository, changes object.Changes, limit int64) (int64, error) {
 	var total int64
 	for _, c := range changes {
 		for _, e := range []object.ChangeEntry{c.From, c.To} {
 			if e.Name == "" || !e.TreeEntry.Mode.IsFile() {
 				continue
 			}
-			obj, err := repo.Storer.EncodedObject(plumbing.BlobObject, e.TreeEntry.Hash)
+			size, err := repo.Storer.EncodedObjectSize(e.TreeEntry.Hash)
 			if err != nil {
 				return 0, err
 			}
-			total += obj.Size()
+			total += size
+			if total > limit {
+				return total, nil
+			}
 		}
 	}
 	return total, nil

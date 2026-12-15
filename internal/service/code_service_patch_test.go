@@ -245,7 +245,7 @@ func TestWriteCommitPatch_RefusesOversizedCommits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	size, err := changedBlobBytes(repo, changes)
+	size, err := changedBlobBytes(repo, changes, 1<<62)
 	if err != nil {
 		t.Fatal(err)
 	}
