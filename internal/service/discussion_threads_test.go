@@ -78,6 +78,12 @@ func TestDiscussionReplies_NestOneLevelUnderTheRoot(t *testing.T) {
 		t.Errorf("a missing parent = %v, want ErrInvalidReplyParent", err)
 	}
 
+	if err := svc.SetAnswer(ctx, d.ID, &foreign.ID); !errors.Is(err, service.ErrAnswerNotInDiscussion) {
+		t.Errorf("marking another discussion's reply = %v, want ErrAnswerNotInDiscussion", err)
+	}
+	if _, err := svc.CreateReply(ctx, d, bob, "bob", "", nil); !errors.Is(err, service.ErrReplyBodyRequired) {
+		t.Errorf("an empty body = %v, want ErrReplyBodyRequired", err)
+	}
 	if err := svc.SetAnswer(ctx, d.ID, &child.ID); !errors.Is(err, service.ErrNestedAnswer) {
 		t.Errorf("marking a nested reply = %v, want ErrNestedAnswer", err)
 	}

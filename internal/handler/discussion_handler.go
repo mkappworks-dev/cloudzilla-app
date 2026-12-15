@@ -128,7 +128,11 @@ func (h *Handler) CreateReply(w http.ResponseWriter, r *http.Request) {
 
 	reply, err := h.Services.Discussion.CreateReply(r.Context(), *discussion, claims.UserID, claims.Username, replyBody, parentID)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
+		code, msg := discussionWriteStatus(err)
+		if code == http.StatusInternalServerError {
+			slog.Error("create reply failed", "discussion", discussion.ID, "error", err)
+		}
+		writeError(w, code, msg)
 		return
 	}
 
@@ -170,6 +174,17 @@ func (h *Handler) CreateReply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, reply)
+}
+
+// discussionWriteStatus maps a reply or answer error to its status: the service's validation errors are the caller's
+// fault and keep their text; anything else is a 500 whose detail stays in the log.
+func discussionWriteStatus(err error) (int, string) {
+	for _, v := range []error{service.ErrInvalidReplyParent, service.ErrNestedAnswer, service.ErrReplyBodyRequired, service.ErrAnswerNotInDiscussion} {
+		if errors.Is(err, v) {
+			return http.StatusBadRequest, err.Error()
+		}
+	}
+	return http.StatusInternalServerError, "internal server error"
 }
 
 // MarkAnswer handles PATCH /api/repos/{owner}/{repo}/discussions/{number}
@@ -280,7 +295,11 @@ func (h *Handler) MarkAnswer(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if err := h.Services.Discussion.SetAnswer(r.Context(), discussion.ID, &replyID); err != nil {
-				writeError(w, http.StatusBadRequest, err.Error())
+				code, msg := discussionWriteStatus(err)
+				if code == http.StatusInternalServerError {
+					slog.Error("set answer failed", "discussion", discussion.ID, "reply", replyID, "error", err)
+				}
+				writeError(w, code, msg)
 				return
 			}
 		}

@@ -115,6 +115,12 @@ func (s *DiscussionService) Create(ctx context.Context, owner, repoName string, 
 // ErrInvalidReplyParent is returned for a parent_id that names no reply of the discussion.
 var ErrInvalidReplyParent = errors.New("parent_id must name a reply in this discussion")
 
+// ErrReplyBodyRequired is returned for a reply with an empty body.
+var ErrReplyBodyRequired = errors.New("body is required")
+
+// ErrAnswerNotInDiscussion is returned when the answer names no reply of the discussion.
+var ErrAnswerNotInDiscussion = errors.New("reply does not belong to this discussion")
+
 // ErrNestedAnswer is returned when a reply to a reply is marked as the answer: a thread is read from its root.
 var ErrNestedAnswer = errors.New("only a top-level reply can be the answer")
 
@@ -122,7 +128,7 @@ var ErrNestedAnswer = errors.New("only a top-level reply can be the answer")
 // deep, with parentID kept as its reply_to_id.
 func (s *DiscussionService) CreateReply(ctx context.Context, d model.Discussion, authorID int64, authorName, body string, parentID *int64) (*model.DiscussionReply, error) {
 	if body == "" {
-		return nil, fmt.Errorf("body is required")
+		return nil, ErrReplyBodyRequired
 	}
 	r := &model.DiscussionReply{
 		DiscussionID: d.ID,
@@ -163,7 +169,10 @@ func (s *DiscussionService) SetAnswer(ctx context.Context, discussionID int64, r
 		if err != nil {
 			return err
 		}
-		if reply != nil && reply.DiscussionID == discussionID && reply.ParentID.Valid {
+		if reply == nil || reply.DiscussionID != discussionID {
+			return ErrAnswerNotInDiscussion
+		}
+		if reply.ParentID.Valid {
 			return ErrNestedAnswer
 		}
 	}
