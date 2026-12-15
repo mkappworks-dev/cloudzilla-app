@@ -30,7 +30,6 @@ func notificationFilter(v url.Values) store.NotifFilter {
 	return f
 }
 
-// notificationURL is the address of the inbox showing f, the canonical form the search form redirects to.
 func notificationURL(f store.NotifFilter, page int) string {
 	v := url.Values{}
 	if f.State != "" && f.State != store.NotifFilterInbox {

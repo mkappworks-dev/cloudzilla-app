@@ -52,8 +52,7 @@ type Query struct {
 	// Review is a pull request list qualifier; the issue list ignores it.
 	Review string
 	// CI is a pull request list qualifier: the head commit's checks. The issue list ignores it.
-	CI string
-	// Reason is a notification inbox qualifier.
+	CI     string
 	Reason string
 	// Reviewer is a pull request list qualifier: someone with a pending review request. The issue list ignores it.
 	Reviewer string
@@ -162,7 +161,6 @@ func Token(key, value string) string {
 	return key + ":" + quote(value)
 }
 
-// OnlyStates returns q with its is: state cleared unless the list honours it.
 func (q Query) OnlyStates(allowed ...string) Query {
 	if !slices.Contains(allowed, q.State) {
 		q.State = ""

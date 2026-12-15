@@ -165,7 +165,6 @@ func (s *NotificationService) MatchingIDs(ctx context.Context, userID int64, f s
 	return s.notifs.ThreadHeadIDs(ctx, userID, normalizeInbox(f))
 }
 
-// MaxInboxRepos bounds the Repository menu.
 const MaxInboxRepos = 50
 
 // ListPage returns the requested page of userID's inbox rows. An unknown state means the inbox, an unknown reason means

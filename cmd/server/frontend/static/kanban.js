@@ -9,9 +9,6 @@
 // the card, since Firefox won't start a drag from a button. Each column's "+ Add item" button carries data-add-card and
 // data-column-name.
 //
-// A board filter (boardFilter, below) hides cards and sets data-filtering on the board root while a filter is active;
-// each card carries its searchable fields in data-filter.
-//
 // The dialog creates a card in one POST, or shows a card whose fields a writer edits and
 // saves one at a time through PATCH .../fields.
 document.addEventListener('alpine:init', () => {
@@ -677,7 +674,6 @@ document.addEventListener('alpine:init', () => {
         this.readHash();
         this.apply();
       });
-      // A card moved with its Move menu changes the counts.
       this.board.addEventListener('board-changed', () => this.apply());
     },
 

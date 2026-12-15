@@ -317,7 +317,6 @@ func (s *NotificationStore) SaveThreads(ctx context.Context, userID int64, ids [
 	return nil
 }
 
-// UnsaveThreads removes the saved mark from the threads of userID's notifications among ids.
 func (s *NotificationStore) UnsaveThreads(ctx context.Context, userID int64, ids []int64) error {
 	if len(ids) == 0 {
 		return nil
@@ -433,8 +432,6 @@ func (s *NotificationStore) DeleteReadBefore(ctx context.Context, cutoff time.Ti
 	return res.RowsAffected()
 }
 
-// Repos lists, most recently active first, up to limit "owner/name"s userID has notifications from: the choices of the
-// inbox's Repository menu.
 func (s *NotificationStore) Repos(ctx context.Context, userID int64, limit int) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT owner_name || '/' || repo_name FROM notifications WHERE user_id = $1
