@@ -27,9 +27,9 @@ func rowFor(t *testing.T, html, title string) string {
 
 func TestAccountPulls_MarksDrafts(t *testing.T) {
 	html := renderPage(t, pages.AccountPulls(view.AccountPullsData{
-		Pulls: []store.PullListItem{
-			{ID: 1, Number: 1, Title: "ready", State: "open", RepoFullName: "a/r"},
-			{ID: 2, Number: 2, Title: "wip", State: "open", IsDraft: true, RepoFullName: "a/r"},
+		Rows: []components.PRListRowData{
+			{OwnerName: "a", RepoName: "r", ShowRepo: true, Number: 1, Title: "ready", State: "open"},
+			{OwnerName: "a", RepoName: "r", ShowRepo: true, Number: 2, Title: "wip", State: "draft"},
 		},
 	}))
 	if row := rowFor(t, html, "ready"); !strings.Contains(row, ">Open</span>") || strings.Contains(row, "Draft") {

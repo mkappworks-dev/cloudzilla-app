@@ -12,7 +12,9 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
@@ -248,6 +250,11 @@ func (h *Handler) PageAccountPulls(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("pulls: failed to load reviewers", "error", err)
 		pullReviewers = nil
 	}
+	reviewStates, err := h.Services.Pull.ReviewStatesByIDs(ctx, pullIDs)
+	if err != nil {
+		slog.Warn("pulls: failed to load review states", "error", err)
+		reviewStates = nil
+	}
 
 	tabCounts, err := h.Services.Pull.CountsForUser(ctx, claims.UserID)
 	if err != nil {
@@ -265,11 +272,7 @@ func (h *Handler) PageAccountPulls(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.AccountPulls(view.AccountPullsData{
 		BasePage:       withAccountSubnav(basePage(r, h.Services), "pulls", h.accountCounts(ctx, claims.UserID)),
 		AccountListNav: nav,
-		Pulls:          pulls,
-		PullComments:   commentCounts,
-		PullLabels:     pullLabels,
-		PullCI:         pullCI,
-		PullReviewers:  pullReviewers,
+		Rows:           accountPullRows(pulls, state, q.Sort, commentCounts, pullLabels, pullCI, pullReviewers, reviewStates),
 	}))
 }
 
@@ -490,4 +493,61 @@ func (h *Handler) PageAttention(w http.ResponseWriter, r *http.Request) {
 		Total:    len(all),
 	}
 	h.render(w, r, pages.AccountAttention(data))
+}
+
+// accountPullRows draws /pulls rows with the same component as a repository's list. "required" never appears as a review
+// state here: it depends on each repository's branch rules, which a cross-repository list doesn't load.
+func accountPullRows(pulls []store.PullListItem, stateFilter, sort string, comments map[int64]int, labels map[int64][]model.Label, ci map[int64]service.CIChecks, reviewers map[int64][]model.PullReview, reviewStates map[int64]string) []components.PRListRowData {
+	rows := make([]components.PRListRowData, 0, len(pulls))
+	for _, pr := range pulls {
+		state := string(pr.State)
+		if pr.IsDraft && pr.State == string(model.PRStateOpen) {
+			state = "draft"
+		}
+		row := components.PRListRowData{
+			OwnerName:    ownerOf(pr.RepoFullName),
+			RepoName:     repoOf(pr.RepoFullName),
+			ShowRepo:     true,
+			Number:       pr.Number,
+			Title:        pr.Title,
+			Author:       pr.AuthorName,
+			State:        state,
+			HideState:    state == stateFilter,
+			CommentCount: comments[pr.ID],
+			HeadBranch:   pr.HeadBranch,
+			BaseBranch:   pr.BaseBranch,
+			OpenedAt:     accountPullTime(sort, pr),
+		}
+		if rs := reviewStates[pr.ID]; state == "open" && (rs == "approved" || rs == "changes_requested") {
+			row.ReviewState = rs
+		}
+		for _, l := range labels[pr.ID] {
+			row.LabelChips = append(row.LabelChips, components.LabelChipData{Name: l.Name, Color: l.Color})
+		}
+		for _, rv := range reviewers[pr.ID] {
+			if rv.AuthorName != "" {
+				row.Reviewers = append(row.Reviewers, rv.AuthorName)
+			}
+		}
+		if c, ok := ci[pr.ID]; ok && c.Required > 0 {
+			row.CITotal, row.CIPassing, row.CIStatus = c.Required, c.Passing, "pending"
+			if c.Passing == c.Required {
+				row.CIStatus = "success"
+			}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+func ownerOf(full string) string { o, _, _ := strings.Cut(full, "/"); return o }
+
+func repoOf(full string) string { _, r, _ := strings.Cut(full, "/"); return r }
+
+// accountPullTime says which moment a row's time is: the update when the list is sorted by it, the opening otherwise.
+func accountPullTime(sort string, pr store.PullListItem) string {
+	if sort == "updated" {
+		return "updated " + pullFormatRelative(pr.UpdatedAt)
+	}
+	return "opened " + pullFormatRelative(pr.CreatedAt)
 }

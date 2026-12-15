@@ -21,6 +21,8 @@ type PRListRowData struct {
 	LabelChips          []LabelChipData
 	Reviewers           []string // usernames
 	OpenedAt            string   // pre-formatted relative
+	HeadBranch          string   // the head → base pair is drawn when both are set
+	BaseBranch          string
 	Query               string   // highlights matching words in the title
 	SelectID            int64    // when set, adds a selection checkbox for the bulk actions
 	Bulk                BulkRowState
@@ -58,6 +60,14 @@ templ PRListRow(d PRListRowData) {
 					<span>{ d.Author }</span>
 					<span class="opacity-50" aria-hidden="true">·</span>
 					<span>{ d.OpenedAt }</span>
+					if d.HeadBranch != "" && d.BaseBranch != "" {
+						<span class="opacity-50" aria-hidden="true">·</span>
+						<span class="inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title={ d.HeadBranch + " into " + d.BaseBranch }>
+							<span class="truncate">{ d.HeadBranch }</span>
+							<svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+							<span>{ d.BaseBranch }</span>
+						</span>
+					}
 					if len(d.LabelChips) > 0 {
 						<span class="opacity-50 mx-0.5" aria-hidden="true">·</span>
 						for _, lab := range d.LabelChips {

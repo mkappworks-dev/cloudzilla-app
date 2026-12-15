@@ -267,11 +267,7 @@ type AccountListNav struct {
 type AccountPullsData struct {
 	BasePage
 	AccountListNav
-	Pulls         []store.PullListItem
-	PullComments  map[int64]int
-	PullLabels    map[int64][]model.Label
-	PullCI        map[int64]service.CIChecks
-	PullReviewers map[int64][]model.PullReview
+	Rows []components.PRListRowData
 }
 
 type AccountIssuesData struct {

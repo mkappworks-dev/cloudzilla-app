@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -21,7 +21,7 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] Both lists show `head → base`; a long branch truncates without wrapping the row
-- [ ] `/pulls` shows Approved / Changes requested on open, non-draft rows with that state, and no extra query per row
-- [ ] `/pulls` and the repository list render rows from the same component
-- [ ] Standing mocks updated; verified at 1440 in light and dark on a throwaway server
+- [x] Both lists show `head → base`; a long branch truncates without wrapping the row
+- [x] `/pulls` shows Approved / Changes requested on open, non-draft rows with that state, and no extra query per row
+- [x] `/pulls` and the repository list render rows from the same component
+- [x] Standing mocks updated; verified at 1440 in light and dark on a throwaway server

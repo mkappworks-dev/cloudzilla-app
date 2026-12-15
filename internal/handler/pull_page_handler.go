@@ -109,6 +109,8 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 			CITotal:      sr.CITotal,
 			CommentCount: sr.CommentCount,
 			ReviewState:  sr.ReviewState,
+			HeadBranch:   sr.HeadBranch,
+			BaseBranch:   sr.BaseBranch,
 			LabelChips:   labelChips,
 			Reviewers:    reviewers,
 			OpenedAt:     pullFormatRelative(sr.CreatedAt),
