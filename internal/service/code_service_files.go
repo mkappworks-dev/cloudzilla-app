@@ -56,20 +56,74 @@ var ErrBranchExists = errors.New("branch already exists")
 func CleanFilePath(p string) (string, error) {
 	p = strings.Trim(strings.ReplaceAll(p, "\\", "/"), "/")
 	if p == "" {
-		return "", fmt.Errorf("%w: empty", ErrInvalidFilePath)
+		return "", &filePathError{msg: "empty", reason: "has no name"}
 	}
 	if len(p) > maxFilePathBytes {
 		return "", ErrFilePathTooLong
 	}
 	for _, seg := range strings.Split(p, "/") {
 		if seg == "" || seg == "." || seg == ".." {
-			return "", fmt.Errorf("%w: %q", ErrInvalidFilePath, p)
+			return "", &filePathError{msg: strconv.Quote(p), reason: "isn't a valid path"}
 		}
 		if isDotGit(seg) {
-			return "", fmt.Errorf("%w: %q is reserved for Git's own data", ErrInvalidFilePath, seg)
+			msg := strconv.Quote(seg) + " is reserved for Git's own data"
+			return "", &filePathError{msg: msg, reason: msg}
 		}
 	}
 	return p, nil
+}
+
+// filePathError is an ErrInvalidFilePath whose reason reads after the path in an upload's list of problems.
+type filePathError struct{ msg, reason string }
+
+func (e *filePathError) Error() string { return ErrInvalidFilePath.Error() + ": " + e.msg }
+func (e *filePathError) Unwrap() error { return ErrInvalidFilePath }
+
+// Upload limits for CommitFiles: per file, per batch and in all.
+const (
+	MaxUploadFiles      = 100
+	MaxUploadFileBytes  = 25 << 20
+	MaxUploadBatchBytes = 100 << 20
+)
+
+// ErrBatchInvalid means CommitFiles refused an upload as a whole; the error is a *BatchInvalidError naming the files.
+// Handlers answer 422.
+var ErrBatchInvalid = errors.New("upload refused")
+
+// BatchProblem is one reason an upload was refused. Path is the file as the uploader named it, "" for the batch.
+type BatchProblem struct {
+	Path, Reason string
+}
+
+func (p BatchProblem) String() string {
+	if p.Path == "" {
+		return p.Reason
+	}
+	return p.Path + " " + p.Reason
+}
+
+// BatchInvalidError lists every problem found with an upload, so one refusal names them all.
+type BatchInvalidError struct {
+	Problems []BatchProblem
+}
+
+func (e *BatchInvalidError) Error() string {
+	parts := make([]string, len(e.Problems))
+	for i, p := range e.Problems {
+		parts[i] = p.String()
+	}
+	return ErrBatchInvalid.Error() + ": " + strings.Join(parts, "; ")
+}
+
+func (e *BatchInvalidError) Unwrap() error { return ErrBatchInvalid }
+
+func batchInvalid(problems ...BatchProblem) error { return &BatchInvalidError{Problems: problems} }
+
+// UploadedFile is one file of an upload: its path in the repository and a way to read it. CommitFiles opens each in
+// turn and closes it before opening the next.
+type UploadedFile struct {
+	Path string
+	Open func() (io.ReadCloser, error)
 }
 
 // RefUpdate is a branch a web commit moved; Old is zero when the commit
@@ -97,39 +151,15 @@ func (s *CodeService) CommitFile(ctx context.Context, owner, repoName, branch, f
 	if err != nil {
 		return RefUpdate{}, err
 	}
-
-	// Parent commit + root tree from the branch tip, if the branch exists.
-	var parent *object.Commit
-	var baseTree *object.Tree
-	branchRef := plumbing.NewBranchReferenceName(branch)
-	if ref, refErr := repo.Reference(branchRef, true); refErr == nil {
-		var cErr error
-		if parent, cErr = repo.CommitObject(ref.Hash()); cErr != nil {
-			return RefUpdate{}, fmt.Errorf("resolve branch tip: %w", cErr)
-		}
-		if baseTree, cErr = parent.Tree(); cErr != nil {
-			return RefUpdate{}, fmt.Errorf("read tree: %w", cErr)
-		}
-	} else if nameErr := gitref.ValidateBranchName(branch); nameErr != nil {
-		return RefUpdate{}, nameErr
+	parent, baseTree, err := branchBase(repo, branch)
+	if err != nil {
+		return RefUpdate{}, err
 	}
-
 	rootTreeHash, err := insertEntry(repo, baseTree, "", strings.Split(filePath, "/"), object.TreeEntry{Mode: filemode.Regular, Hash: blobHash}, true)
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	upd, err := s.commitOnto(ctx, repo, branchRef, parent, rootTreeHash, author, message)
-	if err != nil {
-		return RefUpdate{}, err
-	}
-	// Point HEAD at the branch only when it is missing or detached — i.e. the
-	// repo had no commits before this one.
-	if headRef, hErr := repo.Storer.Reference(plumbing.HEAD); hErr != nil || headRef.Type() == plumbing.HashReference {
-		if err := repo.Storer.SetReference(plumbing.NewSymbolicReference(plumbing.HEAD, branchRef)); err != nil {
-			return RefUpdate{}, fmt.Errorf("set symbolic HEAD: %w", err)
-		}
-	}
-	return upd, nil
+	return s.commitToBranch(ctx, repo, branch, parent, rootTreeHash, author, message)
 }
 
 // CommitFileOnNewBranch is CommitFile onto a new branch, newBranch, started at the tip of branch. A taken or invalid
@@ -146,13 +176,9 @@ func (s *CodeService) CommitFileOnNewBranch(ctx context.Context, owner, repoName
 	if err != nil {
 		return RefUpdate{}, fmt.Errorf("open repo: %w", err)
 	}
-	tip, err := branchTipCommit(repo, branch)
+	tip, tree, err := branchTipTree(repo, branch)
 	if err != nil {
 		return RefUpdate{}, err
-	}
-	tree, err := tip.Tree()
-	if err != nil {
-		return RefUpdate{}, fmt.Errorf("read tree: %w", err)
 	}
 	blobHash, err := writeBlob(repo, content)
 	if err != nil {
@@ -163,6 +189,182 @@ func (s *CodeService) CommitFileOnNewBranch(ctx context.Context, owner, repoName
 		return RefUpdate{}, err
 	}
 	return s.commitNewBranch(ctx, repo, newBranch, tip, rootHash, author, message)
+}
+
+// CommitFiles commits files to branch as one commit, creating the branch as CommitFile does. A file already on the
+// branch is replaced. Paths are checked before any file is opened, and a bad batch is one *BatchInvalidError; a
+// failure after that, such as ErrPathCollision, still moves no ref.
+func (s *CodeService) CommitFiles(owner, repoName, branch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
+	return s.commitFiles(owner, repoName, branch, "", files, author, message)
+}
+
+// CommitFilesOnNewBranch is CommitFiles onto a new branch, newBranch, started at the tip of branch. A taken or
+// invalid name is ErrBranchExists or gitref.ErrInvalidName.
+func (s *CodeService) CommitFilesOnNewBranch(owner, repoName, branch, newBranch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
+	if err := gitref.ValidateBranchName(newBranch); err != nil {
+		return RefUpdate{}, err
+	}
+	return s.commitFiles(owner, repoName, branch, newBranch, files, author, message)
+}
+
+// commitFiles is CommitFiles, committing onto newBranch when it is set.
+func (s *CodeService) commitFiles(owner, repoName, branch, newBranch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
+	paths, err := cleanUploadPaths(files)
+	if err != nil {
+		return RefUpdate{}, err
+	}
+	repo, err := s.openRepo(owner, repoName)
+	if err != nil {
+		return RefUpdate{}, fmt.Errorf("open repo: %w", err)
+	}
+	var parent *object.Commit
+	var baseTree *object.Tree
+	if newBranch == "" {
+		parent, baseTree, err = branchBase(repo, branch)
+	} else {
+		if _, refErr := repo.Reference(plumbing.NewBranchReferenceName(newBranch), true); refErr == nil {
+			return RefUpdate{}, fmt.Errorf("%w: %s", ErrBranchExists, newBranch)
+		}
+		parent, baseTree, err = branchTipTree(repo, branch)
+	}
+	if err != nil {
+		return RefUpdate{}, err
+	}
+
+	leaves := make([]treeLeaf, len(files))
+	var total int64
+	for i, f := range files {
+		hash, size, err := writeUploadedBlob(repo, f, MaxUploadBatchBytes-total)
+		if err != nil {
+			return RefUpdate{}, err
+		}
+		total += size
+		leaves[i] = treeLeaf{segments: strings.Split(paths[i], "/"), entry: object.TreeEntry{Mode: filemode.Regular, Hash: hash}}
+	}
+	rootHash, changed, err := insertEntries(repo, baseTree, "", leaves, true)
+	if err != nil {
+		return RefUpdate{}, err
+	}
+	if !changed {
+		return RefUpdate{}, ErrFileUnchanged
+	}
+	if newBranch == "" {
+		return s.commitToBranch(repo, branch, parent, rootHash, author, message)
+	}
+	return s.commitNewBranch(ctx, repo, newBranch, parent, rootHash, author, message)
+}
+
+// cleanUploadPaths cleans every file's path, refusing a bad one, a path listed twice, and a path that is a file in one
+// entry and a folder in another.
+func cleanUploadPaths(files []UploadedFile) ([]string, error) {
+	switch {
+	case len(files) == 0:
+		return nil, batchInvalid(BatchProblem{Reason: "choose at least one file"})
+	case len(files) > MaxUploadFiles:
+		return nil, batchInvalid(BatchProblem{Reason: fmt.Sprintf("more than %d files", MaxUploadFiles)})
+	}
+	var problems []BatchProblem
+	paths := make([]string, len(files))
+	seen := make(map[string]int, len(files))
+	for i, f := range files {
+		p, err := CleanFilePath(f.Path)
+		if err != nil {
+			problems = append(problems, BatchProblem{Path: f.Path, Reason: filePathReason(err)})
+			continue
+		}
+		paths[i] = p
+		if seen[p]++; seen[p] == 2 {
+			problems = append(problems, BatchProblem{Path: p, Reason: "is listed twice"})
+		}
+	}
+	for _, p := range paths {
+		if p == "" {
+			continue
+		}
+		for dir := path.Dir(p); dir != "."; dir = path.Dir(dir) {
+			if seen[dir] > 0 {
+				problems = append(problems, BatchProblem{Path: dir, Reason: "is both a file and a folder in this upload"})
+				seen[dir] = -len(files) // reported once
+			}
+		}
+	}
+	if len(problems) > 0 {
+		return nil, batchInvalid(problems...)
+	}
+	return paths, nil
+}
+
+func filePathReason(err error) string {
+	var pathErr *filePathError
+	switch {
+	case errors.As(err, &pathErr):
+		return pathErr.reason
+	case errors.Is(err, ErrFilePathTooLong):
+		return fmt.Sprintf("is longer than %d bytes", maxFilePathBytes)
+	}
+	return "isn't a valid path"
+}
+
+// writeUploadedBlob stores f as a blob, reading it whole: go-git's object writer buffers it anyway. A file over
+// MaxUploadFileBytes, or over the room left in the batch, is refused.
+func writeUploadedBlob(repo *gogit.Repository, f UploadedFile, room int64) (plumbing.Hash, int64, error) {
+	rc, err := f.Open()
+	if err != nil {
+		return plumbing.ZeroHash, 0, fmt.Errorf("open %s: %w", f.Path, err)
+	}
+	defer func() { _ = rc.Close() }()
+	limit := min(int64(MaxUploadFileBytes), room)
+	content, err := io.ReadAll(io.LimitReader(rc, limit+1))
+	if err != nil {
+		return plumbing.ZeroHash, 0, fmt.Errorf("read %s: %w", f.Path, err)
+	}
+	if int64(len(content)) > limit {
+		if limit < MaxUploadFileBytes {
+			return plumbing.ZeroHash, 0, batchInvalid(BatchProblem{Reason: fmt.Sprintf("the files add up to more than %d MB", MaxUploadBatchBytes>>20)})
+		}
+		return plumbing.ZeroHash, 0, batchInvalid(BatchProblem{Path: f.Path, Reason: fmt.Sprintf("is larger than %d MB", MaxUploadFileBytes>>20)})
+	}
+	hash, err := writeBlob(repo, content)
+	return hash, int64(len(content)), err
+}
+
+// branchBase is the tip commit and tree a commit to branch starts from, both nil when branch doesn't exist yet and
+// its name is valid.
+func branchBase(repo *gogit.Repository, branch string) (*object.Commit, *object.Tree, error) {
+	if _, err := repo.Reference(plumbing.NewBranchReferenceName(branch), true); err != nil {
+		return nil, nil, gitref.ValidateBranchName(branch)
+	}
+	return branchTipTree(repo, branch)
+}
+
+// branchTipTree is branch's tip commit and its tree; a missing branch is ErrRefNotFound.
+func branchTipTree(repo *gogit.Repository, branch string) (*object.Commit, *object.Tree, error) {
+	tip, err := branchTipCommit(repo, branch)
+	if err != nil {
+		return nil, nil, err
+	}
+	tree, err := tip.Tree()
+	if err != nil {
+		return nil, nil, fmt.Errorf("read tree: %w", err)
+	}
+	return tip, tree, nil
+}
+
+// commitToBranch is commitOnto for CommitFile and CommitFiles, which may make a repository's first commit.
+func (s *CodeService) commitToBranch(ctx context.Context, repo *gogit.Repository, branch string, parent *object.Commit, rootHash plumbing.Hash, author GitAuthor, message string) (RefUpdate, error) {
+	branchRef := plumbing.NewBranchReferenceName(branch)
+	upd, err := s.commitOnto(ctx, repo, branchRef, parent, rootHash, author, message)
+	if err != nil {
+		return RefUpdate{}, err
+	}
+	// Point HEAD at the branch only when it is missing or detached — i.e. the
+	// repo had no commits before this one.
+	if headRef, hErr := repo.Storer.Reference(plumbing.HEAD); hErr != nil || headRef.Type() == plumbing.HashReference {
+		if err := repo.Storer.SetReference(plumbing.NewSymbolicReference(plumbing.HEAD, branchRef)); err != nil {
+			return RefUpdate{}, fmt.Errorf("set symbolic HEAD: %w", err)
+		}
+	}
+	return upd, nil
 }
 
 // commitNewBranch commits rootHash on parent and points the new branch newBranch at it.
@@ -501,51 +703,95 @@ func writeTree(repo *gogit.Repository, entries []object.TreeEntry) (plumbing.Has
 // base's path. With replace, a file already at the path is replaced and keeps
 // its mode; any other entry in the way is an ErrPathCollision.
 func insertEntry(repo *gogit.Repository, base *object.Tree, dir string, segments []string, leaf object.TreeEntry, replace bool) (plumbing.Hash, error) {
-	name := segments[0]
-	entryPath := path.Join(dir, name)
-	var existing *object.TreeEntry
+	hash, changed, err := insertEntries(repo, base, dir, []treeLeaf{{segments: segments, entry: leaf}}, replace)
+	if err == nil && !changed {
+		return plumbing.ZeroHash, ErrFileUnchanged
+	}
+	return hash, err
+}
+
+// treeLeaf is a file insertEntries places at segments.
+type treeLeaf struct {
+	segments []string
+	entry    object.TreeEntry
+}
+
+// insertEntries is insertEntry for many leaves, writing each tree on their paths once. No leaf may share its path
+// with another or sit at another's folder. It reports whether any leaf changed base; an unchanged base comes back
+// as its own hash, with no tree written.
+func insertEntries(repo *gogit.Repository, base *object.Tree, dir string, leaves []treeLeaf, replace bool) (plumbing.Hash, bool, error) {
+	groups := map[string][]treeLeaf{}
+	var names []string
+	for _, l := range leaves {
+		name := l.segments[0]
+		if _, ok := groups[name]; !ok {
+			names = append(names, name)
+		}
+		groups[name] = append(groups[name], l)
+	}
+	existing := map[string]*object.TreeEntry{}
 	entries := []object.TreeEntry{}
 	if base != nil {
 		for i, e := range base.Entries {
-			if e.Name == name {
-				existing = &base.Entries[i]
+			if _, ok := groups[e.Name]; ok {
+				existing[e.Name] = &base.Entries[i]
 			} else {
 				entries = append(entries, e)
 			}
 		}
 	}
 
-	if len(segments) == 1 {
-		leaf.Name = name
-		if existing != nil {
-			if !replace || (existing.Mode != filemode.Regular && existing.Mode != filemode.Executable) {
-				return plumbing.ZeroHash, pathCollision(entryPath, existing.Mode)
+	changed := false
+	for _, name := range names {
+		group := groups[name]
+		entryPath := path.Join(dir, name)
+		old := existing[name]
+		if len(group[0].segments) == 1 {
+			if len(group) > 1 {
+				return plumbing.ZeroHash, false, fmt.Errorf("%w: %s is listed more than once", ErrInvalidFilePath, entryPath)
 			}
-			if existing.Hash == leaf.Hash {
-				return plumbing.ZeroHash, ErrFileUnchanged
+			leaf := group[0].entry
+			leaf.Name = name
+			if old != nil {
+				if !replace || (old.Mode != filemode.Regular && old.Mode != filemode.Executable) {
+					return plumbing.ZeroHash, false, pathCollision(entryPath, old.Mode)
+				}
+				leaf.Mode = old.Mode
 			}
-			leaf.Mode = existing.Mode
+			changed = changed || old == nil || old.Hash != leaf.Hash
+			entries = append(entries, leaf)
+			continue
 		}
-		entries = append(entries, leaf)
-	} else {
 		var subTree *object.Tree
-		if existing != nil {
-			if existing.Mode != filemode.Dir {
-				return plumbing.ZeroHash, pathCollision(entryPath, existing.Mode)
+		if old != nil {
+			if old.Mode != filemode.Dir {
+				return plumbing.ZeroHash, false, pathCollision(entryPath, old.Mode)
 			}
 			var err error
-			if subTree, err = repo.TreeObject(existing.Hash); err != nil {
-				return plumbing.ZeroHash, fmt.Errorf("read %s: %w", entryPath, err)
+			if subTree, err = repo.TreeObject(old.Hash); err != nil {
+				return plumbing.ZeroHash, false, fmt.Errorf("read %s: %w", entryPath, err)
 			}
 		}
-		subHash, err := insertEntry(repo, subTree, entryPath, segments[1:], leaf, replace)
-		if err != nil {
-			return plumbing.ZeroHash, err
+		rest := make([]treeLeaf, len(group))
+		for i, l := range group {
+			if len(l.segments) == 1 {
+				return plumbing.ZeroHash, false, fmt.Errorf("%w: %s is both a file and a folder", ErrInvalidFilePath, entryPath)
+			}
+			rest[i] = treeLeaf{segments: l.segments[1:], entry: l.entry}
 		}
+		subHash, subChanged, err := insertEntries(repo, subTree, entryPath, rest, replace)
+		if err != nil {
+			return plumbing.ZeroHash, false, err
+		}
+		changed = changed || subChanged
 		entries = append(entries, object.TreeEntry{Name: name, Mode: filemode.Dir, Hash: subHash})
 	}
 
-	return writeTree(repo, entries)
+	if !changed && base != nil {
+		return base.Hash, false, nil
+	}
+	hash, err := writeTree(repo, entries)
+	return hash, changed, err
 }
 
 // removeEntry rebuilds the tree chain without the entry at segments, which
