@@ -59,7 +59,8 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("issues: participants failed", "owner", owner, "repo", repoName, "error", err)
 	}
 
-	q := listMilestoneTitle(listquery.FromValues(r.URL.Query()), allMilestones).Without(listquery.KeyReview, "").Without(listquery.KeyReviewer, "").Without(listquery.KeyRepo, "").Without(listquery.KeyCategory, "")
+	q := listMilestoneTitle(listquery.FromValues(r.URL.Query()), allMilestones).Without(listquery.KeyReview, "").Without(listquery.KeyReviewer, "").Without(listquery.KeyRepo, "")
+	q, foreign := foreignQualifiers(q, true)
 	q, state := issueListState(q)
 
 	page := listPage(r)
@@ -119,7 +120,7 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 		nextURL = listURL(base, q, page+1)
 	}
 	_, signedIn := middleware.ClaimsFromContext(r.Context())
-	filter := listFilterData(base, "issue", false, q, total, people, signedIn, allLabels, allMilestones)
+	filter := withNotices(listFilterData(base, "issue", false, q, total, people, signedIn, allLabels, allMilestones), foreign)
 	if state == "closed" {
 		filter.Placeholder = closedIssuePlaceholder
 	}

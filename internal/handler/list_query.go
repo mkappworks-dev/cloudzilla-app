@@ -64,6 +64,11 @@ func withPageNotice(d components.ListFilterData, asked, shown int) components.Li
 	return d
 }
 
+func withNotices(d components.ListFilterData, notes []string) components.ListFilterData {
+	d.Notices = append(d.Notices, notes...)
+	return d
+}
+
 func pageNotice(asked, shown int) string {
 	if asked > shown {
 		return "There’s no page " + strconv.Itoa(asked) + ", so this is page " + strconv.Itoa(shown) + ", the last one."
@@ -76,6 +81,25 @@ func listTotalPages(total int) int {
 }
 
 // listViewer is the signed-in user, or nil.
+// foreignQualifiers takes out what belongs to another kind of list, with a notice for each: is:answered and category:
+// are discussion qualifiers, and close: applies to issues only.
+func foreignQualifiers(q listquery.Query, issues bool) (listquery.Query, []string) {
+	var notes []string
+	if q.State == "answered" {
+		q = q.Without(listquery.KeyIs, "")
+		notes = append(notes, "is:answered applies to discussions, so it was ignored.")
+	}
+	if q.Category != "" {
+		q = q.Without(listquery.KeyCategory, "")
+		notes = append(notes, "category: applies to discussions, so it was ignored.")
+	}
+	if !issues && q.Close != "" {
+		q = q.Without(listquery.KeyClose, "")
+		notes = append(notes, "close: applies to issues, so it was ignored.")
+	}
+	return q, notes
+}
+
 // issueListState picks an issue list's tab: closed for is:closed or any close: qualifier, which implies it, else open
 // with is: dropped.
 func issueListState(q listquery.Query) (listquery.Query, string) {

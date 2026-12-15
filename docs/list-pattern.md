@@ -14,7 +14,8 @@ filters" (`components.ListFilterBar`, built by `listFilterData` in `internal/han
 - Qualifiers: `is:` (`open closed answered draft merged ready saved`), `close:` (`completed not_planned`, issues only;
   it implies `is:closed`), `category:` (a discussion category by name; an unknown name is searched as text), `author:`,
   `assignee:`, `label:`, `milestone:`, `no:`, `review:`, `ci:`, `reviewer:`, `mentions:`, `repo:`, `reason:`, `sort:`. A
-  list honours the ones that make sense for it and strips the rest with a notice (`accountListQuery`).
+  list honours the ones that make sense for it and strips the rest with a notice (`foreignQualifiers` for another kind
+  of list's `is:answered`, `category:` and `close:`; `accountListQuery`).
 - Every control is a plain GET (a form or a link), so a filtered list works without JavaScript and every view has one
   shareable address. The menus' forms send `f` (the query minus what the control sets) and `v`; `redirectListForm` turns
   them into the canonical `?q=`.

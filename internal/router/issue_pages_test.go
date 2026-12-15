@@ -354,6 +354,13 @@ func TestIssuePages_CloseReasonShowsAndFilters(t *testing.T) {
 		t.Error("close:x is searched as text and matches no title")
 	}
 
+	if body := e.pagesBody(t, "/issues?q="+url.QueryEscape("is:answered"), ""); !strings.Contains(body, "is:answered applies to discussions, so it was ignored.") || !strings.Contains(body, "StillOpenIssue") {
+		t.Error("is:answered on the issue list must be ignored with a notice")
+	}
+	if body := e.pagesBody(t, "/pulls?q="+url.QueryEscape("close:completed"), ""); !strings.Contains(body, "close: applies to issues, so it was ignored.") {
+		t.Error("close: on the pull request list must be ignored with a notice")
+	}
+
 	detail := e.pagesBody(t, "/issues/12", "")
 	if !strings.Contains(detail, "Closed · not planned") {
 		t.Error("the detail header has no not planned badge")

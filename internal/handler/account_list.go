@@ -176,8 +176,7 @@ func accountFilterData(base, noun string, withReview bool, q listquery.Query, to
 
 // accountListQuery is the request's query with what the list can't honour taken out, and a notice for each.
 func accountListQuery(v url.Values, issues bool) (listquery.Query, []string) {
-	q := listquery.FromValues(v).Without(listquery.KeyCategory, "")
-	var notes []string
+	q, notes := foreignQualifiers(listquery.FromValues(v), issues)
 	switch {
 	case issues && (q.Review != "" || q.Reviewer != "" || q.CI != ""):
 		q = q.Without(listquery.KeyReview, "").Without(listquery.KeyReviewer, "").Without(listquery.KeyCI, "")
@@ -185,10 +184,6 @@ func accountListQuery(v url.Values, issues bool) (listquery.Query, []string) {
 	case !issues && q.Review == "required":
 		q = q.Without(listquery.KeyReview, "")
 		notes = append(notes, "review:required depends on each repository’s branch rules, so it was ignored here.")
-	}
-	if !issues && q.Close != "" {
-		q = q.Without(listquery.KeyClose, "")
-		notes = append(notes, "close: applies to issues, so it was ignored.")
 	}
 	if !issues && !slices.Contains([]string{"", "open", "closed", "draft", "merged", "ready"}, q.State) {
 		notes = append(notes, "is:"+q.State+" applies to notifications, so it was ignored.")
