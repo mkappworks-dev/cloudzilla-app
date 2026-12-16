@@ -46,7 +46,7 @@ func NewFile(data view.NewFileData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-6 max-w-5xl\"><section aria-labelledby=\"newfile-title\"><p class=\"font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2\"><a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"space-y-6\"><section aria-labelledby=\"newfile-title\"><p class=\"font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2\"><a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -109,126 +109,103 @@ func NewFile(data view.NewFileData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</p>")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				if data.UploadName != "" {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<p class=\"mt-1\">Choose <span class=\"font-mono\">")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					var templ_7745c5c3_Var7 string
-					templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(data.UploadName)
-					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 34, Col: 70}
-					}
-					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</span> again to upload it.</p>")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</p></div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<div id=\"nf-size-error\" role=\"alert\" hidden class=\"text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2\">Files are limited to 25 MB. Reduce the form size and try again.</div><form id=\"newfile-form\" method=\"POST\" action=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<form id=\"newfile-form\" method=\"POST\" action=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var7 string
+			templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "new", data.Ref, ""))).ResolveURL(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 39, Col: 88}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" enctype=\"multipart/form-data\" x-data=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var8 string
-			templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "new", data.Ref, ""))).ResolveURL(ctx)
+			templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(commitTargetState(data.CommitTarget)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 43, Col: 88}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 41, Col: 49}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\" enctype=\"multipart/form-data\" x-data=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\" class=\"space-y-5\"><div class=\"rounded-md border border-border bg-card\" x-data=\"{ tab: 'create', failed(e) { const r = e.detail.ctx.response; if (!r || r.status >= 400) this.$refs.result.textContent = 'Couldn\\u2019t load the preview.' } }\" data-upload-url=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var9 string
-			templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(commitTargetState(data.CommitTarget)).Resolve(ctx)
+			templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(codeurl.Path(data.Owner, data.RepoName, "upload", data.Ref, data.Dir)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 45, Col: 49}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 47, Col: 92}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\" class=\"space-y-5\"><input type=\"hidden\" name=\"dir\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\" x-init=\"location.hash.slice(1) === 'upload' && location.replace($el.dataset.uploadUrl)\"><div class=\"flex items-center border-b border-border px-3\"><div role=\"tablist\" aria-label=\"New file\" class=\"flex\" @keydown.arrow-right.prevent=\"const n = tab === 'create' ? 'preview' : 'create'; $refs[n].focus(); $refs[n].click()\" @keydown.arrow-left.prevent=\"const n = tab === 'create' ? 'preview' : 'create'; $refs[n].focus(); $refs[n].click()\"><button type=\"button\" role=\"tab\" id=\"nf-tab-create\" x-ref=\"create\" aria-selected=\"true\" aria-controls=\"nf-pane-create\" :aria-selected=\"tab === 'create'\" :tabindex=\"tab === 'create' ? 0 : -1\" @click=\"tab = 'create'\" :class=\"tab === 'create' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'\" class=\"px-3 py-2 text-[13px] border-b-2 -mb-px\">Create new file</button> <button type=\"button\" role=\"tab\" id=\"nf-tab-preview\" x-ref=\"preview\" aria-selected=\"false\" aria-controls=\"nf-pane-preview\" :aria-selected=\"tab === 'preview'\" :tabindex=\"tab === 'preview' ? 0 : -1\" hx-post=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var10 string
-			templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(data.Dir).Resolve(ctx)
+			templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(codeurl.Path(data.Owner, data.RepoName, "new-preview", data.Ref, "")).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 48, Col: 52}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 80, Col: 86}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\"><div class=\"rounded-md border border-border bg-card\" x-data=\"{ tab: location.hash === '#upload' ? 'upload' : 'create', failed(e) { const r = e.detail.ctx.response; if (!r || r.status >= 400) this.$refs.result.textContent = 'Couldn\\u2019t load the preview.' } }\" id=\"upload\"><div class=\"flex items-center border-b border-border px-3\"><div role=\"tablist\" aria-label=\"How to add the file\" class=\"flex\" @keydown.arrow-right.prevent=\"const t = ['create', 'preview', 'upload']; const n = t[(t.indexOf(tab) + 1) % 3]; $refs[n].focus(); $refs[n].click()\" @keydown.arrow-left.prevent=\"const t = ['create', 'preview', 'upload']; const n = t[(t.indexOf(tab) + 2) % 3]; $refs[n].focus(); $refs[n].click()\"><button type=\"button\" role=\"tab\" id=\"nf-tab-create\" x-ref=\"create\" aria-selected=\"true\" aria-controls=\"nf-pane-create\" :aria-selected=\"tab === 'create'\" :tabindex=\"tab === 'create' ? 0 : -1\" @click=\"tab = 'create'\" :class=\"tab === 'create' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'\" class=\"px-3 py-2 text-[13px] border-b-2 -mb-px\">Create new file</button> <button type=\"button\" role=\"tab\" id=\"nf-tab-preview\" x-ref=\"preview\" aria-selected=\"false\" aria-controls=\"nf-pane-preview\" :aria-selected=\"tab === 'preview'\" :tabindex=\"tab === 'preview' ? 0 : -1\" hx-post=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\" hx-target=\"#nf-preview\" hx-swap=\"innerHTML\" @click=\"tab = 'preview'\" @htmx:after:request=\"failed($event)\" :class=\"tab === 'preview' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'\" class=\"px-3 py-2 text-[13px] border-b-2 -mb-px\">Preview changes</button></div></div><div class=\"p-5 border-b border-border\"><label for=\"nf-path\" class=\"block text-[12px] font-medium mb-1.5\">File path <span class=\"text-destructive ml-0.5\" aria-hidden=\"true\">*</span></label> <input id=\"nf-path\" name=\"path\" type=\"text\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var11 string
-			templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(codeurl.Path(data.Owner, data.RepoName, "new-preview", data.Ref, "")).Resolve(ctx)
+			templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(data.Path).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 84, Col: 86}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 96, Col: 24}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" hx-target=\"#nf-preview\" hx-swap=\"innerHTML\" @click=\"tab = 'preview'\" @htmx:after:request=\"failed($event)\" :class=\"tab === 'preview' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'\" class=\"px-3 py-2 text-[13px] border-b-2 -mb-px\">Preview changes</button> <button type=\"button\" role=\"tab\" id=\"nf-tab-upload\" x-ref=\"upload\" aria-selected=\"false\" aria-controls=\"nf-pane-upload\" :aria-selected=\"tab === 'upload'\" :tabindex=\"tab === 'upload' ? 0 : -1\" @click=\"tab = 'upload'\" :class=\"tab === 'upload' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'\" class=\"px-3 py-2 text-[13px] border-b-2 -mb-px\">Upload a file</button></div></div><div class=\"p-5 border-b border-border\"><label for=\"nf-path\" class=\"block text-[12px] font-medium mb-1.5\">File path <span class=\"text-destructive ml-0.5\" aria-hidden=\"true\">*</span></label> <input id=\"nf-path\" name=\"path\" type=\"text\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\" placeholder=\"path/to/file.md\" required class=\"w-full h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring\"><p class=\"text-xs text-muted-foreground mt-1\">Directories in the path are created automatically.</p></div><div id=\"nf-pane-create\" role=\"tabpanel\" aria-labelledby=\"nf-tab-create\" x-show=\"tab === 'create'\" class=\"p-5\"><label for=\"nf-content\" class=\"block text-[12px] font-medium mb-1.5\">Contents</label> <textarea id=\"nf-content\" name=\"content\" rows=\"16\" data-code-editor data-code-path-input=\"nf-path\" placeholder=\"Type the file contents here…\" class=\"w-full px-3 py-2 text-[13px] font-mono bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring resize-y\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var12 string
-			templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(data.Path).Resolve(ctx)
+			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(textareaValue(data.Content))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 113, Col: 24}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 113, Col: 36}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "\" placeholder=\"path/to/file.md\" required class=\"w-full h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring\"><p class=\"text-xs text-muted-foreground mt-1\">Directories in the path are created automatically.</p></div><div id=\"nf-pane-create\" role=\"tabpanel\" aria-labelledby=\"nf-tab-create\" x-show=\"tab === 'create'\" class=\"p-5\"><label for=\"nf-content\" class=\"block text-[12px] font-medium mb-1.5\">Contents</label> <textarea id=\"nf-content\" name=\"content\" rows=\"16\" data-code-editor data-code-path-input=\"nf-path\" placeholder=\"Type the file contents here…\" class=\"w-full px-3 py-2 text-[13px] font-mono bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring resize-y\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</textarea></div><div id=\"nf-pane-preview\" role=\"tabpanel\" aria-labelledby=\"nf-tab-preview\" x-show=\"tab === 'preview'\" style=\"display: none\" class=\"p-5\"><div id=\"nf-preview\" x-ref=\"result\" aria-live=\"polite\" class=\"text-sm text-muted-foreground\">Loading preview…</div></div></div><div class=\"rounded-md border border-border bg-card p-5 flex flex-col gap-5\"><div><label for=\"nf-message\" class=\"block text-[12px] font-medium mb-1.5\">Commit message</label> <input id=\"nf-message\" name=\"message\" type=\"text\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var13 string
-			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(textareaValue(data.Content))
+			templ_7745c5c3_Var13, templ_7745c5c3_Err = templruntime.NewAttributeExpression(data.Message).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 130, Col: 36}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 127, Col: 27}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</textarea></div><div id=\"nf-pane-preview\" role=\"tabpanel\" aria-labelledby=\"nf-tab-preview\" x-show=\"tab === 'preview'\" style=\"display: none\" class=\"p-5\"><div id=\"nf-preview\" x-ref=\"result\" aria-live=\"polite\" class=\"text-sm text-muted-foreground\">Loading preview…</div></div><div id=\"nf-pane-upload\" role=\"tabpanel\" aria-labelledby=\"nf-tab-upload\" x-show=\"tab === 'upload'\" style=\"display: none\" class=\"p-5\" x-data=\"{ name: '', dragging: false, pick(files) { this.name = files.length ? files[0].name : '' } }\"><p id=\"nf-file-label\" class=\"block text-[12px] font-medium mb-1.5\">Upload a file</p><div @dragover.prevent=\"dragging = true\" @dragleave=\"dragging = false\" @drop.prevent=\"dragging = false; $refs.file.files = $event.dataTransfer.files; pick($refs.file.files)\" :class=\"dragging ? 'border-ring bg-accent' : 'border-border bg-muted/30'\" class=\"rounded-md border border-dashed px-4 py-5 text-center\"><input id=\"nf-file\" name=\"file\" type=\"file\" x-ref=\"file\" @change=\"pick($event.target.files)\" class=\"sr-only\" tabindex=\"-1\" aria-hidden=\"true\"><p class=\"text-[13px] text-muted-foreground\">Drop a file here, or</p><button type=\"button\" @click=\"$refs.file.click()\" aria-describedby=\"nf-file-hint\" aria-labelledby=\"nf-file-label nf-file-choose\" class=\"mt-2 h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"></line></svg> <span id=\"nf-file-choose\" x-text=\"name ? 'Change file' : 'Choose file'\">Choose file</span></button><p x-show=\"name\" x-cloak class=\"mt-2 font-mono text-[13px] break-all\" x-text=\"name\" aria-live=\"polite\"></p><p id=\"nf-file-hint\" class=\"mt-2 text-[12px] text-muted-foreground\">One file per commit, up to 25 MB. An uploaded file replaces the typed contents. End the path with / to keep the uploaded file's name.</p></div></div></div><div class=\"rounded-md border border-border bg-card p-5 flex flex-col gap-5\"><div><label for=\"nf-message\" class=\"block text-[12px] font-medium mb-1.5\">Commit message</label> <input id=\"nf-message\" name=\"message\" type=\"text\" value=\"")
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var13)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var14 string
-			templ_7745c5c3_Var14, templ_7745c5c3_Err = templruntime.NewAttributeExpression(data.Message).Resolve(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 177, Col: 27}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var14)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\" placeholder=\"Add new file\" class=\"w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring\"></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" placeholder=\"Add new file\" class=\"w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring\"></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -238,12 +215,12 @@ func NewFile(data view.NewFileData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<input type=\"hidden\" name=\"target\" value=\"direct\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<input type=\"hidden\" name=\"target\" value=\"direct\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -251,46 +228,46 @@ func NewFile(data view.NewFileData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<div class=\"flex items-center gap-2\"><button type=\"submit\" class=\"h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium\" x-text=\"target === 'branch' ? 'Propose new file' : 'Commit new file'\">Commit new file</button> <a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<div class=\"flex items-center gap-2\"><button type=\"submit\" class=\"h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium\" x-text=\"target === 'branch' ? 'Propose new file' : 'Commit new file'\">Commit new file</button> <a href=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var14 string
+			templ_7745c5c3_Var14, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL("/" + data.Owner + "/" + data.RepoName)).ResolveURL(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 142, Col: 68}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var14)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\" class=\"h-9 px-3 inline-flex items-center text-[13px] text-muted-foreground rounded-md hover:bg-accent hover:text-foreground\">Cancel</a></div></form></div><script src=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var15 string
-			templ_7745c5c3_Var15, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL("/" + data.Owner + "/" + data.RepoName)).ResolveURL(ctx)
+			templ_7745c5c3_Var15, templ_7745c5c3_Err = templruntime.NewAttributeExpression(assets.URL("/static/vendor/codemirror.min.js")).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 192, Col: 68}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 146, Col: 62}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var15)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\" class=\"h-9 px-3 inline-flex items-center text-[13px] text-muted-foreground rounded-md hover:bg-accent hover:text-foreground\">Cancel</a></div></form><script>\n\t\t\t\t(function () {\n\t\t\t\t\tvar form = document.getElementById('newfile-form');\n\t\t\t\t\tvar error = document.getElementById('nf-size-error');\n\t\t\t\t\tvar checking = false;\n\t\t\t\t\tvar ready = false;\n\t\t\t\t\tform.addEventListener('submit', async function (event) {\n\t\t\t\t\t\tif (ready) { ready = false; return; }\n\t\t\t\t\t\tevent.preventDefault();\n\t\t\t\t\t\tif (checking) return;\n\t\t\t\t\t\tchecking = true;\n\t\t\t\t\t\ttry {\n\t\t\t\t\t\t\tvar size = (await new Response(new FormData(form)).blob()).size;\n\t\t\t\t\t\t\tif (size > 26 * 1024 * 1024) {\n\t\t\t\t\t\t\t\terror.hidden = false;\n\t\t\t\t\t\t\t\terror.scrollIntoView({ block: 'nearest' });\n\t\t\t\t\t\t\t\treturn;\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\terror.hidden = true;\n\t\t\t\t\t\t\tready = true;\n\t\t\t\t\t\t\tform.requestSubmit(event.submitter);\n\t\t\t\t\t\t} finally { checking = false; }\n\t\t\t\t\t});\n\t\t\t\t})();\n\t\t\t</script></div><script src=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "\" defer></script> <script src=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var16 string
-			templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression(assets.URL("/static/vendor/codemirror.min.js")).ResolveURL(ctx)
+			templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression(assets.URL("/static/code-editor.js")).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 221, Col: 62}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 147, Col: 52}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\" defer></script> <script src=\"")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var17 string
-			templ_7745c5c3_Var17, templ_7745c5c3_Err = templruntime.NewAttributeExpression(assets.URL("/static/code-editor.js")).ResolveURL(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/new_file.templ`, Line: 222, Col: 52}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var17)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\" defer></script>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\" defer></script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

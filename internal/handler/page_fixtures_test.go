@@ -47,6 +47,8 @@ func pageRouter(h *handler.Handler) http.Handler {
 	r.Get("/{owner}/{repo}/releases/new", h.PageReleaseNew)
 	r.Get("/{owner}/{repo}/new/{ref}", h.PageNewFile)
 	r.Post("/{owner}/{repo}/new/{ref}", h.SubmitNewFile)
+	r.Get("/{owner}/{repo}/upload/{ref}", h.PageUpload)
+	r.Post("/{owner}/{repo}/upload/{ref}", h.SubmitUpload)
 	r.Get("/{owner}/{repo}/settings", h.PageRepoSettings)
 	r.Post("/{owner}/{repo}/settings/general", h.UpdateRepoGeneral)
 	r.Post("/{owner}/{repo}/settings/rename", h.RenameRepoSettings)

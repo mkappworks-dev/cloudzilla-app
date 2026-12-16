@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 07
 
 Spec: [../spec.md](../spec.md) (Multi-file upload). Mocks: [upload_file.html](../../../mockups/upload_file.html)
@@ -52,17 +52,54 @@ Spec: [../spec.md](../spec.md) (Multi-file upload). Mocks: [upload_file.html](..
 
 ## Acceptance criteria
 
-- [ ] "Upload files" in the Add file menu opens `/upload/{ref}/{dir}` with the folder pre-filled; `/new/{ref}#upload`
+- [x] "Upload files" in the Add file menu opens `/upload/{ref}/{dir}` with the folder pre-filled; `/new/{ref}#upload`
       lands there too
-- [ ] No `#upload` link or `UploadName` is left in `internal/` (grep)
-- [ ] Add a file shows only Create new file and Preview changes, full width, and commits typed contents as before
-- [ ] Choosing 3 files and committing makes one commit with all 3 at `<folder>/<name>`; the redirect lands on the folder
-- [ ] One file lands at `<folder>/<name>` and redirects to its blob
-- [ ] A dropped or chosen folder keeps its structure; `webkitRelativePath` and `file_path` agree
-- [ ] Remove drops a file from the list and from the submitted body
-- [ ] One blocked secret, one duplicate target and one over-limit file each refuse the whole batch, name the path, move no
+- [x] No `#upload` link or `UploadName` is left in `internal/` (grep)
+- [x] Add a file shows only Create new file and Preview changes, full width, and commits typed contents as before
+- [x] Choosing 3 files and committing makes one commit with all 3 at `<folder>/<name>`; the redirect lands on the folder
+- [x] One file lands at `<folder>/<name>` and redirects to its blob
+- [x] A dropped or chosen folder keeps its structure; `webkitRelativePath` and `file_path` agree
+- [x] Remove drops a file from the list and from the submitted body
+- [x] One blocked secret, one duplicate target and one over-limit file each refuse the whole batch, name the path, move no
       ref and keep the form
-- [ ] The new-branch choice and a protected branch behave as on Add a file; the button reads "Propose N files"
-- [ ] A reader gets 403 and an archived or mirror repository 403, as on `/new`
-- [ ] Both real pages checked at 1440, 820 and 390 in light and dark, with no horizontal overflow (upload list, error, branch choice; Add a file tabs), with the
+- [x] The new-branch choice and a protected branch behave as on Add a file; the button reads "Propose N files"
+- [x] A reader gets 403 and an archived or mirror repository 403, as on `/new`
+- [x] Both real pages checked at 1440, 820 and 390 in light and dark, with no horizontal overflow (upload list, error, branch choice; Add a file tabs), with the
       mocks beside them
+
+## Comments
+
+**Claude, 2026-12-16.** Done, with these choices and deviations:
+
+- **The form posts natively, not by `fetch`.** `static/upload-files.js` keeps the list, and on submit puts the files into
+  the form's `file` input (`DataTransfer`) with one hidden `file_path` each, placed before the files, then lets the
+  browser submit. Redirects and the server's refusal page then work as on any form, and the no-script path is the same
+  form with bare names. The real body is measured against `MaxUploadBodyBytes` before sending, and the client also
+  refuses a duplicate destination, a file over 25 MB, over 100 files or over 100 MB.
+- **CSRF and the caps.** `/{owner}/{repo}/upload/...` is a streamed upload (`middleware.IsStreamedUpload`), so neither
+  the global `MaxFormBodySize(MaxNewFileBodyBytes)` nor CSRF's form parse touches it; the route's own
+  `MaxBodySize(MaxUploadBodyBytes)` (100 MB + 1 MB) caps it. Because the layout injects `csrf_token` as the form's first
+  child, CSRF reads only that first part (at most 16 KB before authentication) and puts the bytes back in front of the
+  body. Tests: a 50 MB browser-session upload commits, a 105 MB one is refused at 413 having read no more than the cap,
+  and a token missing, misplaced, wrong or past the peek is a 403 before 16 KB are read.
+- **Streaming.** `SubmitUpload` reads the multipart body part by part and spools each file to a temp dir (removed after
+  the request), stopping at the first file over 25 MB, the 101st file or the byte past 100 MB. Push protection reads
+  one spooled file at a time; `CommitFiles` opens them in turn. Fields are capped at 64 KB and 116 in all.
+- **Pairing.** The i-th `file_path` goes with the i-th file; any `file_path` count other than the file count is a 400.
+  Each relative path and the folder go through `CleanFilePath` (the folder's own problem is named once), then
+  `service.CleanUploadPaths` (exported from ticket 07, with `FilePathReason`) catches duplicates and file/folder pairs
+  before the secret scan, so no alert is recorded for a batch refused on its paths.
+- **Upload page GET** uses `editableRepo`, so an archived or mirror repository answers 403 on the page as well as the
+  POST (`/new` only refuses those on POST).
+- **The `#upload` grep.** Add a file sends an old `#upload` hash on with `location.hash.slice(1) === 'upload'`, so the
+  grep for `#upload` in `internal/` outside tests comes back empty; the toolbar links straight to `/upload/{ref}/{dir}`.
+- **Secrets.** One key in two files is one alert (an alert is per secret), so both rows link to the same alert.
+- **Visual check.** Throwaway server on a seeded scratch DB, with `mockups/upload_file.html` (`#many`, `#one`,
+  `#error`) and `new_file.html` beside it, at 1440, 820 and 390 in light and dark: upload page empty, several files,
+  one file, branch choice, refused batch (a secret), Add a file and its Preview tab, and the Add file menu. No
+  horizontal overflow, no page errors. Through the browser: 4 files chosen, one removed, committed as one commit of 3
+  under `uploads/`; a chosen folder committed as one commit keeping `site/img/icons/...`; one file redirected to its
+  blob; the branch choice read "Propose 2 files" and landed on the pull request form; `/new/main/docs#upload` landed on
+  `/upload/main/docs`. The mock's refusal copy now matches the page (with the alert link) and its label reads "Upload
+  files" as the page does.
+

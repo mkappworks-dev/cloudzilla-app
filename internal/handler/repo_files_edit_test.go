@@ -210,7 +210,7 @@ func TestNewFile_PageLoadsTheEditorAndKeepsTheTextarea(t *testing.T) {
 		t.Fatalf("want 200, got %d: %.300s", rr.Code, rr.Body.String())
 	}
 	body := rr.Body.String()
-	for _, want := range []string{`<textarea id="nf-content"`, `data-code-editor`, `/static/vendor/codemirror.min.js`, `type="file"`} {
+	for _, want := range []string{`<textarea id="nf-content"`, `data-code-editor`, `/static/vendor/codemirror.min.js`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
 		}
@@ -550,12 +550,6 @@ func TestSubmitNewFile_TypedContentCommitsLF(t *testing.T) {
 	if got := r.contents(t, "typed.sh"); got != "a\nb\n" {
 		t.Errorf("typed.sh = %q, want LF", got)
 	}
-	if rr := postUpload(t, r.api, r.owner.token, r.path+"/new/main", url.Values{"path": {"up.txt"}}, []byte("a\r\nb\r\n")); rr.Code != http.StatusSeeOther {
-		t.Fatalf("upload: want 303, got %d: %s", rr.Code, rr.Body.String())
-	}
-	if got := r.contents(t, "up.txt"); got != "a\r\nb\r\n" {
-		t.Errorf("up.txt = %q, want it byte for byte", got)
-	}
 }
 
 func TestEditFile_AcceptsTheBrowserMultipartForm(t *testing.T) {
@@ -705,6 +699,9 @@ func TestWebCommits_RunPushSideEffects(t *testing.T) {
 		{"delete", func(t *testing.T, r editRepo) *httptest.ResponseRecorder {
 			return send(t, r.api, http.MethodPost, r.owner.token, r.path+"/delete/main/a.txt",
 				url.Values{"blob_sha": {r.blobSHA(t, "a.txt")}}, true)
+		}},
+		{"upload files", func(t *testing.T, r editRepo) *httptest.ResponseRecorder {
+			return postFiles(t, r.api, r.owner.token, r.path+"/upload/main", nil, upFile("x.txt", "", "x\n"), upFile("y.txt", "", "y\n"))
 		}},
 	}
 	for _, tt := range tests {

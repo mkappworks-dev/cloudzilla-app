@@ -1,11 +1,15 @@
 package middleware
 
 import (
+	"bytes"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
+	"mime"
+	"mime/multipart"
 	"net/http"
 	"strings"
 )
@@ -103,12 +107,16 @@ func CSRF(secure bool) func(http.Handler) http.Handler {
 
 			// Validate CSRF token from header (HTMX/AJAX) or form field (plain HTML forms)
 			submitted := r.Header.Get("X-CSRF-Token")
-			if submitted == "" && !IsStreamedUpload(r) {
+			switch {
+			case submitted != "":
+			case !IsStreamedUpload(r):
 				if tooLarge := parseForm(r); tooLarge != nil {
 					http.Error(w, "request body is larger than "+sizeText(tooLarge.Limit), http.StatusRequestEntityTooLarge)
 					return
 				}
 				submitted = r.FormValue("csrf_token")
+			case r.Method == http.MethodPost && isWebUploadPath(r.URL.Path):
+				submitted = leadingFormToken(r)
 			}
 			if submitted == "" || subtle.ConstantTimeCompare([]byte(submitted), []byte(token)) != 1 {
 				http.Error(w, "CSRF token mismatch", http.StatusForbidden)
@@ -133,6 +141,35 @@ func parseForm(r *http.Request) *http.MaxBytesError {
 		return tooLarge
 	}
 	return nil
+}
+
+// formTokenPeekBytes bounds what leadingFormToken reads, before authentication, looking for the token.
+const formTokenPeekBytes = 16 << 10
+
+// leadingFormToken reads the csrf_token field a browser posts first in a streamed form, the one layout.templ prepends,
+// then puts the bytes it read back in front of the body so the route parses the whole form.
+func leadingFormToken(r *http.Request) string {
+	mediaType, params, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if mediaType != "multipart/form-data" || params["boundary"] == "" {
+		return ""
+	}
+	body := r.Body
+	var read bytes.Buffer
+	defer func() {
+		r.Body = struct {
+			io.Reader
+			io.Closer
+		}{io.MultiReader(&read, body), body}
+	}()
+	part, err := multipart.NewReader(io.TeeReader(io.LimitReader(body, formTokenPeekBytes), &read), params["boundary"]).NextPart()
+	if err != nil || part.FormName() != "csrf_token" || part.FileName() != "" {
+		return ""
+	}
+	token, err := io.ReadAll(io.LimitReader(part, 256))
+	if err != nil {
+		return ""
+	}
+	return string(token)
 }
 
 // sizeText rounds down to whole megabytes, which keeps "larger than" true.

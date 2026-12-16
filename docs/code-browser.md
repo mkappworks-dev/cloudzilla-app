@@ -15,6 +15,8 @@
 | Commit as a patch       | `/{owner}/{repo}/commit/{sha}.patch`           |
 | Commit as a diff        | `/{owner}/{repo}/commit/{sha}.diff`            |
 | Branches & Tags         | `/{owner}/{repo}/refs`                         |
+| Add a file (GET/POST)   | `/{owner}/{repo}/new/{ref}/{path...}`          |
+| Upload files (GET/POST) | `/{owner}/{repo}/upload/{ref}/{path...}`       |
 | Edit file (GET/POST)    | `/{owner}/{repo}/edit/{ref}/{path...}`         |
 | Edit preview (POST)     | `/{owner}/{repo}/edit-preview/{ref}/{path...}` |
 | Delete file (POST)      | `/{owner}/{repo}/delete/{ref}/{path...}`       |
@@ -23,8 +25,9 @@
 
 A ref may contain `/` (`feature/x`), so chi's one-segment `{ref}` can't tell where it ends. Handlers rejoin `{ref}` and
 `*` (`routeRefPath`) and split them with `CodeService.SplitRefPath`: the longest branch or tag that ends at a segment
-boundary wins, and otherwise the first segment is the ref. The new-file POST and archive routes take the whole tail as
-the ref. Raw goes through `SplitRefPath` too, so `/raw/feature/x/README.md` serves `README.md` on `feature/x`.
+boundary wins, and otherwise the first segment is the ref. The new-file and upload POSTs and the archive route take the
+whole tail as the ref. Raw goes through `SplitRefPath` too, so `/raw/feature/x/README.md` serves `README.md` on
+`feature/x`.
 
 Git allows `#`, `?`, `%` and `'` in refs and file names, so every link and redirect to a ref or path is built with
 `internal/codeurl`: `codeurl.Path(owner, repo, kind, ref, path)` escapes each `/`-separated segment of the ref and path
@@ -225,10 +228,28 @@ commits are (`UserService.CommitAuthor`, so the keep-email-private setting appli
   The direct choice is disabled with the rule's message on a branch whose rule requires a pull request, and the new
   branch choice is preselected; a forged `direct` is still refused with 422 as under Protected branches. The submit
   button reads "Propose changes" for the branch choice.
-- **Add a file** (`SubmitNewFile`) offers the same choice through the shared `commitTargetFields`
-  (`CodeService.CommitFileOnNewBranch`), with the page at the edit page's width and action row. Typed contents and an
-  upload both go to the new branch; the button reads "Propose new file". In an empty repository the choice is hidden,
-  since there is no branch to start one from and the first commit creates the branch.
+- **Add a file** (`SubmitNewFile`) commits typed contents only, with two tabs, Create new file and Preview changes, at
+  full width. It offers the same choice through the shared `commitTargetFields` (`CodeService.CommitFileOnNewBranch`);
+  the button reads "Propose new file". In an empty repository the choice is hidden, since there is no branch to start
+  one from and the first commit creates the branch. An old `/new/{ref}#upload` link is sent on to the upload page.
+- **Upload files** (`PageUpload` / `SubmitUpload`, `GET`/`POST /{owner}/{repo}/upload/{ref}[/{dir...}]`, opened from the
+  Add file menu): the path field is always a destination folder (blank or `/` for the root, the `{dir}` prefilled), and
+  each file lands at `<folder>/<its relative path>`, so a chosen or dropped folder keeps its layout. A file already on
+  the branch is replaced. `static/upload-files.js` keeps the list (destination, size, Remove), then hands the files to
+  the form's `file` input with one `file_path` field each, before the files, because a multipart file name loses its
+  folders; the form posts natively, and without the script the plain `multiple` input sends bare names. The server pairs
+  the i-th `file_path` with the i-th file and refuses (400) a count that differs. Limits are 25 MB a file and 100 files
+  and 100 MB a commit (`service.MaxUpload*`); the client checks them first, and the server stops reading at the first
+  one broken (413). The route is a streamed upload (`middleware.IsStreamedUpload`): the global form cap and the CSRF
+  form parse skip it, CSRF reads only the token the layout prepends as the first part (or the header), and the route's
+  own `MaxUploadBodyBytes` caps the body. Each file is spooled to a temp file, so memory holds one at a time. It is all
+  or nothing: every path goes through `CleanFilePath` (`.git`, `..` and empty segments refused), duplicates and a
+  file/folder clash in the batch are refused (`service.CleanUploadPaths`), push protection scans every file and lists
+  each one holding a secret, and branch protection, quota, archived and mirror checks run once, before
+  `CodeService.CommitFiles` (or `CommitFilesOnNewBranch`) makes one commit. A refusal re-renders the page at its status
+  with the folder, message and target kept, one alert naming the failing paths and the chosen names to pick again. The
+  message defaults to "Add <name>" or "Add N files"; one file redirects to its blob, several to the folder's tree, and
+  the new-branch choice ("Propose N files") to the pull request form.
 - **Line endings:** a browser submits textarea line breaks as CRLF. `textareaText` turns them back into LF, or keeps
   CRLF when the original file used CRLF on every line. New file's textarea goes through it too; uploads are committed
   byte for byte. Content over 1 MiB after that is refused with 413, and `MaxEditFileBodyBytes` leaves room for CRLF
@@ -237,11 +258,11 @@ commits are (`UserService.CommitAuthor`, so the keep-email-private setting appli
 - **Delete dialog:** posts with htmx to `DeleteFile`, which prunes the folders the deletion empties and answers
   `HX-Redirect` to the nearest folder left (or the branch's root tree). Refusals come back as JSON `{"error"}`, which
   `ConfirmDialog` shows as a toast.
-- Each web commit (New file, edit, rename, delete, the profile README editor, an applied suggestion) returns the
-  `RefUpdate` it made, and its handler passes it to `PushService.AfterWebCommit`, so it runs everything a push does; see
-  [git-transport](./git-transport.md#after-a-push). A refused commit runs nothing. New file and edit run push protection
-  first (`PushScanService.CheckWebContent`, the policy and text of a push): a blocking key is a 422 in the form's alert
-  with the text kept, and a delete or a rename that leaves the text as it was scans nothing; see
+- Each web commit (New file, Upload files, edit, rename, delete, the profile README editor, an applied suggestion)
+  returns the `RefUpdate` it made, and its handler passes it to `PushService.AfterWebCommit`, so it runs everything a
+  push does; see [git-transport](./git-transport.md#after-a-push). A refused commit runs nothing. New file and edit run
+  push protection first (`PushScanService.CheckWebContent`, the policy and text of a push): a blocking key is a 422 in
+  the form's alert with the text kept, and a delete or a rename that leaves the text as it was scans nothing; see
   [git-transport](./git-transport.md). Web commits consult no branch protection; `block_force_push` can't trigger on a
   fast-forward. PR merges and wiki edits don't run them.
 

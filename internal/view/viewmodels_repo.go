@@ -77,7 +77,7 @@ func ForkSyncCommits(n int) string {
 	return ForkSyncCount(n) + " commits"
 }
 
-// NewFileData holds template data for the create-file / upload page.
+// NewFileData holds template data for the Add a file page.
 type NewFileData struct {
 	BasePage
 	Owner    string
@@ -89,13 +89,35 @@ type NewFileData struct {
 	Message  string
 	Error    string
 	Secret   *SecretBlock
-	// UploadName is the file a refused submit carried: a file input can't be
-	// refilled, so the page asks for it again.
-	UploadName string
 	CommitTarget
 	// RefExists is false in an empty repository, where the first commit creates Ref and there is no branch to start
 	// a new one from.
 	RefExists bool
+}
+
+// UploadFilesData holds template data for the Upload files page.
+type UploadFilesData struct {
+	BasePage
+	Owner    string
+	RepoName string
+	Ref      string
+	Folder   string // as typed: where the files land, blank for the root
+	Message  string
+	Error    string
+	Problems []UploadProblem
+	// Chosen names the files a refused submit carried: a file input can't be refilled, so the page asks for them again.
+	Chosen []string
+	CommitTarget
+	// RefExists is false in an empty repository, as on NewFileData.
+	RefExists bool
+	// MaxBodyBytes is the request body the server takes, which the form checks before it sends.
+	MaxBodyBytes int64
+}
+
+// UploadProblem is one reason an upload was refused, naming the file unless Path is blank. AlertURL links a blocked
+// secret's alert.
+type UploadProblem struct {
+	Path, Reason, AlertURL string
 }
 
 // CommitTarget is the new and edit file pages' "Commit to" choice.

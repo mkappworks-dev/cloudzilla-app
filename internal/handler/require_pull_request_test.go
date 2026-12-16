@@ -61,12 +61,13 @@ func TestRequirePullRequest_EditFormKeepsTheText(t *testing.T) {
 	}
 }
 
-func TestRequirePullRequest_NewFileUploadCanBeReselected(t *testing.T) {
+func TestRequirePullRequest_UploadCanBeReselected(t *testing.T) {
 	r := seedEditRepo(t)
 	r.requirePullRequest(t, "main")
-	rr := postUpload(t, r.api, r.owner.token, r.path+"/new/main", url.Values{"path": {"new.txt"}, "content": {"keep text"}}, []byte("upload"))
-	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), `Choose <span class="font-mono">upload.bin</span> again`) || !strings.Contains(rr.Body.String(), "keep text") {
-		t.Fatalf("want a refusal with the upload notice and typed text, got %d: %.500s", rr.Code, rr.Body.String())
+	rr := postFiles(t, r.api, r.owner.token, r.path+"/upload/main", url.Values{"message": {"keep text"}}, upFile("new.txt", "", "upload"))
+	body := rr.Body.String()
+	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(body, `Choose these again: <span class="font-mono text-[12px] break-words">new.txt</span>`) || !strings.Contains(body, `value="keep text"`) {
+		t.Fatalf("want a refusal naming the file and keeping the message, got %d: %.500s", rr.Code, body)
 	}
 }
 

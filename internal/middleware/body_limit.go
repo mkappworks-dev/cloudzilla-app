@@ -71,7 +71,14 @@ func IsStreamedUpload(r *http.Request) bool {
 	if r.Method == http.MethodPut && genericUploadPath.MatchString(r.URL.Path) {
 		return true
 	}
-	return r.Method == http.MethodPost && releaseAssetUploadPath.MatchString(r.URL.Path)
+	return r.Method == http.MethodPost && (releaseAssetUploadPath.MatchString(r.URL.Path) || isWebUploadPath(r.URL.Path))
+}
+
+// isWebUploadPath is the Upload files form, /{owner}/{repo}/upload/{ref}/...: no owner can be named api, so no API
+// route matches it.
+func isWebUploadPath(path string) bool {
+	seg := strings.Split(strings.TrimPrefix(path, "/"), "/")
+	return len(seg) >= 4 && seg[0] != "" && seg[0] != "api" && seg[1] != "" && seg[2] == "upload" && seg[3] != ""
 }
 
 // isLFSPath is /{owner}/{repo}.git/info/lfs/... and /{owner}/{repo}.git/lfs/objects/{oid}. git-lfs always adds the

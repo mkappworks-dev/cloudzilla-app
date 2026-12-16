@@ -71,8 +71,6 @@ func TestNewFilePage_HasTheTabsAndTheStayingTextarea(t *testing.T) {
 		`hx-post="` + r.path + `/new-preview/main"`,
 		`id="nf-content"`,
 		`id="nf-preview"`,
-		`id="nf-pane-upload"`,
-		"up to 25 MB",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)

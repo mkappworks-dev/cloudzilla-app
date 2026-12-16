@@ -163,7 +163,7 @@
   if (location.hash === '#error') {
     var err = document.getElementById('nf-error');
     err.hidden = false;
-    err.innerHTML = '<p>2 files weren&rsquo;t added, so nothing was committed.</p><ul class="mt-1 list-disc pl-5 font-mono text-[12px]"><li>docs/.env.example looks like it holds a secret: an AWS access key ID</li><li>docs/deploy.md is listed twice</li></ul><p class="mt-1">A browser can&rsquo;t keep chosen files across a refusal. Choose these again: <span class="font-mono text-[12px]">img/architecture.png, img/request-flow.png, img/login.png, deploy.md, backup.md, .env.example</span></p>';
+    err.innerHTML = '<p>2 files weren&rsquo;t added, so nothing was committed.</p><ul class="mt-1 list-disc pl-5 font-mono text-[12px] break-words"><li>docs/.env.example holds a secret: AWS access key ID on line 1 <a href="#" class="font-sans underline underline-offset-2 hover:text-foreground">View the security alert</a></li><li>docs/deploy.md is listed twice</li></ul><p class="mt-1">A browser can&rsquo;t keep chosen files across a refusal. Choose these again: <span class="font-mono text-[12px] break-words">img/architecture.png, img/request-flow.png, img/login.png, deploy.md, backup.md, .env.example</span></p>';
   }
 })();
 </script>

@@ -209,7 +209,7 @@ func (s *CodeService) CommitFilesOnNewBranch(owner, repoName, branch, newBranch 
 
 // commitFiles is CommitFiles, committing onto newBranch when it is set.
 func (s *CodeService) commitFiles(owner, repoName, branch, newBranch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
-	paths, err := cleanUploadPaths(files)
+	paths, err := CleanUploadPaths(files)
 	if err != nil {
 		return RefUpdate{}, err
 	}
@@ -254,9 +254,9 @@ func (s *CodeService) commitFiles(owner, repoName, branch, newBranch string, fil
 	return s.commitNewBranch(ctx, repo, newBranch, parent, rootHash, author, message)
 }
 
-// cleanUploadPaths cleans every file's path, refusing a bad one, a path listed twice, and a path that is a file in one
-// entry and a folder in another.
-func cleanUploadPaths(files []UploadedFile) ([]string, error) {
+// CleanUploadPaths cleans every file's path, refusing a bad one, a path listed twice, and a path that is a file in one
+// entry and a folder in another, as one *BatchInvalidError. CommitFiles runs it first.
+func CleanUploadPaths(files []UploadedFile) ([]string, error) {
 	switch {
 	case len(files) == 0:
 		return nil, batchInvalid(BatchProblem{Reason: "choose at least one file"})
@@ -269,7 +269,7 @@ func cleanUploadPaths(files []UploadedFile) ([]string, error) {
 	for i, f := range files {
 		p, err := CleanFilePath(f.Path)
 		if err != nil {
-			problems = append(problems, BatchProblem{Path: f.Path, Reason: filePathReason(err)})
+			problems = append(problems, BatchProblem{Path: f.Path, Reason: FilePathReason(err)})
 			continue
 		}
 		paths[i] = p
@@ -294,7 +294,8 @@ func cleanUploadPaths(files []UploadedFile) ([]string, error) {
 	return paths, nil
 }
 
-func filePathReason(err error) string {
+// FilePathReason is why CleanFilePath refused a path, worded to follow the path.
+func FilePathReason(err error) string {
 	var pathErr *filePathError
 	switch {
 	case errors.As(err, &pathErr):

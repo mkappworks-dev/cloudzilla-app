@@ -10,7 +10,7 @@ import (
 
 templ NewFile(data view.NewFileData) {
 	@layout.Base(data.BasePage, "New file · "+data.Owner+"/"+data.RepoName) {
-		<div class="space-y-6 max-w-5xl">
+		<div class="space-y-6">
 			<section aria-labelledby="newfile-title">
 				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
@@ -30,12 +30,8 @@ templ NewFile(data view.NewFileData) {
 			if data.Error != "" {
 				<div role="alert" class="text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2">
 					<p>{ data.Error }</p>
-					if data.UploadName != "" {
-						<p class="mt-1">Choose <span class="font-mono">{ data.UploadName }</span> again to upload it.</p>
-					}
 				</div>
 			}
-			<div id="nf-size-error" role="alert" hidden class="text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2">Files are limited to 25 MB. Reduce the form size and try again.</div>
 
 			<form
 				id="newfile-form"
@@ -45,19 +41,19 @@ templ NewFile(data view.NewFileData) {
 				x-data={ commitTargetState(data.CommitTarget) }
 				class="space-y-5"
 			>
-				<input type="hidden" name="dir" value={ data.Dir }/>
 				<div
 					class="rounded-md border border-border bg-card"
-					x-data="{ tab: location.hash === '#upload' ? 'upload' : 'create', failed(e) { const r = e.detail.ctx.response; if (!r || r.status >= 400) this.$refs.result.textContent = 'Couldn\u2019t load the preview.' } }"
-					id="upload"
+					x-data="{ tab: 'create', failed(e) { const r = e.detail.ctx.response; if (!r || r.status >= 400) this.$refs.result.textContent = 'Couldn\u2019t load the preview.' } }"
+					data-upload-url={ codeurl.Path(data.Owner, data.RepoName, "upload", data.Ref, data.Dir) }
+					x-init="location.hash.slice(1) === 'upload' && location.replace($el.dataset.uploadUrl)"
 				>
 					<div class="flex items-center border-b border-border px-3">
 						<div
 							role="tablist"
-							aria-label="How to add the file"
+							aria-label="New file"
 							class="flex"
-							@keydown.arrow-right.prevent="const t = ['create', 'preview', 'upload']; const n = t[(t.indexOf(tab) + 1) % 3]; $refs[n].focus(); $refs[n].click()"
-							@keydown.arrow-left.prevent="const t = ['create', 'preview', 'upload']; const n = t[(t.indexOf(tab) + 2) % 3]; $refs[n].focus(); $refs[n].click()"
+							@keydown.arrow-right.prevent="const n = tab === 'create' ? 'preview' : 'create'; $refs[n].focus(); $refs[n].click()"
+							@keydown.arrow-left.prevent="const n = tab === 'create' ? 'preview' : 'create'; $refs[n].focus(); $refs[n].click()"
 						>
 							<button
 								type="button"
@@ -89,19 +85,6 @@ templ NewFile(data view.NewFileData) {
 								:class="tab === 'preview' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'"
 								class="px-3 py-2 text-[13px] border-b-2 -mb-px"
 							>Preview changes</button>
-							<button
-								type="button"
-								role="tab"
-								id="nf-tab-upload"
-								x-ref="upload"
-								aria-selected="false"
-								aria-controls="nf-pane-upload"
-								:aria-selected="tab === 'upload'"
-								:tabindex="tab === 'upload' ? 0 : -1"
-								@click="tab = 'upload'"
-								:class="tab === 'upload' ? 'border-foreground text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'"
-								class="px-3 py-2 text-[13px] border-b-2 -mb-px"
-							>Upload a file</button>
 						</div>
 					</div>
 					<div class="p-5 border-b border-border">
@@ -132,39 +115,6 @@ templ NewFile(data view.NewFileData) {
 					<div id="nf-pane-preview" role="tabpanel" aria-labelledby="nf-tab-preview" x-show="tab === 'preview'" style="display: none" class="p-5">
 						<div id="nf-preview" x-ref="result" aria-live="polite" class="text-sm text-muted-foreground">Loading preview…</div>
 					</div>
-					<div
-						id="nf-pane-upload"
-						role="tabpanel"
-						aria-labelledby="nf-tab-upload"
-						x-show="tab === 'upload'"
-						style="display: none"
-						class="p-5"
-						x-data="{ name: '', dragging: false, pick(files) { this.name = files.length ? files[0].name : '' } }"
-					>
-						<p id="nf-file-label" class="block text-[12px] font-medium mb-1.5">Upload a file</p>
-						<div
-							@dragover.prevent="dragging = true"
-							@dragleave="dragging = false"
-							@drop.prevent="dragging = false; $refs.file.files = $event.dataTransfer.files; pick($refs.file.files)"
-							:class="dragging ? 'border-ring bg-accent' : 'border-border bg-muted/30'"
-							class="rounded-md border border-dashed px-4 py-5 text-center"
-						>
-							<input id="nf-file" name="file" type="file" x-ref="file" @change="pick($event.target.files)" class="sr-only" tabindex="-1" aria-hidden="true"/>
-							<p class="text-[13px] text-muted-foreground">Drop a file here, or</p>
-							<button
-								type="button"
-								@click="$refs.file.click()"
-								aria-describedby="nf-file-hint"
-								aria-labelledby="nf-file-label nf-file-choose"
-								class="mt-2 h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5"
-							>
-								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-								<span id="nf-file-choose" x-text="name ? 'Change file' : 'Choose file'">Choose file</span>
-							</button>
-							<p x-show="name" x-cloak class="mt-2 font-mono text-[13px] break-all" x-text="name" aria-live="polite"></p>
-							<p id="nf-file-hint" class="mt-2 text-[12px] text-muted-foreground">One file per commit, up to 25 MB. An uploaded file replaces the typed contents. End the path with / to keep the uploaded file's name.</p>
-						</div>
-					</div>
 				</div>
 
 				<div class="rounded-md border border-border bg-card p-5 flex flex-col gap-5">
@@ -192,31 +142,6 @@ templ NewFile(data view.NewFileData) {
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="h-9 px-3 inline-flex items-center text-[13px] text-muted-foreground rounded-md hover:bg-accent hover:text-foreground">Cancel</a>
 				</div>
 			</form>
-			<script>
-				(function () {
-					var form = document.getElementById('newfile-form');
-					var error = document.getElementById('nf-size-error');
-					var checking = false;
-					var ready = false;
-					form.addEventListener('submit', async function (event) {
-						if (ready) { ready = false; return; }
-						event.preventDefault();
-						if (checking) return;
-						checking = true;
-						try {
-							var size = (await new Response(new FormData(form)).blob()).size;
-							if (size > 26 * 1024 * 1024) {
-								error.hidden = false;
-								error.scrollIntoView({ block: 'nearest' });
-								return;
-							}
-							error.hidden = true;
-							ready = true;
-							form.requestSubmit(event.submitter);
-						} finally { checking = false; }
-					});
-				})();
-			</script>
 		</div>
 		<script src={ assets.URL("/static/vendor/codemirror.min.js") } defer></script>
 		<script src={ assets.URL("/static/code-editor.js") } defer></script>

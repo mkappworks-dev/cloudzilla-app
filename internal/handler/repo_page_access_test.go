@@ -41,6 +41,8 @@ var gatedRepoPageCases = []repoPageCase{
 	{http.MethodGet, "/releases/new"},
 	{http.MethodGet, "/new/main"},
 	{http.MethodPost, "/new/main"},
+	{http.MethodGet, "/upload/main"},
+	{http.MethodPost, "/upload/main"},
 	{http.MethodGet, "/settings"},
 	{http.MethodPost, "/settings/general"},
 	{http.MethodPost, "/settings/features"},
