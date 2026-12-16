@@ -64,5 +64,5 @@ Spec: [../spec.md](../spec.md) (Multi-file upload). Mocks: [upload_file.html](..
       ref and keep the form
 - [ ] The new-branch choice and a protected branch behave as on Add a file; the button reads "Propose N files"
 - [ ] A reader gets 403 and an archived or mirror repository 403, as on `/new`
-- [ ] Both real pages checked at 1440 in light and dark (upload list, error, branch choice; Add a file tabs), with the
+- [ ] Both real pages checked at 1440, 820 and 390 in light and dark, with no horizontal overflow (upload list, error, branch choice; Add a file tabs), with the
       mocks beside them
