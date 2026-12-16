@@ -46,12 +46,12 @@
           <input id="nf-file" name="file" type="file" multiple class="sr-only" tabindex="-1" aria-hidden="true" />
           <input id="nf-folder" type="file" webkitdirectory class="sr-only" tabindex="-1" aria-hidden="true" />
           <p class="text-[13px] text-muted-foreground">Drop files or a folder here, or</p>
-          <div class="mt-2 flex items-center justify-center gap-2">
-            <button type="button" onclick="document.getElementById('nf-file').click()" aria-describedby="nf-file-hint" aria-labelledby="nf-file-label nf-file-choose" class="h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5">
+          <div class="mt-2 flex flex-wrap items-center justify-center gap-2">
+            <button type="button" onclick="document.getElementById('nf-file').click()" aria-describedby="nf-file-hint" aria-labelledby="nf-file-label nf-file-choose" class="h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
               <span id="nf-file-choose">Choose files</span>
             </button>
-            <button type="button" onclick="document.getElementById('nf-folder').click()" aria-describedby="nf-file-hint" class="h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5">
+            <button type="button" onclick="document.getElementById('nf-folder').click()" aria-describedby="nf-file-hint" class="h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path></svg>
               Choose folder
             </button>

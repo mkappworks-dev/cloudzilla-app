@@ -23,7 +23,7 @@ func historyCount(d HistoryFilterData) string {
 templ HistoryFilterBar(d HistoryFilterData) {
 	<div id="history-filter" class="space-y-2">
 		<div class="relative flex flex-wrap items-center gap-2">
-			<form method="GET" action={ templ.SafeURL(d.Action) } role="search" class="relative min-w-56 flex-1">
+			<form method="GET" action={ templ.SafeURL(d.Action) } role="search" class="relative w-full sm:w-auto sm:min-w-56 sm:flex-1">
 				<label for="history-q" class="sr-only">Search or filter commits</label>
 				<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
 					<circle cx="11" cy="11" r="7"></circle>
