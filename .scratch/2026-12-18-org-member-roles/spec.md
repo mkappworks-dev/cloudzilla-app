@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Parent: wave 11 re-score, feature gap 4 in [audit](../2026-11-06-uiux-desktop-9.5/audit.md#feature-gaps). Docs to read
 first: [organizations](../../docs/organizations.md), [access-control](../../docs/access-control.md) (Organization Roles,
@@ -66,3 +66,10 @@ One PR, one commit per ticket.
   superadmins can do today; out of scope.
 - **Out of scope**: teams on the People tab, paging members, bulk role changes, an org filter on the admin
   invitations card (it shows the org and role as text).
+
+## Comments
+
+**Claude, 2026-12-18.** All four tickets are done. The final sweep compared every affected mock with the real page at 390,
+820 and 1440 in light and dark (People as owner, as member, filtered, empty and with the invite dialog; the settings
+Members card; the admin Invite user dialog's org error; the invitations card; the invite page). No page scrolls
+sideways. The mock's member view now drops the owner badge, New repository and the Settings tab, as the app does.

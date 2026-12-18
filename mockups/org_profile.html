@@ -381,6 +381,12 @@
     if (params.get('viewer') === 'member') {
       document.querySelectorAll('[data-owner-only]').forEach(function (el) { el.remove(); });
       document.querySelectorAll('[data-member-only]').forEach(function (el) { el.hidden = false; });
+      // A member gets no owner badge, New repository or Settings tab.
+      document.querySelector('#org-name').previousElementSibling.lastElementChild.textContent = 'Member';
+      document.querySelectorAll('a[href="new_repo.html"]').forEach(function (a) { a.remove(); });
+      document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('nav[aria-label="Organization"] a[href="org_settings.html"]').forEach(function (a) { a.remove(); });
+      });
     }
     if (q || role) {
       var shown = 0;
