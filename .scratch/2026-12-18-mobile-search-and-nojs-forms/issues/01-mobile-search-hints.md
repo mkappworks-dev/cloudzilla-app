@@ -1,0 +1,29 @@
+# Fit list search hints at 390px
+
+Created: 2026-12-18
+Category: bug
+Status: ready-for-agent
+
+Spec: [../spec.md](../spec.md).
+
+## Scope
+
+- Rewrite every `ListFilterData.Placeholder` (`internal/handler/list_query.go` incl. `closedIssuePlaceholder`,
+  `account_list.go`, `notification_filter.go`, `discussion_page_handler.go`, and any other caller) to
+  `Search, e.g. <qualifiers>` short enough to show whole in the search field at 390×844. Keep the qualifier each hint
+  teaches: the closed tab keeps `close:not_planned`. Example targets: `Search, e.g. close:not_planned label:bug`,
+  `Search, e.g. is:open author:@me`, `Search, e.g. reason:mention is:saved`, `Search, e.g. category:ideas
+  author:daisy`. The board's client-side bar too, if it has a placeholder.
+- The same strings in every standing mock that draws the bar (`issues.html`, `issues_closed.html`,
+  `issues_filtered.html`, `pulls.html`, `my_issues.html`, `my_pulls.html`, `notifications.html`, `discussions.html`,
+  `project_board.html`, and any other `grep -l list-filter-search mockups/*.html` finds).
+- Tests asserting the old strings are updated; `docs/list-pattern.md` notes the hint length rule.
+
+## Acceptance criteria
+
+- [ ] On every list with the bar, real page and mock, the placeholder is not truncated at 390px (scripted check:
+      the input's `scrollWidth <= clientWidth` with the value empty, measured on the placeholder via canvas
+      `measureText` against the input's content width), and at 768 and 1440
+- [ ] Mock and real strings are identical (scripted compare of the placeholder per page)
+- [ ] Verified at 390, 768 and 1440 in light and dark
+- [ ] `npm run fmt:check` passes
