@@ -21,7 +21,7 @@ templ User(data view.UserData) {
 			<!-- Profile header -->
 			<section class="flex flex-wrap items-start gap-5 pb-6 border-b border-border" aria-labelledby="profile-name">
 				@components.Avatar(data.User.Username, components.AvatarSizeLG, data.User.Username)
-				<div class="min-w-0 flex-1">
+				<div class="min-w-40 flex-1">
 					<h1 id="profile-name" class="text-2xl font-semibold tracking-tight">{ data.User.Username }</h1>
 					if data.User.Bio != "" {
 						<p class="mt-1.5 text-sm text-muted-foreground max-w-2xl">{ data.User.Bio }</p>
