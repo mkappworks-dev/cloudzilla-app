@@ -67,9 +67,10 @@ func TestAdminCreateUser(t *testing.T) {
 		"taken email":    newUserForm("other_"+sfx, strings.ToUpper("testuser_taken_"+sfx+"@test.invalid"), "admin-password"),
 		"bad username":   newUserForm("has space", "other_"+sfx+"@test.invalid", "admin-password"),
 	} {
+		// Not retargeted: the identity dialog would move the message under its password field.
 		code, body, hdr := post(form)
-		if code != http.StatusOK || hdr.Get("HX-Retarget") != "#newuser-dialog-error" || !strings.Contains(body, `role="alert"`) || resetLinkToken.MatchString(body) {
-			t.Errorf("%s: %d %q, want the error in the dialog's error slot: %s", name, code, hdr.Get("HX-Retarget"), body)
+		if code != http.StatusOK || hdr.Get("HX-Retarget") != "" || !strings.Contains(body, `aria-invalid="true"`) || !strings.Contains(body, `name="username"`) || resetLinkToken.MatchString(body) {
+			t.Errorf("%s: %d, want the form back with an inline error: %s", name, code, body)
 		}
 		if created("other_"+sfx) != 0 {
 			t.Errorf("%s created an account", name)

@@ -83,22 +83,17 @@ func TestAdminInvite_FromUsersPage(t *testing.T) {
 		t.Errorf("users page pending count %d -> %d, want it to rise", before, after)
 	}
 
-	refused := func(email string) bool {
-		t.Helper()
-		rr := adminRequest(t, h, http.MethodPost, "/api/admin/invitations", token,
-			url.Values{"email": {email}, "from": {"users"}, "password": {"admin-password"}}, "HX-Request", "true")
-		return rr.Code == http.StatusOK && rr.Header().Get("HX-Retarget") == "#invite-dialog-error" &&
-			strings.Contains(rr.Body.String(), "already has an account") && !inviteLink.MatchString(rr.Body.String())
-	}
-	if !refused(strings.ToUpper("testuser_taken_" + sfx + "@test.invalid")) {
-		t.Error("taken address: want the error in the dialog's error slot")
+	body = invite(strings.ToUpper("testuser_taken_"+sfx+"@test.invalid"), "admin-password")
+	if !strings.Contains(body, "already has an account") || !strings.Contains(body, `aria-invalid="true"`) || inviteLink.MatchString(body) {
+		t.Errorf("taken address: want the form back with an inline error: %s", body)
 	}
 	if rows() != 1 {
 		t.Errorf("a taken address created an invitation (%d rows)", rows())
 	}
 
-	if !refused(strings.ToUpper(secondary)) {
-		t.Error("an account's secondary address: want the error in the dialog's error slot")
+	body = invite(strings.ToUpper(secondary), "admin-password")
+	if !strings.Contains(body, "already has an account") || inviteLink.MatchString(body) {
+		t.Errorf("an account's secondary address: want the form back with an inline error: %s", body)
 	}
 	if rows() != 1 {
 		t.Errorf("a secondary address created an invitation (%d rows)", rows())

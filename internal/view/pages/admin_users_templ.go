@@ -72,7 +72,7 @@ func AdminUsers(data view.AdminUsersData) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = fragments.AdminInviteForm().Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = fragments.AdminInviteForm(view.AdminInviteFormData{}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -94,7 +94,7 @@ func AdminUsers(data view.AdminUsersData) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = fragments.AdminNewUserForm().Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = fragments.AdminNewUserForm(view.AdminNewUserFormData{}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

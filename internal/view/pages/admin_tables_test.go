@@ -110,9 +110,9 @@ func TestAdminUsers_DialogButtonsRenderAndClose(t *testing.T) {
 	ctx := context.Background()
 	for _, c := range []templ.Component{
 		pages.AdminUsers(view.AdminUsersData{PerPage: 50}),
-		fragments.AdminInviteForm(),
+		fragments.AdminInviteForm(view.AdminInviteFormData{Email: "a@example.test", Error: "taken"}),
 		fragments.AdminInviteCreated(view.AdminInviteCreatedData{Link: "http://x/invite/t", PendingInvitations: 2}),
-		fragments.AdminNewUserForm(),
+		fragments.AdminNewUserForm(view.AdminNewUserFormData{UsernameError: "taken"}),
 		fragments.AdminUserCreated(view.AdminUserCreatedData{Username: "alice", Link: "http://x/auth/password/reset/t"}),
 	} {
 		if err := c.Render(ctx, &sb); err != nil {

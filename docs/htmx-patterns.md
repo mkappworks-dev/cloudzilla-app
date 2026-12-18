@@ -71,6 +71,11 @@ A form in a modal dialog shows its error inline instead, where a toast would sit
 validation error on a page form, next to the fields (the repo settings General form). `renderFormError` answers 200 with
 `HX-Retarget` pointing at the form's error slot, so the form tells success from error by `ctx.hx.retarget`.
 
+A dialog form marked `data-confirm-identity` keeps its error slot for the confirmation: the identity dialog moves
+anything retargeted there under its own password field. Such a form answers a refusal of its own fields by rendering
+itself again with the error on the field, 200 into its `hx-target`, which closes the identity dialog. The Users page's
+Invite and New user dialogs (`AdminInviteForm`, `AdminNewUserForm`) work this way.
+
 A settings form that saves with `hx-post` answers through helpers in `internal/handler` that keep the old response for a
 non-HTMX request: `settingsError` answers HTMX with JSON, `redirectAfterSave` with `HX-Redirect` and a 204, and
 `refuseSettingsForm` puts a `SettingsErrorMessage` code in the form's error slot (or redirects to
