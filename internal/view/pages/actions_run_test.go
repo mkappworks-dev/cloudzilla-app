@@ -52,3 +52,21 @@ func TestActionsRun_JobsKeepDurationOnOneLineAndNameTheFullJob(t *testing.T) {
 		t.Errorf("nowrap duration %d times, want 2", got)
 	}
 }
+
+func TestActionsRun_LogLinesWrapOnPhones(t *testing.T) {
+	out := render(t, pages.ActionsRun(view.ActionsRunData{
+		Owner: "o", RepoName: "r", Number: 1, Status: "failure",
+		Selected: &view.JobDetail{Name: "build", Status: "failure", Steps: []view.StepView{{
+			Position: 1, Name: "Run", Status: "failure", Open: true,
+			Lines: []view.LogLine{{No: 1, Spans: []view.LogSpan{{Text: "go test ./..."}}}},
+		}}},
+	}))
+	for _, want := range []string{
+		`class="min-w-max max-sm:min-w-0 `,
+		`<span data-line class="pl-4 pr-4 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere max-sm:min-w-0">go test ./...</span>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("log missing %q", want)
+		}
+	}
+}

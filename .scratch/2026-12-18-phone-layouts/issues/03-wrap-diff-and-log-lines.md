@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -18,9 +18,17 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] At 390 a long diff line on the commit and Files pages wraps inside the card (the code cell's `scrollWidth <=
+- [x] At 390 a long diff line on the commit and Files pages wraps inside the card (the code cell's `scrollWidth <=
       clientWidth`), and a long log line wraps in the run page
-- [ ] On the Files page at 390 Wrap lines shows pressed with nothing stored; after turning it off and reloading it
+- [x] On the Files page at 390 Wrap lines shows pressed with nothing stored; after turning it off and reloading it
       stays off
-- [ ] At 820 and 1440 nothing changes (1440 pixel-identical before/after)
-- [ ] Mocks match, verified at 1440, 820 and 390, light and dark
+- [x] At 820 and 1440 nothing changes (1440 pixel-identical before/after)
+- [x] Mocks match, verified at 1440, 820 and 390, light and dark
+
+## Comments
+
+Claude, 2026-12-18: wrap mode on the Files page also needed `.diff-expander-header` (a wrap-only CSS rule in
+`tailwind/input.css`): the expander row's truncated hunk header kept the table as wide as its full text, so wrapped
+lines still scrolled. Left as is: inline thread cards (`fragments/line_comments.templ`,
+`w-[min(760px,calc(100vw-3.5rem))]`) are about 18px wider than the diff card at 390, so a diff with a thread still
+scrolls a little; that markup is thread territory.

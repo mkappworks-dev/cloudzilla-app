@@ -38,7 +38,7 @@ templ diffExpandLine(e view.DiffExpander, dir, label, text string, last bool) {
 	<div class="flex items-center min-w-0 text-muted-foreground">
 		@diffExpandButton(e, dir, label, text)
 		if last && e.Header != "" && !e.Detached {
-			<span class="px-3 truncate select-none">{ e.Header }</span>
+			<span class="diff-expander-header px-3 truncate select-none">{ e.Header }</span>
 		}
 	</div>
 }

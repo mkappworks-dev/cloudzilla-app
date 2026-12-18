@@ -20,8 +20,8 @@ func TestDiffHunkTable_RendersHighlightedAndPlainLines(t *testing.T) {
 
 	for _, want := range []string{
 		`class="hl overflow-x-auto"`,
-		`whitespace-pre align-top">` + hl + `</td>`,
-		`whitespace-pre align-top">a&lt;b</td>`,
+		`max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top">` + hl + `</td>`,
+		`max-sm:whitespace-pre-wrap max-sm:wrap-anywhere align-top">a&lt;b</td>`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("diff table missing %q:\n%s", want, out)

@@ -407,7 +407,8 @@ templ pullFilesBody(data view.PullFilesData) {
 					wrapBtn.classList.toggle('text-muted-foreground', !on);
 				}
 				if (wrapBtn) {
-					setWrap(load('wrap') === 'on');
+					var storedWrap = load('wrap');
+					setWrap(storedWrap ? storedWrap === 'on' : matchMedia('(width < 40rem)').matches);
 					wrapBtn.addEventListener('click', function () {
 						var on = !root.classList.contains('wrap-lines');
 						store('wrap', on ? 'on' : 'off');

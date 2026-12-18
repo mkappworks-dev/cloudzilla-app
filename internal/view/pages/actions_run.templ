@@ -413,7 +413,7 @@ templ runStep(st view.StepView, windowBase string) {
 					}
 				</p>
 			}
-			<div id={ "step-" + strconv.Itoa(st.Position) + "-log" } class="min-w-max border-t border-border empty:hidden font-mono text-[12px] leading-[1.6]">
+			<div id={ "step-" + strconv.Itoa(st.Position) + "-log" } class="min-w-max max-sm:min-w-0 border-t border-border empty:hidden font-mono text-[12px] leading-[1.6]">
 				@runLogRows(st.Lines)
 			</div>
 		</div>
@@ -446,7 +446,7 @@ templ runLogRows(lines []view.LogLine) {
 			if l.Time != "" {
 				<span class={ "hidden group-data-[ts]/job:inline-block select-none shrink-0 w-[4.75rem] pl-3 tabular-nums", templ.KV("text-muted-foreground/40", l.SameTime), templ.KV("text-muted-foreground", !l.SameTime) }>{ l.Time }</span>
 			}
-			<span data-line class={ "pl-4 pr-4 whitespace-pre", templ.KV("text-destructive", l.Error) }>
+			<span data-line class={ "pl-4 pr-4 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere max-sm:min-w-0", templ.KV("text-destructive", l.Error) }>
 				for _, sp := range l.Spans {
 					if sp.Class != "" {
 						<span class={ sp.Class }>{ sp.Text }</span>
@@ -534,7 +534,7 @@ templ runParseError(d view.ActionsRunData) {
 						for _, l := range d.File {
 							<tr class={ fileRowClass(l.Error != "") }>
 								<td class={ fileNoClass(l.Error != "") }>{ strconv.Itoa(l.No) }</td>
-								<td class="pl-4 pr-4 py-0 whitespace-pre">{ l.Text }</td>
+								<td class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere">{ l.Text }</td>
 							</tr>
 							if l.Error != "" {
 								<tr class="bg-destructive/10"><td class="select-none pr-4 pl-4 py-0 w-12 border-r border-border"></td><td class="pl-4 pr-4 py-1 font-sans text-[12px] text-destructive">{ l.Error }</td></tr>
