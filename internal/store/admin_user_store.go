@@ -181,16 +181,9 @@ func (s *UserStore) SoleOwnedOrgNames(ctx context.Context, userID int64) ([]stri
 	return names, rows.Err()
 }
 
-var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
-
 // likePrefix escapes LIKE's wildcards so q matches only as a literal prefix.
 func likePrefix(q string) string {
-	return likeEscaper.Replace(strings.ToLower(q)) + "%"
-}
-
-// likeContains escapes LIKE's wildcards so q matches only as a literal substring.
-func likeContains(q string) string {
-	return "%" + likePrefix(q)
+	return escapeLike(strings.ToLower(q)) + "%"
 }
 
 // adminUserOrder maps f's sort key to a whitelisted ORDER BY, ending in id so pages never overlap.
@@ -219,7 +212,7 @@ func (s *UserStore) ListForAdmin(ctx context.Context, f model.AdminUserFilter, p
 	}
 	if q := strings.TrimSpace(f.Query); q != "" {
 		// The leading wildcard can't use the lower() prefix indexes; a scan of users is accepted.
-		p := arg(likeContains(q))
+		p := arg("%" + escapeLike(strings.ToLower(q)) + "%")
 		where = append(where, `(lower(username) LIKE `+p+` OR lower(email) LIKE `+p+`)`)
 	}
 	switch f.Role {
