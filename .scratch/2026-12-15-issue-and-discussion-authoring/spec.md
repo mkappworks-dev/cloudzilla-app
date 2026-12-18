@@ -112,6 +112,10 @@ duplicating the pattern.
 - `DiscussionService.CreateReply` validates the parent (same discussion) and re-parents to the root. The handler
   groups replies into `view.DiscussionThread{Root, Replies}`; the reply fragment returned by `POST .../replies` swaps
   into its thread, or appends a new thread.
+- Migrations as shipped: `167_issue_close_reason.sql` (column and backfill), `168_discussion_reply_to.sql`
+  (`discussion_replies.reply_to_id`, `ON DELETE SET NULL`, and lifting any depth-2 rows under their root with the old
+  parent kept as `reply_to_id`), `169_issue_close_reason_check.sql` (`CHECK (close_reason IN ('completed',
+  'not_planned'))`, NULL allowed).
 
 ## Tickets
 

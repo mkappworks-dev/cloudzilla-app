@@ -35,3 +35,9 @@ Spec: [../spec.md](../spec.md).
 - [x] Standing mock updated; verified at 1440 in light and dark
 - [x] The search and `comments` sort are timed on a repository with thousands of discussions against the unfiltered list
 - [x] `npm run fmt:check` passes
+
+## Comments
+
+**Claude, 2026-12-15:** Review follow-up: `is:answered` and `category:` are discussion qualifiers, so the issue and pull
+request lists (repository and account) now drop them with "applies to discussions" notices rather than dropping them
+silently or calling `is:answered` a notification state.
