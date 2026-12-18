@@ -1,0 +1,36 @@
+package fragments
+
+import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+// CommitFileDiff is a commit page's file card: a <details> whose summary is the header, so collapsing works without
+// JavaScript. A collapsed file still renders its diff, so expanding it needs no request.
+templ CommitFileDiff(f service.FileDiff, id string, collapsed bool) {
+	<details id={ id } open?={ !collapsed } class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
+		<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border">
+			<svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+			<code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground" title={ components.DiffPathLabel(f) }>{ components.DiffPathLabel(f) }</code>
+			if collapsed {
+				<span class="shrink-0 text-[12px] text-muted-foreground max-sm:hidden">Large diff · { components.Thousands(f.Added + f.Deleted) } lines</span>
+			}
+			<span class="ml-auto shrink-0 font-mono text-xs">
+				if f.IsBinary {
+					<span class="text-muted-foreground">binary</span>
+				} else {
+					<span class="text-success">+{ components.Thousands(f.Added) }</span> <span class="text-destructive">−{ components.Thousands(f.Deleted) }</span>
+				}
+			</span>
+		</summary>
+		if f.IsBinary {
+			<div class="px-4 py-3 text-sm text-muted-foreground italic">Binary files differ</div>
+		} else if len(f.Hunks) == 0 {
+			<div class="px-4 py-3 text-sm text-muted-foreground italic">No changes</div>
+		} else {
+			<div class="diff-unified">
+				@components.DiffHunkTable(f.Hunks)
+			</div>
+		}
+	</details>
+}

@@ -336,6 +336,16 @@ no flag of its own on `FileDiff` and reads as a modification with `+0 −0`. The
 nearest the top `aria-current="location"`. Above 20 files a filter field (Alpine, hidden without JavaScript) narrows the
 entries by path. An empty commit renders no outline and no column.
 
+### File cards
+
+Each changed file is a `fragments.CommitFileDiff`: a `<details>` whose `<summary>` is the header (caret, path, a rename
+as `old → new`, `+n −n` or "binary"), so collapsing works without JavaScript. A file with more than
+`view.LargeDiffLines` (400) added plus deleted lines renders collapsed, its header saying "Large diff · N lines"
+(`view.CollapseByDefault`; binary and empty diffs never collapse). Its diff is still in the page, so expanding it needs
+no request. `static/commit-diff.js` shows the toolbar's Collapse all / Expand all and opens a collapsed file that a
+`#diff-N` link, an outline click or the page's own hash jumps to. The edit page and edit preview keep the plain
+`fragments.FileDiff` card.
+
 ### Commit patches
 
 The commit page's Download menu links `/{owner}/{repo}/commit/{sha}.patch` and `.diff`, served by `RawCommitPatch` from

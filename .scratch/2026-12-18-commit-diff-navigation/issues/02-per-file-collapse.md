@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md). Waits for `feat/phone-layouts` (changes `diff_table.templ`).
 
@@ -21,9 +21,9 @@ Spec: [../spec.md](../spec.md). Waits for `feat/phone-layouts` (changes `diff_ta
 
 ## Acceptance criteria
 
-- [ ] A 401-line file renders collapsed with "Large diff · 401 lines"; a 400-line file renders open
-- [ ] Clicking a header collapses and expands it, with and without JavaScript
-- [ ] Collapse all / Expand all switches every file; the label follows
-- [ ] Opening `…/commit/<sha>#diff-3` where file 3 is collapsed shows it expanded
-- [ ] The edit and edit-preview diffs are unchanged
-- [ ] Verified on mock and real page at 1440, 820 and 390, light and dark
+- [x] A 401-line file renders collapsed with "Large diff · 401 lines"; a 400-line file renders open
+- [x] Clicking a header collapses and expands it, with and without JavaScript
+- [x] Collapse all / Expand all switches every file; the label follows
+- [x] Opening `…/commit/<sha>#diff-3` where file 3 is collapsed shows it expanded
+- [x] The edit and edit-preview diffs are unchanged
+- [x] Verified on mock and real page at 1440, 820 and 390, light and dark

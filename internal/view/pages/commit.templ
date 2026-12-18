@@ -3,6 +3,7 @@ package pages
 import (
 	"strconv"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -65,30 +66,37 @@ templ Commit(data view.CommitData) {
 				</section>
 			}
 
-			<section class="rounded-md border border-border bg-card px-4 py-3 text-[13px] text-muted-foreground" aria-label="Diff stats">
-				<span class="font-mono">{ strconv.Itoa(len(data.Commit.Files)) }</span>
-				{ commitFilesChanged(len(data.Commit.Files), data.Commit.TotalAdded+data.Commit.TotalDeleted > 0) }
-				if data.Commit.TotalAdded > 0 {
-					<span class="font-mono text-success font-medium">
-						+{ strconv.Itoa(data.Commit.TotalAdded) }
-					</span>
-				}
-				if data.Commit.TotalDeleted > 0 {
-					<span class="font-mono text-destructive font-medium">
-						−{ strconv.Itoa(data.Commit.TotalDeleted) }
-					</span>
+			<section class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-2.5 text-[13px] text-muted-foreground" aria-label="Diff stats">
+				<p>
+					<span class="font-mono">{ strconv.Itoa(len(data.Commit.Files)) }</span>
+					{ commitFilesChanged(len(data.Commit.Files), data.Commit.TotalAdded+data.Commit.TotalDeleted > 0) }
+					if data.Commit.TotalAdded > 0 {
+						<span class="font-mono text-success font-medium">+{ components.Thousands(data.Commit.TotalAdded) }</span>
+					}
+					if data.Commit.TotalDeleted > 0 {
+						<span class="font-mono text-destructive font-medium">−{ components.Thousands(data.Commit.TotalDeleted) }</span>
+					}
+				</p>
+				if len(data.Commit.Files) > 0 {
+					<div data-diff-tools hidden class="flex flex-wrap items-center gap-1.5">
+						<button type="button" id="diff-collapse-all" class="h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5">
+							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><polyline points="7 15 12 20 17 15"></polyline><polyline points="7 9 12 4 17 9"></polyline></svg>
+							<span>Collapse all</span>
+						</button>
+					</div>
 				}
 			</section>
 
 			if len(data.Commit.Files) > 0 {
-				<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+				<div id="diff-root" data-view="unified" class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
 					@components.FileOutline(data.Commit.Files)
 					<div class="min-w-0 flex flex-col gap-6">
 						for i, f := range data.Commit.Files {
-							@fragments.FileDiff(f, "diff-"+strconv.Itoa(i))
+							@fragments.CommitFileDiff(f, "diff-"+strconv.Itoa(i), view.CollapseByDefault(f))
 						}
 					</div>
 				</div>
+				<script src={ assets.URL("/static/commit-diff.js") }></script>
 			}
 		</div>
 	}

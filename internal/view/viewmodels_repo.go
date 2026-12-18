@@ -553,6 +553,14 @@ type CommitData struct {
 	Statuses       []model.CommitStatus
 }
 
+// LargeDiffLines is the most added plus deleted lines a commit page renders expanded; a larger file starts collapsed.
+const LargeDiffLines = 400
+
+// CollapseByDefault reports whether the commit page renders f collapsed: over LargeDiffLines, and with lines to show.
+func CollapseByDefault(f service.FileDiff) bool {
+	return !f.IsBinary && len(f.Hunks) > 0 && f.Added+f.Deleted > LargeDiffLines
+}
+
 // RepoCollaboratorsFragData holds template data for the repository collaborators HTMX fragment.
 type RepoCollaboratorsFragData struct {
 	Owner    string

@@ -32,14 +32,14 @@ templ FileOutline(files []service.FileDiff) {
 				<ul class="flex flex-col border-t border-border p-1 text-[13px] max-lg:max-h-[60dvh] max-lg:overflow-y-auto">
 					for i, f := range files {
 						<li
-							data-path={ strings.ToLower(outlinePath(f)) }
+							data-path={ strings.ToLower(DiffPathLabel(f)) }
 							if len(files) > outlineFilterAbove {
 								x-show="!q || $el.dataset.path.includes(q.toLowerCase())"
 							}
 						>
-							<a href={ templ.SafeURL("#diff-" + strconv.Itoa(i)) } title={ outlinePath(f) } class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground">
+							<a href={ templ.SafeURL("#diff-" + strconv.Itoa(i)) } title={ DiffPathLabel(f) } class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground">
 								@outlineStatus(f)
-								<span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>{ outlinePath(f) }</bdi></span>
+								<span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>{ DiffPathLabel(f) }</bdi></span>
 								<span class="shrink-0 font-mono text-[11px]">
 									if f.IsBinary {
 										<span class="text-muted-foreground">binary</span>
@@ -74,7 +74,8 @@ templ outlineStatus(f service.FileDiff) {
 	}
 }
 
-func outlinePath(f service.FileDiff) string {
+// DiffPathLabel is a changed file's path as the outline and file headers show it: `old → new` for a rename.
+func DiffPathLabel(f service.FileDiff) string {
 	if !f.IsNew && !f.IsDelete && f.OldPath != f.NewPath {
 		return f.OldPath + " → " + f.NewPath
 	}
