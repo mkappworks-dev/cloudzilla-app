@@ -189,7 +189,7 @@
       '<span>' + esc(p.owner + '/' + p.repo) + '</span><span class="font-mono">#' + p.n + '</span>' + SEP +
       '<span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">' + esc(initials(p.author)) + '</span>' +
       '<span>' + esc(p.author) + '</span>' + SEP + '<span>' + esc(p.time) + '</span></div>' +
-      '<div class="flex items-center gap-3 text-xs shrink-0"></div></div></a></li>';
+      '<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0"></div></div></a></li>';
   }
 
   function group(key, rows, res) {

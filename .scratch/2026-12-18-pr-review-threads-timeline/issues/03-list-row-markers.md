@@ -4,7 +4,9 @@ Created: 2026-12-18
 Category: enhancement
 Status: ready-for-agent
 
-Spec: [../spec.md](../spec.md). Blocked by: 01
+Blocked by: 01
+
+Spec: [../spec.md](../spec.md).
 
 ## Scope
 
@@ -13,8 +15,9 @@ Spec: [../spec.md](../spec.md). Blocked by: 01
   (`CodeService.Mergeability`, memoized).
 - `/pulls`: `store.PullListItem` gains `CrossRepo` so the head ref is known; the handler fills the same two fields
   through a `PullService` method over the page's items.
-- `components.PRListRowData` gains `Conflicts` and `Unresolved`; `PRListRow` draws a red "Conflicts" pill beside the
-  title and a muted "N unresolved" count with the comment count.
+- `components.PRListRowData` gains `Conflicts` and `Unresolved`; `PRListRow` draws a red "Conflicts" marker before the
+  review badge and a muted "N unresolved" count before the comment count; the status cluster wraps
+  (`flex-wrap`, no `shrink-0`) so it fits at 390px.
 - `docs/list-pattern.md` or `docs/pr-merge.md`: what the row markers mean and cost.
 
 ## Acceptance criteria

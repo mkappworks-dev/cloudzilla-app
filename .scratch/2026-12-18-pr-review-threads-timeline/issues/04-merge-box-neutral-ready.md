@@ -4,7 +4,9 @@ Created: 2026-12-18
 Category: enhancement
 Status: ready-for-agent
 
-Spec: [../spec.md](../spec.md). Blocked by: 01
+Blocked by: 01
+
+Spec: [../spec.md](../spec.md).
 
 ## Scope
 

@@ -30,9 +30,10 @@ One PR, one commit per ticket.
    unresolved thread the viewer can see. One row per thread, oldest first: `path:line`, an excerpt of its first
    comment, who started it, the reply count, an Outdated pill when outdated, a link to `#thread-<id>` on Files changed,
    and **Resolve** for a viewer allowed to resolve it (the thread's starter, the pull request's author, writers).
-2. **A Conflicts marker on list rows**: a red "Conflicts" pill beside the title of an open pull request (draft or not)
-   whose head conflicts with its base, on the repository list and on `/pulls`. Beside it, open rows with unresolved
-   threads show a neutral "N unresolved" count in the meta line.
+2. **A Conflicts marker on list rows**: a red "Conflicts" marker (warning triangle and word, like "Changes requested")
+   in the row's status cluster of an open pull request (draft or not) whose head conflicts with its base, on the
+   repository list and on `/pulls`. Open rows with unresolved threads show a muted "N unresolved" count before the
+   comment count. The status cluster wraps on phones instead of running off the row.
 3. **A neutral Ready variant in the merge box**: when the box is Ready but carries notes (behind, unresolved threads no
    rule blocks on), the header is neutral instead of green. The icon and the Merge button stay green: nothing blocks.
 

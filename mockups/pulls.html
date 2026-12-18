@@ -246,10 +246,11 @@
               <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e38;--label-border:#22c55e8c;--label-fg:#136c34;--label-dark-fg:#22c55e">feature</span>
               <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#3b82f638;--label-border:#3b82f68c;--label-fg:#295bac;--label-dark-fg:#5895f7">auth</span>
               </div>
-              <div class="flex items-center gap-3 text-xs shrink-0">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0">
                 <span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="2 reviewers: yuki, ada"><span class="rounded-full ring-2 ring-card" title="yuki"><span class="inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">Y</span></span><span class="rounded-full ring-2 ring-card" title="ada"><span class="inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">A</span></span></span>
                 <span class="text-success inline-flex items-center gap-1" title="Approved" aria-label="Review approved"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="text-xs">Approved</span></span>
                 <span class="text-success inline-flex items-center gap-1" title="All checks passing" aria-label="CI passing"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="font-mono text-xs">6/6</span></span>
+                <span class="text-muted-foreground inline-flex items-center gap-1" title="2 unresolved threads"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg> 2 unresolved</span>
                 <span class="text-muted-foreground inline-flex items-center gap-1" title="6 comments"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg> 6</span>
               </div>
             </div>
@@ -278,10 +279,12 @@
               <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e38;--label-border:#22c55e8c;--label-fg:#136c34;--label-dark-fg:#22c55e">feature</span>
               <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#a855f738;--label-border:#a855f78c;--label-fg:#763cad;--label-dark-fg:#b977f9">search</span>
               </div>
-              <div class="flex items-center gap-3 text-xs shrink-0">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0">
                 <span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="1 reviewer: nora"><span class="rounded-full ring-2 ring-card" title="nora"><span class="inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">N</span></span></span>
+                <span class="text-destructive inline-flex items-center gap-1" title="Conflicts with the base branch" aria-label="Conflicts with the base branch"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg><span class="text-xs">Conflicts</span></span>
                 <span class="text-warning inline-flex items-center gap-1" title="Review required" aria-label="Review required"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg><span class="text-xs">Review required</span></span>
                 <span class="text-warning inline-flex items-center gap-1" title="Checks in progress" aria-label="CI pending"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg><span class="font-mono text-xs">3/6</span></span>
+                <span class="text-muted-foreground inline-flex items-center gap-1" title="1 unresolved thread"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg> 1 unresolved</span>
                 <span class="text-muted-foreground inline-flex items-center gap-1" title="3 comments"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path></svg> 3</span>
               </div>
             </div>
@@ -309,7 +312,7 @@
               <span class="opacity-50 mx-0.5" aria-hidden="true">·</span>
               <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#ef444438;--label-border:#ef44448c;--label-fg:#a73030;--label-dark-fg:#f26969">bug</span>
               </div>
-              <div class="flex items-center gap-3 text-xs shrink-0">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0">
                 
                 <span class="text-destructive inline-flex items-center gap-1" title="Changes requested" aria-label="Review changes requested"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg><span class="text-xs">Changes requested</span></span>
                 <span class="text-destructive inline-flex items-center gap-1" title="Some checks failing" aria-label="CI failing"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg><span class="font-mono text-xs">4/6</span></span>
@@ -340,7 +343,7 @@
               <span class="opacity-50 mx-0.5" aria-hidden="true">·</span>
               <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f59e0b38;--label-border:#f59e0b8c;--label-fg:#875706;--label-dark-fg:#f59e0b">schema</span>
               </div>
-              <div class="flex items-center gap-3 text-xs shrink-0">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0">
                 
                 <span class="text-success inline-flex items-center gap-1" title="Approved" aria-label="Review approved"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="text-xs">Approved</span></span>
                 <span class="text-warning inline-flex items-center gap-1" title="Checks in progress" aria-label="CI pending"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg><span class="font-mono text-xs">0/6</span></span>
@@ -370,7 +373,7 @@
               <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e38;--label-border:#22c55e8c;--label-fg:#136c34;--label-dark-fg:#22c55e">feature</span>
               <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#3b82f638;--label-border:#3b82f68c;--label-fg:#295bac;--label-dark-fg:#5895f7">backend</span>
               </div>
-              <div class="flex items-center gap-3 text-xs shrink-0">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0">
                 <span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="2 reviewers: yuki, mkappworks"><span class="rounded-full ring-2 ring-card" title="yuki"><span class="inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">Y</span></span><span class="rounded-full ring-2 ring-card" title="mkappworks"><span class="inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span></span></span>
                 <span class="text-success inline-flex items-center gap-1" title="Approved" aria-label="Review approved"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="text-xs">Approved</span></span>
                 <span class="text-success inline-flex items-center gap-1" title="All checks passing" aria-label="CI passing"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="font-mono text-xs">6/6</span></span>
@@ -401,7 +404,7 @@
               <span class="opacity-50 mx-0.5" aria-hidden="true">·</span>
               <span class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#3b82f638;--label-border:#3b82f68c;--label-fg:#295bac;--label-dark-fg:#5895f7">tech</span>
               </div>
-              <div class="flex items-center gap-3 text-xs shrink-0">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0">
                 
                 <span class="text-warning inline-flex items-center gap-1" title="Review required" aria-label="Review required"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg><span class="text-xs">Review required</span></span>
                 <span class="text-success inline-flex items-center gap-1" title="All checks passing" aria-label="CI passing"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg><span class="font-mono text-xs">6/6</span></span>
@@ -430,7 +433,7 @@
               <span class="opacity-50" aria-hidden="true">·</span>
               <span class="inline-flex min-w-0 max-w-[22rem] items-center gap-1 font-mono" title="fix/ci-cache into main"><span class="truncate">fix/ci-cache</span><svg class="shrink-0 opacity-60" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><span>main</span></span>
               </div>
-              <div class="flex items-center gap-3 text-xs shrink-0">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs min-w-0">
                 <span class="inline-flex items-center -space-x-1.5 shrink-0" role="img" aria-label="1 reviewer: mkappworks"><span class="rounded-full ring-2 ring-card" title="mkappworks"><span class="inline-grid place-items-center shrink-0 overflow-hidden rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span></span></span>
                 <span class="text-destructive inline-flex items-center gap-1" title="Changes requested" aria-label="Review changes requested"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg><span class="text-xs">Changes requested</span></span>
                 <span class="text-destructive inline-flex items-center gap-1" title="Some checks failing" aria-label="CI failing"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg><span class="font-mono text-xs">2/6</span></span>
