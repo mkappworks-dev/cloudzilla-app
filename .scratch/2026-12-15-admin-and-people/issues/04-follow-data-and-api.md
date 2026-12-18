@@ -9,7 +9,7 @@ Spec: [../spec.md](../spec.md)
 
 ## What to build
 
-- Migration `167_user_follows.sql` (take the next number after merging main): `user_follows(follower_id, followee_id,
+- Migration `170_user_follows.sql` (take the next number after merging main): `user_follows(follower_id, followee_id,
   created_at)`, primary key on the pair, `CHECK (follower_id <> followee_id)`, both columns `REFERENCES users ON DELETE
   CASCADE`, an index on `followee_id`. `model`, `store.FollowStore`, `service.FollowService`, wired into `Stores` and
   `Services`.

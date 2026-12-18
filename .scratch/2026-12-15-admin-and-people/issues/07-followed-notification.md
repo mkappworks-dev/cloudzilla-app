@@ -9,7 +9,7 @@ Spec: [../spec.md](../spec.md)
 
 ## What to build
 
-- Notification type `followed`: a migration (`168_followed_notification.sql`) widening the type check (as `163_auto_merge_disabled_notification.sql`
+- Notification type `followed`: a migration (`171_followed_notification.sql`) widening the type check (as `163_auto_merge_disabled_notification.sql`
   did), `NotifyFollowed` in the notification service, called by `FollowService.Follow` only when a row is inserted. It
   names the follower and links to their profile. It skips the actor (self-follow is rejected anyway) and has no thread,
   so it cannot be unsubscribed from. Check how the inbox renders a type with no repository.
