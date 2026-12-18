@@ -326,10 +326,11 @@ templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 				@change="count()"
 			/>
 			@notifIconClass(g.Type, read)
-			<a href={ templ.SafeURL(g.SubjectURL) } class="min-w-0 flex-1 truncate">
+			// Below lg the right-hand column leaves the title a few characters, so subject and title take a line each.
+			<a href={ templ.SafeURL(g.SubjectURL) } class="min-w-0 flex-1 truncate max-lg:whitespace-normal">
 				if g.SubjectTitle != "" {
-					<span class={ "text-[13.5px]", templ.KV("font-semibold", !read), templ.KV("text-muted-foreground", read) }>{ notifSubject(g.Notification) }</span>
-					<span class="text-[12px] text-muted-foreground ml-2">{ notifTitle(g.Notification) }</span>
+					<span class={ "text-[13.5px] max-lg:block max-lg:truncate", templ.KV("font-semibold", !read), templ.KV("text-muted-foreground", read) }>{ notifSubject(g.Notification) }</span>
+					<span class="text-[12px] text-muted-foreground ml-2 max-lg:ml-0 max-lg:block max-lg:truncate">{ notifTitle(g.Notification) }</span>
 				} else {
 					<span class={ "text-[13.5px]", templ.KV("font-semibold", !read), templ.KV("text-muted-foreground", read) }>{ notifTitle(g.Notification) }</span>
 				}
@@ -346,8 +347,13 @@ templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 				</span>
 			}
 			<div class="group/right relative shrink-0 sm:w-[150px] h-7 flex items-center justify-end gap-3">
-				@components.Avatar(g.ActorName, components.AvatarSizeXS, "")
-				<time class="min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground max-sm:touch:hidden group-hover:invisible group-has-[:focus-visible]/right:invisible" datetime={ timefmt.ISO(g.CreatedAt) }>{ timefmt.Relative(g.CreatedAt) }</time>
+				<span class="max-sm:hidden inline-flex">
+					@components.Avatar(g.ActorName, components.AvatarSizeXS, "")
+				</span>
+				<time class="sm:min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground max-sm:touch:hidden group-hover:invisible group-has-[:focus-visible]/right:invisible" datetime={ timefmt.ISO(g.CreatedAt) } title={ timefmt.DateTime(g.CreatedAt) }>
+					<span class="max-sm:hidden">{ timefmt.Relative(g.CreatedAt) }</span>
+					<span class="sm:hidden">{ timefmt.Short(g.CreatedAt) }</span>
+				</time>
 				<div class="absolute right-0 top-0 h-7 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch:static touch:opacity-100">
 					if read {
 						<button

@@ -63,6 +63,32 @@ func agoAt(t, now time.Time) string {
 	}
 }
 
+// Short is Relative for a phone-width row: "37m", "5h", "3d", then "Nov 4", with the year once it is not this one.
+func Short(t time.Time) string {
+	return shortAt(t, time.Now())
+}
+
+func shortAt(t, now time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	d := now.Sub(t)
+	switch {
+	case d < time.Minute:
+		return "now"
+	case d < time.Hour:
+		return strconv.Itoa(int(d/time.Minute)) + "m"
+	case d < 24*time.Hour:
+		return strconv.Itoa(int(d/time.Hour)) + "h"
+	case d < relativeWindow:
+		return strconv.Itoa(int(d/(24*time.Hour))) + "d"
+	case t.UTC().Year() == now.UTC().Year():
+		return t.UTC().Format("Jan 2")
+	default:
+		return Date(t)
+	}
+}
+
 // Date is for a calendar day that stays true forever: "Nov 6, 2026".
 func Date(t time.Time) string {
 	if t.IsZero() {
