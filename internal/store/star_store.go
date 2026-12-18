@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -104,6 +106,91 @@ func (s *StarStore) ListByUser(ctx context.Context, userID int64) ([]model.Repos
 	}
 	defer rows.Close()
 	return scanRepos(rows)
+}
+
+// starredWhere matches the public repositories userID starred that pass f; $1 is userID.
+func starredWhere(userID int64, f model.StarFilter) (string, []any) {
+	args := []any{userID}
+	w := `st.user_id = $1 AND r.private = false`
+	if f.Query != "" {
+		args = append(args, "%"+escapeLike(f.Query)+"%")
+		n := "$" + strconv.Itoa(len(args))
+		w += ` AND ((r.owner_name || '/' || r.name) ILIKE ` + n + ` ESCAPE '\' OR r.description ILIKE ` + n + ` ESCAPE '\')`
+	}
+	if f.Language != "" {
+		args = append(args, f.Language)
+		w += ` AND r.primary_language = $` + strconv.Itoa(len(args))
+	}
+	return w, args
+}
+
+// starredOrder maps a sort key to a whitelisted ORDER BY, ending in r.id so pages never overlap.
+func starredOrder(key string) string {
+	switch key {
+	case model.StarSortName:
+		return `LOWER(r.owner_name), LOWER(r.name), r.id`
+	case model.StarSortUpdated:
+		return `r.updated_at DESC, r.id DESC`
+	case model.StarSortStars:
+		return `(SELECT COUNT(*) FROM stars c WHERE c.repo_id = r.id) DESC, st.created_at DESC, r.id DESC`
+	default:
+		return `st.created_at DESC, r.id DESC`
+	}
+}
+
+// CountStarred counts the public repositories userID starred that match f.
+func (s *StarStore) CountStarred(ctx context.Context, userID int64, f model.StarFilter) (int, error) {
+	where, args := starredWhere(userID, f)
+	var n int
+	err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM stars st JOIN repositories r ON r.id = st.repo_id WHERE `+where, args...,
+	).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("count starred: %w", err)
+	}
+	return n, nil
+}
+
+// ListStarred returns up to limit of the public repositories userID starred that match f, in f.Sort's order.
+func (s *StarStore) ListStarred(ctx context.Context, userID int64, f model.StarFilter, limit, offset int) ([]model.Repository, error) {
+	where, args := starredWhere(userID, f)
+	args = append(args, limit, offset)
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT r.id, r.owner_id, r.owner_name, r.org_id, r.name, r.description, r.private, r.default_branch, r.created_at, r.updated_at, r.primary_language
+		 FROM repositories r JOIN stars st ON r.id = st.repo_id
+		 WHERE `+where+`
+		 ORDER BY `+starredOrder(f.Sort)+`
+		 LIMIT $`+strconv.Itoa(len(args)-1)+` OFFSET $`+strconv.Itoa(len(args)),
+		args...,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("list starred: %w", err)
+	}
+	defer rows.Close()
+	return scanRepos(rows)
+}
+
+// StarredLanguages lists the distinct primary languages of the public repositories userID starred, sorted.
+func (s *StarStore) StarredLanguages(ctx context.Context, userID int64) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT DISTINCT r.primary_language FROM stars st JOIN repositories r ON r.id = st.repo_id
+		 WHERE st.user_id = $1 AND r.private = false AND COALESCE(r.primary_language, '') <> ''`,
+		userID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("starred languages: %w", err)
+	}
+	defer rows.Close()
+	var langs []string
+	for rows.Next() {
+		var l string
+		if err := rows.Scan(&l); err != nil {
+			return nil, err
+		}
+		langs = append(langs, l)
+	}
+	sort.Strings(langs)
+	return langs, rows.Err()
 }
 
 func (s *StarStore) ListStargazers(ctx context.Context, repoID int64) ([]model.User, error) {

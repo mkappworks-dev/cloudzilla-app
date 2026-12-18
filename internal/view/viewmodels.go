@@ -280,8 +280,10 @@ type AccountIssuesData struct {
 
 type AccountStarsData struct {
 	BasePage
-	Username  string
-	Stars     []model.Repository
-	Language  string   // active language chip (empty == all)
-	Languages []string // distinct primary_language values for chip rendering
+	Filter model.StarFilter
+	Stars  model.StarPage
+	// Languages are the chips: every language among the user's stars, whatever the filter.
+	Languages []string
+	// HasStars tells "nothing starred" from "nothing matches the filter".
+	HasStars bool
 }

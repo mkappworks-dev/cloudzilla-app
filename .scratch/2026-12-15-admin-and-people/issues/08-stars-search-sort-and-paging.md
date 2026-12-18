@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md)
@@ -21,9 +21,9 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] Search, language and each sort return the right rows and compose (store test)
-- [ ] The language chips do not change with the search or page
-- [ ] Paging keeps the filters; a page past the end clamps
-- [ ] The no-match state shows its own message, not "No starred repositories."
-- [ ] `mockups/stars.html` and the real page checked at 1440, light and dark
+- [x] Search, language and each sort return the right rows and compose (store test)
+- [x] The language chips do not change with the search or page
+- [x] Paging keeps the filters; a page past the end clamps
+- [x] The no-match state shows its own message, not "No starred repositories."
+- [x] `mockups/stars.html` and the real page checked at 1440, light and dark
 

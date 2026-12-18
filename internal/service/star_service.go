@@ -67,3 +67,25 @@ func (s *StarService) ListByUser(ctx context.Context, username string) ([]model.
 func (s *StarService) CountByUser(ctx context.Context, userID int64) (int, error) {
 	return s.stars.CountByUser(ctx, userID)
 }
+
+// ListStarred returns the page of userID's public starred repositories that match f, perPage at a time. A page past
+// the end clamps to the last one.
+func (s *StarService) ListStarred(ctx context.Context, userID int64, f model.StarFilter, page, perPage int) (model.StarPage, error) {
+	f.Sort = model.ValidStarSort(f.Sort)
+	total, err := s.stars.CountStarred(ctx, userID, f)
+	if err != nil {
+		return model.StarPage{}, err
+	}
+	totalPages := max(1, (total+perPage-1)/perPage)
+	page = min(max(page, 1), totalPages)
+	repos, err := s.stars.ListStarred(ctx, userID, f, perPage, (page-1)*perPage)
+	if err != nil {
+		return model.StarPage{}, err
+	}
+	return model.StarPage{Repos: repos, Total: total, Page: page, TotalPages: totalPages}, nil
+}
+
+// StarredLanguages lists the languages of all of userID's public starred repositories, whatever the filter.
+func (s *StarService) StarredLanguages(ctx context.Context, userID int64) ([]string, error) {
+	return s.stars.StarredLanguages(ctx, userID)
+}

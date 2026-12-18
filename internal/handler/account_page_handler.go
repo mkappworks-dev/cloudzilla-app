@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -357,55 +358,51 @@ func (h *Handler) accountRepoNames(ctx context.Context, userID int64) []string {
 	return names
 }
 
+const starsPerPage = 30
+
 func (h *Handler) PageAccountStars(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	claims, ok := middleware.ClaimsFromContext(ctx)
+	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	}
-	stars, err := h.Services.Star.ListByUser(ctx, claims.Username)
+	data, err := h.accountStarsData(r, claims.UserID, r.URL.Query())
 	if err != nil {
 		slog.Error("stars: failed to load starred repositories", "username", claims.Username, "error", err)
 		h.ServerError(w, r)
 		return
 	}
-	if stars == nil {
-		stars = []model.Repository{}
-	}
-
-	seen := map[string]struct{}{}
-	var languages []string
-	for _, repo := range stars {
-		if repo.PrimaryLanguage != nil && *repo.PrimaryLanguage != "" {
-			lang := *repo.PrimaryLanguage
-			if _, ok := seen[lang]; !ok {
-				seen[lang] = struct{}{}
-				languages = append(languages, lang)
-			}
-		}
-	}
-	sort.Strings(languages)
-
-	langFilter := r.URL.Query().Get("language")
-	if langFilter != "" {
-		filtered := make([]model.Repository, 0, len(stars))
-		for _, repo := range stars {
-			if repo.PrimaryLanguage != nil && *repo.PrimaryLanguage == langFilter {
-				filtered = append(filtered, repo)
-			}
-		}
-		stars = filtered
-	}
-
-	data := view.AccountStarsData{
-		BasePage:  withAccountSubnav(basePage(r, h.Services), "stars", h.accountCounts(ctx, claims.UserID)),
-		Username:  claims.Username,
-		Stars:     stars,
-		Language:  langFilter,
-		Languages: languages,
-	}
 	h.render(w, r, pages.AccountStars(data))
+}
+
+// accountStarsData builds /stars for the filter and page in q.
+func (h *Handler) accountStarsData(r *http.Request, userID int64, q url.Values) (view.AccountStarsData, error) {
+	ctx := r.Context()
+	filter := model.StarFilter{
+		Query:    strings.TrimSpace(q.Get("q")),
+		Language: q.Get("language"),
+		Sort:     model.ValidStarSort(q.Get("sort")),
+	}
+	page := 1
+	if n, err := strconv.Atoi(q.Get("page")); err == nil {
+		page = n
+	}
+	list, err := h.Services.Star.ListStarred(ctx, userID, filter, page, starsPerPage)
+	if err != nil {
+		return view.AccountStarsData{}, err
+	}
+	languages, err := h.Services.Star.StarredLanguages(ctx, userID)
+	if err != nil {
+		return view.AccountStarsData{}, err
+	}
+	counts := h.accountCounts(ctx, userID)
+	return view.AccountStarsData{
+		BasePage:  withAccountSubnav(basePage(r, h.Services), "stars", counts),
+		Filter:    filter,
+		Stars:     list,
+		Languages: languages,
+		HasStars:  counts["stars"] > 0,
+	}, nil
 }
 
 func (h *Handler) PageAttention(w http.ResponseWriter, r *http.Request) {

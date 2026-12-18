@@ -4,8 +4,10 @@ package service_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -112,5 +114,37 @@ func TestStarService_IsStarred_FalseForDifferentUser(t *testing.T) {
 	}
 	if starred {
 		t.Error("IsStarred must return false for a user who has not starred the repo")
+	}
+}
+
+func TestStarService_ListStarredClampsThePage(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	suffix := testutil.UniqueSuffix(t)
+	ownerID := testutil.SeedUser(t, db, suffix)
+	starrer := testutil.SeedUser(t, db, "starrer_"+suffix)
+	for i := range 3 {
+		id := testutil.SeedRepo(t, db, ownerID, "testuser_"+suffix, fmt.Sprintf("%s_%d", suffix, i))
+		testutil.Exec(t, db, `INSERT INTO stars (user_id, repo_id) VALUES ($1, $2)`, starrer, id)
+	}
+	svc := service.NewStarService(store.NewStarStore(db), store.NewRepoStore(db), store.NewUserStore(db))
+	ctx := context.Background()
+
+	for _, tc := range []struct{ asked, wantPage, wantRows int }{{0, 1, 2}, {2, 2, 1}, {9, 2, 1}} {
+		got, err := svc.ListStarred(ctx, starrer, model.StarFilter{Sort: "bogus"}, tc.asked, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Page != tc.wantPage || got.TotalPages != 2 || got.Total != 3 || len(got.Repos) != tc.wantRows {
+			t.Errorf("page %d = page %d of %d, total %d, %d rows; want page %d of 2, total 3, %d rows",
+				tc.asked, got.Page, got.TotalPages, got.Total, len(got.Repos), tc.wantPage, tc.wantRows)
+		}
+	}
+
+	empty, err := svc.ListStarred(ctx, starrer, model.StarFilter{Query: "nothing-matches"}, 3, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if empty.Page != 1 || empty.TotalPages != 1 || len(empty.Repos) != 0 {
+		t.Errorf("no match = %+v, want page 1 of 1 and no rows", empty)
 	}
 }
