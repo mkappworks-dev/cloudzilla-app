@@ -147,7 +147,15 @@ func MilestoneNew(data view.MilestoneNewData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" class=\"space-y-5\"><div class=\"space-y-1.5\"><label for=\"title\" class=\"block text-sm font-medium\">Title <span class=\"text-destructive ml-0.5\" aria-hidden=\"true\">*</span></label>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" class=\"space-y-5\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = components.CSRFField().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div class=\"space-y-1.5\"><label for=\"title\" class=\"block text-sm font-medium\">Title <span class=\"text-destructive ml-0.5\" aria-hidden=\"true\">*</span></label>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -163,7 +171,7 @@ func MilestoneNew(data view.MilestoneNewData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</div><div class=\"space-y-1.5\"><label for=\"due_date\" class=\"block text-sm font-medium\">Due date <span class=\"text-muted-foreground font-normal\">(optional)</span></label><div class=\"sm:max-w-xs\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div><div class=\"space-y-1.5\"><label for=\"due_date\" class=\"block text-sm font-medium\">Due date <span class=\"text-muted-foreground font-normal\">(optional)</span></label><div class=\"sm:max-w-xs\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -176,7 +184,7 @@ func MilestoneNew(data view.MilestoneNewData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</div><p class=\"text-xs text-muted-foreground\">Leave blank for an open-ended milestone.</p></div><div class=\"space-y-1.5\"><p class=\"block text-sm font-medium\">Description <span class=\"text-muted-foreground font-normal\">(optional)</span></p><div class=\"rounded-md border border-input bg-field overflow-hidden\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</div><p class=\"text-xs text-muted-foreground\">Leave blank for an open-ended milestone.</p></div><div class=\"space-y-1.5\"><p class=\"block text-sm font-medium\">Description <span class=\"text-muted-foreground font-normal\">(optional)</span></p><div class=\"rounded-md border border-input bg-field overflow-hidden\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -184,7 +192,7 @@ func MilestoneNew(data view.MilestoneNewData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -192,7 +200,7 @@ func MilestoneNew(data view.MilestoneNewData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<div class=\"flex items-center gap-3 pt-2\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<div class=\"flex items-center gap-3 pt-2\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -208,7 +216,7 @@ func MilestoneNew(data view.MilestoneNewData) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "Create milestone")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "Create milestone")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -218,20 +226,20 @@ func MilestoneNew(data view.MilestoneNewData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/milestones")).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/milestone_new.templ`, Line: 77, Col: 87}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/milestone_new.templ`, Line: 78, Col: 87}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" class=\"text-sm text-muted-foreground hover:underline\">Cancel</a></div></form></section></div><aside class=\"space-y-6\" aria-label=\"Milestone tips\"><section aria-labelledby=\"about-h\"><h2 id=\"about-h\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">About milestones</h2><p class=\"text-[13px] text-muted-foreground\">A milestone groups issues and pull requests toward a shared goal — a release or a sprint — and tracks how many are closed.</p></section><section aria-labelledby=\"tips-h\" class=\"border-t border-border pt-5\"><h2 id=\"tips-h\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">Good to know</h2><ul class=\"space-y-2.5 text-[13px] text-muted-foreground\"><li class=\"flex gap-2\"><span aria-hidden=\"true\">·</span><span>Leave the due date blank for an open-ended milestone.</span></li><li class=\"flex gap-2\"><span aria-hidden=\"true\">·</span><span>Assign this milestone from any issue or pull request once it exists.</span></li><li class=\"flex gap-2\"><span aria-hidden=\"true\">·</span><span>Closed milestones stay searchable from issue filters.</span></li></ul></section></aside></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" class=\"text-sm text-muted-foreground hover:underline\">Cancel</a></div></form></section></div><aside class=\"space-y-6\" aria-label=\"Milestone tips\"><section aria-labelledby=\"about-h\"><h2 id=\"about-h\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">About milestones</h2><p class=\"text-[13px] text-muted-foreground\">A milestone groups issues and pull requests toward a shared goal — a release or a sprint — and tracks how many are closed.</p></section><section aria-labelledby=\"tips-h\" class=\"border-t border-border pt-5\"><h2 id=\"tips-h\" class=\"text-[12px] font-medium text-muted-foreground mb-2\">Good to know</h2><ul class=\"space-y-2.5 text-[13px] text-muted-foreground\"><li class=\"flex gap-2\"><span aria-hidden=\"true\">·</span><span>Leave the due date blank for an open-ended milestone.</span></li><li class=\"flex gap-2\"><span aria-hidden=\"true\">·</span><span>Assign this milestone from any issue or pull request once it exists.</span></li><li class=\"flex gap-2\"><span aria-hidden=\"true\">·</span><span>Closed milestones stay searchable from issue filters.</span></li></ul></section></aside></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

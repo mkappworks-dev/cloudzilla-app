@@ -15,6 +15,7 @@ templ Setup(data view.SetupData) {
 				<div class="mb-4 p-3 rounded-md border border-destructive/40 bg-destructive/10 text-destructive text-sm" role="alert">{ data.Error }</div>
 			}
 			<form method="POST" action="/setup" class="space-y-4" x-data="{ contact: '', edited: false }">
+				@components.CSRFField()
 				<div class="space-y-1.5">
 					<label for="setup-username" class="block text-sm font-medium">Username</label>
 					@components.Input(templ.Attributes{

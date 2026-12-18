@@ -1,0 +1,11 @@
+package components
+
+import "github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
+
+// CSRFField carries the double-submit token so a form posts without JavaScript. Place it first in the form, so
+// space-y and divide-y still style the last visible row.
+templ CSRFField() {
+	if token := middleware.CSRFToken(ctx); token != "" {
+		<input type="hidden" name="csrf_token" value={ token }/>
+	}
+}

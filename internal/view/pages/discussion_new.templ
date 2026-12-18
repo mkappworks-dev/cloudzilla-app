@@ -56,6 +56,7 @@ templ DiscussionNew(data view.DiscussionNewData) {
 					<section aria-labelledby="composer" class="rounded-md border border-border bg-card p-6">
 						<h2 id="composer" class="text-[13px] font-medium mb-4">Compose</h2>
 						<form id="discussion-new-form" method="POST" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/discussions/new") } class="space-y-5">
+							@components.CSRFField()
 							<input type="hidden" name="category_id" value={ strconv.FormatInt(data.ActiveCategoryID, 10) }/>
 							<div class="space-y-1.5">
 								<label for="title" class="block text-sm font-medium">Title <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>

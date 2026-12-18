@@ -102,6 +102,8 @@ func requestAPI(h http.Handler, method, path, token string) *httptest.ResponseRe
 func requestAPIBody(h http.Handler, method, path, token, body string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
+	// A fresh CSRF token per request would make two otherwise equal pages differ in their form fields.
+	req.AddCookie(&http.Cookie{Name: "csrf_token", Value: "test-csrf-token"})
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}

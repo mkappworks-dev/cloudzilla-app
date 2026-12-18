@@ -35,6 +35,7 @@ templ MilestoneNew(data view.MilestoneNewData) {
 					<section aria-labelledby="composer" class="rounded-md border border-border bg-card p-6">
 						<h2 id="composer" class="text-[13px] font-medium mb-5">Milestone details</h2>
 						<form method="POST" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/milestones/new") } class="space-y-5">
+							@components.CSRFField()
 							<div class="space-y-1.5">
 								<label for="title" class="block text-sm font-medium">Title <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
 								@components.Input(templ.Attributes{

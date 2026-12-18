@@ -223,6 +223,7 @@ templ actionsRunRow(row view.RunRow) {
 		</div>
 		if row.CanApprove {
 			<form method="post" action={ templ.SafeURL(row.URL + "/approve") } class="relative z-10 shrink-0 self-center">
+				@components.CSRFField()
 				<button type="submit" class={ actionsBtnPrimary + " h-8 px-3 text-[13px]" }>Approve</button>
 			</form>
 		}
@@ -279,6 +280,7 @@ templ dispatchPopover(d view.DispatchData) {
 		</button>
 		<div x-cloak x-show="open" role="dialog" aria-labelledby="dispatch-title" class="absolute right-0 top-full mt-1.5 z-50 w-[320px] max-w-[calc(100vw-3rem)] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-3">
 			<form method="post" action={ templ.SafeURL(d.Action) } class="flex flex-col gap-3">
+				@components.CSRFField()
 				<p id="dispatch-title" class="text-[13px] font-medium">Run a workflow by hand</p>
 				if len(d.Workflows) == 0 {
 					<p class="text-[12px] text-muted-foreground">No workflow on <span class="font-mono">{ d.Default }</span> has a <span class="font-mono">workflow_dispatch</span> trigger. Add <span class="font-mono">on: workflow_dispatch</span> to one and push it.</p>

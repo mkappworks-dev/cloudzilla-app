@@ -429,7 +429,12 @@ Request → Metrics → RequestID → ClientIP → Recoverer → Logger → IPAl
   `/api/runner/*`, `POST /oauth/token` (client-secret auth), `POST /api/auth/device/code` and `/token`,
   `POST /auth/saml/callback` (the signed assertion is the credential), and safe methods (GET/HEAD/OPTIONS). Without an
   `X-CSRF-Token` header it parses the form for a `csrf_token` field, and answers a body over MaxFormBodySize's cap with
-  `413 request body is larger than 26 MB`.
+  `413 request body is larger than 26 MB`. The middleware puts the token in the request context before the handler runs
+  (`middleware.CSRFToken`, the cookie's value, or the one it is setting on a first visit), and every `method="post"`
+  form starts with `@components.CSRFField()`, which renders it as a hidden `csrf_token` input, so forms post with
+  JavaScript off. `TestEveryPostFormHasCSRFField` fails on a `.templ` form without it, and `CommentEditor` adds it when
+  its attributes say `method: post`. The layout's `injectCSRF` still fills forms built in the browser and skips any that
+  already have the field. No page that renders a form is cached `public`.
 
 ### Token Scopes
 
@@ -1516,7 +1521,7 @@ verify); `/v2/token` is `core`, per PAT user.
 | Measure            | Implementation                                                                                                                                                                                                                                       |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CORS               | Origin restricted to `config.Server.BaseURL`; `localhost:3000` added when the base URL host is `localhost` or `127.0.0.1`                                                                                                                            |
-| CSRF               | Double-submit cookie; the layout puts the token in `hx-headers:inherited`                                                                                                                                                                            |
+| CSRF               | Double-submit cookie; the layout puts the token in `hx-headers:inherited`, and every POST form renders it as a field                                                                                                                                 |
 | Body size limit    | 26 MB on any form body, before CSRF parses it; 1 MB on all `/api/*` routes                                                                                                                                                                           |
 | JWT secret warning | Log warning at startup if default secret is still set                                                                                                                                                                                                |
 | Cookie security    | `Secure` flag configurable via `config.Auth.CookieSecure`; `HttpOnly` always set                                                                                                                                                                     |

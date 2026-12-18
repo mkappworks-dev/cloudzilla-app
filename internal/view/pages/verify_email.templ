@@ -18,6 +18,7 @@ templ VerifyEmail(data view.VerifyEmailData) {
 						<span class="font-medium text-foreground">{ data.Link.Username }</span>. If you didn't create or change that account, close this page.
 					</p>
 					<form method="POST" action="/verify-email">
+						@components.CSRFField()
 						<input type="hidden" name="token" value={ data.Token }/>
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "w-full"}) {
 							Verify email address
@@ -51,6 +52,7 @@ func verifyEmailNextStep(data view.VerifyEmailData) string {
 templ verifyEmailNextLink(data view.VerifyEmailData) {
 	if data.CurrentUser != nil && data.CanResend && data.Link.State != model.EmailVerificationVerified {
 		<form method="POST" action="/settings/email/resend-verification" class="space-y-3">
+			@components.CSRFField()
 			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "w-full"}) {
 				Send a new link
 			}

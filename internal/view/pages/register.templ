@@ -11,6 +11,7 @@ templ Register(data view.RegisterData) {
 		<div class="max-w-md mx-auto mt-12 rounded-md border border-border bg-card p-6">
 			@authCardHero("Cloudzilla", "Create your account", "")
 			<form method="POST" action="/register" data-validate class="space-y-4">
+				@components.CSRFField()
 				<div data-field class="space-y-1.5">
 					@components.Label("username", true, templ.Attributes{"class": "block text-sm font-medium"}) {
 						Username

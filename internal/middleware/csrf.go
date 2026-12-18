@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
@@ -60,6 +61,7 @@ func CSRF(secure bool) func(http.Handler) http.Handler {
 			} else {
 				token = cookie.Value
 			}
+			r = r.WithContext(context.WithValue(r.Context(), csrfTokenKey, token))
 
 			// Mail providers POST one-click unsubscribes with no cookie; the signed token in the path is the credential.
 			if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/notifications/unsubscribe/") {
@@ -128,6 +130,15 @@ func CSRF(secure bool) func(http.Handler) http.Handler {
 	}
 }
 
+const csrfTokenKey contextKey = "csrf_token"
+
+// CSRFToken is the request's double-submit token, the cookie's value, for a server-rendered form field. It is empty
+// outside the CSRF middleware and on the paths it skips before issuing the cookie.
+func CSRFToken(ctx context.Context) string {
+	token, _ := ctx.Value(csrfTokenKey).(string)
+	return token
+}
+
 // parseForm parses r's form as FormValue does and returns the error from a body
 // over MaxFormBodySize's limit, which FormValue drops. ParseForm goes first
 // because, on a urlencoded body, ParseMultipartForm reports ErrNotMultipart in
@@ -146,7 +157,7 @@ func parseForm(r *http.Request) *http.MaxBytesError {
 // formTokenPeekBytes bounds what leadingFormToken reads, before authentication, looking for the token.
 const formTokenPeekBytes = 16 << 10
 
-// leadingFormToken reads the csrf_token field a browser posts first in a streamed form, the one layout.templ prepends,
+// leadingFormToken reads the csrf_token field a browser posts first in a streamed form (CSRFField renders it first),
 // then puts the bytes it read back in front of the body so the route parses the whole form.
 func leadingFormToken(r *http.Request) string {
 	mediaType, params, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))

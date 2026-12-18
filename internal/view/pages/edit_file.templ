@@ -56,6 +56,7 @@ templ EditFile(data view.EditFileData) {
 				x-data={ commitTargetState(data.CommitTarget) }
 				class="space-y-5"
 			>
+				@components.CSRFField()
 				<input type="hidden" name="blob_sha" value={ data.BlobSHA }/>
 				if data.UpstreamSHA != "" {
 					<input type="hidden" name="upstream_sha" value={ data.UpstreamSHA }/>

@@ -115,6 +115,7 @@ templ pullCheckRun(i int, run view.CheckRun) {
 				<p class="text-[13px] min-w-0 flex-1"><span class="font-medium">Approval required</span> — a writer must approve this run before it starts</p>
 				if run.CanApprove {
 					<form method="post" action={ templ.SafeURL(run.URL + "/approve") }>
+						@components.CSRFField()
 						<button type="submit" class="inline-flex items-center justify-center rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Approve</button>
 					</form>
 				}

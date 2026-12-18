@@ -45,6 +45,8 @@ func (e aliasEnv) get(method, target, token string) *httptest.ResponseRecorder {
 	if token != "" {
 		req.AddCookie(&http.Cookie{Name: "cz_token", Value: token})
 	}
+	// A fresh CSRF token per request would make two otherwise equal pages differ in their form fields.
+	req.AddCookie(&http.Cookie{Name: "csrf_token", Value: testCSRF})
 	return serve(e.h, req)
 }
 

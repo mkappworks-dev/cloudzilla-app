@@ -54,6 +54,7 @@ templ IssueNew(data view.IssueNewData) {
 					<section aria-labelledby="composer" class="rounded-md border border-border bg-card p-6">
 						<h2 id="composer" class="text-[13px] font-medium mb-4">Compose</h2>
 						<form id="issue-new-form" method="POST" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/issues/new") } data-validate class="space-y-5">
+							@components.CSRFField()
 							<div data-field class="space-y-1.5">
 								@components.Label("title", true, templ.Attributes{"class": "block text-sm font-medium"}) {
 									Title

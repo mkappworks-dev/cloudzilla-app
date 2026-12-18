@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -192,6 +193,52 @@ func TestCSRF(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestCSRFTokenInContext(t *testing.T) {
+	var seen string
+	csrf := CSRF(false)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen = CSRFToken(r.Context())
+	}))
+
+	t.Run("a first visit sees the token its cookie sets", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		csrf.ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+		var cookie string
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == "csrf_token" {
+				cookie = c.Value
+			}
+		}
+		if cookie == "" || seen != cookie {
+			t.Errorf("context token %q, cookie %q; want equal and set", seen, cookie)
+		}
+	})
+
+	t.Run("a returning visit sees its cookie's token", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/", nil)
+		req.AddCookie(&http.Cookie{Name: "csrf_token", Value: "abc123"})
+		csrf.ServeHTTP(httptest.NewRecorder(), req)
+		if seen != "abc123" {
+			t.Errorf("context token %q, want abc123", seen)
+		}
+	})
+
+	t.Run("a validated POST still carries the token", func(t *testing.T) {
+		req := httptest.NewRequest("POST", "/issues", strings.NewReader("csrf_token=abc123"))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.AddCookie(&http.Cookie{Name: "csrf_token", Value: "abc123"})
+		rec := httptest.NewRecorder()
+		seen = ""
+		csrf.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK || seen != "abc123" {
+			t.Errorf("got %d with token %q", rec.Code, seen)
+		}
+	})
+
+	if got := CSRFToken(context.Background()); got != "" {
+		t.Errorf("no middleware: got %q, want empty", got)
+	}
 }
 
 func TestIsGitEndpoint(t *testing.T) {
