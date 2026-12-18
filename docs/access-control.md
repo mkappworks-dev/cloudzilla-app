@@ -725,19 +725,24 @@ Superadmin generates token link → shares manually. No SMTP required.
 
 1. Superadmin POSTs `email` to `/api/admin/invitations` → 32-byte hex token, 7-day expiry. An address an account already
    has (any case) is refused and no row is written, since `GetUsableByToken` would treat that invitation as dead from
-   the start.
+   the start. Optional `org` and `org_role` (`member` when empty, else `owner`) name an organization the account joins
+   (`invitations.org_id`, `org_role`, migration 175); an unknown org is refused with `422`, another role with `400`. The
+   superadmin's confirmation covers an owner role too, as it does for
+   [adding an organization owner](#adding-an-organization-owner).
 2. Admin panel displays `/invite/{token}` link for copying (the button reads **Create invitation link**: Cloudzilla
    never emails an invitation)
-3. Recipient visits link → form with `email` pre-filled (read-only)
-4. On submit: one transaction claims the invite (`accepted_at`) and creates the user with `is_invited = TRUE`, JWT
-   cookie set → redirect `/`
+3. Recipient visits link → form with `email` pre-filled (read-only), and the organization and role it joins, if any
+4. On submit: one transaction claims the invite (`accepted_at`), creates the user with `is_invited = TRUE` and adds the
+   org membership, JWT cookie set → redirect `/`. An org deleted before then sets `org_id` to NULL
+   (`ON DELETE SET NULL`), so the link still makes the account, without a membership
 
 There are two entry points. The Invitations card on `/admin/settings#invitations` lists every invitation and gets the
 list back. **Invite user** on `/admin/users` opens a dialog that posts `from=users` and gets back the full
-`<base_url>/invite/{token}` link with a Copy button in place of its form, plus the page's "N pending invitations" line
-(invitations whose link still works, linking to the Settings card; hidden at zero). Both sit behind the
-[identity confirmation](#confirming-sensitive-actions). A refused address comes back as the dialog's form with an inline
-error, or as a 409 (`writeError`, shown as a toast) to the Settings card.
+`<base_url>/invite/{token}` link with a Copy button in place of its form (the dialog also has the Organization and Role
+fields; the card has the address alone, and lists each invitation's org and role), plus the page's "N pending
+invitations" line (invitations whose link still works, linking to the Settings card; hidden at zero). Both sit behind
+the [identity confirmation](#confirming-sensitive-actions). A refused address comes back as the dialog's form with an
+inline error, or as a 409 (`writeError`, shown as a toast) to the Settings card.
 
 `is_invited` users always bypass `allow_registration` and `allow_login` checks.
 

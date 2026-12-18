@@ -281,7 +281,7 @@ if (new URLSearchParams(location.search).get('state') === 'nocontact') {
 <script src="identity-dialog.js"></script>
 <script>
 // Mock only: the dialogs draw a canned link instead of creating anything. ?dialog=invite or ?dialog=newuser opens one,
-// and &state=link opens it on the shown-once link. Each open and close starts from a fresh copy of the form, as in the app.
+// &state=link opens it on the shown-once link, and ?dialog=invite&state=orgerror on an unknown organization's error. Each open and close starts from a fresh copy of the form, as in the app.
 (function () {
   var links = {
     'invite-dialog': 'https://git.example.test/invite/9f2c7a41d0b86e35a1c4f7d92b08e6a3',
@@ -325,6 +325,15 @@ if (new URLSearchParams(location.search).get('state') === 'nocontact') {
     var d = document.getElementById(which + '-dialog');
     d.showModal();
     if (q.get('state') === 'link') done(d, which === 'newuser' ? 'alice' : '');
+    if (which === 'invite' && q.get('state') === 'orgerror') {
+      d.querySelector('#invite-email').value = 'neo@example.test';
+      var org = d.querySelector('#invite-org');
+      org.value = 'acme-crop';
+      org.setAttribute('aria-invalid', 'true');
+      org.setAttribute('aria-describedby', 'invite-org-error');
+      org.closest('[data-field]').insertAdjacentHTML('beforeend', '<p id="invite-org-error" data-field-error class="mt-1.5 text-xs text-destructive">No organization has that name.</p>');
+      d.querySelector('#invite-org-role').value = 'owner';
+    }
   }
 })();
 </script>

@@ -121,11 +121,18 @@ func (h *Handler) CreateInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	inv, err := h.Services.Invitation.Create(r.Context(), claims.UserID, email)
+	orgName, orgRole := strings.TrimSpace(r.FormValue("org")), model.OrgRole(r.FormValue("org_role"))
+	inv, err := h.Services.Invitation.CreateWithOrg(r.Context(), claims.UserID, email, orgName, orgRole)
 	if refusal, status := invitationRefusal(err); refusal != "" {
 		switch {
 		case usersDialog:
-			h.render(w, r, fragments.AdminInviteForm(view.AdminInviteFormData{Email: email, Error: refusal}))
+			form := view.AdminInviteFormData{Email: email, Org: orgName, OrgRole: orgRole}
+			if errors.Is(err, service.ErrInvitationOrgNotFound) || errors.Is(err, service.ErrInvalidOrgRole) {
+				form.OrgError = refusal
+			} else {
+				form.Error = refusal
+			}
+			h.render(w, r, fragments.AdminInviteForm(form))
 		case htmx:
 			writeError(w, status, refusal)
 		default:
@@ -170,6 +177,10 @@ func invitationRefusal(err error) (string, int) {
 		return "This address already has an account.", http.StatusConflict
 	case errors.Is(err, service.ErrInvalidEmail):
 		return "Enter a valid email address.", http.StatusBadRequest
+	case errors.Is(err, service.ErrInvitationOrgNotFound):
+		return "No organization has that name.", http.StatusUnprocessableEntity
+	case errors.Is(err, service.ErrInvalidOrgRole):
+		return "Choose Member or Owner.", http.StatusBadRequest
 	}
 	return "", 0
 }

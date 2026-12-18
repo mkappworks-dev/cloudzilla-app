@@ -92,6 +92,10 @@ An owner also gets **Invite member**, the settings card's dialog (`fragments.Org
 role, Member or Owner, where Owner asks for the confirmation. A change on the People tab also sends the heading's count
 out of band (`fragments.OrgPeopleTotal`).
 
+A superadmin's invitation from `/admin/users` can name an organization and a role in it, which the new account joins
+when it signs up (see [access-control](./access-control.md#invitation-system)). Org owners invite only existing users,
+by username.
+
 ## Profile
 
 Owners edit these on the settings page (`POST /api/orgs/{org}/profile`):

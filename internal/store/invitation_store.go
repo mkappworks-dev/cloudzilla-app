@@ -37,11 +37,11 @@ func NewInvitationStore(db *sql.DB) *InvitationStore {
 // GetUsableByToken would treat that invitation as dead from the start.
 func (s *InvitationStore) Create(ctx context.Context, inv *model.Invitation) error {
 	err := s.db.QueryRowContext(ctx,
-		`INSERT INTO invitations (token, email, invited_by_id, expires_at, created_at)
-		 SELECT $1, $2, $3, $4, $5
+		`INSERT INTO invitations (token, email, invited_by_id, expires_at, created_at, org_id, org_role)
+		 SELECT $1, $2, $3, $4, $5, $6, NULLIF($7, '')
 		 WHERE NOT `+emailClaimed("$2")+`
 		 RETURNING id`,
-		inv.Token, inv.Email, inv.InvitedByID, inv.ExpiresAt, inv.CreatedAt,
+		inv.Token, inv.Email, inv.InvitedByID, inv.ExpiresAt, inv.CreatedAt, inv.OrgID, string(inv.OrgRole),
 	).Scan(&inv.ID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrEmailTaken
@@ -54,11 +54,15 @@ func (s *InvitationStore) Create(ctx context.Context, inv *model.Invitation) err
 
 func (s *InvitationStore) GetUsableByToken(ctx context.Context, token string) (*model.Invitation, error) {
 	inv := &model.Invitation{}
+	var orgID sql.NullInt64
+	var orgRole, orgName sql.NullString
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, token, email, invited_by_id, expires_at, created_at
-		 FROM invitations WHERE token = $1 AND `+usableInvitationCond,
+		`SELECT invitations.id, token, email, invited_by_id, expires_at, invitations.created_at, org_id, org_role, o.name
+		 FROM invitations LEFT JOIN organizations o ON o.id = invitations.org_id
+		 WHERE token = $1 AND `+usableInvitationCond,
 		token,
-	).Scan(&inv.ID, &inv.Token, &inv.Email, &inv.InvitedByID, &inv.ExpiresAt, &inv.CreatedAt)
+	).Scan(&inv.ID, &inv.Token, &inv.Email, &inv.InvitedByID, &inv.ExpiresAt, &inv.CreatedAt, &orgID, &orgRole, &orgName)
+	setInvitationOrg(inv, orgID, orgRole, orgName)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrInvitationUnusable
 	}
@@ -79,8 +83,9 @@ func (s *InvitationStore) CountPending(ctx context.Context) (int, error) {
 
 func (s *InvitationStore) ListAll(ctx context.Context) ([]model.Invitation, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, token, email, invited_by_id, expires_at, accepted_at, created_at
-		 FROM invitations ORDER BY created_at DESC`,
+		`SELECT invitations.id, token, email, invited_by_id, expires_at, accepted_at, invitations.created_at, org_id, org_role, o.name
+		 FROM invitations LEFT JOIN organizations o ON o.id = invitations.org_id
+		 ORDER BY invitations.created_at DESC`,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("invitation list: %w", err)
@@ -90,9 +95,12 @@ func (s *InvitationStore) ListAll(ctx context.Context) ([]model.Invitation, erro
 	for rows.Next() {
 		var inv model.Invitation
 		var acceptedAt sql.NullTime
-		if err := rows.Scan(&inv.ID, &inv.Token, &inv.Email, &inv.InvitedByID, &inv.ExpiresAt, &acceptedAt, &inv.CreatedAt); err != nil {
+		var orgID sql.NullInt64
+		var orgRole, orgName sql.NullString
+		if err := rows.Scan(&inv.ID, &inv.Token, &inv.Email, &inv.InvitedByID, &inv.ExpiresAt, &acceptedAt, &inv.CreatedAt, &orgID, &orgRole, &orgName); err != nil {
 			return nil, err
 		}
+		setInvitationOrg(&inv, orgID, orgRole, orgName)
 		if acceptedAt.Valid {
 			t := acceptedAt.Time
 			inv.AcceptedAt = &t
@@ -100,6 +108,16 @@ func (s *InvitationStore) ListAll(ctx context.Context) ([]model.Invitation, erro
 		invs = append(invs, inv)
 	}
 	return invs, rows.Err()
+}
+
+// setInvitationOrg leaves the org fields empty once org_id is NULL, though org_role outlives it.
+func setInvitationOrg(inv *model.Invitation, orgID sql.NullInt64, orgRole, orgName sql.NullString) {
+	if !orgID.Valid {
+		return
+	}
+	inv.OrgID = &orgID.Int64
+	inv.OrgRole = model.OrgRole(orgRole.String)
+	inv.OrgName = orgName.String
 }
 
 func (s *InvitationStore) Delete(ctx context.Context, id int64) error {
