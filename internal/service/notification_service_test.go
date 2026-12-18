@@ -402,4 +402,10 @@ func TestNotification_ListPage_CountsThreadsAndNormalisesReason(t *testing.T) {
 	if m.Reason != store.NotifReasonMention || m.Total != 1 || m.InboxCount != 1 || m.ReadCount != 0 {
 		t.Errorf("mention page = %+v; the sidebar counts follow the reason", m)
 	}
+	if want := (service.NotifTabCounts{Inbox: 2, Unread: 2, Read: 1}); m.All != want {
+		t.Errorf("mention page All = %+v; want the unfiltered %+v", m.All, want)
+	}
+	if !m.Filtered() || p.Filtered() {
+		t.Errorf("Filtered() = %v for the reason, %v for none; want true, false", m.Filtered(), p.Filtered())
+	}
 }

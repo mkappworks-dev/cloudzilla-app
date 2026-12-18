@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
@@ -205,5 +206,38 @@ func TestNotifications_SelectAllAcrossPages(t *testing.T) {
 	}
 	if out := render(1); strings.Contains(out, "Select all 1 thread") {
 		t.Error("offered select-all when everything is already on the page")
+	}
+}
+
+func TestNotifications_FilteredSearchWithNoHits(t *testing.T) {
+	render := func(text string) string {
+		var sb strings.Builder
+		data := view.NotificationsData{
+			Filter: "unread", Text: text, Page: 1, TotalPages: 1, PerPage: 25,
+			All: service.NotifTabCounts{Inbox: 14, Unread: 9, Read: 5, Saved: 3},
+		}
+		if text == "" {
+			data.InboxCount, data.UnreadCount, data.ReadCount, data.SavedCount = 14, 9, 5, 3
+		}
+		if err := pages.Notifications(data).Render(context.Background(), &sb); err != nil {
+			t.Fatalf("render: %v", err)
+		}
+		return sb.String()
+	}
+
+	out := render("zzzz")
+	for _, want := range []string{
+		`title="0 of 14 match the filters"`,
+		`title="0 of 9 match the filters"`,
+		"No notifications match these filters.",
+		`href="/notifications?filter=unread" class="mt-1`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("filtered output missing %q", want)
+		}
+	}
+
+	if out := render(""); strings.Contains(out, "match the filters") || strings.Contains(out, ">Clear filters<") {
+		t.Error("an unfiltered inbox shows filtered counts or a Clear filters link")
 	}
 }

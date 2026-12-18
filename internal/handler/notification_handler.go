@@ -43,6 +43,7 @@ func (h *Handler) notificationsData(r *http.Request, userID int64) (view.Notific
 		UnreadCount: np.UnreadCount,
 		ReadCount:   np.ReadCount,
 		SavedCount:  np.SavedCount,
+		All:         np.All,
 	}, r, nil
 }
 

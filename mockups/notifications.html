@@ -19,7 +19,7 @@
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
   <h1 class="mb-5 text-2xl font-semibold tracking-tight">Notifications</h1>
 
-  <div id="notifications-view" class="grid gap-6 md:grid-cols-[210px_1fr]">
+  <div id="notifications-view" class="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[210px_1fr]">
     <aside class="sticky top-0 z-20 bg-background py-2 md:py-0 md:static md:z-auto md:bg-transparent" aria-label="Notification filters">
       <nav data-scroll-strip class="flex md:flex-col gap-1 md:gap-0.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" id="filters"></nav>
       <a href="account_settings.html#notifications" class="mt-3 hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent">
@@ -69,6 +69,7 @@
       </form>
       <section id="empty" hidden class="border border-border rounded-md bg-card overflow-hidden">
         <div class="px-4 py-16 text-center flex flex-col items-center gap-2"><p class="text-[13px] text-muted-foreground" id="empty-msg">You're all caught up.</p>
+          <a href="#" data-clear="keep" id="empty-clear" hidden class="mt-1 text-[13px] font-medium text-foreground underline underline-offset-2">Clear filters</a>
           <div id="empty-read" hidden class="flex flex-col items-center gap-2"><p class="text-[12.5px] text-muted-foreground max-w-sm">Threads you open or mark as read move here, so you can find them again.</p><a href="#" data-filter="inbox" class="mt-1 text-[13px] font-medium text-foreground underline underline-offset-2">Back to the inbox</a></div></div>
       </section>
 
@@ -133,6 +134,7 @@
   }
   function visible() { return N.filter(function (n) { return match(n, filter); }); }
   function count(f) { return N.filter(function (n) { return match(n, f); }).length; }
+  function countAll(f) { return N.filter(function (n) { return f === 'inbox' || (f === 'saved' ? !!n.saved : (f === 'unread') === !n.read); }).length; }
 
   // timefmt.Short: "12 minutes ago" becomes "12m" on a phone.
   function shortWhen(w) {
@@ -219,13 +221,16 @@
     document.getElementById('notifications-form').hidden = !rows.length;
     document.getElementById('empty').hidden = rows.length > 0;
     document.getElementById('empty-msg').textContent = reason || repo || text ? 'No notifications match these filters.' : filter === 'read' ? 'No read notifications.' : filter === 'saved' ? 'No saved threads.' : "You're all caught up.";
-    document.getElementById('empty-read').hidden = filter !== 'read';
+    document.getElementById('empty-clear').hidden = !(reason || repo || text);
+    document.getElementById('empty-read').hidden = filter !== 'read' || !!(reason || repo || text);
     document.getElementById('pager').hidden = !rows.length;
     document.getElementById('unread-count').textContent = count('unread');
     document.getElementById('range').innerHTML = rows.length ? '<span class="font-mono">1–' + rows.length + '</span> of <span class="font-mono">' + (rows.length + OTHER_PAGES) + '</span> threads' : '';
     document.getElementById('filters').innerHTML = [['Inbox', 'inbox'], ['Unread', 'unread'], ['Read', 'read'], ['Saved', 'saved']].map(function (f) {
       var on = f[1] === filter;
-      return '<a href="#" data-filter="' + f[1] + '" class="' + NAV + (on ? ' bg-accent font-semibold' : '') + '"' + (on ? ' aria-current="page"' : '') + '><span>' + f[0] + '</span>' + (f[1] === 'inbox' && count('inbox') === count('unread') ? '' : '<span class="font-mono text-[12px] text-muted-foreground">' + count(f[1]) + '</span>') + '</a>';
+      return '<a href="#" data-filter="' + f[1] + '" class="' + NAV + (on ? ' bg-accent font-semibold' : '') + '"' + (on ? ' aria-current="page"' : '') + '><span>' + f[0] + '</span>' + (reason || repo || text
+        ? '<span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap" title="' + count(f[1]) + ' of ' + countAll(f[1]) + ' match the filters"><span class="text-foreground">' + count(f[1]) + '</span><span aria-hidden="true">/' + countAll(f[1]) + '</span><span class="sr-only"> of ' + countAll(f[1]) + ' match</span></span>'
+        : f[1] === 'inbox' && count('inbox') === count('unread') ? '' : '<span class="font-mono text-[12px] text-muted-foreground">' + count(f[1]) + '</span>') + '</a>';
     }).join('');
     syncBar();
   }
@@ -275,7 +280,7 @@
   var main = document.getElementById('main-content');
   main.addEventListener('click', function (e) {
     var r = e.target.closest('[data-remove], [data-clear]'); if (!r) return; e.preventDefault();
-    if (r.hasAttribute('data-clear')) { reason = repo = text = ''; if (filter === 'saved') filter = 'inbox'; }
+    if (r.hasAttribute('data-clear')) { reason = repo = text = ''; if (filter === 'saved' && r.dataset.clear !== 'keep') filter = 'inbox'; }
     else if (r.dataset.remove === 'filter') filter = 'inbox'; else if (r.dataset.remove === 'reason') reason = ''; else repo = '';
     selected = {}; render();
   });

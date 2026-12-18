@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
@@ -82,6 +83,7 @@ type NotificationsData struct {
 	UnreadCount int
 	ReadCount   int
 	SavedCount  int
+	All         service.NotifTabCounts // without the reason, repository and text
 }
 
 // AdminSettingsData holds template data for the admin settings page.
