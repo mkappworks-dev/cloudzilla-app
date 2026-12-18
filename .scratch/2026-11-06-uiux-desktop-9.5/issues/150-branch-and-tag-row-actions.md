@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 11 re-score (audit.md, "Wave 11 re-score", the list for the next wave): `refs` branches and tags.
 
@@ -20,10 +20,15 @@ Delete, so a list of ten branches carries ten red buttons that outweigh the bran
 
 ## Acceptance criteria
 
-- [ ] The history link reads as a link on both lists
-- [ ] Delete is muted at rest and red on hover and focus, the same on branches and tags
-- [ ] Mock and real match at 1440, 820 and 390 in both themes
+- [x] The history link reads as a link on both lists
+- [x] Delete is muted at rest and red on hover and focus, the same on branches and tags
+- [x] Mock and real match at 1440, 820 and 390 in both themes
 
 ## Comments
 
 2026-12-18 (triage): ready-for-agent.
+
+**Claude, 2026-12-18.** Done. `refHistoryLink` (a history icon and "History", `aria-label` "Commit history of X") on
+both lists; Delete is `ButtonDestructiveGhost` at icon size with the ref in `aria-label` and `title`, the same as the
+project row delete, and the default branch keeps a `w-8` placeholder so the columns line up. Checked on the throwaway
+server (as the repository owner) and `mockups/refs.html` at 1440, 820 and 390 in both themes.

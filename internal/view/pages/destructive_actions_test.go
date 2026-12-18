@@ -122,27 +122,24 @@ func TestRowDeleteButtons_AreQuietIcons(t *testing.T) {
 	}
 }
 
-func TestRefRows_ShareTheLabelledOutlineDelete(t *testing.T) {
+func TestRefRows_ShareTheQuietIconDeleteAndHistoryLink(t *testing.T) {
 	branches := render(t, fragments.BranchesList(view.BranchesFragData{
 		Owner: "alice", RepoName: "r", CanWrite: true, Rows: []service.BranchRow{{Name: "main", IsDefault: true}, {Name: "dev"}},
 	}))
 	tags := render(t, fragments.TagsList(view.TagsFragData{
 		Owner: "alice", RepoName: "r", CanWrite: true, Tags: []service.TagInfo{{Name: "v1"}},
 	}))
-	for name, tc := range map[string]struct{ out, label string }{
-		"branch": {branches, `aria-label="Delete branch dev"`},
-		"tag":    {tags, `aria-label="Delete tag v1"`},
+	for name, tc := range map[string]struct{ out, label, history string }{
+		"branch": {branches, `aria-label="Delete branch dev"`, `aria-label="Commit history of dev"`},
+		"tag":    {tags, `aria-label="Delete tag v1"`, `aria-label="Commit history of v1"`},
 	} {
-		if !strings.Contains(tc.out, tc.label) {
-			t.Errorf("%s: no %s", name, tc.label)
-		}
-		for _, want := range []string{"border-destructive/40", "w-[5.25rem]"} {
+		for _, want := range []string{tc.label, tc.history, "hover:text-destructive", "h-8 w-8"} {
 			if !strings.Contains(tc.out, want) {
 				t.Errorf("%s row lacks %q", name, want)
 			}
 		}
-		if !regexp.MustCompile(`</svg>\s*Delete\s*</button>`).MatchString(tc.out) {
-			t.Errorf("%s row's delete has no visible label", name)
+		if strings.Contains(tc.out, "border-destructive/40") || regexp.MustCompile(`</svg>\s*Delete\s*</button>`).MatchString(tc.out) {
+			t.Errorf("%s row still has the red labelled Delete", name)
 		}
 	}
 }
