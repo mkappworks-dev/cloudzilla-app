@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: bug
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -21,9 +21,18 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] On every list with the bar, real page and mock, the placeholder is not truncated at 390px (scripted check:
+- [x] On every list with the bar, real page and mock, the placeholder is not truncated at 390px (scripted check:
       the input's `scrollWidth <= clientWidth` with the value empty, measured on the placeholder via canvas
       `measureText` against the input's content width), and at 768 and 1440
-- [ ] Mock and real strings are identical (scripted compare of the placeholder per page)
-- [ ] Verified at 390, 768 and 1440 in light and dark
-- [ ] `npm run fmt:check` passes
+- [x] Mock and real strings are identical (scripted compare of the placeholder per page)
+- [x] Verified at 390, 768 and 1440 in light and dark
+- [x] `npm run fmt:check` passes
+
+## Comments
+
+**Claude, 2026-12-18.** The field does not take the full row at 390px: the first filter menu shares it, leaving 194-208px
+of text (203px on the inbox, 194px on the board), and about 198px at 768px beside every menu. The two-qualifier example
+targets measure 216-253px, so each hint names one qualifier except the default lists' `is:open author:@me` (190px):
+`close:not_planned`, `repo:owner/name`, `reason:mention`, `category:ideas`, `assignee:daisy`. `docs/list-pattern.md`
+records the ~31-character budget. The live check also found `mockups/my_pulls.html` threw a syntax error (the row
+template lost its closing line in #412), so its bar never drew; the line is restored.

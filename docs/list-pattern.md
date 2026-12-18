@@ -19,6 +19,10 @@ filters" (`components.ListFilterBar`, built by `listFilterData` in `internal/han
 - Every control is a plain GET (a form or a link), so a filtered list works without JavaScript and every view has one
   shareable address. The menus' forms send `f` (the query minus what the control sets) and `v`; `redirectListForm` turns
   them into the canonical `?q=`.
+- The placeholder is `Search, e.g. <qualifier>` (`Search, e.g. close:not_planned`), at most about 31 characters: on a
+  phone the field shares its row with the first filter menu and has about 200px of text, as it does at 768px beside all
+  the menus. Name the one or two qualifiers worth discovering on that list; the full list lives here, not in the hint. A
+  standing mock carries the same string.
 - Filtering and paging run in SQL (`store.ListFilter`); tab counts stay unfiltered.
 - A client-only surface, such as the project board, applies the same grammar in the browser and keeps `q` in the URL
   hash.
