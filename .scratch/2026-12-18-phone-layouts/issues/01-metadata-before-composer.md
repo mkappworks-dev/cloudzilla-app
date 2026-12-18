@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -20,9 +20,17 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] At 390 and 820 the sidebar's first section is above the composer (new forms) and above the description (detail
+- [x] At 390 and 820 the sidebar's first section is above the composer (new forms) and above the description (detail
       pages), on real pages and mocks
-- [ ] At 1440 the four pages are pixel-identical before and after, light and dark
-- [ ] Assignee and label popovers open inside the viewport at 390
-- [ ] No timeline or composer markup moved (diff touches the `<aside>` and grid classes only)
-- [ ] Verified at 1440, 820 and 390, light and dark
+- [x] At 1440 the four pages are pixel-identical before and after, light and dark
+- [x] Assignee and label popovers open inside the viewport at 390
+- [x] No timeline or composer markup moved (diff touches the `<aside>` and grid classes only)
+- [x] Verified at 1440, 820 and 390, light and dark
+
+## Comments
+
+Claude, 2026-12-18: on the two detail pages the `<aside>` is `max-lg:contents`, so its sections join the page grid
+below `lg`: notifications and maintainer (issue) and participants, notifications and the draft toggle (pull request)
+take `max-lg:order-2` and sit after the main column, which takes `max-lg:col-span-full max-lg:order-1 max-lg:my-3`.
+Those are the only classes outside the `<aside>`; no element moved. The new forms keep one `<aside>` block with
+`max-lg:order-first`.

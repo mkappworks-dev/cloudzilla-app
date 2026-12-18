@@ -98,7 +98,7 @@ templ IssueNew(data view.IssueNewData) {
 					</section>
 
 					<aside
-						class="space-y-6 text-[12.5px]"
+						class="grid gap-x-6 gap-y-3 sm:max-lg:grid-cols-2 sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 max-lg:order-first lg:block lg:space-y-6 text-[12.5px]"
 						aria-label="Issue metadata"
 						x-data={ issueNewSidebarState(data) }
 						x-on:keydown.escape.window="open = null"
@@ -107,16 +107,16 @@ templ IssueNew(data view.IssueNewData) {
 							<section>
 								@issueNewAssignees(data)
 							</section>
-							<section class="border-t border-border pt-6">
+							<section class="border-t border-border pt-3 lg:pt-6">
 								@issueNewLabels(data)
 							</section>
-							<section class="border-t border-border pt-6">
+							<section class="border-t border-border pt-3 lg:pt-6">
 								@issueNewPriority()
 							</section>
-							<section class="border-t border-border pt-6">
+							<section class="border-t border-border pt-3 lg:pt-6">
 								@issueNewMilestone(data)
 							</section>
-							<section class="border-t border-border pt-6">
+							<section class="border-t border-border pt-3 lg:pt-6">
 								@issueNewLinkedPulls(data)
 							</section>
 						} else {
@@ -171,7 +171,7 @@ templ IssueNew(data view.IssueNewData) {
 // issueNewMetaSection renders one placeholder section of the new-issue metadata
 // sidebar, shown to reporters without write access who cannot set metadata.
 templ issueNewMetaSection(title, emptyText string, divided bool) {
-	<section class={ "space-y-2", templ.KV("border-t border-border pt-6", divided) } aria-label={ title }>
+	<section class={ "space-y-2", templ.KV("border-t border-border pt-3 lg:pt-6", divided) } aria-label={ title }>
 		<h3 class="text-[12px] font-medium text-muted-foreground">{ title }</h3>
 		<p class="text-[13px] text-muted-foreground">{ emptyText }</p>
 	</section>
