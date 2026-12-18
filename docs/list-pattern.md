@@ -22,7 +22,8 @@ filters" (`components.ListFilterBar`, built by `listFilterData` in `internal/han
 - The placeholder is `Search, e.g. <qualifier>` (`Search, e.g. close:not_planned`), at most about 31 characters: on a
   phone the field shares its row with the first filter menu and has about 200px of text, as it does at 768px beside all
   the menus. Name the one or two qualifiers worth discovering on that list; the full list lives here, not in the hint. A
-  standing mock carries the same string.
+  standing mock carries the same string. The commit history's field takes its own row on a phone (about 296px of text),
+  so its hint names two: `Search, e.g. author:daisy since:2026-05-01`.
 - Filtering and paging run in SQL (`store.ListFilter`); tab counts stay unfiltered.
 - A client-only surface, such as the project board, applies the same grammar in the browser and keeps `q` in the URL
   hash.
