@@ -25,9 +25,9 @@
         <label for="stars-q" class="block text-xs font-medium text-muted-foreground">Search your stars</label>
         <input id="stars-q" type="search" name="q" placeholder="Name or description" autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" />
       </div>
-      <div class="space-y-1.5">
+      <div class="space-y-1.5 w-full sm:w-auto">
         <label for="stars-sort" class="block text-xs font-medium text-muted-foreground">Sort</label>
-        <div class="relative w-52"><select data-select-menu id="stars-sort" name="sort" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs">
+        <div class="relative w-full sm:w-52"><select data-select-menu id="stars-sort" name="sort" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs">
             <option value="starred" selected>Recently starred</option>
             <option value="name">Name</option>
             <option value="updated">Recently updated</option>
@@ -112,7 +112,7 @@
     rows.innerHTML = shown.map(function (s) {
       var name = s.o + '/' + s.n;
       var li = rlRow({ n: name, d: s.d, priv: s.priv, lang: s.lang, when: s.when }).replace(/^<li>/, '').replace(/<\/li>$/, '');
-      return '<li class="flex items-start"><div class="min-w-0 flex-1">' + li + '</div><div class="shrink-0 pt-3 pr-4"><button type="button" data-unstar="' + name + '" aria-label="Unstar ' + name + '" class="' + BTN + '">' + UNSTAR + 'Unstar</button></div></li>';
+      return '<li class="flex items-start"><div class="min-w-0 flex-1">' + li + '</div><div class="shrink-0 pt-3 pr-4"><button type="button" data-unstar="' + name + '" aria-label="Unstar ' + name + '" class="' + BTN + '">' + UNSTAR + '<span class="hidden sm:inline">Unstar</span></button></div></li>';
     }).join('');
     empty.hidden = shown.length !== 0;
     empty.innerHTML = STARS.length === 0 ? 'No starred repositories.'

@@ -30,12 +30,12 @@ templ AccountStars(data view.AccountStarsData) {
 						"autocomplete": "off",
 					})
 				</div>
-				<div class="space-y-1.5">
+				<div class="space-y-1.5 w-full sm:w-auto">
 					<label for="stars-sort" class="block text-xs font-medium text-muted-foreground">Sort</label>
 					@components.Select(templ.Attributes{
 						"id":       "stars-sort",
 						"name":     "sort",
-						"wrapper":  "w-52",
+						"wrapper":  "w-full sm:w-52",
 						"onchange": templ.JSUnsafeFuncCall("this.form.requestSubmit()"),
 					}) {
 						for _, key := range model.StarSorts {
@@ -111,7 +111,7 @@ templ starsUnstarButton(fullName, returnURL string) {
 		"aria-label":       "Unstar " + fullName,
 	}) {
 		<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="text-warning" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-		Unstar
+		<span class="hidden sm:inline">Unstar</span>
 	}
 }
 
