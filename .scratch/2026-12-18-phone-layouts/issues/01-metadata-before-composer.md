@@ -1,0 +1,28 @@
+# Metadata before the composer below lg
+
+Created: 2026-12-18
+Category: enhancement
+Status: ready-for-agent
+
+Spec: [../spec.md](../spec.md).
+
+## Scope
+
+- `internal/view/pages/issue_new.templ`, `pull_new.templ`: the `<aside>` gets `order-first lg:order-none` (or the grid
+  equivalent) so below `lg` it renders above the Compose card; compact spacing below `lg` (`pt-3` dividers, `gap-4`),
+  two columns from `sm` to `lg`.
+- `issue_detail.templ`, `pull_detail.templ`: the same on the detail grid, so below `lg` the metadata sits between the
+  page header and the description. Reviewers, assignees, labels, milestone and linked items stay in the block;
+  participants, notifications and the draft toggle may stay below via the same order rules if the block gets too tall
+  (keep them in DOM order).
+- Sidebar popovers (`absolute right-0 w-56`) stay inside the viewport at 390 and 820.
+- Mocks: `issue_new.html`, `issue_detail.html`, `pull_new.html`, `pr.html`.
+
+## Acceptance criteria
+
+- [ ] At 390 and 820 the sidebar's first section is above the composer (new forms) and above the description (detail
+      pages), on real pages and mocks
+- [ ] At 1440 the four pages are pixel-identical before and after, light and dark
+- [ ] Assignee and label popovers open inside the viewport at 390
+- [ ] No timeline or composer markup moved (diff touches the `<aside>` and grid classes only)
+- [ ] Verified at 1440, 820 and 390, light and dark
