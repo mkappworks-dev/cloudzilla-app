@@ -31,6 +31,13 @@ func uploadRefusalHeadline(problems []view.UploadProblem) string {
 	return strconv.Itoa(len(problems)) + " files weren’t added, so nothing was committed."
 }
 
+func chosenTail(partial bool) string {
+	if partial {
+		return ", and any files chosen after them."
+	}
+	return "."
+}
+
 templ uploadRefusal(data view.UploadFilesData) {
 	if data.Error != "" || len(data.Problems) > 0 {
 		<div role="alert" class="text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2">
@@ -50,7 +57,7 @@ templ uploadRefusal(data view.UploadFilesData) {
 				<p>{ data.Error }</p>
 			}
 			if len(data.Chosen) > 0 {
-				<p class="mt-1">A browser can’t keep chosen files across a refusal. Choose these again: <span class="font-mono text-[12px] break-words">{ strings.Join(data.Chosen, ", ") }</span></p>
+				<p class="mt-1">A browser can’t keep chosen files across a refusal. Choose these again: <span class="font-mono text-[12px] break-words">{ strings.Join(data.Chosen, ", ") }</span>{ chosenTail(data.ChosenPartial) }</p>
 			}
 		</div>
 	}
@@ -81,9 +88,30 @@ templ UploadFiles(data view.UploadFilesData) {
 				enctype="multipart/form-data"
 				x-data={ uploadFilesState(data) }
 				@submit="submit($event)"
-				class="space-y-5"
+				class="flex flex-col gap-5"
 			>
 				<div id="up-problem" role="alert" x-show="problem" x-cloak class="text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2" x-text="problem"></div>
+				// The server stops reading at a refused file, so these fields precede it in the body (DOM order); order-1 shows them after.
+				<div class="order-1 rounded-md border border-border bg-card p-5 flex flex-col gap-5">
+					<div>
+						<label for="up-message" class="block text-[12px] font-medium mb-1.5">Commit message</label>
+						<input
+							id="up-message"
+							name="message"
+							type="text"
+							value={ data.Message }
+							placeholder="Add files"
+							:placeholder="placeholder"
+							class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+						/>
+					</div>
+					if data.RefExists {
+						@commitTargetFields("up", data.Ref, data.CommitTarget)
+					} else {
+						<input type="hidden" name="target" value="direct"/>
+					}
+				</div>
+
 				<div class="rounded-md border border-border bg-card">
 					<div class="p-5 border-b border-border">
 						<label for="up-path" class="block text-[12px] font-medium mb-1.5">Upload to folder</label>
@@ -170,27 +198,7 @@ templ UploadFiles(data view.UploadFilesData) {
 					</div>
 				</div>
 
-				<div class="rounded-md border border-border bg-card p-5 flex flex-col gap-5">
-					<div>
-						<label for="up-message" class="block text-[12px] font-medium mb-1.5">Commit message</label>
-						<input
-							id="up-message"
-							name="message"
-							type="text"
-							value={ data.Message }
-							placeholder="Add files"
-							:placeholder="placeholder"
-							class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
-						/>
-					</div>
-					if data.RefExists {
-						@commitTargetFields("up", data.Ref, data.CommitTarget)
-					} else {
-						<input type="hidden" name="target" value="direct"/>
-					}
-				</div>
-
-				<div class="flex items-center gap-2">
+				<div class="order-2 flex items-center gap-2">
 					<button
 						type="submit"
 						id="up-submit"

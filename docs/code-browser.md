@@ -257,8 +257,11 @@ commits are (`UserService.CommitAuthor`, so the keep-email-private setting appli
   protection scans every file and lists each one holding a secret, and branch protection, quota, archived and mirror
   checks run once, before `CodeService.CommitFiles` (or `CommitFilesOnNewBranch`) makes one commit. A refusal re-renders
   the page at its status with the folder, message and target kept, one alert naming the failing paths and the chosen
-  names to pick again. The message defaults to "Add <name>" or "Add N files"; one file redirects to its blob, several to
-  the folder's tree, and the new-branch choice ("Propose N files") to the pull request form.
+  names to pick again. Those fields, and the `file_path` list, come before the file input in the form's DOM (the commit
+  card is shown after the files with CSS `order`), so a batch refused mid-read still carries them; without JavaScript
+  the list names the files up to the refused one and adds "and any files chosen after them". The message defaults to
+  "Add <name>" or "Add N files"; one file redirects to its blob, several to the folder's tree, and the new-branch choice
+  ("Propose N files") to the pull request form.
 - **Line endings:** a browser submits textarea line breaks as CRLF. `textareaText` turns them back into LF, or keeps
   CRLF when the original file used CRLF on every line. New file's textarea goes through it too; uploads are committed
   byte for byte. Content over 1 MiB after that is refused with 413, and `MaxEditFileBodyBytes` leaves room for CRLF

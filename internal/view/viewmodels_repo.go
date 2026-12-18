@@ -107,6 +107,8 @@ type UploadFilesData struct {
 	Problems []UploadProblem
 	// Chosen names the files a refused submit carried: a file input can't be refilled, so the page asks for them again.
 	Chosen []string
+	// ChosenPartial is set when the read stopped before the last file and no file_path fields named them all.
+	ChosenPartial bool
 	CommitTarget
 	// RefExists is false in an empty repository, as on NewFileData.
 	RefExists bool

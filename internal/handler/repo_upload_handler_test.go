@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -495,5 +496,105 @@ func TestSubmitNewFile_IgnoresAFilePart(t *testing.T) {
 	}
 	if got := r.contents(t, "typed.txt"); got != "typed\n" {
 		t.Errorf("typed.txt = %q, want the typed contents", got)
+	}
+}
+
+var formFieldName = regexp.MustCompile(`name="([a-z_]+)"`)
+
+// pageOrderBody encodes the Upload files form in the order the page's DOM gives its fields, as a browser posts it:
+// values fills the named fields, and the files go where the file input is, each file_path before them when withPaths.
+func pageOrderBody(t *testing.T, page string, values map[string]string, withPaths bool, files ...testUpload) (contentType string, body []byte) {
+	t.Helper()
+	start := strings.Index(page, `id="upload-form"`)
+	end := strings.Index(page[start:], "</form>")
+	if start < 0 || end < 0 {
+		t.Fatal("page has no upload form")
+	}
+	var b bytes.Buffer
+	mw := multipart.NewWriter(&b)
+	seen := map[string]bool{}
+	for _, m := range formFieldName.FindAllStringSubmatch(page[start:start+end], -1) {
+		name := m[1]
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		if name != "file" {
+			if v, ok := values[name]; ok {
+				_ = mw.WriteField(name, v)
+			}
+			continue
+		}
+		for _, f := range files {
+			if withPaths {
+				_ = mw.WriteField("file_path", cmpOr(f.path, f.name))
+			}
+		}
+		for _, f := range files {
+			fw, err := mw.CreateFormFile("file", f.name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, _ = fw.Write(f.data)
+		}
+	}
+	if !seen["file"] {
+		t.Fatal("upload form has no file input")
+	}
+	if err := mw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return mw.FormDataContentType(), b.Bytes()
+}
+
+func cmpOr(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+func TestSubmitUpload_OversizedFirstFileKeepsTheForm(t *testing.T) {
+	big := testUpload{name: "big.bin", data: bytes.Repeat([]byte("a"), 25<<20+1)}
+	small := upFile("small.txt", "", "s\n")
+	values := map[string]string{"message": "Keep this note", "target": "branch", "new_branch": "alice-big", "path": "docs"}
+	tests := []struct {
+		name      string
+		withPaths bool
+		chosen    string
+	}{
+		{"with file_path fields", true, "Choose these again: <span class=\"font-mono text-[12px] break-words\">big.bin, small.txt</span>."},
+		{"without JavaScript", false, "Choose these again: <span class=\"font-mono text-[12px] break-words\">big.bin</span>, and any files chosen after them."},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := seedEditRepo(t)
+			before := allRefs(t, r.raceRepo)
+			page := send(t, r.api, http.MethodGet, r.owner.token, r.path+"/upload/main", nil, false).Body.String()
+			contentType, form := pageOrderBody(t, page, values, tt.withPaths, big, small)
+
+			rr := postMultipart(r.api, r.owner.token, r.path+"/upload/main", contentType, form)
+
+			body := rr.Body.String()
+			if rr.Code != http.StatusRequestEntityTooLarge {
+				t.Fatalf("want 413, got %d: %.300s", rr.Code, body)
+			}
+			for _, want := range []string{
+				"docs/big.bin is larger than 25 MB",
+				`value="Keep this note"`,
+				`name="target" value="branch" x-model="target" checked`,
+				`value="alice-big"`,
+				`value="docs"`,
+				tt.chosen,
+			} {
+				if !strings.Contains(body, want) {
+					t.Errorf("body lacks %q", want)
+				}
+			}
+			after := allRefs(t, r.raceRepo)
+			if len(after) != len(before) {
+				t.Errorf("refs = %v, want %v", after, before)
+			}
+		})
 	}
 }

@@ -61,12 +61,12 @@ func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 		Ref:      ref,
 		Folder:   form.values.Get("path"),
 		Message:  form.values.Get("message"),
-		Chosen:   form.chosen(),
 
 		CommitTarget: h.targetFromForm(r.Context(), repo, ref, form.values.Get),
 		RefExists:    h.refExists(repo, ref),
 		MaxBodyBytes: MaxUploadBodyBytes,
 	}
+	data.Chosen, data.ChosenPartial = form.chosen(stop != nil)
 	toBranch := data.Target == "branch" && data.RefExists
 	refuse := func(status int, msg string, problems ...view.UploadProblem) {
 		data.Error, data.Problems = msg, problems
@@ -183,6 +183,8 @@ type uploadForm struct {
 	values url.Values
 	files  []spooledFile
 	paths  []string
+	// refused is the name of the file part the read stopped at, which files leaves out.
+	refused string
 }
 
 // spooledFile is one uploaded file: the name its part gave and the spool file holding it.
@@ -223,6 +225,7 @@ func readUploadForm(r *http.Request, dir string) (*uploadForm, *uploadStop) {
 				continue
 			}
 			if stop := form.spool(part, dir, &total); stop != nil {
+				form.refused = part.FileName()
 				return form, stop
 			}
 			continue
@@ -291,16 +294,20 @@ func bodyStop(err error) *uploadStop {
 	return &uploadStop{http.StatusBadRequest, view.UploadProblem{Reason: "the form couldn't be read"}}
 }
 
-// chosen names the files the form carried, as the uploader picked them.
-func (form *uploadForm) chosen() []string {
-	if len(form.paths) == len(form.files) {
-		return form.paths
+// chosen names the files the form carried, as the uploader picked them. The file_path fields come before the files and
+// name every one; without them, a read that stopped early knows the names only up to the file it stopped at (partial).
+func (form *uploadForm) chosen(stopped bool) (names []string, partial bool) {
+	if len(form.paths) > 0 && len(form.paths) >= len(form.files) {
+		return form.paths, false
 	}
-	names := make([]string, len(form.files))
+	names = make([]string, len(form.files), len(form.files)+1)
 	for i, f := range form.files {
 		names[i] = f.name
 	}
-	return names
+	if form.refused != "" {
+		names = append(names, form.refused)
+	}
+	return names, stopped
 }
 
 // targets pairs each file with its file_path by order and puts it under folder. Without file_path fields each file
