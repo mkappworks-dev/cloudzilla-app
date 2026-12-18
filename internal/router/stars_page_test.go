@@ -107,13 +107,17 @@ func TestAccountStars_NoMatchAndEmptyStates(t *testing.T) {
 	e := newTransferEnv(t)
 	me, owner := e.account(t), e.account(t)
 
-	if body := e.getStars(t, me, ""); !strings.Contains(body, "No starred repositories.") {
-		t.Error("a user with no stars should see the empty state")
+	body := e.getStars(t, me, "")
+	if !strings.Contains(body, "You haven’t starred any repositories yet.") || !strings.Contains(body, `href="/explore"`) {
+		t.Error("a user with no stars should see the empty state with a way to explore")
+	}
+	if body := e.getStars(t, me, "?q=anything"); !strings.Contains(body, "You haven’t starred any repositories yet, so there is nothing to search.") {
+		t.Error("a search by a user with no stars should say there is nothing to search")
 	}
 
 	e.starRepo(t, owner, me, "something", "Go", "")
-	body := e.getStars(t, me, "?q=nothing-like-it&sort=stars")
-	if strings.Contains(body, "No starred repositories.") {
+	body = e.getStars(t, me, "?q=nothing-like-it&sort=stars")
+	if strings.Contains(body, "starred any repositories yet") {
 		t.Error("a search with no match should not say the user has no stars")
 	}
 	if !strings.Contains(body, "No starred repositories match “nothing-like-it”.") {
@@ -196,7 +200,7 @@ func TestAccountStars_UnstarLastRowShowsTheRightEmptyState(t *testing.T) {
 		t.Error("unstarring the last match should show the no-match state")
 	}
 	body = e.unstar(t, me, owner.name+"/keeper", "/stars").Body.String()
-	if !strings.Contains(body, "No starred repositories.") || strings.Contains(body, "Clear search") {
+	if !strings.Contains(body, "You haven’t starred any repositories yet.") || strings.Contains(body, "Clear search") {
 		t.Error("unstarring the last star should show the empty state")
 	}
 	if strings.Contains(body, `aria-label="0 Stars"`) {
