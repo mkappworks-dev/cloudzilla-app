@@ -30,7 +30,8 @@
   var CURRENT_LINE = 80;
   var current = null;
   function mark() {
-    var line = wide.matches ? CURRENT_LINE : Math.max(CURRENT_LINE, nav.getBoundingClientRect().bottom + 8);
+    // Below lg a jump puts a diff the scroll padding plus its scroll-mt-4 down, so the line sits just under that.
+    var line = wide.matches ? CURRENT_LINE : parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 24;
     var at = 0;
     for (var i = 0; i < diffs.length; i++) {
       if (diffs[i] && diffs[i].getBoundingClientRect().top <= line) at = i;
