@@ -267,9 +267,9 @@ document.addEventListener('DOMContentLoaded', function () {
           <div class="border border-border rounded-md bg-card p-5">
             <div class="w-full flex gap-1.5">
               <div class="flex flex-col shrink-0 text-xs leading-none text-muted-foreground" aria-hidden="true"><div class="h-[14px]"></div><div class="grid flex-1 gap-[2px]" style="grid-template-rows: repeat(7, minmax(0, 1fr));"><span></span><span class="self-center">Mon</span><span></span><span class="self-center">Wed</span><span></span><span class="self-center">Fri</span><span></span></div></div>
-              <div class="min-w-0 flex-1">
-              <div id="heatmap-months" class="grid grid-flow-col gap-[2px] mb-1 text-[12px] leading-none text-muted-foreground" style="grid-auto-columns: minmax(0, 1fr);"></div>
-              <div id="heatmap-cells" class="grid grid-flow-col gap-[2px]" style="grid-template-rows: repeat(7, auto); grid-auto-columns: minmax(0, 1fr);" aria-hidden="true"></div>
+              <div id="heatmap-strip" data-scroll-strip="end" class="min-w-0 flex-1 max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden">
+              <div id="heatmap-months" class="grid grid-flow-col auto-cols-fr max-sm:w-max max-sm:auto-cols-[10px] gap-[2px] mb-1 text-[12px] leading-none text-muted-foreground"></div>
+              <div id="heatmap-cells" class="grid grid-flow-col auto-cols-fr max-sm:w-max max-sm:auto-cols-[10px] gap-[2px]" style="grid-template-rows: repeat(7, auto);" aria-hidden="true"></div>
               <div class="sr-only"><table id="heatmap-table"><caption>Commit heatmap: 2307 commits in 2026</caption><thead><tr><th scope="col">Day</th><th scope="col">Commits</th></tr></thead><tbody></tbody></table></div>
               </div>
             </div>
@@ -346,6 +346,7 @@ document.addEventListener('DOMContentLoaded', function () {
     cells.appendChild(c);
     day.setUTCDate(day.getUTCDate() + 1);
   }
+  if (window.czScrollStripCenter) window.czScrollStripCenter(document.getElementById('heatmap-strip'));
 })();
 </script>
 

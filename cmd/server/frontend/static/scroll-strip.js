@@ -4,12 +4,22 @@
 (function () {
   function mark(strip) {
     var more = [];
+    // A strip that only scrolls below a breakpoint can still overflow visibly above it (a month label past the grid).
+    if (getComputedStyle(strip).overflowX === 'visible') {
+      strip.removeAttribute('data-scroll-more');
+      return;
+    }
     if (strip.scrollLeft > 1) more.push('start');
     if (strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1) more.push('end');
     if (more.length) strip.setAttribute('data-scroll-more', more.join(' '));
     else strip.removeAttribute('data-scroll-more');
   }
   function center(strip) {
+    if (strip.dataset.scrollStrip === 'end') {
+      strip.scrollLeft = strip.scrollWidth;
+      mark(strip);
+      return;
+    }
     var cur = strip.querySelector('[aria-current="page"], [aria-pressed="true"]');
     if (cur && strip.scrollWidth > strip.clientWidth) {
       var s = strip.getBoundingClientRect(), c = cur.getBoundingClientRect();

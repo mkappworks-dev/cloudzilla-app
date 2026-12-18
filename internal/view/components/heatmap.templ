@@ -10,13 +10,13 @@ import (
 templ Heatmap(counts map[time.Time]int, year int) {
 	<div class="w-full flex gap-1.5">
 		@heatmapWeekdays("gap-[2px]")
-		<div class="min-w-0 flex-1">
-		<div class="grid grid-flow-col gap-[2px] mb-1 text-xs leading-none text-muted-foreground" style="grid-auto-columns: minmax(0, 1fr);">
+		<div data-scroll-strip="end" class="min-w-0 flex-1 max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden">
+		<div class="grid grid-flow-col auto-cols-fr max-sm:w-max max-sm:auto-cols-[10px] gap-[2px] mb-1 text-xs leading-none text-muted-foreground">
 			for _, label := range heatmapMonthLabels(year) {
 				<div class="whitespace-nowrap">{ label }</div>
 			}
 		</div>
-		<div class="grid grid-flow-col gap-[2px]" style="grid-template-rows: repeat(7, auto); grid-auto-columns: minmax(0, 1fr);" aria-hidden="true">
+		<div class="grid grid-flow-col auto-cols-fr max-sm:w-max max-sm:auto-cols-[10px] gap-[2px]" style="grid-template-rows: repeat(7, auto);" aria-hidden="true">
 			for _, day := range heatmapYearDays(year) {
 				<div class={ "aspect-square rounded-[2px] " + heatmapCellClass(counts[day]) } title={ heatmapTitle(day, counts[day]) }></div>
 			}
@@ -32,13 +32,18 @@ templ Heatmap(counts map[time.Time]int, year int) {
 templ HeatmapLarge(counts map[time.Time]int, today time.Time, weeks int) {
 	<div class="w-full flex gap-1.5">
 		@heatmapWeekdays("gap-[3px]")
-		<div class="min-w-0 flex-1">
-		<div class="grid w-full grid-flow-col gap-[3px] mb-1 text-xs leading-none text-muted-foreground" style="grid-auto-columns: minmax(0, 1fr);" aria-hidden="true">
+		<div
+			if weeks > heatmapPhoneStretchWeeks {
+				data-scroll-strip="end"
+			}
+			class={ "min-w-0 flex-1", templ.KV("max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden", weeks > heatmapPhoneStretchWeeks) }
+		>
+		<div class={ "grid w-full grid-flow-col auto-cols-fr gap-[3px] mb-1 text-xs leading-none text-muted-foreground", templ.KV("max-sm:w-max max-sm:auto-cols-[10px]", weeks > heatmapPhoneStretchWeeks) } aria-hidden="true">
 			for _, label := range heatmapWeekMonthLabels(heatmapDays(today, weeks)) {
 				<div class="whitespace-nowrap">{ label }</div>
 			}
 		</div>
-		<div class="grid w-full grid-flow-col gap-[3px]" style="grid-template-rows: repeat(7, 1fr); grid-auto-columns: minmax(0, 1fr); height: 150px;" aria-hidden="true">
+		<div class={ "grid w-full grid-flow-col grid-rows-[repeat(7,1fr)] auto-cols-fr h-[150px] gap-[3px]", templ.KV("max-sm:w-max max-sm:auto-cols-[10px] max-sm:grid-rows-[repeat(7,10px)] max-sm:h-auto", weeks > heatmapPhoneStretchWeeks) } aria-hidden="true">
 			for _, day := range heatmapDays(today, weeks) {
 				<div class={ "rounded-[2px] " + heatmapCellClass(counts[day]) } title={ heatmapTitle(day, counts[day]) }></div>
 			}
@@ -47,6 +52,9 @@ templ HeatmapLarge(counts map[time.Time]int, today time.Time, weeks int) {
 		</div>
 	</div>
 }
+
+// Up to half a year of weeks still fits a phone with stretched cells; a longer range scrolls at natural size instead.
+const heatmapPhoneStretchWeeks = 26
 
 // HeatmapLegend is decorative: the visually hidden table carries the data. The band values live in tooltips so the
 // swatches sit on one line with Less and More.

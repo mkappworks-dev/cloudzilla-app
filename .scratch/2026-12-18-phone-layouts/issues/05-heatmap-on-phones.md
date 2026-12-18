@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -17,7 +17,14 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] At 390 heatmap cells are at least 9px wide and month labels do not overlap, on profile and dashboard
-- [ ] The strip starts at the latest week and shows a fade on the start edge
-- [ ] At 820 and 1440 the heatmap is unchanged (1440 pixel-identical before/after)
-- [ ] Mocks match, verified at 1440, 820 and 390, light and dark
+- [x] At 390 heatmap cells are at least 9px wide and month labels do not overlap, on profile and dashboard
+- [x] The strip starts at the latest week and shows a fade on the start edge
+- [x] At 820 and 1440 the heatmap is unchanged (1440 pixel-identical before/after)
+- [x] Mocks match, verified at 1440, 820 and 390, light and dark
+
+## Comments
+
+Claude, 2026-12-18: the phone strip applies to `HeatmapLarge` only above 26 weeks, so the repo sidebar's 13-week
+heatmap keeps stretching to the card width on phones (390 pixel-identical before/after). `scroll-strip.js` now ignores
+a strip whose `overflow-x` is `visible`, so the heatmap's strip, which scrolls only below `sm`, never fades on wider
+screens.
