@@ -374,3 +374,150 @@ on `clever-orbit` re-authored to `ines-novak` for the review dialog, and an empt
 listing failure is made by renaming `clever-orbit.git` for the length of one compare request. Search type fix: `type=repos`.
 Server and Playwright ran in one foreground call per theme, light then dark. Container, servers and scratch directories
 were removed afterwards.
+
+## Wave 11 re-score (2026-12-18)
+
+Real app at origin/main `37c74727` (#410–#418) plus the tracker commit, on a throwaway server seeded with `cz-admin
+seed --users 12 --orgs 2 --repos 10`, at 1440 × 900, 820 × 1180 and 390 × 844, light and dark. 208 states per width and
+theme (1,248 shots): wave 10's 161, plus 47 for #410–#417 (conflict resolver, branch and cross-fork compare and the
+cross-fork new pull request; the log viewer's search and failure view; `is:ready` and `ci:failing` lists, the Checks and
+Status menus, a saved notification, the Reason menu and a filtered search; board filters by menu and by `#q=`; wiki
+history, a revision and search with and without hits; the release index; a not-planned issue, the closed list's
+reason, the template chooser from `config.yml` and a template form, the close-reason dialog; discussion search,
+threaded replies and `?reply_to=`; branch context, history filters and merges only, a commit outline, multi-file upload
+and the branch picker; admin users with the two-factor filter, Invite and New user dialogs; Follow and Following; Stars
+search with and without hits; and three pages with JavaScript disabled plus the closed-tab search hint). The screenshots
+are not kept in the repository; tickets cite state names from this capture.
+
+Two independent reviewers, as in wave 10: Codex (GPT-6.2 Sol, high) over all 208 states in one run, and Claude (Sonnet
+5.5, medium) in five shards of about 42 states. Each saw a light/dark pair at 1440 and a four-panel strip (820 and 390,
+both themes) per state, 416 images. Neither was told earlier scores. The Claude column is the mean of its five shards,
+and each page area the mean of the shards that covered it. Both also gave a tablet and phone score, kept out of the
+overall mean so it stays comparable.
+
+### Dimensions
+
+The scores are for origin/main before this wave's tickets (138–147). The drop is the new widths: wave 10 scored 1440
+only, and most findings this wave are at 820 and 390 (the tablet and phone score is 7.15). At 1440 the reviewers'
+findings are the same kind as wave 10's, and Feature completeness rose with #410–#417.
+
+| Dimension | Wave 10 mean | Claude | Codex | Wave 11 mean | Δ wave 10 |
+| --------- | ------------ | ------ | ----- | ------------ | --------- |
+| Visual design | 8.66 | 8.30 | 8.00 | 8.15 | -0.51 |
+| Information architecture | 8.47 | 8.20 | 7.75 | 7.97 | -0.50 |
+| Interaction & feedback | 8.38 | 8.00 | 8.00 | 8.00 | -0.38 |
+| Empty / error / edge | 8.50 | 8.00 | 8.00 | 8.00 | -0.50 |
+| Accessibility | 8.16 | 7.80 | 7.50 | 7.65 | -0.51 |
+| Content & microcopy | 8.62 | 8.25 | 8.00 | 8.12 | -0.49 |
+| Dark mode | 8.69 | 8.45 | 8.50 | 8.47 | -0.21 |
+| Feature completeness | 8.19 | 8.15 | 8.50 | 8.32 | +0.13 |
+| **Overall** | **8.46** | **8.14** | **8.03** | **8.09** | **-0.37** |
+| Tablet and phone layout (not in the mean) | — | 7.55 | 6.75 | 7.15 | — |
+
+No dimension is at 9.5. Accessibility is lowest again (7.65), mostly clipped controls and hidden overflow on phones;
+Dark mode holds best (8.47).
+
+### Pages
+
+| Page or area | Wave 10 | Claude | Codex | Wave 11 mean | Δ wave 10 | What moved it |
+| ------------ | ------- | ------ | ----- | ------------ | --------- | ------------- |
+| Dashboard: home, activity, attention | 8.50 | 8.25 | 8.00 | 8.12 | -0.38 | Dashboard repository table clipped at 390 (143); heatmap months collide on phones |
+| Notifications | 8.31 | 7.50 | 6.75 | 7.12 | -1.19 | Titles cut to a word at 820 and 390 (140); filtered tab counts read 0 |
+| Profile, stars, my repositories | 8.50 | 7.83 | 8.00 | 7.92 | -0.58 | Heatmap squeezed at 390; Stars empty state ignores the search (146) |
+| Account settings | 8.81 | 8.25 | 8.25 | 8.25 | -0.56 | Section strip clipped at 390 (139) |
+| Repository home, tree, blob | 8.75 | 8.17 | 8.00 | 8.09 | -0.66 | Tree sidebar gone on phones; blob toolbar clips Delete at 390 |
+| Blame | 8.25 | 7.75 | 6.50 | 7.12 | -1.12 | Commit column takes the phone width (144); Codex 6.50 |
+| Commits and commit | 8.56 | 8.50 | 8.00 | 8.25 | -0.31 | History filters and outline land; outline collapses to a bare header at 390 |
+| Insights: pulse, contributors, dependencies | 8.12 | 7.88 | 7.75 | 7.81 | -0.30 | Pulse captions spill at 820; sparkline reads as broken |
+| Branches and tags | 8.12 | 7.92 | 8.50 | 8.21 | +0.09 | Ahead/behind lands (#415); orphan "commits" word, a red Delete per row |
+| File editors: new and edit file | 8.31 | 8.00 | 8.25 | 8.12 | -0.19 | Multi-file upload lands (#415); toolbar clipped at 390 (145) |
+| Issues: list, detail, new, edit | 8.44 | 8.25 | 8.25 | 8.25 | -0.19 | Close reason and templates land (#414); metadata below the composer on phones |
+| Milestones | 8.44 | 8.50 | 8.75 | 8.62 | +0.19 | Unchanged; strongest area for Codex (8.75) |
+| Pull request list and new pull request | 8.62 | 8.08 | 7.75 | 7.92 | -0.70 | Readiness and checks filters land (#412); Checks menu off-screen at 820 (142) |
+| Pull request conversation and merge box | 8.75 | 8.12 | 8.25 | 8.18 | -0.57 | Resolver lands (#410); "Ready to merge" green while behind with open threads |
+| Pull request files and review | 8.81 | 8.12 | 8.00 | 8.06 | -0.75 | Diff lines clip at 390; review hint reads as an error before any action |
+| Actions: list, run, statuses | 8.50 | 7.88 | 7.25 | 7.56 | -0.94 | Log viewer lands (#411); job graph a letter per line on phones (141) |
+| Discussions | 8.38 | 8.33 | 8.25 | 8.29 | -0.09 | Search and threads land (#414); search scope unexplained |
+| Projects | 8.38 | 8.00 | 7.50 | 7.75 | -0.63 | Board filters land (#412); one column at a time on phones, no stage picker |
+| Wiki | 8.50 | 8.25 | 8.00 | 8.12 | -0.38 | History and search land (#413); search results repeat the title as a slug |
+| Releases | 8.62 | 8.17 | 8.50 | 8.34 | -0.28 | Version index lands (#413); draft shown as "Released" in the repository sidebar |
+| Gists | 8.50 | 8.25 | 8.25 | 8.25 | -0.25 | Comments post without JavaScript (138) |
+| Organizations and teams | 8.62 | 7.75 | 7.75 | 7.75 | -0.87 | Two clipped tab rows on org settings at 390 (139) |
+| Search, code search, palette, topic | 8.33 | 8.33 | 7.75 | 8.04 | -0.29 | Code search's own tab off-screen at 390 (139); "Code counted on open" jargon |
+| Admin: settings, users, user, audit log, SSO, mode | 8.69 | 8.25 | 7.75 | 8.00 | -0.69 | Invite and create land (#416); tables clipped at 390, audit log unreachable (143) |
+| Sign-in and recovery | 8.71 | 8.62 | 8.00 | 8.31 | -0.40 | Dead ends when mail and a recovery contact are both missing |
+| Repository and organization settings | 8.81 | 8.12 | 8.00 | 8.06 | -0.75 | Settings strips clipped at 390 (139) |
+| New repository, import, fork | 8.75 | 8.75 | 8.50 | 8.62 | -0.12 | Import help lands below Begin import at 390 |
+
+### Findings
+
+Both reviewers' top findings are the narrow widths. What both named, and what this branch fixes:
+
+| # | Finding | States | Ticket |
+| - | ------- | ------ | ------ |
+| 1 | Tab strips hide the current tab and give no sign they scroll | `code-search`, `admin-mode-page`, `repo-settings`, `org-settings` at 390 and 820 | 139 |
+| 2 | Notification titles cut to a word at 820 and 390 | `notifications`, `w11-notifications-*` | 140 |
+| 3 | Job graph wraps job names a letter per line | `actions-run*` at 820 and 390 | 141 |
+| 4 | Checks menu opens off the left edge at 820 | `w11-repo-pulls-checks-menu` | 142 |
+| 5 | Admin and dashboard tables clipped, audit log unreachable | `admin-users`, `audit-log`, `home` at 390 | 143 |
+| 6 | Blame's commit column takes the phone width | `blame` at 390 | 144 |
+| 7 | Composer toolbar cut mid-icon | `new-issue`, `issue`, `new-pull`, `new-wiki-page` at 390 | 145 |
+| 8 | Stars empty state ignores the search and offers no way on | `w11-stars-*` | 146 |
+| 9 | Account lists lose Open and Closed on phones | `my-issues`, `my-pulls` at 390 | 147 |
+
+Ticket 138 (Close, Reopen and gist comments without JavaScript) is the no-JavaScript work carried from #417, not a
+re-score finding.
+
+Named by one reviewer or by both but larger than polish, for the next wave:
+
+- Phones: sidebar metadata (assignees, labels, milestone) below the composer and submit on issue and pull request
+  forms; the file tree gone with no Files disclosure; blob toolbar cuts Delete; diff and log lines clip with no wrap
+  default; the project board shows one column with no stage picker; the profile heatmap squeezes to slivers; the compare
+  form wraps the base repository across its field at 820.
+- Unchecked radios render as filled grey discs in dark (`w11-issue-close-reason-menu`, the filter menus).
+- Notifications: a filtered search sets every tab count to 0 and offers no Clear in its empty state.
+- Branch rows: a bare "commits" word and a red Delete on every row; no Compare or open pull request action.
+- Merge box: green "Ready to merge" while the branch is behind and has unresolved threads (non-blocking by rule).
+- The review dialog shows "A comment needs a summary." before any action.
+- With JavaScript off every page renders dark, whatever the system theme (the theme bootstrap is a script; the `dark`
+  class is the default).
+
+### Feature gaps
+
+Not polish; each is a candidate for `/to-spec`.
+
+1. **Phone layouts for forms and code browsing.** Metadata above submit, a Files disclosure, wrapped diffs and logs,
+   a board stage picker (both reviewers, all of the phone findings above that are not tickets).
+2. **Unresolved review threads in the conversation timeline**, and a blocked or conflicting marker on list rows.
+3. **Commit diff navigation**: per-file collapse, split view and a viewed toggle on commits, as on pull requests.
+4. **Organization members**: roles, search, and a role on invites (admin invite has none either).
+5. Smaller: a blank-issue choice when templates exist, a Pulse range switch, release row actions, branch protection
+   and stale markers on Branches.
+
+### Not tickets
+
+- Harness gaps seen by the reviewers: `bell-menu` (hover, not click), `discussion-answers` (no answered discussion in
+  the seed), `repo-milestones-closed` (no closed milestone), `w11-commits-filter-open` (the capture found no button to
+  open), `repo-settings-selects`, `org-settings-selects`, `project-detail-board` and
+  `project-detail-cards` equal their parents, as in wave 10. `new-file-upload` now redirects to the upload page and
+  looks like `w11-upload-files`.
+- Seed artefacts: "0h 00m" durations, every comment dated today, the `127.0.0.1:18951` URL in the statuses example (the
+  server's base URL on the throwaway server).
+- Kept from earlier lists: commit history's pager has no total; a failed run's red cross has no word; filters apply on
+  change with no Apply button; the dark scrim.
+- Small and subjective: 10–12px secondary text in admin cards, Search results repeating the wiki title as a slug, the
+  "Code counted on open" tab hint, "Draft a new release" with Publish as the primary action.
+
+### Harness
+
+Wave 10's copy under a new identity: database `czui11` in the throwaway `czui-pg-w11` (port 5631), server on 18951,
+cookie `cz_w11_token`, built with `make setup-tailwind download-mermaid download-htmx build-css build-backend build-cli`
+(Tailwind v4.3.5) and a copy of that binary kept as the before build. Seed drift again: the demo repository is
+`beatriz-fischer/brave-relay` (wave 10's `clever-orbit` branches, `long.txt`, the empty commit, plus `.github/
+ISSUE_TEMPLATE` with `config.yml` and an eight-file commit), `amara-silva/quiet-beacon` the repository with merges,
+`northwind-dev/rusty-harbor` the runs and logs, `beatriz-larsen/silent-beacon` the discussions; `siteadmin` forks
+brave-relay and pushes `feature/fork-change` for cross-fork compare, is writer on four repositories, follows two users,
+and closes brave-relay #2 as not planned; discussion 4 gets two threaded replies. `capture.js` takes `WIDTH` (1440, 820,
+390) and a `nojs` flag for a JavaScript-disabled context; `pack.py` builds the reviewers' pair and narrow images. Six
+captures ran in one call, one theme at a time per width. Container, servers and scratch data were removed
+afterwards.
