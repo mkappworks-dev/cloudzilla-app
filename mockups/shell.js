@@ -266,7 +266,7 @@
   ];
   var ORG_TABS = [
     ['overview', 'Overview', 'org_profile.html'], ['repositories', 'Repositories', 'org_profile.html'],
-    ['packages', 'Packages', 'owner_packages.html'], ['people', 'People', 'org_profile.html#org-people-heading'],
+    ['packages', 'Packages', 'owner_packages.html'], ['people', 'People', 'org_profile.html?tab=people'],
     ['teams', 'Teams', 'org_profile.html?tab=teams'], ['settings', 'Settings', 'org_settings.html', 0, 'ml-auto'],
   ];
   var EXPLORE_TABS = [['repositories', 'Repositories', 'explore.html'], ['gists', 'Gists', 'gists.html']];
