@@ -34,11 +34,11 @@
     <span id="users-count" class="text-sm text-muted-foreground">6 accounts</span>
   </div>
   <div class="flex items-center gap-2">
-    <button type="button" data-open="invite-dialog" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Invite user</button>
-    <button type="button" data-open="newuser-dialog" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">New user</button>
+    <button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm" data-admin-dialog="invite-dialog" type="button">Invite user</button>
+    <button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm" data-admin-dialog="newuser-dialog" type="button">New user</button>
   </div>
 </div>
-<p class="-mt-3 text-[13px] text-muted-foreground"><a href="admin_settings.html#invitations" class="underline underline-offset-2 hover:text-foreground">2 pending invitations</a></p>
+<p id="admin-users-pending" class="-mt-3 text-[13px] text-muted-foreground"><a href="admin_settings.html#invitations" class="underline underline-offset-2 hover:text-foreground">2 pending invitations</a></p>
 
 
 
@@ -46,11 +46,11 @@
   <form id="users-filter" method="GET" action="admin_users.html" class="flex flex-wrap gap-4 items-end">
     <div class="space-y-1.5">
       <label for="users-q" class="block text-xs font-medium text-muted-foreground">Username or email contains</label>
-      <input id="users-q" type="search" name="q" placeholder="e.g. alice" class="flex h-9 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 w-56" />
+      <input class="flex h-9 rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed aria-invalid:border-destructive w-56" id="users-q" name="q" placeholder="e.g. alice" type="search" value="" />
     </div>
     <div class="space-y-1.5">
       <label for="users-role" class="block text-xs font-medium text-muted-foreground">Role</label>
-      <div class="relative w-36"><select data-select-menu id="users-role" name="role" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+      <div class="relative"><select data-select-menu class="appearance-none flex h-9 rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed w-36" id="users-role" name="role">
           <option value="" selected>All</option>
           <option value="superadmin">Superadmins</option>
           <option value="user">Users</option>
@@ -58,7 +58,7 @@
     </div>
     <div class="space-y-1.5">
       <label for="users-status" class="block text-xs font-medium text-muted-foreground">Status</label>
-      <div class="relative w-36"><select data-select-menu id="users-status" name="status" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+      <div class="relative"><select data-select-menu class="appearance-none flex h-9 rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed w-36" id="users-status" name="status">
           <option value="" selected>All</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
@@ -66,15 +66,15 @@
     </div>
     <div class="space-y-1.5">
       <label for="users-2fa" class="block text-xs font-medium text-muted-foreground">Two-factor</label>
-      <div class="relative w-36"><select data-select-menu id="users-2fa" name="twofactor" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50">
+      <div class="relative"><select data-select-menu class="appearance-none flex h-9 rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed w-36" id="users-2fa" name="twofactor">
           <option value="" selected>All</option>
           <option value="on">On</option>
           <option value="off">Off</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
     </div>
     <div class="flex gap-2">
-      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Filter</button>
-      <a href="admin_users.html" id="users-reset" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-secondary text-secondary-foreground hover:bg-secondary/80 h-9 px-4 text-sm">Reset</a>
+      <button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm" type="submit">Filter</button>
+      <a href="admin_users.html" id="users-reset" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors bg-secondary text-secondary-foreground hover:bg-secondary/80 h-9 px-4 text-sm">Reset</a>
     </div>
   </form>
 </div>
@@ -99,8 +99,8 @@
               <div class="text-xs text-muted-foreground">Malith Kuruppu</div>
             </td>
             <td class="px-4 py-3 text-foreground whitespace-nowrap">malith@example.test</td>
-            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-primary text-primary-foreground border-transparent">Superadmin</span></td>
-            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Active</span></td>
+            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-primary text-primary-foreground border-transparent">Superadmin</span></td>
+            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span></td>
             <td class="px-4 py-3 text-muted-foreground">On</td>
             <td class="px-4 py-3 text-muted-foreground">Password, Google</td>
             <td class="px-4 py-3 text-muted-foreground whitespace-nowrap">
@@ -113,8 +113,8 @@
               <div class="text-xs text-muted-foreground">Daisy Okafor</div>
             </td>
             <td class="px-4 py-3 text-foreground whitespace-nowrap">daisy@example.test</td>
-            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium border-border text-foreground">User</span></td>
-            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Active</span></td>
+            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span></td>
+            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span></td>
             <td class="px-4 py-3 text-muted-foreground">Off</td>
             <td class="px-4 py-3 text-muted-foreground">Password</td>
             <td class="px-4 py-3 text-muted-foreground whitespace-nowrap">
@@ -127,8 +127,8 @@
               <div class="text-xs text-muted-foreground">Yumi Tanaka</div>
             </td>
             <td class="px-4 py-3 text-foreground whitespace-nowrap">yumi@example.test</td>
-            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium border-border text-foreground">User</span></td>
-            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Active</span></td>
+            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span></td>
+            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span></td>
             <td class="px-4 py-3 text-muted-foreground">On</td>
             <td class="px-4 py-3 text-muted-foreground">Password, LDAP</td>
             <td class="px-4 py-3 text-muted-foreground whitespace-nowrap">
@@ -141,8 +141,8 @@
               <div class="text-xs text-muted-foreground">Rosa Chen</div>
             </td>
             <td class="px-4 py-3 text-foreground whitespace-nowrap">rchen@example.test</td>
-            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium border-border text-foreground">User</span></td>
-            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Active</span></td>
+            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span></td>
+            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span></td>
             <td class="px-4 py-3 text-muted-foreground">Off</td>
             <td class="px-4 py-3 text-muted-foreground">SAML</td>
             <td class="px-4 py-3 text-muted-foreground whitespace-nowrap">
@@ -155,8 +155,8 @@
               <div class="text-xs text-muted-foreground">Tomas Novak</div>
             </td>
             <td class="px-4 py-3 text-foreground whitespace-nowrap">tomas@example.test</td>
-            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium border-border text-foreground">User</span></td>
-            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-destructive/15 text-destructive border-destructive/30">Suspended</span></td>
+            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span></td>
+            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Suspended</span></td>
             <td class="px-4 py-3 text-muted-foreground">Off</td>
             <td class="px-4 py-3 text-muted-foreground">Password</td>
             <td class="px-4 py-3 text-muted-foreground whitespace-nowrap">
@@ -169,8 +169,8 @@
               <div class="text-xs text-muted-foreground">Priya Raman</div>
             </td>
             <td class="px-4 py-3 text-foreground whitespace-nowrap">priya@example.test</td>
-            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-primary text-primary-foreground border-transparent">Superadmin</span></td>
-            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[11px] font-medium bg-success/15 text-success border-success/30">Active</span></td>
+            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-primary text-primary-foreground border-transparent">Superadmin</span></td>
+            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span></td>
             <td class="px-4 py-3 text-muted-foreground">On</td>
             <td class="px-4 py-3 text-muted-foreground">Password, Google</td>
             <td class="px-4 py-3 text-muted-foreground whitespace-nowrap">
@@ -193,24 +193,16 @@
 
 <div id="cz-footer"></div>
 
-<dialog id="invite-dialog" aria-labelledby="invite-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[20vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
-  <form id="invite-form" data-confirm-identity="Create invitation link" novalidate class="p-5 space-y-4">
-    <div><h2 id="invite-title" class="text-base font-semibold leading-tight">Invite user</h2><p class="mt-1 text-[13px] text-muted-foreground">Makes a sign-up link for one address, good for 7 days. Cloudzilla does not email it.</p></div>
-    <div data-field><div class="space-y-1.5"><label for="invite-email" class="block text-xs font-medium text-muted-foreground">Email</label><input id="invite-email" name="invite-email" type="email" placeholder="user@example.com" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" /></div></div>
-    <div class="flex items-center justify-end gap-2 pt-1"><button type="button" data-close class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Cancel</button><button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Create link</button></div>
-  </form>
-  <div id="invite-result" hidden class="p-5 space-y-4"><div><h2 class="text-base font-semibold leading-tight">Invitation link created</h2><p class="mt-1 text-[13px] text-muted-foreground">Send this link to the address you invited. It works once and lasts 7 days.</p></div><div class="flex items-center gap-2"><code data-link class="flex-1 min-w-0 truncate rounded-sm border border-border bg-muted px-2 py-1.5 font-mono text-xs"></code><button type="button" data-copy class="inline-flex items-center rounded-md font-medium border border-input h-8 px-3 text-[13px] hover:bg-accent">Copy</button></div><div class="flex justify-end"><button type="button" data-close class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Done</button></div></div>
+<dialog id="invite-dialog" aria-labelledby="invite-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[20vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
+  <template data-form><form data-confirm-identity="Create invitation link" data-validate="" novalidate="" class="p-5 space-y-4"><input type="hidden" name="from" value="users"><div id="invite-dialog-error" class="empty:hidden"></div><div><h2 id="invite-dialog-title" class="text-base font-semibold leading-tight">Invite user</h2><p class="mt-1 text-[13px] text-muted-foreground">Makes a sign-up link for one address, good for 7 days. Cloudzilla does not email it.</p></div><div data-field=""><div class="space-y-1.5"><label for="invite-email" class="block text-xs font-medium text-muted-foreground">Email</label><input autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed aria-invalid:border-destructive" id="invite-email" name="email" placeholder="user@example.com" required="" type="email" value=""></div></div><div class="flex items-center justify-end gap-2 pt-1"><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm" data-dialog-close="" type="button">Cancel</button><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm" type="submit">Create link</button></div></form></template>
+  <template data-result><div class="p-5 space-y-4"><div><h2 id="invite-dialog-title" class="text-base font-semibold leading-tight">Invitation link created</h2><p class="mt-1 text-[13px] text-muted-foreground">Send this link to the address you invited. It works once and lasts 7 days.</p></div><div class="flex items-center gap-2"><code data-link class="flex-1 min-w-0 truncate rounded-sm border border-border bg-muted px-2 py-1.5 font-mono text-xs"></code><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" type="button" data-copy><span>Copy</span></button></div><div class="flex justify-end"><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm" data-dialog-close="" type="button">Done</button></div></div></template>
+  <div id="invite-dialog-body"></div>
 </dialog>
 
-<dialog id="newuser-dialog" aria-labelledby="newuser-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[20vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
-  <form id="newuser-form" data-confirm-identity="Create user" novalidate class="p-5 space-y-4">
-    <div><h2 id="newuser-title" class="text-base font-semibold leading-tight">New user</h2><p class="mt-1 text-[13px] text-muted-foreground">Creates the account without a usable password and gives you a 24-hour link to set one.</p></div>
-    <div data-field><div class="space-y-1.5"><label for="newuser-username" class="block text-xs font-medium text-muted-foreground">Username</label><input id="newuser-username" name="newuser-username" type="text" placeholder="alice" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" /></div></div>
-    <div data-field><div class="space-y-1.5"><label for="newuser-email" class="block text-xs font-medium text-muted-foreground">Email</label><input id="newuser-email" name="newuser-email" type="email" placeholder="alice@example.com" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" /></div></div>
-    <div><div class="space-y-1.5"><label for="newuser-name" class="block text-xs font-medium text-muted-foreground">Name (optional)</label><input id="newuser-name" name="newuser-name" type="text" placeholder="" autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" /></div></div>
-    <div class="flex items-center justify-end gap-2 pt-1"><button type="button" data-close class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm border border-input bg-transparent hover:bg-accent hover:text-accent-foreground">Cancel</button><button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Create user</button></div>
-  </form>
-  <div id="newuser-result" hidden class="p-5 space-y-4"><div><h2 class="text-base font-semibold leading-tight">User created</h2><p class="mt-1 text-[13px] text-muted-foreground">Send this link to the new user. It works once, lasts 24 hours, and you won't see it again.</p></div><div class="flex items-center gap-2"><code data-link class="flex-1 min-w-0 truncate rounded-sm border border-border bg-muted px-2 py-1.5 font-mono text-xs"></code><button type="button" data-copy class="inline-flex items-center rounded-md font-medium border border-input h-8 px-3 text-[13px] hover:bg-accent">Copy</button></div><div class="flex justify-end"><button type="button" data-close class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none h-9 px-4 text-sm bg-primary text-primary-foreground hover:bg-primary/90">Done</button></div></div>
+<dialog id="newuser-dialog" aria-labelledby="newuser-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[20vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
+  <template data-form><form data-confirm-identity="Create user" data-validate="" novalidate="" class="p-5 space-y-4"><div id="newuser-dialog-error" class="empty:hidden"></div><div><h2 id="newuser-dialog-title" class="text-base font-semibold leading-tight">New user</h2><p class="mt-1 text-[13px] text-muted-foreground">Creates the account without a usable password and gives you a 24-hour link to set one.</p></div><div data-field=""><div class="space-y-1.5"><label for="newuser-username" class="block text-xs font-medium text-muted-foreground">Username</label><input autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed aria-invalid:border-destructive" id="newuser-username" name="username" placeholder="alice" required="" type="text" value=""></div></div><div data-field=""><div class="space-y-1.5"><label for="newuser-email" class="block text-xs font-medium text-muted-foreground">Email</label><input autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed aria-invalid:border-destructive" id="newuser-email" name="email" placeholder="alice@example.com" required="" type="email" value=""></div></div><div data-field=""><div class="space-y-1.5"><label for="newuser-name" class="block text-xs font-medium text-muted-foreground">Name (optional)</label><input autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed aria-invalid:border-destructive" id="newuser-name" name="name" placeholder="" type="text" value=""></div></div><div class="flex items-center justify-end gap-2 pt-1"><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm" data-dialog-close="" type="button">Cancel</button><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm" type="submit">Create user</button></div></form></template>
+  <template data-result><div class="p-5 space-y-4"><div><h2 id="newuser-dialog-title" class="text-base font-semibold leading-tight">@alice created</h2><p class="mt-1 text-[13px] text-muted-foreground">Send this link to the new user. It works once, lasts 24 hours, and you won't see it again.</p></div><div class="flex items-center gap-2"><code data-link class="flex-1 min-w-0 truncate rounded-sm border border-border bg-muted px-2 py-1.5 font-mono text-xs"></code><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]" type="button" data-copy><span>Copy</span></button></div><div class="flex justify-end"><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm" data-dialog-close="" type="button">Done</button></div></div></template>
+  <div id="newuser-dialog-body"></div>
 </dialog>
 <script>
 (function () {
@@ -289,46 +281,50 @@ if (new URLSearchParams(location.search).get('state') === 'nocontact') {
 <script src="identity-dialog.js"></script>
 <script>
 // Mock only: the dialogs draw a canned link instead of creating anything. ?dialog=invite or ?dialog=newuser opens one,
-// and &state=link opens it on the shown-once link.
+// and &state=link opens it on the shown-once link. Each open and close starts from a fresh copy of the form, as in the app.
 (function () {
-  function done(id, link, name) {
-    var d = document.getElementById(id);
-    d.querySelector('form').hidden = true;
-    var r = d.querySelector('[id$="-result"]');
-    r.hidden = false;
-    r.querySelector('[data-link]').textContent = link;
-    if (name) r.querySelector('h2').textContent = '@' + name + ' created';
+  var links = {
+    'invite-dialog': 'https://git.example.test/invite/9f2c7a41d0b86e35a1c4f7d92b08e6a3',
+    'newuser-dialog': 'https://git.example.test/auth/password/reset/q3vKx8Lm2Rt9wYb4Nc7Hp1Zs'
+  };
+  function show(d, which) {
+    document.getElementById(d.id + '-body').replaceChildren(d.querySelector('template[data-' + which + ']').content.cloneNode(true));
   }
-  function reset(d) {
-    d.querySelector('form').hidden = false;
-    d.querySelector('form').reset();
-    d.querySelector('[id$="-result"]').hidden = true;
+  function done(d, name) {
+    show(d, 'result');
+    var code = d.querySelector('[data-link]');
+    code.textContent = code.title = links[d.id];
+    if (name) d.querySelector('h2').textContent = '@' + name + ' created';
   }
-  document.querySelectorAll('[data-open]').forEach(function (b) {
-    b.addEventListener('click', function () { var d = document.getElementById(b.dataset.open); reset(d); d.showModal(); });
+  document.addEventListener('click', function (e) {
+    var c = e.target.closest('dialog [data-dialog-close]');
+    if (c) { c.closest('dialog').close(); return; }
+    var copy = e.target.closest('dialog [data-copy] span');
+    if (copy) { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy'; }, 1500); return; }
+    var b = e.target.closest('[data-admin-dialog]');
+    if (!b) return;
+    var d = document.getElementById(b.getAttribute('data-admin-dialog'));
+    show(d, 'form');
+    d.showModal();
   });
-  document.querySelectorAll('dialog [data-close]').forEach(function (b) {
-    b.addEventListener('click', function () { b.closest('dialog').close(); });
+  document.querySelectorAll('dialog > template[data-form]').forEach(function (t) {
+    var d = t.parentElement;
+    show(d, 'form');
+    d.addEventListener('close', function () { show(d, 'form'); });
   });
-  document.querySelectorAll('dialog [data-copy]').forEach(function (b) {
-    b.addEventListener('click', function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); });
-  });
-  document.getElementById('invite-form').addEventListener('submit', function (e) {
+  // Runs only after field-validation.js and identity-dialog.js let the submit through.
+  document.addEventListener('submit', function (e) {
+    var d = e.target.closest('dialog');
+    if (!d || !links[d.id]) return;
     e.preventDefault();
-    done('invite-dialog', 'https://git.example.test/invite/9f2c7a41d0b86e35a1c4f7d92b08e6a3', '');
-  });
-  document.getElementById('newuser-form').addEventListener('submit', function (e) {
-    e.preventDefault();
-    done('newuser-dialog', 'https://git.example.test/auth/password/reset/q3vKx8Lm2Rt9wYb4Nc7Hp1Zs', document.getElementById('newuser-username').value || 'alice');
+    var u = d.querySelector('#newuser-username');
+    done(d, u ? u.value || 'alice' : '');
   });
   var q = new URLSearchParams(location.search), which = q.get('dialog');
   if (which === 'invite' || which === 'newuser') {
     var d = document.getElementById(which + '-dialog');
     d.showModal();
-    if (q.get('state') === 'link') {
-      if (which === 'invite') done('invite-dialog', 'https://git.example.test/invite/9f2c7a41d0b86e35a1c4f7d92b08e6a3', '');
-      else done('newuser-dialog', 'https://git.example.test/auth/password/reset/q3vKx8Lm2Rt9wYb4Nc7Hp1Zs', 'alice');
-    }
+    if (q.get('state') === 'link') done(d, which === 'newuser' ? 'alice' : '');
   }
 })();
 </script>
