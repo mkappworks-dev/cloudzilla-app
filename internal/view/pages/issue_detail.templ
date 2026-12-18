@@ -86,21 +86,40 @@ templ IssueDetail(data view.IssueDetailData) {
 								@components.CommentEditorHeader(data.BasePage.CurrentUser.Username)
 								@components.MarkdownEditor("comment-body", "body", "", "Add a comment…", 6)
 								@components.CommentEditorActions() {
+									{{ stateURL := "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number) + "/state" }}
 									if data.Issue.State == "open" {
+										<noscript>
+											<div class="flex items-center gap-2">
+												<select name="reason" aria-label="Close reason" class="h-9 w-fit rounded-md border border-input bg-background text-foreground pl-3 pr-8 text-[13px]">
+													<option value={ model.IssueCloseCompleted }>As completed</option>
+													<option value={ model.IssueCloseNotPlanned }>As not planned</option>
+												</select>
+												@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "formaction": stateURL, "name": "state", "value": "closed"}) {
+													Close issue
+												}
+											</div>
+										</noscript>
 										@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
 											"type":    "button",
+											"class":   "js-only",
 											"onclick": templ.JSUnsafeFuncCall("document.getElementById('close-issue-dialog').showModal()"),
 										}) {
 											<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9 12l2 2 4-4"></path></svg>
 											Close issue
 										}
 									} else {
+										<noscript>
+											@components.Button(components.ButtonSuccess, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "formaction": stateURL, "name": "state", "value": "open"}) {
+												Reopen issue
+											}
+										</noscript>
 										@components.Button(components.ButtonSuccess, components.ButtonSizeDefault, templ.Attributes{
 											"hx-patch": "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number),
 											"hx-vals":  `{"state":"open"}`,
 											"hx-swap":  "none",
 											"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400)window.location.reload()"),
 											"type":     "button",
+											"class":    "js-only",
 										}) {
 											Reopen issue
 										}
@@ -324,7 +343,7 @@ templ issueCommentEntry(owner, repoName string, c view.RenderedComment) {
 
 templ issueEventEntry(owner, repoName string, ev model.IssueEvent) {
 	{{ srcText, srcHref := issueEventSource(owner, repoName, ev) }}
-	<li class="relative pl-11 py-1 text-[13px] text-muted-foreground">
+	<li id={ "event-" + strconv.FormatInt(ev.ID, 10) } class="relative pl-11 py-1 text-[13px] text-muted-foreground">
 		@components.TimelineIcon(issueEventVariant(ev)) {
 			if ev.Type == model.IssueEventReopened {
 				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>

@@ -38,6 +38,8 @@ templ Base(base view.BasePage, title string) {
 			<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet"/>
 			<link rel="stylesheet" href={ assets.URL("/static/main.css") }/>
 			<link rel="stylesheet" href={ assets.URL("/static/code-themes.css") }/>
+			// A control that only works with scripts steps aside for its <noscript> stand-in.
+			<noscript><style>.js-only { display: none !important; }</style></noscript>
 			<script>
 				// Theme bootstrap: applied before paint so there's no flash of wrong theme.
 				(function() {

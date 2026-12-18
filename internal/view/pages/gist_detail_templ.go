@@ -625,6 +625,8 @@ func gistComments(data view.GistDetailData) templ.Component {
 				return nil
 			})
 			templ_7745c5c3_Err = components.CommentEditor(templ.Attributes{
+				"method":               "post",
+				"action":               "/api/gists/" + data.Gist.ID + "/comments",
 				"hx-post":              "/api/gists/" + data.Gist.ID + "/comments",
 				"hx-target":            "#gist-comments",
 				"hx-swap":              "beforeend",

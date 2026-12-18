@@ -115,7 +115,12 @@ func (h *Handler) CreateGistComment(w http.ResponseWriter, r *http.Request) {
 		writeGistError(w, r, err)
 		return
 	}
-	if r.Header.Get("HX-Request") == "true" {
+	hxRequest := r.Header.Get("HX-Request") == "true"
+	if !hxRequest && isFormEncoded(r) {
+		http.Redirect(w, r, "/gists/"+c.GistID+"#comment-"+strconv.FormatInt(c.ID, 10), http.StatusSeeOther)
+		return
+	}
+	if hxRequest {
 		h.render(w, h.withAvatars(r, c.AuthorName), fragments.Comment(view.CommentFragData{Comment: h.renderGistComment(r, *c)}))
 		return
 	}
