@@ -53,15 +53,36 @@ templ FileTreeShowButton(hidden bool) {
 	</button>
 }
 
+// FileTreeMobileToggle opens the tree inline above the content below md, where
+// the sidebar column is gone; it must sit inside a FileTreeLayout.
+templ FileTreeMobileToggle() {
+	<button
+		type="button"
+		x-on:click="mobileOpen = !mobileOpen"
+		aria-controls="file-tree"
+		aria-expanded="false"
+		:aria-expanded="mobileOpen ? 'true' : 'false'"
+		class="md:hidden h-6 px-1.5 shrink-0 inline-flex items-center gap-1 rounded-sm border border-input bg-card hover:bg-muted text-[12px] font-medium text-muted-foreground"
+	>
+		<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+			<rect width="18" height="18" x="3" y="3" rx="2"></rect>
+			<path d="M9 3v18"></path>
+		</svg>
+		Files
+	</button>
+}
+
 templ fileTreeSidebar(repoPath string, nodes []TreeNode, hidden bool, expandAllURL string) {
 	<aside
+		id="file-tree"
 		x-data="fileTree"
-		x-show="!treeHidden"
+		x-show="!treeHidden || mobileOpen"
 		if hidden {
 			style="display: none"
 		}
 		data-repo-path={ repoPath }
-		class="max-md:hidden rounded-md border border-border bg-card sticky top-4 self-start max-h-[calc(100vh-5rem)] overflow-hidden flex flex-col"
+		class="max-md:hidden rounded-md border border-border bg-card sticky top-4 self-start max-h-[calc(100vh-5rem)] overflow-hidden flex flex-col max-md:static max-md:self-stretch max-md:max-h-[60vh]"
+		:class="{ 'max-md:hidden': !mobileOpen, 'md:hidden': treeHidden }"
 		aria-label="Repository file tree"
 	>
 		<header class="px-3 py-2 border-b border-border flex items-center gap-2 bg-muted/40 shrink-0">

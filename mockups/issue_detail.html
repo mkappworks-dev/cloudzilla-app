@@ -50,9 +50,9 @@
       </div>
     </section>
 
-    <div class="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-8">
+    <div class="grid grid-cols-1 sm:max-lg:grid-cols-2 gap-x-6 gap-y-3 lg:grid-cols-[1fr_280px] lg:gap-8">
 
-      <article class="space-y-5 min-w-0">
+      <article class="space-y-5 min-w-0 max-lg:col-span-full max-lg:order-1 max-lg:my-3">
 
         <section id="issue-body-card" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Issue description">
           <header class="px-4 py-2.5 border-b border-border bg-blue-500/10 dark:bg-blue-900/40 flex items-center gap-2 text-[12.5px]">
@@ -221,7 +221,7 @@ Two things would help:
 
       </article>
 
-      <aside class="space-y-6 text-[12.5px]" aria-label="Issue metadata">
+      <aside class="max-lg:contents sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 lg:space-y-6 text-[12.5px]" aria-label="Issue metadata">
 
         <section data-meta>
           <div class="space-y-2">
@@ -274,7 +274,7 @@ Two things would help:
           </div>
         </section>
 
-        <section data-meta class="border-t border-border pt-6">
+        <section data-meta class="border-t border-border pt-3 lg:pt-6">
           <div class="space-y-2">
             <div class="flex items-center justify-between">
               <h3 class="text-[12px] font-medium text-muted-foreground">Labels</h3>
@@ -328,7 +328,7 @@ Two things would help:
           </div>
         </section>
 
-        <section data-meta class="border-t border-border pt-6">
+        <section data-meta class="border-t border-border pt-3 lg:pt-6">
           <div class="space-y-2">
             <div class="flex items-center justify-between">
               <h3 class="text-[12px] font-medium text-muted-foreground">Priority</h3>
@@ -373,7 +373,7 @@ Two things would help:
           </div>
         </section>
 
-        <section data-meta class="border-t border-border pt-6">
+        <section data-meta class="border-t border-border pt-3 lg:pt-6">
           <div class="space-y-2">
             <div class="flex items-center justify-between">
               <h3 class="text-[12px] font-medium text-muted-foreground">Milestone</h3>
@@ -426,7 +426,7 @@ Two things would help:
           </div>
         </section>
 
-        <section data-meta class="border-t border-border pt-6">
+        <section data-meta class="border-t border-border pt-3 lg:pt-6">
           <div class="space-y-2">
             <div class="flex items-center justify-between">
               <h3 class="text-[12px] font-medium text-muted-foreground">Linked pull requests</h3>
@@ -486,7 +486,7 @@ Two things would help:
           </div>
         </section>
 
-        <section class="border-t border-border pt-6">
+        <section class="border-t border-border pt-3 lg:pt-6 max-lg:order-2">
           <div>
             <h3 class="text-[12px] font-medium text-muted-foreground mb-2">Notifications</h3>
             <button type="button" id="sub-toggle" aria-pressed="true" class="w-full h-8 inline-flex items-center justify-center gap-1.5 rounded-md border text-[13px]"></button>
@@ -494,7 +494,7 @@ Two things would help:
           </div>
         </section>
 
-        <section class="border-t border-border pt-6">
+        <section class="border-t border-border pt-3 lg:pt-6 max-lg:order-2">
           <h3 class="text-[12px] font-medium text-muted-foreground mb-2">Maintainer</h3>
           <div class="space-y-1.5">
             <button type="button" id="pin-toggle" aria-pressed="false" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md border border-border text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">

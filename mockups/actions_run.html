@@ -165,20 +165,20 @@
               <table class="w-full font-mono text-[12.5px] leading-[1.6]">
                 <caption class="sr-only">deploy.yml, lines 1 to 14</caption>
                 <tbody>
-                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">1</td><td class="pl-4 pr-4 py-0 whitespace-pre">name: Deploy</td></tr>
-                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">2</td><td class="pl-4 pr-4 py-0 whitespace-pre">on: [push]</td></tr>
-                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">3</td><td class="pl-4 pr-4 py-0 whitespace-pre">jobs:</td></tr>
-                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">4</td><td class="pl-4 pr-4 py-0 whitespace-pre">  deploy:</td></tr>
-                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">5</td><td class="pl-4 pr-4 py-0 whitespace-pre">    runs-on: docker</td></tr>
-                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">6</td><td class="pl-4 pr-4 py-0 whitespace-pre">    env:</td></tr>
-                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">7</td><td class="pl-4 pr-4 py-0 whitespace-pre">      TARGET: staging</td></tr>
-                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">8</td><td class="pl-4 pr-4 py-0 whitespace-pre">    steps:</td></tr>
-                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">9</td><td class="pl-4 pr-4 py-0 whitespace-pre">      - name: Build</td></tr>
-                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">10</td><td class="pl-4 pr-4 py-0 whitespace-pre">        run: make build</td></tr>
-                  <tr class="bg-destructive/10"><td class="select-none text-destructive pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">11</td><td class="pl-4 pr-4 py-0 whitespace-pre">      - uses: docker/setup-buildx-action@v3</td></tr>
+                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">1</td><td class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere">name: Deploy</td></tr>
+                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">2</td><td class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere">on: [push]</td></tr>
+                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">3</td><td class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere">jobs:</td></tr>
+                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">4</td><td class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere">  deploy:</td></tr>
+                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">5</td><td class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere">    runs-on: docker</td></tr>
+                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">6</td><td class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere">    env:</td></tr>
+                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">7</td><td class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere">      TARGET: staging</td></tr>
+                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">8</td><td class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere">    steps:</td></tr>
+                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">9</td><td class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere">      - name: Build</td></tr>
+                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">10</td><td class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere">        run: make build</td></tr>
+                  <tr class="bg-destructive/10"><td class="select-none text-destructive pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">11</td><td class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere">      - uses: docker/setup-buildx-action@v3</td></tr>
                   <tr class="bg-destructive/10"><td class="select-none pr-4 pl-4 py-0 w-12 border-r border-border"></td><td class="pl-4 pr-4 py-1 font-sans text-[12px] text-destructive">Step 2 needs <span class="font-mono">run</span>. <span class="font-mono">uses</span> isn't supported: the runner executes shell commands only.</td></tr>
-                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">12</td><td class="pl-4 pr-4 py-0 whitespace-pre">      - name: Push image</td></tr>
-                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">13</td><td class="pl-4 pr-4 py-0 whitespace-pre">        run: make push</td></tr>
+                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">12</td><td class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere">      - name: Push image</td></tr>
+                  <tr class="hover:bg-muted/50"><td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">13</td><td class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere">        run: make push</td></tr>
                 </tbody>
               </table>
             </div>
@@ -373,7 +373,7 @@
     return '<tr id="' + id + '" class="data-[sel]:bg-ring/15 data-[sel]:shadow-[inset_2px_0_0_var(--color-ring)] hover:bg-muted/50' + (err ? ' bg-destructive/10' : '') + '">' +
       '<td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border"><a href="#' + id + '" data-ln class="hover:text-foreground">' + (n + (offset || 0)) + '</a></td>' +
       '<td class="hidden group-data-[ts]/job:table-cell select-none w-[4.75rem] pl-3 py-0 align-top tabular-nums ' + (same ? 'text-muted-foreground/40' : 'text-muted-foreground') + '">' + t + '</td>' +
-      '<td data-line class="pl-4 pr-4 py-0 whitespace-pre' + (err ? ' text-destructive' : '') + '">' + l[1] + '</td></tr>';
+      '<td data-line class="pl-4 pr-4 py-0 whitespace-pre max-sm:whitespace-pre-wrap max-sm:wrap-anywhere' + (err ? ' text-destructive' : '') + '">' + l[1] + '</td></tr>';
   }
 
   function renderJob() {

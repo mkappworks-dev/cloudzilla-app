@@ -22,7 +22,7 @@ templ LineThread(data view.ThreadFragData) {
 	>
 		<td colspan="3" class="px-3 py-2 bg-muted/30 border-y border-border font-sans">
 			if threadCollapsed(t) {
-				<div x-show="!open" class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
+				<div x-show="!open" class="sticky left-0 w-[min(760px,calc(100vw-4.625rem))] rounded-md border border-border bg-card px-3 py-2 flex items-center gap-2 text-[12.5px]">
 					if t.Resolved() {
 						<svg class="text-success shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 					}
@@ -43,7 +43,7 @@ templ LineThread(data view.ThreadFragData) {
 					<button type="button" x-on:click="open = true" aria-expanded="false" class="ml-auto -my-1 inline-flex min-h-6 items-center px-1.5 rounded-sm text-muted-foreground hover:text-foreground">Show</button>
 				</div>
 			}
-			<div x-show="open" class="sticky left-0 w-[min(760px,calc(100vw-3.5rem))] rounded-md border border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring">
+			<div x-show="open" class="sticky left-0 w-[min(760px,calc(100vw-4.625rem))] rounded-md border border-border bg-card [tr:target_&]:ring-1 [tr:target_&]:ring-ring">
 				if t.Resolved() {
 					<p class="flex items-center gap-1.5 px-3 py-1.5 border-b border-border bg-success/10 text-[12px] text-success" data-thread-state="resolved">
 						<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
@@ -276,10 +276,10 @@ templ suggestionBlock(data view.ThreadFragData, c view.RenderedLineComment) {
 			<table class="w-full border-collapse text-xs font-mono">
 				<tbody>
 					if c.HasOriginal {
-						<tr class="bg-destructive/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="pl-3 pr-4 py-0.5 whitespace-pre text-destructive">{ "-" + c.Original }</td></tr>
+						<tr class="bg-destructive/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-destructive">{ "-" + c.Original }</td></tr>
 					}
 					for _, l := range strings.Split(c.SuggestionBody, "\n") {
-						<tr class="bg-success/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="pl-3 pr-4 py-0.5 whitespace-pre text-success">{ "+" + l }</td></tr>
+						<tr class="bg-success/10"><td class="w-10 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">{ strconv.Itoa(c.Line) }</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre text-success">{ "+" + l }</td></tr>
 					}
 				</tbody>
 			</table>

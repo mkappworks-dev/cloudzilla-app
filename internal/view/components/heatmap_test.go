@@ -187,3 +187,30 @@ func TestHeatmap_LabelsWeekdays(t *testing.T) {
 		}
 	}
 }
+
+func TestHeatmap_ScrollsToLatestWeekOnPhonesOnlyWhenLong(t *testing.T) {
+	day := time.Date(2026, 5, 14, 0, 0, 0, 0, time.UTC)
+	for name, tc := range map[string]struct {
+		c      templ.Component
+		scroll bool
+	}{
+		"year":     {Heatmap(nil, 2026), true},
+		"52 weeks": {HeatmapLarge(nil, day, 52), true},
+		"13 weeks": {HeatmapLarge(nil, day, 13), false},
+	} {
+		var buf bytes.Buffer
+		if err := tc.c.Render(context.Background(), &buf); err != nil {
+			t.Fatalf("%s render: %v", name, err)
+		}
+		out := buf.String()
+		if got := strings.Contains(out, `data-scroll-strip="end"`); got != tc.scroll {
+			t.Errorf("%s: end strip = %v, want %v", name, got, tc.scroll)
+		}
+		if got := strings.Contains(out, "max-sm:auto-cols-[10px]"); got != tc.scroll {
+			t.Errorf("%s: fixed phone columns = %v, want %v", name, got, tc.scroll)
+		}
+		if strings.Contains(out, "grid-auto-columns") {
+			t.Errorf("%s: inline grid-auto-columns would override the phone columns", name)
+		}
+	}
+}

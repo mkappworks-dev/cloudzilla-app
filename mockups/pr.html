@@ -120,8 +120,8 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
         <span class="font-mono text-xs font-medium text-destructive">−5</span>
       </a>
     </nav>
-    <div class="grid lg:grid-cols-[1fr_280px] gap-8">
-      <div class="min-w-0">
+    <div class="grid sm:max-lg:grid-cols-2 gap-x-6 gap-y-3 lg:grid-cols-[1fr_280px] lg:gap-8">
+      <div class="min-w-0 max-lg:col-span-full max-lg:order-1 max-lg:my-3">
         <article id="pr-description" class="rounded-md border border-border bg-card overflow-hidden mb-6" aria-label="Pull request description">
           <header class="px-4 py-2.5 border-b border-border bg-blue-500/10 flex items-center gap-2 flex-wrap">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="daisy">D</span>
@@ -993,7 +993,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
       </section>
       </div>
 
-    <aside class="space-y-6" aria-label="Pull request metadata">
+    <aside class="max-lg:contents sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 lg:space-y-6" aria-label="Pull request metadata">
       <section aria-labelledby="reviewers-heading">
         <div class="mb-2">
           <div class="flex items-center justify-between">
@@ -1061,7 +1061,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
         </ul>
       </section>
 
-      <section class="border-t border-border pt-5">
+      <section class="border-t border-border pt-3 lg:pt-5">
         <div class="space-y-2">
           <div class="flex items-center justify-between">
           <h3 class="text-[12px] font-medium text-muted-foreground">Assignees</h3>
@@ -1119,7 +1119,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
         </div>
       </section>
 
-      <section class="border-t border-border pt-5">
+      <section class="border-t border-border pt-3 lg:pt-5">
         <div class="space-y-2">
           <div class="flex items-center justify-between">
           <h3 class="text-[12px] font-medium text-muted-foreground">Labels</h3>
@@ -1165,7 +1165,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
         </div>
       </section>
 
-      <section class="border-t border-border pt-5">
+      <section class="border-t border-border pt-3 lg:pt-5">
         <div class="space-y-2">
           <div class="flex items-center justify-between">
           <h3 class="text-[12px] font-medium text-muted-foreground">Milestone</h3>
@@ -1203,7 +1203,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
         </div>
       </section>
 
-      <section class="border-t border-border pt-5">
+      <section class="border-t border-border pt-3 lg:pt-5">
         <div class="space-y-2">
           <div class="flex items-center justify-between">
           <h3 class="text-[12px] font-medium text-muted-foreground">Linked issues</h3>
@@ -1249,7 +1249,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
         </div>
       </section>
 
-      <section class="border-t border-border pt-5">
+      <section class="border-t border-border pt-3 lg:pt-5 max-lg:order-2">
         <h3 class="text-[12px] font-medium text-muted-foreground mb-2">3 participants</h3>
         <ul class="flex flex-wrap gap-1.5">
             <li>
@@ -1264,7 +1264,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
         </ul>
       </section>
 
-      <section class="border-t border-border pt-5">
+      <section class="border-t border-border pt-3 lg:pt-5 max-lg:order-2">
         <div id="thread-subscription">
           <h3 class="text-[12px] font-medium text-muted-foreground mb-2 flex items-center gap-2">
             Notifications
@@ -1278,7 +1278,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
         </div>
       </section>
 
-      <section data-when="pr=open viewer=reviewer,author" class="border-t border-border pt-5">
+      <section data-when="pr=open viewer=reviewer,author" class="border-t border-border pt-3 lg:pt-5 max-lg:order-2">
         <button type="button" data-draft class="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground hover:text-foreground">
           <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
           Convert to draft

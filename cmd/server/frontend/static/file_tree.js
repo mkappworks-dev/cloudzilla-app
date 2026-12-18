@@ -22,8 +22,14 @@ document.addEventListener('alpine:init', () => {
   // default (tree pages start hidden, file pages shown), so showing writes 0, not a delete.
   Alpine.data('fileTreePanel', (hidden) => ({
     treeHidden: hidden,
+    mobileOpen: false,
 
     hideTree() {
+      // Below md the hide button closes the inline disclosure, not the desktop column.
+      if (this.mobileOpen) {
+        this.mobileOpen = false;
+        return;
+      }
       this.treeHidden = true;
       document.cookie = 'cz_tree_hidden=1; path=/; SameSite=Lax';
     },

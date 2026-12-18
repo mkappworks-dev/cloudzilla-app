@@ -590,3 +590,30 @@ func TestProjectDetail_NotPlannedCardShowsTheMutedBadge(t *testing.T) {
 		t.Error("a not planned issue's card lacks the Closed · not planned badge")
 	}
 }
+
+func TestProjectDetail_StagePickerNamesEveryColumnWithItsCount(t *testing.T) {
+	data := boardData(true)
+	data.Columns = append(data.Columns, service.KanbanColumnView{ID: 3, Name: "Done"})
+	out := renderBoard(t, data)
+	for _, want := range []string{
+		`data-scroll-strip`,
+		`role="group" aria-label="Stages"`,
+		// The first column is the default stage; the page renders it pressed before Alpine starts.
+		`data-stage="2" aria-pressed="true"`,
+		`data-stage="3" aria-pressed="false"`,
+		`<span data-stage-count="2" class="`,
+		`>2</span>`,
+		`<span data-stage-count="3" class="`,
+		`x-bind:data-stage-off="stage !== &#39;3&#39;"`,
+		"max-sm:group-data-staged/board:data-stage-off:hidden",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("board missing %q", want)
+		}
+	}
+
+	data.Columns = nil
+	if strings.Contains(renderBoard(t, data), "data-stage=") {
+		t.Error("a board without columns has no stage picker")
+	}
+}

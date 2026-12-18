@@ -42,8 +42,8 @@ templ PullDetail(data view.PullDetailData) {
 
 templ pullDetailBody(data view.PullDetailData) {
 	{{ apiBase := "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) }}
-	<div class="grid lg:grid-cols-[1fr_280px] gap-8">
-		<div class="min-w-0">
+	<div class="grid sm:max-lg:grid-cols-2 gap-x-6 gap-y-3 lg:grid-cols-[1fr_280px] lg:gap-8">
+		<div class="min-w-0 max-lg:col-span-full max-lg:order-1 max-lg:my-3">
 			<article id="pr-description" class="rounded-md border border-border bg-card overflow-hidden mb-6" aria-label="Pull request description">
 				<header class="px-4 py-2.5 border-b border-border bg-blue-500/10 flex items-center gap-2 flex-wrap">
 					@components.Avatar(prAuthor(data), components.AvatarSizeSM, prAuthor(data))
@@ -159,7 +159,7 @@ templ pullDetailBody(data view.PullDetailData) {
 			}
 		</div>
 
-		<aside class="space-y-6" aria-label="Pull request metadata" x-data="{ open: null }" x-on:keydown.escape.window="open = null">
+		<aside class="max-lg:contents sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 lg:space-y-6" aria-label="Pull request metadata" x-data="{ open: null }" x-on:keydown.escape.window="open = null">
 			<section aria-labelledby="reviewers-heading">
 				<div class="flex items-center justify-between mb-2">
 					<h3 id="reviewers-heading" class="text-[12px] font-medium text-muted-foreground">Reviewers</h3>
@@ -278,15 +278,15 @@ templ pullDetailBody(data view.PullDetailData) {
 				}
 			</section>
 
-			<section class="border-t border-border pt-5">
+			<section class="border-t border-border pt-3 lg:pt-5">
 				@components.AssigneeSidebar(data.Owner, data.RepoName, data.Pull.Number, "pulls", data.Assignees, data.Collaborators, data.CanWrite)
 			</section>
 
-			<section class="border-t border-border pt-5">
+			<section class="border-t border-border pt-3 lg:pt-5">
 				@components.LabelSidebar(data.Owner, data.RepoName, data.Pull.Number, "pulls", data.Labels, data.AllLabels, data.CanWrite)
 			</section>
 
-			<section class="border-t border-border pt-5">
+			<section class="border-t border-border pt-3 lg:pt-5">
 				@fragments.MilestoneSidebar(view.MilestoneSidebarFragData{
 					Owner:         data.Owner,
 					RepoName:      data.RepoName,
@@ -298,7 +298,7 @@ templ pullDetailBody(data view.PullDetailData) {
 				})
 			</section>
 
-			<section class="border-t border-border pt-5">
+			<section class="border-t border-border pt-3 lg:pt-5">
 				@fragments.LinkedIssuesSidebar(view.LinkedIssuesSidebarData{
 					Owner:      data.Owner,
 					RepoName:   data.RepoName,
@@ -309,7 +309,7 @@ templ pullDetailBody(data view.PullDetailData) {
 				})
 			</section>
 			if len(data.Participants) > 0 {
-				<section class="border-t border-border pt-5">
+				<section class="border-t border-border pt-3 lg:pt-5 max-lg:order-2">
 					<h3 class="text-[12px] font-medium text-muted-foreground mb-2">{ strconv.Itoa(len(data.Participants)) } { participantsNoun(len(data.Participants)) }</h3>
 					<ul class="flex flex-wrap gap-1.5">
 						for _, p := range data.Participants {
@@ -323,12 +323,12 @@ templ pullDetailBody(data view.PullDetailData) {
 				</section>
 			}
 			if data.CurrentUser != nil {
-				<section class="border-t border-border pt-5">
+				<section class="border-t border-border pt-3 lg:pt-5 max-lg:order-2">
 					@fragments.ThreadSubscription(data.ThreadSubscription)
 				</section>
 			}
 			if data.CanWrite && data.Pull.State == model.PRStateOpen && !data.Pull.IsDraft {
-				<section class="border-t border-border pt-5">
+				<section class="border-t border-border pt-3 lg:pt-5 max-lg:order-2">
 					<button
 						type="button"
 						hx-patch={ apiBase }
