@@ -211,7 +211,7 @@ Some controls and forms have no behaviour. In particular:
   and `&state=link` shows the link; the dialogs ask for the password first and show a canned link. `stars.html` pages 4
   rows at a time, so its pager shows with six stars.
 - **Mock-only state:** `profile.html?state=other` draws another user's profile, with Follow in place of Edit profile and
-  Share; `?tab=followers` and `?tab=following` draw the two lists the counts link to.
+  Share; `?tab=followers` and `?tab=following` draw the two lists the counts link to, and `&empty=1` draws them empty.
 - **Mock-only state:** `invite.html?state=invalid` and `signup_complete.html?state=invalid` draw the dead-link pages
   with the recovery contact box (`&contact=none` draws the box with no published contact);
   `verify_email.html?state=expired` and `?state=invalid` draw the dead verification link, signed out, and with
