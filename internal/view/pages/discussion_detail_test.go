@@ -127,14 +127,14 @@ func TestDiscussionDetail_ReplyToRendersTheThreadFormOpen(t *testing.T) {
 		return sb.String()
 	}
 	closed := render(data)
-	for _, want := range []string{`href="?reply_to=2#reply-form-1"`, `id="reply-form-1"`, `method="post"`, `x-data="{ replying: false, shown: true }"`} {
+	for _, want := range []string{`href="?reply_to=2#reply-box-1"`, `id="reply-box-1"`, `method="post"`, `x-data="{ replying: false, shown: true }"`} {
 		if !strings.Contains(closed, want) {
 			t.Errorf("closed page lacks %q", want)
 		}
 	}
 	data.ReplyTo = 2
 	open := render(data)
-	form := open[strings.Index(open, `id="reply-form-1"`):]
+	form := open[strings.LastIndex(open[:strings.Index(open, `id="reply-box-1"`)], "<form"):]
 	form = form[:strings.Index(form, "</form>")]
 	if strings.Contains(form, "x-cloak") || !strings.Contains(form, `name="reply_to" value="2"`) || !strings.Contains(form, ">@yumi </textarea>") {
 		t.Errorf("?reply_to=2 does not open the form for yumi's reply:\n%s", form)

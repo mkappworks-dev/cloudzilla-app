@@ -333,7 +333,6 @@ templ discussionThreadForm(owner, repoName string, number int, repliesURL, rootI
 		{{ replyTo, prefill = strconv.FormatInt(target.ID, 10), "@"+target.AuthorName+" " }}
 	}
 	<form
-		id={ "reply-form-" + rootID }
 		x-show="replying"
 		if target == nil {
 			x-cloak
@@ -362,7 +361,7 @@ func discussionReplyHref(reply view.RenderedDiscussionReply) string {
 	if reply.ParentID.Valid {
 		root = reply.ParentID.Int64
 	}
-	return "?reply_to=" + strconv.FormatInt(reply.ID, 10) + "#reply-form-" + strconv.FormatInt(root, 10)
+	return "?reply_to=" + strconv.FormatInt(reply.ID, 10) + "#reply-box-" + strconv.FormatInt(root, 10)
 }
 
 // discussionReply is one reply card. Only a top-level reply can be marked as the answer.
