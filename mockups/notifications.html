@@ -95,6 +95,7 @@
     issue: ['text-destructive', '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>'],
     transfer: ['text-primary', '<path d="M4 8h14l-4-4M20 16H6l4 4"/>'],
     assigned: ['text-primary', '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>'],
+    followed: ['text-primary', '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>'],
     run: ['text-destructive', '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/>'],
     mirror: ['text-destructive', '<path d="M20 11a8 8 0 00-14.9-4M4 5v4h4M4 13a8 8 0 0014.9 4M20 19v-4h-4"/>'],
     comment: ['text-muted-foreground', '<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>']
@@ -110,6 +111,7 @@
     { id: 2, repo: 'mkappworks/cloudzilla', type: 'mention', title: 'Flaky test on push', text: '@yumi mentioned you', by: 'yumi', when: '1 hour ago', read: false, thread: true },
     { id: 13, repo: 'mkappworks/cloudzilla', type: 'automerge', title: 'Stream release notes to the changelog', text: '@daisy turned off auto-merge on PR #346', by: 'daisy', when: '2 hours ago', read: false, thread: true },
     { id: 3, repo: 'mkappworks/cloudzilla', type: 'merged', title: 'Cache avatar lookups per request', text: '@daisy merged PR #338', by: 'daisy', when: '3 hours ago', read: true, thread: true },
+    { id: 14, repo: '', type: 'followed', title: '', text: '@tomas-berg started following you', by: 'tomas-berg', when: '5 hours ago', read: false, thread: false },
     { id: 4, saved: true, repo: 'mkappworks/ingest-pipeline', type: 'comment', title: 'Replay window UI', text: '@kiyo commented on issue #298', by: 'kiyo', when: 'yesterday', read: false, thread: true },
     { id: 11, repo: 'mkappworks/ingest-pipeline', type: 'assigned', title: 'Backfill drops late events', text: '@kiyo assigned you to issue #301', by: 'kiyo', when: 'yesterday', read: false, thread: true },
     { id: 5, repo: 'acme-corp/api', type: 'review', title: 'Rate-limit middleware', text: '@kiyo reviewed PR #319', by: 'kiyo', when: 'yesterday', read: true, thread: true },
@@ -143,7 +145,9 @@
       ? '<button type="button" class="' + BTN + '" aria-label="Mark as unread" title="Mark as unread (u)" data-unread="' + n.id + '">' + UNREAD + '</button>'
       : '<button type="button" class="' + BTN + '" aria-label="Mark as read" title="Mark as read (e)" data-done="' + n.id + '">' + CHECK + '</button>';
     var STAR = function (on) { return '<svg width="13" height="13" viewBox="0 0 24 24" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/></svg>'; };
-    var save = '<button type="button" class="' + BTN + (n.saved ? ' text-warning' : '') + '" aria-label="' + (n.saved ? 'Unsave' : 'Save') + '" aria-pressed="' + !!n.saved + '" title="' + (n.saved ? 'Unsave: let this thread expire normally' : 'Save: keep this thread past the read-notification cleanup') + '" data-save="' + n.id + '">' + STAR(n.saved) + '</button>';
+    var save = n.thread
+      ? '<button type="button" class="' + BTN + (n.saved ? ' text-warning' : '') + '" aria-label="' + (n.saved ? 'Unsave' : 'Save') + '" aria-pressed="' + !!n.saved + '" title="' + (n.saved ? 'Unsave: let this thread expire normally' : 'Save: keep this thread past the read-notification cleanup') + '" data-save="' + n.id + '">' + STAR(n.saved) + '</button>'
+      : '<button type="button" class="' + BTN + ' opacity-40 cursor-not-allowed hover:bg-card hover:text-muted-foreground" aria-label="Save" title="' + (n.type === 'transfer' ? 'A repository transfer has no thread to save' : 'This notification has no thread to save') + '" disabled>' + STAR(false) + '</button>';
     var mark = n.saved ? '<span class="shrink-0 text-warning" title="Saved: kept past the read-notification cleanup" role="img" aria-label="Saved">' + STAR(true) + '</span>' : '';
     var mute = n.thread
       ? '<button type="button" class="' + BTN + '" aria-label="Unsubscribe: mute this thread" title="Unsubscribe: mute this thread. Repo watch unchanged." data-mute="' + n.id + '">' + MUTE + '</button>'
@@ -151,8 +155,8 @@
     return '<li class="group border-b border-border last:border-b-0"><div class="relative before:content-[\'\'] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity group/row hover:bg-accent hover:before:opacity-100 has-[a:focus-visible]:bg-accent has-[a:focus-visible]:before:opacity-100 flex items-center gap-3 px-4 py-2 min-h-[46px] transition-colors has-[:checked]:bg-ring/10">' +
       (n.read ? '<span class="shrink-0 w-[7px] h-[7px]" aria-hidden="true"></span>' : '<span class="shrink-0 w-[7px] h-[7px] rounded-full bg-ring" role="img" aria-label="Unread"></span>') +
       '<input type="checkbox" name="ids" value="' + n.id + '" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label="Select notification"' + (selected[n.id] ? ' checked' : '') + '/>' + box +
-      '<a href="' + (n.type === 'review' || n.type === 'merged' || n.type === 'automerge' ? 'pr.html' : n.type === 'run' ? 'actions_run.html' : n.type === 'mirror' ? 'settings.html#mirror' : 'issue_detail.html') + '" class="min-w-0 flex-1 truncate">' + title + '</a>' +
-      (n.count > 1 ? '<span class="max-sm:hidden shrink-0 h-5 px-2 grid place-items-center rounded-full border border-border bg-muted text-[12px] text-muted-foreground" title="' + n.count + ' notifications on this thread">' + n.count + ' updates</span>' : '') + mark + '<div class="group/right relative shrink-0 sm:w-[150px] h-7 flex items-center justify-end gap-3"><span class="relative inline-grid place-items-center h-5 w-5 shrink-0 overflow-hidden rounded-sm bg-accent border border-border text-[12px] font-medium" aria-hidden="true">' + n.by[0].toUpperCase() + '</span>' +
+      '<a href="' + (n.type === 'review' || n.type === 'merged' || n.type === 'automerge' ? 'pr.html' : n.type === 'run' ? 'actions_run.html' : n.type === 'mirror' ? 'settings.html#mirror' : n.type === 'followed' ? 'profile.html' : 'issue_detail.html') + '" class="min-w-0 flex-1 truncate">' + title + '</a>' +
+      (n.count > 1 ? '<span class="max-sm:hidden shrink-0 h-5 px-2 grid place-items-center rounded-full border border-border bg-muted text-[12px] text-muted-foreground" title="' + n.count + ' notifications on this thread">' + n.count + ' updates</span>' : '') + mark + '<div class="group/right relative shrink-0 sm:w-[150px] h-7 flex items-center justify-end gap-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">' + n.by[0].toUpperCase() + '</span>' +
       '<time class="min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground max-sm:touch:hidden group-hover:invisible group-has-[:focus-visible]/right:invisible">' + n.when + '</time>' +
       '<div class="absolute right-0 top-0 h-7 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch:static touch:opacity-100">' + done + save + mute + '</div></div></div></li>';
   }
@@ -170,7 +174,7 @@
       '<form onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md"><fieldset class="m-0 min-w-0 border-0 p-0"><legend class="sr-only">Filter by ' + title + '</legend><ul class="max-h-64 overflow-y-auto scroll-shadow-b p-1">' + items + '</ul></fieldset></form></details>';
   }
   function renderBar(count) {
-    var repos = []; N.forEach(function (n) { if (repos.indexOf(n.repo) < 0) repos.push(n.repo); });
+    var repos = []; N.forEach(function (n) { if (n.repo && repos.indexOf(n.repo) < 0) repos.push(n.repo); });
     var chips = [];
     if (reason) chips.push(chip('reason:' + reason, 'reason'));
     if (repo) chips.push(chip('repo:' + repo, 'repo'));
@@ -200,7 +204,7 @@
     document.getElementById('mark-all').hidden = !!reason;
     rows.forEach(function (n) { if (seen.indexOf(n.repo) < 0) seen.push(n.repo); });
     seen.forEach(function (repo) {
-      html += '<h2 class="px-4 py-2 text-[13px] font-semibold font-mono bg-muted/40 border-b border-border">' + repo + '</h2><ol>' + rows.filter(function (n) { return n.repo === repo; }).map(row).join('') + '</ol>';
+      html += '<h2 class="px-4 py-2 text-[13px] font-semibold font-mono bg-muted/40 border-b border-border">' + (repo || 'People') + '</h2><ol>' + rows.filter(function (n) { return n.repo === repo; }).map(row).join('') + '</ol>';
     });
     document.getElementById('groups').innerHTML = html;
     document.getElementById('notifications-form').hidden = !rows.length;

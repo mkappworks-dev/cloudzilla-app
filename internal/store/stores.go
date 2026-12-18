@@ -27,6 +27,7 @@ type Stores struct {
 	Label              *LabelStore
 	Assignee           *AssigneeStore
 	Star               *StarStore
+	Follow             *FollowStore
 	Release            *ReleaseStore
 	ReleaseAsset       *ReleaseAssetStore
 	CommitStatus       *CommitStatusStore
@@ -108,6 +109,7 @@ func New(database *sql.DB) *Stores {
 		Label:              NewLabelStore(database),
 		Assignee:           NewAssigneeStore(database),
 		Star:               NewStarStore(database),
+		Follow:             NewFollowStore(database),
 		Release:            NewReleaseStore(database),
 		ReleaseAsset:       NewReleaseAssetStore(database),
 		CommitStatus:       NewCommitStatusStore(database),

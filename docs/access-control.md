@@ -115,8 +115,8 @@ with neither confirms with `email_code`, a code emailed to it. It applies to:
 - deleting a repository, an organization or the account;
 - downloading an account export (`POST /settings/export/{id}/download`);
 - superadmin changes: site settings, invitations, manual email verification, the LDAP and SAML configuration, including
-  turning a provider on or off and testing its settings, every [account action](#managing-accounts) and
-  [adding an organization owner](#adding-an-organization-owner).
+  turning a provider on or off and testing its settings, every [account action](#managing-accounts),
+  [creating an account](#creating-an-account) and [adding an organization owner](#adding-an-organization-owner).
 
 Editing a webhook's events needs nothing: it can't point the webhook somewhere new.
 
@@ -715,12 +715,21 @@ Terms of service text (`terms_content`) is saved with `POST /api/admin/terms` an
 
 Superadmin generates token link → shares manually. No SMTP required.
 
-1. Superadmin POSTs `email` to `/api/admin/invitations` → 32-byte hex token, 7-day expiry
+1. Superadmin POSTs `email` to `/api/admin/invitations` → 32-byte hex token, 7-day expiry. An address an account already
+   has (any case) is refused and no row is written, since `GetUsableByToken` would treat that invitation as dead from
+   the start.
 2. Admin panel displays `/invite/{token}` link for copying (the button reads **Create invitation link**: Cloudzilla
    never emails an invitation)
 3. Recipient visits link → form with `email` pre-filled (read-only)
 4. On submit: one transaction claims the invite (`accepted_at`) and creates the user with `is_invited = TRUE`, JWT
    cookie set → redirect `/`
+
+There are two entry points. The Invitations card on `/admin/settings#invitations` lists every invitation and gets the
+list back. **Invite user** on `/admin/users` opens a dialog that posts `from=users` and gets back the full
+`<base_url>/invite/{token}` link with a Copy button in place of its form, plus the page's "N pending invitations" line
+(invitations whose link still works, linking to the Settings card; hidden at zero). Both sit behind the
+[identity confirmation](#confirming-sensitive-actions). A refused address comes back as the dialog's form with an inline
+error, or as a 409 (`writeError`, shown as a toast) to the Settings card.
 
 `is_invited` users always bypass `allow_registration` and `allow_login` checks.
 
@@ -989,22 +998,24 @@ adds such a reference must give it an `ON DELETE` action or add it to the list;
 
 ## Managing accounts
 
-`/admin/users` lists every account but the ghost, 50 a page, newest first. `q` matches a username or email prefix,
-ignoring case (`%` and `_` are literal); `role` (`superadmin`, `user`) and `status` (`active`, `suspended`) filter it.
-`sort` (`created`, `username`, `email`) and `dir` (`asc`, `desc`) order it; an unknown value falls back to newest first.
-`/admin/audit-log` takes the same two parameters over `time`, `actor`, `action` and `target`, and filters by `actor` (a
-case-insensitive name prefix), `action`, `target_type` and `from` / `to` (`YYYY-MM-DD`, both UTC days inclusive; an
-unparsable date is ignored). Action and target type are selects of the values in `model.AuditActions` and
-`model.AuditTargetTypes`, each with a readable label (`TestAuditChoices_CoverEveryConstant` fails when a new
-`AuditAction*` or `AuditTarget*` constant has none); a value outside the list, from an old bookmark, stays selected. A
-filtered empty result names the filters in force and offers **Clear filters**. It shows each entry's metadata in a
-Details column, where a value that is an RFC 3339 time renders as a UTC date and time. The row times carry
-`data-local-time="fixed"`, which `static/local-time.js` skips, so the filters, the rows and the labels all name UTC
-whatever zone the browser is in. The actor links to its profile, and a `user`, `org` or `repo` target to its page, only
-while the row still exists (`AuditLogStore.List` joins them, so there is no per-row lookup). `/admin/users/{username}`
-shows one account (email and verification, role, status, 2FA, sign-in methods, created date, last web sign-in from the
-latest `login` audit entry, organizations it solely owns) and its actions; the action rows say the account is emailed
-only when SMTP is configured. An unknown username or the ghost is a 404.
+`/admin/users` lists every account but the ghost, 50 a page, newest first. `q` matches any part of a username or email,
+ignoring case (`%`, `_` and `\` are literal; the leading wildcard means a scan of `users`, accepted for its size);
+`role` (`superadmin`, `user`), `status` (`active`, `suspended`) and `twofactor` (`on`, `off`) filter it, and an unknown
+value matches everything. Sorting and paging keep every filter. `sort` (`created`, `username`, `email`) and `dir`
+(`asc`, `desc`) order it; an unknown value falls back to newest first. `/admin/audit-log` takes the same two parameters
+over `time`, `actor`, `action` and `target`, and filters by `actor` (a case-insensitive name prefix), `action`,
+`target_type` and `from` / `to` (`YYYY-MM-DD`, both UTC days inclusive; an unparsable date is ignored). Action and
+target type are selects of the values in `model.AuditActions` and `model.AuditTargetTypes`, each with a readable label
+(`TestAuditChoices_CoverEveryConstant` fails when a new `AuditAction*` or `AuditTarget*` constant has none); a value
+outside the list, from an old bookmark, stays selected. A filtered empty result names the filters in force and offers
+**Clear filters**. It shows each entry's metadata in a Details column, where a value that is an RFC 3339 time renders as
+a UTC date and time. The row times carry `data-local-time="fixed"`, which `static/local-time.js` skips, so the filters,
+the rows and the labels all name UTC whatever zone the browser is in. The actor links to its profile, and a `user`,
+`org` or `repo` target to its page, only while the row still exists (`AuditLogStore.List` joins them, so there is no
+per-row lookup). `/admin/users/{username}` shows one account (email and verification, role, status, 2FA, sign-in
+methods, created date, last web sign-in from the latest `login` audit entry, organizations it solely owns) and its
+actions; the action rows say the account is emailed only when SMTP is configured. An unknown username or the ghost is
+a 404.
 
 Each action is a `POST /api/admin/users/{username}/…`, needs the acting admin's
 [confirmation](#confirming-sensitive-actions), refuses the admin's own account (`ErrAdminSelf`; use Settings), and
@@ -1027,6 +1038,27 @@ account keeps one admin alone from removing the last one; for concurrent actions
 each lock every active superadmin row (`SELECT … FOR NO KEY UPDATE`, ordered by id, before any other row lock) and
 re-count in the same transaction (`keepActiveSuperadmin`), so of two admins removing each other, the second fails with
 `ErrLastSuperadmin`.
+
+### Creating an account
+
+**New user** on `/admin/users` opens a dialog (username, email, optional name) that posts to `POST /api/admin/users`,
+behind the admin's [confirmation](#confirming-sensitive-actions). `UserService.CreateByAdmin` validates the username
+(`ValidateOwnerName`) and the address, and refuses a taken one (any case) with `ErrUsernameTaken` or `ErrEmailTaken`,
+which the dialog shows inline on the field. The account:
+
+- gets a bcrypt hash of 32 random bytes nobody sees, not an empty hash: an empty one marks a single sign-on account,
+  which `IssueLink` refuses and the forgot-password mail treats as having no password. No password signs it in until the
+  link sets one;
+- is `is_invited = TRUE`, so `allow_login = false` doesn't lock out an account an admin just made, as for an accepted
+  [invitation](#invitation-system);
+- starts with its email unverified, and is mailed the verification link when SMTP is configured (an admin can still
+  [mark it verified](#email-verification)).
+
+The handler then issues `PasswordResetService.IssueLink(…, PasswordResetByAdmin)` and writes `admin.user.create` (target
+the new account, metadata `email`) with `RecordNow` before answering: a link that isn't in the audit log is never shown.
+The dialog shows the [reset link](#resetting-a-forgotten-password) once, with Copy and a note that it works once and
+lasts 24 hours; only its hash is stored, and closing the dialog drops it from the page. Without HTMX the route answers
+`201` with `username`, `link` and `expires_at`, or a `writeError` 400/409.
 
 ### Adding an organization owner
 
@@ -1162,6 +1194,7 @@ owns keep serving the users who authorized them.
 | POST     | `/api/admin/signing-key/rotate`                                                                                                         | authMW + superadminMW | Superadmin only                                | RotateInstanceSigningKey                                                                                                                             |
 | POST     | `/api/admin/invitations`                                                                                                                | authMW + superadminMW | Superadmin only                                | CreateInvitation                                                                                                                                     |
 | DELETE   | `/api/admin/invitations/{id}`                                                                                                           | authMW + superadminMW | Superadmin only                                | DeleteInvitation                                                                                                                                     |
+| POST     | `/api/admin/users`                                                                                                                      | authMW + superadminMW | Superadmin only, with confirmation             | AdminCreateUser                                                                                                                                      |
 | POST     | `/api/admin/users/verify-email`                                                                                                         | authMW + superadminMW | Superadmin only                                | AdminVerifyEmail                                                                                                                                     |
 | POST     | `/api/admin/users/{username}/suspend`, `/unsuspend`, `/promote`, `/demote`, `/reset-2fa`, `/revoke-credentials`, `/password-reset-link` | authMW + superadminMW | Superadmin only, not on their own account      | AdminSuspendUser, AdminUnsuspendUser, AdminPromoteUser, AdminDemoteUser, AdminResetUserTOTP, AdminRevokeUserCredentials, AdminIssuePasswordResetLink |
 | POST     | `/api/admin/users/{username}/delete`                                                                                                    | authMW + superadminMW | Superadmin only, not on their own account      | AdminDeleteUser                                                                                                                                      |
@@ -1227,6 +1260,7 @@ owns keep serving the users who authorized them.
 | POST/DELETE           | `/api/user/tokens`                                 | authMW    | Own user (claims.UserID); POST needs password + TOTP code                                            | Token create/revoke                      |
 | GET/POST/PATCH/DELETE | `/api/user/replies`                                | authMW    | Own user (claims.UserID)                                                                             | Saved reply CRUD                         |
 | POST/DELETE           | `/api/users/{id}/pinned-repos/{repoID}`            | authMW    | Own user (`{id}` = claims.UserID, else 403); POST needs repo read access (404)                       | PinRepo / UnpinRepo                      |
+| POST/DELETE           | `/api/users/{username}/follow`                     | authMW    | Follower is claims.UserID; 404 for an unknown user, 422 for yourself                                 | FollowUser / UnfollowUser                |
 | GET                   | `/repos/transfers`                                 | authMW    | Own user: transfers offered to claims.UserID                                                         | PageRepoTransfers                        |
 | GET                   | `/api/user/transfers`                              | authMW    | Own user: transfers offered to claims.UserID                                                         | ListRepoTransfers                        |
 | POST                  | `/api/user/transfers/{id}/accept`, `.../decline`   | authMW    | Transfer's recipient (service; 404 otherwise); accept also needs the requester to still own the repo | AcceptRepoTransfer / DeclineRepoTransfer |

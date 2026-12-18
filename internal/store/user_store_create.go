@@ -75,10 +75,10 @@ func (s *UserStore) insertClaimed(ctx context.Context, op string, u *model.User,
 
 func insertUser(ctx context.Context, db dbtx, u *model.User, emailVerified bool) error {
 	err := scanUser(db.QueryRowContext(ctx,
-		`INSERT INTO users (username, email, password_hash, bio, avatar_url, is_invited, email_verified_at)
-		 SELECT $1, $2, $3, $4, $5, $6, CASE WHEN $7::boolean THEN NOW() END WHERE NOT `+ownerNameTakenCond+`
+		`INSERT INTO users (username, email, password_hash, bio, avatar_url, is_invited, email_verified_at, name)
+		 SELECT $1, $2, $3, $4, $5, $6, CASE WHEN $7::boolean THEN NOW() END, $8 WHERE NOT `+ownerNameTakenCond+`
 		 RETURNING `+userColumns,
-		u.Username, u.Email, u.PasswordHash, u.Bio, u.AvatarURL, u.IsInvited, emailVerified,
+		u.Username, u.Email, u.PasswordHash, u.Bio, u.AvatarURL, u.IsInvited, emailVerified, u.Name,
 	), u)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrUsernameTaken

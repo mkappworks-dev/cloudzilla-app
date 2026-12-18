@@ -88,6 +88,8 @@ func notifTitle(n model.Notification) string {
 		return "Mirror sync is failing"
 	case model.NotifAutoMergeDisabled:
 		return "@" + n.ActorName + " turned off auto-merge on PR #" + strconv.FormatInt(n.SubjectID, 10)
+	case model.NotifFollowed:
+		return "@" + n.ActorName + " started following you"
 	default:
 		return "@" + n.ActorName + " in " + n.OwnerName + "/" + n.RepoName
 	}
@@ -109,7 +111,7 @@ templ notifTypeIcon(t model.NotificationType) {
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>
 	case model.NotifSecretAlert, model.NotifSecretAllowed, model.NotifTokenRevoked:
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.85 12.15L19 4M18 5l2 2M15 8l2 2"/></svg>
-	case model.NotifAssigned:
+	case model.NotifAssigned, model.NotifFollowed:
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>
 	case model.NotifRunFailed:
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>
@@ -127,7 +129,7 @@ templ notifIconClass(t model.NotificationType, read bool) {
 		</span>
 	} else {
 		switch t {
-		case model.NotifPRReview, model.NotifReviewRequested, model.NotifAssigned:
+		case model.NotifPRReview, model.NotifReviewRequested, model.NotifAssigned, model.NotifFollowed:
 			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-primary">
 				@notifTypeIcon(t)
 			</span>
@@ -160,12 +162,18 @@ type notifRepoGroup struct {
 	Items []model.NotificationGroup
 }
 
+// notifNoRepoGroup heads the rows that name no repository.
+const notifNoRepoGroup = "People"
+
 // notifRepoGroups buckets a page's rows under their repo, repos in order of first appearance.
 func notifRepoGroups(items []model.NotificationGroup) []notifRepoGroup {
 	var groups []notifRepoGroup
 	idx := map[string]int{}
 	for _, g := range items {
 		repo := g.OwnerName + "/" + g.RepoName
+		if g.RepoID == 0 {
+			repo = notifNoRepoGroup
+		}
 		i, ok := idx[repo]
 		if !ok {
 			i = len(groups)

@@ -25,6 +25,7 @@ watch, with optional email delivery (see [Email](#email)).
 | `run_failed`          | A CI Run you triggered fails, or one fails in a repo you watch with `notify_run_failures` on          |
 | `mirror_failed`       | A mirror you manage fails to sync after its last sync succeeded                                       |
 | `auto_merge_disabled` | Someone's merge-method settings change turned off the auto-merge you armed on a PR                    |
+| `followed`            | Someone starts following you; links to their profile                                                  |
 | `pr_opened`           | (type reserved; not currently auto-fired)                                                             |
 
 The three secret types go through `NotifySecretAlert`, `NotifySecretAllowed` and `NotifyTokenRevoked`
@@ -58,6 +59,14 @@ branch. `NotifyMirrorFailed` tells the repo's managers when `MirrorStore.RecordF
 a mirror that keeps failing through its backoff sends one notification until a sync succeeds again; the title is the
 sync error. Neither names a thread, so their inbox rows can't be unsubscribed from. Superadmins see every mirror's
 failure streak at `/admin/mirrors` ([repo-mirrors](./repo-mirrors.md)).
+
+`followed` goes through `NotifyFollowed`, called by `FollowService.Follow` (wired with `WithNotifications`) only when it
+inserts a follow row: following someone again sends nothing, while unfollowing and following again sends a new one. It
+skips the actor, though a self-follow is refused before that. It is the one type that names no repository:
+`notifications.repo_id` is NULL (0 in `model.Notification`) and the repo name fields are empty, so it skips the
+`CanRead` check, the inbox groups it under a "People" heading, the Repository menu leaves it out and the digest always
+includes it. It names no thread either, so it can't be saved or unsubscribed from, and its email offers the all-email
+unsubscribe link.
 
 ## Who is notified
 
@@ -107,9 +116,10 @@ is only changed from the repo page's Watch control.
 ## Thread kind
 
 `notifications.subject_kind` is `issue`, `pull` or `discussion`: the kind of thread `subject_id` numbers, since the
-number alone doesn't say. Every `Notify*` call sets it except `NotifyRepoTransfer`, which leaves it NULL. Migration 115
-backfilled older rows from `type`, and mentions from the section of `subject_url`; a mention whose URL names no section
-stays NULL. `model.Notification.SubjectKind` is empty for NULL.
+number alone doesn't say. Every `Notify*` call sets it except `NotifyRepoTransfer`, `NotifyFollowed`, `NotifyRunFailed`
+and `NotifyMirrorFailed`, which leave it NULL. Migration 115 backfilled older rows from `type`, and mentions from the
+section of `subject_url`; a mention whose URL names no section stays NULL. `model.Notification.SubjectKind` is empty for
+NULL.
 
 ## Email
 
@@ -246,6 +256,8 @@ text.
 - `NotifyMention(ctx, repo, actorID, actorName, mentionedUserID, kind, subjectNumber, subjectURL)` — called by
   `CommentService` for each readable @-mention in a new issue/PR comment, and for each readable member of a mentioned
   `@org/team` (see [organizations](./organizations.md#teams)); `kind` is `model.ThreadKindIssue` or `ThreadKindPull`
+- `NotifyFollowed(ctx, followeeID, followerID, followerName)` — sent by `FollowService.Follow` when a follow row is
+  inserted; no repository, no thread
 - `NotifyRepoTransfer(ctx, transfer)` — call from `TransferRepo` handler when the transfer awaits its recipient;
   `SubjectID` is the transfer ID. It skips the `CanRead` check, since the recipient can't read a private repo until they
   accept

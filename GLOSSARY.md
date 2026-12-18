@@ -22,6 +22,13 @@ case-insensitive name space; `/{owner}` resolves a User first, then an Organizat
 
 **Org role** — `owner` or `member`. A `member` has no implicit access to private Organization Repositories.
 
+**Follow** — a User's mark that they want to keep track of another User. A User cannot follow themself or an
+Organization.
+
+**Follower** — a User who follows a given User.
+
+**Following** — the Users a given User follows.
+
 ## Repositories
 
 **Repository** — a Git repository with its issues, pull requests, wiki and settings. Owned by exactly one User or

@@ -1,0 +1,59 @@
+package fragments
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+templ FollowButton(data view.FollowButtonData) {
+	<div id={ "follow-" + data.Username } class="shrink-0" data-follow>
+		if !data.LoggedIn {
+			@components.LinkButton("/login", components.ButtonDefault, components.ButtonSizeSM, nil) {
+				Follow
+			}
+		} else if data.Following {
+			@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+				"hx-delete":    "/api/users/" + data.Username + "/follow",
+				"hx-target":    "closest [data-follow]",
+				"hx-swap":      "outerHTML",
+				"type":         "button",
+				"aria-pressed": "true",
+				"class":        "group",
+			}) {
+				<span class="group-hover:sr-only group-focus-visible:sr-only">Following</span>
+				<span class="hidden group-hover:inline group-focus-visible:inline" aria-hidden="true">Unfollow</span>
+			}
+		} else {
+			@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{
+				"hx-post":      "/api/users/" + data.Username + "/follow",
+				"hx-target":    "closest [data-follow]",
+				"hx-swap":      "outerHTML",
+				"type":         "button",
+				"aria-pressed": "false",
+			}) {
+				Follow
+			}
+		}
+	</div>
+}
+
+func FollowersCountID(username string) string { return "followers-count-" + username }
+
+func FollowingCountID(username string) string { return "following-count-" + username }
+
+// FollowCount is one of a profile header's counts; its id lets a follow elsewhere on the page update it.
+templ FollowCount(id string, n int, one, many string, oob bool) {
+	<span id={ id } if oob { hx-swap-oob="true" }><span class="font-semibold text-foreground">{ strconv.Itoa(n) }</span> { components.Pluralize(n, one, many) }</span>
+}
+
+templ FollowSwap(data view.FollowSwapData) {
+	@FollowButton(data.Button)
+	if data.OnFolloweeProfile {
+		@FollowCount(FollowersCountID(data.Button.Username), data.FolloweeFollowers, "follower", "followers", true)
+	}
+	if data.OnFollowerProfile {
+		@FollowCount(FollowingCountID(data.Follower), data.FollowerFollowing, "following", "following", true)
+	}
+}

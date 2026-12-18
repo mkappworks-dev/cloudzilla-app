@@ -131,9 +131,11 @@ func (f ListFilter) orderBy(t listTable) string {
 	return t.defaultOrder
 }
 
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
 // escapeLike makes s literal inside a LIKE pattern whose escape character is a backslash.
 func escapeLike(s string) string {
-	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+	return likeEscaper.Replace(s)
 }
 
 // ciPredicate matches the combined state CombineStates gives the pull request's head commit: any error or failure is

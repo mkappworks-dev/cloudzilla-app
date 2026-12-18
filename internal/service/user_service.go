@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -194,6 +195,40 @@ func (s *UserService) CreateFromInvitation(ctx context.Context, inv *model.Invit
 		return nil, err
 	}
 	// The invite link came from an admin, not from the inbox, so it proves nothing about the address.
+	s.sendVerification(ctx, u.ID)
+	return u, nil
+}
+
+// CreateByAdmin creates a local account nobody knows the password of; the admin hands over a reset link instead.
+// The hash is of random bytes, not empty: an empty hash marks a single sign-on account, which IssueLink refuses.
+// is_invited keeps allow_login = false from locking out an account an admin just made.
+func (s *UserService) CreateByAdmin(ctx context.Context, username, email, name string) (*model.User, error) {
+	if err := ValidateOwnerName(username); err != nil {
+		return nil, err
+	}
+	email = strings.TrimSpace(email)
+	if !emailRe.MatchString(email) {
+		return nil, ErrInvalidEmail
+	}
+	secret := make([]byte, 32)
+	if _, err := rand.Read(secret); err != nil {
+		return nil, fmt.Errorf("create by admin: %w", err)
+	}
+	hash, err := hashPassword(string(secret))
+	if err != nil {
+		return nil, err
+	}
+	u := &model.User{
+		Username:     username,
+		Email:        email,
+		Name:         strings.TrimSpace(name),
+		PasswordHash: hash,
+		IsInvited:    true,
+	}
+	if err := s.store.Create(ctx, u); err != nil {
+		return nil, err
+	}
+	// The admin typed the address, so it proves nothing about who reads it.
 	s.sendVerification(ctx, u.ID)
 	return u, nil
 }

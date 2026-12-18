@@ -1,0 +1,113 @@
+package fragments
+
+import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+// The error slots take a refused confirmation, which the identity dialog moves into itself.
+const (
+	AdminInviteDialogID   = "invite-dialog"
+	AdminInviteErrorSlot  = "#invite-dialog-error"
+	AdminNewUserDialogID  = "newuser-dialog"
+	AdminNewUserErrorSlot = "#newuser-dialog-error"
+)
+
+// AdminUsersPending links the Users page to the invitations on Settings; hidden at zero so a created one can fill it.
+templ AdminUsersPending(n int, oob bool) {
+	<p id="admin-users-pending" class="-mt-3 text-[13px] text-muted-foreground" hidden?={ n == 0 } if oob { hx-swap-oob="true" }>
+		<a href="/admin/settings#invitations" class="underline underline-offset-2 hover:text-foreground">{ components.Count(n, "pending invitation", "pending invitations") }</a>
+	</p>
+}
+
+templ adminDialogHeading(id, title, description string) {
+	<div>
+		<h2 id={ id + "-title" } class="text-base font-semibold leading-tight">{ title }</h2>
+		<p class="mt-1 text-[13px] text-muted-foreground">{ description }</p>
+	</div>
+}
+
+templ adminDialogField(id, name, label, typ, placeholder, value, errMsg string, required bool) {
+	<div data-field>
+		<div class="space-y-1.5">
+			<label for={ id } class="block text-xs font-medium text-muted-foreground">{ label }</label>
+			@components.Input(components.Invalid(templ.Attributes{
+				"id":           id,
+				"name":         name,
+				"type":         typ,
+				"placeholder":  placeholder,
+				"value":        value,
+				"autocomplete": "off",
+				"required":     required,
+			}, id, errMsg))
+		</div>
+		@components.FieldError(id, errMsg)
+	</div>
+}
+
+templ adminDialogCloseButton(variant components.ButtonVariant, label string) {
+	@components.Button(variant, components.ButtonSizeDefault, templ.Attributes{"type": "button", "data-dialog-close": true}) {
+		{ label }
+	}
+}
+
+// from=users makes the handler answer with the link, not the Settings card's list.
+templ AdminInviteForm(data view.AdminInviteFormData) {
+	<form hx-post="/api/admin/invitations" hx-target={ "#" + AdminInviteDialogID + "-body" } hx-swap="innerHTML" data-confirm-identity="Create invitation link" data-validate novalidate class="p-5 space-y-4">
+		<input type="hidden" name="from" value="users"/>
+		<div id="invite-dialog-error" class="empty:hidden"></div>
+		@adminDialogHeading(AdminInviteDialogID, "Invite user", "Makes a sign-up link for one address, good for 7 days. Cloudzilla does not email it.")
+		@adminDialogField("invite-email", "email", "Email", "email", "user@example.com", data.Email, data.Error, true)
+		<div class="flex items-center justify-end gap-2 pt-1">
+			@adminDialogCloseButton(components.ButtonOutline, "Cancel")
+			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+				Create link
+			}
+		</div>
+	</form>
+}
+
+// adminDialogLink shows a link once, with Copy; the dialog drops it on close.
+templ adminDialogLink(id, title, description, link string) {
+	<div class="p-5 space-y-4" x-data="{ copied: false }">
+		@adminDialogHeading(id, title, description)
+		<div class="flex items-center gap-2">
+			<code x-ref="link" class="flex-1 min-w-0 truncate rounded-sm border border-border bg-muted px-2 py-1.5 font-mono text-xs" title={ link }>{ link }</code>
+			@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "x-on:click": "navigator.clipboard.writeText($refs.link.textContent).then(() => { copied = true; setTimeout(() => copied = false, 1500) })"}) {
+				<span x-text="copied ? 'Copied' : 'Copy'">Copy</span>
+			}
+		</div>
+		<div class="flex justify-end">
+			@adminDialogCloseButton(components.ButtonDefault, "Done")
+		</div>
+	</div>
+}
+
+templ AdminInviteCreated(data view.AdminInviteCreatedData) {
+	@adminDialogLink(AdminInviteDialogID, "Invitation link created", "Send this link to the address you invited. It works once and lasts 7 days.", data.Link)
+	@AdminUsersPending(data.PendingInvitations, true)
+}
+
+templ AdminNewUserForm(data view.AdminNewUserFormData) {
+	<form hx-post="/api/admin/users" hx-target={ "#" + AdminNewUserDialogID + "-body" } hx-swap="innerHTML" data-confirm-identity="Create user" data-validate novalidate class="p-5 space-y-4">
+		<div id="newuser-dialog-error" class="empty:hidden">
+			if data.Error != "" {
+				<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert">{ data.Error }</div>
+			}
+		</div>
+		@adminDialogHeading(AdminNewUserDialogID, "New user", "Creates the account without a usable password and gives you a 24-hour link to set one.")
+		@adminDialogField("newuser-username", "username", "Username", "text", "alice", data.Username, data.UsernameError, true)
+		@adminDialogField("newuser-email", "email", "Email", "email", "alice@example.com", data.Email, data.EmailError, true)
+		@adminDialogField("newuser-name", "name", "Name (optional)", "text", "", data.Name, "", false)
+		<div class="flex items-center justify-end gap-2 pt-1">
+			@adminDialogCloseButton(components.ButtonOutline, "Cancel")
+			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+				Create user
+			}
+		</div>
+	</form>
+}
+
+templ AdminUserCreated(data view.AdminUserCreatedData) {
+	@adminDialogLink(AdminNewUserDialogID, "@"+data.Username+" created", "Send this link to the new user. It works once, lasts 24 hours, and you won't see it again.", data.Link)
+}

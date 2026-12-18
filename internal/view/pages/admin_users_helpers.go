@@ -41,6 +41,9 @@ func adminUsersPageURL(f model.AdminUserFilter, page int) string {
 	if f.Status != "" {
 		q.Set("status", f.Status)
 	}
+	if f.TwoFactor != "" {
+		q.Set("twofactor", f.TwoFactor)
+	}
 	if f.Sort != "" {
 		q.Set("sort", f.Sort)
 		q.Set("dir", sortDir(f.Desc))

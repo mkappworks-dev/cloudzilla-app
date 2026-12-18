@@ -69,6 +69,7 @@ var AuditActions = []AuditChoice{
 	{AuditActionAdminModeEnter, "Entered admin mode"},
 	{AuditActionAdminModeLeave, "Left admin mode"},
 	{AuditActionAdminModeAction, "Changed something in admin mode"},
+	{AuditActionAdminUserCreate, "Created a user"},
 	{AuditActionAdminUserSuspend, "Suspended a user"},
 	{AuditActionAdminUserUnsuspend, "Unsuspended a user"},
 	{AuditActionAdminUserPromote, "Made a user superadmin"},

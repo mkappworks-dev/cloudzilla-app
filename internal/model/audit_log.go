@@ -111,6 +111,7 @@ const (
 	AuditActionSSHSigningKeyRevoke    = "user.ssh_signing_key.revoke"
 	AuditActionSSHSigningKeyRestore   = "user.ssh_signing_key.restore"
 
+	AuditActionAdminUserCreate            = "admin.user.create"
 	AuditActionAdminUserSuspend           = "admin.user.suspend"
 	AuditActionAdminUserUnsuspend         = "admin.user.unsuspend"
 	AuditActionAdminUserPromote           = "admin.user.promote"

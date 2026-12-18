@@ -122,6 +122,22 @@ func TestFormatNotifEmail_NewTypesHaveTheirOwnText(t *testing.T) {
 	}
 }
 
+func TestSendNotification_FollowedNamesNoRepository(t *testing.T) {
+	s, sent := captureMail()
+	u := emailPrefsUser(func(u *model.User) { u.ID = 7 })
+	n := &model.Notification{ID: 6, Type: model.NotifFollowed, ActorID: 9, ActorName: "bob", SubjectID: 9, SubjectURL: "/bob"}
+	if err := s.SendNotification(context.Background(), u, n); err != nil {
+		t.Fatal(err)
+	}
+	m := (*sent)[0]
+	if m.Subject != "bob started following you" || !strings.Contains(m.HTML, `href="https://cz.test/bob"`) {
+		t.Errorf("subject %q, body:\n%s", m.Subject, m.HTML)
+	}
+	if headerOf(m, "List-ID") != "" || strings.Contains(m.Subject, "[/]") {
+		t.Errorf("a followed email names a repository: %v", m.Headers)
+	}
+}
+
 func TestHeaderValue_KeepsOneLine(t *testing.T) {
 	if got := headerValue("a\r\nBcc: x@evil.test"); strings.ContainsAny(got, "\r\n") {
 		t.Errorf("headerValue left a line break: %q", got)

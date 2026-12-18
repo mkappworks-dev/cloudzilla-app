@@ -643,3 +643,37 @@ func TestNotificationStore_ThreadHeadIDs_OnePerGroupNewestFirst(t *testing.T) {
 		t.Errorf("unread heads = %v, want the read thread gone", unreadHeads)
 	}
 }
+
+func TestNotificationStore_ANotificationWithNoRepo(t *testing.T) {
+	ns, userID, actorID, repoID, owner, repo := seedNotifDeps(t)
+	ctx := context.Background()
+	if err := ns.Create(ctx, makeNotif(userID, actorID, repoID, owner, repo)); err != nil {
+		t.Fatal(err)
+	}
+	followed := &model.Notification{UserID: userID, ActorID: actorID, ActorName: "fan", Type: model.NotifFollowed, SubjectID: actorID, SubjectURL: "/fan"}
+	if err := ns.Create(ctx, followed); err != nil {
+		t.Fatalf("Create with no repo: %v", err)
+	}
+
+	unread, err := ns.ListUnreadReadable(ctx, userID)
+	if err != nil || len(unread) != 2 {
+		t.Fatalf("ListUnreadReadable = %d rows, %v; want both", len(unread), err)
+	}
+	page, err := ns.ListThreadPage(ctx, userID, store.NotifFilter{}, 10, 0)
+	if err != nil || len(page) != 2 || page[0].ID != followed.ID || page[0].RepoID != 0 {
+		t.Fatalf("ListThreadPage = %+v, %v; want the followed row first with no repo", page, err)
+	}
+	repos, err := ns.Repos(ctx, userID, 10)
+	if err != nil || len(repos) != 1 || repos[0] != owner+"/"+repo {
+		t.Errorf("Repos = %v, %v; want just the repository", repos, err)
+	}
+	if err := ns.MarkDone(ctx, userID, []int64{followed.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := ns.CountUnread(ctx, userID); n != 1 {
+		t.Errorf("CountUnread after marking the followed row read = %d, want 1", n)
+	}
+	if err := ns.SaveThreads(ctx, userID, []int64{followed.ID}); err != nil {
+		t.Errorf("SaveThreads on a row with no thread: %v", err)
+	}
+}

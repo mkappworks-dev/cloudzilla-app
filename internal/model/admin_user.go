@@ -14,14 +14,18 @@ const (
 
 	AdminUserStatusActive    = "active"
 	AdminUserStatusSuspended = "suspended"
+
+	AdminUserTwoFactorOn  = "on"
+	AdminUserTwoFactorOff = "off"
 )
 
 // AdminUserFilter narrows /admin/users. Empty fields match everything.
 type AdminUserFilter struct {
-	// Query matches a username or email prefix, ignoring case.
-	Query  string
-	Role   string
-	Status string
+	// Query matches part of a username or email, ignoring case.
+	Query     string
+	Role      string
+	Status    string
+	TwoFactor string
 	// Sort is one of AdminUserSort's keys; "" orders by created.
 	Sort string
 	Desc bool

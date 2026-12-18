@@ -488,3 +488,24 @@ func (s *NotificationService) NotifyAssigned(ctx context.Context, repo model.Rep
 		SubjectKind:  kind,
 	})
 }
+
+// NotifyFollowed tells followeeID that the follower started following them. It names a person, not a repository or a
+// thread, so it skips the read check and can't be unsubscribed from.
+func (s *NotificationService) NotifyFollowed(ctx context.Context, followeeID, followerID int64, followerName string) {
+	if followeeID == followerID {
+		return
+	}
+	n := model.Notification{
+		UserID:     followeeID,
+		ActorID:    followerID,
+		ActorName:  followerName,
+		Type:       model.NotifFollowed,
+		SubjectID:  followerID,
+		SubjectURL: "/" + followerName,
+	}
+	if err := s.notifs.Create(ctx, &n); err != nil {
+		slog.Error("NotifyFollowed: failed to create notification", "user_id", followeeID, "error", err)
+		return
+	}
+	s.sendEmailAsync(n)
+}

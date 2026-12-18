@@ -183,7 +183,7 @@ func (s *UserStore) SoleOwnedOrgNames(ctx context.Context, userID int64) ([]stri
 
 // likePrefix escapes LIKE's wildcards so q matches only as a literal prefix.
 func likePrefix(q string) string {
-	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(strings.ToLower(q)) + "%"
+	return escapeLike(strings.ToLower(q)) + "%"
 }
 
 // adminUserOrder maps f's sort key to a whitelisted ORDER BY, ending in id so pages never overlap.
@@ -211,7 +211,8 @@ func (s *UserStore) ListForAdmin(ctx context.Context, f model.AdminUserFilter, p
 		return fmt.Sprintf("$%d", len(args))
 	}
 	if q := strings.TrimSpace(f.Query); q != "" {
-		p := arg(likePrefix(q))
+		// The leading wildcard can't use the lower() prefix indexes; a scan of users is accepted.
+		p := arg("%" + escapeLike(strings.ToLower(q)) + "%")
 		where = append(where, `(lower(username) LIKE `+p+` OR lower(email) LIKE `+p+`)`)
 	}
 	switch f.Role {
@@ -225,6 +226,12 @@ func (s *UserStore) ListForAdmin(ctx context.Context, f model.AdminUserFilter, p
 		where = append(where, `suspended_at IS NULL`)
 	case model.AdminUserStatusSuspended:
 		where = append(where, `suspended_at IS NOT NULL`)
+	}
+	switch f.TwoFactor {
+	case model.AdminUserTwoFactorOn:
+		where = append(where, `totp_enabled`)
+	case model.AdminUserTwoFactorOff:
+		where = append(where, `NOT totp_enabled`)
 	}
 	cond := strings.Join(where, " AND ")
 

@@ -425,6 +425,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Get("/{username}/repos", h.ListUserRepos)
 		r.With(authMW).Post("/{id}/pinned-repos/{repoID}", h.PinRepo)
 		r.With(authMW).Delete("/{id}/pinned-repos/{repoID}", h.UnpinRepo)
+		r.With(authMW).Post("/{username}/follow", h.FollowUser)
+		r.With(authMW).Delete("/{username}/follow", h.UnfollowUser)
 	})
 
 	// Org routes
@@ -773,6 +775,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/signing-key/rotate", h.RotateInstanceSigningKey)
 		r.Post("/invitations", h.CreateInvitation)
 		r.Delete("/invitations/{id}", h.DeleteInvitation)
+		r.Post("/users", h.AdminCreateUser)
 		r.Post("/users/verify-email", h.AdminVerifyEmail)
 		r.Post("/users/{username}/suspend", h.AdminSuspendUser)
 		r.Post("/users/{username}/unsuspend", h.AdminUnsuspendUser)

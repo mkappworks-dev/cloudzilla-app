@@ -134,6 +134,11 @@ func (s *EmailService) SendDigest(u *model.User, mode string, notifs []model.Not
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "<h2>Hello %s,</h2><p>Here are your unread notifications:</p><ul>", html.EscapeString(u.Username))
 	for _, n := range notifs {
+		if n.RepoID == 0 {
+			fmt.Fprintf(&sb, "<li><a href=\"%s\">%s</a> — %s</li>",
+				html.EscapeString(s.baseURL+n.SubjectURL), html.EscapeString(n.ActorName), string(n.Type))
+			continue
+		}
 		fmt.Fprintf(&sb, "<li><a href=\"%s\">%s/%s #%d</a> — %s by %s</li>",
 			html.EscapeString(s.baseURL+n.SubjectURL), html.EscapeString(n.OwnerName), html.EscapeString(n.RepoName), n.SubjectID,
 			string(n.Type), html.EscapeString(n.ActorName))
@@ -324,6 +329,9 @@ func formatNotifEmail(n *model.Notification, base string) (subject, body string)
 		subject = fmt.Sprintf("[%s/%s] Mirror sync is failing", n.OwnerName, n.RepoName)
 		body = fmt.Sprintf("<p>The mirror %s/%s stopped syncing: %s</p><p>It retries with backoff. <a href=\"%s\">Check the mirror settings</a>.</p>",
 			owner, repo, html.EscapeString(n.SubjectTitle), n.SubjectURL)
+	case model.NotifFollowed:
+		subject = fmt.Sprintf("%s started following you", n.ActorName)
+		body = fmt.Sprintf("<p><a href=\"%s\"><strong>%s</strong></a> started following you.</p>", n.SubjectURL, actor)
 	default:
 		subject = fmt.Sprintf("[%s/%s] New notification", n.OwnerName, n.RepoName)
 		body = fmt.Sprintf("<p>You have a new notification from <strong>%s</strong> in %s/%s: <a href=\"%s\">view</a>.</p>",

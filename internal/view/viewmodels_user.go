@@ -34,6 +34,10 @@ type UserData struct {
 
 	PinnedRepoIDs map[int64]bool
 
+	Follows model.FollowCounts
+	// Follow is the header's Follow button; unused on your own profile.
+	Follow FollowButtonData
+
 	// Tab nav counters (always populated)
 	ReposTotal int
 	StarsTotal int
@@ -57,10 +61,39 @@ type UserData struct {
 	StarsTabPage       int
 	StarsTabTotalPages int
 
+	// Followers and Following tabs — populated only when ?tab=followers or ?tab=following
+	FollowTabRows       []FollowRow
+	FollowTabPage       int
+	FollowTabTotalPages int
+
 	// Gists tab — populated only when ?tab=gists
 	GistsTabItems      []GistTabItem
 	GistsTabPage       int
 	GistsTabTotalPages int
+}
+
+type FollowButtonData struct {
+	Username  string
+	Following bool
+	LoggedIn  bool
+}
+
+// FollowRow is one person on the Followers or Following tab. Button is unused when the row is the viewer.
+type FollowRow struct {
+	model.FollowEntry
+	Button FollowButtonData
+	IsSelf bool
+}
+
+// FollowSwapData is what a follow or unfollow sends back: the new button and the counts that changed. Only a profile
+// header shows the counts, so each goes out only when the request came from that user's profile.
+type FollowSwapData struct {
+	Button            FollowButtonData
+	FolloweeFollowers int
+	Follower          string
+	FollowerFollowing int
+	OnFolloweeProfile bool
+	OnFollowerProfile bool
 }
 
 // GistTabItem is one gist row on the profile Gists tab, with its derived language label.

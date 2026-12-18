@@ -209,6 +209,20 @@ func (s *AdminUserService) IssuePasswordResetLink(ctx context.Context, actorID i
 	return u, link, nil
 }
 
+// CreateUser creates an account with UserService.CreateByAdmin and returns the single-use link that sets its
+// password. A failure to issue the link returns the account too, so the caller can say it exists.
+func (s *AdminUserService) CreateUser(ctx context.Context, username, email, name string) (*model.User, string, error) {
+	u, err := s.user.CreateByAdmin(ctx, username, email, name)
+	if err != nil {
+		return nil, "", err
+	}
+	link, err := s.resets.IssueLink(ctx, u.ID, model.PasswordResetByAdmin)
+	if err != nil {
+		return u, "", fmt.Errorf("create user: issue link: %w", err)
+	}
+	return u, link, nil
+}
+
 // NotifyPasswordResetLink tells the user a link was issued, without the link.
 func (s *AdminUserService) NotifyPasswordResetLink(userID int64) {
 	notifySecurityChange(s.notices, s.users, userID, "admin_password_reset_link", adminPasswordResetLinkNotice)

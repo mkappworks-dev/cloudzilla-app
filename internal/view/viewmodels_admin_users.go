@@ -18,6 +18,36 @@ type AdminUsersData struct {
 	TotalCount  int
 	Page        int
 	PerPage     int
+	// PendingInvitations counts the invitations whose link still works.
+	PendingInvitations int
+	Confirm            components.ConfirmFactors
+}
+
+// AdminInviteFormData is the Users page's Invite dialog form, re-rendered with Error when refused.
+type AdminInviteFormData struct {
+	Email string
+	Error string
+}
+
+// AdminNewUserFormData is the Users page's New user dialog form, re-rendered with a field's error when refused.
+type AdminNewUserFormData struct {
+	Username      string
+	Email         string
+	Name          string
+	UsernameError string
+	EmailError    string
+	// Error is a refusal that belongs to no one field.
+	Error string
+}
+
+type AdminUserCreatedData struct {
+	Username string
+	Link     string
+}
+
+type AdminInviteCreatedData struct {
+	Link               string
+	PendingInvitations int
 }
 
 // AdminUserData is the view model for GET /admin/users/{username}.
