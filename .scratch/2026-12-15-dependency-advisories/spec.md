@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 From the wave 10 re-score's feature gaps, item 7: "dependency advisories and registry links"
 ([audit](../2026-11-06-uiux-desktop-9.5/audit.md)).

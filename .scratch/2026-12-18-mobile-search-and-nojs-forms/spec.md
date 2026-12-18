@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: bug
-Status: ready-for-agent
+Status: done
 
 Parent: the two leftovers of [issue-and-discussion-authoring](../2026-12-15-issue-and-discussion-authoring/spec.md)
 (#414), found in its tablet/mobile and no-JavaScript checks. Docs to read first:
