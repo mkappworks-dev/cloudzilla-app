@@ -27,11 +27,17 @@
       <a href="#assignee" data-scope="assignee" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Assigned <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="7 items">7</span></a>
       <a href="#author" data-scope="author" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Created by you <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="9 items">9</span></a>
       <a href="#mentions" data-scope="mentions" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Mentioned <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="2 items">2</span></a>
-      <span class="ml-auto inline-flex items-center">
+      <span class="ml-auto max-sm:hidden inline-flex items-center">
         <a href="#open" data-state="open" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Open <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="7 items">7</span></a>
         <a href="#closed" data-state="closed" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Closed <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="21 items">21</span></a>
       </span>
     </nav>
+    <div class="sm:hidden mt-2">
+      <nav id="state-tabs" data-scroll-strip aria-label="State" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <a href="#open" data-state="open" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Open <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="7 items">7</span></a>
+        <a href="#closed" data-state="closed" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Closed <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="21 items">21</span></a>
+      </nav>
+    </div>
 
     <div id="bar"></div>
 
@@ -156,17 +162,19 @@
     empty.innerHTML = st.scope || st.repo || st.review || st.text
       ? '<p class="text-muted-foreground">No ' + st.state + ' issues match these filters.</p><a href="#" data-clear class="mt-2 inline-block text-sm text-primary hover:underline">Clear filters</a>'
       : '<p class="text-muted-foreground">No ' + st.state + ' issues.</p>';
-    document.querySelectorAll('#tabs a').forEach(function (a) {
+    document.querySelectorAll('#tabs a, #state-tabs a').forEach(function (a) {
       var on = a.dataset.scope ? a.dataset.scope === st.scope : a.dataset.state === st.state;
       a.className = on ? ON : OFF;
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     renderBar(rows.length);
   }
-  document.getElementById('tabs').addEventListener('click', function (e) {
-    var a = e.target.closest('a'); if (!a) return; e.preventDefault();
-    if (a.dataset.scope) st.scope = a.dataset.scope; else st.state = a.dataset.state;
-    render();
+  ['tabs', 'state-tabs'].forEach(function (id) {
+    document.getElementById(id).addEventListener('click', function (e) {
+      var a = e.target.closest('a'); if (!a) return; e.preventDefault();
+      if (a.dataset.scope) st.scope = a.dataset.scope; else st.state = a.dataset.state;
+      render();
+    });
   });
   document.getElementById('main-content').addEventListener('click', function (e) {
     var a = e.target.closest('[data-remove], [data-clear]'); if (!a) return; e.preventDefault();

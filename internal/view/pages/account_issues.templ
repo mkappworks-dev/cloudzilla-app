@@ -61,20 +61,30 @@ templ accountListTabs(label string, nav view.AccountListNav) {
 				@tabCountBadge(nav.Counts, tab.CountKey)
 			}
 		}
-		<span class="ml-auto inline-flex items-center">
-			@components.TabLink(nav.OpenURL, nav.StateFilter == "open") {
-				Open
-				if nav.ActiveScope != "" {
-					@tabCountBadge(nav.Counts, nav.ActiveScope+":open")
-				}
-			}
-			@components.TabLink(nav.ClosedURL, nav.StateFilter == "closed") {
-				Closed
-				if nav.ActiveScope != "" {
-					@tabCountBadge(nav.Counts, nav.ActiveScope+":closed")
-				}
-			}
+		<span class="ml-auto max-sm:hidden inline-flex items-center">
+			@accountStateTabs(nav)
 		</span>
+	}
+	// On a phone the scope tabs fill the strip, so Open and Closed take a row of their own.
+	<div class="sm:hidden mt-2">
+		@components.Tabs(label + " state") {
+			@accountStateTabs(nav)
+		}
+	</div>
+}
+
+templ accountStateTabs(nav view.AccountListNav) {
+	@components.TabLink(nav.OpenURL, nav.StateFilter == "open") {
+		Open
+		if nav.ActiveScope != "" {
+			@tabCountBadge(nav.Counts, nav.ActiveScope+":open")
+		}
+	}
+	@components.TabLink(nav.ClosedURL, nav.StateFilter == "closed") {
+		Closed
+		if nav.ActiveScope != "" {
+			@tabCountBadge(nav.Counts, nav.ActiveScope+":closed")
+		}
 	}
 }
 
