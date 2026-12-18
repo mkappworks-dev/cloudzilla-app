@@ -1,9 +1,12 @@
 package pages
 
 import (
+	"net/url"
+
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
@@ -72,6 +75,7 @@ templ StarsView(data view.AccountStarsData) {
 						LangColor:   components.LangColor(repoLanguage(repo)),
 						Time:        "Updated " + timefmt.Relative(repo.UpdatedAt),
 						TimeISO:     timefmt.ISO(repo.UpdatedAt),
+						Action:      starsUnstarButton(repo.OwnerName+"/"+repo.Name, starsURL(data.Filter, data.Stars.Page)),
 					})
 				}
 			</ol>
@@ -92,5 +96,30 @@ templ starsChip(label, href string, active bool) {
 		<a href={ templ.SafeURL(href) } aria-current="true" class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium bg-primary text-primary-foreground">{ label }</a>
 	} else {
 		<a href={ templ.SafeURL(href) } class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium bg-secondary text-secondary-foreground hover:bg-secondary/80">{ label }</a>
+	}
+}
+
+// starsUnstarButton unstars fullName; return tells the handler to answer with the list at that address.
+templ starsUnstarButton(fullName, returnURL string) {
+	<button
+		type="button"
+		hx-delete={ "/api/repos/" + fullName + "/star?return=" + url.QueryEscape(returnURL) }
+		hx-target="#stars-view"
+		hx-swap="outerHTML"
+		data-focus-after="#stars-heading"
+		data-unstar={ fullName }
+		aria-label={ "Unstar " + fullName }
+		class="inline-flex items-center gap-1.5 rounded-md font-medium border border-input h-8 px-3 text-[13px] hover:bg-accent transition-colors"
+	>
+		<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="text-warning" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+		Unstar
+	</button>
+}
+
+// StarsUnstarSwap answers an unstar from /stars: the list without the row, and the subnav with the new count.
+templ StarsUnstarSwap(data view.AccountStarsData) {
+	@StarsView(data)
+	if data.AccountSubnav != nil {
+		@fragments.AccountSubnavOOB(*data.AccountSubnav)
 	}
 }

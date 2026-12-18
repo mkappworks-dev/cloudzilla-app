@@ -207,8 +207,6 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `audit_log.html` filters its sample rows in the page. Pick an action that no sample row has, or a
   day range outside them, to see the filtered empty state with "Clear filters". The date fields open the browser's
   native picker where the app has the calendar field, and the sample has 11 rows, not 126.
-- **Ahead of the app (admin-and-people, `.scratch/2026-12-15-admin-and-people`):** until ticket 09 lands, `stars.html`
-  draws an Unstar button on each row. The real Stars page has none yet.
 - **Mock-only state:** `admin_users.html?dialog=invite` and `?dialog=newuser` open the Invite user and New user dialogs,
   and `&state=link` shows the link; the dialogs ask for the password first and show a canned link. `stars.html` pages 4
   rows at a time, so its pager shows with six stars.

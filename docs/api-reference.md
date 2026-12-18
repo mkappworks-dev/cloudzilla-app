@@ -550,6 +550,10 @@ instead of the first 500.
 | DELETE | `/api/repos/:owner/:repo/star`       | Required | Unstar a repository (HTMX-aware)      |
 | GET    | `/api/repos/:owner/:repo/stargazers` | --       | List users who starred the repository |
 
+An HTMX unstar carrying `?return=/stars?…` (the Unstar button on `/stars`) answers with that page's list re-rendered for
+the same search, sort and page, the account subnav swapped out of band with the new count, and an "Unstarred owner/repo"
+toast. Without it, the HTMX response is the repository page's star button.
+
 ## Watching
 
 | Method | Path                            | Auth     | Description                       |

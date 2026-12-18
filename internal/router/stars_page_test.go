@@ -3,6 +3,8 @@ package router_test
 import (
 	"fmt"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -119,5 +121,101 @@ func TestAccountStars_NoMatchAndEmptyStates(t *testing.T) {
 	}
 	if !strings.Contains(body, `href="/stars?sort=stars" class="underline underline-offset-2">Clear search</a>`) {
 		t.Error("Clear search should drop the search and keep the sort")
+	}
+}
+
+func (e transferEnv) unstar(t *testing.T, a transferAccount, fullName, returnURL string) *httptest.ResponseRecorder {
+	t.Helper()
+	target := "/api/repos/" + fullName + "/star"
+	if returnURL != "" {
+		target += "?return=" + url.QueryEscape(returnURL)
+	}
+	rr := serve(e.h, htmxRequest(browserRequest(http.MethodDelete, target, a.session, nil)))
+	if rr.Code != http.StatusOK {
+		t.Fatalf("DELETE %s = %d %s", target, rr.Code, rr.Body)
+	}
+	return rr
+}
+
+func TestAccountStars_UnstarRemovesTheRowAndKeepsTheList(t *testing.T) {
+	e := newTransferEnv(t)
+	me, owner := e.account(t), e.account(t)
+	for i := range 32 {
+		e.starRepo(t, owner, me, fmt.Sprintf("un%02d", i), "Go", "")
+	}
+	e.starRepo(t, owner, me, "elsewhere", "Rust", "")
+
+	page := e.getStars(t, me, "?q=un&sort=name&page=2")
+	button := `hx-delete="/api/repos/` + owner.name + `/un30/star?return=%2Fstars%3Fpage%3D2%26q%3Dun%26sort%3Dname"`
+	if !strings.Contains(page, button) || !strings.Contains(page, `aria-label="Unstar `+owner.name+`/un30"`) {
+		t.Fatalf("the row should carry an Unstar button that returns to this list; missing %s", button)
+	}
+
+	rr := e.unstar(t, me, owner.name+"/un30", "/stars?page=2&q=un&sort=name")
+	body := rr.Body.String()
+	if strings.Contains(body, "/un30\"") || !strings.Contains(body, "/un31\"") || !strings.HasPrefix(body, `<div id="stars-view"`) {
+		t.Error("the response should be the list without the unstarred row")
+	}
+	if !strings.Contains(body, "Page 2 of 2") || !strings.Contains(body, "return=%2Fstars%3Fpage%3D2%26q%3Dun%26sort%3Dname") {
+		t.Error("the list should stay on the same search, sort and page")
+	}
+	if !strings.Contains(body, `id="account-subnav" aria-label="Primary" hx-swap-oob="true"`) || !strings.Contains(body, `aria-label="32 Stars"`) {
+		t.Error("the response should swap in the subnav with the new Stars count")
+	}
+	if !strings.Contains(rr.Header().Get("HX-Trigger"), "Unstarred "+owner.name+"/un30") {
+		t.Errorf("HX-Trigger = %q, want the Unstarred toast", rr.Header().Get("HX-Trigger"))
+	}
+	if n := countRows(t, e.db, `SELECT COUNT(*) FROM stars WHERE user_id = $1`, me.id); n != 32 {
+		t.Errorf("%d stars left, want 32", n)
+	}
+	if strings.Contains(body, "failed sanitization") || strings.Contains(page, "failed sanitization") {
+		t.Error("an attribute was blanked by templ")
+	}
+
+	// The last row of page 2 goes, so the list clamps to page 1.
+	body = e.unstar(t, me, owner.name+"/un31", "/stars?page=2&q=un&sort=name").Body.String()
+	if !strings.Contains(body, "/un29\"") || strings.Contains(body, "Page 2") {
+		t.Error("emptying the last page should show the page before it")
+	}
+}
+
+func TestAccountStars_UnstarLastRowShowsTheRightEmptyState(t *testing.T) {
+	e := newTransferEnv(t)
+	me, owner := e.account(t), e.account(t)
+	e.starRepo(t, owner, me, "only-match", "Go", "")
+	e.starRepo(t, owner, me, "keeper", "Go", "")
+
+	body := e.unstar(t, me, owner.name+"/only-match", "/stars?q=only").Body.String()
+	if !strings.Contains(body, "No starred repositories match “only”.") {
+		t.Error("unstarring the last match should show the no-match state")
+	}
+	body = e.unstar(t, me, owner.name+"/keeper", "/stars").Body.String()
+	if !strings.Contains(body, "No starred repositories.") || strings.Contains(body, "Clear search") {
+		t.Error("unstarring the last star should show the empty state")
+	}
+	if strings.Contains(body, `aria-label="0 Stars"`) {
+		t.Error("the subnav shows no count at zero")
+	}
+}
+
+func TestUnstar_RepoPageStarButtonUnchanged(t *testing.T) {
+	e := newTransferEnv(t)
+	me, owner := e.account(t), e.account(t)
+	e.starRepo(t, owner, me, "starred", "Go", "")
+	full := owner.name + "/starred"
+
+	for _, back := range []string{"", "/repos", "https://example.com/stars", "//example.com/stars"} {
+		testutil.Exec(t, e.db, `INSERT INTO stars (user_id, repo_id) SELECT $1, id FROM repositories WHERE owner_id = $2 AND name = 'starred' ON CONFLICT DO NOTHING`, me.id, owner.id)
+		body := e.unstar(t, me, full, back).Body.String()
+		if !strings.HasPrefix(body, `<div id="star-button"`) || !strings.Contains(body, `aria-pressed="false"`) || strings.Contains(body, "stars-view") {
+			t.Errorf("return %q: want the repository page's star button, got %.200s", back, body)
+		}
+	}
+	rr := serve(e.h, htmxRequest(browserRequest(http.MethodPost, "/api/repos/"+full+"/star", me.session, nil)))
+	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), `aria-pressed="true"`) {
+		t.Errorf("star = %d, want the starred button", rr.Code)
+	}
+	if rr := serve(e.h, browserRequest(http.MethodDelete, "/api/repos/"+full+"/star?return=%2Fstars", me.session, nil)); rr.Code != http.StatusNoContent {
+		t.Errorf("a non-HTMX unstar = %d, want 204", rr.Code)
 	}
 }

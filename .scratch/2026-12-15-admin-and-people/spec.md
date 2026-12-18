@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Parent: the "Feature gaps" list in the [wave 10 re-score](../2026-11-06-uiux-desktop-9.5/audit.md) (item 7: user invite and
 create in Admin; Follow; stars management). Design input: the standing mocks [admin_users.html](../../mockups/admin_users.html), [profile.html](../../mockups/profile.html) and [stars.html](../../mockups/stars.html), already drawn ahead of the app (see COVERAGE).

@@ -8,7 +8,16 @@ import (
 type AccountSubnavData = view.AccountSubnavInfo
 
 templ AccountSubnav(data AccountSubnavData) {
-	<nav aria-label="Primary" class="max-w-[1400px] mx-auto px-6 py-1.5 flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+	@accountSubnav(data, false)
+}
+
+// AccountSubnavOOB re-renders the subnav out of band, so a response can update its counts.
+templ AccountSubnavOOB(data AccountSubnavData) {
+	@accountSubnav(data, true)
+}
+
+templ accountSubnav(data AccountSubnavData, oob bool) {
+	<nav id="account-subnav" aria-label="Primary" if oob { hx-swap-oob="true" } class="max-w-[1400px] mx-auto px-6 py-1.5 flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 		@accountSubnavTab(data, "overview", "Overview", "/")
 		@accountSubnavTab(data, "repositories", "Repositories", "/repos")
 		@accountSubnavTab(data, "stars", "Stars", "/stars")

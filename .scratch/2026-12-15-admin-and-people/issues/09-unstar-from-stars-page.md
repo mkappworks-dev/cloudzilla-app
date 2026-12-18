@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 08
 
 Spec: [../spec.md](../spec.md)
@@ -17,8 +17,8 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] Unstar removes the row, updates the subnav count and keeps search, sort and page (handler test on the fragment)
-- [ ] The repository page's star button still works
-- [ ] Unstarring the last row on a page shows the right empty state
-- [ ] `mockups/stars.html` and the real page checked at 1440, light and dark
+- [x] Unstar removes the row, updates the subnav count and keeps search, sort and page (handler test on the fragment)
+- [x] The repository page's star button still works
+- [x] Unstarring the last row on a page shows the right empty state
+- [x] `mockups/stars.html` and the real page checked at 1440, light and dark
 

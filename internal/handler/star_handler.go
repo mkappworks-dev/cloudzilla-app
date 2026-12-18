@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"net/url"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -60,6 +61,18 @@ func (h *Handler) UnstarRepo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if back, ok := starsReturn(r); ok {
+		data, err := h.accountStarsData(r, claims.UserID, back)
+		if err != nil {
+			slog.Error("unstar: failed to reload the stars list", "error", err)
+			w.Header().Set("HX-Refresh", "true")
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		toast(w, "success", "Unstarred "+owner+"/"+repoName)
+		h.render(w, r, pages.StarsUnstarSwap(data))
+		return
+	}
 	if r.Header.Get("HX-Request") == "true" {
 		h.renderStarButtonFragment(w, r, owner, repoName, claims.UserID)
 		return
@@ -118,4 +131,16 @@ func (h *Handler) renderStarButtonFragment(w http.ResponseWriter, r *http.Reques
 		IsStarred: isStarred,
 		LoggedIn:  true,
 	}))
+}
+
+// starsReturn reads the /stars address an Unstar button on that page sends as return, and with it its filter and page.
+func starsReturn(r *http.Request) (url.Values, bool) {
+	if r.Header.Get("HX-Request") != "true" {
+		return nil, false
+	}
+	u, err := url.Parse(r.URL.Query().Get("return"))
+	if err != nil || u.Scheme != "" || u.Host != "" || u.Path != "/stars" {
+		return nil, false
+	}
+	return u.Query(), true
 }
