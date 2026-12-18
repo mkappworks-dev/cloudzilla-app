@@ -148,8 +148,6 @@ func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 			refuse(http.StatusConflict, "")
 		case errors.Is(err, service.ErrRefMoved):
 			refuse(http.StatusConflict, branchMovedMsg)
-		case errors.Is(err, service.ErrPathCollision):
-			refuse(http.StatusConflict, err.Error())
 		case errors.Is(err, service.ErrFileUnchanged):
 			refuse(http.StatusUnprocessableEntity, "Nothing to commit: every file is the same as on "+ref+".")
 		case errors.Is(err, service.ErrInvalidFilePath):

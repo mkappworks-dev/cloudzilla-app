@@ -226,8 +226,8 @@ func TestSubmitUpload_RefusesTheWholeBatch(t *testing.T) {
 			[]string{"../x isn&#39;t a valid path"}},
 		{"a .git folder", ".git/hooks", []testUpload{upFile("x", "", "1")}, http.StatusUnprocessableEntity,
 			[]string{".git/hooks &#34;.git&#34; is reserved"}},
-		{"a folder over a file", "a.txt", []testUpload{upFile("x", "", "1")}, http.StatusConflict,
-			[]string{"path collides with an existing entry: a.txt is a file"}},
+		{"a folder over a file", "a.txt", []testUpload{upFile("x", "", "1")}, http.StatusUnprocessableEntity,
+			[]string{"1 file wasn’t added", "a.txt is a file on this branch"}},
 		{"a file over the cap", "docs", []testUpload{upFile("ok.txt", "", "1"), over}, http.StatusRequestEntityTooLarge,
 			[]string{"docs/big.bin is larger than 25 MB"}},
 		{"more than 100 files", "", many, http.StatusRequestEntityTooLarge, []string{"more than 100 files were chosen"}},
@@ -267,6 +267,27 @@ func TestSubmitUpload_RefusesTheWholeBatch(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestSubmitUpload_NamesEveryCollisionWithTheBranch(t *testing.T) {
+	r := seedEditRepo(t)
+	tip := branchHash(t, r.git, "main")
+
+	rr := postFiles(t, r.api, r.owner.token, r.path+"/upload/main", nil,
+		upFile("g", "docs", "1"), upFile("ok.txt", "ok.txt", "2"), upFile("y", "crlf.txt/y", "3"))
+
+	body := rr.Body.String()
+	if rr.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("want 422, got %d: %.300s", rr.Code, body)
+	}
+	for _, want := range []string{"2 files weren’t added, so nothing was committed.", "docs is a folder on this branch", "crlf.txt is a file on this branch"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("body lacks %q", want)
+		}
+	}
+	if got := branchHash(t, r.git, "main"); got != tip {
+		t.Errorf("main = %s, want %s", got, tip)
 	}
 }
 

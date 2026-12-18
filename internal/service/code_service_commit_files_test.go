@@ -125,12 +125,32 @@ func TestCommitFiles_RefusesABadBatchAndNamesThePaths(t *testing.T) {
 	}
 }
 
-func TestCommitFiles_RefusesAFileOverAnExistingFolder(t *testing.T) {
+func TestCommitFiles_NamesEveryCollisionWithTheBranch(t *testing.T) {
 	r := newCollisionTestRepo(t)
 	tip := branchTip(t, r.repo, "main")
-	_, err := r.svc.CommitFiles(context.Background(), r.owner, r.name, "main", uploads("new.txt", "n\n", "src/lib", "lib\n"), tipTestAuthor, "Add")
-	if !errors.Is(err, ErrPathCollision) || !strings.Contains(err.Error(), "src/lib is a directory") {
-		t.Errorf("err = %v, want src/lib is a directory", err)
+	files := uploads("src/lib", "lib\n", "new.txt", "n\n", "a.txt/x", "x\n", "src/main.go/y", "y\n", "link", "l\n", "deps/lib/z", "z\n", "a.txt/w", "w\n")
+	opened := 0
+	for i := range files {
+		open := files[i].Open
+		files[i].Open = func() (io.ReadCloser, error) { opened++; return open() }
+	}
+	_, err := r.svc.CommitFiles(context.Background(), r.owner, r.name, "main", files, tipTestAuthor, "Add")
+	var batch *BatchInvalidError
+	if !errors.As(err, &batch) {
+		t.Fatalf("err = %v, want a *BatchInvalidError", err)
+	}
+	want := []BatchProblem{
+		{Path: "src/lib", Reason: "is a folder on this branch"},
+		{Path: "a.txt", Reason: "is a file on this branch"},
+		{Path: "src/main.go", Reason: "is a file on this branch"},
+		{Path: "link", Reason: "is a symlink on this branch"},
+		{Path: "deps/lib", Reason: "is a submodule on this branch"},
+	}
+	if fmt.Sprint(batch.Problems) != fmt.Sprint(want) {
+		t.Errorf("problems = %v, want %v", batch.Problems, want)
+	}
+	if opened != 0 {
+		t.Errorf("opened %d files, want none before the collisions are checked", opened)
 	}
 	if got := branchTip(t, r.repo, "main"); got != tip {
 		t.Errorf("main = %s, want it left at %s", got, tip)

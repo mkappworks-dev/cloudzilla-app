@@ -192,8 +192,8 @@ func (s *CodeService) CommitFileOnNewBranch(ctx context.Context, owner, repoName
 }
 
 // CommitFiles commits files to branch as one commit, creating the branch as CommitFile does. A file already on the
-// branch is replaced. Paths are checked before any file is opened, and a bad batch is one *BatchInvalidError; a
-// failure after that, such as ErrPathCollision, still moves no ref.
+// branch is replaced. Paths, and their collisions with the branch's files and folders, are checked before any file is
+// opened, and a bad batch is one *BatchInvalidError; a failure after that still moves no ref.
 func (s *CodeService) CommitFiles(ctx context.Context, owner, repoName, branch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
 	return s.commitFiles(ctx, owner, repoName, branch, "", files, author, message)
 }
@@ -229,6 +229,11 @@ func (s *CodeService) commitFiles(ctx context.Context, owner, repoName, branch, 
 	}
 	if err != nil {
 		return RefUpdate{}, err
+	}
+	if problems, err := branchCollisions(repo, baseTree, paths); err != nil {
+		return RefUpdate{}, err
+	} else if len(problems) > 0 {
+		return RefUpdate{}, batchInvalid(problems...)
 	}
 
 	leaves := make([]treeLeaf, len(files))
@@ -295,6 +300,70 @@ func CleanUploadPaths(files []UploadedFile) ([]string, error) {
 		return nil, batchInvalid(problems...)
 	}
 	return paths, nil
+}
+
+// branchCollisions names each path that is a folder on the branch where the upload puts a file, or a file (or symlink
+// or submodule) where it puts a folder, each once. A nil base is an empty branch.
+func branchCollisions(repo *gogit.Repository, base *object.Tree, paths []string) ([]BatchProblem, error) {
+	if base == nil {
+		return nil, nil
+	}
+	trees := map[string]*object.Tree{"": base}
+	reported := map[string]bool{}
+	var problems []BatchProblem
+	report := func(p string, mode filemode.FileMode) {
+		if reported[p] {
+			return
+		}
+		reported[p] = true
+		kind := "a file"
+		switch mode {
+		case filemode.Dir:
+			kind = "a folder"
+		case filemode.Symlink:
+			kind = "a symlink"
+		case filemode.Submodule:
+			kind = "a submodule"
+		}
+		problems = append(problems, BatchProblem{Path: p, Reason: "is " + kind + " on this branch"})
+	}
+	for _, p := range paths {
+		dir := ""
+		segments := strings.Split(p, "/")
+		for i, name := range segments {
+			tree := trees[dir]
+			entryPath := path.Join(dir, name)
+			var entry *object.TreeEntry
+			for j := range tree.Entries {
+				if tree.Entries[j].Name == name {
+					entry = &tree.Entries[j]
+					break
+				}
+			}
+			if entry == nil {
+				break
+			}
+			if i == len(segments)-1 {
+				if entry.Mode != filemode.Regular && entry.Mode != filemode.Executable {
+					report(entryPath, entry.Mode)
+				}
+				break
+			}
+			if entry.Mode != filemode.Dir {
+				report(entryPath, entry.Mode)
+				break
+			}
+			if _, ok := trees[entryPath]; !ok {
+				sub, err := repo.TreeObject(entry.Hash)
+				if err != nil {
+					return nil, fmt.Errorf("read %s: %w", entryPath, err)
+				}
+				trees[entryPath] = sub
+			}
+			dir = entryPath
+		}
+	}
+	return problems, nil
 }
 
 // FilePathReason is why CleanFilePath refused a path, worded to follow the path.

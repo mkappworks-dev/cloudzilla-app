@@ -252,12 +252,13 @@ commits are (`UserService.CommitAuthor`, so the keep-email-private setting appli
   form parse skip it, CSRF reads only the token the layout prepends as the first part (or the header), and the route's
   own `MaxUploadBodyBytes` caps the body. Each file is spooled to a temp file, so memory holds one at a time. It is all
   or nothing: every path goes through `CleanFilePath` (`.git`, `..` and empty segments refused), duplicates and a
-  file/folder clash in the batch are refused (`service.CleanUploadPaths`), push protection scans every file and lists
-  each one holding a secret, and branch protection, quota, archived and mirror checks run once, before
-  `CodeService.CommitFiles` (or `CommitFilesOnNewBranch`) makes one commit. A refusal re-renders the page at its status
-  with the folder, message and target kept, one alert naming the failing paths and the chosen names to pick again. The
-  message defaults to "Add <name>" or "Add N files"; one file redirects to its blob, several to the folder's tree, and
-  the new-branch choice ("Propose N files") to the pull request form.
+  file/folder clash in the batch are refused (`service.CleanUploadPaths`), as is every path that is a folder on the
+  branch where the batch puts a file or a file where it puts a folder (all named, checked before any file is read), push
+  protection scans every file and lists each one holding a secret, and branch protection, quota, archived and mirror
+  checks run once, before `CodeService.CommitFiles` (or `CommitFilesOnNewBranch`) makes one commit. A refusal re-renders
+  the page at its status with the folder, message and target kept, one alert naming the failing paths and the chosen
+  names to pick again. The message defaults to "Add <name>" or "Add N files"; one file redirects to its blob, several to
+  the folder's tree, and the new-branch choice ("Propose N files") to the pull request form.
 - **Line endings:** a browser submits textarea line breaks as CRLF. `textareaText` turns them back into LF, or keeps
   CRLF when the original file used CRLF on every line. New file's textarea goes through it too; uploads are committed
   byte for byte. Content over 1 MiB after that is refused with 413, and `MaxEditFileBodyBytes` leaves room for CRLF
