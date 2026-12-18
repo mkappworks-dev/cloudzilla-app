@@ -14,6 +14,8 @@ const SECTIONS_ROUTE = "/assets/settings-sections.js";
 const SECTIONS_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "settings-sections.js");
 const SELECT_ROUTE = "/assets/select-enhance.js";
 const SELECT_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "select-enhance.js");
+const STRIP_ROUTE = "/assets/scroll-strip.js";
+const STRIP_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "scroll-strip.js");
 const CACHE_DIR = path.join(ROOT, ".cache");
 const CSS_OUT = path.join(CACHE_DIR, "tailwind.css");
 
@@ -86,6 +88,8 @@ http
         file = SECTIONS_FILE;
       } else if (pathname === SELECT_ROUTE) {
         file = SELECT_FILE;
+      } else if (pathname === STRIP_ROUTE) {
+        file = STRIP_FILE;
       } else {
         file = resolveFile(pathname);
       }

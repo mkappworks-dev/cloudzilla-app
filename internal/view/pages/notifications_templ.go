@@ -1363,7 +1363,7 @@ func NotificationsInbox(data view.NotificationsData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 101, "\" @keydown.window=\"key($event)\"><aside class=\"sticky top-0 z-20 bg-background py-2 md:py-0 md:static md:z-auto md:bg-transparent\" aria-label=\"Notification filters\"><nav class=\"flex md:flex-col gap-1 md:gap-0.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 101, "\" @keydown.window=\"key($event)\"><aside class=\"sticky top-0 z-20 bg-background py-2 md:py-0 md:static md:z-auto md:bg-transparent\" aria-label=\"Notification filters\"><nav data-scroll-strip class=\"flex md:flex-col gap-1 md:gap-0.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
