@@ -144,7 +144,10 @@ func TestStarService_ListStarredClampsThePage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if empty.Page != 1 || empty.TotalPages != 1 || len(empty.Repos) != 0 {
-		t.Errorf("no match = %+v, want page 1 of 1 and no rows", empty)
+	if empty.Page != 1 || empty.TotalPages != 1 || len(empty.Repos) != 0 || !empty.AnyStarred {
+		t.Errorf("no match = %+v, want page 1 of 1, no rows, and AnyStarred", empty)
+	}
+	if none, err := svc.ListStarred(ctx, ownerID, model.StarFilter{Query: "nothing-matches"}, 1, 2); err != nil || none.AnyStarred {
+		t.Errorf("a user with no stars = %+v, %v; want AnyStarred false", none, err)
 	}
 }

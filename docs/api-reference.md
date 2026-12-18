@@ -552,7 +552,12 @@ instead of the first 500.
 
 An HTMX unstar carrying `?return=/stars?…` (the Unstar button on `/stars`) answers with that page's list re-rendered for
 the same search, sort and page, the account subnav swapped out of band with the new count, and an "Unstarred owner/repo"
-toast. Without it, the HTMX response is the repository page's star button.
+toast. When the unstar empties the last page, the list shows the page before it and `HX-Replace-Url` moves the address
+there. If the list can't be reloaded, the star is still gone and the answer is a 500 error toast. Without `return`, the
+HTMX response is the repository page's star button.
+
+A user's star lists and counts (the profile Stars tab, `/stars` and its chips, the subnav count) leave out private
+repositories and those in the trash.
 
 ## Watching
 

@@ -3,8 +3,10 @@ package handler
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/url"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -65,9 +67,11 @@ func (h *Handler) UnstarRepo(w http.ResponseWriter, r *http.Request) {
 		data, err := h.accountStarsData(r, claims.UserID, back)
 		if err != nil {
 			slog.Error("unstar: failed to reload the stars list", "error", err)
-			w.Header().Set("HX-Refresh", "true")
-			w.WriteHeader(http.StatusNoContent)
+			writeError(w, http.StatusInternalServerError, "Unstarred "+owner+"/"+repoName+", but couldn't reload the list. Refresh the page.")
 			return
+		}
+		if shown, ok := starsPageMoved(back, data.Stars.Page); ok {
+			w.Header().Set("HX-Replace-Url", shown)
 		}
 		toast(w, "success", "Unstarred "+owner+"/"+repoName)
 		h.render(w, r, pages.StarsUnstarSwap(data))
@@ -131,6 +135,28 @@ func (h *Handler) renderStarButtonFragment(w http.ResponseWriter, r *http.Reques
 		IsStarred: isStarred,
 		LoggedIn:  true,
 	}))
+}
+
+// starsPageMoved is the /stars address of page when it isn't the page back asked for, as when the unstar emptied the
+// last page and the list clamped to the one before.
+func starsPageMoved(back url.Values, page int) (string, bool) {
+	asked, err := strconv.Atoi(back.Get("page"))
+	if err != nil {
+		asked = 1
+	}
+	if asked == page {
+		return "", false
+	}
+	q := maps.Clone(back)
+	if page > 1 {
+		q.Set("page", strconv.Itoa(page))
+	} else {
+		q.Del("page")
+	}
+	if len(q) == 0 {
+		return "/stars", true
+	}
+	return "/stars?" + q.Encode(), true
 }
 
 // starsReturn reads the /stars address an Unstar button on that page sends as return, and with it its filter and page.

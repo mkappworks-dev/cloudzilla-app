@@ -28,7 +28,7 @@ type RepoListRowData struct {
 
 templ RepoListRow(d RepoListRowData) {
 	if d.Action != nil {
-		<li class="flex items-start" { d.LiAttrs... }>
+		<li { withClass(d.LiAttrs, "flex items-start")... }>
 			<div class="min-w-0 flex-1">
 				@repoListRowLink(d)
 			</div>

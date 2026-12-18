@@ -34,6 +34,8 @@ type StarPage struct {
 	Total      int
 	Page       int
 	TotalPages int
+	// AnyStarred tells "nothing starred" from "nothing matches the filter".
+	AnyStarred bool
 }
 
 // WithLanguage returns f filtered to lang instead; "" drops the language.

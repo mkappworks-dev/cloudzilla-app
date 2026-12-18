@@ -394,13 +394,11 @@ func (h *Handler) accountStarsData(r *http.Request, userID int64, q url.Values) 
 	if err != nil {
 		return view.AccountStarsData{}, err
 	}
-	counts := h.accountCounts(ctx, userID)
 	return view.AccountStarsData{
-		BasePage:  withAccountSubnav(basePage(r, h.Services), "stars", counts),
+		BasePage:  withAccountSubnav(basePage(r, h.Services), "stars", h.accountCounts(ctx, userID)),
 		Filter:    filter,
 		Stars:     list,
 		Languages: languages,
-		HasStars:  counts["stars"] > 0,
 	}, nil
 }
 

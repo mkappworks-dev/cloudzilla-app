@@ -76,12 +76,20 @@ func (s *StarService) ListStarred(ctx context.Context, userID int64, f model.Sta
 	if err != nil {
 		return model.StarPage{}, err
 	}
+	anyStarred := total > 0
+	if !anyStarred && (f.Query != "" || f.Language != "") {
+		all, err := s.stars.CountStarred(ctx, userID, model.StarFilter{})
+		if err != nil {
+			return model.StarPage{}, err
+		}
+		anyStarred = all > 0
+	}
 	page, totalPages, offset := clampPage(page, perPage, total)
 	repos, err := s.stars.ListStarred(ctx, userID, f, perPage, offset)
 	if err != nil {
 		return model.StarPage{}, err
 	}
-	return model.StarPage{Repos: repos, Total: total, Page: page, TotalPages: totalPages}, nil
+	return model.StarPage{Repos: repos, Total: total, Page: page, TotalPages: totalPages, AnyStarred: anyStarred}, nil
 }
 
 // StarredLanguages lists the languages of all of userID's public starred repositories, whatever the filter.

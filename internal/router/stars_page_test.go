@@ -162,6 +162,9 @@ func TestAccountStars_UnstarRemovesTheRowAndKeepsTheList(t *testing.T) {
 	if !strings.Contains(body, `id="account-subnav" aria-label="Primary" hx-swap-oob="true"`) || !strings.Contains(body, `aria-label="32 Stars"`) {
 		t.Error("the response should swap in the subnav with the new Stars count")
 	}
+	if got := rr.Header().Get("HX-Replace-Url"); got != "" {
+		t.Errorf("HX-Replace-Url = %q, want none while the page still exists", got)
+	}
 	if !strings.Contains(rr.Header().Get("HX-Trigger"), "Unstarred "+owner.name+"/un30") {
 		t.Errorf("HX-Trigger = %q, want the Unstarred toast", rr.Header().Get("HX-Trigger"))
 	}
@@ -173,9 +176,12 @@ func TestAccountStars_UnstarRemovesTheRowAndKeepsTheList(t *testing.T) {
 	}
 
 	// The last row of page 2 goes, so the list clamps to page 1.
-	body = e.unstar(t, me, owner.name+"/un31", "/stars?page=2&q=un&sort=name").Body.String()
-	if !strings.Contains(body, "/un29\"") || strings.Contains(body, "Page 2") {
+	rr = e.unstar(t, me, owner.name+"/un31", "/stars?page=2&q=un&sort=name")
+	if body := rr.Body.String(); !strings.Contains(body, "/un29\"") || strings.Contains(body, "Page 2") {
 		t.Error("emptying the last page should show the page before it")
+	}
+	if got := rr.Header().Get("HX-Replace-Url"); got != "/stars?q=un&sort=name" {
+		t.Errorf("HX-Replace-Url = %q, want the address of the page shown", got)
 	}
 }
 

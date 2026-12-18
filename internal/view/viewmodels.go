@@ -284,6 +284,4 @@ type AccountStarsData struct {
 	Stars  model.StarPage
 	// Languages are the chips: every language among the user's stars, whatever the filter.
 	Languages []string
-	// HasStars tells "nothing starred" from "nothing matches the filter".
-	HasStars bool
 }
