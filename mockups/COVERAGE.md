@@ -273,7 +273,9 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `commit.html#menu=open` opens the Download menu (`.patch` and `.diff`); its links go nowhere in
   the mock. `commit.html#files=many` adds 57 outline entries of every status, which brings the filter field (the app
   shows it above 20 files); the extra entries all link to the first diff. The mock marks the first entry
-  `aria-current="location"` and doesn't follow the scroll.
+  `aria-current="location"`. `commit.html#view=split` opens the split layout, which the mock builds in the browser from
+  the unified tables (the app renders both on the server), and `#viewed=1` ticks the first two files as viewed;
+  `package-lock.json` stands for a file over 400 changed lines, collapsed by default, with a 12-line sample body.
 - **Mock-only state:** `owner_packages.html?state=list|manage|delete|relink` shows the tab to anyone but the path owner,
   to the path owner (Delete and Re-link per row, and a package in a private repository they cannot read, named but not
   linked), and the two dialogs. Delete and Re-link only toast. The organization bar's Packages tab and

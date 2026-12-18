@@ -85,43 +85,57 @@ Adds an is_private column with an index, and tightens the visibility check in Re
       </div>
     </section>
 
-    <section class="rounded-md border border-border bg-card px-4 py-3 text-[13px] text-muted-foreground" aria-label="Diff stats">
-      <span class="font-mono">3</span>
-      files changed,
-      <span class="font-mono text-success font-medium">
-        +8
-      </span>
-      <span class="font-mono text-destructive font-medium">
-        −2
-      </span>
+    <section class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-2.5 text-[13px] text-muted-foreground" aria-label="Diff stats">
+      <p>
+        <span class="font-mono">4</span>
+        files changed,
+        <span class="font-mono text-success font-medium">+1,188</span>
+        <span class="font-mono text-destructive font-medium">−26</span>
+      </p>
+      <div data-diff-tools hidden class="flex flex-wrap items-center gap-1.5">
+        <span id="diff-viewed-count" class="font-mono text-xs mr-1">0 / 4 viewed</span>
+        <button type="button" id="diff-collapse-all" class="h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><polyline points="7 15 12 20 17 15"></polyline><polyline points="7 9 12 4 17 9"></polyline></svg>
+          <span>Collapse all</span>
+        </button>
+        <div class="max-md:hidden inline-flex items-center border border-border rounded-md overflow-hidden" role="group" aria-label="Diff layout">
+          <button type="button" id="diff-view-unified" data-view="unified" aria-pressed="true" class="h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent bg-muted">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            Unified
+          </button>
+          <button type="button" id="diff-view-split" data-view="split" aria-pressed="false" class="h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground border-l border-border">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="3" width="8" height="18" rx="1"></rect><rect x="13" y="3" width="8" height="18" rx="1"></rect></svg>
+            Split
+          </button>
+        </div>
+      </div>
     </section>
 
-    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <nav aria-label="Changed files" class="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
-        <details id="outline" open class="rounded-md border border-border bg-card">
-          <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-[12px] font-mono uppercase tracking-wider text-muted-foreground [&::-webkit-details-marker]:hidden lg:cursor-default">
-            <span>Files changed <span id="outline-count" class="ml-1 rounded-full bg-muted px-1.5 text-xs normal-case">3</span></span>
+    <div id="diff-root" data-view="unified" class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <nav id="outline-nav" aria-label="Changed files" class="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto max-lg:data-js:sticky max-lg:data-js:top-0 max-lg:data-js:z-20 max-lg:data-js:shadow-sm max-lg:data-js:rounded-md">
+        <details id="outline" open class="group/outline rounded-md border border-border bg-card">
+          <summary class="flex flex-wrap cursor-pointer list-none items-center gap-x-2 gap-y-0.5 px-3 py-2 text-[12px] font-mono uppercase tracking-wider text-muted-foreground [&::-webkit-details-marker]:hidden max-lg:min-h-11 lg:cursor-default">
+            <svg class="lg:hidden shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+            <span class="shrink-0"><span class="lg:hidden">Jump to a changed file</span><span class="max-lg:hidden">Files changed</span> <span id="outline-count" class="ml-1 rounded-full bg-muted px-1.5 text-xs normal-case">4</span></span>
+            <span data-outline-current class="lg:hidden order-last basis-full min-w-0 truncate pl-[22px] text-left font-mono text-[12px] normal-case tracking-normal text-foreground [direction:rtl] empty:hidden group-open/outline:hidden"></span>
+            <svg class="lg:hidden ml-auto shrink-0 transition-transform group-open/outline:rotate-180" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
           </summary>
           <div id="outline-filter" class="hidden border-t border-border p-1.5">
             <label for="outline-q" class="sr-only">Filter changed files</label>
             <input id="outline-q" type="text" autocomplete="off" placeholder="Filter files" class="h-8 w-full rounded border border-input bg-field px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
           </div>
-          <ul id="outline-list" class="flex flex-col border-t border-border p-1 text-[13px]">
+          <ul id="outline-list" class="flex flex-col border-t border-border p-1 text-[13px] max-lg:max-h-[60dvh] max-lg:overflow-y-auto">
             <li><a href="#diff-0" aria-current="location" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground" title="internal/service/repo_service.go"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>internal/service/repo_service.go</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+4</span> <span class="text-destructive">−1</span></span></a></li>
             <li><a href="#diff-1" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground" title="internal/db/migrations/0042_repo_visibility.sql"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>internal/db/migrations/0042_repo_visibility.sql</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+2</span> <span class="text-destructive">−1</span></span></a></li>
             <li><a href="#diff-2" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground" title="docs/git-transport.md"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>docs/git-transport.md</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+2</span> <span class="text-destructive">−0</span></span></a></li>
+            <li><a href="#diff-3" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground" title="package-lock.json"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>package-lock.json</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+1180</span> <span class="text-destructive">−24</span></span></a></li>
           </ul>
         </details>
       </nav>
       <div class="min-w-0 flex flex-col gap-6">
-<article id="diff-0" class="rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
-<div class="bg-muted/40 border-b border-border px-4 py-2 flex items-center justify-between">
-<code class="text-sm font-mono text-foreground">internal/service/repo_service.go</code>
-<div class="text-xs text-muted-foreground ml-4 shrink-0">
-<span class="text-success">+4</span>
-<span class="text-destructive ml-1">-1</span>
-</div>
-</div>
+<details id="diff-0" open class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
+<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="internal/service/repo_service.go"><bdi>internal/service/repo_service.go</bdi></code><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+4</span> <span class="text-destructive">−1</span></span><label data-viewed hidden class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> Viewed</label></summary>
+<div class="diff-unified">
 <div class="hl overflow-x-auto">
 <table class="w-full text-xs font-mono border-collapse">
 <tbody>
@@ -203,16 +217,13 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 </tbody>
 </table>
 </div>
-</article>
+</div>
+<div class="diff-split"></div>
+</details>
 
-<article id="diff-1" class="rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
-<div class="bg-muted/40 border-b border-border px-4 py-2 flex items-center justify-between">
-<code class="text-sm font-mono text-foreground">internal/db/migrations/0042_repo_visibility.sql</code>
-<div class="text-xs text-muted-foreground ml-4 shrink-0">
-<span class="text-success">+2</span>
-<span class="text-destructive ml-1">-1</span>
-</div>
-</div>
+<details id="diff-1" open class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
+<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="internal/db/migrations/0042_repo_visibility.sql"><bdi>internal/db/migrations/0042_repo_visibility.sql</bdi></code><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+2</span> <span class="text-destructive">−1</span></span><label data-viewed hidden class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> Viewed</label></summary>
+<div class="diff-unified">
 <div class="hl overflow-x-auto">
 <table class="w-full text-xs font-mono border-collapse">
 <tbody>
@@ -252,16 +263,13 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 </tbody>
 </table>
 </div>
-</article>
+</div>
+<div class="diff-split"></div>
+</details>
 
-<article id="diff-2" class="rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
-<div class="bg-muted/40 border-b border-border px-4 py-2 flex items-center justify-between">
-<code class="text-sm font-mono text-foreground">docs/git-transport.md</code>
-<div class="text-xs text-muted-foreground ml-4 shrink-0">
-<span class="text-success">+2</span>
-<span class="text-destructive ml-1">-0</span>
-</div>
-</div>
+<details id="diff-2" open class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
+<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="docs/git-transport.md"><bdi>docs/git-transport.md</bdi></code><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+2</span> <span class="text-destructive">−0</span></span><label data-viewed hidden class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> Viewed</label></summary>
+<div class="diff-unified">
 <div class="hl overflow-x-auto">
 <table class="w-full text-xs font-mono border-collapse">
 <tbody>
@@ -295,7 +303,36 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 </tbody>
 </table>
 </div>
-</article>
+</div>
+<div class="diff-split"></div>
+</details>
+<details id="diff-3" class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
+<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="package-lock.json"><bdi>package-lock.json</bdi></code><span class="shrink-0 text-[12px] text-muted-foreground max-sm:hidden">Large diff · 1,204 lines</span><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+1,180</span> <span class="text-destructive">−24</span></span><label data-viewed hidden class="inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> Viewed</label></summary>
+<div class="diff-unified">
+<div class="hl overflow-x-auto">
+<table class="w-full text-xs font-mono border-collapse">
+<tbody>
+<tr>
+<td colspan="4" class="bg-primary/10 text-foreground px-4 py-1 select-none">@@ -1,24 +1,1180 @@</td>
+</tr>
+<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">1</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-1": { "version": "1.1.0" },</td></tr>
+<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">2</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-2": { "version": "1.2.0" },</td></tr>
+<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">3</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-3": { "version": "1.3.0" },</td></tr>
+<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">4</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-4": { "version": "1.4.0" },</td></tr>
+<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">5</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-5": { "version": "1.5.0" },</td></tr>
+<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">6</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-6": { "version": "1.6.0" },</td></tr>
+<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">7</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-7": { "version": "1.7.0" },</td></tr>
+<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">8</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-8": { "version": "1.8.0" },</td></tr>
+<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">9</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-9": { "version": "1.9.0" },</td></tr>
+<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">10</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-10": { "version": "1.10.0" },</td></tr>
+<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">11</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-11": { "version": "1.11.0" },</td></tr>
+<tr class="bg-success/6 dark:bg-success/10"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">12</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-12": { "version": "1.12.0" },</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="diff-split"></div>
+</details>
       </div>
     </div>
   </div>
@@ -334,6 +371,114 @@ Adds an is_private column with an index, and tightens the visibility check in Re
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('details[data-pop][open]').forEach(function (p) { p.open = false; }); });
   if (/menu=open/.test(location.hash)) document.querySelector('details[data-pop]').open = true;
+})();
+</script>
+<script>
+// Mock-only: #view=split opens split, #viewed=1 ticks the first two files. The app renders both diff layouts on the
+// server; the mock builds the split tables from the unified ones.
+(function () {
+  var root = document.getElementById('diff-root');
+  var nav = document.getElementById('outline-nav');
+  var outline = document.getElementById('outline');
+  var wide = matchMedia('(min-width: 1024px)');
+  nav.dataset.js = '';
+  document.documentElement.style.scrollPaddingTop = wide.matches ? '' : '5.5rem';
+  document.querySelector('[data-diff-tools]').hidden = false;
+  document.querySelectorAll('[data-viewed]').forEach(function (l) { l.hidden = false; });
+  var files = Array.from(document.querySelectorAll('details.diff-file'));
+
+  var NUM = 'w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top';
+  function cell(c, right) {
+    if (!c) return '<td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30' + (right ? ' border-l border-border' : '') + '"></td>';
+    var tint = c.type === 'add' ? ' bg-success/6 dark:bg-success/10' : c.type === 'del' ? ' bg-destructive/6 dark:bg-destructive/10' : '';
+    // As components.DiffCode: a +/- marker, and the line's own colour only when it has no highlighting.
+    var plain = c.html.indexOf('<span') < 0;
+    var color = !plain ? '' : c.type === 'add' ? ' text-success' : c.type === 'del' ? ' text-destructive' : ' text-foreground/85';
+    var mark = c.type === 'add' ? (plain ? '+' : '<span class="text-success">+</span>') : c.type === 'del' ? (plain ? '-' : '<span class="text-destructive">-</span>') : ' ';
+    return '<td class="' + NUM + '">' + c.num + '</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden' + (right ? ' border-l border-border' : '') + tint + color + '">' + mark + c.html + '</td>';
+  }
+  files.forEach(function (f) {
+    var rows = [], dels = [], adds = [];
+    function flush() {
+      for (var j = 0; j < Math.max(dels.length, adds.length); j++) rows.push('<tr>' + cell(dels[j], false) + cell(adds[j], true) + '</tr>');
+      dels = []; adds = [];
+    }
+    var allAdd = true;
+    f.querySelectorAll('.diff-unified tr').forEach(function (tr) {
+      var t = tr.children;
+      if (t.length === 1) { flush(); rows.push('<tr><td colspan="4" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">' + t[0].innerHTML + '</td></tr>'); return; }
+      var sign = t[2].textContent.trim(), html = t[3].innerHTML;
+      if (sign === '-') { allAdd = false; dels.push({ type: 'del', num: t[0].textContent, html: html }); }
+      else if (sign === '+') adds.push({ type: 'add', num: t[1].textContent, html: html });
+      else { allAdd = false; flush(); rows.push('<tr>' + cell({ type: 'ctx', num: t[0].textContent, html: html }, false) + cell({ type: 'ctx', num: t[1].textContent, html: html }, true) + '</tr>'); }
+    });
+    flush();
+    // An added file keeps one column in split view, as prFileWholeDiff does.
+    f.querySelector('.diff-split').innerHTML = allAdd ? f.querySelector('.diff-unified').innerHTML :
+      '<div class="hl overflow-x-auto"><table class="w-full table-fixed border-collapse text-xs font-mono"><colgroup><col class="w-10"/><col/><col class="w-10"/><col/></colgroup><tbody>' + rows.join('') + '</tbody></table></div>';
+  });
+
+  var uBtn = document.getElementById('diff-view-unified'), sBtn = document.getElementById('diff-view-split');
+  function setView(v) {
+    root.dataset.view = v;
+    [[uBtn, 'unified'], [sBtn, 'split']].forEach(function (b) {
+      b[0].setAttribute('aria-pressed', v === b[1]);
+      b[0].classList.toggle('bg-muted', v === b[1]);
+      b[0].classList.toggle('text-muted-foreground', v !== b[1]);
+    });
+  }
+  uBtn.addEventListener('click', function () { setView('unified'); });
+  sBtn.addEventListener('click', function () { setView('split'); });
+  if (/view=split/.test(location.hash)) setView('split');
+
+  var allBtn = document.getElementById('diff-collapse-all');
+  function syncAll() { allBtn.querySelector('span').textContent = files.some(function (f) { return f.open; }) ? 'Collapse all' : 'Expand all'; }
+  allBtn.addEventListener('click', function () {
+    var open = !files.some(function (f) { return f.open; });
+    files.forEach(function (f) { f.open = open; });
+    syncAll();
+  });
+  files.forEach(function (f) { f.addEventListener('toggle', syncAll); });
+  syncAll();
+
+  var count = document.getElementById('diff-viewed-count');
+  function markViewed(f, on) {
+    f.querySelector('.diff-viewed-box').checked = on;
+    f.querySelector('.diff-file-path').classList.toggle('text-muted-foreground', on);
+    f.querySelector('.diff-file-path').classList.toggle('text-foreground', !on);
+    var a = document.querySelector('#outline-list a[href="#' + f.id + '"]');
+    if (a) a.classList.toggle('opacity-60', on);
+    count.textContent = files.filter(function (x) { return x.querySelector('.diff-viewed-box').checked; }).length + ' / ' + files.length + ' viewed';
+  }
+  files.forEach(function (f) {
+    var box = f.querySelector('.diff-viewed-box');
+    // A click on the label inside <summary> would also toggle the file; only the checkbox should change.
+    f.querySelector('[data-viewed]').addEventListener('click', function (e) {
+      e.preventDefault();
+      markViewed(f, !box.checked);
+      if (box.checked) f.open = false;
+    });
+  });
+  if (/viewed=1/.test(location.hash)) files.slice(0, 2).forEach(function (f) { markViewed(f, true); f.open = false; });
+
+  function reveal() {
+    var t = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    if (t && t.matches('details.diff-file') && !t.open) { t.open = true; t.scrollIntoView(); }
+  }
+  window.addEventListener('hashchange', reveal);
+  reveal();
+
+  var current = nav.querySelector('[data-outline-current]');
+  document.querySelectorAll('#outline-list a').forEach(function (a) {
+    a.addEventListener('click', function () { if (!wide.matches) outline.open = false; });
+  });
+  function spy() {
+    var at = null;
+    files.forEach(function (f) { if (f.getBoundingClientRect().top <= nav.offsetHeight + 8) at = f; });
+    current.textContent = at ? at.querySelector('.diff-file-path').textContent : '';
+  }
+  addEventListener('scroll', spy, { passive: true });
+  spy();
 })();
 </script>
 </body>

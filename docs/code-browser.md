@@ -324,13 +324,41 @@ the first byte can be read.
 
 The commit page lists its changed files in `components.FileOutline`: a sticky 260 px column beside the diffs from the
 `lg` breakpoint (the PR Files tab's width), and above them on narrower screens, as a `<details>` that the page renders
-open and `file-outline.js` closes, so without JavaScript a phone shows it expanded. An entry has a status mark (`+`
+open and `file-outline.js` closes, so without JavaScript a phone shows it expanded. Below `lg` its summary reads "Jump
+to a changed file"; with JavaScript the closed outline sticks to the top of the viewport (`data-js` on the `<nav>` gates
+the sticky classes, so an open outline without the script never covers the diffs), names the current file once the
+reader is in the diffs, scrolls its open list inside `60dvh`, and closes when an entry is chosen. The script sets
+`scroll-padding-top` on the root below `lg` so a jump lands below the stuck outline. An entry has a status mark (`+`
 added, `●` modified, `−` deleted, `→` renamed, each with a screen-reader label), the path (a rename reads `old → new`,
 truncated from the left with the full path in `title`), `+n −n` or "binary", and a link to `#diff-<index>`, the id
 `fragments.FileDiff` gives each card on the commit page and the PR Files tab gives each section. A mode-only change has
 no flag of its own on `FileDiff` and reads as a modification with `+0 −0`. The script marks the entry of the diff
 nearest the top `aria-current="location"`. Above 20 files a filter field (Alpine, hidden without JavaScript) narrows the
 entries by path. An empty commit renders no outline and no column.
+
+### File cards
+
+Each changed file is a `fragments.CommitFileDiff`: a `<details>` whose `<summary>` is the header (caret, path, a rename
+as `old → new`, `+n −n` or "binary"), so collapsing works without JavaScript. A file with more than
+`view.LargeDiffLines` (400) added plus deleted lines renders collapsed, its header saying "Large diff · N lines"
+(`view.CollapseByDefault`; binary and empty diffs never collapse). Its diff is still in the page, so expanding it needs
+no request. `static/commit-diff.js` shows the toolbar's Collapse all / Expand all and opens a collapsed file that a
+`#diff-N` link, an outline click or the page's own hash jumps to. The edit page and edit preview keep the plain
+`fragments.FileDiff` card.
+
+The toolbar's Unified | Split group (hidden below `md`) switches every file at once. Both layouts are rendered on the
+server and `#diff-root[data-view]` shows one, through the Files tab's CSS, which also forces unified below 48rem. Split
+rows come from `components.DiffSplitRows`, which the Files tab uses too; `components.DiffSplitTable` is the plain table,
+and an added or deleted file stays one column (`components.DiffWholeTable`). The choice is kept in `localStorage` under
+`cz:diff-view`, shared with the Files tab; an inline script at the top of `#diff-root` applies it before the diffs
+paint, and the page is unified without JavaScript or storage.
+
+Each file header has a Viewed checkbox, shown only with JavaScript. Ticking it collapses the file, dims its path and
+outline entry, and updates the toolbar's `n / N viewed`; unticking leaves the file collapsed. Ticks live in the browser
+only, under `localStorage` `cz:commit-viewed:<full sha>` (a JSON array of `components.DiffPathLabel` paths): a commit
+never changes, so unlike the Files tab there is no "changed since you viewed" state to track and no server table. The
+box listens for `change`, not `click`, because cancelling a click inside `<summary>` would also make the browser revert
+the tick. With storage blocked the ticks work for the visit.
 
 ### Commit patches
 

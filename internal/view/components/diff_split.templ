@@ -1,0 +1,141 @@
+package components
+
+import (
+	"html/template"
+	"strconv"
+	"strings"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+)
+
+// DiffWholeTable is the split layout of an added or deleted file: one full-width column, with nothing to pair.
+templ DiffWholeTable(hunks []service.DiffHunk) {
+	<div class="hl overflow-x-auto">
+		<table class="w-full border-collapse text-xs font-mono">
+			<tbody>
+				for _, hunk := range hunks {
+					<tr><td colspan="2" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">{ hunk.Header }</td></tr>
+					for _, line := range hunk.Lines {
+						<tr class={ templ.KV("bg-success/6 dark:bg-success/10", line.Type == "add"), templ.KV("bg-destructive/6 dark:bg-destructive/10", line.Type == "del") }>
+							<td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">{ strconv.Itoa(DiffLineNum(line)) }</td>
+							<td class={ "diff-code pl-3 pr-4 py-0.5 whitespace-pre", templ.KV("text-success", line.Type == "add" && line.HTML == ""), templ.KV("text-destructive", line.Type == "del" && line.HTML == ""), templ.KV("text-foreground/85", line.Type != "add" && line.Type != "del" && line.HTML == "") }>@DiffCode(line.Type, line.Content, line.HTML)</td>
+						</tr>
+					}
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
+// SplitCell is one side of a split diff row: line number and code, or an empty pair where that side has no line.
+templ SplitCell(c DiffSplitCell, right bool) {
+	if !c.Present {
+		<td class="w-12 bg-muted/30 border-r border-border"></td>
+		<td class={ "px-3 py-0.5 bg-muted/30", templ.KV("border-l border-border", right) }></td>
+	} else {
+		<td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">
+			if c.Num > 0 {
+				{ strconv.Itoa(c.Num) }
+			}
+		</td>
+		<td class={ "diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden", templ.KV("border-l border-border", right), templ.KV("bg-success/6 dark:bg-success/10", c.Type == "add"), templ.KV("bg-destructive/6 dark:bg-destructive/10", c.Type == "del"), templ.KV("text-success", c.Type == "add" && c.HTML == ""), templ.KV("text-destructive", c.Type == "del" && c.HTML == ""), templ.KV("text-foreground/85", c.Type == "ctx" && c.HTML == "") }>@DiffCode(c.Type, c.Content, c.HTML)</td>
+	}
+}
+
+
+// DiffSplitTable is a read-only split diff for pages with no comments or expanders, such as a commit.
+templ DiffSplitTable(f service.FileDiff) {
+	if f.IsNew || f.IsDelete {
+		@DiffWholeTable(f.Hunks)
+	} else {
+		<div class="hl overflow-x-auto">
+			<table class="w-full table-fixed border-collapse text-xs font-mono">
+				<colgroup>
+					<col class="w-10"/>
+					<col/>
+					<col class="w-10"/>
+					<col/>
+				</colgroup>
+				<tbody>
+					for _, hunk := range f.Hunks {
+						<tr><td colspan="4" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">{ hunk.Header }</td></tr>
+						for _, row := range DiffSplitRows(hunk.Lines) {
+							<tr class={ templ.KV("ws-only", row.WSOnly) }>
+								@SplitCell(row.Left, false)
+								@SplitCell(row.Right, true)
+							</tr>
+						}
+					}
+				</tbody>
+			</table>
+		</div>
+	}
+}
+
+// DiffLineNum is the number a single-column diff shows for a line: the old side's for a deletion, else the new side's.
+func DiffLineNum(line service.DiffLine) int {
+	if line.Type == "del" {
+		return line.OldNum
+	}
+	return line.NewNum
+}
+
+// DiffSplitCell is one side of a split row; Present is false where that side has no line.
+type DiffSplitCell struct {
+	Present bool
+	Type    string // "add", "del", "ctx"
+	Num     int
+	Content string
+	HTML    template.HTML
+}
+
+// DiffSplitRow pairs a deleted line (Left) with an added one (Right); WSOnly marks a pair that differs only in whitespace.
+type DiffSplitRow struct {
+	Left   DiffSplitCell
+	Right  DiffSplitCell
+	WSOnly bool
+}
+
+// DiffSplitRows pairs a hunk's deleted and added lines index-wise for side-by-side display.
+func DiffSplitRows(lines []service.DiffLine) []DiffSplitRow {
+	var rows []DiffSplitRow
+	for i := 0; i < len(lines); {
+		l := lines[i]
+		if l.Type == "ctx" {
+			rows = append(rows, DiffSplitRow{
+				Left:  DiffSplitCell{Present: true, Type: "ctx", Num: l.OldNum, Content: l.Content, HTML: l.HTML},
+				Right: DiffSplitCell{Present: true, Type: "ctx", Num: l.NewNum, Content: l.Content, HTML: l.HTML},
+			})
+			i++
+			continue
+		}
+		var dels, adds []service.DiffLine
+		for i < len(lines) && lines[i].Type == "del" {
+			dels = append(dels, lines[i])
+			i++
+		}
+		for i < len(lines) && lines[i].Type == "add" {
+			adds = append(adds, lines[i])
+			i++
+		}
+		n := len(dels)
+		if len(adds) > n {
+			n = len(adds)
+		}
+		for j := 0; j < n; j++ {
+			var row DiffSplitRow
+			if j < len(dels) {
+				row.Left = DiffSplitCell{Present: true, Type: "del", Num: dels[j].OldNum, Content: dels[j].Content, HTML: dels[j].HTML}
+			}
+			if j < len(adds) {
+				row.Right = DiffSplitCell{Present: true, Type: "add", Num: adds[j].NewNum, Content: adds[j].Content, HTML: adds[j].HTML}
+			}
+			if j < len(dels) && j < len(adds) &&
+				strings.TrimSpace(dels[j].Content) == strings.TrimSpace(adds[j].Content) {
+				row.WSOnly = true
+			}
+			rows = append(rows, row)
+		}
+	}
+	return rows
+}

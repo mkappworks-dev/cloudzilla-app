@@ -11,13 +11,17 @@ import (
 const outlineFilterAbove = 20
 
 // FileOutline lists a commit's changed files, each linking to its diff at #diff-<index>. It renders open; the script
-// closes it below the lg breakpoint, so without JavaScript a phone shows it expanded above the diffs.
+// closes it below the lg breakpoint and makes it stick there, so without JavaScript a phone shows it expanded above the
+// diffs and never covering them.
 templ FileOutline(files []service.FileDiff) {
 	if len(files) > 0 {
-		<nav aria-label="Changed files" class="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto" x-data="{ q: '' }">
-			<details id="outline" open class="rounded-md border border-border bg-card">
-				<summary class="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-[12px] font-mono uppercase tracking-wider text-muted-foreground [&::-webkit-details-marker]:hidden lg:cursor-default">
-					<span>Files changed <span class="ml-1 rounded-full bg-muted px-1.5 text-xs normal-case">{ strconv.Itoa(len(files)) }</span></span>
+		<nav aria-label="Changed files" class="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto max-lg:data-js:sticky max-lg:data-js:top-0 max-lg:data-js:z-20 max-lg:data-js:rounded-md max-lg:data-js:shadow-sm" x-data="{ q: '' }">
+			<details id="outline" open class="group/outline rounded-md border border-border bg-card">
+				<summary class="flex flex-wrap cursor-pointer list-none items-center gap-x-2 gap-y-0.5 px-3 py-2 text-[12px] font-mono uppercase tracking-wider text-muted-foreground [&::-webkit-details-marker]:hidden max-lg:min-h-11 lg:cursor-default">
+					<svg class="lg:hidden shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+					<span class="shrink-0"><span class="lg:hidden">Jump to a changed file</span><span class="max-lg:hidden">Files changed</span> <span class="ml-1 rounded-full bg-muted px-1.5 text-xs normal-case">{ strconv.Itoa(len(files)) }</span></span>
+					<span data-outline-current class="lg:hidden order-last basis-full min-w-0 truncate pl-[22px] text-left font-mono text-[12px] normal-case tracking-normal text-foreground [direction:rtl] empty:hidden group-open/outline:hidden"></span>
+					<svg class="lg:hidden ml-auto shrink-0 transition-transform group-open/outline:rotate-180" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
 				</summary>
 				if len(files) > outlineFilterAbove {
 					<div x-cloak class="border-t border-border p-1.5">
@@ -25,17 +29,17 @@ templ FileOutline(files []service.FileDiff) {
 						<input id="outline-q" type="text" autocomplete="off" placeholder="Filter files" x-model="q" x-on:keydown.escape="q = ''" class="h-8 w-full rounded border border-input bg-field px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 					</div>
 				}
-				<ul class="flex flex-col border-t border-border p-1 text-[13px]">
+				<ul class="flex flex-col border-t border-border p-1 text-[13px] max-lg:max-h-[60dvh] max-lg:overflow-y-auto">
 					for i, f := range files {
 						<li
-							data-path={ strings.ToLower(outlinePath(f)) }
+							data-path={ strings.ToLower(DiffPathLabel(f)) }
 							if len(files) > outlineFilterAbove {
 								x-show="!q || $el.dataset.path.includes(q.toLowerCase())"
 							}
 						>
-							<a href={ templ.SafeURL("#diff-" + strconv.Itoa(i)) } title={ outlinePath(f) } class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground">
+							<a href={ templ.SafeURL("#diff-" + strconv.Itoa(i)) } title={ DiffPathLabel(f) } class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground">
 								@outlineStatus(f)
-								<span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>{ outlinePath(f) }</bdi></span>
+								<span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>{ DiffPathLabel(f) }</bdi></span>
 								<span class="shrink-0 font-mono text-[11px]">
 									if f.IsBinary {
 										<span class="text-muted-foreground">binary</span>
@@ -70,7 +74,8 @@ templ outlineStatus(f service.FileDiff) {
 	}
 }
 
-func outlinePath(f service.FileDiff) string {
+// DiffPathLabel is a changed file's path as the outline and file headers show it: `old → new` for a rename.
+func DiffPathLabel(f service.FileDiff) string {
 	if !f.IsNew && !f.IsDelete && f.OldPath != f.NewPath {
 		return f.OldPath + " → " + f.NewPath
 	}
