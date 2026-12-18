@@ -35,6 +35,9 @@ func TestParse(t *testing.T) {
 		{"lone author stays text", "author:", Query{Text: "author:"}, []string{"author:"}},
 		{"unknown key stays text, unreported", "path:docs", Query{Text: "path:docs"}, nil},
 		{"colons in text are text", "std::vector 12:30", Query{Text: "std::vector 12:30"}, nil},
+		{"a quoted phrase stays quoted", `"fix the lockfile" bump`, Query{Text: `"fix the lockfile" bump`}, nil},
+		{"a bad date is a word beside the others", "since:march lockfile", Query{Text: "since:march lockfile"}, []string{"since:march"}},
+		{"a quoted bad date stays one phrase", `since:"next week"`, Query{Text: `"since:next week"`}, []string{"since:next week"}},
 		{
 			"everything",
 			`lockfile merges:hide until:2026-03-31 author:daisy since:2026-03-01 bump`,
@@ -75,6 +78,8 @@ func TestRoundTrip(t *testing.T) {
 		"merges:hide",
 		`author:"Daisy K." since:2026-03-05 until:2026-03-05 merges:hide fix the lockfile`,
 		"since:march merges:maybe",
+		`"fix the lockfile" bump`,
+		`since:"next week" lockfile`,
 	} {
 		q := Parse(raw)
 		if again := Parse(q.String()); !reflect.DeepEqual(again, q) {
@@ -117,5 +122,21 @@ func TestWith(t *testing.T) {
 	}
 	if got, want := q.With(KeySince, "march").String(), q.String(); got != want {
 		t.Errorf("With bad date = %q, want it ignored: %q", got, want)
+	}
+}
+
+func TestTerms(t *testing.T) {
+	for raw, want := range map[string][]string{
+		"fix   Lockfile":                  {"fix", "Lockfile"},
+		`"fix the lockfile" bump`:         {"fix the lockfile", "bump"},
+		"author:daisy since:march deps":   {"since:march", "deps"},
+		`since:"next week" merges:hide x`: {"since:next week", "x"},
+	} {
+		if got := Parse(raw).Terms(); !reflect.DeepEqual(got, want) {
+			t.Errorf("Parse(%q).Terms() = %q, want %q", raw, got, want)
+		}
+	}
+	if got := Parse("").Terms(); len(got) != 0 {
+		t.Errorf("Parse(\"\").Terms() = %q, want none", got)
 	}
 }

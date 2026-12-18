@@ -306,3 +306,8 @@ ticket's Comments has the detail):
   line on phones; tag rows stack below `sm`. The commit outline collapses into a `<details>` below `lg`.
 - Docs: `GLOSSARY.md` gained **Divergence** and **Merge commit**, and **Qualifier** covers the history search;
   `docs/list-pattern.md` links the history bar as a second filter-bar implementation.
+
+**Claude, 2026-12-18.** History free text matches word by word, not as one phrase: every whitespace-separated word must
+appear in the message (case-insensitive, any order), and a double-quoted value stays one phrase. "lockfile fix" then
+finds "fix: bump Lockfile deps", which a phrase match missed. An invalid qualifier such as `since:march` is one more
+word in that set, so the notice "searched as text" stays true. `git log --all-match --grep` per word is the model.

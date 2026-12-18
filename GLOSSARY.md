@@ -40,7 +40,8 @@ closing keyword in a merged pull request, is `completed`. Reopening clears it.
 
 **Qualifier** — a `key:value` token in an issue, pull request, discussion or notification list's search (`label:bug`,
 `author:@me`, `reason:mention`), or in a commit history search (`author:daisy`, `since:2026-03-01`, `merges:hide`), that
-the server parses into a filter. Text with no qualifier matches titles, or a commit's whole message in commit history.
+the server parses into a filter. Text with no qualifier matches titles, or in commit history a message holding every
+word (a quoted phrase counts as one).
 
 **Ready (pull request)** — open and not a draft (`is:ready`). It says nothing about approvals, checks or conflicts;
 `review:` and `ci:` ask for those.

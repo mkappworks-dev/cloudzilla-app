@@ -83,7 +83,11 @@ func filterLog(ctx context.Context, repo *gogit.Repository, tip *object.Commit, 
 
 	var res filterResult
 	skip := (page - 1) * pageSize
-	author, text := strings.ToLower(q.Author), strings.ToLower(q.Text)
+	author := strings.ToLower(q.Author)
+	terms := q.Terms()
+	for i, t := range terms {
+		terms[i] = strings.ToLower(t)
+	}
 	start := time.Now()
 	olderRun := 0
 	err = iter.ForEach(func(c *object.Commit) error {
@@ -126,7 +130,7 @@ func filterLog(ctx context.Context, repo *gogit.Repository, tip *object.Commit, 
 		if author != "" && !strings.Contains(strings.ToLower(c.Author.Name), author) && !strings.Contains(strings.ToLower(c.Author.Email), author) {
 			return nil
 		}
-		if text != "" && !strings.Contains(strings.ToLower(c.Message), text) {
+		if len(terms) > 0 && !containsAll(strings.ToLower(c.Message), terms) {
 			return nil
 		}
 		if skip > 0 {
@@ -144,4 +148,13 @@ func filterLog(ctx context.Context, repo *gogit.Repository, tip *object.Commit, 
 		return filterResult{}, err
 	}
 	return res, nil
+}
+
+func containsAll(s string, terms []string) bool {
+	for _, t := range terms {
+		if !strings.Contains(s, t) {
+			return false
+		}
+	}
+	return true
 }

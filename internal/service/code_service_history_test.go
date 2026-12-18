@@ -132,7 +132,7 @@ func historyShapes(t *testing.T) *historyFixture {
 	return f
 }
 
-// The expectations are git log -i --author --grep --since --until on the same history, except that since and until
+// The expectations are git log -i --all-match --author --grep (one per word) --since --until on the same history, except that since and until
 // compare the author date where git compares the committer date: only c5 differs, and it is listed under the author
 // date's answer.
 func TestFilterCommits_MatchesGitLog(t *testing.T) {
@@ -146,6 +146,10 @@ func TestFilterCommits_MatchesGitLog(t *testing.T) {
 		{"author:corp.test", []string{"c6", "c3"}},
 		{"lockfile", []string{"c5", "s1", "c3", "c2"}},
 		{"pins the toolchain", []string{"c3"}},
+		{"toolchain PINS", []string{"c3"}},
+		{`"pins the toolchain"`, []string{"c3"}},
+		{`"toolchain pins"`, nil},
+		{"lockfile fix", []string{"c5", "c3"}},
 		{"since:2026-03-01 until:2026-03-31", []string{"c6", "m1", "c4", "s1", "c3"}},
 		{"since:2026-03-01 until:2026-03-01", []string{"c3"}},
 		{"until:2026-02-28", []string{"c5", "c2", "c1"}},
@@ -348,4 +352,20 @@ func (f *historyFixture) tipCommit() *object.Commit {
 		f.t.Fatal(err)
 	}
 	return c
+}
+
+func TestFilterCommits_AnInvalidQualifierIsOneMoreWord(t *testing.T) {
+	f := newHistoryFixture(t)
+	c1 := f.commit("c1", histRhea, at("2026-03-01T10:00:00Z"), at("2026-03-01T10:00:00Z"), "bump the lockfile")
+	c2 := f.commit("c2", histRhea, at("2026-03-02T10:00:00Z"), at("2026-03-02T10:00:00Z"), "pin since:march in the lockfile", c1)
+	c3 := f.commit("c3", histRhea, at("2026-03-03T10:00:00Z"), at("2026-03-03T10:00:00Z"), "note since:march", c2)
+	f.setMain(c3)
+
+	log, err := f.service().FilterCommits(context.Background(), "o", "r", "main", commitquery.Parse("since:march lockfile"), 1, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := f.namesOf(log); !slices.Equal(got, []string{"c2"}) {
+		t.Errorf("since:march lockfile = %v, want [c2]", got)
+	}
 }

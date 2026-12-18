@@ -150,19 +150,20 @@ and its blame count the same lines: the newline ending the last line doesn't sta
 `/commits/{ref}` takes one `q` string, parsed by `internal/commitquery` (the `listquery` grammar: `key:value` tokens,
 double-quoted values, the last of a repeated key wins, and a token that is no valid qualifier stays free text):
 
-| Qualifier          | Matches                                                                                 |
-| ------------------ | --------------------------------------------------------------------------------------- |
-| `author:daisy`     | a case-insensitive substring of the git author's name or email (no username mapping)    |
-| `since:2026-03-01` | author date at or after the start of that UTC day                                       |
-| `until:2026-03-31` | author date up to the end of that UTC day, so `since:X until:X` is the one day X        |
-| `merges:only`      | commits with two or more parents; `merges:hide` drops them                              |
-| free text          | a case-insensitive substring of the whole message, subject and body (no regex, no SHAs) |
+| Qualifier          | Matches                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| `author:daisy`     | a case-insensitive substring of the git author's name or email (no username mapping)         |
+| `since:2026-03-01` | author date at or after the start of that UTC day                                            |
+| `until:2026-03-31` | author date up to the end of that UTC day, so `since:X until:X` is the one day X             |
+| `merges:only`      | commits with two or more parents; `merges:hide` drops them                                   |
+| free text          | every word (or `"quoted phrase"`) appears in the whole message, any case (no regex, no SHAs) |
 
 A `since:`/`until:` that isn't a `YYYY-MM-DD` date, a `merges:` other than `only` or `hide`, and a lone `author:` stay
-free text, and the page says so above the chips (`Query.Invalid`). The Author, Date and Merges popovers are GET forms
-that send the rest of the query as `q` plus their own fields (`author`, `since`, `until`, `merges`); `PageCommits` folds
-those into `q` and redirects (303) to the canonical `?q=`, so the page works without JavaScript and every view has one
-address. A blank field clears its qualifier.
+free text: one more word that must appear, so `since:march lockfile` finds messages holding both. The page says so above
+the chips (`Query.Invalid`). The Author, Date and Merges popovers are GET forms that send the rest of the query as `q`
+plus their own fields (`author`, `since`, `until`, `merges`); `PageCommits` folds those into `q` and redirects (303) to
+the canonical `?q=`, so the page works without JavaScript and every view has one address. A blank field clears its
+qualifier.
 
 With no `q` the page keeps `GetCommits`. With one it calls `FilterCommits`, which walks in committer-time order from the
 tip like `GetCommits` and applies, per commit: `until` (skip newer), `since`, `merges`, author, then message. Paging

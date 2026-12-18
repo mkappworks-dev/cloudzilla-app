@@ -24,8 +24,8 @@ const (
 
 const dateLayout = "2006-01-02"
 
-// Query is a parsed history search. Since and Until are author-date bounds in UTC, both inclusive: Until is the last
-// instant of its day.
+// Query is a parsed history search. Text keeps a quoted phrase in its quotes, so Terms can tell it from words. Since and
+// Until are author-date bounds in UTC, both inclusive: Until is the last instant of its day.
 type Query struct {
 	Text   string
 	Author string
@@ -41,7 +41,7 @@ func Parse(raw string) Query {
 	for _, tok := range tokenize(raw) {
 		key, val, ok := strings.Cut(tok, ":")
 		if !ok || !q.set(strings.ToLower(key), val) {
-			text = append(text, tok)
+			text = append(text, quote(tok))
 		}
 	}
 	q.Text = strings.Join(text, " ")
@@ -73,6 +73,9 @@ func (q Query) String() string {
 func Token(key, value string) string {
 	return key + ":" + quote(value)
 }
+
+// Terms are the words and quoted phrases of the free text, each of which a matching message must contain.
+func (q Query) Terms() []string { return tokenize(q.Text) }
 
 func (q Query) IsZero() bool { return q == Query{} }
 
