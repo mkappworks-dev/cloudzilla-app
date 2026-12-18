@@ -91,7 +91,7 @@ templ AdminUsers(data view.AdminUsersData) {
 					</div>
 				</form>
 			</div>
-			<div class="rounded-md border border-border bg-card overflow-x-auto">
+			<div data-scroll-strip class="rounded-md border border-border bg-card overflow-x-auto">
 				if len(data.Users) > 0 {
 					<table class="w-full text-sm">
 						<thead>

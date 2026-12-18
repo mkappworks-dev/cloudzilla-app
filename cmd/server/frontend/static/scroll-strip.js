@@ -1,6 +1,6 @@
-// A tab strip that scrolls sideways on a narrow screen hides its overflow without a scrollbar, so the current tab can
-// sit off-screen and nothing says there is more. This brings the current tab into view once and marks which edges can
-// still scroll (data-scroll-more), which the stylesheet fades.
+// A tab strip or wide table that scrolls sideways on a narrow screen shows no scrollbar, so the current tab can sit
+// off-screen and nothing says there is more. This brings a strip's current tab into view once and marks which edges
+// can still scroll (data-scroll-more), which the stylesheet fades.
 (function () {
   function mark(strip) {
     var more = [];

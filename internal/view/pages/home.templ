@@ -195,7 +195,7 @@ templ Home(data view.HomeData) {
 						</div>
 						if len(data.Repos) > 0 {
 							// relative: the sr-only spans are absolute and would otherwise escape the scroll clip and widen the page.
-							<div class="relative border border-border rounded-md bg-card overflow-x-auto">
+							<div data-scroll-strip class="relative border border-border rounded-md bg-card overflow-x-auto">
 								<table class="w-full text-left">
 									<caption class="sr-only">
 										if data.TotalRepos > 0 {

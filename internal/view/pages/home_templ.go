@@ -630,7 +630,7 @@ func Home(data view.HomeData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(data.Repos) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, " <div class=\"relative border border-border rounded-md bg-card overflow-x-auto\"><table class=\"w-full text-left\"><caption class=\"sr-only\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, " <div data-scroll-strip class=\"relative border border-border rounded-md bg-card overflow-x-auto\"><table class=\"w-full text-left\"><caption class=\"sr-only\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
