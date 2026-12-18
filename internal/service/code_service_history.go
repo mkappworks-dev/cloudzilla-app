@@ -35,7 +35,7 @@ type historyScan struct {
 // FilterCommits is GetCommits narrowed to the commits q matches. Paging counts matches, and every page scans from the
 // tip, so the cap bounds how deep any page can reach.
 func (s *CodeService) FilterCommits(ctx context.Context, owner, repoName, ref string, q commitquery.Query, page, pageSize int) (*FilteredCommitLog, error) {
-	repo, err := s.openRepo(owner, repoName)
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
@@ -50,7 +50,7 @@ func (s *CodeService) FilterCommits(ctx context.Context, owner, repoName, ref st
 	}
 	out := &FilteredCommitLog{
 		CommitLog: CommitLog{
-			Commits: s.summarizeCommits(res.commits),
+			Commits: s.summarizeCommits(ctx, res.commits),
 			Ref:     resolvedRef,
 			Page:    page,
 			HasMore: res.hasMore,

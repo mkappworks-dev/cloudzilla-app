@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"path/filepath"
 	"testing"
 	"time"
@@ -56,7 +57,7 @@ func TestGetCommit_ListsPureRenameAndModeOnlyChange(t *testing.T) {
 	parent := store(&object.Commit{Author: sig, Committer: sig, Message: "one\n", TreeHash: before})
 	child := store(&object.Commit{Author: sig, Committer: sig, Message: "two\n", TreeHash: after, ParentHashes: []plumbing.Hash{parent}})
 
-	d, err := NewCodeService(czconfig.GitConfig{ReposRoot: root}).GetCommit("o", "r", child.String())
+	d, err := NewCodeService(czconfig.GitConfig{ReposRoot: root}).GetCommit(context.Background(), "o", "r", child.String())
 	if err != nil {
 		t.Fatal(err)
 	}

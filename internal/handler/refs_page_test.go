@@ -3,6 +3,7 @@ package handler_test
 // Integration tests: the branches list on the refs page. All tests require TEST_DATABASE_DSN and skip otherwise.
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -16,7 +17,7 @@ func seedBranchRepo(t *testing.T) (http.Handler, seededRepo) {
 	t.Helper()
 	h, r, code, _ := seedCodeRepoWith(t)
 	for i := range 25 {
-		if err := code.CreateBranch(r.owner.name, r.name, fmt.Sprintf("feat-%02d", i), "main"); err != nil {
+		if err := code.CreateBranch(context.Background(), r.owner.name, r.name, fmt.Sprintf("feat-%02d", i), "main"); err != nil {
 			t.Fatalf("create feat-%02d: %v", i, err)
 		}
 	}
@@ -89,7 +90,7 @@ func TestRefsPage_PagesSearchesAndSorts(t *testing.T) {
 
 func TestRefsPage_RowsShowTheTipAndDivergence(t *testing.T) {
 	h, r, code, _ := seedCodeRepoWith(t)
-	if _, err := code.CommitFile(r.owner.name, r.name, "feature/x", "f.txt", []byte("f\n"), raceAuthor, "Feature work"); err != nil {
+	if _, err := code.CommitFile(context.Background(), r.owner.name, r.name, "feature/x", "f.txt", []byte("f\n"), raceAuthor, "Feature work"); err != nil {
 		t.Fatal(err)
 	}
 	body := getAnonymous(h, r.path+"/refs").Body.String()

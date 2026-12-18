@@ -23,10 +23,10 @@ func newPatchRepo(t *testing.T) (h http.Handler, commitPath, sha string) {
 		t.Fatalf("create repo: %v", err)
 	}
 	author := service.GitAuthor{Name: "Tester", Email: "tester@example.com"}
-	if _, err := svc.Code.CommitFile(owner, "src", "main", "page.html", []byte("<script>alert(1)</script>\n"), author, "Add page"); err != nil {
+	if _, err := svc.Code.CommitFile(context.Background(), owner, "src", "main", "page.html", []byte("<script>alert(1)</script>\n"), author, "Add page"); err != nil {
 		t.Fatalf("commit page.html: %v", err)
 	}
-	tip, _, err := svc.Code.ResolveRef(owner, "src", "main")
+	tip, _, err := svc.Code.ResolveRef(context.Background(), owner, "src", "main")
 	if err != nil {
 		t.Fatalf("resolve main: %v", err)
 	}

@@ -43,7 +43,7 @@ func (s *CodeService) WriteCommitPatch(ctx context.Context, owner, repoName, sha
 	if !plumbing.IsHash(sha) {
 		return ErrRefNotFound
 	}
-	repo, err := s.openRepo(owner, repoName)
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return err
 	}

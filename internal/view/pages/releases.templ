@@ -14,7 +14,7 @@ func downloadCountLabel(n int64) string {
 	if n == 1 {
 		return "1 download"
 	}
-	return thousands(int(n)) + " downloads"
+	return components.Thousands(int(n)) + " downloads"
 }
 
 func releaseAnchor(r view.ReleaseView) string {
@@ -40,7 +40,7 @@ templ releaseIndex(releases []view.ReleaseView, class string) {
 						<span class="block text-[11px]">
 							{ timefmt.Date(*r.PublishedAt) }
 							if r.TotalDownloads > 0 {
-								{ " · " + thousands(int(r.TotalDownloads)) + " ↓" }
+								{ " · " + components.Thousands(int(r.TotalDownloads)) + " ↓" }
 							}
 						</span>
 					}

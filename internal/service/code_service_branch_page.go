@@ -46,7 +46,7 @@ type tipCommit struct {
 // ListBranchPage filters the branches by a case-insensitive substring of their name, sorts them (default branch first),
 // and returns one page of rows. Only the page's rows are compared with the default branch.
 func (s *CodeService) ListBranchPage(ctx context.Context, owner, repoName, defaultBranch, query, sort string, page, pageSize int) (*BranchPage, error) {
-	repo, err := s.openRepo(owner, repoName)
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}

@@ -185,7 +185,7 @@ func TestFilterCommits_MergeParents(t *testing.T) {
 	if !m.IsMerge() || len(m.Parents) != 2 || f.names[plumbing.NewHash(m.Parents[1])] != "s1" {
 		t.Errorf("merge summary Parents = %v, IsMerge = %v", m.Parents, m.IsMerge())
 	}
-	all, err := f.service().GetCommits("o", "r", "main", 1, 30)
+	all, err := f.service().GetCommits(context.Background(), "o", "r", "main", 1, 30)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -213,7 +213,7 @@ func (s *CodeService) commitFiles(ctx context.Context, owner, repoName, branch, 
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	repo, err := s.openRepo(owner, repoName)
+	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return RefUpdate{}, fmt.Errorf("open repo: %w", err)
 	}
@@ -257,7 +257,7 @@ func (s *CodeService) commitFiles(ctx context.Context, owner, repoName, branch, 
 		return RefUpdate{}, ErrFileUnchanged
 	}
 	if newBranch == "" {
-		return s.commitToBranch(repo, branch, parent, rootHash, author, message)
+		return s.commitToBranch(ctx, repo, branch, parent, rootHash, author, message)
 	}
 	return s.commitNewBranch(ctx, repo, newBranch, parent, rootHash, author, message)
 }

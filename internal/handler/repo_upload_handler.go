@@ -63,7 +63,7 @@ func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 		Message:  form.values.Get("message"),
 
 		CommitTarget: h.targetFromForm(r.Context(), repo, ref, form.values.Get),
-		RefExists:    h.refExists(repo, ref),
+		RefExists:    h.refExists(r.Context(), repo, ref),
 		MaxBodyBytes: MaxUploadBodyBytes,
 	}
 	data.Chosen, data.ChosenPartial = form.chosen(stop != nil)
@@ -158,7 +158,7 @@ func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	h.Services.Push.AfterWebCommit(repo, webCommitActor(claims), upd)
+	h.Services.Push.AfterWebCommit(r.Context(), repo, webCommitActor(claims), upd)
 	switch {
 	case toBranch:
 		q := url.Values{"head": {upd.Branch}, "base": {ref}}
