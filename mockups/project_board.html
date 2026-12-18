@@ -347,7 +347,7 @@
     $('board-filter').innerHTML = '<div class="space-y-2"><div class="relative flex flex-wrap items-center gap-2">' +
       '<form id="fsearch" role="search" onsubmit="return false" class="relative min-w-56 flex-1 sm:max-w-sm"><label for="board-search" class="sr-only">Search or filter cards</label>' +
       '<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>' +
-      '<input id="board-search" type="search" value="' + esc(flt.text) + '" placeholder="Search or filter, e.g. assignee:daisy label:bug" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"></form>' +
+      '<input id="board-search" type="search" value="' + esc(flt.text) + '" placeholder="Search, e.g. assignee:daisy" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"></form>' +
       fmenu('Assignee', 'assignee', people, flt.assignee, true) +
       fmenu('Label', 'label', LABELS.map(function (l) { return [l.id, l.name, l.color]; }), flt.label, true) +
       fmenu('Type', 'kind', KINDS, flt.kind, false) + '</div>' +

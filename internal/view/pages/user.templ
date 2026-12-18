@@ -144,6 +144,7 @@ templ User(data view.UserData) {
 								</div>
 								if data.IsOwnProfile && data.HasProfileRepo {
 									<form x-show="editing" x-cloak method="POST" action="/settings/profile-readme" class="p-5 space-y-3">
+										@components.CSRFField()
 										<textarea name="content" required class="w-full min-h-[320px] font-mono text-[13px] bg-field border border-input rounded-sm p-3 focus:outline-hidden focus:ring-2 focus:ring-ring">{ data.ProfileReadmeRaw }</textarea>
 										<input type="text" name="message" placeholder="Update profile README" class="w-full text-[13px] bg-field border border-input rounded-sm px-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 										<div class="flex items-center justify-end gap-2">

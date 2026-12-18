@@ -76,6 +76,8 @@ templ IssueDetail(data view.IssueDetailData) {
 							@issueEditingBar(data.Issue.State == "open")
 							<div class="group-has-[#issue-edit-form]/issue:hidden">
 							@components.CommentEditor(templ.Attributes{
+								"method":                "post",
+								"action":                "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number) + "/comments",
 								"hx-post":               "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number) + "/comments",
 								"hx-target":             "#comments",
 								"hx-swap":               "beforeend",
@@ -304,7 +306,7 @@ templ lockIcon() {
 }
 
 templ issueCommentEntry(owner, repoName string, c view.RenderedComment) {
-	<li class="rounded-md border border-border bg-card overflow-hidden">
+	<li id={ "comment-" + strconv.FormatInt(c.ID, 10) } class="rounded-md border border-border bg-card overflow-hidden">
 		<header class="px-4 py-2.5 border-b border-border bg-muted/40 flex items-center gap-2 text-[12.5px]">
 			@components.Avatar(c.AuthorName, components.AvatarSizeSM, c.AuthorName)
 			<strong class="text-foreground">{ c.AuthorName }</strong>

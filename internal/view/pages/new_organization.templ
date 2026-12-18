@@ -21,6 +21,7 @@ templ NewOrganization(data view.NewOrganizationData) {
 			<div class="grid lg:grid-cols-[1fr_280px] gap-8">
 				<div class="min-w-0">
 					<form method="post" action="/organizations/new" x-data="{ name: '', tos: false, orgReason() { const todo = []; if (!this.name.trim()) todo.push('enter an organization name'); if (!this.tos) todo.push('accept the Terms of Service'); return todo.length ? 'To create it, ' + todo.join(' and ') + '.' : '' } }" class="space-y-5 rounded-md border border-border bg-card p-6">
+						@components.CSRFField()
 						if data.Error != "" {
 							<div role="alert" class="text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2">{ data.Error }</div>
 						}

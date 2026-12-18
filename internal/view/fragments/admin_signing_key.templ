@@ -62,6 +62,7 @@ templ AdminSigningKey(data view.AdminSigningKeyFragData) {
 				hx-swap="none"
 				data-confirm-identity="Rotate key"
 			>
+				@components.CSRFField()
 				if data.HasKey {
 					@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 						Rotate key

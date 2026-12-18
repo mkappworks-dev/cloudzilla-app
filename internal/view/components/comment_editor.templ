@@ -1,8 +1,16 @@
 package components
 
+import (
+	"fmt"
+	"strings"
+)
+
 templ CommentEditor(attrs templ.Attributes) {
 	<section aria-label="Add a comment">
 		<form { withClass(attrs, "rounded-md border border-border bg-card overflow-hidden")... }>
+			if strings.EqualFold(fmt.Sprint(attrs["method"]), "post") {
+				@CSRFField()
+			}
 			{ children... }
 		</form>
 	</section>

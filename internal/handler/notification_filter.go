@@ -81,7 +81,7 @@ func notificationFilterBar(page service.NotificationPage) components.ListFilterD
 	}
 	d := components.ListFilterData{
 		Action:      "/notifications",
-		Placeholder: "Search or filter, e.g. repo:acme-corp/api reason:mention is:saved",
+		Placeholder: "Search, e.g. reason:mention",
 		Text:        f.Text,
 		SearchBase:  base(func(*listquery.Query) {}),
 		HasFilters:  f.Reason != "" || f.Repo != "" || f.Text != "" || f.State == store.NotifFilterSaved,

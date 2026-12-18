@@ -112,7 +112,7 @@ func issueListState(q listquery.Query) (listquery.Query, string) {
 }
 
 // closedIssuePlaceholder is the search hint on a closed issue tab, where close: is the qualifier worth discovering.
-const closedIssuePlaceholder = "Search or filter, e.g. is:closed close:not_planned label:bug"
+const closedIssuePlaceholder = "Search, e.g. close:not_planned"
 
 // listViewer is the signed-in user, or nil.
 func listViewer(r *http.Request) *middleware.Claims {
@@ -176,7 +176,7 @@ func listFilterData(base, noun string, withReview bool, q listquery.Query, total
 	link := func(q listquery.Query) string { return listURL(base, q, 1) }
 	d := components.ListFilterData{
 		Action:      base,
-		Placeholder: "Search or filter, e.g. is:open label:bug author:@me",
+		Placeholder: "Search, e.g. is:open author:@me",
 		Text:        q.Text,
 		SearchBase:  q.Without(listquery.KeyText, "").String(),
 		ClearHref:   link(listquery.Query{State: q.State}),

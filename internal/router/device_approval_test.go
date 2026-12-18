@@ -144,7 +144,7 @@ func TestDeviceLogin_SignedOutVisitGoesToSignInAndIgnoresTheCode(t *testing.T) {
 	}
 
 	rec = serve(f.h, browserRequest(http.MethodGet, "/login/device?user_code="+f.dc.UserCode, f.session, nil))
-	body := rec.Body.String()
+	body := csrfFieldRE.ReplaceAllString(rec.Body.String(), "")
 	if rec.Code != http.StatusOK || strings.Contains(body, f.dc.UserCode) || strings.Contains(body, "value=") {
 		t.Errorf("signed in = %d; want 200 with the code from the query nowhere on the page", rec.Code)
 	}

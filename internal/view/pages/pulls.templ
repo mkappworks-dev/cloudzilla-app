@@ -58,6 +58,7 @@ templ Pulls(data view.PullsData) {
 					<h2 id="pull-list" class="sr-only">Pull requests</h2>
 					if data.Bulk != nil {
 						<form method="POST" action={ templ.SafeURL(data.Bulk.Action) } x-data={ "czBulkSelect(" + strconv.Itoa(len(data.Rows)) + ")" } data-bulk-select>
+							@components.CSRFField()
 							@components.BulkSelectHead(*data.Bulk)
 							@pullRows(data.Rows)
 						</form>

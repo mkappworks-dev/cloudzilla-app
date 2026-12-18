@@ -82,6 +82,7 @@ templ Issues(data view.IssuesData) {
 					<h2 id="issue-list" class="sr-only">{ data.StateFilter } issues</h2>
 					if data.Bulk != nil {
 						<form method="POST" action={ templ.SafeURL(data.Bulk.Action) } x-data={ "czBulkSelect(" + strconv.Itoa(len(data.Issues)) + ")" } data-bulk-select>
+							@components.CSRFField()
 							@components.BulkSelectHead(*data.Bulk)
 							@issueRows(data, true)
 						</form>

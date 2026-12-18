@@ -344,6 +344,7 @@ templ discussionThreadForm(owner, repoName string, number int, repliesURL, rootI
 		hx-swap="outerHTML"
 		class="rounded-md border border-border bg-card p-3 space-y-2"
 	>
+		@components.CSRFField()
 		<input type="hidden" name="parent_id" value={ rootID }/>
 		<input type="hidden" name="reply_to" value={ replyTo } x-ref="replyTo"/>
 		<label for={ "reply-box-" + rootID } class="sr-only">Reply to thread</label>

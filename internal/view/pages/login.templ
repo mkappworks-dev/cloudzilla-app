@@ -60,6 +60,7 @@ templ Login(data view.LoginData) {
 				</div>
 			}
 			<form method="POST" action="/login" data-validate class="space-y-4">
+				@components.CSRFField()
 				@nextInput(data.Next)
 				<div data-field class="space-y-1.5">
 					@components.Label("email", true, templ.Attributes{"class": "block text-sm font-medium"}) {
@@ -123,6 +124,7 @@ templ Login(data view.LoginData) {
 							</summary>
 							<div class="p-4 border-t border-border space-y-3">
 								<form method="POST" action="/auth/ldap" data-validate class="space-y-3">
+									@components.CSRFField()
 									@nextInput(data.Next)
 									<div data-field class="space-y-1.5">
 										@components.Label("ldap-username", true, templ.Attributes{"class": "block text-xs font-medium"}) {

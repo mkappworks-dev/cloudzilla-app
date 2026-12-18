@@ -123,7 +123,7 @@
     document.getElementById('bar').innerHTML = '<div class="space-y-2"><div class="relative flex flex-wrap items-center gap-2">' +
       '<form id="search" role="search" onsubmit="return false" class="relative min-w-56 flex-1"><label for="list-filter-search" class="sr-only">Search or filter issues</label>' +
       '<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>' +
-      '<input id="list-filter-search" type="search" value="' + st.text + '" placeholder="Search or filter, e.g. repo:owner/name author:@me" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/></form>' + menus + '</div>' +
+      '<input id="list-filter-search" type="search" value="' + st.text + '" placeholder="Search, e.g. repo:owner/name" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/></form>' + menus + '</div>' +
       (filtered ? '<div class="flex flex-wrap items-center gap-1.5 text-[12px]">' + chips.join('') + '<span class="text-muted-foreground">' + count + (count === 1 ? ' result' : ' results') + (count ? ' <span aria-hidden="true">·</span> <a href="#" data-clear class="text-primary hover:underline">Clear filters</a>' : '') + '</span></div>' : '') + '</div>';
   }
   function apply(text) {

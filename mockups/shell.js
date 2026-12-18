@@ -228,7 +228,10 @@
     link('admin_settings.html', svg('shield', 13, ' class="text-muted-foreground"') + 'Admin') +
     link(DOCS_URL, svg('book', 13, ' class="text-muted-foreground"') + 'Docs') +
     link(CHANGELOG_URL, svg('clock', 13, ' class="text-muted-foreground"') + 'Changelog') + DIVIDER +
-    link('login.html', svg('logout', 13, ' class="text-destructive"') + '<span class="text-destructive">Sign out</span>'), me) + '</div>';
+    link('login.html', svg('logout', 13, ' class="text-destructive"') + '<span class="text-destructive">Sign out</span>'), me) + '</div>' +
+    // The page's no-script Sign out; inserted by script, it stays inert text, as on the page with scripts on.
+    '<noscript><form method="POST" action="login.html" class="ml-1"><button type="submit" class="text-destructive h-7 w-7 grid place-items-center rounded-md border border-input hover:bg-accent" aria-label="Sign out" title="Sign out">' +
+    svg('logout', 13, '') + '</button></form></noscript>';
 
   var anonLinks =
     '<a href="login.html" class="text-sm text-muted-foreground hover:text-foreground px-2.5 h-7 inline-flex items-center">Sign in</a>' +

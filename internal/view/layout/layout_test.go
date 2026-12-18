@@ -316,3 +316,28 @@ func TestBase_ShortcutsDialogAndSetting(t *testing.T) {
 		t.Error("signed-out page should list shortcuts without the settings link")
 	}
 }
+
+// The avatar menu needs Alpine to open, so a signed-in page also carries a Sign out that works without scripts.
+func TestBase_SignOutWithoutScripts(t *testing.T) {
+	render := func(base view.BasePage) string {
+		var page strings.Builder
+		if err := layout.Base(base, "Home").Render(context.Background(), &page); err != nil {
+			t.Fatalf("render: %v", err)
+		}
+		return page.String()
+	}
+	signedIn := render(view.BasePage{CurrentUser: &middleware.Claims{Username: "alice"}})
+	start := strings.Index(signedIn, "<noscript><form")
+	if start < 0 {
+		t.Fatal("a signed-in page has no no-script Sign out form")
+	}
+	form := signedIn[start : strings.Index(signedIn[start:], "</noscript>")+start]
+	for _, want := range []string{`method="POST" action="/api/auth/logout"`, `type="submit"`, `aria-label="Sign out"`} {
+		if !strings.Contains(form, want) {
+			t.Errorf("no-script Sign out lacks %s: %s", want, form)
+		}
+	}
+	if strings.Contains(render(view.BasePage{}), "/api/auth/logout") {
+		t.Error("a signed-out page offers Sign out")
+	}
+}

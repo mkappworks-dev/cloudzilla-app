@@ -196,6 +196,7 @@ templ packageDeleteRow(data view.PackageDetailData, action, field, value, title,
 		data-toast={ toast }
 		class="inline"
 	>
+		@components.CSRFField()
 		<input type="hidden" name="package_id" value={ strconv.FormatInt(data.Pkg.ID, 10) }/>
 		<input type="hidden" name={ field } value={ value }/>
 		<button type="submit" data-pkg-action={ action } class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label={ title }>

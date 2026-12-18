@@ -88,9 +88,9 @@ func TestListStoreFilterResolvesMe(t *testing.T) {
 
 func TestListFilterDataPlaceholderOnlyAdvertisesParsedQualifiers(t *testing.T) {
 	d := listFilterData("/o/r/issues", "issue", false, listquery.Query{}, 0, nil, false, nil, nil)
-	example := strings.TrimPrefix(d.Placeholder, "Search or filter, e.g. ")
+	example := strings.TrimPrefix(d.Placeholder, "Search, e.g. ")
 	q := listquery.Parse(example)
-	if q.Text != "" || q.State != "open" || !q.Has(listquery.KeyLabel, "bug") || q.Author != listquery.Me {
+	if q.Text != "" || q.State != "open" || q.Author != listquery.Me {
 		t.Errorf("placeholder example %q does not parse into qualifiers: %+v", example, q)
 	}
 }
@@ -224,7 +224,7 @@ func TestIssueListStateAndCloseFilter(t *testing.T) {
 	if len(d.Chips) == 0 || d.Chips[0].Label != "close:not_planned" || strings.Contains(d.Chips[0].RemoveHref, "close%3A") {
 		t.Errorf("chips = %+v", d.Chips)
 	}
-	example := strings.TrimPrefix(closedIssuePlaceholder, "Search or filter, e.g. ")
+	example := strings.TrimPrefix(closedIssuePlaceholder, "Search, e.g. ")
 	if p := listquery.Parse(example); p.Text != "" || p.Close != "not_planned" {
 		t.Errorf("closed placeholder %q does not parse into qualifiers: %+v", example, p)
 	}

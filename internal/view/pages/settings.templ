@@ -271,6 +271,7 @@ templ settingsSecuritySection(data view.SettingsData) {
 					</div>
 				} else {
 					<form method="POST" action="/settings/security/setup" class="mt-3">
+						@components.CSRFField()
 						<button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground">Set up 2FA</button>
 					</form>
 				}
@@ -286,6 +287,7 @@ templ settingsSecuritySection(data view.SettingsData) {
 templ settingsChangePasswordDialog(withCode bool) {
 	@components.Dialog("change-password-dialog") {
 		<form method="POST" action="/settings/password">
+			@components.CSRFField()
 			@components.DialogHeader() {
 				@components.DialogTitle("change-password-dialog") {
 					Change password
@@ -342,6 +344,7 @@ templ settingsConnectedAccounts(data view.SettingsData) {
 				if data.GoogleConnected && data.HasPassword {
 					<p class="mt-0.5 text-[12.5px] text-muted-foreground">You can sign in with Google or with your password.</p>
 					<form method="POST" action="/settings/connected-accounts/google/disconnect" data-confirm-identity="Disconnect Google" class="mt-3 flex flex-wrap items-end gap-3">
+						@components.CSRFField()
 						<button type="submit" class="h-9 px-4 text-sm rounded-md border border-destructive/40 text-destructive hover:bg-destructive/10">Disconnect</button>
 					</form>
 				} else if data.GoogleConnected {
@@ -352,6 +355,7 @@ templ settingsConnectedAccounts(data view.SettingsData) {
 				} else if data.HasPassword {
 					<p class="mt-0.5 text-[12.5px] text-muted-foreground">Confirm it's you, then choose the Google account to connect.</p>
 					<form method="POST" action="/settings/connected-accounts/google" data-confirm-identity="Connect Google" class="mt-3 flex flex-wrap items-end gap-3">
+						@components.CSRFField()
 						<button type="submit" class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Connect Google</button>
 					</form>
 				} else {
@@ -779,6 +783,7 @@ templ settingsSessionsSection(data view.SettingsData) {
 				<p class="text-[12.5px] text-muted-foreground">Browsers signed in to your account. Access tokens, SSH keys and authorized apps are revoked in their own sections.</p>
 			</div>
 			<form method="POST" action="/settings/sessions/revoke" class="shrink-0">
+				@components.CSRFField()
 				<button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted text-foreground">Sign out other sessions</button>
 			</form>
 		</div>
@@ -842,6 +847,7 @@ templ settingsEmailsSection(data view.SettingsData) {
 				x-cloak
 				class="mb-4 border border-border rounded-md bg-muted/30 p-4"
 			>
+				@components.CSRFField()
 				<div id="additional-email-error" class="empty:hidden mb-3"></div>
 				<div class="flex flex-wrap items-end gap-3">
 					<div class="min-w-0 basis-full sm:basis-72">
@@ -872,6 +878,7 @@ templ settingsEmailsSection(data view.SettingsData) {
 					data-toast="Verification email sent"
 					class="flex items-center justify-between gap-4 mb-4"
 				>
+					@components.CSRFField()
 					<p class="text-[12px] text-muted-foreground">
 						if data.VerificationLinkSent {
 							We emailed a verification link to this address. It works once and expires 24 hours after it was sent.
@@ -896,6 +903,7 @@ templ settingsEmailsSection(data view.SettingsData) {
 			hx-swap="none"
 			data-toast="Email preference saved"
 		>
+			@components.CSRFField()
 			<label class="flex items-start justify-between gap-4 py-3 border-t border-border cursor-pointer">
 				<span class="min-w-0">
 					<span class="block text-sm font-medium text-foreground">Keep my email address private</span>
@@ -954,6 +962,7 @@ templ settingsAdditionalEmail(e model.UserEmail, confirm components.ConfirmFacto
 			x-cloak
 			class="mt-3 flex flex-wrap items-end gap-3"
 		>
+			@components.CSRFField()
 			<div id={ fmt.Sprintf("additional-email-error-%d", e.ID) } class="basis-full empty:hidden"></div>
 			@components.Button(components.ButtonDestructive, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
 				Remove address
@@ -984,6 +993,7 @@ templ settingsDangerSection(data view.SettingsData) {
 					</div>
 					if data.Export == nil || data.Export.Status == model.ExportFailed {
 						<form method="POST" action="/settings/export" class="shrink-0">
+							@components.CSRFField()
 							@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
 								if data.Export == nil {
 									Request export
@@ -1010,6 +1020,7 @@ templ settingsDangerSection(data view.SettingsData) {
 								data-confirm-identity="Download"
 								class="mt-3 flex flex-wrap items-end gap-3"
 							>
+								@components.CSRFField()
 								@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
 									Download zip
 								}
@@ -1037,6 +1048,7 @@ templ settingsDangerSection(data view.SettingsData) {
 					class="shrink-0 flex flex-wrap items-end gap-2"
 					onsubmit={ confirmDeleteAccount(data.User.Username) }
 				>
+					@components.CSRFField()
 					<div class="space-y-1">
 						<label for="delete-account-username" class="block text-xs text-muted-foreground">Type your username to confirm</label>
 						<input

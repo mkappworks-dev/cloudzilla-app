@@ -41,6 +41,7 @@ templ NewFile(data view.NewFileData) {
 				x-data={ commitTargetState(data.CommitTarget) }
 				class="space-y-5"
 			>
+				@components.CSRFField()
 				<div
 					class="rounded-md border border-border bg-card"
 					x-data="{ tab: 'create', failed(e) { const r = e.detail.ctx.response; if (!r || r.status >= 400) this.$refs.result.textContent = 'Couldn\u2019t load the preview.' } }"

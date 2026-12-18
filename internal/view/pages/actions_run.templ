@@ -111,6 +111,7 @@ templ ActionsRun(d view.ActionsRunData) {
 									<p class="text-[13px] text-muted-foreground mt-2">Read the workflow before approving: <a href={ templ.SafeURL(d.WorkflowURL) } class="font-mono text-foreground underline underline-offset-2">{ d.SHA }:{ d.WorkflowPath }</a>. A new push to the pull request needs approval again.</p>
 								</div>
 								<form method="post" action={ templ.SafeURL(d.ApproveURL) } class="shrink-0">
+									@components.CSRFField()
 									<button type="submit" class={ actionsBtnPrimary + " h-8 px-3 text-[13px]" }>Approve and run</button>
 								</form>
 							</div>
@@ -173,6 +174,7 @@ templ ActionsRun(d view.ActionsRunData) {
 		if d.CanCancel {
 			<dialog id="cancel-run-dialog" aria-labelledby="cancel-run-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
 				<form method="post" action={ templ.SafeURL(d.CancelURL) } class="p-5">
+					@components.CSRFField()
 					<h2 id="cancel-run-title" class="text-base font-semibold tracking-tight mb-1">Cancel this run?</h2>
 					<p class="text-[13px] text-muted-foreground leading-relaxed mb-5">Running jobs are stopped and keep the log they have so far. Jobs that haven't started are skipped. The commit status for each job becomes an error.</p>
 					<div class="flex justify-end gap-2">
@@ -213,6 +215,7 @@ templ runControls(d view.ActionsRunData) {
 		if d.CanRerun && !d.ParseError {
 			<div class="inline-flex" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
 				<form method="post" action={ templ.SafeURL(d.RerunURL) }>
+					@components.CSRFField()
 					if d.RerunFailed {
 						<input type="hidden" name="failed" value="1"/>
 					}
@@ -232,11 +235,13 @@ templ runControls(d view.ActionsRunData) {
 					<div x-cloak x-show="open" role="menu" class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
 						if d.RerunFailed {
 							<form method="post" action={ templ.SafeURL(d.RerunURL) }>
+								@components.CSRFField()
 								<input type="hidden" name="failed" value="1"/>
 								<button type="submit" role="menuitem" class={ runMenuItem }>Re-run failed jobs</button>
 							</form>
 						}
 						<form method="post" action={ templ.SafeURL(d.RerunURL) }>
+							@components.CSRFField()
 							<button type="submit" role="menuitem" class={ runMenuItem }>Re-run all jobs</button>
 						</form>
 					</div>

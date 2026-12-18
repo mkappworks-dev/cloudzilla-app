@@ -52,7 +52,7 @@ func historyFilterData(base string, q commitquery.Query, log *service.CommitLog,
 	d := components.HistoryFilterData{
 		ListFilterData: components.ListFilterData{
 			Action:      base,
-			Placeholder: "Search messages, or filter: author:daisy since:2026-05-01",
+			Placeholder: "Search, e.g. author:daisy since:2026-05-01",
 			Text:        q.String(),
 			Notices:     historyNotices(q),
 			ClearHref:   base,

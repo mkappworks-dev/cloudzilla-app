@@ -230,7 +230,7 @@ func discussionFilterData(base string, q listquery.Query, total int, authors []s
 	link := func(q listquery.Query) string { return listURL(base, q, 1) }
 	d := components.ListFilterData{
 		Action:      base,
-		Placeholder: "Search or filter, e.g. tracing category:ideas author:daisy",
+		Placeholder: "Search, e.g. category:ideas",
 		Text:        q.Text,
 		SearchBase:  q.Without(listquery.KeyText, "").String(),
 		ClearHref:   link(listquery.Query{State: q.State}),

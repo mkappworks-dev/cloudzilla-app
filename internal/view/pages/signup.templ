@@ -16,6 +16,7 @@ templ RegisterEmail(data view.RegisterEmailData) {
 				</div>
 			}
 			<form method="POST" action="/register" class="space-y-4">
+				@components.CSRFField()
 				<div class="space-y-1.5">
 					<label for="email" class="block text-sm font-medium">Email</label>
 					@components.Input(templ.Attributes{
@@ -70,6 +71,7 @@ templ RegisterComplete(data view.RegisterCompleteData) {
 					<div class="mb-4 p-3 rounded-md border border-destructive/40 bg-destructive/10 text-destructive text-sm" role="alert">{ data.Error }</div>
 				}
 				<form method="POST" class="space-y-4">
+					@components.CSRFField()
 					<div class="space-y-1.5">
 						<label for="complete-email" class="block text-sm font-medium">Email</label>
 						@components.Input(templ.Attributes{

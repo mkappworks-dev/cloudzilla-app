@@ -121,7 +121,7 @@ func accountListNav(base, noun string, scopes []accountScope, withReview bool, q
 // milestones), plus a Repository menu.
 func accountFilterData(base, noun string, withReview bool, q listquery.Query, total int, repos, people []string) components.ListFilterData {
 	d := listFilterData(base, noun, withReview, q, total, people, true, nil, nil)
-	d.Placeholder = "Search or filter, e.g. repo:owner/name author:@me"
+	d.Placeholder = "Search, e.g. repo:owner/name"
 	link := func(q listquery.Query) string { return listURL(base, q, 1) }
 
 	repoMenu := components.ListFilterMenu{Title: "Repository", Base: q.Without(listquery.KeyRepo, "").String()}

@@ -7,6 +7,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 )
 
@@ -90,6 +91,7 @@ templ UploadFiles(data view.UploadFilesData) {
 				@submit="submit($event)"
 				class="flex flex-col gap-5"
 			>
+				@components.CSRFField()
 				<div id="up-problem" role="alert" x-show="problem" x-cloak class="text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2" x-text="problem"></div>
 				// The server stops reading at a refused file, so these fields precede it in the body (DOM order); order-1 shows them after.
 				<div class="order-1 rounded-md border border-border bg-card p-5 flex flex-col gap-5">

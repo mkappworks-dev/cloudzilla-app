@@ -23,6 +23,7 @@ templ Unsubscribe(data view.UnsubscribeData) {
 						</p>
 					}
 					<form method="POST" action={ templ.SafeURL("/notifications/unsubscribe/" + data.Token) }>
+						@components.CSRFField()
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "w-full"}) {
 							if data.Thread != "" {
 								Mute thread

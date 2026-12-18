@@ -46,9 +46,10 @@ HTMX flow: button click → PATCH → handler renders the fragment → HTMX repl
   the form itself. Go's `r.ParseForm` ignores DELETE bodies anyway, so handlers read them with `r.URL.Query()` or
   `r.FormValue`.
 
-Keep `hx-delete` off forms that hold secrets: a password field, or the `csrf_token` input the layout adds to every form
-whose `method` isn't GET, would end up in the URL, which reverse proxies record in their access logs. The CSRF token
-already travels in the `X-CSRF-Token` header.
+Keep `hx-delete` off forms that hold secrets: a password field, or the `csrf_token` input every form whose `method`
+isn't GET carries (`@components.CSRFField()` server-side, or the layout's `injectCSRF` for forms built in the browser),
+would end up in the URL, which reverse proxies record in their access logs. The CSRF token already travels in the
+`X-CSRF-Token` header.
 
 fetch sends a form body as `application/x-www-form-urlencoded;charset=UTF-8`, so handlers test the media type with
 `isFormEncoded(r)`, not with string equality.

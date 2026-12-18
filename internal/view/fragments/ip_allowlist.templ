@@ -24,6 +24,7 @@ templ ipAllowlistAction(id int64, action, label, confirm, toast string, variant 
 		data-confirm-identity={ confirm }
 		data-toast={ toast }
 	>
+		@components.CSRFField()
 		@components.Button(variant, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
 			{ label }
 		}
@@ -72,6 +73,7 @@ templ IPAllowlist(data view.IPAllowlistFragData) {
 			data-toast="Rule added"
 			class="flex flex-wrap items-end gap-3"
 		>
+			@components.CSRFField()
 			<div class="space-y-1.5 w-full sm:w-64">
 				<label for="ip-allowlist-cidr" class="block text-xs font-medium text-muted-foreground">Address or CIDR range</label>
 				@components.Input(templ.Attributes{

@@ -31,6 +31,7 @@ templ AdminMode(data view.AdminModeData) {
 				</ul>
 				if data.AdminMode != nil {
 					<form method="POST" action="/admin/mode/leave" class="space-y-3">
+						@components.CSRFField()
 						<input type="hidden" name="next" value={ data.Next }/>
 						<p class="text-sm">
 							You are in admin mode until
