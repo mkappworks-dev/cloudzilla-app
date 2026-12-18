@@ -81,6 +81,13 @@ the cards).
 Anyone who can see the org can search it, and the form works without JavaScript. The heading keeps the unfiltered count;
 a filtered list says "N of M members" and links back to the whole list.
 
+An owner gets the settings card's controls on every row but their own: a role select, which asks for the owner's
+confirmation before promoting ([access-control](./access-control.md#confirming-sensitive-actions)), and Remove. Everyone
+else sees each role as text. The rows are `fragments.OrgMembers`, rendered into `#org-people-list` with
+`OrgMembersFragData.People` set. Their actions send `view=people`, `q` and `filter_role` (not `role`, which the role
+change already uses), and `AddOrgMember`, `RemoveOrgMember` and `UpdateOrgMemberRole` answer such a request with the
+People list filtered the same way; without `view`, they answer with the settings card's `#org-members-list`.
+
 ## Profile
 
 Owners edit these on the settings page (`POST /api/orgs/{org}/profile`):
@@ -242,7 +249,8 @@ entries for the org.
 
 Team endpoints need `repo:read` (list) or `repo:admin` (change) on a scoped token. HTMX requests to add, remove, or
 change the role of a member respond with the `OrgMembers` fragment, which the settings page swaps into
-`#org-members-list`. See [api-reference.md](api-reference.md#organizations) for redirects and field validation.
+`#org-members-list` and the People tab into `#org-people-list` (see [People](#people)). See
+[api-reference.md](api-reference.md#organizations) for redirects and field validation.
 
 ## OrgService (`internal/service/org_service.go`)
 

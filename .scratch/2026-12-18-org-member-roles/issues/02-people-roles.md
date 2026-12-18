@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md). Blocked by: 01.
 
@@ -19,8 +19,16 @@ Spec: [../spec.md](../spec.md). Blocked by: 01.
 
 ## Acceptance criteria
 
-- [ ] Router tests: an owner changes a member's role from the People tab request shape and gets the filtered People
+- [x] Router tests: an owner changes a member's role from the People tab request shape and gets the filtered People
       list back; a member gets 422/403 and nothing changes; the last owner can't be demoted
-- [ ] Promoting still needs the owner's confirmation (existing test still passes; People request shape covered)
-- [ ] Owner sees role selects and Remove; a member sees role text only (page test)
-- [ ] Mock and real page match at 1440, 820 and 390 in light and dark
+- [x] Promoting still needs the owner's confirmation (existing test still passes; People request shape covered)
+- [x] Owner sees role selects and Remove; a member sees role text only (page test)
+- [x] Mock and real page match at 1440, 820 and 390 in light and dark
+
+## Comments
+
+**Claude, 2026-12-18.** Real usernames ("beatriz-fischer") were cut to a few letters at 390px beside the role select and
+Remove, so a row now wraps its controls under the name when they don't fit (`flex-wrap`, the name block `basis-40`),
+in the settings card too; a row with the role as text stays on one line. Live check on a seeded server: promoting
+`ada-silva` from `?tab=people&q=silva` opened the promote dialog, then Confirm it's you; the swapped list kept the
+search, and demoting needed no confirmation.

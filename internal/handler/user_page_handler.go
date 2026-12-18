@@ -510,6 +510,12 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 	showPackages := tab == "packages"
 	showTeams := tab == "teams" && viewerRole != nil
 
+	var confirm components.ConfirmFactors
+	if showAllPeople && canManage {
+		claims, _ := middleware.ClaimsFromContext(r.Context())
+		confirm = h.confirmFactors(r, claims.UserID)
+	}
+
 	var people []model.OrgMember
 	var peopleQuery string
 	var peopleRole model.OrgRole
@@ -608,6 +614,7 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 		Packages:      packagesTab,
 		TopLangs:      langBarItems(h.Services.Language.AggregateForOrg(r.Context(), repos, 5)),
 		ViewerRole:    viewerRole,
+		Confirm:       confirm,
 	}))
 }
 

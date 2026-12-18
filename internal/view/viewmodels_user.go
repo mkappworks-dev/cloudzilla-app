@@ -1,6 +1,7 @@
 package view
 
 import (
+	"encoding/json"
 	"html/template"
 	"time"
 
@@ -128,7 +129,8 @@ type OrgData struct {
 	Teams         []model.Team
 	Packages      OwnerPackagesData
 	TopLangs      []components.LangBarItem
-	ViewerRole    *model.OrgRole // nil if the viewer is not a member
+	ViewerRole    *model.OrgRole            // nil if the viewer is not a member
+	Confirm       components.ConfirmFactors // owners only: promoting a member asks for these
 }
 
 // OrgListData holds template data for the organizations listing page.
@@ -179,6 +181,16 @@ type OrgMembersFragData struct {
 }
 
 func (d OrgMembersFragData) Filtered() bool { return d.People && (d.Query != "" || d.RoleFilter != "") }
+
+// ListVals is the hx-vals that row actions send so the response re-renders this list. The filter's role travels as
+// filter_role: the role change already posts role.
+func (d OrgMembersFragData) ListVals() string {
+	if !d.People {
+		return "{}"
+	}
+	b, _ := json.Marshal(map[string]string{"view": "people", "q": d.Query, "filter_role": string(d.RoleFilter)})
+	return string(b)
+}
 
 func (d OrgMembersFragData) ListID() string {
 	if d.People {

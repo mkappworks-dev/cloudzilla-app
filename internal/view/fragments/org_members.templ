@@ -36,9 +36,9 @@ templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
 	{{ target := "#" + data.ListID() }}
 	{{ roleURL := "/api/orgs/" + orgName + "/members/" + m.Username + "/role" }}
 	{{ promoteID := "org-promote-" + strconv.FormatInt(m.UserID, 10) }}
-	<div class="px-4 py-3 flex items-center gap-3" data-org-member-row data-username={ m.Username } data-role={ string(m.Role) }>
+	<div class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-org-member-row data-username={ m.Username } data-role={ string(m.Role) }>
 		@components.Avatar(m.Username, components.AvatarSizeDefault, m.Username)
-		<div class="min-w-0 flex-1">
+		<div class="min-w-0 flex-1 basis-40">
 			<div class="flex items-center gap-2">
 				<a href={ templ.SafeURL("/" + m.Username) } class="min-w-0 text-[13.5px] font-medium hover:underline truncate">{ m.Username }</a>
 				if isSelf {
@@ -51,56 +51,60 @@ templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
 				{ "@" + m.Username }
 			</p>
 		</div>
-		if canManage && !isSelf {
-			@components.Select(templ.Attributes{
-				"name": "role",
-				"aria-label": "Role of " + m.Username,
-				"hx-post": roleURL,
-				"hx-trigger": "demote",
-				"hx-target": target,
-				"hx-swap": "outerHTML",
-				"hx-include": "this",
-				"x-data": true,
-				"x-on:change": "if ($el.value === 'owner') { $el.value = 'member'; document.getElementById(" + components.JSLiteral(promoteID) + ").showModal() } else { htmx.trigger($el, 'demote') }",
-				"class": "h-8 text-[12px]",
-				"wrapper": "w-[110px]",
-			}) {
-				<option value="owner" selected?={ m.Role == model.OrgRoleOwner }>Owner</option>
-				<option value="member" selected?={ m.Role == model.OrgRoleMember }>Member</option>
-			}
-			if m.Role == model.OrgRoleMember {
-				@orgPromoteDialog(promoteID, roleURL, target, m)
-			}
-			<button
-				type="button"
-				hx-delete={ "/api/orgs/" + orgName + "/members/" + m.Username }
-				hx-target={ target }
-				hx-swap="outerHTML"
-				hx-confirm={ m.Username + " will lose access to all repos in " + orgName + ". You can invite them back later." }
-				data-confirm-title={ "Remove " + m.Username + " from this organization?" }
-				data-confirm-label="Remove"
-				data-confirm-danger="true"
-				data-toast="Member removed"
-				class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0"
-			>
-				Remove
-			</button>
-		} else {
-			<span class="text-[12px] text-muted-foreground capitalize w-[110px] text-center">{ string(m.Role) }</span>
-			if isSelf && canManage && !data.People {
-				<button type="button" disabled title="You can't remove yourself" class="h-8 px-2.5 text-[12px] rounded-md border border-input text-muted-foreground opacity-60 shrink-0 cursor-not-allowed">
+		<div class="ml-auto flex items-center gap-2">
+			if canManage && !isSelf {
+				@components.Select(templ.Attributes{
+					"name": "role",
+					"aria-label": "Role of " + m.Username,
+					"hx-post": roleURL,
+					"hx-trigger": "demote",
+					"hx-target": target,
+					"hx-swap": "outerHTML",
+					"hx-include": "this",
+					"hx-vals": data.ListVals(),
+					"x-data": true,
+					"x-on:change": "if ($el.value === 'owner') { $el.value = 'member'; document.getElementById(" + components.JSLiteral(promoteID) + ").showModal() } else { htmx.trigger($el, 'demote') }",
+					"class": "h-8 text-[12px]",
+					"wrapper": "w-[110px]",
+				}) {
+					<option value="owner" selected?={ m.Role == model.OrgRoleOwner }>Owner</option>
+					<option value="member" selected?={ m.Role == model.OrgRoleMember }>Member</option>
+				}
+				if m.Role == model.OrgRoleMember {
+					@orgPromoteDialog(promoteID, roleURL, target, data.ListVals(), m)
+				}
+				<button
+					type="button"
+					hx-delete={ "/api/orgs/" + orgName + "/members/" + m.Username }
+					hx-target={ target }
+					hx-swap="outerHTML"
+					hx-vals={ data.ListVals() }
+					hx-confirm={ m.Username + " will lose access to all repos in " + orgName + ". You can invite them back later." }
+					data-confirm-title={ "Remove " + m.Username + " from this organization?" }
+					data-confirm-label="Remove"
+					data-confirm-danger="true"
+					data-toast="Member removed"
+					class="h-8 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent text-destructive shrink-0"
+				>
 					Remove
 				</button>
+			} else {
+				<span class="text-[12px] text-muted-foreground capitalize sm:w-[110px] sm:text-center">{ string(m.Role) }</span>
+				if isSelf && canManage && !data.People {
+					<button type="button" disabled title="You can't remove yourself" class="h-8 px-2.5 text-[12px] rounded-md border border-input text-muted-foreground opacity-60 shrink-0 cursor-not-allowed">
+						Remove
+					</button>
+				}
 			}
-		}
+		</div>
 	</div>
 }
 
 // Owners get every repository in the org, so promoting one is confirmed like
 // adding a collaborator.
-templ orgPromoteDialog(id, roleURL, target string, m model.OrgMember) {
+templ orgPromoteDialog(id, roleURL, target, vals string, m model.OrgMember) {
 	@components.Dialog(id) {
-		<form hx-post={ roleURL } hx-target={ target } hx-swap="outerHTML" data-confirm-identity="Make owner">
+		<form hx-post={ roleURL } hx-target={ target } hx-swap="outerHTML" hx-vals={ vals } data-confirm-identity="Make owner">
 			<input type="hidden" name="role" value="owner"/>
 			@components.DialogHeader() {
 				@components.DialogTitle(id) {

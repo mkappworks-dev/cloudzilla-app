@@ -3,6 +3,8 @@ package router_test
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -75,4 +77,105 @@ func TestOrgPeople_Search(t *testing.T) {
 			}
 		})
 	}
+}
+
+// peopleVals is what the People tab's row actions send besides their own fields.
+func peopleVals(q, role string) url.Values {
+	return url.Values{"view": {"people"}, "q": {q}, "filter_role": {role}}
+}
+
+func TestOrgPeople_RoleControlsOnlyForOwners(t *testing.T) {
+	e := newOrgEnv(t)
+	page := "/" + e.name + "?tab=people"
+
+	owner := peopleList(t, serve(e.h, browserRequest(http.MethodGet, page, e.owner.token, nil)).Body.String())
+	for _, want := range []string{`aria-label="Role of ` + e.writer.name + `"`, `/api/orgs/` + e.name + `/members/` + e.writer.name, `&#34;view&#34;:&#34;people&#34;`} {
+		if !strings.Contains(owner, want) {
+			t.Errorf("owner's People list lacks %s", want)
+		}
+	}
+	if strings.Contains(owner, `aria-label="Role of `+e.owner.name+`"`) {
+		t.Error("an owner gets a role select on their own row")
+	}
+
+	for _, token := range []string{e.writer.token, e.outsider.token, ""} {
+		list := peopleList(t, serve(e.h, browserRequest(http.MethodGet, page, token, nil)).Body.String())
+		if strings.Contains(list, "aria-label=\"Role of") || strings.Contains(list, "hx-delete") {
+			t.Error("a non-owner gets role or remove controls")
+		}
+		if !strings.Contains(list, ">owner<") || !strings.Contains(list, ">member<") {
+			t.Error("a non-owner doesn't see the roles")
+		}
+	}
+}
+
+func TestOrgPeople_ChangeRoleFromPeopleTab(t *testing.T) {
+	e := newOrgEnv(t)
+	setRole := func(token, username, role string, extra url.Values) *httptest.ResponseRecorder {
+		form := url.Values{"role": {role}}
+		for k, v := range extra {
+			form[k] = v
+		}
+		return e.do(t, metaReq{method: "POST", target: e.orgPath("/members/%s/role", username), token: token, form: form, htmx: true})
+	}
+
+	// A member can't change roles, the owner's or anyone's.
+	if rr := setRole(e.writer.token, e.owner.name, "member", peopleVals("", "")); rr.Code != http.StatusUnprocessableEntity {
+		t.Errorf("member demoting the owner = %d, want 422", rr.Code)
+	}
+	if rr := setRole(e.outsider.token, e.writer.name, "member", peopleVals("", "")); rr.Code != http.StatusUnprocessableEntity {
+		t.Errorf("outsider = %d, want 422", rr.Code)
+	}
+	// The last owner can't be demoted, by themselves either.
+	if rr := setRole(e.owner.token, e.owner.name, "member", peopleVals("", "")); rr.Code != http.StatusUnprocessableEntity {
+		t.Errorf("demoting the last owner = %d, want 422", rr.Code)
+	}
+	if e.roleOf(t, e.owner.id) != "owner" || e.roleOf(t, e.writer.id) != "member" {
+		t.Fatal("a refusal changed a role")
+	}
+
+	// Promoting still needs the owner's confirmation.
+	if rr := setRole(e.owner.token, e.writer.name, "owner", peopleVals("", "member")); rr.Code != http.StatusForbidden && rr.Header().Get("HX-Retarget") == "" {
+		t.Errorf("promotion without confirmation = %d", rr.Code)
+	}
+	if e.roleOf(t, e.writer.id) != "member" {
+		t.Fatal("an unconfirmed promotion made an owner")
+	}
+
+	extra := peopleVals("", "member")
+	extra.Set("password", ownerPassword)
+	rr := setRole(e.owner.token, e.writer.name, "owner", extra)
+	wantStatus(t, rr, http.StatusOK)
+	if e.roleOf(t, e.writer.id) != "owner" {
+		t.Fatal("promotion didn't apply")
+	}
+	body := rr.Body.String()
+	bodyHas(t, rr, `id="org-people-list"`)
+	bodyHas(t, rr, "No members match.")
+	if strings.Contains(body, `href="/`+e.writer.name+`"`) {
+		t.Error("the swapped list ignored its role filter")
+	}
+
+	// With a second owner, the first can step down; the list comes back filtered to owners.
+	rr = setRole(e.owner.token, e.owner.name, "member", peopleVals(e.writer.name, "owner"))
+	wantStatus(t, rr, http.StatusOK)
+	bodyHas(t, rr, `href="/`+e.writer.name+`"`)
+	bodyHas(t, rr, "1 of 2 members")
+	if e.roleOf(t, e.owner.id) != "member" {
+		t.Error("the demotion didn't apply")
+	}
+}
+
+func TestOrgPeople_RemoveFromPeopleTab(t *testing.T) {
+	e := newOrgEnv(t)
+	target := e.orgPath("/members/%s", e.writer.name) + "?" + peopleVals(e.owner.name, "").Encode()
+
+	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: e.orgPath("/members/%s", e.owner.name) + "?" + peopleVals("", "").Encode(), token: e.writer.token, htmx: true}), http.StatusUnprocessableEntity)
+	rr := e.do(t, metaReq{method: "DELETE", target: target, token: e.owner.token, htmx: true})
+	wantStatus(t, rr, http.StatusOK)
+	if e.roleOf(t, e.writer.id) != "" {
+		t.Fatal("remove didn't apply")
+	}
+	bodyHas(t, rr, `id="org-people-list"`)
+	bodyHas(t, rr, "1 of 1 member")
 }

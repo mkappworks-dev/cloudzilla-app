@@ -15,6 +15,9 @@ import (
 templ Org(data view.OrgData) {
 	@layout.Base(data.BasePage, data.Org.Name) {
 		<div class="space-y-8">
+			if data.ShowAllPeople && data.CanManage && data.Confirm.Any() {
+				@components.ConfirmIdentityDialog(data.Confirm)
+			}
 
 			<section class="flex flex-wrap items-start gap-6 pb-6 border-b border-border" aria-labelledby="org-name">
 				@components.Avatar(data.Org.Name, components.AvatarSizeLG, data.Org.Name)
@@ -270,6 +273,7 @@ templ orgPeopleList(data view.OrgData) {
 		@fragments.OrgMembers(view.OrgMembersFragData{
 			OrgName:    data.Org.Name,
 			Members:    data.People,
+			CanManage:  data.CanManage,
 			ViewerID:   viewerUserID(data.BasePage),
 			People:     true,
 			Query:      data.PeopleQuery,
