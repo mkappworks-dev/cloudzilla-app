@@ -254,7 +254,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Webhook:            webhookSvc,
 		Notification:       notifSvc,
 		SiteSetting:        siteSettingSvc,
-		Invitation:         NewInvitationService(stores.Invitation),
+		Invitation:         NewInvitationService(stores.Invitation).WithOrgs(stores.Org),
 		Signup:             NewSignupService(stores.SignupToken, stores.User, emailSvc, cfg.Server.BaseURL),
 		Label:              labelSvc,
 		Assignee:           assigneeSvc,

@@ -1,6 +1,7 @@
 package fragments
 
 import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
@@ -58,6 +59,17 @@ templ AdminInviteForm(data view.AdminInviteFormData) {
 		<div id="invite-dialog-error" class="empty:hidden"></div>
 		@adminDialogHeading(AdminInviteDialogID, "Invite user", "Makes a sign-up link for one address, good for 7 days. Cloudzilla does not email it.")
 		@adminDialogField("invite-email", "email", "Email", "email", "user@example.com", data.Email, data.Error, true)
+		<div class="grid grid-cols-1 sm:grid-cols-[1fr_9rem] gap-4">
+			@adminDialogField("invite-org", "org", "Organization (optional)", "text", "acme-corp", data.Org, data.OrgError, false)
+			<div class="space-y-1.5">
+				<label for="invite-org-role" class="block text-xs font-medium text-muted-foreground">Role</label>
+				@components.Select(templ.Attributes{"id": "invite-org-role", "name": "org_role", "class": "h-9 text-sm"}) {
+					<option value="member" selected?={ data.OrgRole != model.OrgRoleOwner }>Member</option>
+					<option value="owner" selected?={ data.OrgRole == model.OrgRoleOwner }>Owner</option>
+				}
+			</div>
+		</div>
+		<p class="-mt-2 text-xs text-muted-foreground">The new account joins this organization when the link is used.</p>
 		<div class="flex items-center justify-end gap-2 pt-1">
 			@adminDialogCloseButton(components.ButtonOutline, "Cancel")
 			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {

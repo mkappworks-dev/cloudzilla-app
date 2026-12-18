@@ -9,6 +9,8 @@ const (
 	OrgRoleMember OrgRole = "member"
 )
 
+func (r OrgRole) Valid() bool { return r == OrgRoleOwner || r == OrgRoleMember }
+
 type Organization struct {
 	ID                    int64     `db:"id"                       json:"id"`
 	Name                  string    `db:"name"                     json:"name"`

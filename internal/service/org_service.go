@@ -188,6 +188,15 @@ func (s *OrgService) ListMembers(ctx context.Context, orgID int64) ([]model.OrgM
 	return s.orgs.ListMembers(ctx, orgID)
 }
 
+// SearchMembers lists the members whose username or display name contains q; an unknown role filters nothing, so a
+// mistyped ?role= shows everyone rather than no one.
+func (s *OrgService) SearchMembers(ctx context.Context, orgID int64, q string, role model.OrgRole) ([]model.OrgMember, error) {
+	if !role.Valid() {
+		role = ""
+	}
+	return s.orgs.SearchMembers(ctx, orgID, q, role)
+}
+
 // ListOwnedByUser returns the organizations in which the given user has the owner role.
 // Used by the "new repository" form to populate the owner-selector with eligible orgs.
 func (s *OrgService) ListOwnedByUser(ctx context.Context, userID int64) ([]model.Organization, error) {

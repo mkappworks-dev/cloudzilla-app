@@ -219,8 +219,9 @@ Some controls and forms have no behaviour. In particular:
   day range outside them, to see the filtered empty state with "Clear filters". The date fields open the browser's
   native picker where the app has the calendar field, and the sample has 11 rows, not 126.
 - **Mock-only state:** `admin_users.html?dialog=invite` and `?dialog=newuser` open the Invite user and New user dialogs,
-  and `&state=link` shows the link; the dialogs ask for the password first and show a canned link. `stars.html` pages 4
-  rows at a time, so its pager shows with six stars.
+  `&state=link` shows the link, and `?dialog=invite&state=orgerror` the error for an unknown organization; the dialogs
+  ask for the password first and show a canned link. `stars.html` pages 4 rows at a time, so its pager shows with six
+  stars.
 - **Mock-only state:** `profile.html?state=other` draws another user's profile, with Follow in place of Edit profile and
   Share; `?tab=followers` and `?tab=following` draw the two lists the counts link to, and `&empty=1` draws them empty.
 - **Mock-only state:** `invite.html?state=invalid` and `signup_complete.html?state=invalid` draw the dead-link pages
@@ -251,8 +252,10 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `account_settings.html?export=requested|ready|failed` shows each row of "Export your data";
   Request export moves the default row to requested. The real page shows the row the user's latest export is in.
 - **Mock-only state:** `org_profile.html?tab=teams` shows the Teams tab, which only members get; the real page falls
-  back to Overview for anyone else. Its other tabs have no mock of their own: Repositories and People link to
-  `org_profile.html`, Packages to `owner_packages.html`.
+  back to Overview for anyone else. `?tab=people` shows the People tab as an owner sees it, `&viewer=member` as anyone
+  else does (roles as text, no Invite or Remove), and `&q=` and `&role=` filter its eight sample rows in the page; a
+  query matching none draws the empty state. Repositories has no mock of its own and links to `org_profile.html`,
+  Packages to `owner_packages.html`.
 - **Mock-only state:** `org_settings.html?teams=none` shows the Teams empty state, and `org_team.html?viewer=member` the
   read-only page a member who is not an owner gets (no Settings tab, no Repositories section: grants name private
   repositories).

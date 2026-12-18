@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -174,22 +175,39 @@ func (h *Handler) AddOrgMember(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	members, _ := h.Services.Org.ListMembers(r.Context(), org.ID)
-	if members == nil {
-		members = []model.OrgMember{}
-	}
-
-	canManage := h.Services.Org.IsOwner(r.Context(), org.ID, claims.UserID)
 	if htmx {
-		h.render(w, h.withAvatars(r, memberNames(members)...), fragments.OrgMembers(view.OrgMembersFragData{
-			OrgName:   orgName,
-			Members:   members,
-			CanManage: canManage,
-			ViewerID:  claims.UserID,
-		}))
+		h.renderOrgMemberList(w, r, org, claims.UserID, h.Services.Org.IsOwner(r.Context(), org.ID, claims.UserID))
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{"status": "ok"})
+}
+
+// renderOrgMemberList answers a member change with the list that sent it: the People tab's, filtered as it was
+// (view=people, q, filter_role), or the settings card's.
+func (h *Handler) renderOrgMemberList(w http.ResponseWriter, r *http.Request, org *model.Organization, viewerID int64, canManage bool) {
+	data := view.OrgMembersFragData{OrgName: org.Name, CanManage: canManage, ViewerID: viewerID}
+	members, err := h.Services.Org.ListMembers(r.Context(), org.ID)
+	if err == nil && r.FormValue("view") == "people" {
+		data.People, data.Swap = true, true
+		data.Query = strings.TrimSpace(r.FormValue("q"))
+		if data.RoleFilter = model.OrgRole(r.FormValue("filter_role")); !data.RoleFilter.Valid() {
+			data.RoleFilter = ""
+		}
+		data.Total = len(members)
+		if data.Filtered() {
+			members, err = h.Services.Org.SearchMembers(r.Context(), org.ID, data.Query, data.RoleFilter)
+		}
+	}
+	if err != nil {
+		slog.Error("org members: list", "org", org.Name, "error", err)
+		h.ServerError(w, r)
+		return
+	}
+	if members == nil {
+		members = []model.OrgMember{}
+	}
+	data.Members = members
+	h.render(w, h.withAvatars(r, memberNames(members)...), fragments.OrgMembers(data))
 }
 
 func (h *Handler) RemoveOrgMember(w http.ResponseWriter, r *http.Request) {
@@ -218,19 +236,8 @@ func (h *Handler) RemoveOrgMember(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	members, _ := h.Services.Org.ListMembers(r.Context(), org.ID)
-	if members == nil {
-		members = []model.OrgMember{}
-	}
-
-	canManage := h.Services.Org.IsOwner(r.Context(), org.ID, claims.UserID)
 	if r.Header.Get("HX-Request") == "true" {
-		h.render(w, h.withAvatars(r, memberNames(members)...), fragments.OrgMembers(view.OrgMembersFragData{
-			OrgName:   orgName,
-			Members:   members,
-			CanManage: canManage,
-			ViewerID:  claims.UserID,
-		}))
+		h.renderOrgMemberList(w, r, org, claims.UserID, h.Services.Org.IsOwner(r.Context(), org.ID, claims.UserID))
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -272,20 +279,10 @@ func (h *Handler) UpdateOrgMemberRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	members, _ := h.Services.Org.ListMembers(r.Context(), org.ID)
-	if members == nil {
-		members = []model.OrgMember{}
-	}
-
 	if r.Header.Get("HX-Request") == "true" {
 		// Sent as a header: the promote dialog that asked is gone once the list is swapped.
 		toast(w, "success", "Member role updated")
-		h.render(w, h.withAvatars(r, memberNames(members)...), fragments.OrgMembers(view.OrgMembersFragData{
-			OrgName:   orgName,
-			Members:   members,
-			CanManage: true,
-			ViewerID:  claims.UserID,
-		}))
+		h.renderOrgMemberList(w, r, org, claims.UserID, true)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})

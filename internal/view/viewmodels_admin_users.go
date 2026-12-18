@@ -25,8 +25,11 @@ type AdminUsersData struct {
 
 // AdminInviteFormData is the Users page's Invite dialog form, re-rendered with Error when refused.
 type AdminInviteFormData struct {
-	Email string
-	Error string
+	Email    string
+	Error    string
+	Org      string
+	OrgRole  model.OrgRole
+	OrgError string
 }
 
 // AdminNewUserFormData is the Users page's New user dialog form, re-rendered with a field's error when refused.

@@ -86,18 +86,19 @@
         <div class="space-y-1">
           <p class="text-sm font-medium text-foreground">hana@example.test</p>
           <p class="text-xs text-muted-foreground font-mono break-all">/invite/k3Vt9mQx7LpB2wRd</p>
-          <div class="flex gap-3 text-xs text-muted-foreground">
+          <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span>Expires: <time datetime="2026-11-13T00:00:00Z">Nov 13, 2026</time></span>
+            <span>Joins <a href="org_profile.html" class="text-foreground hover:underline">acme-corp</a> as Owner</span>
             <span class="text-warning">Pending</span>
           </div>
         </div>
-        <button type="button" data-delete-invite data-email="hana@example.test" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px] ml-4 shrink-0">Delete</button>
+        <button type="button" data-delete-invite data-email="hana@example.test" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-4 shrink-0">Delete</button>
       </div>
       <div class="rounded-md border border-border p-4 flex justify-between items-start">
         <div class="space-y-1">
           <p class="text-sm font-medium text-foreground">contractor@example.test</p>
           <p class="text-xs text-muted-foreground font-mono break-all">/invite/Zr8nYc4HgF1sJe6u</p>
-          <div class="flex gap-3 text-xs text-muted-foreground">
+          <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span>Expires: <time datetime="2026-11-02T00:00:00Z">Nov 2, 2026</time></span>
             <span class="text-success">Accepted</span>
           </div>
@@ -302,7 +303,7 @@ You are responsible for activity under your account and for keeping your credent
     del.type = 'button';
     del.setAttribute('data-delete-invite', '');
     del.dataset.email = email;
-    del.className = 'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-8 px-3 text-[13px] ml-4 shrink-0';
+    del.className = 'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] ml-4 shrink-0';
     del.textContent = 'Delete';
     row.append(info, del);
     list.prepend(row);

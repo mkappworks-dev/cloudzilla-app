@@ -1,6 +1,7 @@
 package view
 
 import (
+	"encoding/json"
 	"html/template"
 	"time"
 
@@ -117,15 +118,19 @@ type OrgData struct {
 	ProfileReadme template.HTML
 	PinnedRepos   []components.PinnedRepoData
 	RecentRepos   []components.PinnedRepoData
-	ShowAllRepos  bool   // ?tab=repositories: RecentRepos holds every visible repo
-	RepoQuery     string // ?q= on the repositories tab
-	ShowAllPeople bool   // ?tab=people
-	ShowPackages  bool   // ?tab=packages
-	ShowTeams     bool   // ?tab=teams, members only
+	ShowAllRepos  bool              // ?tab=repositories: RecentRepos holds every visible repo
+	RepoQuery     string            // ?q= on the repositories tab
+	ShowAllPeople bool              // ?tab=people
+	People        []model.OrgMember // the People tab's rows, filtered by PeopleQuery and PeopleRole
+	PeopleQuery   string
+	PeopleRole    model.OrgRole
+	ShowPackages  bool // ?tab=packages
+	ShowTeams     bool // ?tab=teams, members only
 	Teams         []model.Team
 	Packages      OwnerPackagesData
 	TopLangs      []components.LangBarItem
-	ViewerRole    *model.OrgRole // nil if the viewer is not a member
+	ViewerRole    *model.OrgRole            // nil if the viewer is not a member
+	Confirm       components.ConfirmFactors // owners only: promoting a member asks for these
 }
 
 // OrgListData holds template data for the organizations listing page.
@@ -167,6 +172,32 @@ type OrgMembersFragData struct {
 	Members   []model.OrgMember
 	CanManage bool
 	ViewerID  int64 // for marking the viewer's own row with a "You" badge
+	// People renders the People tab's list (#org-people-list), whose actions carry its filter back so the swapped list
+	// stays filtered; otherwise the settings card's #org-members-list.
+	People     bool
+	Query      string
+	RoleFilter model.OrgRole
+	Total      int  // members before the filter, for "3 of 47 members"
+	Swap       bool // a response to a member change, which also updates the People heading's count
+}
+
+func (d OrgMembersFragData) Filtered() bool { return d.People && (d.Query != "" || d.RoleFilter != "") }
+
+// ListVals is the hx-vals that row actions send so the response re-renders this list. The filter's role travels as
+// filter_role: the role change already posts role.
+func (d OrgMembersFragData) ListVals() string {
+	if !d.People {
+		return "{}"
+	}
+	b, _ := json.Marshal(map[string]string{"view": "people", "q": d.Query, "filter_role": string(d.RoleFilter)})
+	return string(b)
+}
+
+func (d OrgMembersFragData) ListID() string {
+	if d.People {
+		return "org-people-list"
+	}
+	return "org-members-list"
 }
 
 // OrgTeamsFragData holds template data for the org settings team list.

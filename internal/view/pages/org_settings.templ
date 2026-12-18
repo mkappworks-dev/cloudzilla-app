@@ -433,7 +433,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 			</div>
 		</div>
 
-		@orgInviteMemberDialog(data.Org.Name, data.Confirm)
+		@fragments.OrgInviteMemberDialog(data.Org.Name, data.Confirm, view.OrgMembersFragData{OrgName: data.Org.Name})
 		@orgWebhookDialog(data.Org.Name)
 		@orgTeamDialog(data.Org.Name)
 		@orgTransferDialog(data.Org.Name)
@@ -527,66 +527,6 @@ templ orgTeamDialog(orgName string) {
 			@components.DialogFooter() {
 				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Create team</button>
-			}
-		</form>
-	}
-}
-
-templ orgInviteMemberDialog(orgName string, confirm components.ConfirmFactors) {
-	@components.Dialog("invite-member-dialog") {
-		<form
-			hx-post={ "/api/orgs/" + orgName + "/members" }
-			hx-target="#org-members-list"
-			hx-swap="outerHTML"
-			data-toast="Member invited"
-			x-data="{ role: 'member' }"
-			x-bind:data-confirm-identity="role === 'owner' ? 'Send invitation' : null"
-			hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#invite-member-form-error').textContent='';this.querySelector('#invite-role').dispatchEvent(new Event('change'));}"
-		>
-			@components.DialogHeader() {
-				@components.DialogTitle("invite-member-dialog") {
-					{ "Invite member to " + orgName }
-				}
-				@components.DialogDescription() {
-					By { "@handle" }. They'll get access to org-wide resources immediately. If you also want them on a team, add them there afterward.
-				}
-			}
-			@components.DialogBody() {
-				<div class="flex flex-col gap-4">
-					<div id="invite-member-form-error"></div>
-					<div>
-						<label for="invite-username" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Username</label>
-						<input
-							id="invite-username"
-							name="username"
-							type="text"
-							required
-							autocomplete="off"
-							placeholder="@handle"
-							class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
-						/>
-					</div>
-					<div>
-						<label for="invite-role" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Role</label>
-						@components.Select(templ.Attributes{
-							"id": "invite-role",
-							"name": "role",
-							"x-model": "role",
-							"class": "h-9 text-[13px]",
-						}) {
-							<option value="member" selected>Member</option>
-							<option value="owner">Owner</option>
-						}
-						<p class="mt-1 text-xs text-muted-foreground">Owners can create repositories and manage settings, members, and ownership. Members need a collaborator role on each repository they work on.</p>
-					</div>
-					if confirm.Any() {
-						<p x-show="role === 'owner'" x-cloak class="text-[12px] text-muted-foreground">Adding an owner needs { confirm.Needs() }.</p>
-					}
-				</div>
-			}
-			@components.DialogFooter() {
-				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Send invitation</button>
 			}
 		</form>
 	}

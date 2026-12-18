@@ -15,18 +15,32 @@ func (s *UserStore) Create(ctx context.Context, u *model.User) error {
 }
 
 func (s *UserStore) CreateFromInvitation(ctx context.Context, u *model.User, invitationID int64) error {
+	var orgID sql.NullInt64
+	var orgRole sql.NullString
 	return s.insertClaimed(ctx, "user create from invitation", u, false, ErrInvitationUnusable, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx,
-			`UPDATE invitations SET accepted_at = NOW() WHERE id = $1 AND `+usableInvitationCond,
+		err := tx.QueryRowContext(ctx,
+			`UPDATE invitations SET accepted_at = NOW() WHERE id = $1 AND `+usableInvitationCond+` RETURNING org_id, org_role`,
 			invitationID,
-		)
+		).Scan(&orgID, &orgRole)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrInvitationUnusable
+		}
 		if err != nil {
 			return fmt.Errorf("user create from invitation: claim: %w", err)
 		}
-		if n, err := res.RowsAffected(); err != nil {
-			return fmt.Errorf("user create from invitation: claim: %w", err)
-		} else if n == 0 {
-			return ErrInvitationUnusable
+		return nil
+	}, func(tx *sql.Tx) error {
+		if !orgID.Valid {
+			return nil
+		}
+		// A delete of the org that committed before the claim had already set org_id to NULL. One racing this
+		// transaction deadlocks with it (each holds a row the other needs); Postgres aborts one, and a failed sign-up
+		// leaves the link unclaimed to try again.
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, $3)`,
+			orgID.Int64, u.ID, orgRole.String,
+		); err != nil {
+			return fmt.Errorf("user create from invitation: join org: %w", err)
 		}
 		return nil
 	})
@@ -54,7 +68,8 @@ func (s *UserStore) CreateFromSignupToken(ctx context.Context, u *model.User, to
 // releases the claim and concurrent submits can't both redeem one link. An email
 // registered after the claim is reported as unusable, the rule every claim's
 // predicate already applies.
-func (s *UserStore) insertClaimed(ctx context.Context, op string, u *model.User, emailVerified bool, unusable error, claim func(*sql.Tx) error) error {
+// after, when set, runs once u has its ID, in the same transaction.
+func (s *UserStore) insertClaimed(ctx context.Context, op string, u *model.User, emailVerified bool, unusable error, claim func(*sql.Tx) error, after ...func(*sql.Tx) error) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("%s: begin: %w", op, err)
@@ -69,6 +84,11 @@ func (s *UserStore) insertClaimed(ctx context.Context, op string, u *model.User,
 			return unusable
 		}
 		return err
+	}
+	for _, f := range after {
+		if err := f(tx); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }

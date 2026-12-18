@@ -126,3 +126,59 @@ func TestAdminInvite_NonSuperadminForbidden(t *testing.T) {
 		t.Errorf("non-superadmin created %d invitations (%v)", n, err)
 	}
 }
+
+func TestAdminInvite_WithOrgRole(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	h := newAPIRouter(t, db)
+	sfx := testutil.UniqueSuffix(t)
+	adminID := testutil.SeedSuperadmin(t, db, sfx)
+	testutil.SetPassword(t, db, adminID, "admin-password")
+	token := makeIssueJWT(t, adminID, "testadmin_"+sfx)
+	t.Cleanup(func() { testutil.Exec(t, db, `DELETE FROM invitations WHERE invited_by_id = $1`, adminID) })
+	var orgID int64
+	orgName := "invh_" + sfx
+	if err := db.QueryRow(`INSERT INTO organizations (name) VALUES ($1) RETURNING id`, orgName).Scan(&orgID); err != nil {
+		t.Fatal(err)
+	}
+	testutil.DeleteOrgOnCleanup(t, db, orgID)
+	invite := func(email, org, role string) string {
+		t.Helper()
+		rr := adminRequest(t, h, http.MethodPost, "/api/admin/invitations", token,
+			url.Values{"email": {email}, "org": {org}, "org_role": {role}, "from": {"users"}, "password": {"admin-password"}}, "HX-Request", "true")
+		if rr.Code != http.StatusOK {
+			t.Fatalf("invite %s: %d %s", email, rr.Code, rr.Body.String())
+		}
+		return rr.Body.String()
+	}
+
+	page := adminRequest(t, h, http.MethodGet, "/admin/users", token, nil).Body.String()
+	for _, want := range []string{`name="org"`, `name="org_role"`, `<option value="owner"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("Invite user dialog lacks %s", want)
+		}
+	}
+
+	body := invite("a_"+sfx+"@test.invalid", "nope_"+sfx, "owner")
+	if !strings.Contains(body, "No organization has that name.") || !strings.Contains(body, `value="nope_`+sfx+`"`) ||
+		!strings.Contains(body, `<option value="owner" selected`) {
+		t.Errorf("unknown org: the dialog should keep the values and name the field's error: %.600s", body)
+	}
+
+	email := "b_" + sfx + "@test.invalid"
+	if body := invite(email, orgName, "owner"); !inviteLink.MatchString(body) {
+		t.Fatalf("no link: %.400s", body)
+	}
+	var gotOrg int64
+	var gotRole string
+	if err := db.QueryRow(`SELECT org_id, org_role FROM invitations WHERE email = $1`, email).Scan(&gotOrg, &gotRole); err != nil {
+		t.Fatal(err)
+	}
+	if gotOrg != orgID || gotRole != "owner" {
+		t.Errorf("invitation org = %d %q; want %d owner", gotOrg, gotRole, orgID)
+	}
+
+	settings := adminRequest(t, h, http.MethodGet, "/admin/settings", token, nil).Body.String()
+	if !strings.Contains(settings, `href="/`+orgName+`"`) || !strings.Contains(settings, "as Owner") {
+		t.Error("the invitations card doesn't name the org and role")
+	}
+}

@@ -510,6 +510,30 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 	showPackages := tab == "packages"
 	showTeams := tab == "teams" && viewerRole != nil
 
+	var confirm components.ConfirmFactors
+	if showAllPeople && canManage {
+		claims, _ := middleware.ClaimsFromContext(r.Context())
+		confirm = h.confirmFactors(r, claims.UserID)
+	}
+
+	var people []model.OrgMember
+	var peopleQuery string
+	var peopleRole model.OrgRole
+	if showAllPeople {
+		peopleQuery = strings.TrimSpace(r.URL.Query().Get("q"))
+		if peopleRole = model.OrgRole(r.URL.Query().Get("role")); !peopleRole.Valid() {
+			peopleRole = ""
+		}
+		people = members
+		if peopleQuery != "" || peopleRole != "" {
+			if people, err = h.Services.Org.SearchMembers(r.Context(), org.ID, peopleQuery, peopleRole); err != nil {
+				slog.Error("org profile: failed to search members", "org", org.Name, "error", err)
+				h.ServerError(w, r)
+				return
+			}
+		}
+	}
+
 	var pinned, recent []components.PinnedRepoData
 	featuredLimit, recentLimit := 4, 4
 	listed := repos
@@ -581,12 +605,16 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 		ShowAllRepos:  showAllRepos,
 		RepoQuery:     repoQuery,
 		ShowAllPeople: showAllPeople,
+		People:        people,
+		PeopleQuery:   peopleQuery,
+		PeopleRole:    peopleRole,
 		ShowPackages:  showPackages,
 		ShowTeams:     showTeams,
 		Teams:         teams,
 		Packages:      packagesTab,
 		TopLangs:      langBarItems(h.Services.Language.AggregateForOrg(r.Context(), repos, 5)),
 		ViewerRole:    viewerRole,
+		Confirm:       confirm,
 	}))
 }
 

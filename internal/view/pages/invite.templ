@@ -21,6 +21,11 @@ templ Invite(data view.InviteData) {
 				if data.Error != "" {
 					<div class="mb-4 p-3 rounded-md border border-destructive/40 bg-destructive/10 text-destructive text-sm" role="alert">{ data.Error }</div>
 				}
+				if data.Invitation.OrgID != nil {
+					<p class="mb-4 text-[13px] text-muted-foreground" data-invite-org>
+						Your account joins <span class="font-medium text-foreground">{ data.Invitation.OrgName }</span> as { orgRoleDisplay(data.Invitation.OrgRole) }.
+					</p>
+				}
 				<form method="POST" class="space-y-4">
 					@components.CSRFField()
 					<div class="space-y-1.5">
