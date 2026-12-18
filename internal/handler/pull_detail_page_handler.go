@@ -108,9 +108,9 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	viewer := viewerIDOf(r)
-	reviewThreads, err := h.reviewThreadItems(r.Context(), pull.ID, owner, repoName, number, viewer)
+	reviewThreads, unresolvedThreads, err := h.reviewThreadItems(r.Context(), pull, owner, repoName, viewer, canWrite2)
 	if err != nil {
-		slog.Warn("pull detail: review threads failed; reviews render without their thread lists",
+		slog.Warn("pull detail: review threads failed; reviews render without their thread lists, the timeline without open threads",
 			"owner", owner, "repo", repoName, "pull_number", number, "error", err)
 	}
 
@@ -236,19 +236,26 @@ func (h *Handler) PagePullDetail(w http.ResponseWriter, r *http.Request) {
 		HeadBranchAction:   headBranchAction,
 		PendingCount:       h.pendingCount(r.Context(), pull.ID, viewer),
 		ReviewThreads:      reviewThreads,
+		UnresolvedThreads:  unresolvedThreads,
 	}))
 }
 
-func (h *Handler) reviewThreadItems(ctx context.Context, pullID int64, owner, repoName string, number int, viewer int64) (map[int64][]view.ReviewThreadItem, error) {
-	threads, err := h.Services.PullLineComment.ListThreads(ctx, pullID, viewer)
+// reviewThreadItems reads the threads once for both lists: each review's threads, and the open ones the timeline ends
+// with on an open pull request.
+func (h *Handler) reviewThreadItems(ctx context.Context, pull *model.PullRequest, owner, repoName string, viewer int64, canWrite bool) (map[int64][]view.ReviewThreadItem, []view.UnresolvedThreadItem, error) {
+	threads, err := h.Services.PullLineComment.ListThreads(ctx, pull.ID, viewer)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	comments, err := h.Services.PullLineComment.ListByPull(ctx, owner, repoName, number, viewer)
+	comments, err := h.Services.PullLineComment.ListByPull(ctx, owner, repoName, pull.Number, viewer)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return view.ReviewThreadsByReview(threads, comments), nil
+	var unresolved []view.UnresolvedThreadItem
+	if pull.State == model.PRStateOpen {
+		unresolved = view.UnresolvedThreads(threads, comments, view.ThreadResolvers{ViewerID: viewer, PullAuthorID: pull.AuthorID, CanWrite: canWrite})
+	}
+	return view.ReviewThreadsByReview(threads, comments), unresolved, nil
 }
 
 // headBranchAction is "delete" while a merged pull request's head branch exists and the viewer may delete it,

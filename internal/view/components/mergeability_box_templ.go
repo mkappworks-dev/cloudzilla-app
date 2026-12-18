@@ -189,7 +189,7 @@ func MergeabilityBox(d MergeabilityBoxData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var2 = []any{"px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3", mergeHeaderClass(st)}
+			var templ_7745c5c3_Var2 = []any{"px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3", mergeHeaderClass(d, st)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var2...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -277,7 +277,7 @@ func MergeabilityBox(d MergeabilityBoxData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var6 = []any{"text-[14px] font-semibold", mergeTitleClass(st)}
+			var templ_7745c5c3_Var6 = []any{"text-[14px] font-semibold", mergeTitleClass(d, st)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var6...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -312,7 +312,7 @@ func MergeabilityBox(d MergeabilityBoxData) templ.Component {
 		var templ_7745c5c3_Var8 string
 		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(mergeTitle(d, st))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 161, Col: 86}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/mergeability_box.templ`, Line: 161, Col: 89}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 		if templ_7745c5c3_Err != nil {
@@ -2277,7 +2277,16 @@ func mergeBase(d MergeabilityBoxData) string {
 	return d.BaseBranch
 }
 
-func mergeHeaderClass(st mergeState) string {
+// readyWithNotes is a Ready box that still carries notes: it stays mergeable, but a green header would read the notes
+// as fine print.
+func readyWithNotes(d MergeabilityBoxData, st mergeState) bool {
+	return st == mergeReady && readyRemainder(d) != ""
+}
+
+func mergeHeaderClass(d MergeabilityBoxData, st mergeState) string {
+	if readyWithNotes(d, st) {
+		return "bg-muted/40"
+	}
 	switch st {
 	case mergeReady:
 		return "bg-success/10"
@@ -2310,7 +2319,10 @@ func readyForReviewClass(conflicts bool) string {
 	return "h-9 px-4 text-[13px] font-medium rounded-md bg-success-fill text-success-fill-foreground hover:bg-success-fill/90"
 }
 
-func mergeTitleClass(st mergeState) string {
+func mergeTitleClass(d MergeabilityBoxData, st mergeState) string {
+	if readyWithNotes(d, st) {
+		return "text-foreground"
+	}
 	switch st {
 	case mergeReady:
 		return "text-success"

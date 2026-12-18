@@ -244,7 +244,9 @@ first. Once armed, any non-draft state shows who armed it and the strategy, with
 there are no required reviews or checks, so the box goes from Ready straight to Merge.
 
 **Ready title.** A green box says "Ready to merge" alone only when nothing is left to note. Behind the base branch, or
-with unresolved threads no rule blocks on, it names what remains: "Ready to merge, 2 behind the base branch".
+with unresolved threads no rule blocks on, it names what remains: "Ready to merge, 2 behind the base branch". That box
+keeps its green icon and Merge button, since nothing blocks, but its header turns neutral so the remainder doesn't read
+as fine print under a success colour.
 
 **Blocker strip.** Every PR tab (Conversation, Commits, Checks, Files) shows a "Blocked" row under the "wants to merge"
 line, one link per blocker, so the header is the same height on all four. The Conversation tab adds a "Jump to merge
@@ -408,6 +410,14 @@ thread renders as one line naming the resolver, with Show to expand it.
 
 The file list shows each file's unresolved thread count and the diff summary says "N unresolved". Neither blocks
 merging.
+
+The Conversation tab of an open pull request ends its timeline with "N unresolved conversations"
+(`#unresolved-threads`): every open thread holding a published comment the viewer can see, oldest first, as `path:line`,
+an excerpt of its first comment, who wrote it and the reply count, with an Outdated pill where it applies. Each row
+links to `#thread-<id>` on the Files tab, and a viewer who may resolve the thread (starter, author, writer) gets
+**Resolve**, which posts the endpoint above and reloads. `view.UnresolvedThreads` builds the list from the same threads
+and comments as each review's thread list, so both follow the Files tab's visibility. Merged and closed pull requests
+show no entry.
 
 A thread follows its line across pushes. `anchor_blob` is the blob its line number refers to: the head's file for a
 right-side thread, the merge base's for a left-side one (`FileDiff.OldBlob`/`NewBlob` carry the same hashes). When the

@@ -109,6 +109,9 @@ templ pullDetailBody(data view.PullDetailData) {
 						@pullEventEntry(*e.Event)
 					}
 				}
+				if len(data.UnresolvedThreads) > 0 {
+					@unresolvedThreadsEntry(data.UnresolvedThreads, data.Owner, data.RepoName, data.Pull.Number)
+				}
 			</ol>
 
 			if data.Pull.State == model.PRStateOpen {
@@ -498,9 +501,9 @@ templ reviewThreadList(threads []view.ReviewThreadItem, owner, repo string, pull
 	<ul aria-label="Threads from this review" class="mt-1.5 rounded-md border border-border bg-card overflow-hidden flex flex-col divide-y divide-border">
 		for _, t := range threads {
 			<li>
-				<a href={ templ.SafeURL(fmt.Sprintf("/%s/%s/pulls/%d/files#thread-%d", owner, repo, pullNumber, t.ID)) } class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
+				<a href={ templ.SafeURL(threadFilesURL(owner, repo, pullNumber, t.ID)) } class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
 					<span class="flex items-center gap-2 min-w-0">
-						<span class="font-mono text-[12px] text-foreground truncate min-w-0 flex-1">{ t.Path }:{ strconv.Itoa(t.Line) }</span>
+						<span class="font-mono text-[12px] text-foreground min-w-0 flex flex-1"><span class="truncate [direction:rtl]"><bdi>{ t.Path }</bdi></span><span class="shrink-0">:{ strconv.Itoa(t.Line) }</span></span>
 						if t.Resolved {
 							<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Resolved</span>
 						}
@@ -516,6 +519,54 @@ templ reviewThreadList(threads []view.ReviewThreadItem, owner, repo string, pull
 			</li>
 		}
 	</ul>
+}
+
+templ unresolvedThreadsEntry(threads []view.UnresolvedThreadItem, owner, repo string, pullNumber int) {
+	<li id="unresolved-threads" class="text-[13px] text-muted-foreground">
+		@components.TimelineIcon(components.TimelineWarning) {
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+		}
+		<div class="flex-1 min-w-0">
+			<p class="text-sm flex items-center gap-1.5 flex-wrap">
+				<span class="font-medium text-foreground">{ components.Count(len(threads), "unresolved conversation", "unresolved conversations") }</span>
+				<a href={ templ.SafeURL(threadFilesURL(owner, repo, pullNumber, threads[0].ID)) } class="text-muted-foreground text-xs underline underline-offset-2 decoration-muted-foreground/50 hover:text-foreground hover:decoration-foreground">Open in Files changed</a>
+			</p>
+			<ul aria-label="Unresolved conversations" class="mt-1.5 rounded-md border border-border bg-card overflow-hidden flex flex-col divide-y divide-border">
+				for _, t := range threads {
+					<li class="flex items-center gap-2 pr-3" data-unresolved-thread={ strconv.FormatInt(t.ID, 10) }>
+						<a href={ templ.SafeURL(threadFilesURL(owner, repo, pullNumber, t.ID)) } class="flex-1 min-w-0 flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
+							<span class="flex items-center gap-2 min-w-0">
+								<span class="font-mono text-[12px] text-foreground min-w-0 flex"><span class="truncate [direction:rtl]"><bdi>{ t.Path }</bdi></span><span class="shrink-0">:{ strconv.Itoa(t.Line) }</span></span>
+								if t.Outdated {
+									<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
+								}
+							</span>
+							<span class="flex flex-col sm:flex-row sm:items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground min-w-0">
+								<span class="truncate min-w-0 sm:flex-1">{ t.Excerpt }</span>
+								<span class="shrink-0 text-xs">{ t.Author } · { replyCountLabel(t.Replies) }</span>
+							</span>
+						</a>
+						if t.CanResolve {
+							<button
+								type="button"
+								hx-post={ fmt.Sprintf("/api/repos/%s/%s/pulls/%d/review_threads/%d/resolve", owner, repo, pullNumber, t.ID) }
+								hx-swap="none"
+								hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Conversation resolved'}));location.reload();}"
+								aria-label={ "Resolve conversation on " + t.Path + ":" + strconv.Itoa(t.Line) }
+								class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0"
+							>
+								Resolve
+							</button>
+						}
+					</li>
+				}
+			</ul>
+		</div>
+	</li>
+}
+
+func threadFilesURL(owner, repo string, pullNumber int, threadID int64) string {
+	return fmt.Sprintf("/%s/%s/pulls/%d/files#thread-%d", owner, repo, pullNumber, threadID)
 }
 
 func replyCountLabel(n int) string {

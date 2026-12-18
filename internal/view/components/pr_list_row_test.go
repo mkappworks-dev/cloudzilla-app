@@ -151,3 +151,30 @@ func TestPRListRow_CommentCount(t *testing.T) {
 		t.Errorf("CommentCount 0: expected no comment indicator, got: %s", buf.String())
 	}
 }
+
+func TestPRListRow_ConflictsAndUnresolvedMarkers(t *testing.T) {
+	render := func(d PRListRowData) string {
+		var buf bytes.Buffer
+		if err := PRListRow(d).Render(context.Background(), &buf); err != nil {
+			t.Fatalf("render: %v", err)
+		}
+		return buf.String()
+	}
+	base := PRListRowData{OwnerName: "o", RepoName: "r", Number: 1, Title: "t", Author: "a", State: "open", OpenedAt: "now"}
+
+	plain := render(base)
+	if strings.Contains(plain, "data-row-marker") {
+		t.Errorf("a row without conflicts or threads draws a marker: %s", plain)
+	}
+
+	base.Conflicts, base.Unresolved = true, 1
+	out := render(base)
+	for _, want := range []string{`aria-label="Conflicts with the base branch"`, `title="1 unresolved thread"`, "1 unresolved"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("row lacks %q", want)
+		}
+	}
+	if strings.Index(out, `data-row-marker="conflicts"`) > strings.Index(out, `data-row-marker="unresolved"`) {
+		t.Error("Conflicts should lead the status cluster, before the unresolved count")
+	}
+}

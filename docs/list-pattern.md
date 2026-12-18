@@ -41,6 +41,22 @@ a tooltip naming its shortcut, and is disabled with a reason when it cannot appl
   whole list container back (`NotificationsInbox` into `#notifications-view`), so the view stays where the caller was.
 - The row action and its bulk form share one server endpoint: a row posts one id, the bar posts the selected ids.
 
+## Pull request rows
+
+`components.PRListRow` draws every pull request list (a repository's, `/pulls`, search). Its status cluster says what
+stands between an open pull request and a merge, and wraps under the meta line on a phone:
+
+- **Conflicts** (red) when head and base changed the same path, from `CodeService.Mergeability`. It is memoized per
+  (repository, base tip, head tip), so a list pays one in-memory merge per open pull request per push; a check that
+  fails draws nothing.
+- **Changes requested**, **Review required** and the check count, as before. "Review required" needs each base branch's
+  rule, so `/pulls` leaves it out.
+- **N unresolved** (muted) counts open review threads with a published comment
+  (`PullReviewThreadStore.CountUnresolvedByPullIDs`, one query per page). It never blocks a merge by itself.
+
+Merged and closed rows draw none of these. Other branch protection rules (signed commits, code owners, resolved threads)
+are left to the pull request page, since each needs a rule lookup and a history walk per row.
+
 ## Select many
 
 A checkbox per row swaps the list header for a selection bar that carries the same actions.

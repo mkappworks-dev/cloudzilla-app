@@ -153,12 +153,12 @@ func mergeStateOf(d MergeabilityBoxData) mergeState {
 templ MergeabilityBox(d MergeabilityBoxData) {
 	{{ st := mergeStateOf(d) }}
 	<section id="merge-box" aria-label="Mergeability" class="border border-border rounded-md">
-		<header class={ "px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3", mergeHeaderClass(st) }>
+		<header class={ "px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3", mergeHeaderClass(d, st) }>
 			<span class={ "h-8 w-8 rounded-full grid place-items-center shrink-0", mergeIconClass(st) }>
 				@mergeStateIcon(st)
 			</span>
 			<div class="min-w-0">
-				<h3 class={ "text-[14px] font-semibold", mergeTitleClass(st) }>{ mergeTitle(d, st) }</h3>
+				<h3 class={ "text-[14px] font-semibold", mergeTitleClass(d, st) }>{ mergeTitle(d, st) }</h3>
 				<p class="text-[12px] text-muted-foreground mt-0.5">{ mergeSubtitle(d, st) }</p>
 			</div>
 		</header>
@@ -671,7 +671,16 @@ func mergeBase(d MergeabilityBoxData) string {
 	return d.BaseBranch
 }
 
-func mergeHeaderClass(st mergeState) string {
+// readyWithNotes is a Ready box that still carries notes: it stays mergeable, but a green header would read the notes
+// as fine print.
+func readyWithNotes(d MergeabilityBoxData, st mergeState) bool {
+	return st == mergeReady && readyRemainder(d) != ""
+}
+
+func mergeHeaderClass(d MergeabilityBoxData, st mergeState) string {
+	if readyWithNotes(d, st) {
+		return "bg-muted/40"
+	}
 	switch st {
 	case mergeReady:
 		return "bg-success/10"
@@ -704,7 +713,10 @@ func readyForReviewClass(conflicts bool) string {
 	return "h-9 px-4 text-[13px] font-medium rounded-md bg-success-fill text-success-fill-foreground hover:bg-success-fill/90"
 }
 
-func mergeTitleClass(st mergeState) string {
+func mergeTitleClass(d MergeabilityBoxData, st mergeState) string {
+	if readyWithNotes(d, st) {
+		return "text-foreground"
+	}
 	switch st {
 	case mergeReady:
 		return "text-success"

@@ -35,6 +35,7 @@ type PullService struct {
 	mentions      *store.MentionStore
 	issues        *store.IssueStore
 	protections   *store.BranchProtectionStore
+	reviewThreads *store.PullReviewThreadStore
 	threads       threadAutoSubscriber
 	runs          pullRunStarter
 	notifs        autoMergeNotifier
@@ -150,6 +151,65 @@ func (s *PullService) syncKeywordLinks(ctx context.Context, repo *model.Reposito
 	}
 }
 
+// WithReviewThreads lets list rows count each pull request's unresolved threads.
+func (s *PullService) WithReviewThreads(t *store.PullReviewThreadStore) *PullService {
+	s.reviewThreads = t
+	return s
+}
+
+// RowMarkers are what a list row says about an open pull request beyond its reviews and checks.
+type RowMarkers struct {
+	HasConflicts      bool
+	UnresolvedThreads int
+}
+
+// rowConflicts reports a conflict between head and base. A failed check reports none: the row is a hint, and the pull
+// request page says what went wrong. Mergeability is memoized per tip pair, so a list pays once per push.
+func (s *PullService) rowConflicts(ctx context.Context, owner, repoName, base, head string) bool {
+	if s.code == nil {
+		return false
+	}
+	m, err := s.code.Mergeability(ctx, owner, repoName, base, head)
+	return err == nil && m.HasConflicts
+}
+
+func (s *PullService) unresolvedCounts(ctx context.Context, pullIDs []int64) (map[int64]int, error) {
+	if s.reviewThreads == nil {
+		return nil, nil
+	}
+	counts, err := s.reviewThreads.CountUnresolvedByPullIDs(ctx, pullIDs)
+	if err != nil {
+		return nil, fmt.Errorf("count unresolved threads: %w", err)
+	}
+	return counts, nil
+}
+
+// ListRowMarkers fills RowMarkers for the open pull requests among items, which may span repositories.
+func (s *PullService) ListRowMarkers(ctx context.Context, items []store.PullListItem) (map[int64]RowMarkers, error) {
+	var open []store.PullListItem
+	ids := []int64{}
+	for _, it := range items {
+		if it.State == string(model.PRStateOpen) {
+			open = append(open, it)
+			ids = append(ids, it.ID)
+		}
+	}
+	counts, err := s.unresolvedCounts(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[int64]RowMarkers, len(open))
+	for _, it := range open {
+		owner, name, _ := strings.Cut(it.RepoFullName, "/")
+		pr := model.PullRequest{Number: it.Number, HeadBranch: it.HeadBranch, CrossRepo: it.CrossRepo}
+		out[it.ID] = RowMarkers{
+			HasConflicts:      s.rowConflicts(ctx, owner, name, it.BaseBranch, pr.HeadRef()),
+			UnresolvedThreads: counts[it.ID],
+		}
+	}
+	return out, nil
+}
+
 func (s *PullService) WithCIDeps(code *CodeService, commitStatus *CommitStatusService, reviews *store.PullReviewStore, labels *store.LabelStore, assignees *store.AssigneeStore, comments *store.CommentStore) *PullService {
 	s.code = code
 	s.commitStatus = commitStatus
@@ -167,6 +227,7 @@ type PullListRow struct {
 	CIPassing    int
 	CITotal      int
 	CommentCount int
+	RowMarkers
 	// ReviewState is "changes_requested", "approved", "required" or "none"; empty unless the PR is open and not a draft.
 	ReviewState   string
 	Reviewers     []model.PullReview
@@ -247,6 +308,16 @@ func (s *PullService) listRows(ctx context.Context, owner, repoName string, pull
 			return nil, fmt.Errorf("list assignees: %w", err)
 		}
 	}
+	var openIDs []int64
+	for _, p := range pulls {
+		if p.State == model.PRStateOpen {
+			openIDs = append(openIDs, p.ID)
+		}
+	}
+	unresolved, err := s.unresolvedCounts(ctx, openIDs)
+	if err != nil {
+		return nil, err
+	}
 	var commentsByPull map[int64]int
 	if s.commentStore != nil {
 		if commentsByPull, err = s.commentStore.CountByPullIDs(ctx, pullIDs); err != nil {
@@ -265,6 +336,10 @@ func (s *PullService) listRows(ctx context.Context, owner, repoName string, pull
 		}
 		if p.State == model.PRStateOpen && !p.IsDraft {
 			row.ReviewState = reviewStates[p.ID]
+		}
+		if p.State == model.PRStateOpen {
+			row.UnresolvedThreads = unresolved[p.ID]
+			row.HasConflicts = s.rowConflicts(ctx, owner, repoName, p.BaseBranch, p.HeadRef())
 		}
 		if s.code != nil {
 			if commit, _, err := s.code.ResolveRef(ctx, owner, repoName, p.HeadRef()); err == nil {

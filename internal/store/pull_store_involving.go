@@ -39,7 +39,8 @@ func (s *PullStore) ListInvolving(ctx context.Context, userID int64, f ListFilte
 	}
 	items, err := s.scanPullListItems(ctx,
 		`SELECT pr.id, pr.number, pr.title, pr.state, pr.is_draft, pr.author_id, COALESCE(u.username, ''),
-		        r.owner_name || '/' || r.name AS repo_full_name, pr.updated_at, pr.created_at, pr.head_branch, pr.base_branch
+		        r.owner_name || '/' || r.name AS repo_full_name, pr.updated_at, pr.created_at, pr.head_branch, pr.base_branch,
+		        `+crossRepoColumn("pr")+`
 		 `+from+` WHERE `+cond+` ORDER BY `+f.orderBy(pullListTable)+paging, b.args...)
 	if err != nil {
 		return nil, 0, err

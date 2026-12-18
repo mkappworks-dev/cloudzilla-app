@@ -89,6 +89,13 @@ Mocks show the happy path. These real states are not drawn:
 - **Reviews on the Conversation tab.** In `pr.html` the review-bot "Changes requested" entry lists the threads it
   published: path and line, the first comment's opening words, the reply count and a Resolved or Outdated pill, each a
   link to the thread on the Files tab. The "Approved" entry holds no threads and shows no list.
+- **Unresolved conversations.** `pr.html#pr=open` (and `#pr=draft`) ends the timeline with "2 unresolved conversations":
+  the review-bot's two open threads (one Outdated), each linking to the thread on the Files tab, with Resolve for
+  `#viewer=reviewer|author` and none for `readonly`. Merged and closed show no entry. The real page lists only threads
+  that hold a published comment the viewer can see.
+- **Ready with notes.** The `#merge=ready` box is behind the base and has unresolved threads, so its header is neutral
+  (`bg-muted/40`, title `text-foreground`) while the icon and Merge stay green; a Ready box with nothing to note stays
+  green and has no mock.
 - **Blocker strip.** All four PR mocks carry the "Blocked" row under the "wants to merge" line, one link per blocker.
   `pr.html` follows its box: `#merge=conflicts|changes|failing|needs|checks-pending` each list what that box marks
   failing (`changes` adds "0 of 1 approvals"), `#pr=draft` shows only "Draft", and `ready`, `auto` and `#pr=merged` show
@@ -191,6 +198,9 @@ Some controls and forms have no behaviour. In particular:
   now) and the 10-mirror cap line have no mock.
 - **Mock-only state:** `admin_mirrors.html?state=off` draws the list with `mirror.enabled` off (the warning, no next
   sync); `?state=empty` draws an instance with no mirrors.
+- **List row markers.** `pulls.html` draws "Conflicts" on #338 and "N unresolved" on #341 and #338; `my_pulls.html`
+  draws "2 unresolved" on #341 and Conflicts with "1 unresolved" on #319 (Review requests tab). `search.html` uses the
+  same row. The status cluster wraps under the meta line at 390px.
 - **Mock-only state:** `pulls.html?empty=open` empties the Open tab of a repository whose pull requests are in other
   states (it names them: "Also here: 1 draft, 2 merged, 1 closed"). `milestones.html?empty=open` and `?empty=closed`
   draw each tab's empty message (`#closed` opens the Closed tab). `repo_transfers.html` ends with its empty state once
