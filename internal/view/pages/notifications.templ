@@ -195,6 +195,15 @@ func notifQueryOf(d view.NotificationsData) notifQuery {
 	return notifQuery{Filter: d.Filter, Reason: d.Reason, Repo: d.Repo, Text: d.Text}
 }
 
+func (n notifQuery) filtered() bool {
+	return n.Reason != "" || n.Repo != "" || n.Text != ""
+}
+
+// unfiltered is the same tab with the reason, repository and text dropped.
+func (n notifQuery) unfiltered() notifQuery {
+	return notifQuery{Filter: n.Filter}
+}
+
 // in is the same view on another state tab.
 func (n notifQuery) in(filter string) notifQuery {
 	n.Filter = filter
@@ -253,7 +262,7 @@ func notifEmpty(n notifQuery) string {
 
 const notifNavClass = "flex shrink-0 items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent"
 
-templ notifNavLink(label, filter string, nq notifQuery, count int, showCount bool) {
+templ notifNavLink(label, filter string, nq notifQuery, count, all int, showCount bool) {
 	<a
 		href={ templ.SafeURL(nq.in(filter).url(1)) }
 		class={ notifNavClass, templ.KV("bg-accent font-semibold", filter == nq.Filter) }
@@ -262,7 +271,12 @@ templ notifNavLink(label, filter string, nq notifQuery, count int, showCount boo
 		}
 	>
 		<span>{ label }</span>
-		if showCount {
+		if nq.filtered() {
+			<span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap" title={ strconv.Itoa(count) + " of " + strconv.Itoa(all) + " match the filters" }>
+				<span class="text-foreground">{ strconv.Itoa(count) }</span><span aria-hidden="true">/{ strconv.Itoa(all) }</span>
+				<span class="sr-only">of { strconv.Itoa(all) } match</span>
+			</span>
+		} else if showCount {
 			<span class="font-mono text-[12px] text-muted-foreground">{ strconv.Itoa(count) }</span>
 		}
 	</a>
@@ -446,13 +460,13 @@ templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 // NotificationsInbox is the HTMX swap target for the row and bulk actions: filter sidebar, reason chips, list and pager.
 templ NotificationsInbox(data view.NotificationsData) {
 	{{ nq := notifQueryOf(data) }}
-	<div id="notifications-view" class="grid gap-6 md:grid-cols-[210px_1fr]" x-data={ "czNotifInbox(" + strconv.Itoa(len(data.Groups)) + ")" } @keydown.window="key($event)">
+	<div id="notifications-view" class="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[210px_1fr]" x-data={ "czNotifInbox(" + strconv.Itoa(len(data.Groups)) + ")" } @keydown.window="key($event)">
 		<aside class="sticky top-0 z-20 bg-background py-2 md:py-0 md:static md:z-auto md:bg-transparent" aria-label="Notification filters">
 			<nav data-scroll-strip class="flex md:flex-col gap-1 md:gap-0.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-				@notifNavLink("Inbox", "inbox", nq, data.InboxCount, data.InboxCount != data.UnreadCount)
-				@notifNavLink("Unread", "unread", nq, data.UnreadCount, true)
-				@notifNavLink("Read", "read", nq, data.ReadCount, true)
-				@notifNavLink("Saved", "saved", nq, data.SavedCount, true)
+				@notifNavLink("Inbox", "inbox", nq, data.InboxCount, data.All.Inbox, data.InboxCount != data.UnreadCount)
+				@notifNavLink("Unread", "unread", nq, data.UnreadCount, data.All.Unread, true)
+				@notifNavLink("Read", "read", nq, data.ReadCount, data.All.Read, true)
+				@notifNavLink("Saved", "saved", nq, data.SavedCount, data.All.Saved, true)
 			</nav>
 			<a href="/settings#notifications" class="mt-3 hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent">
 				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
@@ -577,7 +591,9 @@ templ NotificationsInbox(data view.NotificationsData) {
 				<section class="border border-border rounded-md bg-card overflow-hidden">
 					<div class="px-4 py-16 text-center flex flex-col items-center gap-2">
 						<p class="text-[13px] text-muted-foreground">{ notifEmpty(nq) }</p>
-						if data.Filter == "read" {
+						if nq.filtered() {
+							<a href={ templ.SafeURL(nq.unfiltered().url(1)) } class="mt-1 text-[13px] font-medium text-foreground underline underline-offset-2">Clear filters</a>
+						} else if data.Filter == "read" {
 							<p class="text-[12.5px] text-muted-foreground max-w-sm">Threads you open or mark as read move here, so you can find them again.</p>
 							<a href={ templ.SafeURL(nq.in("inbox").url(1)) } class="mt-1 text-[13px] font-medium text-foreground underline underline-offset-2">Back to the inbox</a>
 						}

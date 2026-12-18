@@ -58,9 +58,9 @@ templ BranchesList(data view.BranchesFragData) {
 							<span class="flex-1 md:flex-none md:w-44 md:text-right">
 								@branchDivergence(b, data.DefaultBranch)
 							</span>
-							<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "commits", b.Name, "")) } class="text-xs text-muted-foreground hover:text-foreground">commits</a>
+							@refHistoryLink(codeurl.Path(data.Owner, data.RepoName, "commits", b.Name, ""), b.Name)
 							if data.CanWrite && !b.IsDefault {
-								@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
+								@components.Button(components.ButtonDestructiveGhost, components.ButtonSizeIcon, templ.Attributes{
 									"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/branches?" + branchListQuery(data, data.Page, url.Values{"name": {b.Name}}),
 									"hx-target":           "#branches-list",
 									"hx-swap":             "outerHTML",
@@ -71,13 +71,12 @@ templ BranchesList(data view.BranchesFragData) {
 									"data-toast":          "Branch deleted",
 									"type":                "button",
 									"aria-label":          "Delete branch " + b.Name,
-									"class":               "w-[5.25rem]",
+									"title":               "Delete branch " + b.Name,
 								}) {
 									@components.TrashIcon()
-									Delete
 								}
 							} else if data.CanWrite {
-								<span class="w-[5.25rem] shrink-0" aria-hidden="true"></span>
+								<span class="w-8 shrink-0" aria-hidden="true"></span>
 							}
 						</div>
 					</div>
@@ -97,6 +96,13 @@ templ BranchesList(data view.BranchesFragData) {
 			</div>
 		}
 	</div>
+}
+
+templ refHistoryLink(href, name string) {
+	<a href={ templ.SafeURL(href) } class="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] text-foreground hover:bg-accent" aria-label={ "Commit history of " + name } title={ "Commit history of " + name }>
+		<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>
+		History
+	</a>
 }
 
 templ branchDivergence(b service.BranchRow, defaultBranch string) {
@@ -138,9 +144,9 @@ templ TagsList(data view.TagsFragData) {
 						<span class="text-xs text-muted-foreground font-mono shrink-0">{ t.Hash }</span>
 					</div>
 					<div class="flex items-center justify-end gap-3 sm:ml-4 sm:shrink-0">
-						<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "commits", t.Name, "")) } class="text-xs text-muted-foreground hover:text-foreground">commits</a>
+						@refHistoryLink(codeurl.Path(data.Owner, data.RepoName, "commits", t.Name, ""), t.Name)
 						if data.CanWrite {
-							@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
+							@components.Button(components.ButtonDestructiveGhost, components.ButtonSizeIcon, templ.Attributes{
 								"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/tags?name=" + url.QueryEscape(t.Name),
 								"hx-target":           "#tags-list",
 								"hx-swap":             "outerHTML",
@@ -151,10 +157,9 @@ templ TagsList(data view.TagsFragData) {
 								"data-toast":          "Tag deleted",
 								"type":                "button",
 								"aria-label":          "Delete tag " + t.Name,
-								"class":               "w-[5.25rem]",
+								"title":               "Delete tag " + t.Name,
 							}) {
 								@components.TrashIcon()
-								Delete
 							}
 						}
 					</div>

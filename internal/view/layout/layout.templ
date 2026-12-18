@@ -26,7 +26,7 @@ var externalLink = templ.Attributes{"target": "_blank", "rel": "noopener"}
 
 templ Base(base view.BasePage, title string) {
 	<!DOCTYPE html>
-	<html lang="en" class="dark" data-code-light={ base.CodeThemeLight() } data-code-dark={ base.CodeThemeDark() } if base.ShortcutsOff { data-shortcuts="off" }>
+	<html lang="en" data-code-light={ base.CodeThemeLight() } data-code-dark={ base.CodeThemeDark() } if base.ShortcutsOff { data-shortcuts="off" }>
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -41,14 +41,12 @@ templ Base(base view.BasePage, title string) {
 			// A control that only works with scripts steps aside for its <noscript> stand-in.
 			<noscript><style>.js-only { display: none !important; }</style></noscript>
 			<script>
-				// Theme bootstrap: applied before paint so there's no flash of wrong theme.
+				// Theme bootstrap: applied before paint so there's no flash of wrong theme. Without it <html> has no theme
+				// class and the stylesheet follows prefers-color-scheme.
 				(function() {
 					var saved = localStorage.getItem('cz-theme');
 					var systemLight = window.matchMedia('(prefers-color-scheme: light)').matches;
-					if (saved === 'light' || (!saved && systemLight)) {
-						document.documentElement.classList.remove('dark');
-						document.documentElement.classList.add('light');
-					}
+					document.documentElement.classList.add(saved === 'light' || (!saved && systemLight) ? 'light' : 'dark');
 				})();
 				// error doesn't bubble, so capture it: an avatar whose object is gone
 				// hides itself and leaves the initials beneath it showing.
@@ -194,7 +192,7 @@ templ Base(base view.BasePage, title string) {
 							</a>
 						}
 
-						<button type="button" id="theme-toggle" class="text-muted-foreground hover:text-foreground h-7 w-7 grid place-items-center rounded-md border border-input hover:bg-accent" aria-pressed="false" aria-label="Switch to light theme" title="Switch to light theme">
+						<button type="button" id="theme-toggle" class="js-only text-muted-foreground hover:text-foreground h-7 w-7 grid place-items-center rounded-md border border-input hover:bg-accent" aria-pressed="false" aria-label="Switch to light theme" title="Switch to light theme">
 							<svg class="dark-only" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
 							<svg class="light-only hidden" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
 						</button>

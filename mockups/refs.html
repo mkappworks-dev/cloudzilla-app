@@ -128,7 +128,8 @@
 <script>
 (function () {
   var DEFAULT_BADGE = '<span class="shrink-0"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">default</span></span>';
-  var DELETE_CLASS = 'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 text-destructive bg-transparent hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] w-[5.25rem]';
+  var DELETE_CLASS = 'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 w-8';
+  var HISTORY = '<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>';
   var TRASH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>';
   var DATA = {
     branch: [
@@ -177,9 +178,9 @@
       '<span class="text-xs text-muted-foreground font-mono shrink-0">' + r.hash + '</span></div>' + meta + '</div>' +
       '<div class="' + actions + '">' +
       (kind === 'branch' ? '<span class="flex-1 md:flex-none md:w-44 md:text-right">' + div(r) + '</span>' : '') +
-      '<a href="commits.html" class="text-xs text-muted-foreground hover:text-foreground">commits</a>' +
-      (r.def ? '<span class="w-[5.25rem] shrink-0" aria-hidden="true"></span>'
-        : '<button type="button" data-delete="' + esc(r.name) + '" aria-label="Delete ' + kind + ' ' + esc(r.name) + '" class="' + DELETE_CLASS + '">' + TRASH + 'Delete</button>') +
+      '<a href="commits.html" class="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] text-foreground hover:bg-accent" aria-label="Commit history of ' + esc(r.name) + '" title="Commit history of ' + esc(r.name) + '">' + HISTORY + 'History</a>' +
+      (r.def ? '<span class="w-8 shrink-0" aria-hidden="true"></span>'
+        : '<button type="button" data-delete="' + esc(r.name) + '" aria-label="Delete ' + kind + ' ' + esc(r.name) + '" title="Delete ' + kind + ' ' + esc(r.name) + '" class="' + DELETE_CLASS + '">' + TRASH + '</button>') +
       '</div></div>';
   }
   var PLURAL = { branch: 'branches', tag: 'tags' };

@@ -24,7 +24,7 @@ func TestBranchesList_DefaultBranchKeepsTheDeleteColumn(t *testing.T) {
 		Owner: "alice", RepoName: "app", CanWrite: true,
 		Rows: []service.BranchRow{{Name: "main", IsDefault: true}, {Name: "dev"}},
 	})
-	if got := strings.Count(out, `w-[5.25rem] shrink-0" aria-hidden="true"`); got != 1 {
+	if got := strings.Count(out, `w-8 shrink-0" aria-hidden="true"`); got != 1 {
 		t.Errorf("want one placeholder for the default branch, got %d", got)
 	}
 	if got := strings.Count(out, `aria-label="Delete branch`); got != 1 {

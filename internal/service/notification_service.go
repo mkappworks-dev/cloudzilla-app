@@ -131,6 +131,18 @@ type NotificationPage struct {
 	UnreadCount int
 	ReadCount   int
 	SavedCount  int
+	// All is each tab's size without the reason, repository and text, so a search with no hits still says what it
+	// searched; it equals the counts above when nothing filters.
+	All NotifTabCounts
+}
+
+type NotifTabCounts struct {
+	Inbox, Unread, Read, Saved int
+}
+
+// Filtered reports whether a reason, repository or text narrows the tabs.
+func (p NotificationPage) Filtered() bool {
+	return p.Reason != "" || p.Repo != "" || p.Text != ""
 }
 
 var notifReasons = []string{store.NotifReasonMention, store.NotifReasonReviewRequested, store.NotifReasonAssigned, store.NotifReasonSubscribed}
@@ -173,11 +185,14 @@ const MaxInboxRepos = 50
 func (s *NotificationService) ListPage(ctx context.Context, userID int64, f store.NotifFilter, page int) (NotificationPage, error) {
 	f = normalizeInbox(f)
 	p := NotificationPage{Filter: f.State, Reason: f.Reason, Repo: f.Repo, Text: f.Text}
-	for state, n := range map[string]*int{store.NotifFilterInbox: &p.InboxCount, store.NotifFilterUnread: &p.UnreadCount, store.NotifFilterRead: &p.ReadCount, store.NotifFilterSaved: &p.SavedCount} {
-		var err error
-		cf := f
-		cf.State = state
-		if *n, err = s.notifs.CountThreads(ctx, userID, cf); err != nil {
+	counts, err := s.tabCounts(ctx, userID, f)
+	if err != nil {
+		return NotificationPage{}, err
+	}
+	p.InboxCount, p.UnreadCount, p.ReadCount, p.SavedCount = counts.Inbox, counts.Unread, counts.Read, counts.Saved
+	p.All = counts
+	if p.Filtered() {
+		if p.All, err = s.tabCounts(ctx, userID, store.NotifFilter{}); err != nil {
 			return NotificationPage{}, err
 		}
 	}
@@ -193,7 +208,6 @@ func (s *NotificationService) ListPage(ctx context.Context, userID int64, f stor
 	}
 	p.TotalPages = max(1, (p.Total+NotificationsPerPage-1)/NotificationsPerPage)
 	p.Page = min(max(page, 1), p.TotalPages)
-	var err error
 	if p.Items, err = s.notifs.ListThreadPage(ctx, userID, f, NotificationsPerPage, (p.Page-1)*NotificationsPerPage); err != nil {
 		return NotificationPage{}, err
 	}
@@ -201,6 +215,19 @@ func (s *NotificationService) ListPage(ctx context.Context, userID int64, f stor
 		return NotificationPage{}, err
 	}
 	return p, nil
+}
+
+// tabCounts counts userID's inbox rows under each state tab for f's reason, repository and text.
+func (s *NotificationService) tabCounts(ctx context.Context, userID int64, f store.NotifFilter) (NotifTabCounts, error) {
+	var c NotifTabCounts
+	for state, n := range map[string]*int{store.NotifFilterInbox: &c.Inbox, store.NotifFilterUnread: &c.Unread, store.NotifFilterRead: &c.Read, store.NotifFilterSaved: &c.Saved} {
+		f.State = state
+		var err error
+		if *n, err = s.notifs.CountThreads(ctx, userID, f); err != nil {
+			return NotifTabCounts{}, err
+		}
+	}
+	return c, nil
 }
 
 // MarkDone marks userID's notifications among ids read, each with the older notifications on its

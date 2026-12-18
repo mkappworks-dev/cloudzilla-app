@@ -341,3 +341,23 @@ func TestBase_SignOutWithoutScripts(t *testing.T) {
 		t.Error("a signed-out page offers Sign out")
 	}
 }
+
+// Without JavaScript the stylesheet follows prefers-color-scheme only while <html> has no theme class.
+func TestBase_ThemeClassComesFromTheScriptAlone(t *testing.T) {
+	var page strings.Builder
+	if err := layout.Base(view.BasePage{}, "Home").Render(context.Background(), &page); err != nil {
+		t.Fatal(err)
+	}
+	out := page.String()
+	html := out[strings.Index(out, "<html"):]
+	html = html[:strings.Index(html, ">")]
+	if strings.Contains(html, "class=") {
+		t.Errorf("<html> renders a theme class: %s", html)
+	}
+	if !strings.Contains(out, "classList.add(saved === 'light' || (!saved && systemLight) ? 'light' : 'dark')") {
+		t.Error("the head script no longer sets the theme class")
+	}
+	if !strings.Contains(out, `id="theme-toggle" class="js-only `) {
+		t.Error("the theme toggle shows without JavaScript, where it cannot work")
+	}
+}

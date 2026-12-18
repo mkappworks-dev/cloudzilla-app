@@ -93,13 +93,24 @@ func TestSwatch(t *testing.T) {
 func TestStylesheet_ScopesEachThemeToItsMode(t *testing.T) {
 	css := string(Stylesheet())
 	for _, want := range []string{
-		`html:not(.dark)[data-code-light="github"] .hl {`,
-		`html:not(.dark)[data-code-light="github"] .hl-k {`,
+		`html.light[data-code-light="github"] .hl {`,
+		`html.light[data-code-light="github"] .hl-k {`,
 		`html.dark[data-code-dark="dracula"] .hl {`,
 		`html.dark[data-code-dark="dracula"] .hl-cm {`,
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("stylesheet lacks %q", want)
+		}
+	}
+	// Without JavaScript <html> has neither class, and the system theme picks the code theme.
+	for mode, want := range map[string]string{
+		"light": `html:not(.light, .dark)[data-code-light="github"] .hl-k {`,
+		"dark":  `html:not(.light, .dark)[data-code-dark="dracula"] .hl-cm {`,
+	} {
+		media := "@media (prefers-color-scheme: " + mode + ") {"
+		i, j := strings.Index(css, media), strings.Index(css, want)
+		if i < 0 || j < i || strings.Contains(css[i:j], "\n}\n") {
+			t.Errorf("%q is not inside %q", want, media)
 		}
 	}
 	if strings.Contains(css, `.hl-w {`) || strings.Contains(css, `.hl-err {`) {
@@ -121,8 +132,8 @@ func TestStylesheet_EveryHlRuleSetsAColor(t *testing.T) {
 			t.Errorf("rule has no color: %s", line)
 		}
 	}
-	if rules != len(Themes) {
-		t.Errorf("found %d .hl rules, want one per theme (%d)", rules, len(Themes))
+	if rules != 2*len(Themes) {
+		t.Errorf("found %d .hl rules, want two per theme, with and without JavaScript (%d)", rules, 2*len(Themes))
 	}
 }
 

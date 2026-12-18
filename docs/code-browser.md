@@ -417,9 +417,10 @@ repo home, the default branch opens the home page and other refs open their tree
 
 `internal/highlight` runs Chroma on the server and emits `<span class="hl-<token>">` with no inline colors.
 `cmd/server/frontend/static/code-themes.css` holds every catalog theme, scoped by `html.dark[data-code-dark="…"]` or
-`html:not(.dark)[data-code-light="…"]`. The layout writes the viewer's saved pair (Settings → Appearance,
-`users.code_theme_light/dark`) onto `<html>`, so the site's light/dark toggle switches code themes with no script. Code
-containers carry the `hl` class for the theme's background.
+`html.light[data-code-light="…"]`, then repeated under `prefers-color-scheme` for an `<html>` with neither class: the
+head script sets one before paint, so only a page without JavaScript reads the system theme. The layout writes the
+viewer's saved pair (Settings → Appearance, `users.code_theme_light/dark`) onto `<html>`, so the site's light/dark
+toggle switches code themes with no script. Code containers carry the `hl` class for the theme's background.
 
 Generation enforces WCAG AA: a token colour under 4.5:1 against its background, or against that background under a diff
 row's add or delete tint, is moved in lightness only, keeping its hue, until it passes (`highlight.readable`). Many
