@@ -16,7 +16,7 @@ func TestAccountPullRows(t *testing.T) {
 		{ID: 4, Number: 4, Title: "done", State: "merged", RepoFullName: "a/r"},
 	}
 	states := map[int64]string{1: "approved", 2: "approved", 3: "required", 4: "approved"}
-	rows := accountPullRows(pulls, "open", "", nil, nil, nil, nil, states)
+	rows := accountPullRows(pulls, "open", "", nil, nil, nil, nil, states, nil)
 
 	if r := rows[0]; r.OwnerName != "a" || r.RepoName != "r" || !r.ShowRepo || r.HeadBranch != "feat/x" || r.BaseBranch != "main" || r.ReviewState != "approved" || !r.HideState {
 		t.Errorf("open row = %+v", r)

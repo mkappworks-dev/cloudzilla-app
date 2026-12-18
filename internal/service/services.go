@@ -176,7 +176,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	userSvc.WithExports(exportSvc)
 	orgSvc.WithAvatars(avatarSvc)
 	pullEventSvc := NewPullEventService(stores.PullEvent)
-	pullSvc := NewPullService(stores.Pull, stores.Repo, repoSvc).WithAutoMergeNotifier(notifSvc).WithCIDeps(
+	pullSvc := NewPullService(stores.Pull, stores.Repo, repoSvc).WithAutoMergeNotifier(notifSvc).WithReviewThreads(stores.PullReviewThread).WithCIDeps(
 		code, commitStatusSvc, stores.PullReview, stores.Label, stores.Assignee, stores.Comment,
 	).WithReviewerDeps(stores.ContributorStats, stores.User).WithMentionStore(stores.Mention).WithIssueStore(stores.Issue).WithBranchProtections(stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithPullEvents(pullEventSvc)
 	ciSecretSvc := NewCISecretService(stores.CISecret, secrets, repoSvc)

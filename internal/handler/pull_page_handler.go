@@ -114,6 +114,8 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 			CIPassing:    sr.CIPassing,
 			CITotal:      sr.CITotal,
 			CommentCount: sr.CommentCount,
+			Conflicts:    sr.HasConflicts,
+			Unresolved:   sr.UnresolvedThreads,
 			ReviewState:  sr.ReviewState,
 			HeadBranch:   sr.HeadBranch,
 			BaseBranch:   sr.BaseBranch,

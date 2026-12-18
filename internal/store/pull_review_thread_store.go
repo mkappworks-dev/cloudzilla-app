@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
@@ -83,6 +84,38 @@ func (s *PullReviewThreadStore) CountUnresolved(ctx context.Context, pullID int6
 		return 0, fmt.Errorf("pull review threads count unresolved: %w", err)
 	}
 	return n, nil
+}
+
+// CountUnresolvedByPullIDs is CountUnresolved for a page of pull requests; one with none is absent from the map.
+func (s *PullReviewThreadStore) CountUnresolvedByPullIDs(ctx context.Context, pullIDs []int64) (map[int64]int, error) {
+	out := map[int64]int{}
+	if len(pullIDs) == 0 {
+		return out, nil
+	}
+	placeholders := make([]string, len(pullIDs))
+	args := make([]any, len(pullIDs))
+	for i, id := range pullIDs {
+		placeholders[i] = fmt.Sprintf("$%d", i+1)
+		args[i] = id
+	}
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT t.pull_id, COUNT(*) FROM pull_review_threads t
+		 WHERE t.pull_id IN (`+strings.Join(placeholders, ",")+`) AND t.resolved_at IS NULL
+		   AND EXISTS (SELECT 1 FROM pull_line_comments c WHERE c.thread_id = t.id AND c.pending_review_id IS NULL)
+		 GROUP BY t.pull_id`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("pull review threads count unresolved by pull: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, err
+		}
+		out[id] = n
+	}
+	return out, rows.Err()
 }
 
 // FirstUnresolved returns the oldest thread CountUnresolved counts, or 0 when there is none.

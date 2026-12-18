@@ -256,6 +256,11 @@ func (h *Handler) PageAccountPulls(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("pulls: failed to load review states", "error", err)
 		reviewStates = nil
 	}
+	markers, err := h.Services.Pull.ListRowMarkers(ctx, pulls)
+	if err != nil {
+		slog.Warn("pulls: failed to load row markers", "error", err)
+		markers = nil
+	}
 
 	tabCounts, err := h.Services.Pull.CountsForUser(ctx, claims.UserID)
 	if err != nil {
@@ -273,7 +278,7 @@ func (h *Handler) PageAccountPulls(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.AccountPulls(view.AccountPullsData{
 		BasePage:       withAccountSubnav(basePage(r, h.Services), "pulls", h.accountCounts(ctx, claims.UserID)),
 		AccountListNav: nav,
-		Rows:           accountPullRows(pulls, state, q.Sort, commentCounts, pullLabels, pullCI, pullReviewers, reviewStates),
+		Rows:           accountPullRows(pulls, state, q.Sort, commentCounts, pullLabels, pullCI, pullReviewers, reviewStates, markers),
 	}))
 }
 
@@ -486,7 +491,7 @@ func (h *Handler) PageAttention(w http.ResponseWriter, r *http.Request) {
 
 // accountPullRows draws /pulls rows with the same component as a repository's list. "required" never appears as a review
 // state here: it depends on each repository's branch rules, which a cross-repository list doesn't load.
-func accountPullRows(pulls []store.PullListItem, stateFilter, sort string, comments map[int64]int, labels map[int64][]model.Label, ci map[int64]service.CIChecks, reviewers map[int64][]model.PullReview, reviewStates map[int64]string) []components.PRListRowData {
+func accountPullRows(pulls []store.PullListItem, stateFilter, sort string, comments map[int64]int, labels map[int64][]model.Label, ci map[int64]service.CIChecks, reviewers map[int64][]model.PullReview, reviewStates map[int64]string, markers map[int64]service.RowMarkers) []components.PRListRowData {
 	rows := make([]components.PRListRowData, 0, len(pulls))
 	for _, pr := range pulls {
 		state := string(pr.State)
@@ -503,6 +508,8 @@ func accountPullRows(pulls []store.PullListItem, stateFilter, sort string, comme
 			State:        state,
 			HideState:    state == stateFilter,
 			CommentCount: comments[pr.ID],
+			Conflicts:    markers[pr.ID].HasConflicts,
+			Unresolved:   markers[pr.ID].UnresolvedThreads,
 			HeadBranch:   pr.HeadBranch,
 			BaseBranch:   pr.BaseBranch,
 			OpenedAt:     accountPullTime(sort, pr),

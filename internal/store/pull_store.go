@@ -23,6 +23,8 @@ type PullListItem struct {
 	CreatedAt    time.Time
 	HeadBranch   string
 	BaseBranch   string
+	// CrossRepo marks a head in another repository, as PullRequest.CrossRepo does.
+	CrossRepo bool
 }
 
 // PullStore provides database operations for pull requests.
@@ -41,6 +43,11 @@ func headRepoID(pr *model.PullRequest) int64 {
 		return *pr.HeadRepoID
 	}
 	return pr.RepoID
+}
+
+// crossRepoColumn selects setHeadRepo's CrossRepo rule for the pull_requests row aliased a.
+func crossRepoColumn(a string) string {
+	return "((" + a + ".head_repo_id IS NOT NULL AND " + a + ".head_repo_id <> " + a + ".repo_id) OR (" + a + ".head_repo_id IS NULL AND " + a + ".head_repo_label <> '')) AS cross_repo"
 }
 
 // setHeadRepo fills the head repository fields of a pull request read from the database. A head that is gone has no
@@ -652,7 +659,8 @@ func (s *PullStore) ListForUser(ctx context.Context, userID int64, mode, state s
 		cond = `p.author_id = $1`
 	}
 	q := `SELECT DISTINCT p.id, p.number, p.title, p.state, p.is_draft, p.author_id, COALESCE(u.username, ''),
-	             r.owner_name || '/' || r.name AS repo_full_name, p.updated_at, p.created_at, p.head_branch, p.base_branch
+	             r.owner_name || '/' || r.name AS repo_full_name, p.updated_at, p.created_at, p.head_branch, p.base_branch,
+	             ` + crossRepoColumn("p") + `
 	      FROM pull_requests p
 	      JOIN repositories r ON r.id = p.repo_id
 	      LEFT JOIN users u ON u.id = p.author_id
@@ -675,7 +683,8 @@ func (s *PullStore) ListByIDs(ctx context.Context, userID int64, ids []int64, st
 		args = append(args, id)
 	}
 	q := `SELECT DISTINCT p.id, p.number, p.title, p.state, p.is_draft, p.author_id, COALESCE(u.username, ''),
-	             r.owner_name || '/' || r.name AS repo_full_name, p.updated_at, p.created_at, p.head_branch, p.base_branch
+	             r.owner_name || '/' || r.name AS repo_full_name, p.updated_at, p.created_at, p.head_branch, p.base_branch,
+	             ` + crossRepoColumn("p") + `
 	      FROM pull_requests p
 	      JOIN repositories r ON r.id = p.repo_id
 	      LEFT JOIN users u ON u.id = p.author_id
@@ -695,7 +704,7 @@ func (s *PullStore) scanPullListItems(ctx context.Context, q string, args ...any
 	out := []PullListItem{}
 	for rows.Next() {
 		var it PullListItem
-		if err := rows.Scan(&it.ID, &it.Number, &it.Title, &it.State, &it.IsDraft, &it.AuthorID, &it.AuthorName, &it.RepoFullName, &it.UpdatedAt, &it.CreatedAt, &it.HeadBranch, &it.BaseBranch); err != nil {
+		if err := rows.Scan(&it.ID, &it.Number, &it.Title, &it.State, &it.IsDraft, &it.AuthorID, &it.AuthorName, &it.RepoFullName, &it.UpdatedAt, &it.CreatedAt, &it.HeadBranch, &it.BaseBranch, &it.CrossRepo); err != nil {
 			return nil, err
 		}
 		out = append(out, it)

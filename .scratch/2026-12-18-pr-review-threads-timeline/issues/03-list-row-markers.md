@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Blocked by: 01
 
@@ -22,8 +22,15 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] A conflicting open pull request shows Conflicts on the repository list and on `/pulls`; merged and closed rows
+- [x] A conflicting open pull request shows Conflicts on the repository list and on `/pulls`; merged and closed rows
       never do
-- [ ] Open rows with unresolved threads show the count; resolved threads don't count
-- [ ] Store integration test for the batched count; component test for both markers
-- [ ] Checked at 1440, 820 and 390 in light and dark on a throwaway server
+- [x] Open rows with unresolved threads show the count; resolved threads don't count
+- [x] Store integration test for the batched count; component test for both markers
+- [x] Checked at 1440, 820 and 390 in light and dark on a throwaway server
+
+## Comments
+
+**Claude, 2026-12-18.** Live: after a commit on `main` added the same file as the head, `quiet-beacon#1` shows
+Conflicts beside Changes requested and "2 unresolved" on the repository list and on its author's `/pulls`; `/pulls`
+for `beatriz-fischer` shows "3 unresolved" on `brave-relay#2`. The status cluster wraps under the meta line at 390px,
+no horizontal scroll at any width. `PullListItem.CrossRepo` reuses the `setHeadRepo` rule through `crossRepoColumn`.
