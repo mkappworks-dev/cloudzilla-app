@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -16,7 +16,14 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] At 820 and 390 no compare field wraps its text or overflows, and the base repository shows whole or truncated
+- [x] At 820 and 390 no compare field wraps its text or overflows, and the base repository shows whole or truncated
       with a `title`
-- [ ] At 1440 the compare page is pixel-identical before/after
-- [ ] Mock matches, verified at 1440, 820 and 390, light and dark
+- [x] At 1440 the compare page is pixel-identical before/after
+- [x] Mock matches, verified at 1440, 820 and 390, light and dark
+
+## Comments
+
+Claude, 2026-12-18: below `lg` the arrow is hidden (the rows' labels carry the direction) and Swap takes its own line
+under the head row. The seed has no forks, so the cross-fork case was not captured; the head repository select
+truncates like the base field. `pull_new.templ` has its own branch selects (`pullNewBranchSelect`), not this form, so
+it is unchanged.

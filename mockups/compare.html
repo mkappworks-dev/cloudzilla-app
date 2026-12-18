@@ -28,22 +28,26 @@
 
     <section class="rounded-md border border-border bg-card p-4" aria-label="Choose what to compare">
       <div class="flex flex-wrap items-end gap-3">
-        <div class="flex-1 min-w-[10rem] space-y-1.5">
-          <p class="block text-[12px] font-medium text-muted-foreground">Base repository</p>
-          <p class="h-9 px-3 flex items-center rounded-md border border-border bg-muted/40 text-sm font-mono">mkappworks/cloudzilla</p>
+        <div class="grid grid-cols-2 gap-3 w-full lg:contents">
+          <div class="flex-1 min-w-[10rem] max-lg:min-w-0 space-y-1.5">
+            <p class="block text-[12px] font-medium text-muted-foreground">Base repository</p>
+            <p class="h-9 px-3 flex items-center min-w-0 rounded-md border border-border bg-muted/40 text-sm font-mono" title="mkappworks/cloudzilla"><span class="truncate">mkappworks/cloudzilla</span></p>
+          </div>
+          <div class="flex-1 min-w-[10rem] max-lg:min-w-0 space-y-1.5">
+            <label for="base_branch" class="block text-[12px] font-medium text-muted-foreground">Base branch</label>
+            <div class="relative"><select data-select-menu id="base_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono"><option selected>main</option><option>fix/webhook-retry</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+          </div>
         </div>
-        <div class="flex-1 min-w-[10rem] space-y-1.5">
-          <label for="base_branch" class="block text-[12px] font-medium text-muted-foreground">Base branch</label>
-          <div class="relative"><select data-select-menu id="base_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono"><option selected>main</option><option>fix/webhook-retry</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-        </div>
-        <span class="text-muted-foreground pb-2" aria-hidden="true">←</span>
-        <div class="flex-1 min-w-[10rem] space-y-1.5">
-          <label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">Head repository</label>
-          <div class="relative"><select data-select-menu id="head_repo" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono"><option>mkappworks/cloudzilla</option><option selected>daisy/cloudzilla</option><option>noor/cloudzilla</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-        </div>
-        <div class="flex-1 min-w-[10rem] space-y-1.5">
-          <label for="head_branch" class="block text-[12px] font-medium text-muted-foreground">Head branch</label>
-          <div class="relative"><select data-select-menu id="head_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono"><option>main</option><option selected>daisy/oauth-scopes</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+        <span class="text-muted-foreground pb-2 max-lg:hidden" aria-hidden="true">←</span>
+        <div class="grid grid-cols-2 gap-3 w-full lg:contents">
+          <div class="flex-1 min-w-[10rem] max-lg:min-w-0 space-y-1.5">
+            <label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">Head repository</label>
+            <div class="relative"><select data-select-menu id="head_repo" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono"><option>mkappworks/cloudzilla</option><option selected>daisy/cloudzilla</option><option>noor/cloudzilla</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+          </div>
+          <div class="flex-1 min-w-[10rem] max-lg:min-w-0 space-y-1.5">
+            <label for="head_branch" class="block text-[12px] font-medium text-muted-foreground">Head branch</label>
+            <div class="relative"><select data-select-menu id="head_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono"><option>main</option><option selected>daisy/oauth-scopes</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+          </div>
         </div>
         <a href="compare.html" class="h-9 px-3 inline-flex items-center gap-1.5 text-[13px] border border-input rounded-md hover:bg-accent shrink-0" title="Compare the other way round">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"></path></svg>
