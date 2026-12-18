@@ -178,7 +178,8 @@ func TestSearch_StopWordQueriesMatchWordPrefixes(t *testing.T) {
 			t.Errorf("SearchPulls(%q) missed the pull request (err %v)", q, err)
 		}
 		for name, count := range map[string]func(context.Context, string, *int64) (int, error){
-			"repos": search.CountRepos, "issues": search.CountIssues, "pulls": search.CountPulls,
+			"repos": search.CountRepos, "pulls": search.CountPulls,
+			"issues": func(ctx context.Context, q string, v *int64) (int, error) { return search.CountIssues(ctx, q, v, "") },
 		} {
 			if n, err := count(ctx, q, &ownerID); err != nil || n == 0 {
 				t.Errorf("Count %s(%q) = %d, err %v; want a hit", name, q, n, err)

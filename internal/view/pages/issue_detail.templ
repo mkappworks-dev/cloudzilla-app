@@ -27,7 +27,7 @@ templ IssueDetail(data view.IssueDetailData) {
 					@fragments.IssueTitleSection(data.Owner, data.RepoName, data.Issue.Number, data.Issue.Title, data.CanWrite, false, false, "")
 				</div>
 				<div class="flex flex-wrap items-center gap-3">
-					@components.IssueStateBadge(string(data.Issue.State))
+					@components.IssueStateBadge(string(data.Issue.State), data.Issue.CloseReason)
 					@issueLockedBadge(data.Issue.IsLocked, false)
 					if data.Issue.Visibility == "private" {
 						@components.Badge(components.BadgeDestructive) {
@@ -323,9 +323,11 @@ templ issueCommentEntry(owner, repoName string, c view.RenderedComment) {
 templ issueEventEntry(owner, repoName string, ev model.IssueEvent) {
 	{{ srcText, srcHref := issueEventSource(owner, repoName, ev) }}
 	<li class="relative pl-11 py-1 text-[13px] text-muted-foreground">
-		@components.TimelineIcon(issueEventVariant(ev.Type)) {
+		@components.TimelineIcon(issueEventVariant(ev)) {
 			if ev.Type == model.IssueEventReopened {
 				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
+			} else if ev.Reason == model.IssueCloseNotPlanned {
+				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M5.6 5.6l12.8 12.8"></path></svg>
 			} else {
 				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9 12l2 2 4-4"></path></svg>
 			}

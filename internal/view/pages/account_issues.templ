@@ -30,6 +30,7 @@ templ AccountIssues(data view.AccountIssuesData) {
 								Title:    is.Title,
 								Author:   is.AuthorName,
 								State:    is.State,
+								CloseReason: is.CloseReason,
 								HideState: is.State == data.StateFilter,
 								Private:  is.Visibility == "private",
 								At:       is.UpdatedAt,

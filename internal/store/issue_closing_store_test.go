@@ -82,7 +82,7 @@ func TestIssueEventStore_ClaimCloseOncePerPullAndCommit(t *testing.T) {
 	}
 	reopen := func() {
 		t.Helper()
-		if err := issues.UpdateState(ctx, issueID, model.IssueStateOpen); err != nil {
+		if err := issues.UpdateState(ctx, issueID, model.IssueStateOpen, ""); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -301,5 +301,83 @@ func TestIssueEventStore_SetStateKeepsTheCloseReason(t *testing.T) {
 	list, err := events.ListByIssue(ctx, issueID, &authorID)
 	if err != nil || len(list) != 1 || list[0].Reason != model.IssueCloseNotPlanned {
 		t.Fatalf("events = %+v, %v; want one close with reason not_planned", list, err)
+	}
+}
+
+func TestIssueCloseReasonIsStoredOnTheIssue(t *testing.T) {
+	db := openStoreDB(t)
+	ctx := context.Background()
+	pullID, repoID := seedPull(t, db)
+	var authorID int64
+	if err := db.QueryRow(`SELECT author_id FROM pull_requests WHERE id = $1`, pullID).Scan(&authorID); err != nil {
+		t.Fatal(err)
+	}
+	events := store.NewIssueEventStore(db)
+	issues := store.NewIssueStore(db)
+	reasonOf := func(id int64) string {
+		t.Helper()
+		iss, err := issues.GetByID(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return iss.CloseReason
+	}
+
+	for i, tc := range []struct{ reason, want string }{
+		{model.IssueCloseNotPlanned, model.IssueCloseNotPlanned},
+		{model.IssueCloseCompleted, model.IssueCloseCompleted},
+		{"", model.IssueCloseCompleted},
+	} {
+		id := seedNumberedIssue(t, db, repoID, authorID, 300+i)
+		if _, err := events.SetState(ctx, model.IssueStateClosed, &model.IssueEvent{IssueID: id, ActorID: authorID, ActorName: "a", Reason: tc.reason}); err != nil {
+			t.Fatal(err)
+		}
+		if got := reasonOf(id); got != tc.want {
+			t.Errorf("close with reason %q stored %q, want %q", tc.reason, got, tc.want)
+		}
+		if _, err := events.SetState(ctx, model.IssueStateOpen, &model.IssueEvent{IssueID: id, ActorID: authorID, ActorName: "a"}); err != nil {
+			t.Fatal(err)
+		}
+		if got := reasonOf(id); got != "" {
+			t.Errorf("reopen left close reason %q", got)
+		}
+	}
+
+	byKeyword := seedNumberedIssue(t, db, repoID, authorID, 310)
+	if ok, err := events.ClaimClose(ctx, &model.IssueEvent{IssueID: byKeyword, ActorID: authorID, ActorName: "a", PullID: &pullID}); err != nil || !ok {
+		t.Fatalf("ClaimClose = %v, %v", ok, err)
+	}
+	if got := reasonOf(byKeyword); got != model.IssueCloseCompleted {
+		t.Errorf("keyword close stored %q, want completed", got)
+	}
+
+	plain := seedNumberedIssue(t, db, repoID, authorID, 311)
+	if err := issues.UpdateState(ctx, plain, model.IssueStateClosed, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := reasonOf(plain); got != model.IssueCloseCompleted {
+		t.Errorf("UpdateState close stored %q, want completed", got)
+	}
+	if err := issues.UpdateState(ctx, plain, model.IssueStateOpen, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := reasonOf(plain); got != "" {
+		t.Errorf("UpdateState reopen left %q", got)
+	}
+}
+
+func TestIssueCloseReasonOnlyTakesKnownValues(t *testing.T) {
+	db := openStoreDB(t)
+	pullID, repoID := seedPull(t, db)
+	var authorID int64
+	if err := db.QueryRow(`SELECT author_id FROM pull_requests WHERE id = $1`, pullID).Scan(&authorID); err != nil {
+		t.Fatal(err)
+	}
+	id := seedNumberedIssue(t, db, repoID, authorID, 320)
+	if _, err := db.Exec(`UPDATE issues SET state = 'closed', close_reason = 'wontfix' WHERE id = $1`, id); err == nil {
+		t.Error("close_reason accepted 'wontfix'")
+	}
+	if _, err := db.Exec(`UPDATE issues SET close_reason = NULL WHERE id = $1`, id); err != nil {
+		t.Errorf("close_reason refused NULL: %v", err)
 	}
 }

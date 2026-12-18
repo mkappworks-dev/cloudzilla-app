@@ -217,6 +217,23 @@ leading `/` from the repository root, and neither climbs above the root.
 
 ---
 
+## Issue and pull request templates
+
+`CodeService` reads these from the default branch, every name matched in any case:
+
+- `GetIssueTemplates`: each `.github/ISSUE_TEMPLATE/*.md`, else `.github/ISSUE_TEMPLATE.md`. Front matter `name`,
+  `about`, `title`, `labels` and `assignees` presets `/issues/new`; with templates, that page opens on a chooser. YAML
+  issue forms (`*.yml` other than `config.yml`) are not read.
+- `GetIssueTemplateConfig`: `.github/ISSUE_TEMPLATE/config.yml`. `blank_issues_enabled: false` drops Blank issue from
+  the chooser and sends `?blank=1` back to it, but only while templates exist, and `POST /issues/new` and the JSON API
+  still take a blank issue. Each `contact_links` entry (`name`, `url`, `about`) is a card under "Other ways to get help"
+  that opens in a new tab; one without a name or an `http(s)` URL is dropped. A missing, malformed or over-64 KiB file
+  reads as blank issues on and no links.
+- `GetPRTemplate`: `pull_request_template.md` in `.github/`, the root, `docs/`, `.gitea/` or `.forgejo/`, the first
+  found.
+
+---
+
 ## Raw Files
 
 `RawFile` streams a file through `OpenRawBlob`. A viewer who can't read the repo gets the same 404 as for a missing

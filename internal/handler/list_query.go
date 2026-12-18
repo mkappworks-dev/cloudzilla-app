@@ -64,6 +64,11 @@ func withPageNotice(d components.ListFilterData, asked, shown int) components.Li
 	return d
 }
 
+func withNotices(d components.ListFilterData, notes []string) components.ListFilterData {
+	d.Notices = append(d.Notices, notes...)
+	return d
+}
+
 func pageNotice(asked, shown int) string {
 	if asked > shown {
 		return "There’s no page " + strconv.Itoa(asked) + ", so this is page " + strconv.Itoa(shown) + ", the last one."
@@ -74,6 +79,40 @@ func pageNotice(asked, shown int) string {
 func listTotalPages(total int) int {
 	return max(1, (total+listPageSize-1)/listPageSize)
 }
+
+// foreignQualifiers takes out what belongs to another kind of list, with a notice for each: is:answered and category:
+// are discussion qualifiers, and close: applies to issues only.
+func foreignQualifiers(q listquery.Query, issues bool) (listquery.Query, []string) {
+	var notes []string
+	if q.State == "answered" {
+		q = q.Without(listquery.KeyIs, "")
+		notes = append(notes, "is:answered applies to discussions, so it was ignored.")
+	}
+	if q.Category != "" {
+		q = q.Without(listquery.KeyCategory, "")
+		notes = append(notes, "category: applies to discussions, so it was ignored.")
+	}
+	if !issues && q.Close != "" {
+		q = q.Without(listquery.KeyClose, "")
+		notes = append(notes, "close: applies to issues, so it was ignored.")
+	}
+	return q, notes
+}
+
+// issueListState picks an issue list's tab: closed for is:closed or any close: qualifier, which implies it, else open
+// with is: dropped.
+func issueListState(q listquery.Query) (listquery.Query, string) {
+	if q.Close != "" {
+		q.State = "closed"
+	}
+	if q.State == "closed" {
+		return q, "closed"
+	}
+	return q.Without(listquery.KeyIs, ""), "open"
+}
+
+// closedIssuePlaceholder is the search hint on a closed issue tab, where close: is the qualifier worth discovering.
+const closedIssuePlaceholder = "Search or filter, e.g. is:closed close:not_planned label:bug"
 
 // listViewer is the signed-in user, or nil.
 func listViewer(r *http.Request) *middleware.Claims {
@@ -93,6 +132,7 @@ func listStoreFilter(viewer *middleware.Claims, q listquery.Query, state string,
 		Milestone:   q.Milestone,
 		MilestoneID: q.MilestoneID,
 		No:          q.No,
+		CloseReason: q.Close,
 		Review:      q.Review,
 		CI:          q.CI,
 		Reviewer:    q.Reviewer,
@@ -261,6 +301,9 @@ func listChips(link func(listquery.Query) string, q listquery.Query) []component
 	var chips []components.ListFilterChip
 	add := func(key, value string) {
 		chips = append(chips, components.ListFilterChip{Label: listquery.Token(key, value), RemoveHref: link(q.Without(key, value))})
+	}
+	if q.Close != "" {
+		add(listquery.KeyClose, q.Close)
 	}
 	if q.Author != "" {
 		add(listquery.KeyAuthor, q.Author)

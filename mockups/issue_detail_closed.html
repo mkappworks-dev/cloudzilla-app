@@ -39,7 +39,7 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Closed</span>
+        <span id="closed-badge" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Closed</span>
         <span id="issue-locked-badge" hidden><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-secondary text-secondary-foreground border-transparent">Locked</span></span>
         <p class="text-[13px] text-muted-foreground">
           <a href="profile.html" class="font-medium text-foreground hover:underline">yumi</a>
@@ -146,13 +146,13 @@ Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.<
               <p>Pulled the fix onto staging — the large repo clones cleanly now, three runs in a row. Thanks for the quick turnaround.</p>
             </div>
           </li>
-          <li class="relative pl-11 py-1 text-[13px] text-muted-foreground">
+          <li id="closed-event" class="relative pl-11 py-1 text-[13px] text-muted-foreground">
             <span class="cz-timeline-icon text-destructive bg-destructive/15" aria-hidden="true">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9 12l2 2 4-4"></path></svg>
             </span>
             <p>
               <a href="profile.html" class="font-medium text-foreground hover:text-primary">malith</a>
-              closed this in <a href="pr.html" class="font-medium text-foreground hover:underline">#137</a>
+              <span id="closed-verb">closed this in <a href="pr.html" class="font-medium text-foreground hover:underline">#137</a></span>
               <time class="ml-1">May 13, 2026</time>
             </p>
           </li>
@@ -663,5 +663,17 @@ Stack: Cloudzilla on the staging node, default config; client is plain OpenSSH.<
 })();
 </script>
 <script src="saved-replies.js"></script>
+<script>
+  // Mock only: ?reason=not_planned shows an issue closed by hand as not planned.
+  if (new URLSearchParams(location.search).get('reason') === 'not_planned') {
+    var b = document.getElementById('closed-badge');
+    b.textContent = 'Closed · not planned';
+    b.className = 'inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-muted text-muted-foreground border-border';
+    var ev = document.getElementById('closed-event');
+    ev.querySelector('.cz-timeline-icon').className = 'cz-timeline-icon text-muted-foreground bg-muted';
+    ev.querySelector('svg').innerHTML = '<circle cx="12" cy="12" r="9"></circle><path d="M5.6 5.6l12.8 12.8"></path>';
+    document.getElementById('closed-verb').textContent = 'closed this as not planned';
+  }
+</script>
 </body>
 </html>

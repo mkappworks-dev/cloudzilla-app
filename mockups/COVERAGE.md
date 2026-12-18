@@ -215,7 +215,13 @@ Some controls and forms have no behaviour. In particular:
   box.
 - **Mock-only state:** `issue_new.html?chooser=1` shows the template chooser, each template's `about` under its name;
   `?template=bug_report` fills the form from that template's front matter (title, the `bug` label, an assignee) and
-  body.
+  body. `?chooser=1&config=1` draws the chooser for a repository whose `ISSUE_TEMPLATE/config.yml` turns blank issues
+  off and lists contact links.
+- **Mock-only state:** `issue_detail_closed.html?reason=not_planned` draws an issue closed by hand as not planned (the
+  Closed · not planned badge and the timeline event); `issues_closed.html` shows one row closed as not planned.
+- **Mock-only state:** `discussions.html?q=tracing+sort:comments` draws a search with its chip and result count, and
+  `?q=zzz` the no-match state. `discussion_detail.html` draws replies as threads, with the inline Reply form;
+  `?reply_to=2` opens the form for that reply, as the page does without Alpine.
 - **Mock-only state:** `account_settings.html?smtp=off` shows the Email section with no outgoing email (no Add email
   button, the note instead).
 - **Mock-only state:** `account_settings.html?signing=empty` shows the Signing keys section with no keys.

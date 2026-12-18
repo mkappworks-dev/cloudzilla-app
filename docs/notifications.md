@@ -67,7 +67,9 @@ repo's non-ignoring watchers. It drops the actor, users with a `muted` row on th
 repo. A subscriber needn't watch the repo, and an `ignoring` watcher who subscribed to the thread is still notified. An
 author with no row, such as one on a thread that predates subscriptions, is still notified; a muted author is not.
 
-Discussion replies never reached watchers, so they still don't: author and subscribers only.
+Discussion replies never reached watchers, so they still don't: author and subscribers only. A threaded reply needs no
+rule of its own: posting a reply subscribes its author, so whoever wrote the reply being answered is already a
+subscriber and gets `discussion_reply`, unless they muted the discussion.
 
 `NotifyMention` ignores a mute. After creating the notification it calls `SubscribeOnMention`, which flips the row to
 `subscribed`. A mention for a user who can't read the repo creates neither.

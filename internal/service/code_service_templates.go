@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"net/url"
 	"regexp"
 	"strings"
 
@@ -82,6 +83,74 @@ func (s *CodeService) GetIssueTemplates(ctx context.Context, owner, repoName, de
 		return []IssueTemplate{t}, nil
 	}
 	return nil, nil
+}
+
+// IssueTemplateConfig is .github/ISSUE_TEMPLATE/config.yml: whether the chooser offers a blank issue, and links to
+// other places to ask.
+type IssueTemplateConfig struct {
+	BlankIssuesEnabled bool
+	ContactLinks       []IssueContactLink
+}
+
+type IssueContactLink struct {
+	Name, URL, About string
+}
+
+// maxIssueTemplateConfigSize caps what is read; a larger file reads as the defaults.
+const maxIssueTemplateConfigSize = 64 << 10
+
+// GetIssueTemplateConfig reads config.yml, in any case, beside the issue templates. A missing, oversized or
+// malformed file reads as the defaults: blank issues on, no links. A link without a name or an http(s) URL is dropped.
+func (s *CodeService) GetIssueTemplateConfig(ctx context.Context, owner, repoName, defaultBranch string) IssueTemplateConfig {
+	defaults := IssueTemplateConfig{BlankIssuesEnabled: true}
+	tree, err := s.defaultTree(ctx, owner, repoName, defaultBranch)
+	if err != nil {
+		return defaults
+	}
+	github := subtreeFold(tree, ".github")
+	if github == nil {
+		return defaults
+	}
+	dir := subtreeFold(github, "ISSUE_TEMPLATE")
+	if dir == nil {
+		return defaults
+	}
+	entry := fileFold(dir, "config.yml")
+	if entry == nil {
+		return defaults
+	}
+	f, err := dir.TreeEntryFile(entry)
+	if err != nil || f.Size > maxIssueTemplateConfigSize {
+		return defaults
+	}
+	body, err := f.Contents()
+	if err != nil {
+		return defaults
+	}
+	var raw struct {
+		BlankIssuesEnabled *bool `yaml:"blank_issues_enabled"`
+		ContactLinks       []struct {
+			Name  string `yaml:"name"`
+			URL   string `yaml:"url"`
+			About string `yaml:"about"`
+		} `yaml:"contact_links"`
+	}
+	if err := yaml.Unmarshal([]byte(body), &raw); err != nil {
+		return defaults
+	}
+	cfg := defaults
+	if raw.BlankIssuesEnabled != nil {
+		cfg.BlankIssuesEnabled = *raw.BlankIssuesEnabled
+	}
+	for _, l := range raw.ContactLinks {
+		name, link := strings.TrimSpace(l.Name), strings.TrimSpace(l.URL)
+		u, err := url.Parse(link)
+		if name == "" || err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			continue
+		}
+		cfg.ContactLinks = append(cfg.ContactLinks, IssueContactLink{Name: name, URL: link, About: strings.TrimSpace(l.About)})
+	}
+	return cfg
 }
 
 // GetPRTemplate reads pull_request_template.md, in any case, from the first of prTemplateDirs that has

@@ -10,6 +10,51 @@ type RenderedDiscussionReply struct {
 	model.DiscussionReply
 	BodyHTML  string
 	Reactions []model.ReactionSummary
+	// ReplyToName and ReplyToReplyID name the reply a nested reply answered, set on nested replies only.
+	ReplyToName    string
+	ReplyToReplyID int64
+}
+
+// DiscussionThread is a top-level reply and the replies under it, each list oldest first.
+type DiscussionThread struct {
+	Root    RenderedDiscussionReply
+	Replies []RenderedDiscussionReply
+}
+
+// DiscussionThreads groups flat replies, oldest first, into threads. A reply whose root is missing becomes a thread of
+// its own rather than vanishing. A nested reply's "replied to" is its reply_to_id reply in the same thread, else the
+// root.
+func DiscussionThreads(replies []RenderedDiscussionReply) []DiscussionThread {
+	var threads []DiscussionThread
+	at := map[int64]int{}
+	byID := make(map[int64]RenderedDiscussionReply, len(replies))
+	for _, r := range replies {
+		byID[r.ID] = r
+	}
+	for _, r := range replies {
+		if !r.ParentID.Valid {
+			at[r.ID] = len(threads)
+			threads = append(threads, DiscussionThread{Root: r})
+		}
+	}
+	for _, r := range replies {
+		if !r.ParentID.Valid {
+			continue
+		}
+		i, ok := at[r.ParentID.Int64]
+		if !ok {
+			at[r.ID] = len(threads)
+			threads = append(threads, DiscussionThread{Root: r})
+			continue
+		}
+		to := threads[i].Root
+		if t, ok := byID[r.ReplyToID.Int64]; r.ReplyToID.Valid && ok && (t.ID == to.ID || t.ParentID.Int64 == to.ID) {
+			to = t
+		}
+		r.ReplyToName, r.ReplyToReplyID = to.AuthorName, to.ID
+		threads[i].Replies = append(threads[i].Replies, r)
+	}
+	return threads
 }
 
 type DiscussionsData struct {
@@ -35,19 +80,30 @@ type DiscussionsData struct {
 	PrevURL          string
 	NextURL          string
 	PageNotice       string
+	Filter           components.ListFilterData
+	// Query is the free text, highlighted in titles.
+	Query string
+	// The category pills and state tabs keep the rest of q.
+	AllCategoriesURL string
+	CategoryURLs     map[int64]string
+	StateURLs        map[string]string
+	ClearURL         string
 }
 
 type DiscussionDetailData struct {
 	BasePage
-	Repo               model.Repository
-	Owner              string
-	RepoName           string
-	Discussion         model.Discussion
-	Category           model.DiscussionCategory
-	AllCategories      []model.DiscussionCategory
-	Labels             []model.Label
-	AllLabels          []model.Label
-	Replies            []RenderedDiscussionReply
+	Repo          model.Repository
+	Owner         string
+	RepoName      string
+	Discussion    model.Discussion
+	Category      model.DiscussionCategory
+	AllCategories []model.DiscussionCategory
+	Labels        []model.Label
+	AllLabels     []model.Label
+	Replies       []RenderedDiscussionReply
+	Threads       []DiscussionThread
+	// ReplyTo, from ?reply_to=, opens that reply's thread form without Alpine.
+	ReplyTo            int64
 	Participants       []string
 	OPReactions        []model.ReactionSummary
 	BodyHTML           string

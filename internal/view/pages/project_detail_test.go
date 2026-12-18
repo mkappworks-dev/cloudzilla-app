@@ -582,3 +582,11 @@ func TestProjectDetail_FilterBarReadsTheCards(t *testing.T) {
 		t.Error("the drag grip must hide while a filter pauses dragging")
 	}
 }
+
+func TestProjectDetail_NotPlannedCardShowsTheMutedBadge(t *testing.T) {
+	d := boardData(false)
+	d.Columns[0].Cards[1].LinkCloseReason = "not_planned"
+	if out := renderBoard(t, d); !strings.Contains(out, "Closed · not planned") {
+		t.Error("a not planned issue's card lacks the Closed · not planned badge")
+	}
+}

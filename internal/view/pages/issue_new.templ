@@ -23,8 +23,10 @@ templ IssueNew(data view.IssueNewData) {
 				<h1 id="new-title" class="text-2xl font-semibold tracking-tight">Open a new issue</h1>
 				if data.ShowForm {
 					<p class="mt-1 text-[13px] text-muted-foreground">Describe the bug, request, or task — the more context, the faster it gets triaged.</p>
-				} else {
+				} else if data.TemplateConfig.BlankIssuesEnabled {
 					<p class="mt-1 text-[13px] text-muted-foreground">Pick a template to pre-fill the form, or start from a blank issue.</p>
+				} else {
+					<p class="mt-1 text-[13px] text-muted-foreground">Pick a template to pre-fill the form.</p>
 				}
 			</section>
 
@@ -42,7 +44,9 @@ templ IssueNew(data view.IssueNewData) {
 						for _, t := range data.Templates {
 							<a href={ templ.SafeURL("?template=" + t.Slug) } title={ t.About } class="inline-flex items-center px-3 h-8 rounded-md border border-input bg-card text-[13px] font-medium hover:bg-muted/50 transition">{ t.Name }</a>
 						}
-						<a href="?blank=1" class="inline-flex items-center px-3 h-8 rounded-md border border-input bg-card text-[13px] text-muted-foreground hover:bg-muted/50 transition">Blank issue</a>
+						if data.TemplateConfig.BlankIssuesEnabled {
+							<a href="?blank=1" class="inline-flex items-center px-3 h-8 rounded-md border border-input bg-card text-[13px] text-muted-foreground hover:bg-muted/50 transition">Blank issue</a>
+						}
 					</div>
 				}
 
@@ -135,11 +139,28 @@ templ IssueNew(data view.IssueNewData) {
 								}
 							</a>
 						}
-						<a href="?blank=1" class="rounded-md border border-border bg-card p-4 hover:bg-muted/50 transition">
-							<p class="text-[13px] font-medium text-muted-foreground">Blank issue</p>
-							<p class="mt-1 text-[12px] text-muted-foreground">Start from an empty body.</p>
-						</a>
+						if data.TemplateConfig.BlankIssuesEnabled {
+							<a href="?blank=1" class="rounded-md border border-border bg-card p-4 hover:bg-muted/50 transition">
+								<p class="text-[13px] font-medium text-muted-foreground">Blank issue</p>
+								<p class="mt-1 text-[12px] text-muted-foreground">Start from an empty body.</p>
+							</a>
+						}
 					</div>
+					if len(data.TemplateConfig.ContactLinks) > 0 {
+						<div class="mt-6">
+							<h2 class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-3">Other ways to get help</h2>
+							<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+								for _, l := range data.TemplateConfig.ContactLinks {
+									<a href={ templ.SafeURL(l.URL) } target="_blank" rel="noopener noreferrer" class="rounded-md border border-border bg-card p-4 hover:bg-muted/50 transition">
+										<p class="text-[13px] font-medium inline-flex items-center gap-1.5">{ l.Name } <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 17L17 7M8 7h9v9"></path></svg><span class="sr-only">(opens in a new tab)</span></p>
+										if l.About != "" {
+											<p class="mt-1 text-[12px] text-muted-foreground">{ l.About }</p>
+										}
+									</a>
+								}
+							</div>
+						</div>
+					}
 				</section>
 			}
 		</div>

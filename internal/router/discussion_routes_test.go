@@ -129,9 +129,9 @@ func TestDiscussions_Replies(t *testing.T) {
 	if got := e.count(t, `SELECT COUNT(*) FROM discussion_replies WHERE parent_id = $1`, first); got != 1 {
 		t.Errorf("threaded replies = %d, want 1", got)
 	}
-	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, token: e.writer.token, htmx: true, form: url.Values{"body": {"ignored parent"}, "parent_id": {"abc"}}}), http.StatusOK)
-	if count() != 3 {
-		t.Fatalf("replies = %d, want 3", count())
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, token: e.writer.token, htmx: true, form: url.Values{"body": {"bad parent"}, "parent_id": {"abc"}}}), http.StatusBadRequest)
+	if count() != 2 {
+		t.Fatalf("replies = %d, want 2", count())
 	}
 
 	cases := []struct {
@@ -150,7 +150,7 @@ func TestDiscussions_Replies(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { wantStatus(t, e.do(t, c.req), c.want) })
 	}
-	if count() != 3 {
+	if count() != 2 {
 		t.Errorf("refused requests added replies: %d", count())
 	}
 
@@ -296,17 +296,16 @@ func TestDiscussions_ListPage(t *testing.T) {
 	if body := list("", ""); !strings.Contains(body, "an open topic") || strings.Contains(body, "an answered topic") || strings.Contains(body, "a closed topic") {
 		t.Error("the default tab must list only open discussions")
 	}
-	if body := list("?state=answered", e.owner.token); !strings.Contains(body, "an answered topic") || strings.Contains(body, "an open topic") {
+	if body := list("?q=is:answered", e.owner.token); !strings.Contains(body, "an answered topic") || strings.Contains(body, "an open topic") {
 		t.Error("answered tab lists the wrong discussions")
 	}
-	if body := list("?state=closed", ""); !strings.Contains(body, "a closed topic") || strings.Contains(body, "an open topic") {
+	if body := list("?q=is:closed", ""); !strings.Contains(body, "a closed topic") || strings.Contains(body, "an open topic") {
 		t.Error("closed tab lists the wrong discussions")
 	}
-	if body := list(fmt.Sprintf("?category=%d", cats[1]), ""); strings.Contains(body, "an open topic") {
+	if body := list("?q="+url.QueryEscape("category:q&a"), ""); strings.Contains(body, "an open topic") {
 		t.Error("category filter still lists discussions of other categories")
 	}
-	list("?state=bogus&category=abc", "")
-	list(fmt.Sprintf("?category=%d&state=answered", cats[1]), "")
+	list("?q="+url.QueryEscape("is:bogus category:nope"), "")
 
 	wantStatus(t, e.page(t, "/"+e.owner.name+"/nope/discussions", "", false), http.StatusNotFound)
 	testutil.Exec(t, e.db, `UPDATE repositories SET allow_discussions = FALSE WHERE id = $1`, e.repoID)
@@ -324,16 +323,16 @@ func TestDiscussions_ListPagesKeepFilters(t *testing.T) {
 	testutil.Exec(t, e.db, `UPDATE discussions SET created_at = NOW() - make_interval(mins => number) WHERE repo_id = $1`, e.repoID)
 	e.reply(t, 1, e.outsider.token, "first reply")
 
-	first := e.page(t, e.pagePath("/discussions")+fmt.Sprintf("?category=%d", cats[0]), "", false)
+	first := e.page(t, e.pagePath("/discussions")+"?q=category:general", "", false)
 	wantStatus(t, first, http.StatusOK)
 	body := first.Body.String()
 	if !strings.Contains(body, "topic-00") || !strings.Contains(body, "topic-24") || strings.Contains(body, "topic-25") {
 		t.Error("page 1 must list the 25 newest discussions")
 	}
-	if !strings.Contains(body, "Page 1 of 2") || !strings.Contains(body, fmt.Sprintf("category=%d&amp;page=2", cats[0])) {
+	if !strings.Contains(body, "Page 1 of 2") || !strings.Contains(body, "page=2&amp;q=category%3AGeneral") {
 		t.Error("page 1 lacks a pager that keeps the category filter")
 	}
-	second := e.page(t, e.pagePath("/discussions")+fmt.Sprintf("?category=%d&page=2", cats[0]), "", false)
+	second := e.page(t, e.pagePath("/discussions")+"?q=category:General&page=2", "", false)
 	if body := second.Body.String(); !strings.Contains(body, "topic-26") || strings.Contains(body, "topic-24") {
 		t.Error("page 2 must list the rest")
 	}
@@ -425,5 +424,148 @@ func TestDiscussions_NewPageAndSubmit(t *testing.T) {
 	wantStatus(t, e.page(t, newPage, e.owner.token, false), http.StatusNotFound)
 	if r := submit(e.owner.token, url.Values{"title": {"x"}, "category_id": {cat}}); r.code != http.StatusNotFound {
 		t.Errorf("submit with discussions disabled = %d, want 404", r.code)
+	}
+}
+
+func TestDiscussions_ListSearchFiltersAndLegacyURLs(t *testing.T) {
+	e := newGitMetaEnv(t)
+	cats := e.categories(t)
+	tracing := e.startDiscussion(t, "Tracing spans", cats[0])
+	e.startDiscussion(t, "Unrelated idea", cats[2])
+	answered := e.startDiscussion(t, "Answered tracing question", cats[1])
+	reply := e.reply(t, answered, e.outsider.token, "solved")
+	wantStatus(t, e.do(t, metaReq{method: "PATCH", target: e.path("/discussions/%d", answered), token: e.owner.token, json: fmt.Sprintf(`{"answer_id":%d}`, reply)}), http.StatusNoContent)
+	bug := e.seedLabel(t, "bug")
+	e.pagesSQL(t, `INSERT INTO discussion_labels (discussion_id, label_id) SELECT id, $2 FROM discussions WHERE repo_id = $1 AND number = $3`, e.repoID, bug, tracing)
+
+	list := func(q string) string {
+		t.Helper()
+		rr := e.page(t, e.pagePath("/discussions")+"?q="+url.QueryEscape(q), "", false)
+		wantStatus(t, rr, http.StatusOK)
+		return rr.Body.String()
+	}
+	if body := list("TRACING"); !strings.Contains(body, `<mark class="bg-warning/25 text-inherit rounded-sm">Tracing</mark>`) || strings.Contains(body, "Unrelated idea") || strings.Contains(body, "question</p>") {
+		t.Error("free text must match open titles and highlight them")
+	}
+	if body := list("is:answered tracing"); !strings.Contains(body, "question</p>") || strings.Contains(body, "spans") {
+		t.Error("is:answered with text")
+	}
+	if body := list("category:ideas"); !strings.Contains(body, "Unrelated idea") || strings.Contains(body, "Tracing spans") || !strings.Contains(body, `aria-label="Remove filter category:Ideas"`) {
+		t.Error("category: by name, in any case, with a chip")
+	}
+	if body := list("label:bug"); !strings.Contains(body, "Tracing spans") || strings.Contains(body, "Unrelated idea") {
+		t.Error("label: filter")
+	}
+	if body := list("author:" + e.writer.name); !strings.Contains(body, "Tracing spans") {
+		t.Error("author: filter")
+	}
+	if body := list("author:nobody"); !strings.Contains(body, "No open discussions match these filters.") || !strings.Contains(body, "Clear filters") {
+		t.Error("the filtered empty state is missing")
+	}
+	if body := list("category:nope"); strings.Contains(body, "Tracing spans") {
+		t.Error("an unknown category is searched as text and matches nothing")
+	}
+	if body := list("sort:comments"); !strings.Contains(body, `aria-label="Remove filter sort:comments"`) {
+		t.Error("sort chip")
+	}
+
+	for legacy, want := range map[string]string{
+		"?state=answered":                                        "?q=is%3Aanswered",
+		fmt.Sprintf("?category=%d", cats[2]):                     "?q=category%3AIdeas",
+		fmt.Sprintf("?category=%d&state=closed&page=2", cats[2]): "?page=2&q=is%3Aclosed+category%3AIdeas",
+		"?f=is%3Aanswered&q=tracing":                             "?q=is%3Aanswered+tracing",
+	} {
+		rr := e.page(t, e.pagePath("/discussions")+legacy, "", false)
+		if rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != e.pagePath("/discussions")+want {
+			t.Errorf("%s = %d to %q, want %q", legacy, rr.Code, rr.Header().Get("Location"), want)
+		}
+	}
+}
+
+func TestDiscussions_ThreadedReplies(t *testing.T) {
+	e := newGitMetaEnv(t)
+	cats := e.categories(t)
+	var qa int64
+	if err := e.db.QueryRow(`SELECT id FROM discussion_categories WHERE name = 'Q&A'`).Scan(&qa); err != nil {
+		t.Fatal(err)
+	}
+	n := e.startDiscussion(t, "threads", qa)
+	other := e.startDiscussion(t, "elsewhere", cats[0])
+	target := e.path("/discussions/%d/replies", n)
+	root := e.reply(t, n, e.outsider.token, "root reply")
+	parentOf := func(id int64) int64 {
+		t.Helper()
+		var p *int64
+		if err := e.db.QueryRow(`SELECT parent_id FROM discussion_replies WHERE id = $1`, id).Scan(&p); err != nil {
+			t.Fatal(err)
+		}
+		if p == nil {
+			return 0
+		}
+		return *p
+	}
+
+	rr := e.do(t, metaReq{method: "POST", target: target, token: e.writer.token, htmx: true, form: url.Values{"body": {"nested **one**"}, "parent_id": {fmt.Sprint(root)}}})
+	wantStatus(t, rr, http.StatusOK)
+	body := rr.Body.String()
+	for _, want := range []string{fmt.Sprintf(`id="thread-%d"`, root), "root reply", "<strong>one</strong>", "Hide 1 reply", `hx-swap-oob="true"`, "2 replies"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("htmx thread response lacks %q", want)
+		}
+	}
+	var nested int64
+	if err := e.db.QueryRow(`SELECT MAX(id) FROM discussion_replies WHERE parent_id = $1`, root).Scan(&nested); err != nil {
+		t.Fatal(err)
+	}
+
+	form := e.do(t, metaReq{method: "POST", target: target, token: e.owner.token, form: url.Values{"body": {"@writer deeper"}, "parent_id": {fmt.Sprint(nested)}}})
+	wantStatus(t, form, http.StatusSeeOther)
+	var deeper int64
+	if err := e.db.QueryRow(`SELECT MAX(id) FROM discussion_replies`).Scan(&deeper); err != nil {
+		t.Fatal(err)
+	}
+	if loc := form.Header().Get("Location"); loc != e.pagePath("/discussions/%d#reply-%d", n, deeper) {
+		t.Errorf("form post redirects to %q", loc)
+	}
+	if got := parentOf(deeper); got != root {
+		t.Errorf("a reply to a nested reply has parent %d, want the root %d", got, root)
+	}
+
+	viaCard := e.do(t, metaReq{method: "POST", target: target, token: e.outsider.token, htmx: true,
+		form: url.Values{"body": {"to the nested card"}, "parent_id": {fmt.Sprint(root)}, "reply_to": {fmt.Sprint(nested)}}})
+	wantStatus(t, viaCard, http.StatusOK)
+	var replyTo, parent int64
+	if err := e.db.QueryRow(`SELECT parent_id, reply_to_id FROM discussion_replies WHERE body = 'to the nested card'`).Scan(&parent, &replyTo); err != nil {
+		t.Fatal(err)
+	}
+	if parent != root || replyTo != nested {
+		t.Errorf("reply_to form field stored parent %d reply_to %d, want %d and %d", parent, replyTo, root, nested)
+	}
+	if !strings.Contains(viaCard.Body.String(), fmt.Sprintf(`replied to <a href="#reply-%d" class="text-foreground hover:underline">%s</a>`, nested, e.writer.name)) {
+		t.Error("the swapped thread does not name the nested reply's author")
+	}
+
+	foreign := e.reply(t, other, e.owner.token, "other discussion")
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, token: e.owner.token, json: fmt.Sprintf(`{"body":"x","parent_id":%d}`, foreign)}), http.StatusBadRequest)
+
+	wantStatus(t, e.do(t, metaReq{method: "PATCH", target: e.path("/discussions/%d", n), token: e.owner.token, json: fmt.Sprintf(`{"answer_id":%d}`, nested)}), http.StatusBadRequest)
+	wantStatus(t, e.do(t, metaReq{method: "PATCH", target: e.path("/discussions/%d", n), token: e.owner.token, json: fmt.Sprintf(`{"answer_id":%d}`, root)}), http.StatusNoContent)
+
+	page := e.page(t, e.pagePath("/discussions/%d", n), e.owner.token, false).Body.String()
+	for _, want := range []string{"Hide 3 replies", fmt.Sprintf(`replied to <a href="#reply-%d"`, root),
+		fmt.Sprintf(`replied to <a href="#reply-%d" class="text-foreground hover:underline">%s</a>`, nested, e.writer.name), "4 replies", "Answered", "Unmark answer", `name="parent_id"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("detail page lacks %q", want)
+		}
+	}
+	if strings.Contains(page, "Mark as answer") {
+		t.Error("a nested reply offers Mark as answer while the root is the answer")
+	}
+	if anon := e.page(t, e.pagePath("/discussions/%d", n), "", false).Body.String(); strings.Contains(anon, "data-who=") || strings.Contains(anon, `name="parent_id"`) {
+		t.Error("a signed-out viewer gets Reply buttons")
+	}
+	testutil.Exec(t, e.db, `UPDATE discussions SET is_locked = TRUE WHERE repo_id = $1 AND number = $2`, e.repoID, n)
+	if locked := e.page(t, e.pagePath("/discussions/%d", n), e.owner.token, false).Body.String(); strings.Contains(locked, "data-who=") {
+		t.Error("a locked discussion offers Reply buttons")
 	}
 }

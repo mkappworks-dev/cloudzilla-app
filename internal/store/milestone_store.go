@@ -296,7 +296,7 @@ func (s *MilestoneStore) ListIssuesPaged(ctx context.Context, milestoneID int64,
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,
-		       i.is_pinned, i.is_locked, i.locked_at
+		       i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, '')
 		FROM issues i
 		LEFT JOIN users u ON u.id = i.author_id
 		WHERE i.milestone_id = $1 AND i.state = $2 AND `+issueVisibleTo("i", "$3")+`

@@ -312,3 +312,68 @@ func TestReadinessAndInboxQualifiers(t *testing.T) {
 		t.Errorf("Unrecognized = %v", u)
 	}
 }
+
+func TestCloseQualifier(t *testing.T) {
+	q := Parse("crash label:bug close:Not_Planned is:closed")
+	if q.Close != "not_planned" {
+		t.Fatalf("close parsed as %+v", q)
+	}
+	if got, want := q.String(), "is:closed close:not_planned label:bug crash"; got != want {
+		t.Errorf("String() = %q, want %q", got, want)
+	}
+	if !reflect.DeepEqual(Parse(q.String()), q) {
+		t.Errorf("String does not round-trip: %+v", q)
+	}
+	if !q.Has(KeyClose, "not_planned") || q.Has(KeyClose, "completed") {
+		t.Errorf("Has(close) wrong for %+v", q)
+	}
+	if got := q.Without(KeyClose, ""); got.Close != "" || got.String() != "is:closed label:bug crash" {
+		t.Errorf("Without(close) = %q", got.String())
+	}
+	if got := Parse("is:closed").With(KeyClose, "completed").String(); got != "is:closed close:completed" {
+		t.Errorf("With(close) = %q", got)
+	}
+	if !(Query{Close: "completed"}).HasFilters() {
+		t.Error("close must count as a filter")
+	}
+	if got := Parse("close:x"); got.Text != "close:x" || got.Close != "" {
+		t.Errorf("close:x should stay text, got %+v", got)
+	}
+	if u := Parse("close:x").Unrecognized(); len(u) != 1 || !strings.Contains(u[0], "not_planned") {
+		t.Errorf("Unrecognized = %v", u)
+	}
+	if u := Parse("close:x").UnknownKeys(); u != nil {
+		t.Errorf("close is a known key, got %v", u)
+	}
+}
+
+func TestCategoryQualifierAndAnsweredState(t *testing.T) {
+	q := Parse(`tracing sort:comments CATEGORY:"Show and tell" is:answered author:daisy`)
+	if q.Category != "Show and tell" || q.State != "answered" || q.Text != "tracing" {
+		t.Fatalf("parsed %+v", q)
+	}
+	if got, want := q.String(), `is:answered category:"Show and tell" author:daisy sort:comments tracing`; got != want {
+		t.Errorf("String() = %q, want %q", got, want)
+	}
+	if !reflect.DeepEqual(Parse(q.String()), q) {
+		t.Errorf("String does not round-trip: %+v", q)
+	}
+	if !q.Has(KeyCategory, "show AND tell") || q.Has(KeyCategory, "ideas") {
+		t.Errorf("Has(category) wrong for %+v", q)
+	}
+	if got := q.Without(KeyCategory, ""); got.Category != "" || got.Text != "tracing" {
+		t.Errorf("Without(category) = %+v", got)
+	}
+	if got := Parse("is:open").With(KeyCategory, "Ideas").String(); got != "is:open category:Ideas" {
+		t.Errorf("With(category) = %q", got)
+	}
+	if !(Query{Category: "Ideas"}).HasFilters() {
+		t.Error("category must count as a filter")
+	}
+	if u := Parse("category:x").UnknownKeys(); u != nil {
+		t.Errorf("category is a known key, got %v", u)
+	}
+	if got := FromValues(map[string][]string{"state": {"answered"}}); got.State != "answered" {
+		t.Errorf("legacy state=answered = %+v", got)
+	}
+}

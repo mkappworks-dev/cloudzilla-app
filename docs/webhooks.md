@@ -8,7 +8,8 @@ them for every repository the organization owns.
 - `push` — fired when commits are pushed to a branch (HTTP or SSH receive-pack, or a pull mirror's sync) or committed in
   the browser (new file, edit, rename, delete, profile README, applied suggestion). See [below](#push)
 - `issues` — fired on issue create, close, reopen, including closes by a closing keyword in a merged PR or a pushed
-  commit (see [pr-merge](./pr-merge.md#closing-issues)), which fire on the issue's repo
+  commit (see [pr-merge](./pr-merge.md#closing-issues)), which fire on the issue's repo. A closed issue's `issue` has
+  `close_reason`, `completed` or `not_planned`
 - `pull_request` — fired on PR create, close, merge, `synchronize` when a push moves its head branch (see
   [below](#pull_request-synchronize)), and `review_requested` or `review_request_removed` (see
   [below](#pull_request-review_requested-and-review_request_removed)). The payload's `pull_request` has `head_branch`,

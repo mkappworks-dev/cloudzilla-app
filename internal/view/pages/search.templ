@@ -116,6 +116,7 @@ templ Search(data view.SearchData) {
 									Title:   issue.Title,
 									Author:  issue.AuthorName,
 									State:   string(issue.State),
+									CloseReason: issue.CloseReason,
 									Private: issue.Visibility == "private",
 									At:      issue.CreatedAt,
 									AtVerb:  "opened",

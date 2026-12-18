@@ -490,3 +490,81 @@ func TestDiscussionStore_ClosedDBErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestDiscussionStore_ListPageSearchFiltersAndSorts(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	ctx := context.Background()
+	f := newDiscussionFixture(t, db)
+	tracing := f.discussion(t, f.general, "Tracing spans")
+	body := f.discussion(t, f.qa, "Another question")
+	pct := f.discussion(t, f.general, "Is 100% coverage worth it")
+	snake := f.discussion(t, f.general, "snake_case names")
+	other := f.discussion(t, f.general, "snakeXcase names")
+	testutil.Exec(t, db, `UPDATE discussions SET body = 'how does TRACING work' WHERE id = $1`, body.ID)
+	testutil.Exec(t, db, `UPDATE discussions SET author_name = 'Daisy' WHERE id = $1`, body.ID)
+	// Spread created_at so newest and oldest are unambiguous.
+	for i, d := range []*model.Discussion{tracing, body, pct, snake, other} {
+		testutil.Exec(t, db, `UPDATE discussions SET created_at = NOW() - make_interval(hours => $2), updated_at = NOW() - make_interval(hours => $2) WHERE id = $1`, d.ID, 10-i)
+	}
+	var bug, ui int64
+	if err := db.QueryRow(`INSERT INTO labels (repo_id, name, color) VALUES ($1, 'bug', '#f00') RETURNING id`, f.repoID).Scan(&bug); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`INSERT INTO labels (repo_id, name, color) VALUES ($1, 'ui', '#00f') RETURNING id`, f.repoID).Scan(&ui); err != nil {
+		t.Fatal(err)
+	}
+	testutil.Exec(t, db, `INSERT INTO discussion_labels (discussion_id, label_id) VALUES ($1, $3), ($1, $4), ($2, $3)`, tracing.ID, body.ID, bug, ui)
+	f.reply(t, pct.ID, sql.NullInt64{}, "a")
+	f.reply(t, pct.ID, sql.NullInt64{}, "b")
+	f.reply(t, tracing.ID, sql.NullInt64{}, "c")
+
+	titles := func(fl store.DiscussionListFilter) []string {
+		t.Helper()
+		fl.State, fl.Limit = "open", 25
+		ds, total, err := f.s.ListPage(ctx, f.repoID, fl)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if total != len(ds) {
+			t.Errorf("%+v: total %d for %d rows", fl, total, len(ds))
+		}
+		var out []string
+		for _, d := range ds {
+			out = append(out, d.Title)
+		}
+		return out
+	}
+	eq := func(name string, got []string, want ...string) {
+		t.Helper()
+		if len(got) != len(want) {
+			t.Errorf("%s = %q, want %q", name, got, want)
+			return
+		}
+		for i := range got {
+			if got[i] != want[i] {
+				t.Errorf("%s = %q, want %q", name, got, want)
+				return
+			}
+		}
+	}
+
+	eq("text in title or body", titles(store.DiscussionListFilter{Text: "tracing"}), "Another question", "Tracing spans")
+	eq("percent is literal", titles(store.DiscussionListFilter{Text: "100%"}), "Is 100% coverage worth it")
+	eq("underscore is literal", titles(store.DiscussionListFilter{Text: "snake_case"}), "snake_case names")
+	eq("author any case", titles(store.DiscussionListFilter{AuthorName: "daisy"}), "Another question")
+	eq("labels AND", titles(store.DiscussionListFilter{LabelIDs: []int64{bug, ui}}), "Tracing spans")
+	eq("one label", titles(store.DiscussionListFilter{LabelIDs: []int64{bug}}), "Another question", "Tracing spans")
+	eq("category with text", titles(store.DiscussionListFilter{CategoryID: f.qa, Text: "tracing"}), "Another question")
+	eq("oldest", titles(store.DiscussionListFilter{Sort: "oldest", Text: "names"}), "snake_case names", "snakeXcase names")
+	eq("most replies", titles(store.DiscussionListFilter{Sort: "comments"})[:2], "Is 100% coverage worth it", "Tracing spans")
+	eq("updated follows the latest reply", titles(store.DiscussionListFilter{Sort: "updated"})[:2], "Tracing spans", "Is 100% coverage worth it")
+
+	page, total, err := f.s.ListPage(ctx, f.repoID, store.DiscussionListFilter{State: "open", Text: "names", Limit: 1, Offset: 1})
+	if err != nil || len(page) != 1 || total != 2 || page[0].Title != "snake_case names" {
+		t.Errorf("second page of a search = %v, %d, %v", page, total, err)
+	}
+	counts, err := f.s.Counts(ctx, f.repoID)
+	if err != nil || counts.Open != 5 {
+		t.Errorf("counts ignore filters: %+v %v", counts, err)
+	}
+}

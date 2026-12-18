@@ -59,6 +59,10 @@ func (s *DiscussionService) ListPage(ctx context.Context, repoID int64, f store.
 	return s.discussions.ListPage(ctx, repoID, f)
 }
 
+func (s *DiscussionService) Authors(ctx context.Context, repoID int64) ([]string, error) {
+	return s.discussions.Authors(ctx, repoID)
+}
+
 func (s *DiscussionService) Counts(ctx context.Context, repoID int64) (store.DiscussionCounts, error) {
 	return s.discussions.Counts(ctx, repoID)
 }
@@ -108,9 +112,23 @@ func (s *DiscussionService) Create(ctx context.Context, owner, repoName string, 
 	return d, nil
 }
 
+// ErrInvalidReplyParent is returned for a parent_id that names no reply of the discussion.
+var ErrInvalidReplyParent = errors.New("parent_id must name a reply in this discussion")
+
+// ErrReplyBodyRequired is returned for a reply with an empty body.
+var ErrReplyBodyRequired = errors.New("body is required")
+
+// ErrAnswerNotInDiscussion is returned when the answer names no reply of the discussion.
+var ErrAnswerNotInDiscussion = errors.New("reply does not belong to this discussion")
+
+// ErrNestedAnswer is returned when a reply to a reply is marked as the answer: a thread is read from its root.
+var ErrNestedAnswer = errors.New("only a top-level reply can be the answer")
+
+// CreateReply posts a reply to parentID when set. It is stored under parentID's thread root, so threads are one level
+// deep, with parentID kept as its reply_to_id.
 func (s *DiscussionService) CreateReply(ctx context.Context, d model.Discussion, authorID int64, authorName, body string, parentID *int64) (*model.DiscussionReply, error) {
 	if body == "" {
-		return nil, fmt.Errorf("body is required")
+		return nil, ErrReplyBodyRequired
 	}
 	r := &model.DiscussionReply{
 		DiscussionID: d.ID,
@@ -119,7 +137,19 @@ func (s *DiscussionService) CreateReply(ctx context.Context, d model.Discussion,
 		Body:         body,
 	}
 	if parentID != nil {
-		r.ParentID = sql.NullInt64{Int64: *parentID, Valid: true}
+		parent, err := s.discussions.GetReply(ctx, *parentID)
+		if err != nil {
+			return nil, err
+		}
+		if parent == nil || parent.DiscussionID != d.ID {
+			return nil, ErrInvalidReplyParent
+		}
+		root := parent.ID
+		if parent.ParentID.Valid {
+			root = parent.ParentID.Int64
+		}
+		r.ParentID = sql.NullInt64{Int64: root, Valid: true}
+		r.ReplyToID = sql.NullInt64{Int64: parent.ID, Valid: true}
 	}
 	if err := s.discussions.CreateReply(ctx, r); err != nil {
 		return nil, fmt.Errorf("create reply: %w", err)
@@ -132,7 +162,20 @@ func (s *DiscussionService) ListReplies(ctx context.Context, discussionID int64)
 	return s.discussions.ListReplies(ctx, discussionID)
 }
 
+// SetAnswer marks replyID as the answer, or clears it when nil. Only a top-level reply can be the answer.
 func (s *DiscussionService) SetAnswer(ctx context.Context, discussionID int64, replyID *int64) error {
+	if replyID != nil {
+		reply, err := s.discussions.GetReply(ctx, *replyID)
+		if err != nil {
+			return err
+		}
+		if reply == nil || reply.DiscussionID != discussionID {
+			return ErrAnswerNotInDiscussion
+		}
+		if reply.ParentID.Valid {
+			return ErrNestedAnswer
+		}
+	}
 	return s.discussions.SetAnswer(ctx, discussionID, replyID)
 }
 

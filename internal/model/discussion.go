@@ -38,10 +38,12 @@ type DiscussionReply struct {
 	ID           int64         `db:"id"            json:"id"`
 	DiscussionID int64         `db:"discussion_id" json:"discussion_id"`
 	ParentID     sql.NullInt64 `db:"parent_id"     json:"parent_id"`
-	AuthorID     int64         `db:"author_id"     json:"author_id"`
-	AuthorName   string        `db:"author_name"   json:"author_name"`
-	Body         string        `db:"body"          json:"body"`
-	IsAnswer     bool          `db:"is_answer"     json:"is_answer"`
-	CreatedAt    time.Time     `db:"created_at"    json:"created_at"`
-	UpdatedAt    time.Time     `db:"updated_at"    json:"updated_at"`
+	// ReplyToID is the reply this one answered; ParentID is always that reply's thread root.
+	ReplyToID  sql.NullInt64 `db:"reply_to_id"   json:"reply_to_id"`
+	AuthorID   int64         `db:"author_id"     json:"author_id"`
+	AuthorName string        `db:"author_name"   json:"author_name"`
+	Body       string        `db:"body"          json:"body"`
+	IsAnswer   bool          `db:"is_answer"     json:"is_answer"`
+	CreatedAt  time.Time     `db:"created_at"    json:"created_at"`
+	UpdatedAt  time.Time     `db:"updated_at"    json:"updated_at"`
 }

@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -159,5 +160,56 @@ func TestSearchIssuesAndPulls_CarryTheirRepo(t *testing.T) {
 	}
 	if got := pulls[0]; got.RepoOwner != ownerName || got.RepoName != "beta_"+suffix {
 		t.Errorf("pull repo = %s/%s", got.RepoOwner, got.RepoName)
+	}
+}
+
+func TestSearchIssues_CloseReason(t *testing.T) {
+	db := openTestDB(t)
+	t.Cleanup(func() { db.Close() })
+	ctx := context.Background()
+	suffix := testutil.UniqueSuffix(t)
+	word := "clr" + strings.ReplaceAll(suffix, "_", "x")
+	ownerName := "clrowner_" + suffix
+	ownerID := testutil.SeedUser(t, db, ownerName)
+	t.Cleanup(func() { testutil.DeleteUsers(t, db, ownerID) })
+	var repoID int64
+	if err := db.QueryRowContext(ctx, `INSERT INTO repositories (owner_id, owner_name, name) VALUES ($1, $2, $3) RETURNING id`,
+		ownerID, ownerName, "clr_"+suffix).Scan(&repoID); err != nil {
+		t.Fatal(err)
+	}
+	testutil.Exec(t, db, `INSERT INTO issues (repo_id, number, author_id, title, body, state, close_reason, visibility) VALUES
+		($1, 1, $2, $3 || ' open', '', 'open', NULL, 'public'),
+		($1, 2, $2, $3 || ' done', '', 'closed', 'completed', 'public'),
+		($1, 3, $2, $3 || ' dropped', '', 'closed', 'not_planned', 'public')`, repoID, ownerID, word)
+
+	search := store.NewSearchStore(db)
+	numbers := func(q, reason string) []int {
+		t.Helper()
+		issues, err := search.SearchIssues(ctx, q, &ownerID, store.SearchOpts{Limit: 20, CloseReason: reason})
+		if err != nil {
+			t.Fatal(err)
+		}
+		n, err := search.CountIssues(ctx, q, &ownerID, reason)
+		if err != nil || n != len(issues) {
+			t.Errorf("CountIssues(%q, %q) = %d, %v; listed %d", q, reason, n, err, len(issues))
+		}
+		var out []int
+		for _, i := range issues {
+			out = append(out, i.Number)
+		}
+		slices.Sort(out)
+		return out
+	}
+	if got := numbers(word, ""); !slices.Equal(got, []int{1, 2, 3}) {
+		t.Errorf("no close: = %v", got)
+	}
+	if got := numbers(word, "not_planned"); !slices.Equal(got, []int{3}) {
+		t.Errorf("close:not_planned = %v", got)
+	}
+	if got := numbers(word, "completed"); !slices.Equal(got, []int{2}) {
+		t.Errorf("close:completed = %v", got)
+	}
+	if got := numbers("", "not_planned"); !slices.Contains(got, 3) || slices.Contains(got, 2) || slices.Contains(got, 1) {
+		t.Errorf("close:not_planned with no words = %v, want every visible not planned issue", got)
 	}
 }

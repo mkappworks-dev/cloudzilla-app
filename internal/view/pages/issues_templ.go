@@ -269,9 +269,9 @@ func Issues(data view.IssuesData) templ.Component {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var14 string
-					templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(string(pinned.State))
+					templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(pinnedIssueState(pinned))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/issues.templ`, Line: 71, Col: 124}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/issues.templ`, Line: 71, Col: 128}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 					if templ_7745c5c3_Err != nil {
@@ -441,20 +441,21 @@ func issueRows(data view.IssuesData, selectable bool) templ.Component {
 		}
 		for _, issue := range data.Issues {
 			templ_7745c5c3_Err = components.IssueListRow(components.IssueListRowData{
-				Href:      "/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(issue.Number),
-				Number:    issue.Number,
-				Title:     issue.Title,
-				Author:    issue.AuthorName,
-				State:     string(issue.State),
-				HideState: string(issue.State) == data.StateFilter,
-				Private:   issue.Visibility == "private",
-				At:        issueStamp(issue).At,
-				AtVerb:    issueStamp(issue).Verb,
-				Labels:    issueLabelChips(data.IssueLabels[issue.ID]),
-				Priority:  issuePriority(issue.Priority),
-				Comments:  data.CommentCounts[issue.ID],
-				SelectID:  selectID(selectable, issue.ID),
-				Bulk:      bulkRowState(selectable, data.IssueLabels[issue.ID], data.IssueAssignees[issue.ID]),
+				Href:        "/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(issue.Number),
+				Number:      issue.Number,
+				Title:       issue.Title,
+				Author:      issue.AuthorName,
+				State:       string(issue.State),
+				CloseReason: issue.CloseReason,
+				HideState:   string(issue.State) == data.StateFilter,
+				Private:     issue.Visibility == "private",
+				At:          issueStamp(issue).At,
+				AtVerb:      issueStamp(issue).Verb,
+				Labels:      issueLabelChips(data.IssueLabels[issue.ID]),
+				Priority:    issuePriority(issue.Priority),
+				Comments:    data.CommentCounts[issue.ID],
+				SelectID:    selectID(selectable, issue.ID),
+				Bulk:        bulkRowState(selectable, data.IssueLabels[issue.ID], data.IssueAssignees[issue.ID]),
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -476,9 +477,23 @@ type issueStampData struct {
 // issueStamp is the moment a row reports: when a closed issue closed, otherwise when it opened.
 func issueStamp(issue model.Issue) issueStampData {
 	if issue.State == model.IssueStateClosed && issue.ClosedAt != nil {
-		return issueStampData{*issue.ClosedAt, "closed"}
+		return issueStampData{*issue.ClosedAt, closedVerb(issue.CloseReason)}
 	}
 	return issueStampData{issue.CreatedAt, "opened"}
+}
+
+func closedVerb(closeReason string) string {
+	if closeReason == model.IssueCloseNotPlanned {
+		return "closed as not planned"
+	}
+	return "closed"
+}
+
+func pinnedIssueState(issue model.Issue) string {
+	if issue.State == model.IssueStateClosed {
+		return closedVerb(issue.CloseReason)
+	}
+	return string(issue.State)
 }
 
 func bulkRowState(selectable bool, labels []model.Label, assignees []model.User) components.BulkRowState {

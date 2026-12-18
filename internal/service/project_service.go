@@ -582,6 +582,8 @@ type KanbanCardView struct {
 	LinkID          int64
 	LinkNumber      int
 	LinkState       string
+	// LinkCloseReason is a closed linked issue's close reason.
+	LinkCloseReason string
 	LinkTitle       string
 	RepoFullName    string
 	Position        int
@@ -726,7 +728,7 @@ func (s *ProjectService) ListColumnsWithCardsExpanded(ctx context.Context, proje
 			}
 			switch {
 			case c.IssueID != nil && !c.IssueHidden:
-				cv.LinkKind, cv.LinkNumber, cv.LinkState = "issue", c.IssueNumber, c.IssueState
+				cv.LinkKind, cv.LinkNumber, cv.LinkState, cv.LinkCloseReason = "issue", c.IssueNumber, c.IssueState, c.IssueCloseReason
 				cv.LinkID, cv.LinkTitle = *c.IssueID, c.IssueTitle
 				cv.Kind, cv.Title, cv.Number, cv.State = "issue", c.IssueTitle, c.IssueNumber, c.IssueState
 			case c.PullID != nil:

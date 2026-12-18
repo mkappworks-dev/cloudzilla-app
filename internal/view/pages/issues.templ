@@ -68,7 +68,7 @@ templ Issues(data view.IssuesData) {
 									</svg>
 									<div class="min-w-0">
 										<p class="text-[13px] font-semibold truncate">{ pinned.Title }</p>
-										<p class="mt-1 font-mono text-xs text-muted-foreground">#{ strconv.Itoa(pinned.Number) } · { string(pinned.State) }</p>
+										<p class="mt-1 font-mono text-xs text-muted-foreground">#{ strconv.Itoa(pinned.Number) } · { pinnedIssueState(pinned) }</p>
 									</div>
 								</div>
 							</a>
@@ -115,6 +115,7 @@ templ issueRows(data view.IssuesData, selectable bool) {
 				Title:    issue.Title,
 				Author:   issue.AuthorName,
 				State:    string(issue.State),
+				CloseReason: issue.CloseReason,
 				HideState: string(issue.State) == data.StateFilter,
 				Private:  issue.Visibility == "private",
 				At:       issueStamp(issue).At,
@@ -137,9 +138,23 @@ type issueStampData struct {
 // issueStamp is the moment a row reports: when a closed issue closed, otherwise when it opened.
 func issueStamp(issue model.Issue) issueStampData {
 	if issue.State == model.IssueStateClosed && issue.ClosedAt != nil {
-		return issueStampData{*issue.ClosedAt, "closed"}
+		return issueStampData{*issue.ClosedAt, closedVerb(issue.CloseReason)}
 	}
 	return issueStampData{issue.CreatedAt, "opened"}
+}
+
+func closedVerb(closeReason string) string {
+	if closeReason == model.IssueCloseNotPlanned {
+		return "closed as not planned"
+	}
+	return "closed"
+}
+
+func pinnedIssueState(issue model.Issue) string {
+	if issue.State == model.IssueStateClosed {
+		return closedVerb(issue.CloseReason)
+	}
+	return string(issue.State)
 }
 
 func bulkRowState(selectable bool, labels []model.Label, assignees []model.User) components.BulkRowState {

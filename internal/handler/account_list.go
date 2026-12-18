@@ -92,7 +92,7 @@ func accountListNav(base, noun string, scopes []accountScope, withReview bool, q
 		Filter:      accountFilterData(base, noun, withReview, q, total, repos, people),
 		StateFilter: state,
 		Sort:        q.Sort,
-		OpenURL:     link(q.Without(listquery.KeyIs, "")),
+		OpenURL:     link(q.Without(listquery.KeyIs, "").Without(listquery.KeyClose, "")),
 		ClosedURL:   link(q.With(listquery.KeyIs, "closed")),
 		ClearURL:    link(listquery.Query{State: q.State}),
 		Counts:      counts,
@@ -176,8 +176,7 @@ func accountFilterData(base, noun string, withReview bool, q listquery.Query, to
 
 // accountListQuery is the request's query with what the list can't honour taken out, and a notice for each.
 func accountListQuery(v url.Values, issues bool) (listquery.Query, []string) {
-	q := listquery.FromValues(v)
-	var notes []string
+	q, notes := foreignQualifiers(listquery.FromValues(v), issues)
 	switch {
 	case issues && (q.Review != "" || q.Reviewer != "" || q.CI != ""):
 		q = q.Without(listquery.KeyReview, "").Without(listquery.KeyReviewer, "").Without(listquery.KeyCI, "")

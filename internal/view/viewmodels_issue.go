@@ -105,6 +105,8 @@ type IssueNewData struct {
 	Owner     string
 	RepoName  string
 	Templates []service.IssueTemplate
+	// TemplateConfig is the repository's ISSUE_TEMPLATE/config.yml; BlankIssuesEnabled is forced on when there are no templates.
+	TemplateConfig service.IssueTemplateConfig
 	// Selected is the pre-filled body when a specific template was chosen.
 	Selected string
 	// ShowForm is true when the form should be shown (vs. the template chooser).

@@ -43,7 +43,7 @@ func (s *IssueEventStore) ClaimClose(ctx context.Context, e *model.IssueEvent) (
 		return false, fmt.Errorf("issue close claim event: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE issues SET state = 'closed', closed_at = $2, updated_at = $2 WHERE id = $1`,
+		`UPDATE issues SET state = 'closed', closed_at = $2, updated_at = $2, close_reason = 'completed' WHERE id = $1`,
 		e.IssueID, e.CreatedAt,
 	); err != nil {
 		return false, fmt.Errorf("issue close claim update: %w", err)
@@ -72,11 +72,16 @@ func (s *IssueEventStore) SetState(ctx context.Context, state model.IssueState, 
 	}
 	e.Type = model.IssueEventClosed
 	closedAt := "NOW()"
+	closeReason := sql.NullString{String: e.Reason, Valid: true}
+	if closeReason.String == "" {
+		closeReason.String = model.IssueCloseCompleted
+	}
 	if state == model.IssueStateOpen {
-		e.Type, closedAt = model.IssueEventReopened, "NULL"
+		e.Type, closedAt, closeReason = model.IssueEventReopened, "NULL", sql.NullString{}
 	}
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE issues SET state = $2, closed_at = `+closedAt+`, updated_at = NOW() WHERE id = $1`, e.IssueID, string(state),
+		`UPDATE issues SET state = $2, closed_at = `+closedAt+`, updated_at = NOW(), close_reason = $3 WHERE id = $1`,
+		e.IssueID, string(state), closeReason,
 	); err != nil {
 		return false, fmt.Errorf("issue set state update: %w", err)
 	}

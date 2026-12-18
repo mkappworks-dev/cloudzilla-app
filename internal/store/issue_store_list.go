@@ -37,7 +37,7 @@ func (s *IssueStore) ListFiltered(ctx context.Context, repoID int64, visibleToUs
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,
-		       i.is_pinned, i.is_locked, i.locked_at
+		       i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, '')
 		FROM issues i
 		LEFT JOIN users u ON u.id = i.author_id
 		WHERE `+cond+`
@@ -88,7 +88,7 @@ func (s *IssueStore) ListPage(ctx context.Context, repoID int64, visibleToUserID
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,
-		       i.is_pinned, i.is_locked, i.locked_at,
+		       i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, ''),
 		       COUNT(*) OVER ()
 		FROM issues i
 		LEFT JOIN users u ON u.id = i.author_id

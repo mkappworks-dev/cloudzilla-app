@@ -2,10 +2,12 @@ package pages_test
 
 import (
 	"context"
+	"database/sql"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
@@ -14,7 +16,7 @@ import (
 func renderReplyFragment(t *testing.T, reply view.RenderedDiscussionReply, count int, canWrite bool) string {
 	t.Helper()
 	var sb strings.Builder
-	if err := pages.DiscussionReplyCreated("acme", "widgets", 2, reply, count, canWrite, true, true).Render(context.Background(), &sb); err != nil {
+	if err := pages.DiscussionReplyCreated("acme", "widgets", 2, view.DiscussionThread{Root: reply}, count, canWrite, true, true).Render(context.Background(), &sb); err != nil {
 		t.Fatalf("render: %v", err)
 	}
 	return sb.String()
@@ -70,7 +72,7 @@ func TestDiscussionReplyCreated_AnswerControlsOnlyInQACategories(t *testing.T) {
 		BodyHTML:        "<p>hi</p>",
 	}
 	var sb strings.Builder
-	if err := pages.DiscussionReplyCreated("acme", "widgets", 2, reply, 1, true, true, false).Render(context.Background(), &sb); err != nil {
+	if err := pages.DiscussionReplyCreated("acme", "widgets", 2, view.DiscussionThread{Root: reply}, 1, true, true, false).Render(context.Background(), &sb); err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(sb.String(), "Mark as answer") {
@@ -78,5 +80,66 @@ func TestDiscussionReplyCreated_AnswerControlsOnlyInQACategories(t *testing.T) {
 	}
 	if !(model.DiscussionCategory{Name: "Q&A"}).AcceptsAnswers() || (model.DiscussionCategory{Name: "Ideas"}).AcceptsAnswers() {
 		t.Error("only Q&A should accept answers")
+	}
+}
+
+func TestDiscussionReplyCreated_ThreadNestsRepliesUnderTheRoot(t *testing.T) {
+	root := view.RenderedDiscussionReply{DiscussionReply: model.DiscussionReply{ID: 1, AuthorName: "daisy", CreatedAt: time.Now()}}
+	nested := view.RenderedDiscussionReply{
+		DiscussionReply: model.DiscussionReply{ID: 2, ParentID: sql.NullInt64{Int64: 1, Valid: true}, AuthorName: "yumi", CreatedAt: time.Now()},
+		ReplyToName:     "daisy",
+		ReplyToReplyID:  1,
+	}
+	var sb strings.Builder
+	if err := pages.DiscussionReplyCreated("acme", "widgets", 2, view.DiscussionThread{Root: root, Replies: []view.RenderedDiscussionReply{nested}}, 2, true, true, true).Render(context.Background(), &sb); err != nil {
+		t.Fatal(err)
+	}
+	out := sb.String()
+	for _, want := range []string{
+		`id="thread-1"`, `<details open`, "Hide 1 reply", "Show 1 reply",
+		`replied to <a href="#reply-1" class="text-foreground hover:underline">daisy</a>`,
+		`name="parent_id" value="1"`, `hx-target="#thread-1"`, `action="/api/repos/acme/widgets/discussions/2/replies"`,
+		`data-who="yumi"`, `data-who="daisy"`, "2 replies",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("thread missing %q\n%s", want, out)
+		}
+	}
+	if n := strings.Count(out, "Mark as answer"); n != 1 {
+		t.Errorf("Mark as answer appears %d times, want once, on the root only", n)
+	}
+}
+
+func TestDiscussionDetail_ReplyToRendersTheThreadFormOpen(t *testing.T) {
+	root := view.RenderedDiscussionReply{DiscussionReply: model.DiscussionReply{ID: 1, AuthorName: "daisy", CreatedAt: time.Now()}}
+	nested := view.RenderedDiscussionReply{DiscussionReply: model.DiscussionReply{ID: 2, ParentID: sql.NullInt64{Int64: 1, Valid: true}, AuthorName: "yumi", CreatedAt: time.Now()}, ReplyToName: "daisy", ReplyToReplyID: 1}
+	thread := view.DiscussionThread{Root: root, Replies: []view.RenderedDiscussionReply{nested}}
+	data := view.DiscussionDetailData{
+		BasePage: view.BasePage{CurrentUser: &middleware.Claims{UserID: 1, Username: "acme"}},
+		Owner:    "acme", RepoName: "widgets", Discussion: model.Discussion{ID: 5, Number: 2},
+		Replies: []view.RenderedDiscussionReply{root, nested}, Threads: []view.DiscussionThread{thread},
+	}
+	render := func(d view.DiscussionDetailData) string {
+		var sb strings.Builder
+		if err := pages.DiscussionDetail(d).Render(context.Background(), &sb); err != nil {
+			t.Fatal(err)
+		}
+		return sb.String()
+	}
+	closed := render(data)
+	for _, want := range []string{`href="?reply_to=2#reply-box-1"`, `id="reply-box-1"`, `method="post"`, `x-data="{ replying: false, shown: true }"`} {
+		if !strings.Contains(closed, want) {
+			t.Errorf("closed page lacks %q", want)
+		}
+	}
+	data.ReplyTo = 2
+	open := render(data)
+	form := open[strings.LastIndex(open[:strings.Index(open, `id="reply-box-1"`)], "<form"):]
+	form = form[:strings.Index(form, "</form>")]
+	if strings.Contains(form, "x-cloak") || !strings.Contains(form, `name="reply_to" value="2"`) || !strings.Contains(form, ">@yumi </textarea>") {
+		t.Errorf("?reply_to=2 does not open the form for yumi's reply:\n%s", form)
+	}
+	if !strings.Contains(open, `x-data="{ replying: true, shown: true }"`) {
+		t.Error("the thread does not start with replying on")
 	}
 }

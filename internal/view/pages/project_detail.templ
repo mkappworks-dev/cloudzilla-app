@@ -428,7 +428,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 				if card.LinkKind == "pull" {
 					@components.PullStateBadge(model.PRState(card.LinkState), false)
 				} else {
-					@components.IssueStateBadge(card.LinkState)
+					@components.IssueStateBadge(card.LinkState, card.LinkCloseReason)
 				}
 			</div>
 		}

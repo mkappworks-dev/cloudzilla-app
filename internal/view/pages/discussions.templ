@@ -10,32 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-func discussionStateURL(owner, repo, state string, categoryID int64) string {
-	u := "/" + owner + "/" + repo + "/discussions"
-	sep := "?"
-	if state != "open" {
-		u += sep + "state=" + state
-		sep = "&"
-	}
-	if categoryID != 0 {
-		u += sep + "category=" + strconv.FormatInt(categoryID, 10)
-	}
-	return u
-}
-
-func discussionCategoryURL(owner, repo string, categoryID int64, state string) string {
-	u := "/" + owner + "/" + repo + "/discussions"
-	if categoryID != 0 {
-		u += "?category=" + strconv.FormatInt(categoryID, 10)
-		if state != "" && state != "open" {
-			u += "&state=" + state
-		}
-	} else if state != "" && state != "open" {
-		u += "?state=" + state
-	}
-	return u
-}
-
 // discussionCategoryByID looks up a category by ID for per-card rendering.
 func discussionCategoryByID(cats []model.DiscussionCategory, id int64) *model.DiscussionCategory {
 	for i := range cats {
@@ -64,7 +38,7 @@ templ Discussions(data view.DiscussionsData) {
 			</section>
 			<nav class="flex items-center gap-2 flex-wrap" aria-label="Discussion categories">
 				<a
-					href={ templ.SafeURL(discussionCategoryURL(data.Owner, data.RepoName, 0, data.StateFilter)) }
+					href={ templ.SafeURL(data.AllCategoriesURL) }
 					class={ "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs transition-colors", templ.KV("bg-foreground text-background border-foreground", data.ActiveCategoryID == 0), templ.KV("bg-muted text-muted-foreground border-border hover:text-foreground", data.ActiveCategoryID != 0) }
 				>
 					All
@@ -72,7 +46,7 @@ templ Discussions(data view.DiscussionsData) {
 				</a>
 				for _, cat := range data.Categories {
 					<a
-						href={ templ.SafeURL(discussionCategoryURL(data.Owner, data.RepoName, cat.ID, data.StateFilter)) }
+						href={ templ.SafeURL(data.CategoryURLs[cat.ID]) }
 						class={ "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs transition-colors", templ.KV("bg-foreground text-background border-foreground", cat.ID == data.ActiveCategoryID), templ.KV("bg-muted text-muted-foreground border-border hover:text-foreground", cat.ID != data.ActiveCategoryID) }
 					>
 						{ cat.Name }
@@ -81,23 +55,29 @@ templ Discussions(data view.DiscussionsData) {
 				}
 			</nav>
 			<nav class="flex items-center gap-1 border-b border-border text-sm" aria-label="Discussion state">
-				@components.TabLink(discussionStateURL(data.Owner, data.RepoName, "open", data.ActiveCategoryID), data.StateFilter == "open") {
+				@components.TabLink(data.StateURLs["open"], data.StateFilter == "open") {
 					Open
 					<span class="ml-0.5 font-mono text-xs text-muted-foreground" aria-label={ strconv.Itoa(data.OpenCount) + " open" }>{ strconv.Itoa(data.OpenCount) }</span>
 				}
-				@components.TabLink(discussionStateURL(data.Owner, data.RepoName, "answered", data.ActiveCategoryID), data.StateFilter == "answered") {
+				@components.TabLink(data.StateURLs["answered"], data.StateFilter == "answered") {
 					Answered
 					<span class="ml-0.5 font-mono text-xs text-muted-foreground" aria-label={ strconv.Itoa(data.AnsweredCount) + " answered" }>{ strconv.Itoa(data.AnsweredCount) }</span>
 				}
-				@components.TabLink(discussionStateURL(data.Owner, data.RepoName, "closed", data.ActiveCategoryID), data.StateFilter == "closed") {
+				@components.TabLink(data.StateURLs["closed"], data.StateFilter == "closed") {
 					Closed
 					<span class="ml-0.5 font-mono text-xs text-muted-foreground" aria-label={ strconv.Itoa(data.ClosedCount) + " closed" }>{ strconv.Itoa(data.ClosedCount) }</span>
 				}
 			</nav>
+			@components.ListFilterBar(data.Filter)
 			if data.PageNotice != "" {
 				<p role="status" class="mb-3 text-[12px] text-warning">{ data.PageNotice }</p>
 			}
-			if len(data.Discussions) == 0 {
+			if len(data.Discussions) == 0 && data.Filter.HasFilters {
+				<div class="bg-background border border-border rounded-lg p-8 text-center">
+					<p class="text-muted-foreground">{ "No " + data.StateFilter + " discussions match these filters." }</p>
+					<a href={ templ.SafeURL(data.ClearURL) } class="mt-2 inline-block text-sm text-primary hover:underline">Clear filters</a>
+				</div>
+			} else if len(data.Discussions) == 0 {
 				@discussionsEmpty(data)
 			} else {
 				<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="disc-list">
@@ -138,7 +118,7 @@ templ discussionRow(data view.DiscussionsData, d model.Discussion) {
 					</svg>
 				}
 				<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
-					<p class="text-[13.5px] font-medium leading-snug group-hover:underline">{ d.Title }</p>
+					<p class="text-[13.5px] font-medium leading-snug group-hover:underline">@components.Highlight(d.Title, data.Query)</p>
 					if d.IsLocked {
 						@components.Badge(components.BadgeSecondary) {
 							Locked
@@ -202,7 +182,7 @@ templ discussionRow(data view.DiscussionsData, d model.Discussion) {
 templ discussionsEmpty(data view.DiscussionsData) {
 	switch {
 		case data.StateFilter != "open":
-			@components.EmptyStateAction("No "+data.StateFilter+" discussions.", "Discussions land here once they are "+data.StateFilter+".", discussionStateURL(data.Owner, data.RepoName, "open", data.ActiveCategoryID), "View open discussions")
+			@components.EmptyStateAction("No "+data.StateFilter+" discussions.", "Discussions land here once they are "+data.StateFilter+".", data.StateURLs["open"], "View open discussions")
 		case data.CanWrite:
 			@components.EmptyStateAction("No open discussions.", "Start one to ask a question, share an idea or gather feedback before it becomes an issue.", "/"+data.Owner+"/"+data.RepoName+"/discussions/new", "New discussion")
 		default:

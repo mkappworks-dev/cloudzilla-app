@@ -70,9 +70,12 @@ func issueEventVerb(ev model.IssueEvent) string {
 	return "closed this"
 }
 
-func issueEventVariant(t string) components.TimelineVariant {
-	if t == model.IssueEventReopened {
+func issueEventVariant(ev model.IssueEvent) components.TimelineVariant {
+	switch {
+	case ev.Type == model.IssueEventReopened:
 		return components.TimelineSuccess
+	case ev.Reason == model.IssueCloseNotPlanned:
+		return components.TimelineDefault
 	}
 	return components.TimelineDestructive
 }

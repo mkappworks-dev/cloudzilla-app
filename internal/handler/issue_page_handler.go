@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -59,12 +60,8 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := listMilestoneTitle(listquery.FromValues(r.URL.Query()), allMilestones).Without(listquery.KeyReview, "").Without(listquery.KeyReviewer, "").Without(listquery.KeyRepo, "")
-	state := "open"
-	if q.State == "closed" {
-		state = "closed"
-	} else {
-		q = q.Without(listquery.KeyIs, "")
-	}
+	q, foreign := foreignQualifiers(q, true)
+	q, state := issueListState(q)
 
 	page := listPage(r)
 	asked := page
@@ -123,6 +120,10 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 		nextURL = listURL(base, q, page+1)
 	}
 	_, signedIn := middleware.ClaimsFromContext(r.Context())
+	filter := withNotices(listFilterData(base, "issue", false, q, total, people, signedIn, allLabels, allMilestones), foreign)
+	if state == "closed" {
+		filter.Placeholder = closedIssuePlaceholder
+	}
 
 	h.render(w, r, pages.Issues(view.IssuesData{
 		BasePage:       h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage),
@@ -135,9 +136,9 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 		IssueAssignees: issueAssignees,
 		CommentCounts:  commentCounts,
 		StateFilter:    state,
-		OpenTabURL:     listURL(base, q.Without(listquery.KeyIs, ""), 1),
+		OpenTabURL:     listURL(base, q.Without(listquery.KeyIs, "").Without(listquery.KeyClose, ""), 1),
 		ClosedTabURL:   listURL(base, q.With(listquery.KeyIs, "closed"), 1),
-		Filter:         withPageNotice(listFilterData(base, "issue", false, q, total, people, signedIn, allLabels, allMilestones), asked, page),
+		Filter:         withPageNotice(filter, asked, page),
 		ClearURL:       listURL(base, listquery.Query{State: q.State}, 1),
 		Page:           page,
 		TotalPages:     totalPages,
@@ -293,6 +294,7 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 	}
 
 	templates, _ := h.Services.Code.GetIssueTemplates(r.Context(), owner, repoName, repo.DefaultBranch)
+	cfg := h.issueTemplateConfig(r.Context(), repo, templates)
 
 	slug := r.URL.Query().Get("template")
 	blank := r.URL.Query().Get("blank") == "1"
@@ -303,7 +305,7 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 	}
-	showForm := blank || selected != nil || len(templates) == 0
+	showForm := blank && cfg.BlankIssuesEnabled || selected != nil || len(templates) == 0
 
 	canWrite := h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	canManage := h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
@@ -315,6 +317,8 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 		Templates: templates,
 		ShowForm:  showForm,
 		CanWrite:  canWrite,
+
+		TemplateConfig: cfg,
 	}
 	if selected != nil {
 		data.Selected = selected.Body
@@ -327,6 +331,16 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.render(w, h.withAvatars(r, data.Collaborators...), pages.IssueNew(data))
+}
+
+// issueTemplateConfig is the repository's template config. Blank issues stay on without templates, so a config cannot
+// leave the form unreachable.
+func (h *Handler) issueTemplateConfig(ctx context.Context, repo *model.Repository, templates []service.IssueTemplate) service.IssueTemplateConfig {
+	cfg := h.Services.Code.GetIssueTemplateConfig(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
+	if len(templates) == 0 {
+		cfg.BlankIssuesEnabled = true
+	}
+	return cfg
 }
 
 // presetIssueMetadata preselects a template's labels and assignees. Names match in any case; one that is not a
@@ -474,17 +488,18 @@ func (h *Handler) PageNewIssueSubmit(w http.ResponseWriter, r *http.Request) {
 	templates, _ := h.Services.Code.GetIssueTemplates(r.Context(), owner, repoName, repo.DefaultBranch)
 	renderErr := func(msg, titleErr string) {
 		data := view.IssueNewData{
-			BasePage:   h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage),
-			Repo:       *repo,
-			Owner:      owner,
-			RepoName:   repoName,
-			Templates:  templates,
-			Selected:   body,
-			ShowForm:   true,
-			CanWrite:   canWrite,
-			Error:      msg,
-			Title:      title,
-			TitleError: titleErr,
+			BasePage:       h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage),
+			Repo:           *repo,
+			Owner:          owner,
+			RepoName:       repoName,
+			Templates:      templates,
+			TemplateConfig: h.issueTemplateConfig(r.Context(), repo, templates),
+			Selected:       body,
+			ShowForm:       true,
+			CanWrite:       canWrite,
+			Error:          msg,
+			Title:          title,
+			TitleError:     titleErr,
 		}
 		if canWrite {
 			h.loadIssueSidebarOptions(r, &data, repo, owner, repoName)

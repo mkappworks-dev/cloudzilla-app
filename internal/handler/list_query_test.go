@@ -208,3 +208,51 @@ func TestAccountListPeople(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+func TestIssueListStateAndCloseFilter(t *testing.T) {
+	q, state := issueListState(listquery.Parse("close:not_planned label:bug"))
+	if state != "closed" || q.State != "closed" {
+		t.Errorf("close: must pick the closed tab, got %q %+v", state, q)
+	}
+	if f := listStoreFilter(nil, q, state, 1); f.CloseReason != "not_planned" || f.State != "closed" {
+		t.Errorf("store filter = %+v", f)
+	}
+	if _, state := issueListState(listquery.Parse("is:open")); state != "open" {
+		t.Errorf("is:open state = %q", state)
+	}
+	d := listFilterData("/o/r/issues", "issue", false, q, 1, nil, false, nil, nil)
+	if len(d.Chips) == 0 || d.Chips[0].Label != "close:not_planned" || strings.Contains(d.Chips[0].RemoveHref, "close%3A") {
+		t.Errorf("chips = %+v", d.Chips)
+	}
+	example := strings.TrimPrefix(closedIssuePlaceholder, "Search or filter, e.g. ")
+	if p := listquery.Parse(example); p.Text != "" || p.Close != "not_planned" {
+		t.Errorf("closed placeholder %q does not parse into qualifiers: %+v", example, p)
+	}
+	pq, notes := accountListQuery(map[string][]string{"q": {"close:completed"}}, false)
+	if pq.Close != "" || len(notes) != 1 {
+		t.Errorf("a pull list must drop close: with a notice, got %+v %v", pq, notes)
+	}
+}
+
+func TestForeignQualifiersAreDroppedWithANotice(t *testing.T) {
+	q, notes := foreignQualifiers(listquery.Parse("is:answered category:ideas close:completed crash"), true)
+	if q.State != "" || q.Category != "" || q.Close != "completed" || q.Text != "crash" {
+		t.Errorf("issue list kept %+v", q)
+	}
+	if len(notes) != 2 || !strings.Contains(notes[0], "is:answered applies to discussions") || !strings.Contains(notes[1], "category: applies to discussions") {
+		t.Errorf("issue notes = %q", notes)
+	}
+	q, notes = foreignQualifiers(listquery.Parse("is:answered close:completed"), false)
+	if q.State != "" || q.Close != "" || len(notes) != 2 || !strings.Contains(notes[1], "close: applies to issues") {
+		t.Errorf("pull list kept %+v, notes %q", q, notes)
+	}
+	if _, notes := foreignQualifiers(listquery.Parse("is:open label:bug"), false); notes != nil {
+		t.Errorf("a plain query has notes %q", notes)
+	}
+	for _, issues := range []bool{true, false} {
+		_, notes := accountListQuery(map[string][]string{"q": {"is:answered"}}, issues)
+		if len(notes) != 1 || !strings.Contains(notes[0], "applies to discussions") {
+			t.Errorf("account list (issues=%v) notes = %q", issues, notes)
+		}
+	}
+}

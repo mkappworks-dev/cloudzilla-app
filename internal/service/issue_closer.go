@@ -177,7 +177,7 @@ func (c *IssueCloser) close(ctx context.Context, actor CloseActor, issueID int64
 	if !closed {
 		return
 	}
-	issue.State, issue.ClosedAt, issue.UpdatedAt = model.IssueStateClosed, &ev.CreatedAt, ev.CreatedAt
+	issue.State, issue.ClosedAt, issue.UpdatedAt, issue.CloseReason = model.IssueStateClosed, &ev.CreatedAt, ev.CreatedAt, model.IssueCloseCompleted
 
 	payload := c.webhook.IssuePayload("closed", *repo, *issue)
 	concurrency.Go("webhook.dispatch.issues", func() { c.webhook.Dispatch(repo.ID, "issues", payload) })

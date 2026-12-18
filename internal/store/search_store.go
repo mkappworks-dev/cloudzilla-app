@@ -48,6 +48,8 @@ const (
 type SearchOpts struct {
 	Limit, Offset int
 	Sort          string
+	// CloseReason narrows issues to closed ones with that close_reason; the other kinds ignore it.
+	CloseReason string
 }
 
 func searchOrder(sort, alias, best string) string {
@@ -113,19 +115,35 @@ func (s *SearchStore) CountRepos(ctx context.Context, query string, requestingUs
 	return s.count(ctx, "count repos", `SELECT COUNT(*)`+searchReposFrom+` AND `+readableBy("r", "$2"), tsq, viewerID(requestingUserID))
 }
 
+// issueSearchFrom is searchIssuesFrom narrowed by a close reason in $3, "" for any. With no words ($1 empty) it matches
+// every issue, which a caller allows only with a close reason.
+func issueSearchFrom(tsq string) string {
+	from := searchIssuesFrom
+	if tsq == "" {
+		from = strings.Replace(from, `i.search_vector @@ `+searchTSQuery("$1"), `$1::text = ''`, 1)
+	}
+	return from + `
+  AND ($3::text = '' OR (i.state = 'closed' AND i.close_reason = $3))
+  AND ` + readableBy("r", "$2") + `
+  AND ` + issueVisibleTo("i", "$2")
+}
+
 func (s *SearchStore) SearchIssues(ctx context.Context, query string, requestingUserID *int64, opts SearchOpts) ([]model.Issue, error) {
 	tsq := prefixTSQuery(query)
-	if tsq == "" {
+	if tsq == "" && opts.CloseReason == "" {
 		return nil, nil
+	}
+	rank := "ts_rank(i.search_vector, " + searchTSQuery("$1") + ") DESC"
+	if tsq == "" {
+		rank = "i.created_at DESC"
 	}
 	q := `
 SELECT i.id, i.repo_id, i.number, i.author_id, u.username, i.title, i.body, i.state,
-       i.created_at, i.updated_at, i.closed_at, i.visibility, r.owner_name, r.name` + searchIssuesFrom + `
-  AND ` + readableBy("r", "$2") + `
-  AND ` + issueVisibleTo("i", "$2") + `
-ORDER BY ` + searchOrder(opts.Sort, "i", "ts_rank(i.search_vector, "+searchTSQuery("$1")+") DESC") + `
-LIMIT $3 OFFSET $4`
-	rows, err := s.db.QueryContext(ctx, q, tsq, viewerID(requestingUserID), opts.Limit, opts.Offset)
+       i.created_at, i.updated_at, i.closed_at, i.visibility, r.owner_name, r.name, COALESCE(i.close_reason, '')` +
+		issueSearchFrom(tsq) + `
+ORDER BY ` + searchOrder(opts.Sort, "i", rank) + `
+LIMIT $4 OFFSET $5`
+	rows, err := s.db.QueryContext(ctx, q, tsq, viewerID(requestingUserID), opts.CloseReason, opts.Limit, opts.Offset)
 	if err != nil {
 		return nil, fmt.Errorf("search issues: %w", err)
 	}
@@ -133,14 +151,12 @@ LIMIT $3 OFFSET $4`
 	return scanIssues(rows)
 }
 
-func (s *SearchStore) CountIssues(ctx context.Context, query string, requestingUserID *int64) (int, error) {
+func (s *SearchStore) CountIssues(ctx context.Context, query string, requestingUserID *int64, closeReason string) (int, error) {
 	tsq := prefixTSQuery(query)
-	if tsq == "" {
+	if tsq == "" && closeReason == "" {
 		return 0, nil
 	}
-	return s.count(ctx, "count issues", `SELECT COUNT(*)`+searchIssuesFrom+`
-  AND `+readableBy("r", "$2")+`
-  AND `+issueVisibleTo("i", "$2"), tsq, viewerID(requestingUserID))
+	return s.count(ctx, "count issues", `SELECT COUNT(*)`+issueSearchFrom(tsq), tsq, viewerID(requestingUserID), closeReason)
 }
 
 func (s *SearchStore) SearchPulls(ctx context.Context, query string, requestingUserID *int64, opts SearchOpts) ([]model.PullRequest, error) {
@@ -315,7 +331,7 @@ func scanIssues(rows *sql.Rows) ([]model.Issue, error) {
 		if err := rows.Scan(
 			&i.ID, &i.RepoID, &i.Number, &i.AuthorID, &i.AuthorName,
 			&i.Title, &i.Body, &i.State, &i.CreatedAt, &i.UpdatedAt, &closedAt,
-			&i.Visibility, &i.RepoOwner, &i.RepoName,
+			&i.Visibility, &i.RepoOwner, &i.RepoName, &i.CloseReason,
 		); err != nil {
 			return nil, err
 		}
@@ -364,7 +380,7 @@ func (s *SearchStore) PaletteIssues(ctx context.Context, query string, number in
 	}
 	q := `
 SELECT i.id, i.repo_id, i.number, i.author_id, u.username, i.title, i.body, i.state,
-       i.created_at, i.updated_at, i.closed_at, i.visibility, r.owner_name, r.name
+       i.created_at, i.updated_at, i.closed_at, i.visibility, r.owner_name, r.name, COALESCE(i.close_reason, '')
 FROM issues i
 JOIN users u ON u.id = i.author_id
 JOIN repositories r ON r.id = i.repo_id
