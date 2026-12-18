@@ -21,7 +21,6 @@ func ValidStarSort(sort string) string {
 	return StarSortStarred
 }
 
-// StarFilter narrows and orders a user's starred repositories.
 type StarFilter struct {
 	// Query matches part of "owner/name" or the description, ignoring case.
 	Query    string

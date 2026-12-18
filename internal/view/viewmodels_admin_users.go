@@ -23,13 +23,11 @@ type AdminUsersData struct {
 	Confirm            components.ConfirmFactors
 }
 
-// AdminUserCreatedData is the New user dialog's answer: the set-password link, shown once.
 type AdminUserCreatedData struct {
 	Username string
 	Link     string
 }
 
-// AdminInviteCreatedData is the Invite dialog's answer once the invitation exists.
 type AdminInviteCreatedData struct {
 	Link               string
 	PendingInvitations int

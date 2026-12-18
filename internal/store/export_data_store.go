@@ -298,7 +298,6 @@ func (s *ExportStore) EachStar(ctx context.Context, userID int64, fn func(Export
 		}, fn)
 }
 
-// EachFollow lists the users userID follows.
 func (s *ExportStore) EachFollow(ctx context.Context, userID int64, fn func(ExportFollow) error) error {
 	return eachRow(ctx, s.db,
 		`SELECT u.username, f.created_at

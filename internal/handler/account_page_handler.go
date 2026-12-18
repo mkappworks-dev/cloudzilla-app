@@ -375,7 +375,6 @@ func (h *Handler) PageAccountStars(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.AccountStars(data))
 }
 
-// accountStarsData builds /stars for the filter and page in q.
 func (h *Handler) accountStarsData(r *http.Request, userID int64, q url.Values) (view.AccountStarsData, error) {
 	ctx := r.Context()
 	filter := model.StarFilter{

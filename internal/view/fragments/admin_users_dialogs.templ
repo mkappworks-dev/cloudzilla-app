@@ -49,8 +49,7 @@ templ adminDialogCloseButton(variant components.ButtonVariant, label string) {
 	}
 }
 
-// AdminInviteForm is the Invite dialog's form. It posts from=users so the handler answers with the link, not the
-// Settings card's list.
+// from=users makes the handler answer with the link, not the Settings card's list.
 templ AdminInviteForm() {
 	<form hx-post="/api/admin/invitations" hx-target={ "#" + AdminInviteDialogID + "-body" } hx-swap="innerHTML" data-confirm-identity="Create invitation link" data-validate novalidate class="p-5 space-y-4">
 		<input type="hidden" name="from" value="users"/>
