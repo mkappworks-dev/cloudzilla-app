@@ -32,3 +32,7 @@ Claude, 2026-12-18: below `sm` the blob card drops `overflow-hidden` (header get
 actions menu isn't clipped by a short file, and the header wraps its actions onto a second row when the Markdown
 Preview/Code switch doesn't fit beside the path. The sidebar's Hide button closes the phone disclosure instead of
 setting the desktop hidden cookie.
+
+**Claude, 2026-12-18.** The mock check after rebasing on #420 showed the Files button squeezing the latest-commit
+author to nothing on the tree page at 390 when the commit carries a CI status and a Verified badge. Below `sm` the
+commit row on the tree and blob pages now wraps, with the message on its own last line.

@@ -52,11 +52,11 @@ templ Tree(data view.TreeData) {
 				<section class="rounded-md border border-border bg-card overflow-hidden min-w-0" aria-labelledby="files-heading">
 					<h2 id="files-heading" class="sr-only">Files at { components.RefLabel(data.Ref) }</h2>
 					if data.LatestCommit.SHA != "" {
-						<div class="px-4 py-2 border-b border-border flex items-center gap-3 text-[12px] bg-muted/40">
+						<div class="px-4 py-2 border-b border-border flex items-center gap-3 max-sm:flex-wrap max-sm:gap-y-1 text-[12px] bg-muted/40">
 							@components.FileTreeShowButton(data.SidebarHidden)
 							@components.FileTreeMobileToggle()
 							<a href={ templ.SafeURL(data.LatestCommit.AuthorURL) } class="font-medium hover:underline truncate">{ data.LatestCommit.Author }</a>
-							<a href={ templ.SafeURL(data.LatestCommit.CommitURL) } class="text-muted-foreground hover:underline truncate flex-1 min-w-0">{ data.LatestCommit.Message }</a>
+							<a href={ templ.SafeURL(data.LatestCommit.CommitURL) } class="text-muted-foreground hover:underline truncate flex-1 min-w-0 max-sm:basis-full max-sm:order-last">{ data.LatestCommit.Message }</a>
 							@components.CommitCIBadge(data.LatestCommit.CI, 14)
 							<a href={ templ.SafeURL(data.LatestCommit.CommitURL) } class="font-mono text-muted-foreground hover:underline shrink-0">{ data.LatestCommit.SHA }</a>
 							@components.SignatureBadgeFloating(data.LatestCommit.Signature)
