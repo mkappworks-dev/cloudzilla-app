@@ -72,7 +72,6 @@ type UserData struct {
 	GistsTabTotalPages int
 }
 
-// FollowButtonData is the Follow button for Username, as the viewer sees it.
 type FollowButtonData struct {
 	Username  string
 	Following bool
@@ -86,12 +85,15 @@ type FollowRow struct {
 	IsSelf bool
 }
 
-// FollowSwapData is what a follow or unfollow sends back: the new button and both users' new counts.
+// FollowSwapData is what a follow or unfollow sends back: the new button and the counts that changed. Only a profile
+// header shows the counts, so each goes out only when the request came from that user's profile.
 type FollowSwapData struct {
 	Button            FollowButtonData
 	FolloweeFollowers int
 	Follower          string
 	FollowerFollowing int
+	OnFolloweeProfile bool
+	OnFollowerProfile bool
 }
 
 // GistTabItem is one gist row on the profile Gists tab, with its derived language label.

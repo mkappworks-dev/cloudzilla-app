@@ -36,8 +36,12 @@ func TestFollowService_FollowTwiceLeavesOneRowAndUnfollowTwiceIsFine(t *testing.
 	env := newFollowEnv(t, 2)
 	ctx := context.Background()
 	for range 2 {
-		if _, err := env.svc.Follow(ctx, env.ids[0], env.names[1]); err != nil {
+		res, err := env.svc.Follow(ctx, env.ids[0], env.names[1])
+		if err != nil {
 			t.Fatalf("Follow: %v", err)
+		}
+		if want := (model.FollowResult{Followee: env.names[1], Following: true, FolloweeFollowers: 1, FollowerFollowing: 1}); res != want {
+			t.Errorf("Follow = %+v, want %+v", res, want)
 		}
 	}
 	c, err := env.svc.Counts(ctx, env.ids[1])
@@ -48,8 +52,12 @@ func TestFollowService_FollowTwiceLeavesOneRowAndUnfollowTwiceIsFine(t *testing.
 		t.Error("IsFollowing = false after Follow")
 	}
 	for range 2 {
-		if _, err := env.svc.Unfollow(ctx, env.ids[0], env.names[1]); err != nil {
+		res, err := env.svc.Unfollow(ctx, env.ids[0], env.names[1])
+		if err != nil {
 			t.Fatalf("Unfollow: %v", err)
+		}
+		if want := (model.FollowResult{Followee: env.names[1]}); res != want {
+			t.Errorf("Unfollow = %+v, want %+v", res, want)
 		}
 	}
 	if ok, _ := env.svc.IsFollowing(ctx, env.ids[0], env.ids[1]); ok {
@@ -98,17 +106,26 @@ func TestFollowService_CountsAndListsNewestFirst(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := []string{}
-	for _, e := range append(page1, page2...) {
+	for _, e := range append(page1.Entries, page2.Entries...) {
 		got = append(got, e.Username)
 	}
 	want := []string{env.names[2], env.names[1], env.names[0]}
-	if len(page1) != 2 || len(page2) != 1 || got[0] != want[0] || got[1] != want[1] || got[2] != want[2] {
-		t.Errorf("followers pages = %v / %d+%d rows, want %v", got, len(page1), len(page2), want)
+	if len(page1.Entries) != 2 || len(page2.Entries) != 1 || got[0] != want[0] || got[1] != want[1] || got[2] != want[2] {
+		t.Errorf("followers pages = %v / %d+%d rows, want %v", got, len(page1.Entries), len(page2.Entries), want)
+	}
+	if page2.Page != 2 || page2.TotalPages != 2 {
+		t.Errorf("page 2 = %d of %d, want 2 of 2", page2.Page, page2.TotalPages)
+	}
+	if past, err := env.svc.ListFollowers(ctx, env.ids[3], 9, 2); err != nil || past.Page != 2 || len(past.Entries) != 1 {
+		t.Errorf("page 9 = page %d with %d rows, %v; want it clamped to page 2", past.Page, len(past.Entries), err)
 	}
 
 	following, err := env.svc.ListFollowing(ctx, env.ids[0], 1, 20)
-	if err != nil || len(following) != 1 || following[0].Username != env.names[3] {
+	if err != nil || len(following.Entries) != 1 || following.Entries[0].Username != env.names[3] || following.TotalPages != 1 {
 		t.Errorf("ListFollowing(a) = %+v, %v; want just d", following, err)
+	}
+	if none, err := env.svc.ListFollowing(ctx, env.ids[1], 0, 20); err != nil || none.Page != 1 || none.TotalPages != 1 {
+		t.Errorf("ListFollowing(b) = %+v, %v; want page 1 of 1", none, err)
 	}
 
 	among, err := env.svc.FollowedAmong(ctx, env.ids[0], []int64{env.ids[1], env.ids[3]})

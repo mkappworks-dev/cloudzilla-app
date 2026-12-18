@@ -76,9 +76,8 @@ func (s *StarService) ListStarred(ctx context.Context, userID int64, f model.Sta
 	if err != nil {
 		return model.StarPage{}, err
 	}
-	totalPages := max(1, (total+perPage-1)/perPage)
-	page = min(max(page, 1), totalPages)
-	repos, err := s.stars.ListStarred(ctx, userID, f, perPage, (page-1)*perPage)
+	page, totalPages, offset := clampPage(page, perPage, total)
+	repos, err := s.stars.ListStarred(ctx, userID, f, perPage, offset)
 	if err != nil {
 		return model.StarPage{}, err
 	}

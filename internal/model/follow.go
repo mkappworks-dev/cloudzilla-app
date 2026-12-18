@@ -2,13 +2,11 @@ package model
 
 import "time"
 
-// FollowCounts is how many users follow a user and how many that user follows.
 type FollowCounts struct {
 	Followers int
 	Following int
 }
 
-// FollowEntry is one person in a followers or following list.
 type FollowEntry struct {
 	UserID     int64
 	Username   string
@@ -17,4 +15,18 @@ type FollowEntry struct {
 	Bio        string
 	AvatarKey  string
 	FollowedAt time.Time
+}
+
+// FollowPage is one page of a followers or following list. Page is clamped to [1, TotalPages].
+type FollowPage struct {
+	Entries    []FollowEntry
+	Page       int
+	TotalPages int
+}
+
+type FollowResult struct {
+	Followee          string
+	Following         bool
+	FolloweeFollowers int
+	FollowerFollowing int
 }

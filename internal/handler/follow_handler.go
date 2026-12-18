@@ -5,6 +5,8 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -22,13 +24,13 @@ func (h *Handler) UnfollowUser(w http.ResponseWriter, r *http.Request) {
 	h.setFollow(w, r, h.Services.Follow.Unfollow)
 }
 
-func (h *Handler) setFollow(w http.ResponseWriter, r *http.Request, apply func(context.Context, int64, string) (*model.User, error)) {
+func (h *Handler) setFollow(w http.ResponseWriter, r *http.Request, apply func(context.Context, int64, string) (model.FollowResult, error)) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	followee, err := apply(r.Context(), claims.UserID, chi.URLParam(r, "username"))
+	res, err := apply(r.Context(), claims.UserID, chi.URLParam(r, "username"))
 	switch {
 	case errors.Is(err, service.ErrFollowUnknownUser):
 		writeError(w, http.StatusNotFound, "user not found")
@@ -45,28 +47,26 @@ func (h *Handler) setFollow(w http.ResponseWriter, r *http.Request, apply func(c
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	following, err := h.Services.Follow.IsFollowing(r.Context(), claims.UserID, followee.ID)
-	if err != nil {
-		slog.Error("follow: failed to read the follow back", "user_id", claims.UserID, "error", err)
-		writeError(w, http.StatusInternalServerError, "internal server error")
-		return
-	}
-	theirs, err := h.Services.Follow.Counts(r.Context(), followee.ID)
-	if err != nil {
-		slog.Error("follow: failed to count followers", "user_id", followee.ID, "error", err)
-		writeError(w, http.StatusInternalServerError, "internal server error")
-		return
-	}
-	mine, err := h.Services.Follow.Counts(r.Context(), claims.UserID)
-	if err != nil {
-		slog.Error("follow: failed to count following", "user_id", claims.UserID, "error", err)
-		writeError(w, http.StatusInternalServerError, "internal server error")
-		return
-	}
+	profile := profileInCurrentURL(r)
 	h.render(w, r, fragments.FollowSwap(view.FollowSwapData{
-		Button:            view.FollowButtonData{Username: followee.Username, Following: following, LoggedIn: true},
-		FolloweeFollowers: theirs.Followers,
+		Button:            view.FollowButtonData{Username: res.Followee, Following: res.Following, LoggedIn: true},
+		FolloweeFollowers: res.FolloweeFollowers,
 		Follower:          claims.Username,
-		FollowerFollowing: mine.Following,
+		FollowerFollowing: res.FollowerFollowing,
+		OnFolloweeProfile: strings.EqualFold(profile, res.Followee),
+		OnFollowerProfile: strings.EqualFold(profile, claims.Username),
 	}))
+}
+
+// profileInCurrentURL is the username of the profile page the HTMX request came from, or "" for any other page.
+func profileInCurrentURL(r *http.Request) string {
+	u, err := url.Parse(r.Header.Get("HX-Current-URL"))
+	if err != nil {
+		return ""
+	}
+	name := strings.TrimPrefix(u.Path, "/")
+	if name == "" || strings.Contains(name, "/") {
+		return ""
+	}
+	return name
 }

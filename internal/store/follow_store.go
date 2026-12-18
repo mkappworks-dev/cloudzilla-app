@@ -8,10 +8,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// FollowStore provides database operations for user follows.
 type FollowStore struct{ db *sql.DB }
 
-// NewFollowStore creates a FollowStore backed by the given database.
 func NewFollowStore(db *sql.DB) *FollowStore { return &FollowStore{db: db} }
 
 // Follow records that followerID follows followeeID and reports whether a row was inserted.
@@ -52,7 +50,6 @@ func (s *FollowStore) IsFollowing(ctx context.Context, followerID, followeeID in
 	return exists, nil
 }
 
-// FollowedAmong returns which of ids followerID follows.
 func (s *FollowStore) FollowedAmong(ctx context.Context, followerID int64, ids []int64) (map[int64]bool, error) {
 	out := make(map[int64]bool, len(ids))
 	if len(ids) == 0 {
@@ -88,6 +85,19 @@ func (s *FollowStore) Counts(ctx context.Context, userID int64) (model.FollowCou
 		return c, fmt.Errorf("follow counts: %w", err)
 	}
 	return c, nil
+}
+
+// PairCounts returns how many follow followeeID and how many followerID follows: the two counts a follow changes.
+func (s *FollowStore) PairCounts(ctx context.Context, followeeID, followerID int64) (followers, following int, err error) {
+	err = s.db.QueryRowContext(ctx,
+		`SELECT (SELECT COUNT(*) FROM user_follows WHERE followee_id = $1),
+		        (SELECT COUNT(*) FROM user_follows WHERE follower_id = $2)`,
+		followeeID, followerID,
+	).Scan(&followers, &following)
+	if err != nil {
+		return 0, 0, fmt.Errorf("follow pair counts: %w", err)
+	}
+	return followers, following, nil
 }
 
 // ListFollowers returns the users following userID, newest follow first.

@@ -67,30 +67,46 @@ func TestFollowRoutes_Refusals(t *testing.T) {
 func TestFollowRoutes_HTMXSwapsButtonAndCounts(t *testing.T) {
 	e := newProfileEnv(t)
 	target := "/api/users/" + e.owner.name + "/follow"
+	from := func(method, page string) string {
+		t.Helper()
+		req := htmxRequest(browserRequest(method, target, e.viewer.token, nil))
+		req.Header.Set("HX-Current-URL", "http://localhost:8080"+page)
+		rr := serve(e.h, req)
+		wantStatus(t, rr, http.StatusOK)
+		if strings.Contains(rr.Body.String(), "failed sanitization") {
+			t.Error("the fragment holds a blanked attribute")
+		}
+		return rr.Body.String()
+	}
+	followersOOB := `id="followers-count-` + e.owner.name + `" hx-swap-oob="true"`
+	followingOOB := `id="following-count-` + e.viewer.name + `" hx-swap-oob="true"`
 
-	rr := serve(e.h, htmxRequest(browserRequest(http.MethodPost, target, e.viewer.token, nil)))
-	wantStatus(t, rr, http.StatusOK)
-	body := rr.Body.String()
+	body := from(http.MethodPost, "/"+e.owner.name)
 	for _, want := range []string{
 		`id="follow-` + e.owner.name + `"`, `aria-pressed="true"`, `hx-delete="` + target + `"`, "Following", "Unfollow",
-		`id="followers-count-` + e.owner.name + `" hx-swap-oob="true"`, `>1</span> follower</span>`,
-		`id="following-count-` + e.viewer.name + `" hx-swap-oob="true"`, `>1</span> following</span>`,
+		followersOOB, `>1</span> follower</span>`,
 	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("follow response lacks %q: %s", want, body)
+			t.Errorf("follow from the followee's profile lacks %q: %s", want, body)
 		}
+	}
+	if strings.Contains(body, followingOOB) {
+		t.Error("follow from the followee's profile updates the follower's count, which isn't on that page")
 	}
 
-	rr = serve(e.h, htmxRequest(browserRequest(http.MethodDelete, target, e.viewer.token, nil)))
-	wantStatus(t, rr, http.StatusOK)
-	body = rr.Body.String()
-	for _, want := range []string{`aria-pressed="false"`, `hx-post="` + target + `"`, `>0</span> followers</span>`, `>0</span> following</span>`} {
+	body = from(http.MethodDelete, "/"+e.viewer.name+"?tab=following")
+	for _, want := range []string{`aria-pressed="false"`, `hx-post="` + target + `"`, followingOOB, `>0</span> following</span>`} {
 		if !strings.Contains(body, want) {
-			t.Errorf("unfollow response lacks %q: %s", want, body)
+			t.Errorf("unfollow from the follower's own profile lacks %q: %s", want, body)
 		}
 	}
-	if strings.Contains(body, "failed sanitization") {
-		t.Error("the fragment holds a blanked attribute")
+	if strings.Contains(body, followersOOB) {
+		t.Error("unfollow from the follower's own profile updates the followee's count, which isn't on that page")
+	}
+
+	body = from(http.MethodPost, "/"+e.other.name+"?tab=followers")
+	if !strings.Contains(body, `aria-pressed="true"`) || strings.Contains(body, "hx-swap-oob") {
+		t.Errorf("follow from a third profile: want the button alone: %s", body)
 	}
 }
 

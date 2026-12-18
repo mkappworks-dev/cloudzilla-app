@@ -381,18 +381,17 @@ func (h *Handler) buildStarsTabData(r *http.Request, data view.UserData, usernam
 }
 
 func (h *Handler) buildFollowersTabData(r *http.Request, data view.UserData, viewerID *int64, page int) view.UserData {
-	return h.buildFollowTabData(r, data, viewerID, page, data.Follows.Followers, h.Services.Follow.ListFollowers)
+	return h.buildFollowTabData(r, data, viewerID, page, h.Services.Follow.ListFollowers)
 }
 
 func (h *Handler) buildFollowingTabData(r *http.Request, data view.UserData, viewerID *int64, page int) view.UserData {
-	return h.buildFollowTabData(r, data, viewerID, page, data.Follows.Following, h.Services.Follow.ListFollowing)
+	return h.buildFollowTabData(r, data, viewerID, page, h.Services.Follow.ListFollowing)
 }
 
-func (h *Handler) buildFollowTabData(r *http.Request, data view.UserData, viewerID *int64, page, total int,
-	list func(context.Context, int64, int, int) ([]model.FollowEntry, error)) view.UserData {
-	totalPages := max(1, (total+profileTabPageSize-1)/profileTabPageSize)
-	page = min(page, totalPages)
-	entries, err := list(r.Context(), data.User.ID, page, profileTabPageSize)
+func (h *Handler) buildFollowTabData(r *http.Request, data view.UserData, viewerID *int64, page int,
+	list func(context.Context, int64, int, int) (model.FollowPage, error)) view.UserData {
+	listed, err := list(r.Context(), data.User.ID, page, profileTabPageSize)
+	entries := listed.Entries
 	if err != nil {
 		slog.Warn("user profile follow tab: failed to list users", "username", data.User.Username, "tab", data.Tab, "error", err)
 	}
@@ -415,8 +414,8 @@ func (h *Handler) buildFollowTabData(r *http.Request, data view.UserData, viewer
 		}
 	}
 	data.FollowTabRows = rows
-	data.FollowTabPage = page
-	data.FollowTabTotalPages = totalPages
+	data.FollowTabPage = max(listed.Page, 1)
+	data.FollowTabTotalPages = max(listed.TotalPages, 1)
 	return data
 }
 
