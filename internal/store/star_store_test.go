@@ -24,6 +24,7 @@ type seededStar struct {
 	daysSinceUpdate  int
 	extraStars       int
 	private          bool
+	trashed          bool
 }
 
 // newStarFixture seeds one repo per entry, starred by a fresh user, and returns the names by their key.
@@ -36,8 +37,8 @@ func newStarFixture(t *testing.T, stars []seededStar) starFixture {
 	for _, st := range stars {
 		id := testutil.SeedRepo(t, db, ownerID, f.owner, st.name+suffix)
 		testutil.Exec(t, db, `UPDATE repositories SET name = $2, description = $3, primary_language = NULLIF($4, ''),
-			private = $5, updated_at = NOW() - make_interval(days => $6) WHERE id = $1`,
-			id, st.name, st.desc, st.lang, st.private, st.daysSinceUpdate)
+			private = $5, updated_at = NOW() - make_interval(days => $6), deleted_at = CASE WHEN $7 THEN NOW() END WHERE id = $1`,
+			id, st.name, st.desc, st.lang, st.private, st.daysSinceUpdate, st.trashed)
 		testutil.Exec(t, db, `INSERT INTO stars (user_id, repo_id, created_at) VALUES ($1, $2, NOW() - make_interval(days => $3))`,
 			f.starrer, id, st.daysSinceStar)
 		for i := 0; i < st.extraStars; i++ {
@@ -142,5 +143,31 @@ func TestStarStore_StarredLanguagesCoverEveryPublicStar(t *testing.T) {
 	}
 	if want := []string{"Go", "Rust", "TypeScript"}; !slices.Equal(got, want) {
 		t.Errorf("StarredLanguages = %v, want %v", got, want)
+	}
+}
+
+func TestStarStore_TrashedReposDropOutOfEveryListAndCount(t *testing.T) {
+	f := newStarFixture(t, []seededStar{
+		{name: "kept", lang: "Go", daysSinceStar: 1},
+		{name: "binned", desc: "kept in name only", lang: "Elixir", trashed: true},
+	})
+	ctx := context.Background()
+	if got := f.list(t, model.StarFilter{}, 50, 0); !slices.Equal(got, []string{"kept"}) {
+		t.Errorf("ListStarred = %v, want just kept", got)
+	}
+	if got := f.list(t, model.StarFilter{Query: "kept"}, 50, 0); !slices.Equal(got, []string{"kept"}) {
+		t.Errorf("ListStarred(q=kept) = %v, want just kept", got)
+	}
+	if n := f.count(t, model.StarFilter{}); n != 1 {
+		t.Errorf("CountStarred = %d, want 1", n)
+	}
+	if langs, err := f.s.StarredLanguages(ctx, f.starrer); err != nil || !slices.Equal(langs, []string{"Go"}) {
+		t.Errorf("StarredLanguages = %v, %v; want [Go]", langs, err)
+	}
+	if n, err := f.s.CountByUser(ctx, f.starrer); err != nil || n != 1 {
+		t.Errorf("CountByUser = %d, %v; want 1", n, err)
+	}
+	if repos, err := f.s.ListByUser(ctx, f.starrer); err != nil || len(repos) != 1 || repos[0].Name != "kept" {
+		t.Errorf("ListByUser = %+v, %v; want just kept", repos, err)
 	}
 }

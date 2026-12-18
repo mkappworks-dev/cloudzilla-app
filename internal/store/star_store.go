@@ -84,7 +84,7 @@ func (s *StarStore) CountByUser(ctx context.Context, userID int64) (int, error) 
 	var count int
 	err := s.db.QueryRowContext(ctx,
 		`SELECT COUNT(*) FROM stars st JOIN repositories r ON r.id = st.repo_id
-		 WHERE st.user_id = $1 AND r.private = false`,
+		 WHERE st.user_id = $1 AND `+listedStarCond,
 		userID,
 	).Scan(&count)
 	if err != nil {
@@ -97,7 +97,7 @@ func (s *StarStore) ListByUser(ctx context.Context, userID int64) ([]model.Repos
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT r.id, r.owner_id, r.owner_name, r.org_id, r.name, r.description, r.private, r.default_branch, r.created_at, r.updated_at, r.primary_language
 		 FROM repositories r JOIN stars st ON r.id = st.repo_id
-		 WHERE st.user_id = $1 AND r.private = false
+		 WHERE st.user_id = $1 AND `+listedStarCond+`
 		 ORDER BY st.created_at DESC`,
 		userID,
 	)
@@ -108,10 +108,13 @@ func (s *StarStore) ListByUser(ctx context.Context, userID int64) ([]model.Repos
 	return scanRepos(rows)
 }
 
+// listedStarCond limits a user's star listings and counts to repositories anyone can see: public, not in the trash.
+const listedStarCond = `r.private = false AND r.deleted_at IS NULL`
+
 // starredWhere matches the public repositories userID starred that pass f; $1 is userID.
 func starredWhere(userID int64, f model.StarFilter) (string, []any) {
 	args := []any{userID}
-	w := `st.user_id = $1 AND r.private = false`
+	w := `st.user_id = $1 AND ` + listedStarCond
 	if f.Query != "" {
 		args = append(args, "%"+escapeLike(f.Query)+"%")
 		n := "$" + strconv.Itoa(len(args))
@@ -174,7 +177,7 @@ func (s *StarStore) ListStarred(ctx context.Context, userID int64, f model.StarF
 func (s *StarStore) StarredLanguages(ctx context.Context, userID int64) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT DISTINCT r.primary_language FROM stars st JOIN repositories r ON r.id = st.repo_id
-		 WHERE st.user_id = $1 AND r.private = false AND COALESCE(r.primary_language, '') <> ''`,
+		 WHERE st.user_id = $1 AND `+listedStarCond+` AND COALESCE(r.primary_language, '') <> ''`,
 		userID,
 	)
 	if err != nil {
