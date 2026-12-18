@@ -175,30 +175,38 @@ func (s *IssueService) SetState(ctx context.Context, owner, repoName string, num
 // SetStateWithReason is SetState for a close that says why. reason is one of the
 // model.IssueClose* values, or "" for none; it is dropped when the issue is opened.
 func (s *IssueService) SetStateWithReason(ctx context.Context, owner, repoName string, number int, state model.IssueState, reason string, actorID int64, actorName string) (*model.Issue, error) {
+	issue, _, err := s.SetStateWithEvent(ctx, owner, repoName, number, state, reason, actorID, actorName)
+	return issue, err
+}
+
+// SetStateWithEvent also returns the ID of the timeline event it recorded: 0 when the issue was already in that state.
+func (s *IssueService) SetStateWithEvent(ctx context.Context, owner, repoName string, number int, state model.IssueState, reason string, actorID int64, actorName string) (*model.Issue, int64, error) {
 	if state != model.IssueStateClosed {
 		reason = ""
 	}
 	if reason != "" && reason != model.IssueCloseCompleted && reason != model.IssueCloseNotPlanned {
-		return nil, ErrInvalidCloseReason
+		return nil, 0, ErrInvalidCloseReason
 	}
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
-		return nil, fmt.Errorf("repo not found: %w", err)
+		return nil, 0, fmt.Errorf("repo not found: %w", err)
 	}
 	issue, err := s.issues.GetByNumberUnfiltered(ctx, repo.ID, number)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
+	ev := model.IssueEvent{IssueID: issue.ID, ActorID: actorID, ActorName: actorName, Reason: reason}
 	if s.events == nil {
 		err = s.issues.UpdateState(ctx, issue.ID, state, reason)
 	} else {
-		_, err = s.events.SetState(ctx, state, &model.IssueEvent{IssueID: issue.ID, ActorID: actorID, ActorName: actorName, Reason: reason})
+		_, err = s.events.SetState(ctx, state, &ev)
 	}
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	// Re-fetch so closed_at and updated_at reflect DB values
-	return s.issues.GetByNumberUnfiltered(ctx, repo.ID, number)
+	issue, err = s.issues.GetByNumberUnfiltered(ctx, repo.ID, number)
+	return issue, ev.ID, err
 }
 
 // SetPriority clears the priority when priority is nil.

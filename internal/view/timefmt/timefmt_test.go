@@ -81,3 +81,31 @@ func TestAgoAt(t *testing.T) {
 		t.Errorf("zero time = %q, want empty", got)
 	}
 }
+
+func TestShortAt(t *testing.T) {
+	now := time.Date(2026, 11, 12, 12, 0, 0, 0, time.UTC)
+	cases := []struct {
+		name string
+		age  time.Duration
+		want string
+	}{
+		{"seconds", 30 * time.Second, "now"},
+		{"future skew", -time.Minute, "now"},
+		{"minutes", 37 * time.Minute, "37m"},
+		{"hours", 5 * time.Hour, "5h"},
+		{"yesterday", 30 * time.Hour, "1d"},
+		{"days", 3 * 24 * time.Hour, "3d"},
+		{"past the window", 8 * 24 * time.Hour, "Nov 4"},
+		{"last year", 400 * 24 * time.Hour, "Oct 8, 2025"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := shortAt(now.Add(-tc.age), now); got != tc.want {
+				t.Errorf("shortAt(-%s) = %q, want %q", tc.age, got, tc.want)
+			}
+		})
+	}
+	if got := shortAt(time.Time{}, now); got != "" {
+		t.Errorf("zero time = %q, want empty", got)
+	}
+}

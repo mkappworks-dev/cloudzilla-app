@@ -54,11 +54,11 @@ templ Blame(data view.BlameData) {
 					<h3 class="text-[13px] font-medium">{ data.Path }</h3>
 					<span class="text-[12px] text-muted-foreground ml-auto">{ components.Count(len(data.Lines), "line", "lines") } · { components.Count(data.Contributors, "contributor", "contributors") }</span>
 				</header>
-				<div class="hl overflow-x-auto">
+				<div data-scroll-strip class="hl overflow-x-auto">
 					<table class="w-full font-mono text-[12.5px] leading-[1.6]">
 						<caption class="sr-only">Per-line blame annotations for { data.Path }</caption>
 						<colgroup>
-							<col style="width: 280px"/>
+							<col class="w-[84px] sm:w-[280px]"/>
 							<col style="width: 48px"/>
 							<col/>
 						</colgroup>

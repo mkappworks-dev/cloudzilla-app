@@ -273,19 +273,19 @@
 
   var subnav = '';
   if (repoTab) {
-    subnav = '<nav aria-label="Repository sections" class="' + SUBNAV_CLS + '">' + REPO_TABS.map(function (t) {
+    subnav = '<nav data-scroll-strip aria-label="Repository sections" class="' + SUBNAV_CLS + '">' + REPO_TABS.map(function (t) {
       return tab(t[0], svg(t[0], 14) + ' ' + t[1] + count(t[3], t[1]), t[2], t[0] === repoTab, t[4]);
     }).join('') + '</nav>';
   } else if (orgTab) {
-    subnav = '<nav aria-label="Organization" class="' + SUBNAV_CLS + '">' + ORG_TABS.map(function (t) {
+    subnav = '<nav data-scroll-strip aria-label="Organization" class="' + SUBNAV_CLS + '">' + ORG_TABS.map(function (t) {
       return tab(t[0], t[1], t[2], t[0] === orgTab, t[4]);
     }).join('') + '</nav>';
   } else if (exploreTab) {
-    subnav = '<nav aria-label="Explore" class="' + SUBNAV_CLS + '">' + EXPLORE_TABS.map(function (t) {
+    subnav = '<nav data-scroll-strip aria-label="Explore" class="' + SUBNAV_CLS + '">' + EXPLORE_TABS.map(function (t) {
       return tab(t[0], t[1], t[2], t[0] === exploreTab);
     }).join('') + '</nav>';
   } else if (accountTab) {
-    subnav = '<nav aria-label="Primary" class="' + SUBNAV_CLS + '">' + ACCOUNT_TABS.map(function (t) {
+    subnav = '<nav data-scroll-strip aria-label="Primary" class="' + SUBNAV_CLS + '">' + ACCOUNT_TABS.map(function (t) {
       return tab(t[0], t[1] + count(t[3], t[1]), t[2], t[0] === accountTab);
     }).join('') + '</nav>';
   }
@@ -335,6 +335,7 @@
     var active = el.getAttribute('data-org-tab');
     var nav = document.createElement('nav');
     nav.setAttribute('aria-label', 'Organization');
+    nav.setAttribute('data-scroll-strip', '');
     nav.className = 'flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
     nav.innerHTML = ORG_TABS.map(function (t) { return tab(t[0], t[1], t[2], t[0] === active, t[4]); }).join('');
     el.replaceWith(nav);
@@ -961,4 +962,15 @@
   var s = document.createElement('script');
   s.src = '/assets/select-enhance.js';
   document.head.appendChild(s);
+})();
+
+// The app's scroll-strip.js (a sideways tab strip shows its current tab and fades its edges) and popover-fit.js (a
+// filter menu opens on the side that keeps it on-screen).
+(function () {
+  var s = document.createElement('script');
+  s.src = '/assets/scroll-strip.js';
+  document.head.appendChild(s);
+  var p = document.createElement('script');
+  p.src = '/assets/popover-fit.js';
+  document.head.appendChild(p);
 })();

@@ -512,6 +512,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Post("/", h.CreateIssue)
 			r.Get("/{number}", h.GetIssue)
 			r.With(authMW).Patch("/{number}", h.UpdateIssue)
+			r.With(authMW).Post("/{number}/state", h.SubmitIssueState)
 			r.With(authMW).Patch("/{number}/pin", h.PinIssue)
 			r.With(authMW).Patch("/{number}/lock", h.LockIssue)
 			r.With(authMW).Post("/{number}/priority", h.SetIssuePriority)

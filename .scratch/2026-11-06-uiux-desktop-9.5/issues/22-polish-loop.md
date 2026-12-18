@@ -75,3 +75,9 @@ audit.md; findings opened as tickets 99–108 (`ready-for-agent`). Stays open fo
 no dimension at 9.5. Tickets 99–118 hold except the account Pull requests count of 107 (ticket 122); ticket 98's keyboard
 pass passes. Scores, the per-ticket check, feature gaps and the branch grouping are in audit.md; findings opened as
 tickets 119–137 (`ready-for-agent`). Stays open for the next wave.
+
+2026-12-18 (wave 11 re-score): 8.09 at 37c74727 (Claude 8.14, Codex 8.03), two reviewers over 208 states at 1440, 820
+and 390 in both themes; no dimension at 9.5. Down 0.37 from wave 10, which scored 1440 only: most findings are at 820
+and 390 (tablet and phone 7.15, kept out of the mean). Scores, findings, feature gaps and the harness are in audit.md;
+findings both reviewers named are tickets 139–147, fixed on `fix/uiux-polish-wave-11` with ticket 138 (no-JavaScript
+Close, Reopen and gist comments). Stays open for the next wave.

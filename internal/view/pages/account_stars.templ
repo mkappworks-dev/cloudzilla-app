@@ -85,7 +85,10 @@ templ StarsView(data view.AccountStarsData) {
 				<a href={ templ.SafeURL(starsURL(model.StarFilter{Sort: data.Filter.Sort}, 1)) } class="underline underline-offset-2">Clear search</a>
 			</div>
 		} else {
-			<div class="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">No starred repositories.</div>
+			<div class="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
+				{ starsEmpty(data.Filter.Query) }
+				<a href="/explore" class="underline underline-offset-2">Explore repositories</a>
+			</div>
 		}
 		@components.Pager(data.Stars.Page, data.Stars.TotalPages, starsPageURL(data, -1), starsPageURL(data, 1))
 	</div>

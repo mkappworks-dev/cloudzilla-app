@@ -482,21 +482,22 @@ different message, when the caller's username predates the owner-name rule and i
 
 ## Issues
 
-| Method | Path                                                              | Auth     | Description                                                                                              |
-| ------ | ----------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/repos/:owner/:repo/issues/`                                 | --       | List issues, newest first ([list parameters](#list-parameters))                                          |
-| POST   | `/api/repos/:owner/:repo/issues/`                                 | Required | Create an issue                                                                                          |
-| GET    | `/api/repos/:owner/:repo/issues/:number`                          | --       | Get issue details                                                                                        |
-| PATCH  | `/api/repos/:owner/:repo/issues/:number`                          | CanWrite | Update issue (open/close); a close takes an optional `reason`, `completed` or `not_planned` (see below)  |
-| PATCH  | `/api/repos/:owner/:repo/issues/:number/pin`                      | CanWrite | Pin or unpin an issue                                                                                    |
-| PATCH  | `/api/repos/:owner/:repo/issues/:number/lock`                     | CanWrite | Lock or unlock an issue                                                                                  |
-| GET    | `/api/repos/:owner/:repo/issues/:number/comments`                 | --       | List comments                                                                                            |
-| POST   | `/api/repos/:owner/:repo/issues/:number/comments`                 | Required | Add a comment (JSON `body`; HTMX sends a form field; a plain form post answers `303` to `#comment-<id>`) |
-| PATCH  | `/api/repos/:owner/:repo/issues/:number/comments/:id`             | Required | Edit a comment body (author only)                                                                        |
-| DELETE | `/api/repos/:owner/:repo/issues/:number/comments/:id`             | Required | Delete a comment (author or repo writer)                                                                 |
-| POST   | `/api/repos/:owner/:repo/issues/:number/priority`                 | CanWrite | Set `priority` (`P0`, `P1`, `P2`, `P3`; empty or `none` clears it); 400 for anything else                |
-| POST   | `/api/repos/:owner/:repo/issues/:number/linked-pulls/:pullNumber` | CanWrite | Link a pull request to the issue; 404 when either does not exist                                         |
-| DELETE | `/api/repos/:owner/:repo/issues/:number/linked-pulls/:pullNumber` | CanWrite | Unlink it                                                                                                |
+| Method | Path                                                              | Auth     | Description                                                                                                   |
+| ------ | ----------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/repos/:owner/:repo/issues/`                                 | --       | List issues, newest first ([list parameters](#list-parameters))                                               |
+| POST   | `/api/repos/:owner/:repo/issues/`                                 | Required | Create an issue                                                                                               |
+| GET    | `/api/repos/:owner/:repo/issues/:number`                          | --       | Get issue details                                                                                             |
+| PATCH  | `/api/repos/:owner/:repo/issues/:number`                          | CanWrite | Update issue (open/close); a close takes an optional `reason`, `completed` or `not_planned` (see below)       |
+| POST   | `/api/repos/:owner/:repo/issues/:number/state`                    | CanWrite | The composer's Close and Reopen without JavaScript: form `state` and `reason`, answers `303` to `#event-<id>` |
+| PATCH  | `/api/repos/:owner/:repo/issues/:number/pin`                      | CanWrite | Pin or unpin an issue                                                                                         |
+| PATCH  | `/api/repos/:owner/:repo/issues/:number/lock`                     | CanWrite | Lock or unlock an issue                                                                                       |
+| GET    | `/api/repos/:owner/:repo/issues/:number/comments`                 | --       | List comments                                                                                                 |
+| POST   | `/api/repos/:owner/:repo/issues/:number/comments`                 | Required | Add a comment (JSON `body`; HTMX sends a form field; a plain form post answers `303` to `#comment-<id>`)      |
+| PATCH  | `/api/repos/:owner/:repo/issues/:number/comments/:id`             | Required | Edit a comment body (author only)                                                                             |
+| DELETE | `/api/repos/:owner/:repo/issues/:number/comments/:id`             | Required | Delete a comment (author or repo writer)                                                                      |
+| POST   | `/api/repos/:owner/:repo/issues/:number/priority`                 | CanWrite | Set `priority` (`P0`, `P1`, `P2`, `P3`; empty or `none` clears it); 400 for anything else                     |
+| POST   | `/api/repos/:owner/:repo/issues/:number/linked-pulls/:pullNumber` | CanWrite | Link a pull request to the issue; 404 when either does not exist                                              |
+| DELETE | `/api/repos/:owner/:repo/issues/:number/linked-pulls/:pullNumber` | CanWrite | Unlink it                                                                                                     |
 
 An issue's JSON carries `close_reason` while it is closed: the `reason` the close gave, or `completed` when it gave none
 (a closing keyword, a bulk close, a `PATCH` without `reason`). Reopening removes the field. The
@@ -1020,17 +1021,17 @@ reply's anchor on the discussion page.
 
 A private gist answers 404 to everyone but its owner.
 
-| Method | Path                      | Auth     | Description                                   |
-| ------ | ------------------------- | -------- | --------------------------------------------- |
-| POST   | `/api/gists`              | Required | Create a gist                                 |
-| PATCH  | `/api/gists/:id`          | Required | Update a gist                                 |
-| DELETE | `/api/gists/:id`          | Required | Delete a gist                                 |
-| GET    | `/api/gists/file-row`     | Required | Add file row (HTMX fragment)                  |
-| POST   | `/api/gists/:id/star`     | Required | Star a gist (`DELETE` unstars)                |
-| POST   | `/api/gists/:id/fork`     | Required | Copy a gist to your account; 400 for your own |
-| POST   | `/api/gists/:id/comments` | Required | Comment on a gist (form `body`, Markdown)     |
-| GET    | `/gists/:id/raw/*`        | Optional | One file as `text/plain`                      |
-| GET    | `/gists/:id/archive.zip`  | Optional | Every file as a zip                           |
+| Method | Path                      | Auth     | Description                                                                                   |
+| ------ | ------------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| POST   | `/api/gists`              | Required | Create a gist                                                                                 |
+| PATCH  | `/api/gists/:id`          | Required | Update a gist                                                                                 |
+| DELETE | `/api/gists/:id`          | Required | Delete a gist                                                                                 |
+| GET    | `/api/gists/file-row`     | Required | Add file row (HTMX fragment)                                                                  |
+| POST   | `/api/gists/:id/star`     | Required | Star a gist (`DELETE` unstars)                                                                |
+| POST   | `/api/gists/:id/fork`     | Required | Copy a gist to your account; 400 for your own                                                 |
+| POST   | `/api/gists/:id/comments` | Required | Comment on a gist (form `body`, Markdown); a plain form post answers `303` to `#comment-<id>` |
+| GET    | `/gists/:id/raw/*`        | Optional | One file as `text/plain`                                                                      |
+| GET    | `/gists/:id/archive.zip`  | Optional | Every file as a zip                                                                           |
 
 ## Search
 

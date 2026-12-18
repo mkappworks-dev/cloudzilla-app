@@ -221,6 +221,58 @@ func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, issue)
 }
 
+// SubmitIssueState handles POST /api/repos/{owner}/{repo}/issues/{number}/state, the composer's Close and Reopen with
+// JavaScript off, and answers with the issue page at the new timeline event.
+func (h *Handler) SubmitIssueState(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	owner := chi.URLParam(r, "owner")
+	repoName := chi.URLParam(r, "repo")
+	number, err := strconv.Atoi(chi.URLParam(r, "number"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid issue number")
+		return
+	}
+	repo, ok := h.writableRepoJSON(w, r, owner, repoName, claims.UserID)
+	if !ok {
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid form")
+		return
+	}
+	state, reason := r.PostFormValue("state"), r.PostFormValue("reason")
+	if state != "open" && state != "closed" {
+		writeError(w, http.StatusBadRequest, "state must be 'open' or 'closed'")
+		return
+	}
+
+	issue, eventID, err := h.Services.Issue.SetStateWithEvent(r.Context(), owner, repoName, number, model.IssueState(state), reason, claims.UserID, claims.Username)
+	if err != nil {
+		if errors.Is(err, service.ErrInvalidCloseReason) {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if errors.Is(err, sql.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "issue not found")
+			return
+		}
+		slog.Error("operation failed", "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+	h.Services.StateEffects.IssueStateChanged(r.Context(), repo, claims.UserID, claims.Username, issue)
+
+	anchor := "#comments"
+	if eventID != 0 {
+		anchor = "#event-" + strconv.FormatInt(eventID, 10)
+	}
+	http.Redirect(w, r, "/"+owner+"/"+repoName+"/issues/"+strconv.Itoa(issue.Number)+anchor, http.StatusSeeOther)
+}
+
 // PinIssue handles PATCH /api/repos/{owner}/{repo}/issues/{number}/pin
 func (h *Handler) PinIssue(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())

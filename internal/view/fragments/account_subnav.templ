@@ -17,7 +17,7 @@ templ AccountSubnavOOB(data AccountSubnavData) {
 }
 
 templ accountSubnav(data AccountSubnavData, oob bool) {
-	<nav id="account-subnav" aria-label="Primary" if oob { hx-swap-oob="true" } class="max-w-[1400px] mx-auto px-6 py-1.5 flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+	<nav data-scroll-strip id="account-subnav" aria-label="Primary" if oob { hx-swap-oob="true" } class="max-w-[1400px] mx-auto px-6 py-1.5 flex items-center gap-1 text-sm overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 		@accountSubnavTab(data, "overview", "Overview", "/")
 		@accountSubnavTab(data, "repositories", "Repositories", "/repos")
 		@accountSubnavTab(data, "stars", "Stars", "/stars")

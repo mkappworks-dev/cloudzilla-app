@@ -435,7 +435,9 @@ Request → Metrics → RequestID → ClientIP → Recoverer → Logger → IPAl
   JavaScript off. `TestEveryPostFormHasCSRFField` fails on a `.templ` form without it, and `CommentEditor` adds it when
   its attributes say `method: post`. The layout's `injectCSRF` still fills forms built in the browser and skips any that
   already have the field. No page that renders a form is cached `public`. The avatar menu needs Alpine to open, so the
-  header also renders a `<noscript>` Sign out form beside it.
+  header also renders a `<noscript>` Sign out form beside it. A control that works only with scripts carries the
+  `js-only` class, which a `<noscript>` style in the layout hides, so its `<noscript>` stand-in takes its place: the
+  issue composer's Close (with a reason select) and Reopen post to `/issues/:number/state`.
 
 ### Token Scopes
 

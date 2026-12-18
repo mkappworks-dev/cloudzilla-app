@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Parent: "Feature gaps" item 7 of the [wave 10 re-score](../2026-11-06-uiux-desktop-9.5/audit.md#feature-gaps) ("wiki
 history, attribution and search; release asset counts and a version index"). Docs to read first:

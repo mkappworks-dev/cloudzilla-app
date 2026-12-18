@@ -17,7 +17,7 @@ type Tab struct {
 // For a custom layout (e.g. tabs with a search field on the right side),
 // compose the lower-level `Tabs` + `TabLink` primitives instead.
 templ TabBar(tabs []Tab) {
-	<nav aria-label="Section navigation" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+	<nav data-scroll-strip aria-label="Section navigation" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 		for _, t := range tabs {
 			@TabLink(t.URL, t.IsActive) {
 				{ t.Label }
@@ -44,7 +44,7 @@ templ TabBar(tabs []Tab) {
 //	  <div class="ml-auto">…search field…</div>
 //	}
 templ Tabs(ariaLabel string) {
-	<nav aria-label={ ariaLabel } class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+	<nav data-scroll-strip aria-label={ ariaLabel } class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 		{ children... }
 	</nav>
 }

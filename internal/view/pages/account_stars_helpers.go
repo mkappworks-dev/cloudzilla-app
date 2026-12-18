@@ -45,6 +45,13 @@ func starsPageURL(data view.AccountStarsData, step int) string {
 	return starsURL(data.Filter, p)
 }
 
+func starsEmpty(q string) string {
+	if q == "" {
+		return "You haven’t starred any repositories yet."
+	}
+	return "You haven’t starred any repositories yet, so there is nothing to search."
+}
+
 func starsNoMatch(q string) string {
 	if q == "" {
 		return "No starred repositories match."

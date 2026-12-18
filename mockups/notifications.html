@@ -21,7 +21,7 @@
 
   <div id="notifications-view" class="grid gap-6 md:grid-cols-[210px_1fr]">
     <aside class="sticky top-0 z-20 bg-background py-2 md:py-0 md:static md:z-auto md:bg-transparent" aria-label="Notification filters">
-      <nav class="flex md:flex-col gap-1 md:gap-0.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" id="filters"></nav>
+      <nav data-scroll-strip class="flex md:flex-col gap-1 md:gap-0.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" id="filters"></nav>
       <a href="account_settings.html#notifications" class="mt-3 hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] hover:bg-accent">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
         <span>Notification settings</span>
@@ -134,9 +134,18 @@
   function visible() { return N.filter(function (n) { return match(n, filter); }); }
   function count(f) { return N.filter(function (n) { return match(n, f); }).length; }
 
+  // timefmt.Short: "12 minutes ago" becomes "12m" on a phone.
+  function shortWhen(w) {
+    var m = /^(\d+) (minute|hour|day)s? ago$/.exec(w);
+    if (m) return m[1] + m[2][0];
+    if (w === 'yesterday') return '1d';
+    if (w === 'just now') return 'now';
+    return w.replace(/, \d{4}$/, '');
+  }
+
   function row(n) {
     var title = n.title
-      ? '<span class="text-[13.5px] ' + (n.read ? 'text-muted-foreground' : 'font-semibold') + '">' + n.title + '</span><span class="text-[12px] text-muted-foreground ml-2">' + n.text + '</span>'
+      ? '<span class="text-[13.5px] max-lg:block max-lg:truncate ' + (n.read ? 'text-muted-foreground' : 'font-semibold') + '">' + n.title + '</span><span class="text-[12px] text-muted-foreground ml-2 max-lg:ml-0 max-lg:block max-lg:truncate">' + n.text + '</span>'
       : '<span class="text-[13.5px] ' + (n.read ? 'text-muted-foreground' : 'font-semibold') + '">' + n.text + '</span>';
     var ic = ICON[n.type];
     var box = '<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border ' + (n.read ? 'opacity-65' : ic[0]) + '"><svg width="14" height="14" viewBox="0 0 ' + (ic[2] ? '16 16' : '24 24') + '" ' + (ic[2] ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.75"') + ' aria-hidden="true">' + ic[1] + '</svg></span>';
@@ -155,9 +164,9 @@
     return '<li class="group border-b border-border last:border-b-0"><div class="relative before:content-[\'\'] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground before:opacity-0 before:transition-opacity group/row hover:bg-accent hover:before:opacity-100 has-[a:focus-visible]:bg-accent has-[a:focus-visible]:before:opacity-100 flex items-center gap-3 px-4 py-2 min-h-[46px] transition-colors has-[:checked]:bg-ring/10">' +
       (n.read ? '<span class="shrink-0 w-[7px] h-[7px]" aria-hidden="true"></span>' : '<span class="shrink-0 w-[7px] h-[7px] rounded-full bg-ring" role="img" aria-label="Unread"></span>') +
       '<input type="checkbox" name="ids" value="' + n.id + '" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label="Select notification"' + (selected[n.id] ? ' checked' : '') + '/>' + box +
-      '<a href="' + (n.type === 'review' || n.type === 'merged' || n.type === 'automerge' ? 'pr.html' : n.type === 'run' ? 'actions_run.html' : n.type === 'mirror' ? 'settings.html#mirror' : n.type === 'followed' ? 'profile.html' : 'issue_detail.html') + '" class="min-w-0 flex-1 truncate">' + title + '</a>' +
-      (n.count > 1 ? '<span class="max-sm:hidden shrink-0 h-5 px-2 grid place-items-center rounded-full border border-border bg-muted text-[12px] text-muted-foreground" title="' + n.count + ' notifications on this thread">' + n.count + ' updates</span>' : '') + mark + '<div class="group/right relative shrink-0 sm:w-[150px] h-7 flex items-center justify-end gap-3"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">' + n.by[0].toUpperCase() + '</span>' +
-      '<time class="min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground max-sm:touch:hidden group-hover:invisible group-has-[:focus-visible]/right:invisible">' + n.when + '</time>' +
+      '<a href="' + (n.type === 'review' || n.type === 'merged' || n.type === 'automerge' ? 'pr.html' : n.type === 'run' ? 'actions_run.html' : n.type === 'mirror' ? 'settings.html#mirror' : n.type === 'followed' ? 'profile.html' : 'issue_detail.html') + '" class="min-w-0 flex-1 truncate max-lg:whitespace-normal">' + title + '</a>' +
+      (n.count > 1 ? '<span class="max-sm:hidden shrink-0 h-5 px-2 grid place-items-center rounded-full border border-border bg-muted text-[12px] text-muted-foreground" title="' + n.count + ' notifications on this thread">' + n.count + ' updates</span>' : '') + mark + '<div class="group/right relative shrink-0 sm:w-[150px] h-7 flex items-center justify-end gap-3"><span class="max-sm:hidden inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">' + n.by[0].toUpperCase() + '</span>' +
+      '<time class="sm:min-w-16 whitespace-nowrap text-right text-[12px] text-muted-foreground max-sm:touch:hidden group-hover:invisible group-has-[:focus-visible]/right:invisible"><span class="max-sm:hidden">' + n.when + '</span><span class="sm:hidden">' + shortWhen(n.when) + '</span></time>' +
       '<div class="absolute right-0 top-0 h-7 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch:static touch:opacity-100">' + done + save + mute + '</div></div></div></li>';
   }
 

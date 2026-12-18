@@ -1,0 +1,34 @@
+// A tab strip or wide table that scrolls sideways on a narrow screen shows no scrollbar, so the current tab can sit
+// off-screen and nothing says there is more. This brings a strip's current tab into view once and marks which edges
+// can still scroll (data-scroll-more), which the stylesheet fades.
+(function () {
+  function mark(strip) {
+    var more = [];
+    if (strip.scrollLeft > 1) more.push('start');
+    if (strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1) more.push('end');
+    if (more.length) strip.setAttribute('data-scroll-more', more.join(' '));
+    else strip.removeAttribute('data-scroll-more');
+  }
+  function init(strip) {
+    if (strip.dataset.scrollStripReady) return;
+    strip.dataset.scrollStripReady = '1';
+    var cur = strip.querySelector('[aria-current="page"]');
+    if (cur && strip.scrollWidth > strip.clientWidth) {
+      var s = strip.getBoundingClientRect(), c = cur.getBoundingClientRect();
+      // Scrolls the strip only: scrollIntoView would also move the page.
+      strip.scrollLeft += c.left - s.left - (s.width - c.width) / 2;
+    }
+    mark(strip);
+    strip.addEventListener('scroll', function () { mark(strip); }, { passive: true });
+  }
+  function all() {
+    document.querySelectorAll('[data-scroll-strip]').forEach(init);
+  }
+  window.addEventListener('resize', function () {
+    document.querySelectorAll('[data-scroll-strip]').forEach(mark);
+  });
+  document.addEventListener('htmx:after:settle', all);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', all);
+  else all();
+  window.czScrollStrips = all;
+})();

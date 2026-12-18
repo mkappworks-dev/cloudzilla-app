@@ -64,7 +64,7 @@
             <button type="button" role="tab" id="${uid}-tab-write" aria-controls="${uid}-pane-write" tabindex="0" data-md-tab="write" aria-selected="true" class="${tab} border-foreground text-foreground font-medium">Write</button>
             <button type="button" role="tab" id="${uid}-tab-preview" aria-controls="${uid}-pane-preview" tabindex="-1" data-md-tab="preview" aria-selected="false" class="${tab} border-transparent text-muted-foreground hover:text-foreground">Preview</button>
           </div>
-          <div class="ml-auto flex items-center gap-0.5 text-muted-foreground overflow-x-auto [scrollbar-width:none]" aria-label="Formatting">${toolbar(c)}</div>
+          <div data-scroll-strip class="ml-auto min-w-0 flex items-center gap-0.5 text-muted-foreground overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" aria-label="Formatting">${toolbar(c)}</div>
         </div>
         <div id="${uid}-pane-write" role="tabpanel" aria-labelledby="${uid}-tab-write" data-md-pane="write">
           <textarea ${opts.id ? 'id="' + opts.id + '"' : ''} name="body" rows="${rows}" placeholder="${placeholder}" aria-label="Markdown editor" ${opts.attrs || ''} class="w-full font-mono leading-relaxed bg-transparent resize-none focus:outline-hidden placeholder:text-muted-foreground ${c ? 'px-2.5 py-2 text-xs' : 'px-3 py-3 text-[13px]'}" style="height:${paneHeight}">${esc(opts.value || '')}</textarea>

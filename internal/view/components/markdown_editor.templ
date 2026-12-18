@@ -49,7 +49,7 @@ templ markdownEditor(o mdEditorOpts) {
 					class={ mdTabClass(o.compact), "border-transparent text-muted-foreground hover:text-foreground" }
 				>Preview</button>
 			</div>
-			<div class="ml-auto flex items-center gap-0.5 text-muted-foreground overflow-x-auto [scrollbar-width:none]" aria-label="Formatting">
+			<div data-scroll-strip class="ml-auto min-w-0 flex items-center gap-0.5 text-muted-foreground overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" aria-label="Formatting">
 				@mdToolbarButton("bold", "Bold", o.compact) {
 					<path d="M6 4h8a4 4 0 014 4 4 4 0 01-4 4H6zM6 12h9a4 4 0 014 4 4 4 0 01-4 4H6z"></path>
 				}
