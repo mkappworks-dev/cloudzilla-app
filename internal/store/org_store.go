@@ -240,11 +240,28 @@ func (s *OrgStore) GetMember(ctx context.Context, orgID, userID int64) (*model.O
 }
 
 func (s *OrgStore) ListMembers(ctx context.Context, orgID int64) ([]model.OrgMember, error) {
+	return s.SearchMembers(ctx, orgID, "", "")
+}
+
+// SearchMembers lists the members whose username or display name contains q, in any case, holding role; an empty q
+// or role doesn't filter. The leading wildcard can't use an index; an org's members are few.
+func (s *OrgStore) SearchMembers(ctx context.Context, orgID int64, q string, role model.OrgRole) ([]model.OrgMember, error) {
+	where := []string{"om.org_id = $1"}
+	args := []any{orgID}
+	if q = strings.TrimSpace(q); q != "" {
+		args = append(args, "%"+escapeLike(strings.ToLower(q))+"%")
+		p := fmt.Sprintf("$%d", len(args))
+		where = append(where, `(lower(u.username) LIKE `+p+` OR lower(u.name) LIKE `+p+`)`)
+	}
+	if role != "" {
+		args = append(args, string(role))
+		where = append(where, fmt.Sprintf("om.role = $%d", len(args)))
+	}
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT om.id, om.org_id, om.user_id, u.username, om.role, om.created_at
 		 FROM org_members om JOIN users u ON u.id = om.user_id
-		 WHERE om.org_id = $1 ORDER BY om.created_at ASC`,
-		orgID,
+		 WHERE `+strings.Join(where, " AND ")+` ORDER BY om.created_at ASC, om.id ASC`,
+		args...,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("org list members: %w", err)

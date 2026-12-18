@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -20,7 +20,15 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] Store test: matches username and name substrings case-insensitively, filters by role, escapes `%` and `_`
-- [ ] `/{org}?tab=people&q=…&role=owner` renders only matching rows (router or handler test)
-- [ ] Works with JavaScript off (plain GET form)
-- [ ] Mock and real page match at 1440, 820 and 390 in light and dark
+- [x] Store test: matches username and name substrings case-insensitively, filters by role, escapes `%` and `_`
+- [x] `/{org}?tab=people&q=…&role=owner` renders only matching rows (router or handler test)
+- [x] Works with JavaScript off (plain GET form)
+- [x] Mock and real page match at 1440, 820 and 390 in light and dark
+
+## Comments
+
+**Claude, 2026-12-18.** The People tab's rows are now the shared `fragments.OrgMembers` row (role as text for now;
+ticket 02 adds the controls), rendered into `#org-people-list` with the "N of M members" line and the empty state
+inside it, so a later swap replaces them together. The disabled self-Remove is left out on the People tab: it crowded
+the owner's own row at 390px. The Search button is the default size, not small, to match the field's height; the mock
+follows.

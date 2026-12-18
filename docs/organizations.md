@@ -58,7 +58,7 @@ or a superadmin [adds an owner](./access-control.md#adding-an-organization-owner
 | `/organizations/new`       | Required   | Create-org form (`name`, `description`, `accept_tos`); the terms checkbox is enforced server-side                                                                                          |
 | `/{org}`                   | Optional   | Org profile: header, README, most-starred and recently updated repos, people, top languages                                                                                                |
 | `/{org}?tab=repositories`  | Optional   | Every org repo the viewer can see                                                                                                                                                          |
-| `/{org}?tab=people`        | Optional   | Every org member with their role; the profile sidebar shows the first 12                                                                                                                   |
+| `/{org}?tab=people`        | Optional   | Every org member with their role, searchable by `q` and `role` (see [People](#people)); the profile sidebar shows the first 12                                                             |
 | `/orgs/{org}/settings`     | Owner only | General (profile, URL slug rename), Members, Teams, Repository defaults, Webhooks, CI/CD, Packages (storage used, link to the org packages tab), Audit log, Danger zone (transfer, delete) |
 | `/orgs/{org}/teams/{slug}` | Member     | A [team](#teams): its members, and for an owner the member and repository controls, rename and delete; 404 to anyone outside the org                                                       |
 | `/repos/new?owner={org}`   | Required   | New-repo form with the org preselected, if you own it, and its default visibility                                                                                                          |
@@ -73,6 +73,13 @@ user-profile convention. Org owners see every org repo; other viewers see public
 a collaborator role or a team grant. The repo cards and the top-languages bar follow the same visibility; languages
 count each visible repo's cached `primary_language` (`LanguageService.AggregateForOrg`, over the same filtered list as
 the cards).
+
+## People
+
+`/{org}?tab=people` lists every member, oldest first. A GET form filters it: `q` matches a username or display name
+(case-insensitive substring, `OrgStore.SearchMembers`) and `role` is `owner` or `member`; any other `role` is ignored.
+Anyone who can see the org can search it, and the form works without JavaScript. The heading keeps the unfiltered count;
+a filtered list says "N of M members" and links back to the whole list.
 
 ## Profile
 
@@ -251,6 +258,8 @@ change the role of a member respond with the `OrgMembers` fragment, which the se
   `ErrInvalidOrgName`, `ErrOrgNameUnchanged`, `ErrOrgNameTaken`, `ErrRepoSyncing`, `ErrOrgChanged`
 - `ResolveAlias(ctx, name)` → `(*Organization, error)` — the org that used to be called `name`, or `sql.ErrNoRows`
 - `ListMembers(ctx, orgID)` → `([]OrgMember, error)`
+- `SearchMembers(ctx, orgID, q, role)` → `([]OrgMember, error)` — members whose username or display name contains `q`
+  (case-insensitive) and who hold `role`; an empty `q` or an unknown role doesn't filter
 - `CountMembers(ctx, orgID)` → `(int, error)`
 - `ListMembershipsForUser(ctx, userID)` → `([]OrgMembership, error)` — every org the user belongs to, tagged with their
   role; drives `/organizations`, the workspace switcher, and the org list on user profiles

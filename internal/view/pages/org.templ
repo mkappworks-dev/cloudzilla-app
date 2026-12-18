@@ -228,25 +228,54 @@ templ Org(data view.OrgData) {
 
 templ orgPeopleList(data view.OrgData) {
 	<section aria-labelledby="all-people-heading">
-		<div class="flex items-baseline justify-between mb-3">
-			<h2 id="all-people-heading" class="text-sm font-semibold tracking-tight">People</h2>
+		<div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+			<h2 id="all-people-heading" class="text-sm font-semibold tracking-tight">
+				People <span class="font-normal text-muted-foreground">· { strconv.Itoa(data.MemberCount) }</span>
+			</h2>
 			if data.CanManage {
 				<a href={ templ.SafeURL("/orgs/" + data.Org.Name + "/settings#members") } class="text-[12px] text-primary hover:underline">Invite people →</a>
 			}
 		</div>
-		<ul class="divide-y divide-border rounded-md border border-border bg-card overflow-hidden">
-			for _, m := range data.Members {
-				<li>
-					<a href={ templ.SafeURL("/" + m.Username) } class="flex items-center gap-3 px-4 py-3 hover:bg-accent/50 transition-colors">
-						@components.Avatar(m.Username, components.AvatarSizeDefault, m.Username)
-						<span class="min-w-0 flex-1 truncate text-[13.5px] font-medium">{ m.Username }</span>
-						@components.Badge(components.BadgeOutline) {
-							{ orgRoleDisplay(m.Role) }
-						}
-					</a>
-				</li>
+		<form method="GET" action={ templ.SafeURL("/" + data.Org.Name) } role="search" aria-label="Search members" class="flex flex-wrap items-center gap-2 mb-3">
+			<input type="hidden" name="tab" value="people"/>
+			<div class="relative w-full sm:w-auto sm:flex-1 min-w-0">
+				<label for="org-people-q" class="sr-only">Search members</label>
+				<input
+					id="org-people-q"
+					name="q"
+					type="search"
+					value={ data.PeopleQuery }
+					placeholder="Name or @handle"
+					autocomplete="off"
+					class="w-full h-9 bg-field border border-input rounded-md pl-8 pr-3 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"
+				/>
+				<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+			</div>
+			<label for="org-people-role" class="sr-only">Role</label>
+			@components.Select(templ.Attributes{
+				"id":       "org-people-role",
+				"name":     "role",
+				"onchange": "this.form.requestSubmit()",
+				"class":    "h-9 text-[13px]",
+				"wrapper":  "flex-1 sm:flex-none sm:w-32",
+			}) {
+				<option value="" selected?={ data.PeopleRole == "" }>All roles</option>
+				<option value="owner" selected?={ data.PeopleRole == model.OrgRoleOwner }>Owners</option>
+				<option value="member" selected?={ data.PeopleRole == model.OrgRoleMember }>Members</option>
 			}
-		</ul>
+			@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "shrink-0"}) {
+				Search
+			}
+		</form>
+		@fragments.OrgMembers(view.OrgMembersFragData{
+			OrgName:    data.Org.Name,
+			Members:    data.People,
+			ViewerID:   viewerUserID(data.BasePage),
+			People:     true,
+			Query:      data.PeopleQuery,
+			RoleFilter: data.PeopleRole,
+			Total:      data.MemberCount,
+		})
 	</section>
 }
 

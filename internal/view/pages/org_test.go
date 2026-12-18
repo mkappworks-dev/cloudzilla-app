@@ -110,6 +110,7 @@ func TestOrg_ViewAllPeopleLinksToPeopleTab(t *testing.T) {
 func TestOrg_ShowAllPeople(t *testing.T) {
 	data := orgWithMembers(13)
 	data.ShowAllPeople = true
+	data.People = data.Members
 	out := renderOrg(t, data)
 
 	if !strings.Contains(out, `id="all-people-heading"`) {
@@ -125,5 +126,34 @@ func TestOrg_ShowAllPeople(t *testing.T) {
 	}
 	if strings.Contains(out, `href="/acme?tab=people"`) {
 		t.Error("people view links to itself")
+	}
+}
+
+func TestOrg_PeopleSearch(t *testing.T) {
+	data := orgWithMembers(13)
+	data.ShowAllPeople = true
+	data.People = data.Members[:1]
+	data.PeopleQuery = "user01"
+	data.PeopleRole = model.OrgRoleMember
+	out := renderOrg(t, data)
+
+	for _, want := range []string{
+		`name="q"`, `value="user01"`, `<option value="member" selected`, `id="org-people-list"`,
+		`1 of 13 members`, `href="/acme?tab=people"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("filtered people view missing %s", want)
+		}
+	}
+	list := out[strings.Index(out, `id="org-people-list"`):]
+	list = list[:strings.Index(list, "</section>")]
+	if strings.Contains(list, `href="/user02"`) {
+		t.Error("filtered people view lists a member the filter excludes")
+	}
+
+	data.People = nil
+	out = renderOrg(t, data)
+	if !strings.Contains(out, "No members match.") {
+		t.Error("an empty filtered view needs its empty state")
 	}
 }

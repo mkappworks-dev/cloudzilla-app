@@ -9,33 +9,45 @@ import (
 )
 
 templ OrgMembers(data view.OrgMembersFragData) {
-	<div id="org-members-list" class="divide-y divide-border border border-border rounded-md">
+	<div id={ data.ListID() } class="flex flex-col gap-2">
+		if data.Filtered() {
+			<p class="text-[12.5px] text-muted-foreground" data-org-people-count>
+				{ strconv.Itoa(len(data.Members)) } of { components.Count(data.Total, "member", "members") } ·
+				<a href={ templ.SafeURL("/" + data.OrgName + "?tab=people") } class="text-primary hover:underline">Clear</a>
+			</p>
+		}
 		if len(data.Members) > 0 {
-			for _, m := range data.Members {
-				@orgMemberRow(data.OrgName, m, data.ViewerID, data.CanManage)
-			}
+			<div class={ "divide-y divide-border border border-border rounded-md", templ.KV("bg-card", data.People) }>
+				for _, m := range data.Members {
+					@orgMemberRow(data, m)
+				}
+			</div>
+		} else if data.Filtered() {
+			@components.EmptyStateAction("No members match.", "Try another name or role.", "/"+data.OrgName+"?tab=people", "Clear search")
 		} else {
-			<div class="px-4 py-3 text-muted-foreground text-sm">No members yet.</div>
+			<div class="border border-border rounded-md px-4 py-3 text-muted-foreground text-sm">No members yet.</div>
 		}
 	</div>
 }
 
-templ orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage bool) {
-	{{ isSelf := m.UserID == viewerID }}
+templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
+	{{ orgName, canManage := data.OrgName, data.CanManage }}
+	{{ isSelf := m.UserID == data.ViewerID }}
+	{{ target := "#" + data.ListID() }}
 	{{ roleURL := "/api/orgs/" + orgName + "/members/" + m.Username + "/role" }}
 	{{ promoteID := "org-promote-" + strconv.FormatInt(m.UserID, 10) }}
 	<div class="px-4 py-3 flex items-center gap-3" data-org-member-row data-username={ m.Username } data-role={ string(m.Role) }>
 		@components.Avatar(m.Username, components.AvatarSizeDefault, m.Username)
 		<div class="min-w-0 flex-1">
 			<div class="flex items-center gap-2">
-				<a href={ templ.SafeURL("/" + m.Username) } class="text-[13.5px] font-medium hover:underline">{ m.Username }</a>
+				<a href={ templ.SafeURL("/" + m.Username) } class="min-w-0 text-[13.5px] font-medium hover:underline truncate">{ m.Username }</a>
 				if isSelf {
 					@components.Badge(components.BadgeOutline) {
 						You
 					}
 				}
 			</div>
-			<p class="text-xs text-muted-foreground font-mono">
+			<p class="text-xs text-muted-foreground font-mono truncate">
 				{ "@" + m.Username }
 			</p>
 		</div>
@@ -45,7 +57,7 @@ templ orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage 
 				"aria-label": "Role of " + m.Username,
 				"hx-post": roleURL,
 				"hx-trigger": "demote",
-				"hx-target": "#org-members-list",
+				"hx-target": target,
 				"hx-swap": "outerHTML",
 				"hx-include": "this",
 				"x-data": true,
@@ -57,12 +69,12 @@ templ orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage 
 				<option value="member" selected?={ m.Role == model.OrgRoleMember }>Member</option>
 			}
 			if m.Role == model.OrgRoleMember {
-				@orgPromoteDialog(promoteID, roleURL, m)
+				@orgPromoteDialog(promoteID, roleURL, target, m)
 			}
 			<button
 				type="button"
 				hx-delete={ "/api/orgs/" + orgName + "/members/" + m.Username }
-				hx-target="#org-members-list"
+				hx-target={ target }
 				hx-swap="outerHTML"
 				hx-confirm={ m.Username + " will lose access to all repos in " + orgName + ". You can invite them back later." }
 				data-confirm-title={ "Remove " + m.Username + " from this organization?" }
@@ -75,7 +87,7 @@ templ orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage 
 			</button>
 		} else {
 			<span class="text-[12px] text-muted-foreground capitalize w-[110px] text-center">{ string(m.Role) }</span>
-			if isSelf {
+			if isSelf && canManage && !data.People {
 				<button type="button" disabled title="You can't remove yourself" class="h-8 px-2.5 text-[12px] rounded-md border border-input text-muted-foreground opacity-60 shrink-0 cursor-not-allowed">
 					Remove
 				</button>
@@ -86,9 +98,9 @@ templ orgMemberRow(orgName string, m model.OrgMember, viewerID int64, canManage 
 
 // Owners get every repository in the org, so promoting one is confirmed like
 // adding a collaborator.
-templ orgPromoteDialog(id, roleURL string, m model.OrgMember) {
+templ orgPromoteDialog(id, roleURL, target string, m model.OrgMember) {
 	@components.Dialog(id) {
-		<form hx-post={ roleURL } hx-target="#org-members-list" hx-swap="outerHTML" data-confirm-identity="Make owner">
+		<form hx-post={ roleURL } hx-target={ target } hx-swap="outerHTML" data-confirm-identity="Make owner">
 			<input type="hidden" name="role" value="owner"/>
 			@components.DialogHeader() {
 				@components.DialogTitle(id) {
