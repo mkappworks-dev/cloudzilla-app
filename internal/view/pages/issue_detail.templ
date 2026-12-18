@@ -90,10 +90,10 @@ templ IssueDetail(data view.IssueDetailData) {
 									if data.Issue.State == "open" {
 										<noscript>
 											<div class="flex items-center gap-2">
-												<select name="reason" aria-label="Close reason" class="h-9 w-fit rounded-md border border-input bg-background text-foreground pl-3 pr-8 text-[13px]">
+												@components.Select(templ.Attributes{"name": "reason", "aria-label": "Close reason", "class": "text-[13px]", "wrapper": "w-36 shrink-0"}) {
 													<option value={ model.IssueCloseCompleted }>As completed</option>
 													<option value={ model.IssueCloseNotPlanned }>As not planned</option>
-												</select>
+												}
 												@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "formaction": stateURL, "name": "state", "value": "closed"}) {
 													Close issue
 												}

@@ -57,7 +57,7 @@ With JavaScript on, Close through the dialog, Reopen and a gist comment still se
 `POST`) before and after. The open issue, closed issue and gist pages at 1440, 820 and 390 in both themes match
 origin/main pixel for pixel, except the footer's build label (`-dirty`).
 
-The reason select is a native `<select>` (the shared `Select` is drawn by script and shows only its chevron without
-it), and the composer's action row wraps, so at 390 the no-JavaScript select and Close move under the hint with no
+The reason select is `components.Select` in a fixed-width wrapper (`w-36`: a `w-fit` wrapper around the full-width
+select collapsed to its chevron), and the composer's action row wraps, so at 390 the no-JavaScript select and Close move under the hint with no
 horizontal overflow; real and mock match at 1440, 820 and 390. With JavaScript on the row never wraps, and the pages
 above still match origin/main pixel for pixel.
