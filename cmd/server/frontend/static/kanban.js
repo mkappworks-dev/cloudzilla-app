@@ -127,6 +127,31 @@ document.addEventListener('alpine:init', () => {
     inflight: false,
     // The card was changed server-side while the dialog stayed open, so the board behind it is stale.
     changed: false,
+    // The column a phone shows (boardStagePicker); every column shows from sm up.
+    stage: '',
+
+    init() {
+      const ids = Array.from(this.$root.querySelectorAll('[data-stage]'), (b) => b.dataset.stage);
+      if (!ids.length) return;
+      let saved = null;
+      try {
+        saved = sessionStorage.getItem(this.stageKey);
+      } catch (_) {}
+      this.pickStage(ids.includes(saved) ? saved : ids[0]);
+    },
+
+    // Per tab, so the stage survives the reload that follows a card or column change.
+    get stageKey() {
+      return 'cz-board-stage-' + this.$root.dataset.projectId;
+    },
+
+    pickStage(id) {
+      this.stage = id;
+      try {
+        sessionStorage.setItem(this.stageKey, id);
+      } catch (_) {}
+      this.$nextTick(() => window.czScrollStripCenter && window.czScrollStripCenter(this.$refs.stages));
+    },
 
     get canWrite() {
       return this.$root.dataset.canWrite === 'true';
@@ -806,7 +831,10 @@ document.addEventListener('alpine:init', () => {
         total += cards.length;
         shown += visible;
         const count = col.querySelector('[data-column-count]');
-        if (count) count.textContent = on ? visible + ' of ' + cards.length : String(cards.length);
+        const text = on ? visible + ' of ' + cards.length : String(cards.length);
+        if (count) count.textContent = text;
+        const stageCount = this.board.querySelector(`[data-stage-count="${col.dataset.columnId}"]`);
+        if (stageCount) stageCount.textContent = text;
         const empty = col.querySelector('[data-filter-empty]');
         if (empty) empty.hidden = !(on && cards.length > 0 && visible === 0);
       });

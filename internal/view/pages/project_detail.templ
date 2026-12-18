@@ -166,102 +166,130 @@ templ ProjectDetail(data view.ProjectDetailData) {
 				}
 			</section>
 			@boardFilterBar(data.Columns)
-			<div class="flex items-start gap-4 overflow-x-auto pb-6">
-				for _, col := range data.Columns {
-					<section
-						class="flex-none w-72 rounded-md border border-border-strong bg-muted/50"
-						data-column-id={ strconv.FormatInt(col.ID, 10) }
-						data-drop="kanban-column"
-						aria-labelledby={ "col-" + strconv.FormatInt(col.ID, 10) }
-					>
-						<header class="px-3 py-2.5 flex items-center justify-between gap-2">
-							<h2 id={ "col-" + strconv.FormatInt(col.ID, 10) } class="flex items-center gap-2 min-w-0 text-[13px] font-semibold">
-								<span class="truncate">{ col.Name }</span>
-								<span data-column-count class="shrink-0 rounded-full bg-muted px-1.5 font-mono text-xs font-normal text-muted-foreground">{ strconv.Itoa(len(col.Cards)) }</span>
-							</h2>
-							if data.CanWrite {
-								<div
-									class="relative"
-									x-data="columnMenu"
-									data-column-id={ strconv.FormatInt(col.ID, 10) }
-									@click.outside="close()"
-									@keydown.escape="onEscape($event)"
-								>
-									<button
-										type="button"
-										x-ref="trigger"
-										aria-label={ "Actions for column " + col.Name }
-										aria-haspopup="menu"
-										x-bind:aria-expanded="open.toString()"
-										@click="toggle()"
-										class="h-6 min-w-6 rounded px-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-									>⋯</button>
-									<div x-show="open" x-cloak class="absolute right-0 top-full z-20 mt-1 w-56 rounded-md border border-border bg-popover p-1 shadow-md">
-										<div x-show="!confirming" role="menu">
-											<button
-												type="button"
-												role="menuitem"
-												x-ref="deleteItem"
-												@click="ask()"
-												class="w-full rounded px-2 py-1.5 text-left text-[13px] text-destructive hover:bg-muted"
-											>Delete column</button>
-										</div>
-										<div
-											x-show="confirming"
-											x-cloak
-											role="group"
-											aria-labelledby={ "col-" + strconv.FormatInt(col.ID, 10) + "-confirm" }
-											class="flex flex-col gap-2 p-2"
-										>
-											<p id={ "col-" + strconv.FormatInt(col.ID, 10) + "-confirm" } class="text-[13px] font-medium">{ columnDeletePrompt(len(col.Cards)) }</p>
-											<p x-show="error" x-cloak x-text="error" class="text-[12px] text-destructive" role="alert"></p>
-											<div class="flex justify-end gap-2">
-												@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "x-bind:disabled": "busy", "@click": "cancel()"}) {
-													Cancel
-												}
-												@components.Button(components.ButtonDestructive, components.ButtonSizeSM, templ.Attributes{"type": "button", "x-ref": "confirmDelete", "x-bind:disabled": "busy", "@click": "remove()"}) {
-													Delete column
-												}
+			<div class="group/board" x-bind:data-staged="stage !== ''">
+				if len(data.Columns) > 0 {
+					@boardStagePicker(data.Columns)
+				}
+				<div class="flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col">
+					for _, col := range data.Columns {
+						<section
+							class="flex-none w-72 rounded-md border border-border-strong bg-muted/50 max-sm:group-data-staged/board:w-full max-sm:group-data-staged/board:data-stage-off:hidden"
+							data-column-id={ strconv.FormatInt(col.ID, 10) }
+							x-bind:data-stage-off={ "stage !== '" + strconv.FormatInt(col.ID, 10) + "'" }
+							data-drop="kanban-column"
+							aria-labelledby={ "col-" + strconv.FormatInt(col.ID, 10) }
+						>
+							<header class="px-3 py-2.5 flex items-center justify-between gap-2">
+								<h2 id={ "col-" + strconv.FormatInt(col.ID, 10) } class="flex items-center gap-2 min-w-0 text-[13px] font-semibold">
+									<span class="truncate">{ col.Name }</span>
+									<span data-column-count class="shrink-0 rounded-full bg-muted px-1.5 font-mono text-xs font-normal text-muted-foreground">{ strconv.Itoa(len(col.Cards)) }</span>
+								</h2>
+								if data.CanWrite {
+									<div
+										class="relative"
+										x-data="columnMenu"
+										data-column-id={ strconv.FormatInt(col.ID, 10) }
+										@click.outside="close()"
+										@keydown.escape="onEscape($event)"
+									>
+										<button
+											type="button"
+											x-ref="trigger"
+											aria-label={ "Actions for column " + col.Name }
+											aria-haspopup="menu"
+											x-bind:aria-expanded="open.toString()"
+											@click="toggle()"
+											class="h-6 min-w-6 rounded px-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+										>⋯</button>
+										<div x-show="open" x-cloak class="absolute right-0 top-full z-20 mt-1 w-56 rounded-md border border-border bg-popover p-1 shadow-md">
+											<div x-show="!confirming" role="menu">
+												<button
+													type="button"
+													role="menuitem"
+													x-ref="deleteItem"
+													@click="ask()"
+													class="w-full rounded px-2 py-1.5 text-left text-[13px] text-destructive hover:bg-muted"
+												>Delete column</button>
+											</div>
+											<div
+												x-show="confirming"
+												x-cloak
+												role="group"
+												aria-labelledby={ "col-" + strconv.FormatInt(col.ID, 10) + "-confirm" }
+												class="flex flex-col gap-2 p-2"
+											>
+												<p id={ "col-" + strconv.FormatInt(col.ID, 10) + "-confirm" } class="text-[13px] font-medium">{ columnDeletePrompt(len(col.Cards)) }</p>
+												<p x-show="error" x-cloak x-text="error" class="text-[12px] text-destructive" role="alert"></p>
+												<div class="flex justify-end gap-2">
+													@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "x-bind:disabled": "busy", "@click": "cancel()"}) {
+														Cancel
+													}
+													@components.Button(components.ButtonDestructive, components.ButtonSizeSM, templ.Attributes{"type": "button", "x-ref": "confirmDelete", "x-bind:disabled": "busy", "@click": "remove()"}) {
+														Delete column
+													}
+												</div>
 											</div>
 										</div>
 									</div>
+								}
+							</header>
+							<ul class="space-y-2 px-2 pb-2 min-h-2" data-cards>
+								for _, card := range col.Cards {
+									@kanbanCard(data, card, col.ID, col.Name)
+								}
+							</ul>
+							<p data-filter-empty hidden class="px-3 pb-2 text-[12px] text-muted-foreground">No matching cards</p>
+							if data.CanWrite {
+								<div class="px-2 pb-2">
+									<button
+										type="button"
+										data-add-card={ strconv.FormatInt(col.ID, 10) }
+										data-column-name={ col.Name }
+										@click="openCreate($el)"
+										class="w-full rounded-md px-2 py-1.5 text-left text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground"
+									>+ Add item</button>
 								</div>
 							}
-						</header>
-						<ul class="space-y-2 px-2 pb-2 min-h-2" data-cards>
-							for _, card := range col.Cards {
-								@kanbanCard(data, card, col.ID, col.Name)
-							}
-						</ul>
-						<p data-filter-empty hidden class="px-3 pb-2 text-[12px] text-muted-foreground">No matching cards</p>
-						if data.CanWrite {
-							<div class="px-2 pb-2">
-								<button
-									type="button"
-									data-add-card={ strconv.FormatInt(col.ID, 10) }
-									data-column-name={ col.Name }
-									@click="openCreate($el)"
-									class="w-full rounded-md px-2 py-1.5 text-left text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground"
-								>+ Add item</button>
-							</div>
-						}
-					</section>
-				}
-				if data.CanWrite {
-					<div class="flex-none w-72">
-						<button
-							type="button"
-							onclick="document.getElementById('add-column-dialog').showModal()"
-							class="flex h-11 w-full items-center justify-center rounded-md border border-dashed border-border-strong text-[13px] text-muted-foreground hover:border-ring hover:text-foreground"
-						>+ Add column</button>
-					</div>
-				}
+						</section>
+					}
+					if data.CanWrite {
+						<div class="flex-none w-72 max-sm:group-data-staged/board:w-full">
+							<button
+								type="button"
+								onclick="document.getElementById('add-column-dialog').showModal()"
+								class="flex h-11 w-full items-center justify-center rounded-md border border-dashed border-border-strong text-[13px] text-muted-foreground hover:border-ring hover:text-foreground"
+							>+ Add column</button>
+						</div>
+					}
+				</div>
 			</div>
 		</div>
 		<script src={ assets.URL("/static/datepicker.js") } defer></script>
 		<script src={ assets.URL("/static/multiselect.js") } defer></script>
 		<script src={ assets.URL("/static/kanban.js") } defer></script>
 	}
+}
+
+// boardStagePicker shows one column at a time below sm, once kanbanBoard has picked a stage; without JavaScript it stays
+// hidden and the columns scroll sideways. boardFilter keeps each data-stage-count equal to its column's count.
+templ boardStagePicker(cols []service.KanbanColumnView) {
+	<div class="hidden max-sm:group-data-staged/board:block mb-3 rounded-md border border-border bg-muted/50 p-1">
+		<div data-scroll-strip x-ref="stages" role="group" aria-label="Stages" class="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+			for i, col := range cols {
+				<button
+					type="button"
+					data-stage={ strconv.FormatInt(col.ID, 10) }
+					aria-pressed={ strconv.FormatBool(i == 0) }
+					x-bind:aria-pressed={ "String(stage === '" + strconv.FormatInt(col.ID, 10) + "')" }
+					@click={ "pickStage('" + strconv.FormatInt(col.ID, 10) + "')" }
+					class="flex-none inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-xs aria-pressed:inset-ring aria-pressed:inset-ring-border"
+				>
+					<span class="max-w-48 truncate">{ col.Name }</span>
+					<span data-stage-count={ strconv.FormatInt(col.ID, 10) } class="rounded-full bg-muted px-1.5 font-mono text-xs font-normal text-muted-foreground">{ strconv.Itoa(len(col.Cards)) }</span>
+				</button>
+			}
+		</div>
+	</div>
 }
 
 func columnDeletePrompt(cards int) string {

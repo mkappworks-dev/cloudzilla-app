@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -19,8 +19,13 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] At 390 the board shows one full-width column and a strip naming every column with counts; choosing another
+- [x] At 390 the board shows one full-width column and a strip naming every column with counts; choosing another
       shows that column
-- [ ] Filtering still updates the counts and cards of the shown column
-- [ ] At 820 and 1440 the board is unchanged (1440 pixel-identical before/after)
-- [ ] Mock matches, verified at 1440, 820 and 390, light and dark
+- [x] Filtering still updates the counts and cards of the shown column
+- [x] At 820 and 1440 the board is unchanged (1440 pixel-identical before/after)
+- [x] Mock matches, verified at 1440, 820 and 390, light and dark
+
+## Comments
+
+Claude, 2026-12-18: the board has no htmx card refresh; a card or column change reloads the page. The chosen stage is
+kept per tab in `sessionStorage` (`cz-board-stage-<project id>`), so it survives that reload.
