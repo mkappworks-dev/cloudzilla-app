@@ -13,7 +13,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// PageNewFile renders the create-file / upload page.
+// PageNewFile renders the Add a file page.
 func (h *Handler) PageNewFile(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -51,6 +51,40 @@ func (h *Handler) PageNewFile(w http.ResponseWriter, r *http.Request) {
 		Path:         path,
 		CommitTarget: h.commitTarget(r, repo, ref, claims.Username),
 		RefExists:    h.refExists(r.Context(), repo, ref),
+	}))
+}
+
+// PageUpload renders the Upload files page; the path after the ref is the folder it starts in.
+func (h *Handler) PageUpload(w http.ResponseWriter, r *http.Request) {
+	owner := chi.URLParam(r, "owner")
+	repoName := chi.URLParam(r, "repo")
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	repo, ok := h.editableRepo(w, r, owner, repoName, claims.UserID)
+	if !ok {
+		return
+	}
+	ref, dir := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
+	dir = strings.Trim(dir, "/")
+	if ref == "" {
+		ref = repo.DefaultBranch
+	}
+	if dir != "" {
+		dir += "/"
+	}
+	canManage := h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
+	h.render(w, r, pages.UploadFiles(view.UploadFilesData{
+		BasePage:     h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
+		Owner:        owner,
+		RepoName:     repoName,
+		Ref:          ref,
+		Folder:       dir,
+		CommitTarget: h.commitTarget(r, repo, ref, claims.Username),
+		RefExists:    h.refExists(r.Context(), repo, ref),
+		MaxBodyBytes: MaxUploadBodyBytes,
 	}))
 }
 

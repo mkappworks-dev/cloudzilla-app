@@ -12,17 +12,24 @@
 | Commit log              | `/{owner}/{repo}/commits/{ref}`                |
 | Commit log (file scope) | `/{owner}/{repo}/commits/{ref}/{path...}`      |
 | Single commit diff      | `/{owner}/{repo}/commit/{sha}`                 |
+| Commit as a patch       | `/{owner}/{repo}/commit/{sha}.patch`           |
+| Commit as a diff        | `/{owner}/{repo}/commit/{sha}.diff`            |
 | Branches & Tags         | `/{owner}/{repo}/refs`                         |
+| Add a file (GET/POST)   | `/{owner}/{repo}/new/{ref}/{path...}`          |
+| Upload files (GET/POST) | `/{owner}/{repo}/upload/{ref}/{path...}`       |
 | Edit file (GET/POST)    | `/{owner}/{repo}/edit/{ref}/{path...}`         |
 | Edit preview (POST)     | `/{owner}/{repo}/edit-preview/{ref}/{path...}` |
 | Delete file (POST)      | `/{owner}/{repo}/delete/{ref}/{path...}`       |
 
-`{ref}` = branch name, tag name, or commit SHA. Pagination via `?page=N` (1-indexed, 30 per page).
+`{ref}` = branch name, tag name, or commit SHA. Pagination via `?page=N` (1-indexed, 30 per page). Commit log also takes
+`?q=`, a history query (see [Commit history](#commit-history)); Branches & Tags takes `?q=`, `?sort=name` and `?page=`,
+20 branches a page (see [Branches](#branches)).
 
 A ref may contain `/` (`feature/x`), so chi's one-segment `{ref}` can't tell where it ends. Handlers rejoin `{ref}` and
 `*` (`routeRefPath`) and split them with `CodeService.SplitRefPath`: the longest branch or tag that ends at a segment
-boundary wins, and otherwise the first segment is the ref. The new-file POST and archive routes take the whole tail as
-the ref. Raw goes through `SplitRefPath` too, so `/raw/feature/x/README.md` serves `README.md` on `feature/x`.
+boundary wins, and otherwise the first segment is the ref. The new-file and upload POSTs and the archive route take the
+whole tail as the ref. Raw goes through `SplitRefPath` too, so `/raw/feature/x/README.md` serves `README.md` on
+`feature/x`.
 
 Git allows `#`, `?`, `%` and `'` in refs and file names, so every link and redirect to a ref or path is built with
 `internal/codeurl`: `codeurl.Path(owner, repo, kind, ref, path)` escapes each `/`-separated segment of the ref and path
@@ -70,13 +77,23 @@ in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
   `IsBinary`; `ErrBlobTooLarge` past `maxBytes`. The caller closes it
 - `GetBlame(ctx, owner, repoName, ref, path)` → `*BlameResult`
 - `GetCommits(ctx, owner, repoName, ref, page, pageSize)` → `*CommitLog`
+- `FilterCommits(ctx, owner, repoName, ref, q, page, pageSize)` → `*FilteredCommitLog` — the commits a history query
+  matches; see [Commit history](#commit-history)
 - `GetCommit(ctx, owner, repoName, sha)` → `*CommitDetail`
+- `WriteCommitPatch(ctx, owner, repoName, sha, format, w)` — the commit as a `.patch` or `.diff`; see
+  [Commit patches](#commit-patches)
 - `HighlightDiffs(ctx, owner, repoName, files)` — fills `DiffLine.HTML` in place; see
   [Syntax highlighting](#syntax-highlighting)
 - `ListRefs(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — an annotated tag's `Hash` is its tag object's
 - `ListRefsPeeled(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — tags' `Hash` peeled to the tagged commit, at
   an object read per tag; for the refs page, which shows the hashes
+- `ListBranchPage(ctx, owner, repoName, defaultBranch, query, sort, page, pageSize)` → `*BranchPage` — one page of
+  `BranchRow`s with each tip's last commit and its divergence from the default branch; see [Branches](#branches)
 - `SplitRefPath(ctx, owner, repoName, refPath)` → `(ref, path)`
+- `CommitFile(ctx, owner, repoName, branch, path, content, author, message)` → `(RefUpdate, error)` — Add a file's typed
+  contents as one commit; `CommitFiles(ctx, owner, repoName, branch, files, author, message)` → `(RefUpdate, error)` —
+  Upload files' batch as one commit. Each has an `…OnNewBranch` variant; see
+  [Editing and Deleting Files](#editing-and-deleting-files)
 - `GetBranchFile(ctx, owner, repoName, branch, path, maxContent)` → `*BranchFile` — the file on a branch's tip (any
   other ref is `ErrRefNotFound`) with its SHA and mode, and its content when it's text within `maxContent`
 - `EditFile(ctx, owner, repoName, branch, oldPath, newPath, baseSHA, content, author, message)` → `(RefUpdate, error)`;
@@ -120,11 +137,45 @@ tooltip. `UserService.ResolveCommitAuthors` maps addresses to usernames through 
 address first, then a verified account email); an address that matches no account shows the git name, unlinked. A blob
 and its blame count the same lines: the newline ending the last line doesn't start another.
 
-- `CommitLog` — `Commits []CommitSummary`, `Ref`, `Page`, `PrevPage`, `NextPage`, `HasMore`
+- `CommitLog` — `Commits []CommitSummary`, `Ref`, `Page`, `PrevPage`, `NextPage`, `HasMore`; a `CommitSummary` carries
+  its `Parents` (full hashes), and `IsMerge()` is two or more
+- `FilteredCommitLog` — `CommitLog` plus `Scanned` and `Truncated`
 - `CommitDetail` — full commit with `Files []FileDiff` (hunks with add/del/ctx lines), `TotalAdded`, `TotalDeleted`
 - `RefsResult` — `Branches []BranchInfo` (`Name`, `Hash`, `IsDefault`), `Tags []TagInfo` (`Name`, `Hash`)
 
 ---
+
+## Commit history
+
+`/commits/{ref}` takes one `q` string, parsed by `internal/commitquery` (the `listquery` grammar: `key:value` tokens,
+double-quoted values, the last of a repeated key wins, and a token that is no valid qualifier stays free text):
+
+| Qualifier          | Matches                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| `author:daisy`     | a case-insensitive substring of the git author's name or email (no username mapping)         |
+| `since:2026-03-01` | author date at or after the start of that UTC day                                            |
+| `until:2026-03-31` | author date up to the end of that UTC day, so `since:X until:X` is the one day X             |
+| `merges:only`      | commits with two or more parents; `merges:hide` drops them                                   |
+| free text          | every word (or `"quoted phrase"`) appears in the whole message, any case (no regex, no SHAs) |
+
+A `since:`/`until:` that isn't a `YYYY-MM-DD` date, a `merges:` other than `only` or `hide`, and a lone `author:` stay
+free text: one more word that must appear, so `since:march lockfile` finds messages holding both. The page says so above
+the chips (`Query.Invalid`). The Author, Date and Merges popovers are GET forms that send the rest of the query as `q`
+plus their own fields (`author`, `since`, `until`, `merges`); `PageCommits` folds those into `q` and redirects (303) to
+the canonical `?q=`, so the page works without JavaScript and every view has one address. A blank field clears its
+qualifier.
+
+With no `q` the page keeps `GetCommits`. With one it calls `FilterCommits`, which walks in committer-time order from the
+tip like `GetCommits` and applies, per commit: `until` (skip newer), `since`, `merges`, author, then message. Paging
+counts matches, and every page scans from the tip. The scan stops at the page's last match (plus one, to know there is a
+next page), after `HistoryScanCap` (10,000) commits examined, or after 1.5 s, and the last two set `Truncated`: the page
+then says "Searched the latest 10,000 commits" (the real count) instead of an unexplained short or empty list. `since:`
+ends the walk after a run of `rangeWalkSlop` commits whose committer date is before it: a rebased run authored long ago
+sits above newer work, so stopping on author dates would end too early. On a 100k-commit history the benchmark put the
+capped scan at ~0.3-0.6 s and ~136 MB, the same as `GetCommits` at that depth.
+
+A row with two or more parents shows a `Merge` badge (tooltip "Merged <short second parent>") and "merged <second
+parent>" in its meta line, with or without a filter. `/commits/{ref}/{path...}` still ignores the path, filtered or not.
 
 ## Editing and Deleting Files
 
@@ -186,10 +237,32 @@ commits are (`UserService.CommitAuthor`, so the keep-email-private setting appli
   The direct choice is disabled with the rule's message on a branch whose rule requires a pull request, and the new
   branch choice is preselected; a forged `direct` is still refused with 422 as under Protected branches. The submit
   button reads "Propose changes" for the branch choice.
-- **Add a file** (`SubmitNewFile`) offers the same choice through the shared `commitTargetFields`
-  (`CodeService.CommitFileOnNewBranch`), with the page at the edit page's width and action row. Typed contents and an
-  upload both go to the new branch; the button reads "Propose new file". In an empty repository the choice is hidden,
-  since there is no branch to start one from and the first commit creates the branch.
+- **Add a file** (`SubmitNewFile`) commits typed contents only, with two tabs, Create new file and Preview changes, at
+  full width. It offers the same choice through the shared `commitTargetFields` (`CodeService.CommitFileOnNewBranch`);
+  the button reads "Propose new file". In an empty repository the choice is hidden, since there is no branch to start
+  one from and the first commit creates the branch. An old `/new/{ref}#upload` link is sent on to the upload page.
+- **Upload files** (`PageUpload` / `SubmitUpload`, `GET`/`POST /{owner}/{repo}/upload/{ref}[/{dir...}]`, opened from the
+  Add file menu): the path field is always a destination folder (blank or `/` for the root, the `{dir}` prefilled), and
+  each file lands at `<folder>/<its relative path>`, so a chosen or dropped folder keeps its layout. A file already on
+  the branch is replaced. `static/upload-files.js` keeps the list (destination, size, Remove), then hands the files to
+  the form's `file` input with one `file_path` field each, before the files, because a multipart file name loses its
+  folders; the form posts natively, and without the script the plain `multiple` input sends bare names. The server pairs
+  the i-th `file_path` with the i-th file and refuses (400) a count that differs. Limits are 25 MB a file and 100 files
+  and 100 MB a commit (`service.MaxUpload*`); the client checks them first, and the server stops reading at the first
+  one broken (413). The route is a streamed upload (`middleware.IsStreamedUpload`): the global form cap and the CSRF
+  form parse skip it, CSRF reads only the token the layout prepends as the first part (or the header), and the route's
+  own `MaxUploadBodyBytes` caps the body. Each file is spooled to a temp file, so memory holds one at a time. It is all
+  or nothing: every path goes through `CleanFilePath` (`.git`, `..` and empty segments refused), duplicates and a
+  file/folder clash in the batch are refused (`service.CleanUploadPaths`), as is every path that is a folder on the
+  branch where the batch puts a file or a file where it puts a folder (all named, checked before any file is read), push
+  protection scans every file and lists each one holding a secret, and branch protection, quota, archived and mirror
+  checks run once, before `CodeService.CommitFiles` (or `CommitFilesOnNewBranch`) makes one commit. A refusal re-renders
+  the page at its status with the folder, message and target kept, one alert naming the failing paths and the chosen
+  names to pick again. Those fields, and the `file_path` list, come before the file input in the form's DOM (the commit
+  card is shown after the files with CSS `order`), so a batch refused mid-read still carries them; without JavaScript
+  the list names the files up to the refused one and adds "and any files chosen after them". The message defaults to
+  "Add <name>" or "Add N files"; one file redirects to its blob, several to the folder's tree, and the new-branch choice
+  ("Propose N files") to the pull request form.
 - **Line endings:** a browser submits textarea line breaks as CRLF. `textareaText` turns them back into LF, or keeps
   CRLF when the original file used CRLF on every line. New file's textarea goes through it too; uploads are committed
   byte for byte. Content over 1 MiB after that is refused with 413, and `MaxEditFileBodyBytes` leaves room for CRLF
@@ -198,13 +271,13 @@ commits are (`UserService.CommitAuthor`, so the keep-email-private setting appli
 - **Delete dialog:** posts with htmx to `DeleteFile`, which prunes the folders the deletion empties and answers
   `HX-Redirect` to the nearest folder left (or the branch's root tree). Refusals come back as JSON `{"error"}`, which
   `ConfirmDialog` shows as a toast.
-- Each web commit (New file, edit, rename, delete, the profile README editor, an applied suggestion) returns the
-  `RefUpdate` it made, and its handler passes it to `PushService.AfterWebCommit`, so it runs everything a push does; see
-  [git-transport](./git-transport.md#after-a-push). A refused commit runs nothing. New file and edit run push protection
-  first (`PushScanService.CheckWebContent`, the policy and text of a push): a blocking key is a 422 in the form's alert
-  with the text kept, and a delete or a rename that leaves the text as it was scans nothing; see
-  [git-transport](./git-transport.md). Web commits consult no branch protection; `block_force_push` can't trigger on a
-  fast-forward. PR merges and wiki edits don't run them.
+- Each web commit (New file, Upload files, edit, rename, delete, the profile README editor, an applied suggestion)
+  returns the `RefUpdate` it made, and its handler passes it to `PushService.AfterWebCommit`, so it runs everything a
+  push does; see [git-transport](./git-transport.md#after-a-push). A refused commit runs nothing. New file, Upload files
+  and edit run push protection first (`PushScanService.CheckWebContent`, the policy and text of a push): a blocking key
+  is a 422 in the form's alert with the text kept, and a delete or a rename that leaves the text as it was scans
+  nothing; see [git-transport](./git-transport.md). Web commits consult no branch protection; `block_force_push` can't
+  trigger on a fast-forward. PR merges and wiki edits don't run them.
 
 ---
 
@@ -245,10 +318,45 @@ the first byte can be read.
 
 ---
 
+## Commit page
+
+### Commit outline
+
+The commit page lists its changed files in `components.FileOutline`: a sticky 260 px column beside the diffs from the
+`lg` breakpoint (the PR Files tab's width), and above them on narrower screens, as a `<details>` that the page renders
+open and `file-outline.js` closes, so without JavaScript a phone shows it expanded. An entry has a status mark (`+`
+added, `●` modified, `−` deleted, `→` renamed, each with a screen-reader label), the path (a rename reads `old → new`,
+truncated from the left with the full path in `title`), `+n −n` or "binary", and a link to `#diff-<index>`, the id
+`fragments.FileDiff` gives each card on the commit page and the PR Files tab gives each section. A mode-only change has
+no flag of its own on `FileDiff` and reads as a modification with `+0 −0`. The script marks the entry of the diff
+nearest the top `aria-current="location"`. Above 20 files a filter field (Alpine, hidden without JavaScript) narrows the
+entries by path. An empty commit renders no outline and no column.
+
+### Commit patches
+
+The commit page's Download menu links `/{owner}/{repo}/commit/{sha}.patch` and `.diff`, served by `RawCommitPatch` from
+`CodeService.WriteCommitPatch`. Both are the commit's first-parent diff, as the page shows it: a merge commit's against
+its first parent, a root commit's against the empty tree (every file added). The diff is go-git's `object.Patch.Encode`,
+with renames detected. `.patch` wraps it in the `git format-patch` mail shape (`From <sha> Mon Sep 17 00:00:00 2001`,
+`From:`, `Date:`, `Subject: [PATCH] …`, the body, `---`, a diffstat, the diff, `-- `), with RFC 2047 headers and a MIME
+`Content-Type` when the author or message isn't ASCII, so `git am` recreates the author, date and message. `.diff` is
+the diff alone, for `git apply`. A binary file is a `Binary files a/x and b/x differ` line, not a `GIT binary patch`, so
+a patch that touches one is for reading: `git apply` refuses it.
+
+The routes need a full 40-character SHA (an abbreviated, unknown or non-commit hash is a 404, as on the commit page) and
+read access (the same 404 otherwise). The response is `text/plain; charset=utf-8`, an `attachment` named
+`<repo>-<short sha>.patch` (or `.diff`), with the raw files' `nosniff` and sandbox CSP, and the headers are set only
+once the patch is written, so a 404 carries none of them. A download counts against the `archive` rate-limit resource
+and lifts the server's read and write deadlines, as the zip does. A commit whose changed blobs add up to more than 50 MB
+(both sides, read from the object headers before any diffing) is refused with a 413, since go-git holds every changed
+blob in memory while it builds the patch; the patch then streams to the response rather than being buffered.
+
+---
+
 ## Branch & Tag Management
 
-The Refs page (`/{owner}/{repo}/refs`) lists all branches and tags. Authenticated users with write access can create and
-delete branches/tags via HTMX forms.
+The Refs page (`/{owner}/{repo}/refs`) lists the branches a page at a time and every tag. Authenticated users with write
+access create branches and tags from the New branch and New tag dialogs in each card's header, and delete them per row.
 
 **Permission rules:**
 
@@ -256,6 +364,8 @@ delete branches/tags via HTMX forms.
 - Write access required for create/delete; default branch delete is blocked (button hidden)
 - Deleting a branch whose protection rule has `block_force_push` is refused with 422; the button stays, and the refusal
   shows as an error toast
+- A refused create from a dialog (a bad name, a branch rule) shows inside the dialog through `renderFormError`; the JSON
+  API still answers 422
 
 **API endpoints** (all require `authMW`):
 
@@ -273,6 +383,30 @@ a git client could then fail to clone or fetch. Releases create their tag throug
 them.
 
 HTMX responses swap `fragment-branches-list` into `#branches-list` and `fragment-tags-list` into `#tags-list`.
+
+### Branches
+
+`CodeService.ListBranchPage` filters, sorts and pages the branches, then reads only the page's rows:
+
+- **Query parameters**, all plain GETs: `q` (a case-insensitive substring of the name), `sort` (`name`; anything else is
+  by last commit, newest first, ties by name) and `page` (20 a page; a page past the end shows the last). The default
+  branch is pinned first whenever it matches.
+- **A row** shows the tip commit's subject (a link to the commit), author and relative time, and its divergence from the
+  default branch on the right: `3 ahead · 12 behind`, `Up to date`, `Default branch` on the default row, or
+  `No shared history`.
+- **Sorting by date** reads each matching branch's tip commit, cached by tip hash, so a page of 1,000 branches pays one
+  object read per branch once.
+- **Divergence** (`CodeService.divergence`) is one walk from both tips, as
+  `git rev-list --left-right --count base...tip` counts, run only for the page's rows. It stops once either side has
+  visited more than `DivergenceLimit` (2,000) commits of its own; the row then reads `2,000+` on that side and leaves
+  out a side it counted nothing on, since the walk may not have reached it. History made within one second never settles
+  and always ends at the cap. A capped walk can't tell "no shared history" apart, so that label appears only when both
+  histories fit within the cap. Results are cached by the pair of tip hashes alone, with no repository ID and no TTL,
+  because a commit hash fixes its ancestry; the cache is bounded by entry count. A worst-case page of 20 capped rows
+  costs about 1.5 s cold on a 100k-commit repository.
+- **Create and delete** re-render `#branches-list` for the `q`, `sort` and `page` the page sends (`hx-vals` on the New
+  branch form, the query string on Delete), so cleaning up a filtered list keeps its place; deleting the last row of the
+  last page shows the page before it.
 
 The repo home, tree, blob and blame pages share a branch/tag picker (`components.RefPicker`) that lists every ref from
 `ListRefs`. On tree, blob and blame, each item opens the same path on that ref, so a path missing there 404s; on the

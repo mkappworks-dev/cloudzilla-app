@@ -1,8 +1,6 @@
 package pages
 
 import (
-	"strconv"
-
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -32,6 +30,15 @@ templ Commits(data view.CommitsData) {
 				</div>
 			</section>
 
+			@components.HistoryFilterBar(data.Filter)
+
+			if data.Truncated {
+				<div role="status" class="rounded-md border border-border bg-muted/40 px-4 py-2 text-[13px] text-muted-foreground">
+					Searched the latest { components.Thousands(data.Scanned) } commits. Narrow the dates or pick another branch to look further back.
+					<a href={ templ.SafeURL(data.Filter.ClearHref) } class="text-primary hover:underline">Clear filters</a>
+				</div>
+			}
+
 			if len(data.Log.Commits) > 0 {
 				<div class="rounded-md border border-border bg-card overflow-hidden" aria-label="Commit history grouped by date">
 					for i, day := range commitDays(data.Log.Commits) {
@@ -42,40 +49,48 @@ templ Commits(data view.CommitsData) {
 							<ol class="divide-y divide-border">
 								for _, c := range day.Commits {
 									{{ commitURL := templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/commit/" + c.FullHash) }}
-									<li class="px-4 py-2 flex items-center gap-3 hover:bg-muted/40">
+									<li class="px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-muted/40">
 										@components.Initials(c.Author, components.AvatarSizeSM, c.Author)
 										<div class="min-w-0 flex-1">
 											<a href={ commitURL } class="block text-[13px] font-medium hover:underline truncate">{ commitSubject(c.Message) }</a>
 											<p class="text-[12px] text-muted-foreground">
 												<span class="font-medium">{ c.Author }</span>
-												committed at
+												if c.IsMerge() {
+													merged
+													<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/commit/" + c.Parents[1]) } class="font-mono hover:text-foreground hover:underline">{ c.Parents[1][:7] }</a>
+													at
+												} else {
+													committed at
+												}
 												<time datetime={ timefmt.ISO(c.AuthorTime) } title={ timefmt.DateTime(c.AuthorTime) }>{ timefmt.Clock(c.AuthorTime) }</time>
 											</p>
 										</div>
-										@components.CommitCIBadge(data.CI[c.FullHash], 14)
-										@components.SignatureBadge(c.Signature)
-										<a href={ commitURL } class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title={ c.FullHash }>{ c.FullHash[:7] }</a>
-										@components.CopyText(c.FullHash, "Copy commit SHA")
-										@components.BrowseAtCommit(codeurl.Path(data.Owner, data.RepoName, "tree", c.FullHash, ""))
+										<div class="flex w-full items-center gap-3 pl-9 md:w-auto md:shrink-0 md:pl-0">
+											@components.CommitCIBadge(data.CI[c.FullHash], 14)
+											if c.IsMerge() {
+												<span class="inline-flex shrink-0 items-center h-[20px] px-2 rounded-full border border-border bg-accent text-[11px] font-medium text-muted-foreground" title={ "Merged " + c.Parents[1][:7] }>Merge</span>
+											}
+											@components.SignatureBadge(c.Signature)
+											<a href={ commitURL } class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title={ c.FullHash }>{ c.FullHash[:7] }</a>
+											@components.CopyText(c.FullHash, "Copy commit SHA")
+											@components.BrowseAtCommit(codeurl.Path(data.Owner, data.RepoName, "tree", c.FullHash, ""))
+										</div>
 									</li>
 								}
 							</ol>
 						</section>
 					}
 				</div>
+			} else if data.Filter.HasFilters {
+				<div class="rounded-md border border-border bg-card px-4 py-12 text-center">
+					<p class="text-sm text-muted-foreground">No commits match these filters.</p>
+					<a href={ templ.SafeURL(data.Filter.ClearHref) } class="mt-2 inline-block text-sm text-primary hover:underline">Clear filters</a>
+				</div>
 			} else {
 				<div class="rounded-md border border-border bg-card px-4 py-12 text-center text-sm text-muted-foreground">No commits yet.</div>
 			}
 
-			{{ prevURL := "" }}
-			if data.Log.PrevPage > 0 {
-				{{ prevURL = "?page=" + strconv.Itoa(data.Log.PrevPage) }}
-			}
-			{{ nextURL := "" }}
-			if data.Log.HasMore {
-				{{ nextURL = "?page=" + strconv.Itoa(data.Log.NextPage) }}
-			}
-			@components.Pager(data.Log.Page, 0, prevURL, nextURL)
+			@components.Pager(data.Log.Page, 0, data.PrevURL, data.NextURL)
 		</div>
 	}
 }

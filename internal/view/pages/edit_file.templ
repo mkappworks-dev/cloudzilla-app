@@ -43,7 +43,7 @@ templ EditFile(data view.EditFileData) {
 					<h2 id="editfile-upstream" class="text-[13px] font-medium">
 						Changed on <span class="font-mono">{ data.Ref }</span> since you opened this file
 					</h2>
-					@fragments.FileDiff(*data.Upstream)
+					@fragments.FileDiff(*data.Upstream, "")
 				</section>
 			}
 

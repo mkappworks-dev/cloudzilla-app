@@ -21,7 +21,7 @@
 <div id="cz-header" data-repo-tab="code"></div>
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
-  <div class="space-y-6 max-w-5xl">
+  <div class="space-y-6">
     <section aria-labelledby="newfile-title">
       <p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
         <a href="repo.html" class="hover:underline">cloudzilla</a>
@@ -37,16 +37,14 @@
 
     <div id="nf-error" role="alert" hidden class="text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2">
       <p id="nf-error-text"></p>
-      <p id="nf-error-upload" hidden class="mt-1">Choose <span class="font-mono"></span> again to upload it.</p>
     </div>
 
     <form id="newfile-form" class="space-y-5">
-      <div id="upload" class="rounded-md border border-border bg-card">
+      <div class="rounded-md border border-border bg-card">
         <div class="flex items-center border-b border-border px-3">
-          <div role="tablist" aria-label="How to add the file" class="flex">
+          <div role="tablist" aria-label="New file" class="flex">
             <button type="button" role="tab" id="nf-tab-create" aria-controls="nf-pane-create" aria-selected="true" tabindex="0" data-nf-tab="create" class="px-3 py-2 text-[13px] border-b-2 -mb-px border-foreground text-foreground font-medium">Create new file</button>
             <button type="button" role="tab" id="nf-tab-preview" aria-controls="nf-pane-preview" aria-selected="false" tabindex="-1" data-nf-tab="preview" class="px-3 py-2 text-[13px] border-b-2 -mb-px border-transparent text-muted-foreground hover:text-foreground">Preview changes</button>
-            <button type="button" role="tab" id="nf-tab-upload" aria-controls="nf-pane-upload" aria-selected="false" tabindex="-1" data-nf-tab="upload" class="px-3 py-2 text-[13px] border-b-2 -mb-px border-transparent text-muted-foreground hover:text-foreground">Upload a file</button>
           </div>
         </div>
         <div class="p-5 border-b border-border">
@@ -77,18 +75,6 @@
               </div>
             </article>
           </div>
-        </div>
-        <div id="nf-pane-upload" role="tabpanel" aria-labelledby="nf-tab-upload" class="hidden p-5">
-        <p id="nf-file-label" class="block text-[12px] font-medium mb-1.5">Upload a file</p>
-        <div class="rounded-md border border-dashed border-border bg-muted/30 px-4 py-5 text-center">
-          <input id="nf-file" name="file" type="file" class="sr-only" tabindex="-1" aria-hidden="true" />
-          <p class="text-[13px] text-muted-foreground">Drop a file here, or</p>
-          <button type="button" onclick="document.getElementById('nf-file').click()" aria-describedby="nf-file-hint" aria-labelledby="nf-file-label nf-file-choose" class="mt-2 h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-            <span id="nf-file-choose">Choose file</span>
-          </button>
-          <p id="nf-file-hint" class="mt-2 text-[12px] text-muted-foreground">One file per commit, up to 25 MB. An uploaded file replaces the typed contents. End the path with / to keep the uploaded file's name.</p>
-        </div>
         </div>
       </div>
 
@@ -128,25 +114,19 @@
 <script src="shell.js"></script>
 <script>
 // The real handler re-renders the form with the typed path, contents and message; the mock keeps them in place.
-function showError(msg, upload) {
+function showError(msg) {
   document.getElementById('nf-error-text').textContent = msg;
-  var again = document.getElementById('nf-error-upload');
-  again.hidden = !upload;
-  again.querySelector('span').textContent = upload;
   document.getElementById('nf-error').hidden = false;
 }
 document.getElementById('newfile-form').addEventListener('submit', async function (e) {
   e.preventDefault();
   if ((await new Response(new FormData(e.currentTarget)).blob()).size > 26 * 1024 * 1024) {
-    return showError('Files are limited to 25 MB. Reduce the form size and try again.', '');
+    return showError('Files are limited to 25 MB. Reduce the form size and try again.');
   }
   var path = document.getElementById('nf-path').value.trim();
-  var file = document.getElementById('nf-file').files[0];
-  var upload = file ? file.name : '';
-  if (file && (path === '' || path.endsWith('/'))) path += file.name;
-  if (path === '') return showError('a file path is required', upload);
-  if (path.endsWith('/')) return showError('the path ends in /: add a file name or upload a file', upload);
-  if (/^\/?\.git(\/|$)/.test(path)) return showError('invalid file path: ".git" is reserved for Git\'s own data', upload);
+  if (path === '') return showError('a file path is required');
+  if (path.endsWith('/')) return showError('the path ends in /: add a file name');
+  if (/^\/?\.git(\/|$)/.test(path)) return showError('invalid file path: ".git" is reserved for Git\'s own data');
   if (document.querySelector('input[name="target"]:checked').value === 'branch') {
     location.href = 'pull_new.html';
     return;
@@ -158,7 +138,7 @@ if (location.hash === '#error') {
   document.getElementById('nf-path').value = '.git/hooks/post-checkout';
   document.getElementById('nf-content').value = '#!/bin/sh\necho checked out\n';
   document.getElementById('nf-message').value = 'Add a checkout hook';
-  showError('invalid file path: ".git" is reserved for Git\'s own data', '');
+  showError('invalid file path: ".git" is reserved for Git\'s own data');
 }
 document.querySelectorAll('input[name="target"]').forEach(function (r) {
   r.addEventListener('change', function () {
@@ -167,7 +147,6 @@ document.querySelectorAll('input[name="target"]').forEach(function (r) {
     document.getElementById('nf-submit').textContent = branch ? 'Propose new file' : 'Commit new file';
   });
 });
-if (location.hash === '#upload') document.getElementById('upload').scrollIntoView();
 </script>
 <script>
 (function () {
@@ -219,7 +198,6 @@ if (location.hash === '#upload') document.getElementById('upload').scrollIntoVie
     content.value = '# Deploying\n\nRun make deploy from main.\n';
     show('preview');
   }
-  if (location.hash === '#upload') show('upload');
 })();
 </script>
 </body>

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 )
 
@@ -270,6 +271,13 @@ func TestIsStreamedUpload(t *testing.T) {
 		{http.MethodPost, "/api/repos/o/r/releases/7/assets/1", false},
 		{http.MethodPost, "/api/repos/o/r/issues/7/assets", false},
 		{http.MethodPost, "/o/r/new/main", false},
+		{http.MethodPost, "/o/r/upload/main", true},
+		{http.MethodPost, "/o/r/upload/feature/x", true},
+		{http.MethodGet, "/o/r/upload/main", false},
+		{http.MethodPost, "/o/r/upload", false},
+		{http.MethodPost, "/o/r/upload/", false},
+		{http.MethodPost, "/api/repos/upload/r", false},
+		{http.MethodPost, "/api/r/upload/main", false},
 		{http.MethodPatch, "/v2/o/img/blobs/uploads/abc", true},
 		{http.MethodPut, "/v2/o/img/blobs/uploads/abc", true},
 		{http.MethodPost, "/v2/o/img/blobs/uploads/", true},
@@ -282,5 +290,99 @@ func TestIsStreamedUpload(t *testing.T) {
 		if got := IsStreamedUpload(httptest.NewRequest(tc.method, tc.path, nil)); got != tc.want {
 			t.Errorf("%s %s = %v, want %v", tc.method, tc.path, got, tc.want)
 		}
+	}
+}
+
+func webUploadRequest(contentType string, body []byte, header string) (*http.Request, *countingReader) {
+	counted := &countingReader{r: bytes.NewReader(body)}
+	req := httptest.NewRequest(http.MethodPost, "/owner/repo/upload/main/docs", counted)
+	req.Header.Set("Content-Type", contentType)
+	req.AddCookie(&http.Cookie{Name: "csrf_token", Value: testCSRFToken})
+	if header != "" {
+		req.Header.Set("X-CSRF-Token", header)
+	}
+	return req, counted
+}
+
+// uploadParts encodes fields, in order, then one file part of data.
+func uploadParts(t *testing.T, fields [][2]string, data []byte) (contentType string, body []byte) {
+	t.Helper()
+	var b bytes.Buffer
+	mw := multipart.NewWriter(&b)
+	for _, f := range fields {
+		if err := mw.WriteField(f[0], f[1]); err != nil {
+			t.Fatalf("write %s: %v", f[0], err)
+		}
+	}
+	fw, err := mw.CreateFormFile("file", "upload.bin")
+	if err != nil {
+		t.Fatalf("create file part: %v", err)
+	}
+	if _, err := fw.Write(data); err != nil {
+		t.Fatalf("write file part: %v", err)
+	}
+	if err := mw.Close(); err != nil {
+		t.Fatalf("close multipart body: %v", err)
+	}
+	return mw.FormDataContentType(), b.Bytes()
+}
+
+func TestWebUpload_CSRFReadsTheLeadingTokenAndHandsOnTheWholeBody(t *testing.T) {
+	contentType, form := uploadParts(t, [][2]string{{"csrf_token", testCSRFToken}, {"path", "docs"}}, overCap)
+	req, body := webUploadRequest(contentType, form, "")
+	var got []byte
+	routeRan := false
+
+	formChain(func(_ http.ResponseWriter, r *http.Request) {
+		routeRan = true
+		got, _ = io.ReadAll(r.Body)
+	}).ServeHTTP(httptest.NewRecorder(), req)
+
+	if !routeRan || !bytes.Equal(got, form) || body.n != len(form) {
+		t.Errorf("route ran %v and read %d of %d bytes, identical %v", routeRan, len(got), len(form), bytes.Equal(got, form))
+	}
+}
+
+func TestWebUpload_CSRFRefusesWithoutALeadingToken(t *testing.T) {
+	tests := []struct {
+		name   string
+		fields [][2]string
+	}{
+		{"no token", [][2]string{{"path", "docs"}}},
+		{"token after another field", [][2]string{{"path", "docs"}, {"csrf_token", testCSRFToken}}},
+		{"wrong token", [][2]string{{"csrf_token", "forged"}}},
+		{"token past the peek", [][2]string{{"csrf_token", testCSRFToken + strings.Repeat("x", formTokenPeekBytes)}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			contentType, form := uploadParts(t, tt.fields, overCap)
+			req, body := webUploadRequest(contentType, form, "")
+			rec := httptest.NewRecorder()
+			routeRan := false
+
+			formChain(func(http.ResponseWriter, *http.Request) { routeRan = true }).ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusForbidden || routeRan {
+				t.Errorf("got %d, route ran %v; want 403 and no route", rec.Code, routeRan)
+			}
+			if body.n > formTokenPeekBytes {
+				t.Errorf("read %d bytes before refusing, want at most %d", body.n, formTokenPeekBytes)
+			}
+		})
+	}
+}
+
+func TestWebUpload_CSRFHeaderLeavesTheBodyUnread(t *testing.T) {
+	contentType, form := uploadParts(t, nil, overCap)
+	req, body := webUploadRequest(contentType, form, testCSRFToken)
+	var read int64
+	formChain(func(_ http.ResponseWriter, r *http.Request) {
+		if body.n != 0 {
+			t.Errorf("read %d bytes before the route", body.n)
+		}
+		read, _ = io.Copy(io.Discard, r.Body)
+	}).ServeHTTP(httptest.NewRecorder(), req)
+	if read != int64(len(form)) {
+		t.Errorf("route read %d of %d bytes", read, len(form))
 	}
 }

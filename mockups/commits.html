@@ -30,115 +30,192 @@
       </div>
     </section>
 
-    <div class="rounded-md border border-border bg-card overflow-hidden" aria-label="Commit history grouped by date">
+    <div id="history-filter" class="space-y-2">
+      <div class="relative flex flex-wrap items-center gap-2">
+        <form id="history-search" method="GET" role="search" onsubmit="return false" class="relative w-full sm:w-auto sm:min-w-56 sm:flex-1">
+          <label for="history-q" class="sr-only">Search or filter commits</label>
+          <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+          <input id="history-q" type="search" name="q" placeholder="Search messages, or filter: author:daisy since:2026-05-01" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
+        </form>
+        <details class="sm:relative" data-pop>
+          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">Author <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></summary>
+          <form data-key="author" onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-3 space-y-2">
+            <label for="history-author" class="block text-[12px] font-medium text-muted-foreground">Author name or email</label>
+            <input id="history-author" type="text" autocomplete="off" placeholder="daisy" class="h-8 w-full px-2 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
+            <button type="submit" class="h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Apply</button>
+          </form>
+        </details>
+        <details class="sm:relative" data-pop>
+          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">Date <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></summary>
+          <form data-key="date" onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-3 space-y-2">
+            <div><label for="history-since" class="block text-[12px] font-medium text-muted-foreground mb-1">From</label><input id="history-since" type="date" class="h-8 w-full px-2 text-[13px] bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring" /></div>
+            <div><label for="history-until" class="block text-[12px] font-medium text-muted-foreground mb-1">To (inclusive)</label><input id="history-until" type="date" class="h-8 w-full px-2 text-[13px] bg-field border border-input rounded-md focus:outline-hidden focus:ring-2 focus:ring-ring" /></div>
+            <p class="text-[11px] text-muted-foreground">Author dates, in UTC.</p>
+            <button type="submit" class="h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium">Apply</button>
+          </form>
+        </details>
+        <details class="sm:relative" data-pop>
+          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">Merges <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></summary>
+          <form data-key="merges" onsubmit="return false" class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+            <fieldset class="m-0 min-w-0 border-0 p-1">
+              <legend class="sr-only">Filter by merges</legend>
+              <label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="merges" value="" checked class="h-4 w-4" />All commits</label>
+              <label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="merges" value="hide" class="h-4 w-4" />Hide merges</label>
+              <label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground has-checked:text-foreground"><input type="radio" name="merges" value="only" class="h-4 w-4" />Only merges</label>
+            </fieldset>
+          </form>
+        </details>
+      </div>
+      <p id="history-notice" role="status" class="hidden text-[12px] text-warning"></p>
+      <div id="history-chips" class="hidden flex flex-wrap items-center gap-1.5 text-[12px]"></div>
+    </div>
+
+    <div id="history-truncated" role="status" class="hidden rounded-md border border-border bg-muted/40 px-4 py-2 text-[13px] text-muted-foreground">Searched the latest 10,000 commits. Narrow the dates or pick another branch to look further back. <a href="#" data-clear class="text-primary hover:underline">Clear filters</a></div>
+
+    <div id="history-empty" class="hidden rounded-md border border-border bg-card px-4 py-12 text-center">
+      <p class="text-sm text-muted-foreground">No commits match these filters.</p>
+      <a href="#" data-clear class="mt-2 inline-block text-sm text-primary hover:underline">Clear filters</a>
+    </div>
+
+    <div id="history-list" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Commit history grouped by date">
       <section aria-labelledby="commits-2026-05-13">
         <h2 id="commits-2026-05-13" class="px-4 py-2 border-b border-border bg-muted/40 text-xs font-mono text-muted-foreground uppercase tracking-wider">Commits on <time datetime="2026-05-13">May 13, 2026</time></h2>
         <ol class="divide-y divide-border">
-          <li class="px-4 py-2 flex items-center gap-3 hover:bg-muted/40">
+          <li class="px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-muted/40">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="Malith Kuruppu">MK</span>
             <div class="min-w-0 flex-1">
               <a href="commit.html" class="block text-[13px] font-medium hover:underline truncate">feat: add publish step to promote draft releases to published</a>
               <p class="text-[12px] text-muted-foreground"><span class="font-medium">Malith Kuruppu</span> committed at <time datetime="2026-05-13T16:42:00Z" title="May 13, 2026 16:42 UTC">16:42 UTC</time></p>
             </div>
-            <a href="actions_run.html?state=success" class="inline-flex shrink-0 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Succeeded — latest run" data-status="success" data-size="14"></a>
-            <span data-signature="verified-ssh"></span>
-            <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="420b44b">420b44b</a>
-            <span class="inline-flex shrink-0"><button type="button" data-copy-text="420b44b" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
-            <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+            <div class="flex w-full items-center gap-3 pl-9 md:w-auto md:shrink-0 md:pl-0">
+              <a href="actions_run.html?state=success" class="inline-flex shrink-0 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Succeeded — latest run" data-status="success" data-size="14"></a>
+              <span data-signature="verified-ssh"></span>
+              <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="420b44b">420b44b</a>
+              <span class="inline-flex shrink-0"><button type="button" data-copy-text="420b44b" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
+              <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+            </div>
           </li>
-          <li class="px-4 py-2 flex items-center gap-3 hover:bg-muted/40">
+          <li class="px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-muted/40">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="Daisy K.">DK</span>
             <div class="min-w-0 flex-1">
               <a href="commit.html" class="block text-[13px] font-medium hover:underline truncate">fix: surface repo-level import errors on the empty state</a>
               <p class="text-[12px] text-muted-foreground"><span class="font-medium">Daisy K.</span> committed at <time datetime="2026-05-13T11:05:00Z" title="May 13, 2026 11:05 UTC">11:05 UTC</time></p>
             </div>
-            <a href="actions_run.html?state=failed" class="inline-flex shrink-0 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Failed — latest run" data-status="failure" data-size="14"></a>
-            <span data-signature="verified-gpg"></span>
-            <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="1439e1e">1439e1e</a>
-            <span class="inline-flex shrink-0"><button type="button" data-copy-text="1439e1e" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
-            <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+            <div class="flex w-full items-center gap-3 pl-9 md:w-auto md:shrink-0 md:pl-0">
+              <a href="actions_run.html?state=failed" class="inline-flex shrink-0 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Failed — latest run" data-status="failure" data-size="14"></a>
+              <span data-signature="verified-gpg"></span>
+              <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="1439e1e">1439e1e</a>
+              <span class="inline-flex shrink-0"><button type="button" data-copy-text="1439e1e" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
+              <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+            </div>
           </li>
         </ol>
       </section>
       <section aria-labelledby="commits-2026-05-12">
         <h2 id="commits-2026-05-12" class="px-4 py-2 border-b border-border bg-muted/40 text-xs font-mono text-muted-foreground uppercase tracking-wider border-t">Commits on <time datetime="2026-05-12">May 12, 2026</time></h2>
         <ol class="divide-y divide-border">
-          <li class="px-4 py-2 flex items-center gap-3 hover:bg-muted/40">
+          <li class="px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-muted/40">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="Malith Kuruppu">MK</span>
             <div class="min-w-0 flex-1">
               <a href="commit.html" class="block text-[13px] font-medium hover:underline truncate">chore: release v0.2.0 (#32)</a>
               <p class="text-[12px] text-muted-foreground"><span class="font-medium">Malith Kuruppu</span> committed at <time datetime="2026-05-12T09:30:00Z" title="May 12, 2026 09:30 UTC">09:30 UTC</time></p>
             </div>
-            <a href="actions_run.html?state=running" class="inline-flex shrink-0 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Running — latest run" data-status="running" data-size="14"></a>
+            <div class="flex w-full items-center gap-3 pl-9 md:w-auto md:shrink-0 md:pl-0">
+              <a href="actions_run.html?state=running" class="inline-flex shrink-0 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Running — latest run" data-status="running" data-size="14"></a>
             
-            <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="c0ca250">c0ca250</a>
-            <span class="inline-flex shrink-0"><button type="button" data-copy-text="c0ca250" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
-            <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+              <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="c0ca250">c0ca250</a>
+              <span class="inline-flex shrink-0"><button type="button" data-copy-text="c0ca250" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
+              <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+            </div>
           </li>
         </ol>
       </section>
       <section aria-labelledby="commits-2026-05-09">
         <h2 id="commits-2026-05-09" class="px-4 py-2 border-b border-border bg-muted/40 text-xs font-mono text-muted-foreground uppercase tracking-wider border-t">Commits on <time datetime="2026-05-09">May 9, 2026</time></h2>
         <ol class="divide-y divide-border">
-          <li class="px-4 py-2 flex items-center gap-3 hover:bg-muted/40">
+          <li class="px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-muted/40" data-merge>
+            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="Daisy K.">DK</span>
+            <div class="min-w-0 flex-1">
+              <a href="commit.html" class="block text-[13px] font-medium hover:underline truncate">Merge pull request #28 from daisy/fix-import-errors</a>
+              <p class="text-[12px] text-muted-foreground"><span class="font-medium">Daisy K.</span> merged <a href="commit.html" class="font-mono hover:text-foreground hover:underline">8be41d0</a> at <time datetime="2026-05-09T21:30:00Z" title="May 9, 2026 21:30 UTC">21:30 UTC</time></p>
+            </div>
+            <div class="flex w-full items-center gap-3 pl-9 md:w-auto md:shrink-0 md:pl-0">
+              <span class="inline-flex shrink-0 items-center h-[20px] px-2 rounded-full border border-border bg-accent text-[11px] font-medium text-muted-foreground" title="Merged 8be41d0">Merge</span>
+              <span data-signature="verified-gpg"></span>
+              <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="e07a2c4">e07a2c4</a>
+              <span class="inline-flex shrink-0"><button type="button" data-copy-text="e07a2c4" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
+              <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg></a>
+            </div>
+          </li>
+          <li class="px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-muted/40">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="Daisy K.">DK</span>
             <div class="min-w-0 flex-1">
               <a href="commit.html" class="block text-[13px] font-medium hover:underline truncate">ci: set up release-please pipeline and branch protection scaffolding (#30)</a>
               <p class="text-[12px] text-muted-foreground"><span class="font-medium">Daisy K.</span> committed at <time datetime="2026-05-09T18:17:00Z" title="May 9, 2026 18:17 UTC">18:17 UTC</time></p>
             </div>
+            <div class="flex w-full items-center gap-3 pl-9 md:w-auto md:shrink-0 md:pl-0">
             
-            <span data-signature="partial"></span>
-            <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="2a5f3ec">2a5f3ec</a>
-            <span class="inline-flex shrink-0"><button type="button" data-copy-text="2a5f3ec" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
-            <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+              <span data-signature="partial"></span>
+              <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="2a5f3ec">2a5f3ec</a>
+              <span class="inline-flex shrink-0"><button type="button" data-copy-text="2a5f3ec" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
+              <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+            </div>
           </li>
-          <li class="px-4 py-2 flex items-center gap-3 hover:bg-muted/40">
+          <li class="px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-muted/40">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="Malith Kuruppu">MK</span>
             <div class="min-w-0 flex-1">
               <a href="commit.html" class="block text-[13px] font-medium hover:underline truncate">feat(security): private-repo visibility + transport + UI polish (#29)</a>
               <p class="text-[12px] text-muted-foreground"><span class="font-medium">Malith Kuruppu</span> committed at <time datetime="2026-05-09T14:02:00Z" title="May 9, 2026 14:02 UTC">14:02 UTC</time></p>
             </div>
-            <a href="actions_run.html?state=success" class="inline-flex shrink-0 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Succeeded — latest run" data-status="success" data-size="14"></a>
-            <span data-signature="unverified"></span>
-            <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="96a6f51">96a6f51</a>
-            <span class="inline-flex shrink-0"><button type="button" data-copy-text="96a6f51" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
-            <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+            <div class="flex w-full items-center gap-3 pl-9 md:w-auto md:shrink-0 md:pl-0">
+              <a href="actions_run.html?state=success" class="inline-flex shrink-0 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Succeeded — latest run" data-status="success" data-size="14"></a>
+              <span data-signature="unverified"></span>
+              <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="96a6f51">96a6f51</a>
+              <span class="inline-flex shrink-0"><button type="button" data-copy-text="96a6f51" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
+              <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+            </div>
           </li>
-          <li class="px-4 py-2 flex items-center gap-3 hover:bg-muted/40">
+          <li class="px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-muted/40">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="Rhea">RH</span>
             <div class="min-w-0 flex-1">
               <a href="commit.html" class="block text-[13px] font-medium hover:underline truncate">docs: clarify the mirror lease timeout</a>
               <p class="text-[12px] text-muted-foreground"><span class="font-medium">Rhea</span> committed at <time datetime="2026-05-09T10:48:00Z" title="May 9, 2026 10:48 UTC">10:48 UTC</time></p>
             </div>
-            <a href="actions_run.html?state=success" class="inline-flex shrink-0 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Succeeded — latest run" data-status="success" data-size="14"></a>
-            <span data-signature="other_user"></span>
-            <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="c41d7e9">c41d7e9</a>
-            <span class="inline-flex shrink-0"><button type="button" data-copy-text="c41d7e9" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
-            <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+            <div class="flex w-full items-center gap-3 pl-9 md:w-auto md:shrink-0 md:pl-0">
+              <a href="actions_run.html?state=success" class="inline-flex shrink-0 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Succeeded — latest run" data-status="success" data-size="14"></a>
+              <span data-signature="other_user"></span>
+              <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="c41d7e9">c41d7e9</a>
+              <span class="inline-flex shrink-0"><button type="button" data-copy-text="c41d7e9" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
+              <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+            </div>
           </li>
-          <li class="px-4 py-2 flex items-center gap-3 hover:bg-muted/40">
+          <li class="px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-muted/40">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="Malith Kuruppu">MK</span>
             <div class="min-w-0 flex-1">
               <a href="commit.html" class="block text-[13px] font-medium hover:underline truncate">chore: remove the retired laptop key from CI</a>
               <p class="text-[12px] text-muted-foreground"><span class="font-medium">Malith Kuruppu</span> committed at <time datetime="2026-05-09T08:55:00Z" title="May 9, 2026 08:55 UTC">08:55 UTC</time></p>
             </div>
+            <div class="flex w-full items-center gap-3 pl-9 md:w-auto md:shrink-0 md:pl-0">
             
-            <span data-signature="key-removed"></span>
-            <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="b41c07e">b41c07e</a>
-            <span class="inline-flex shrink-0"><button type="button" data-copy-text="b41c07e" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
-            <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+              <span data-signature="key-removed"></span>
+              <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="b41c07e">b41c07e</a>
+              <span class="inline-flex shrink-0"><button type="button" data-copy-text="b41c07e" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
+              <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+            </div>
           </li>
-          <li class="px-4 py-2 flex items-center gap-3 hover:bg-muted/40">
+          <li class="px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-muted/40">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="Malith Kuruppu">MK</span>
             <div class="min-w-0 flex-1">
               <a href="commit.html" class="block text-[13px] font-medium hover:underline truncate">fix: rotate the leaked release signing key</a>
               <p class="text-[12px] text-muted-foreground"><span class="font-medium">Malith Kuruppu</span> committed at <time datetime="2026-05-09T20:11:00Z" title="May 9, 2026 20:11 UTC">20:11 UTC</time></p>
             </div>
-            <a href="actions_run.html?state=failed" class="inline-flex shrink-0 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Failed — latest run" data-status="failure" data-size="14"></a>
-            <span data-signature="key-revoked"></span>
-            <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="2d9f3a8">2d9f3a8</a>
-            <span class="inline-flex shrink-0"><button type="button" data-copy-text="2d9f3a8" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
-            <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+            <div class="flex w-full items-center gap-3 pl-9 md:w-auto md:shrink-0 md:pl-0">
+              <a href="actions_run.html?state=failed" class="inline-flex shrink-0 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Failed — latest run" data-status="failure" data-size="14"></a>
+              <span data-signature="key-revoked"></span>
+              <a href="commit.html" class="font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline shrink-0" title="2d9f3a8">2d9f3a8</a>
+              <span class="inline-flex shrink-0"><button type="button" data-copy-text="2d9f3a8" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy commit SHA" title="Copy commit SHA"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false" data-icon-copy><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false" data-icon-done hidden><path d="M20 6L9 17l-5-5"></path></svg></button></span>
+              <a href="tree.html" class="group relative grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Browse files at this commit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg><span class="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block" aria-hidden="true">Browse files at this commit</span></a>
+            </div>
           </li>
         </ol>
       </section>
@@ -156,5 +233,96 @@
 <script src="shell.js"></script>
 <script src="signature-badge.js"></script>
 <script src="actions_status_icons.js"></script>
+<script>
+// Mock-only: #q=author:daisy+since:2026-05-09 filters the sample rows in the browser; #state=empty|truncated draws
+// those two states; the app does the same on the server with one `q` string.
+(function () {
+  var list = document.getElementById('history-list');
+  var rows = Array.from(list.querySelectorAll('li'));
+  var q = document.getElementById('history-q');
+  var chips = document.getElementById('history-chips');
+  var X = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
+  function esc(v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function parse(raw) {
+    var o = { text: [], author: '', since: '', until: '', merges: '' }, bad = [];
+    (raw.match(/(?:[^\s"]+|"[^"]*")+/g) || []).forEach(function (t) {
+      var m = /^(author|since|until|merges):(.*)$/.exec(t);
+      if (!m) { o.text.push(t); return; }
+      var v = m[2].replace(/^"|"$/g, '');
+      if (!v) { bad.push(t); o.text.push(t); return; }
+      if ((m[1] === 'since' || m[1] === 'until') && !/^\d{4}-\d{2}-\d{2}$/.test(v)) { bad.push(t); o.text.push(t); return; }
+      if (m[1] === 'merges' && v !== 'only' && v !== 'hide') { bad.push(t); o.text.push(t); return; }
+      o[m[1]] = v;
+    });
+    o.text = o.text.join(' ');
+    o.bad = bad;
+    return o;
+  }
+  function str(o, skip) {
+    var out = [];
+    ['author', 'since', 'until', 'merges'].forEach(function (k) { if (o[k] && k !== skip) out.push(k + ':' + (/\s/.test(o[k]) ? '"' + o[k] + '"' : o[k])); });
+    if (o.text && skip !== 'text') out.push(o.text);
+    return out.join(' ');
+  }
+  function apply() {
+    var o = parse(q.value), shown = 0;
+    document.getElementById('history-author').value = o.author;
+    document.getElementById('history-since').value = o.since;
+    document.getElementById('history-until').value = o.until;
+    document.querySelectorAll('input[name="merges"]').forEach(function (r) { r.checked = r.value === o.merges; });
+    rows.forEach(function (li) {
+      var who = li.querySelector('p span.font-medium').textContent.toLowerCase();
+      var day = li.querySelector('time').getAttribute('datetime').slice(0, 10);
+      var msg = li.querySelector('a.block').textContent.toLowerCase();
+      var isMerge = li.hasAttribute('data-merge');
+      var ok = (!o.author || who.indexOf(o.author.toLowerCase()) >= 0) && (!o.since || day >= o.since) && (!o.until || day <= o.until) &&
+        (!o.text || msg.indexOf(o.text.toLowerCase()) >= 0) && (o.merges !== 'only' || isMerge) && (o.merges !== 'hide' || !isMerge);
+      li.hidden = !ok;
+      if (ok) shown++;
+    });
+    list.querySelectorAll('section').forEach(function (sec) { sec.hidden = !sec.querySelector('li:not([hidden])'); });
+    var keys = ['author', 'since', 'until', 'merges'].filter(function (k) { return o[k]; });
+    var filtered = keys.length || o.text;
+    var html = keys.map(function (k) { return '<a href="#" data-drop="' + k + '" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" aria-label="Remove filter ' + esc(k + ':' + o[k]) + '">' + esc(k + ':' + o[k]) + ' ' + X + '</a>'; });
+    if (o.text) html.push('<a href="#" data-drop="text" class="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-foreground hover:bg-accent" aria-label="Remove filter ' + esc(o.text) + '">&ldquo;' + esc(o.text) + '&rdquo; ' + X + '</a>');
+    var forced = /state=empty/.test(location.hash);
+    var empty = forced || (filtered && shown === 0);
+    chips.classList.toggle('hidden', !filtered);
+    chips.innerHTML = html.join('') + '<span class="text-muted-foreground">' + (forced ? 0 : shown) + (/state=truncated/.test(location.hash) ? '+' : '') + (shown === 1 ? ' commit' : ' commits') + (shown ? ' <span aria-hidden="true">·</span> <a href="#" data-clear class="text-primary hover:underline">Clear filters</a>' : '') + '</span>';
+    document.getElementById('history-notice').classList.toggle('hidden', !o.bad.length);
+    document.getElementById('history-notice').textContent = o.bad.map(function (t) {
+      var k = t.split(':')[0];
+      return '\u201c' + t + '\u201d isn\u2019t a valid filter, so it was searched as text. ' +
+        (k === 'merges' ? 'merges: takes only or hide.' : k === 'author' ? 'author: takes part of a name or email.' : 'since: and until: take a date as YYYY-MM-DD.');
+    }).join(' ');
+    document.getElementById('history-empty').classList.toggle('hidden', !empty);
+    list.classList.toggle('hidden', empty);
+    document.getElementById('history-truncated').classList.toggle('hidden', !/state=truncated/.test(location.hash));
+  }
+  var h = /q=([^&]*)/.exec(location.hash);
+  if (h) q.value = decodeURIComponent(h[1].replace(/\+/g, ' '));
+  q.addEventListener('input', apply);
+  document.getElementById('history-search').addEventListener('submit', apply);
+  document.querySelectorAll('#history-filter form[data-key]').forEach(function (f) {
+    f.addEventListener('submit', function () {
+      var o = parse(q.value), k = f.dataset.key;
+      if (k === 'author') o.author = document.getElementById('history-author').value.trim();
+      if (k === 'date') { o.since = document.getElementById('history-since').value; o.until = document.getElementById('history-until').value; }
+      q.value = str(o); apply(); f.closest('details').open = false;
+    });
+  });
+  document.querySelectorAll('input[name="merges"]').forEach(function (r) {
+    r.addEventListener('change', function () { var o = parse(q.value); o.merges = r.value; q.value = str(o); apply(); r.closest('details').open = false; });
+  });
+  document.addEventListener('click', function (e) {
+    var d = e.target.closest('[data-drop]'), c = e.target.closest('[data-clear]');
+    if (d) { e.preventDefault(); var o = parse(q.value); q.value = str(o, d.dataset.drop); apply(); }
+    if (c) { e.preventDefault(); q.value = ''; apply(); }
+    document.querySelectorAll('details[data-pop][open]').forEach(function (p) { if (!p.contains(e.target)) p.open = false; });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('details[data-pop][open]').forEach(function (p) { p.open = false; }); });
+  apply();
+})();
+</script>
 </body>
 </html>

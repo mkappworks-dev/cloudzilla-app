@@ -23,7 +23,7 @@ func downloadCountLabel(n int64) string {
 	if n == 1 {
 		return "1 download"
 	}
-	return thousands(int(n)) + " downloads"
+	return components.Thousands(int(n)) + " downloads"
 }
 
 func releaseAnchor(r view.ReleaseView) string {
@@ -186,9 +186,9 @@ func releaseIndex(releases []view.ReleaseView, class string) templ.Component {
 				}
 				if r.TotalDownloads > 0 {
 					var templ_7745c5c3_Var10 string
-					templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(" · " + thousands(int(r.TotalDownloads)) + " ↓")
+					templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(" · " + components.Thousands(int(r.TotalDownloads)) + " ↓")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/releases.templ`, Line: 43, Col: 60}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/releases.templ`, Line: 43, Col: 71}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 					if templ_7745c5c3_Err != nil {

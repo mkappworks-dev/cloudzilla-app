@@ -1,0 +1,23 @@
+From fdf410919bc2d68368d4d8aefafbf6c04cc5adbe Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Ren=C3=A9e_=C3=91o=C3=B1o?= <renee@example.com>
+Date: Wed, 29 Apr 2026 17:00:00 +0200
+Subject: =?UTF-8?q?[PATCH]_Fix_the_caf=C3=A9_=E2=98=95_heading?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Ümlauts in the body.
+---
+ README.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/README.md b/README.md
+index 0805455a24b6c68fbc38d0fa5d121f735984285d..c7e04b3b272a581c14e069de04fbd6f5a04d8d46 100644
+--- a/README.md
++++ b/README.md
+@@ -1 +1 @@
+-# Demo
++# Démo
+-- 
+Cloudzilla
+

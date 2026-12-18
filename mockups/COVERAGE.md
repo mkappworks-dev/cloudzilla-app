@@ -243,8 +243,21 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `org_profile.html?state=empty` shows the overview of an organization with nothing public (an
   owner gets New repository), and `org_team.html?repos=none` the Repositories section when no repository is left to add.
   Removing every token in `account_settings.html` shows the token empty state.
-- **Mock-only state:** `new_file.html#preview` fills a sample file and opens Preview changes, `new_file.html#upload`
-  opens the upload tab. In `gist_new.html` and `gist_edit.html`, type a `.md` filename to get the Markdown tools back.
+- **Mock-only state:** `new_file.html#preview` fills a sample file and opens Preview changes. In `gist_new.html` and
+  `gist_edit.html`, type a `.md` filename to get the Markdown tools back.
+- **Mock-only state:** `commits.html#q=author:daisy+since:2026-05-09` filters the sample rows in the browser (any
+  `author:`, `since:`, `until:`, `merges:only|hide` and text, with the bad-token notice for `since:march`);
+  `#state=empty` and `#state=truncated` draw the two states the app reaches only with a filtered search that matches
+  nothing or stops at the 10,000-commit cap. The app submits each popover as a GET and renders the result on the server.
+- **Mock-only state:** `refs.html#q=dependabot` searches the branches; the data holds a capped `2,000+` row and a "No
+  shared history" row. The real page says "No shared history" only when both histories fit within the 2,000-commit cap.
+- **Mock-only state:** `upload_file.html#many|one|error` fills the list with sample files (several, or one) or shows a
+  refused batch. The app reaches the list by choosing or dropping files, and the refusal only from a submit the server
+  turns down; its client checks catch a duplicate or an over-limit file before sending.
+- **Mock-only state:** `commit.html#menu=open` opens the Download menu (`.patch` and `.diff`); its links go nowhere in
+  the mock. `commit.html#files=many` adds 57 outline entries of every status, which brings the filter field (the app
+  shows it above 20 files); the extra entries all link to the first diff. The mock marks the first entry
+  `aria-current="location"` and doesn't follow the scroll.
 - **Mock-only state:** `owner_packages.html?state=list|manage|delete|relink` shows the tab to anyone but the path owner,
   to the path owner (Delete and Re-link per row, and a package in a private repository they cannot read, named but not
   linked), and the two dialogs. Delete and Re-link only toast. The organization bar's Packages tab and

@@ -1,0 +1,215 @@
+package pages
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+)
+
+func uploadFilesState(data view.UploadFilesData) string {
+	target := "direct"
+	if data.NewBranchSelected() {
+		target = "branch"
+	}
+	return "uploadFiles({ target: '" + target + "', maxBody: " + strconv.FormatInt(data.MaxBodyBytes, 10) + " })"
+}
+
+// uploadRefusalHeadline counts the files a refusal names, or speaks for the batch when a problem names none.
+func uploadRefusalHeadline(problems []view.UploadProblem) string {
+	for _, p := range problems {
+		if p.Path == "" {
+			return "The upload was refused, so nothing was committed."
+		}
+	}
+	if len(problems) == 1 {
+		return "1 file wasn’t added, so nothing was committed."
+	}
+	return strconv.Itoa(len(problems)) + " files weren’t added, so nothing was committed."
+}
+
+func chosenTail(partial bool) string {
+	if partial {
+		return ", and any files chosen after them."
+	}
+	return "."
+}
+
+templ uploadRefusal(data view.UploadFilesData) {
+	if data.Error != "" || len(data.Problems) > 0 {
+		<div role="alert" class="text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2">
+			if len(data.Problems) > 0 {
+				<p>{ uploadRefusalHeadline(data.Problems) }</p>
+				<ul class="mt-1 list-disc pl-5 font-mono text-[12px] break-words">
+					for _, p := range data.Problems {
+						<li>
+							{ strings.TrimSpace(p.Path + " " + p.Reason) }
+							if p.AlertURL != "" {
+								<a href={ templ.SafeURL(p.AlertURL) } class="font-sans underline underline-offset-2 hover:text-foreground">View the security alert</a>
+							}
+						</li>
+					}
+				</ul>
+			} else {
+				<p>{ data.Error }</p>
+			}
+			if len(data.Chosen) > 0 {
+				<p class="mt-1">A browser can’t keep chosen files across a refusal. Choose these again: <span class="font-mono text-[12px] break-words">{ strings.Join(data.Chosen, ", ") }</span>{ chosenTail(data.ChosenPartial) }</p>
+			}
+		</div>
+	}
+}
+
+templ UploadFiles(data view.UploadFilesData) {
+	@layout.Base(data.BasePage, "Upload files · "+data.Owner+"/"+data.RepoName) {
+		<div class="space-y-6">
+			<section aria-labelledby="upload-title">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
+					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
+					<span aria-hidden="true">·</span>
+					Upload files
+				</p>
+				<h1 id="upload-title" class="text-2xl font-semibold tracking-tight">Upload files</h1>
+				<p class="text-[13px] text-muted-foreground mt-1">
+					Committing to
+					<span class="font-mono text-foreground">{ data.Ref }</span>
+				</p>
+			</section>
+
+			@uploadRefusal(data)
+
+			<form
+				id="upload-form"
+				method="POST"
+				action={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "upload", data.Ref, "")) }
+				enctype="multipart/form-data"
+				x-data={ uploadFilesState(data) }
+				@submit="submit($event)"
+				class="flex flex-col gap-5"
+			>
+				<div id="up-problem" role="alert" x-show="problem" x-cloak class="text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2" x-text="problem"></div>
+				// The server stops reading at a refused file, so these fields precede it in the body (DOM order); order-1 shows them after.
+				<div class="order-1 rounded-md border border-border bg-card p-5 flex flex-col gap-5">
+					<div>
+						<label for="up-message" class="block text-[12px] font-medium mb-1.5">Commit message</label>
+						<input
+							id="up-message"
+							name="message"
+							type="text"
+							value={ data.Message }
+							placeholder="Add files"
+							:placeholder="placeholder"
+							class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+						/>
+					</div>
+					if data.RefExists {
+						@commitTargetFields("up", data.Ref, data.CommitTarget)
+					} else {
+						<input type="hidden" name="target" value="direct"/>
+					}
+				</div>
+
+				<div class="rounded-md border border-border bg-card">
+					<div class="p-5 border-b border-border">
+						<label for="up-path" class="block text-[12px] font-medium mb-1.5">Upload to folder</label>
+						<input
+							id="up-path"
+							name="path"
+							type="text"
+							value={ data.Folder }
+							x-ref="folder"
+							@input="folder = $event.target.value"
+							placeholder="docs/ (blank for the repository root)"
+							spellcheck="false"
+							autocomplete="off"
+							class="w-full h-9 px-3 text-[13px] font-mono bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+						/>
+						<p class="text-xs text-muted-foreground mt-1">Folders in the path are created automatically. Each file keeps its name; a chosen folder keeps its layout.</p>
+					</div>
+					<div class="p-5">
+						<p id="up-file-label" class="block text-[12px] font-medium mb-1.5">Upload files</p>
+						<div
+							@dragover.prevent="dragging = true"
+							@dragleave="dragging = false"
+							@drop.prevent="drop($event)"
+							:class="dragging ? 'border-ring bg-accent' : 'border-border bg-muted/30'"
+							class="rounded-md border border-dashed px-4 py-5 text-center"
+						>
+							<div x-ref="paths" hidden></div>
+							<input
+								id="up-file"
+								name="file"
+								type="file"
+								multiple
+								x-ref="file"
+								@change="pick($event)"
+								:class="'sr-only'"
+								:tabindex="-1"
+								:aria-hidden="true"
+								aria-labelledby="up-file-label"
+								aria-describedby="up-file-hint"
+								class="mx-auto block text-[13px]"
+							/>
+							<input type="file" webkitdirectory x-ref="dir" @change="pick($event, true)" class="sr-only" tabindex="-1" aria-hidden="true"/>
+							<p x-cloak class="text-[13px] text-muted-foreground">Drop files or a folder here, or</p>
+							<div x-cloak class="mt-2 flex flex-wrap items-center justify-center gap-2">
+								<button
+									type="button"
+									@click="$refs.file.click()"
+									aria-describedby="up-file-hint"
+									aria-labelledby="up-file-label up-file-choose"
+									class="h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap"
+								>
+									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+									<span id="up-file-choose" x-text="files.length ? 'Add more files' : 'Choose files'">Choose files</span>
+								</button>
+								<button
+									type="button"
+									@click="$refs.dir.click()"
+									aria-describedby="up-file-hint"
+									class="h-8 px-3 border border-input rounded-md hover:bg-accent text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap"
+								>
+									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path></svg>
+									Choose folder
+								</button>
+							</div>
+							<p id="up-file-hint" class="mt-2 text-[12px] text-muted-foreground">Up to 100 files and 100 MB, 25 MB each, in one commit. Files already on the branch are replaced.</p>
+						</div>
+						<div x-show="files.length" x-cloak class="mt-4">
+							<div class="flex items-center justify-between gap-3 text-[12px] text-muted-foreground mb-1.5">
+								<p aria-live="polite" x-text="summary"></p>
+								<button type="button" @click="clear()" class="text-primary hover:underline">Remove all</button>
+							</div>
+							<ul class="rounded-md border border-border divide-y divide-border max-h-72 overflow-y-auto">
+								<template x-for="(f, i) in files" :key="f.key">
+									<li class="flex items-center gap-3 px-3 py-2 text-[13px]">
+										<span class="min-w-0 flex-1"><span class="block truncate font-mono text-[12px]" :title="dest(f)" x-text="dest(f)"></span></span>
+										<span class="shrink-0 font-mono text-[11px] text-muted-foreground" x-text="size(f.file.size)"></span>
+										<button type="button" @click="remove(i)" :aria-label="'Remove ' + f.rel" class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+											<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+										</button>
+									</li>
+								</template>
+							</ul>
+						</div>
+					</div>
+				</div>
+
+				<div class="order-2 flex items-center gap-2">
+					<button
+						type="submit"
+						id="up-submit"
+						:disabled="!files.length || busy"
+						x-text="buttonText"
+						class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none font-medium"
+					>Commit files</button>
+					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="h-9 px-3 inline-flex items-center text-[13px] text-muted-foreground rounded-md hover:bg-accent hover:text-foreground">Cancel</a>
+				</div>
+			</form>
+		</div>
+		<script src={ assets.URL("/static/upload-files.js") } defer></script>
+	}
+}

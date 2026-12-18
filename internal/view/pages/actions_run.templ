@@ -368,7 +368,7 @@ templ ActionsLogWindow(j *view.JobDetail) {
 
 templ logWindowNote(j *view.JobDetail) {
 	<div class="px-4 py-2.5 text-[13px] flex flex-wrap items-center gap-x-4 gap-y-1">
-		<span class="font-mono text-[12px] text-muted-foreground">Showing lines { thousands(j.WindowStart + 1) }–{ thousands(j.WindowEnd) } of { thousands(j.TotalLines) }</span>
+		<span class="font-mono text-[12px] text-muted-foreground">Showing lines { components.Thousands(j.WindowStart + 1) }–{ components.Thousands(j.WindowEnd) } of { components.Thousands(j.TotalLines) }</span>
 		if j.Earlier() {
 			<button type="button" data-window-url={ windowURL(j.WindowURL, j.WindowStart-view.LogWindowStep, j.WindowEnd, "before") } class={ linkButton }>Load earlier lines</button>
 		}
@@ -413,7 +413,7 @@ templ runStep(st view.StepView, windowBase string) {
 		</div>
 		if st.Outside {
 			<p class="px-4 pb-3 text-[12px] text-muted-foreground">
-				Lines { thousands(st.FirstLine) }–{ thousands(st.LastLine) } are outside the lines shown.
+				Lines { components.Thousands(st.FirstLine) }–{ components.Thousands(st.LastLine) } are outside the lines shown.
 				<button type="button" data-window-url={ windowURL(windowBase, 0, 0, "around-"+strconv.Itoa(st.FirstLine)) } class={ linkButton }>Load them</button>
 			</p>
 		}
@@ -466,15 +466,6 @@ func windowURL(base string, start, end int, dir string) string {
 		q += "&dir=" + dir
 	}
 	return base + q
-}
-
-// thousands writes n with a comma between each group of three digits.
-func thousands(n int) string {
-	s := strconv.Itoa(n)
-	for i := len(s) - 3; i > 0 && s[i-1] != '-'; i -= 3 {
-		s = s[:i] + "," + s[i:]
-	}
-	return s
 }
 
 // Tailwind scans only .templ files: these are the background classes view.ParseANSI emits.

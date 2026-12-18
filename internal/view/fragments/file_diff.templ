@@ -6,9 +6,15 @@ import (
 )
 
 // FileDiff renders one file's diff as a bordered card: path and stats header,
-// then its hunks, or a note for a binary or empty diff.
-templ FileDiff(f service.FileDiff) {
-	<article class="rounded-md border border-border bg-card overflow-hidden">
+// then its hunks, or a note for a binary or empty diff. A non-empty id is the
+// anchor an outline links to.
+templ FileDiff(f service.FileDiff, id string) {
+	<article
+		if id != "" {
+			id={ id }
+		}
+		class="rounded-md border border-border bg-card overflow-hidden scroll-mt-4"
+	>
 		@components.DiffFileHeader(f)
 		if f.IsBinary {
 			<div class="px-4 py-3 text-sm text-muted-foreground italic">Binary files differ</div>

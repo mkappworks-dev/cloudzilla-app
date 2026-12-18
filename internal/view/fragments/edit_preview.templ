@@ -11,7 +11,7 @@ templ EditPreview(data view.EditPreviewData) {
 		</div>
 	} else {
 		if len(data.Diff.Hunks) > 0 {
-			@FileDiff(data.Diff)
+			@FileDiff(data.Diff, "")
 		} else {
 			<p class="text-[13px]">
 				Rename

@@ -1,0 +1,65 @@
+From 42386278329dde38476e0eb2620fed92efb08578 Mon Sep 17 00:00:00 2001
+From: Daisy Duke <daisy@example.com>
+Date: Wed, 29 Apr 2026 12:00:00 +0200
+Subject: [PATCH] Initial commit
+
+---
+ README.md |   1 +
+ a.txt     |  10 ++++++++++
+ gone.txt  |   1 +
+ logo.bin  | Bin
+ old.txt   |   4 ++++
+ 5 files changed, 16 insertions(+)
+ create mode 100644 README.md
+ create mode 100644 a.txt
+ create mode 100644 gone.txt
+ create mode 100644 logo.bin
+ create mode 100644 old.txt
+
+diff --git a/README.md b/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..0805455a24b6c68fbc38d0fa5d121f735984285d
+--- /dev/null
++++ b/README.md
+@@ -0,0 +1 @@
++# Demo
+diff --git a/a.txt b/a.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..c9e9e05f445e6b772f19fea1449759b7458a446e
+--- /dev/null
++++ b/a.txt
+@@ -0,0 +1,10 @@
++one
++two
++three
++four
++five
++six
++seven
++eight
++nine
++ten
+diff --git a/gone.txt b/gone.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..b023018cabc396e7692c70bbf5784a93d3f738ab
+--- /dev/null
++++ b/gone.txt
+@@ -0,0 +1 @@
++bye
+diff --git a/logo.bin b/logo.bin
+new file mode 100644
+index 0000000000000000000000000000000000000000..d5d07bb721f2398f19a9d6740bbcb2d30ca29151
+Binary files /dev/null and b/logo.bin differ
+diff --git a/old.txt b/old.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..9732426662253ba2bd895e2ff5ebd4766ff202f1
+--- /dev/null
++++ b/old.txt
+@@ -0,0 +1,4 @@
++a file that moves
++with a few lines
++so rename detection
++finds it
+-- 
+Cloudzilla
+

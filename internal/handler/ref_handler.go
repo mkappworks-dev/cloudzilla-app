@@ -5,6 +5,8 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -15,6 +17,47 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
+
+const (
+	newBranchErrorSlot = "#new-branch-error"
+	newTagErrorSlot    = "#new-tag-error"
+	branchPageSize     = 20
+)
+
+// refuseRefForm shows a refused create inside its dialog for HTMX, and as JSON otherwise.
+func refuseRefForm(w http.ResponseWriter, r *http.Request, slot string, status int, msg string) {
+	if r.Header.Get("HX-Request") == "true" {
+		renderFormError(w, slot, msg)
+		return
+	}
+	writeError(w, status, msg)
+}
+
+// branchList reads the page of branch rows for the q, sort and page the request carries, in its query string or form.
+func (h *Handler) branchList(r *http.Request, owner, repoName string, repo *model.Repository, canWrite bool) (view.BranchesFragData, error) {
+	q := strings.TrimSpace(r.FormValue("q"))
+	sort := ""
+	if r.FormValue("sort") == service.BranchSortName {
+		sort = service.BranchSortName
+	}
+	page, _ := strconv.Atoi(r.FormValue("page"))
+	p, err := h.Services.Code.ListBranchPage(r.Context(), owner, repoName, repo.DefaultBranch, q, sort, page, branchPageSize)
+	if err != nil {
+		return view.BranchesFragData{}, err
+	}
+	return view.BranchesFragData{
+		Owner:         owner,
+		RepoName:      repoName,
+		Rows:          p.Rows,
+		Total:         p.Total,
+		Page:          p.Page,
+		PageSize:      branchPageSize,
+		Query:         q,
+		Sort:          sort,
+		CanWrite:      canWrite,
+		DefaultBranch: repo.DefaultBranch,
+	}, nil
+}
 
 func createRefStatus(err error) int {
 	if errors.Is(err, gitref.ErrInvalidName) {
@@ -50,7 +93,7 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 	at, err := h.Services.BranchProtection.CheckCreate(r.Context(), repo, claims.UserID, name, from)
 	if err != nil {
 		if service.IsRuleRefusal(err) {
-			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			refuseRefForm(w, r, newBranchErrorSlot, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
 		slog.Error("check branch protection", "repo_id", repo.ID, "ref", name, "error", err)
@@ -63,25 +106,18 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 		create = func() error { return h.Services.Code.CreateBranchAt(r.Context(), owner, repoName, name, at) }
 	}
 	if err := create(); err != nil {
-		writeError(w, createRefStatus(err), err.Error())
+		refuseRefForm(w, r, newBranchErrorSlot, createRefStatus(err), err.Error())
 		return
 	}
 	h.dispatchRefEvent(r.Context(), repo, claims.Username, "create", plumbing.NewBranchReferenceName(name), "")
 
-	result, err := h.Services.Code.ListRefs(r.Context(), owner, repoName, repo.DefaultBranch)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list refs")
-		return
-	}
-
 	if r.Header.Get("HX-Request") == "true" {
-		h.render(w, r, fragments.BranchesList(view.BranchesFragData{
-			Owner:         owner,
-			RepoName:      repoName,
-			Branches:      result.Branches,
-			CanWrite:      true,
-			DefaultBranch: repo.DefaultBranch,
-		}))
+		list, err := h.branchList(r, owner, repoName, repo, true)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to list refs")
+			return
+		}
+		h.render(w, r, fragments.BranchesList(list))
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{"name": name})
@@ -134,20 +170,13 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 	h.Services.Repo.CloseForkPullsOfBranch(r.Context(), repo, name)
 	h.dispatchRefEvent(r.Context(), repo, claims.Username, "delete", plumbing.NewBranchReferenceName(name), deletedSHA)
 
-	result, err := h.Services.Code.ListRefs(r.Context(), owner, repoName, repo.DefaultBranch)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to list refs")
-		return
-	}
-
 	if r.Header.Get("HX-Request") == "true" {
-		h.render(w, r, fragments.BranchesList(view.BranchesFragData{
-			Owner:         owner,
-			RepoName:      repoName,
-			Branches:      result.Branches,
-			CanWrite:      true,
-			DefaultBranch: repo.DefaultBranch,
-		}))
+		list, err := h.branchList(r, owner, repoName, repo, true)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to list refs")
+			return
+		}
+		h.render(w, r, fragments.BranchesList(list))
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"deleted": name})
@@ -179,7 +208,7 @@ func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.Services.Code.CreateTag(r.Context(), owner, repoName, name, from); err != nil {
-		writeError(w, createRefStatus(err), err.Error())
+		refuseRefForm(w, r, newTagErrorSlot, createRefStatus(err), err.Error())
 		return
 	}
 	h.dispatchRefEvent(r.Context(), repo, claims.Username, "create", plumbing.NewTagReferenceName(name), "")

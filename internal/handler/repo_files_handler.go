@@ -27,11 +27,14 @@ import (
 )
 
 const (
-	// maxUploadBytes caps a single uploaded file committed through the web UI.
-	maxUploadBytes = 25 << 20
+	// maxNewFileBytes is the most typed contents the New file form takes.
+	maxNewFileBytes = 25 << 20
 	// MaxNewFileBodyBytes caps the New file form's request body: the largest
-	// upload plus room for the other fields.
-	MaxNewFileBodyBytes = maxUploadBytes + 1<<20
+	// contents plus room for the other fields.
+	MaxNewFileBodyBytes = maxNewFileBytes + 1<<20
+	// MaxUploadBodyBytes caps the Upload files form's request body: a full
+	// batch plus each part's headers, a file_path per file and the fields.
+	MaxUploadBodyBytes = service.MaxUploadBatchBytes + 1<<20
 	// maxRawBlobBytes bounds a raw request's memory: go-git inflates a packed
 	// blob whole before the first byte can be read.
 	maxRawBlobBytes = 25 << 20
@@ -44,7 +47,7 @@ const (
 	MaxEditFileBodyBytes = 2*maxEditFileBytes + 1<<20
 )
 
-var fileTooLargeMsg = fmt.Sprintf("files are limited to %d MB", maxUploadBytes>>20)
+var fileTooLargeMsg = fmt.Sprintf("files are limited to %d MB", maxNewFileBytes>>20)
 
 // UpdateRepo handles PATCH /api/repos/{owner}/{repo} — updates the editable
 // repository metadata (description, website, license) from the About panel.
@@ -212,8 +215,8 @@ func (h *Handler) RawFile(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// SubmitNewFile handles POST /{owner}/{repo}/new/{ref} — commits a typed or
-// uploaded file to the branch and redirects to the new file's blob view.
+// SubmitNewFile handles POST /{owner}/{repo}/new/{ref} — commits a typed file
+// to the branch and redirects to the new file's blob view.
 func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -256,9 +259,6 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 		RefExists:    h.refExists(r.Context(), repo, ref),
 	}
 	toBranch := data.Target == "branch" && data.RefExists
-	if r.MultipartForm != nil && len(r.MultipartForm.File["file"]) > 0 {
-		data.UploadName = r.MultipartForm.File["file"][0].Filename
-	}
 	refuse := func(status int, msg string) {
 		data.Error = msg
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -281,34 +281,12 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimSpace(data.Path)
 	content := []byte(data.Content)
 	message := strings.TrimSpace(data.Message)
-
-	// An uploaded file, when present, takes precedence over the textarea.
-	if file, header, ferr := r.FormFile("file"); ferr == nil {
-		defer func() { _ = file.Close() }()
-		if header.Size > maxUploadBytes {
-			refuse(http.StatusRequestEntityTooLarge, fileTooLargeMsg)
-			return
-		}
-		upload, rerr := io.ReadAll(file)
-		if rerr != nil {
-			refuse(http.StatusInternalServerError, "failed to read uploaded file")
-			return
-		}
-		content = upload
-		// A blank path means the directory the New file page was opened from.
-		if path == "" && data.Dir != "" {
-			path = data.Dir + "/"
-		}
-		if path == "" || strings.HasSuffix(path, "/") {
-			path += header.Filename
-		}
-	}
 	if path == "" {
 		refuse(http.StatusBadRequest, "a file path is required")
 		return
 	}
 	if strings.HasSuffix(path, "/") {
-		refuse(http.StatusBadRequest, "the path ends in /: add a file name or upload a file")
+		refuse(http.StatusBadRequest, "the path ends in /: add a file name")
 		return
 	}
 	// CommitFile ignores a leading /, and the redirect must name the committed path.
@@ -679,11 +657,16 @@ func (h *Handler) secretRefusal(ctx context.Context, repo *model.Repository, bra
 
 // submittedTarget reads the "Commit to" fields a new or edit file form posted.
 func (h *Handler) submittedTarget(r *http.Request, repo *model.Repository, ref string) view.CommitTarget {
+	return h.targetFromForm(r.Context(), repo, ref, r.FormValue)
+}
+
+// targetFromForm reads the "Commit to" fields through value, which looks up one form field.
+func (h *Handler) targetFromForm(ctx context.Context, repo *model.Repository, ref string, value func(string) string) view.CommitTarget {
 	t := view.CommitTarget{
-		Target:          r.FormValue("target"),
-		NewBranch:       strings.TrimSpace(r.FormValue("new_branch")),
-		SuggestedBranch: r.FormValue("suggested_branch"),
-		DirectRefusal:   h.directRefusal(r.Context(), repo.ID, ref),
+		Target:          value("target"),
+		NewBranch:       strings.TrimSpace(value("new_branch")),
+		SuggestedBranch: value("suggested_branch"),
+		DirectRefusal:   h.directRefusal(ctx, repo.ID, ref),
 	}
 	if t.NewBranch == "" {
 		t.NewBranch = t.SuggestedBranch

@@ -71,6 +71,12 @@ func TestReadOnlyRepo_ContentWrites_Refused(t *testing.T) {
 			return requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/releases", r.owner.token,
 				`{"tag_name":"v2","name":"v2"}`)
 		}},
+		{"upload files", false, func(t *testing.T, api http.Handler, r raceRepo, _ int64) *httptest.ResponseRecorder {
+			return postFiles(t, api, r.owner.token, r.path+"/upload/main", nil, upFile("x.txt", "", "x\n"))
+		}},
+		{"upload page", false, func(t *testing.T, api http.Handler, r raceRepo, _ int64) *httptest.ResponseRecorder {
+			return requestAPI(api, http.MethodGet, r.path+"/upload/main", r.owner.token)
+		}},
 		{"change default branch", false, func(t *testing.T, api http.Handler, r raceRepo, _ int64) *httptest.ResponseRecorder {
 			return postForm(t, api, r.owner.token, r.path+"/settings/general",
 				url.Values{"description": {"d"}, "default_branch": {"feature"}})

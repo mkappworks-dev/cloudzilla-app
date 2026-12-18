@@ -67,6 +67,8 @@ type CodeService struct {
 	// treeCacheKeys is a best-effort insert counter that drives the
 	// treeCacheMaxKeys-bounded eviction sweep.
 	treeCacheKeys int64
+	divergences   boundedCache[divergenceKey, divergenceEntry]
+	tips          boundedCache[plumbing.Hash, tipCommit]
 	// signatures is nil until WithSignatures; commits then carry a zero SignatureResult.
 	signatures *SignatureService
 	commits    serverCommitter
@@ -86,7 +88,10 @@ func (s *CodeService) WithSignatures(ctx context.Context, v *SignatureService) *
 
 // NewCodeService returns a CodeService configured to read repos from cfg.ReposRoot.
 func NewCodeService(cfg config.GitConfig) *CodeService {
-	return &CodeService{cfg: cfg}
+	s := &CodeService{cfg: cfg}
+	s.divergences.max = divergenceCacheMax
+	s.tips.max = tipCacheMax
+	return s
 }
 
 func (s *CodeService) repoPath(ctx context.Context, owner, repoName string) (string, error) {

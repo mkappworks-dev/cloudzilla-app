@@ -96,7 +96,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			OnLimited:  h.RateLimited,
 		}))
 	}
-	// CSRF parses forms ahead of routing, so the cap is global and sized for the largest form, the New file upload.
+	// CSRF parses forms ahead of routing, so the cap is global and sized for the largest form, New file's contents. The
+	// Upload files form is a streamed upload (middleware.IsStreamedUpload) under its route's own cap.
 	r.Use(middleware.MaxFormBodySize(handler.MaxNewFileBodyBytes))
 	r.Use(middleware.CSRF(cfg.Auth.CookieSecure))
 	r.Use(middleware.RequireSetup(services.SiteSetting))
@@ -351,6 +352,10 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Get("/{owner}/{repo}/new/{ref}/*", h.PageNewFile)
 	r.With(authMW, middleware.MaxBodySize(handler.MaxNewFileBodyBytes)).Post("/{owner}/{repo}/new/{ref}", h.SubmitNewFile)
 	r.With(authMW, middleware.MaxBodySize(handler.MaxNewFileBodyBytes)).Post("/{owner}/{repo}/new/{ref}/*", h.SubmitNewFile)
+	r.With(authMW).Get("/{owner}/{repo}/upload/{ref}", h.PageUpload)
+	r.With(authMW).Get("/{owner}/{repo}/upload/{ref}/*", h.PageUpload)
+	r.With(authMW, middleware.MaxBodySize(handler.MaxUploadBodyBytes)).Post("/{owner}/{repo}/upload/{ref}", h.SubmitUpload)
+	r.With(authMW, middleware.MaxBodySize(handler.MaxUploadBodyBytes)).Post("/{owner}/{repo}/upload/{ref}/*", h.SubmitUpload)
 	r.With(authMW, middleware.MaxBodySize(handler.MaxEditFileBodyBytes)).Post("/{owner}/{repo}/new-preview/{ref}", h.NewFilePreview)
 	r.With(authMW, middleware.MaxBodySize(handler.MaxEditFileBodyBytes)).Post("/{owner}/{repo}/new-preview/{ref}/*", h.NewFilePreview)
 	r.With(authMW).Get("/{owner}/{repo}/edit/{ref}/*", h.PageEditFile)
@@ -365,6 +370,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/{owner}/{repo}/commits/{ref}", h.PageCommits)
 	r.With(optAuthMW).Get("/{owner}/{repo}/commits/{ref}/*", h.PageCommits)
 	r.With(optAuthMW).Get("/{owner}/{repo}/commit/{sha}", h.PageCommit)
+	r.With(optAuthMW).Get("/{owner}/{repo}/commit/{sha}.patch", h.RawCommitPatch)
+	r.With(optAuthMW).Get("/{owner}/{repo}/commit/{sha}.diff", h.RawCommitPatch)
 	r.With(optAuthMW).Get("/{owner}/{repo}/pulse", h.PagePulse)
 	r.With(optAuthMW).Get("/{owner}/{repo}/graphs/contributors", h.PageContributors)
 	r.With(optAuthMW).Get("/{owner}/{repo}/network/dependencies", h.PageDependencies)

@@ -16,6 +16,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/commitquery"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -489,15 +490,21 @@ func (h *Handler) PageRefs(w http.ResponseWriter, r *http.Request) {
 
 	canWrite := userID != nil && !repo.ContentReadOnly() && h.Services.Repo.CanWrite(r.Context(), repo, *userID)
 	canManage := userID != nil && h.Services.Repo.CanManage(r.Context(), repo, *userID)
+	list, err := h.branchList(r, owner, repoName, repo, canWrite)
+	if err != nil {
+		h.NotFound(w, r)
+		return
+	}
 
 	h.render(w, r, pages.Refs(view.RefsData{
-		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
-		Repo:     *repo,
-		Owner:    owner,
-		RepoName: repoName,
-		Branches: result.Branches,
-		Tags:     result.Tags,
-		CanWrite: canWrite,
+		BasePage:         h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
+		Repo:             *repo,
+		Owner:            owner,
+		RepoName:         repoName,
+		NewBranchSources: result.Branches,
+		BranchList:       list,
+		Tags:             result.Tags,
+		CanWrite:         canWrite,
 	}))
 }
 
@@ -724,7 +731,7 @@ func (h *Handler) PageCommitsRedirect(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, codeurl.Path(owner, repoName, "commits", repo.DefaultBranch, ""), http.StatusFound)
 }
 
-// PageCommits renders the paginated commit log for a ref.
+// PageCommits renders the paginated commit log for a ref, narrowed by the history query in q.
 func (h *Handler) PageCommits(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -740,8 +747,25 @@ func (h *Handler) PageCommits(w http.ResponseWriter, r *http.Request) {
 	}
 	userID := viewerOf(r)
 
-	ref, _ := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
-	log, err := h.Services.Code.GetCommits(r.Context(), owner, repoName, ref, page, 30)
+	ref, filePath := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
+	base := codeurl.Path(owner, repoName, "commits", ref, filePath)
+	if redirectHistoryForm(w, r, base) {
+		return
+	}
+	q := commitquery.Parse(r.URL.Query().Get("q"))
+
+	var log *service.CommitLog
+	var truncated bool
+	var scanned int
+	var err error
+	if q.IsZero() {
+		log, err = h.Services.Code.GetCommits(r.Context(), owner, repoName, ref, page, commitsPageSize)
+	} else {
+		var filtered *service.FilteredCommitLog
+		if filtered, err = h.Services.Code.FilterCommits(r.Context(), owner, repoName, ref, q, page, commitsPageSize); err == nil {
+			log, truncated, scanned = &filtered.CommitLog, filtered.Truncated, filtered.Scanned
+		}
+	}
 	if err != nil {
 		switch {
 		case errors.Is(err, service.ErrEmptyRepo):
@@ -750,7 +774,7 @@ func (h *Handler) PageCommits(w http.ResponseWriter, r *http.Request) {
 			h.NotFound(w, r)
 			return
 		default:
-			slog.Error("PageCommits: GetCommits failed",
+			slog.Error("PageCommits: reading the log failed",
 				"owner", owner, "repo", repoName, "ref", ref, "page", page, "error", err)
 			h.ServerError(w, r)
 			return
@@ -764,15 +788,25 @@ func (h *Handler) PageCommits(w http.ResponseWriter, r *http.Request) {
 		shas[i] = c.FullHash
 	}
 
-	h.render(w, r, pages.Commits(view.CommitsData{
-		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
-		Repo:     *repo,
-		Owner:    owner,
-		RepoName: repoName,
-		Log:      log,
-		RefsURL:  "/" + owner + "/" + repoName + "/refs",
-		CI:       h.ciBadges(r.Context(), repo, shas),
-	}))
+	data := view.CommitsData{
+		BasePage:  h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
+		Repo:      *repo,
+		Owner:     owner,
+		RepoName:  repoName,
+		Log:       log,
+		RefsURL:   "/" + owner + "/" + repoName + "/refs",
+		CI:        h.ciBadges(r.Context(), repo, shas),
+		Filter:    historyFilterData(base, q, log, truncated),
+		Truncated: truncated,
+		Scanned:   scanned,
+	}
+	if log.PrevPage > 0 {
+		data.PrevURL = historyURL(base, q, log.PrevPage)
+	}
+	if log.HasMore {
+		data.NextURL = historyURL(base, q, log.NextPage)
+	}
+	h.render(w, r, pages.Commits(data))
 }
 
 // PageCommit renders the full diff and metadata for a single commit SHA.

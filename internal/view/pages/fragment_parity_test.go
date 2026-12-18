@@ -52,12 +52,16 @@ func TestListFragments_MatchThePageMarkup(t *testing.T) {
 		{ID: 2, Email: "done@example.test", Token: "tok2", ExpiresAt: expires, AcceptedAt: &created},
 	}
 	refs := view.RefsData{
-		Repo:     model.Repository{DefaultBranch: "main"},
-		Owner:    "ada",
-		RepoName: "hollow",
-		Branches: []service.BranchInfo{{Name: "main", Hash: "1234567", IsDefault: true}, {Name: "feat/x y", Hash: "89abcde"}},
-		Tags:     []service.TagInfo{{Name: "v1.0.0", Hash: "1234567"}},
-		CanWrite: true,
+		Repo:             model.Repository{DefaultBranch: "main"},
+		Owner:            "ada",
+		RepoName:         "hollow",
+		NewBranchSources: []service.BranchInfo{{Name: "main", Hash: "1234567", IsDefault: true}, {Name: "feat/x y", Hash: "89abcde"}},
+		Tags:             []service.TagInfo{{Name: "v1.0.0", Hash: "1234567"}},
+		CanWrite:         true,
+	}
+	refs.BranchList = view.BranchesFragData{
+		Owner: "ada", RepoName: "hollow", CanWrite: true, DefaultBranch: "main", Page: 1, PageSize: 20, Total: 2,
+		Rows: []service.BranchRow{{Name: "main", Hash: "1234567", IsDefault: true}, {Name: "feat/x y", Hash: "89abcde"}},
 	}
 
 	cases := []struct {
@@ -97,7 +101,7 @@ func TestListFragments_MatchThePageMarkup(t *testing.T) {
 		{
 			name: "branches", id: "branches-list",
 			page:        pages.Refs(refs),
-			frag:        fragments.BranchesList(view.BranchesFragData{Owner: "ada", RepoName: "hollow", Branches: refs.Branches, CanWrite: true, DefaultBranch: "main"}),
+			frag:        fragments.BranchesList(refs.BranchList),
 			wantDeletes: 1,
 		},
 		{
