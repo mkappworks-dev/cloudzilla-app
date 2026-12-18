@@ -134,7 +134,7 @@
             <h2 id="graph-heading" class="text-[13px] font-medium">Jobs</h2>
           </header>
           <div class="p-4 overflow-x-auto">
-            <ol class="flex items-center gap-1.5 w-full sm:gap-3" aria-label="Job graph" data-f="graph"></ol>
+            <ol class="flex flex-col lg:flex-row lg:items-center gap-1.5 w-full lg:gap-3" aria-label="Job graph" data-f="graph"></ol>
           </div>
         </section>
 
@@ -335,7 +335,7 @@
   function renderGraph() {
     var j = JOBS[state];
     document.querySelector('[data-f=graph]').innerHTML = STAGES.map(function (stage, i) {
-      var col = '<li class="flex flex-col gap-2 flex-1 min-w-0 sm:min-w-44 sm:max-w-lg">' + stage.map(function (name) {
+      var col = '<li class="flex flex-col gap-2 lg:flex-1 min-w-0 lg:min-w-44 lg:max-w-lg">' + stage.map(function (name) {
         var s = j[name], on = name === job;
         return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="true"' : '') + ' class="flex items-center gap-1.5 min-h-8 py-1 w-full px-2 sm:gap-2 sm:px-2.5 rounded-md border border-input text-[12px] sm:text-[12.5px] ' +
           (on ? 'bg-accent font-medium text-foreground' : 'bg-background text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
@@ -343,7 +343,7 @@
           (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-xs text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
           (s[1] ? '<span class="hidden sm:inline ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
       }).join('') + '</li>';
-      var arrow = i < STAGES.length - 1 ? '<li aria-hidden="true" class="shrink-0 text-muted-foreground"><svg class="size-3 sm:size-4" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></li>' : '';
+      var arrow = i < STAGES.length - 1 ? '<li aria-hidden="true" class="shrink-0 self-center text-muted-foreground"><svg class="size-3 sm:size-4 max-lg:rotate-90" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></li>' : '';
       return col + arrow;
     }).join('');
   }
