@@ -47,6 +47,8 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 				var form = e.target;
 				if (!form.matches || !form.matches('form[data-confirm-identity]')) return;
 				if (form === resubmitting) return;
+				// Leaves a form that fails its inline checks to field-validation.js, so it never asks for a password first.
+				if (form.matches('[data-validate]') && !form.checkValidity()) return;
 				e.preventDefault();
 				e.stopPropagation();
 				pending = { form: form, submitter: e.submitter };
