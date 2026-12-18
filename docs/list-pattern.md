@@ -8,9 +8,9 @@ notification inbox and the project board. A list has up to three parts; use the 
 A search field that takes [qualifiers](../GLOSSARY.md), filter menus, removable chips, a result count and "Clear
 filters" (`components.ListFilterBar`, built by `listFilterData` in `internal/handler/list_query.go`).
 
-- The state is one `q` string plus `page`. `internal/listquery` is the only place a `q` is parsed or written: `Parse`,
-  `String` (canonical, so equal filters give equal URLs), `With`, `Without`, `Has`. A token that is not a qualifier with
-  a valid value stays free text, and `Unrecognized` explains the near-misses.
+- The state is one `q` string plus `page`. `internal/listquery` is the only place these lists' `q` is parsed or written:
+  `Parse`, `String` (canonical, so equal filters give equal URLs), `With`, `Without`, `Has`. A token that is not a
+  qualifier with a valid value stays free text, and `Unrecognized` explains the near-misses.
 - Qualifiers: `is:` (`open closed answered draft merged ready saved`), `close:` (`completed not_planned`, issues only;
   it implies `is:closed`), `category:` (a discussion category by name; an unknown name is searched as text), `author:`,
   `assignee:`, `label:`, `milestone:`, `no:`, `review:`, `ci:`, `reviewer:`, `mentions:`, `repo:`, `reason:`, `sort:`. A
@@ -22,6 +22,10 @@ filters" (`components.ListFilterBar`, built by `listFilterData` in `internal/han
 - Filtering and paging run in SQL (`store.ListFilter`); tab counts stay unfiltered.
 - A client-only surface, such as the project board, applies the same grammar in the browser and keeps `q` in the URL
   hash.
+- Commit history has a second filter bar, `components.HistoryFilterBar`, with its own parser, `internal/commitquery`
+  (the same grammar; `author:`, `since:`, `until:`, `merges:` and message text). It reuses the `ListFilterData` and
+  `ListFilterChip` shapes, folds its menus into `?q=` with `redirectHistoryForm`, and scans git history with a cap
+  instead of SQL; see [Commit history](./code-browser.md#commit-history).
 
 ## Act per row
 

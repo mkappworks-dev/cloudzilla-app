@@ -698,8 +698,8 @@ field out keeps it). A name that is no user or team returns 422 `unknown user or
 carries the flags and the lists as `push_allowlist` and `merge_allowlist`, arrays of `{name, team}`. Saving a non-empty
 list sets `restrict_pushes` or `restrict_merges` (returned in the rule's JSON), and saving it empty clears the flag,
 which means anyone with write access; while the flag is set, deleting every listed user or team leaves the action to
-admin bypass alone; see [pr-merge](./pr-merge.md#rules-beyond-reviews-and-checks) for what each rule refuses on merge
-and [git-transport](./git-transport.md#concurrent-ref-updates) on push.
+admin bypass alone; see [pr-merge](./pr-merge.md#the-pr-pages-merge-box) for what each rule refuses on merge and
+[git-transport](./git-transport.md#concurrent-ref-updates) on push.
 
 ## Reading code
 
@@ -725,6 +725,11 @@ A commit is `{sha, message, author, committer, parents}`, where `message` is the
 page costs as much as every page before it. On a history without merges, passing the last `sha` of one page as `?sha=`
 for the next (and dropping its first commit, which repeats) reads it at constant cost per page. Across merges that
 cursor skips older commits from the merged side, which aren't ancestors of it, so page there.
+
+A commit's patch and diff (`/{owner}/{repo}/commit/{sha}.patch` and `.diff`, see
+[code-browser](./code-browser.md#commit-patches)) and the source archive (`/{owner}/{repo}/archive/{ref}`) are browser
+routes, not API: no token scope admits them, so a personal access token or OAuth-app token gets `403`
+`insufficient_scope`. A session reads them, and so does an anonymous request to a public repository.
 
 `/contents` answers a file as `{type, name, path, ref, sha, size, encoding: "base64", content}`, a directory as
 `{type: "dir", name, path, ref, sha, entries: [{type, name, path, sha, size}]}` (directories first, then by name), and a

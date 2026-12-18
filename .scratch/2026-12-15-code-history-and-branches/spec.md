@@ -2,7 +2,7 @@
 
 Created: 2026-12-15
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Parent: "Feature gaps" 5 (branch and history context) and 7 (multi-file upload) in the wave 10 re-score of
 [the UI/UX audit](../2026-11-06-uiux-desktop-9.5/audit.md). Docs to read first: [code-browser](../../docs/code-browser.md),
@@ -13,7 +13,7 @@ precedent: [ticket 117](../2026-11-06-uiux-desktop-9.5/issues/117-last-commit-be
 Design: layouts are mocked in `mockups/` ([refs.html](../../mockups/refs.html), [commits.html](../../mockups/commits.html),
 [commit.html](../../mockups/commit.html), [new_file.html](../../mockups/new_file.html),
 [upload_file.html](../../mockups/upload_file.html)), checked at 1440 in light and
-dark. The standing mocks lead the code until the tickets land; each ticket's PR keeps its mock and the page in step.
+dark. Every ticket kept its mock and the page in step; the mocks now match the shipped pages.
 
 | Branch                           | Worktree                                      | PR title                                                                              |
 | -------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -64,8 +64,7 @@ maintainer yet, so each is open to a veto before its ticket starts.
   branches. A tag row has no counts.
 - **Counts are capped, not skipped.** A walk visits at most 2,000 commits per branch; past that the row shows `2,000+`.
   `commitRange` can't stop among commits written in one second, so a scripted 100k-commit history would otherwise read to
-  the root per row (the case ticket 117 measured). The cap is the starting figure; ticket 01's benchmark sets the final
-  one.
+  the root per row (the case ticket 117 measured). Ticket 01's benchmark kept 2,000 (`DivergenceLimit`).
 - **The pair of tips is the cache key.** A commit hash fixes its ancestry, so "how far apart are tip A and tip B" never
   changes. The cache is keyed by the two hashes alone (no repo ID, no TTL), bounded by entry count. This differs from
   `ListEntriesWithLastCommit`'s 60 s cache, which is keyed by repo because it lists a directory that a delete and
@@ -74,12 +73,12 @@ maintainer yet, so each is open to a veto before its ticket starts.
   asked for. Name order is the `sort=name` alternative. Sorting needs each branch's tip commit, one object read per
   branch, cached by tip hash.
 - **No stale or active tabs, and no per-row compare link.** The compare page is
-  [pull-request-review-workflow](../2026-12-15-pull-request-review-workflow/spec.md)'s; linking a row to it is a one-line
-  follow-up once it lands. Creating and deleting a branch keep today's behaviour.
+  [pull-request-review-workflow](../2026-12-15-pull-request-review-workflow/spec.md)'s, now on main; a row doesn't link
+  to it. Creating and deleting a branch keep today's behaviour.
 - **The history filters are a scan, and the scan is bounded.** A filtered request examines at most 10,000 commits or
   1.5 s, whichever comes first, and says so when it stops ("Searched the latest 10,000 commits"). `since:` stops after a
   run of commits older than the date, as git's own `--since` walk does (the `rangeWalkSlop` idea in `commit_range.go`), so a
-  recent window is cheap. Ticket 03's benchmark sets the cap and budget.
+  recent window is cheap. Ticket 03's benchmark kept 10,000 commits and 1.5 s.
 - **Date means author date, in UTC days,** matching the day headings on the page. `since:2026-03-01` is the start of that
   day and `until:2026-03-31` is the end of that day, so a one-day range is `since:2026-03-05 until:2026-03-05`.
 - **`author:` is a case-insensitive substring of the git author's name or email.** The commit page resolves addresses to
@@ -91,8 +90,8 @@ maintainer yet, so each is open to a veto before its ticket starts.
   tokens, quoted values, unknown keys stay text, canonical `String()`, `Without`) but does not edit it, because
   [list-filtering-and-triage](../2026-12-15-list-filtering-and-triage/spec.md) is changing `listquery` and
   `components/list_filter.templ` on its own branch. The page's controls are a new `components.HistoryFilterBar` that reuses
-  the `ListFilterChip` and `ListFilterData` shapes read-only. Folding the two parsers together is a follow-up once both
-  branches have merged.
+  the `ListFilterChip` and `ListFilterData` shapes read-only. Both branches are now on main; the two parsers stay
+  separate (Out of Scope).
 - **The patch is the first parent's diff.** For a merge commit, as on the commit page, and for a root commit against the
   empty tree. A binary file is the line `Binary files a/x and b/x differ`, as go-git writes it; such a patch is for reading,
   not `git apply`. `.patch` is the `git format-patch` mail shape with `From:`, `Date:` and `Subject: [PATCH]`; `.diff` is
@@ -275,4 +274,35 @@ commits a branch is ahead of and behind another) and **Merge commit** if it isn'
   downloads in the JSON API.
 - An upload warning that names the files it will replace, uploads to a protected branch other than through the existing
   new-branch choice, a JSON API for multi-file commits, and resumable or chunked uploads.
-- Moving the filter bars of the two features onto one component (`HistoryFilterBar` and `ListFilterBar`).
+- Moving the filter bars of the two features onto one component (`HistoryFilterBar` and `ListFilterBar`), or folding
+  `commitquery` into `listquery`.
+
+## Comments
+
+**Claude, 2026-12-18.** All nine tickets are done. What shipped differs from the text above in these ways (each
+ticket's Comments has the detail):
+
+- **Final caps.** Divergence stops at 2,000 commits a side (`DivergenceLimit`; a worst-case page of 20 capped rows is
+  ~1.5 s cold on 100k commits). A filtered history scan stops at 10,000 commits (`HistoryScanCap`) or 1.5 s (worst
+  request ~0.6 s, ~136 MB). A capped branch row leaves out a side it counted nothing on (`2,000+ behind`), and "No
+  shared history" shows only when both histories fit within the cap.
+- **`since:`** matches on the author date, as decided, but ends the walk on a run of committer dates older than it, so a
+  rebased run authored long ago doesn't end the search early (ticket 03).
+- **Patch downloads** are refused with 413 when the commit's changed blobs (both sides, sized from the object headers)
+  add up to more than 50 MB, since go-git holds them all in memory; the patch then streams to the response. No token
+  scope admits the patch routes (nor the archive): a PAT or OAuth-app token gets 403 `insufficient_scope`, and
+  `docs/api-reference.md` says so.
+- **Upload limits.** 25 MB a file, 100 files and 100 MB a commit (`service.MaxUpload*`), enforced by the client, by
+  `SubmitUpload` while it reads, and again in `CommitFiles`. The route is a streamed upload: the global form cap and the
+  CSRF form parse skip it, CSRF reads only the leading `csrf_token` part (at most 16 KB before authentication), and
+  `MaxUploadBodyBytes` (100 MB + 1 MB) caps the body. Each file spools to a temp file, so memory holds one at a time.
+- **Upload is its own Upload files page** (`/{owner}/{repo}/upload/{ref}[/{dir}]`), and Add a file keeps only Create
+  new file and Preview changes, both full width. The form posts natively rather than building the body with `fetch`:
+  `static/upload-files.js` puts the kept files into the `file` input with a `file_path` field before each.
+- **New tag** moved from the inline form at the bottom of the Tags card to a dialog opened from the Tags header, like
+  New branch; a refused name in either dialog shows inside it rather than as a toast (ticket 02).
+- **Tablet and mobile.** Below `md` a branch row stacks its name and last commit over the counts and actions, a commit
+  history row moves its CI, Merge, signature and SHA cluster under the subject, and the history search takes its own
+  line on phones; tag rows stack below `sm`. The commit outline collapses into a `<details>` below `lg`.
+- Docs: `GLOSSARY.md` gained **Divergence** and **Merge commit**, and **Qualifier** covers the history search;
+  `docs/list-pattern.md` links the history bar as a second filter-bar implementation.

@@ -21,7 +21,9 @@
 | Edit preview (POST)     | `/{owner}/{repo}/edit-preview/{ref}/{path...}` |
 | Delete file (POST)      | `/{owner}/{repo}/delete/{ref}/{path...}`       |
 
-`{ref}` = branch name, tag name, or commit SHA. Pagination via `?page=N` (1-indexed, 30 per page).
+`{ref}` = branch name, tag name, or commit SHA. Pagination via `?page=N` (1-indexed, 30 per page). Commit log also takes
+`?q=`, a history query (see [Commit history](#commit-history)); Branches & Tags takes `?q=`, `?sort=name` and `?page=`,
+20 branches a page (see [Branches](#branches)).
 
 A ref may contain `/` (`feature/x`), so chi's one-segment `{ref}` can't tell where it ends. Handlers rejoin `{ref}` and
 `*` (`routeRefPath`) and split them with `CodeService.SplitRefPath`: the longest branch or tag that ends at a segment
@@ -85,7 +87,15 @@ in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
 - `ListRefs(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — an annotated tag's `Hash` is its tag object's
 - `ListRefsPeeled(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — tags' `Hash` peeled to the tagged commit, at
   an object read per tag; for the refs page, which shows the hashes
+- `ListBranchPage(ctx, owner, repoName, defaultBranch, query, sort, page, pageSize)` → `*BranchPage` — one page of
+  `BranchRow`s with each tip's last commit and its divergence from the default branch; see [Branches](#branches)
+- `Divergence(ctx, repo, baseTip, tip, limit)` → `(ahead, behind, capped, error)` — a pair of tips' divergence, capped
+  and cached; see [Branches](#branches)
 - `SplitRefPath(ctx, owner, repoName, refPath)` → `(ref, path)`
+- `CommitFile(ctx, owner, repoName, branch, path, content, author, message)` → `(RefUpdate, error)` — Add a file's typed
+  contents as one commit; `CommitFiles(ctx, owner, repoName, branch, files, author, message)` → `(RefUpdate, error)` —
+  Upload files' batch as one commit. Each has an `…OnNewBranch` variant; see
+  [Editing and Deleting Files](#editing-and-deleting-files)
 - `GetBranchFile(ctx, owner, repoName, branch, path, maxContent)` → `*BranchFile` — the file on a branch's tip (any
   other ref is `ErrRefNotFound`) with its SHA and mode, and its content when it's text within `maxContent`
 - `EditFile(ctx, owner, repoName, branch, oldPath, newPath, baseSHA, content, author, message)` → `(RefUpdate, error)`;
@@ -260,11 +270,11 @@ commits are (`UserService.CommitAuthor`, so the keep-email-private setting appli
   `ConfirmDialog` shows as a toast.
 - Each web commit (New file, Upload files, edit, rename, delete, the profile README editor, an applied suggestion)
   returns the `RefUpdate` it made, and its handler passes it to `PushService.AfterWebCommit`, so it runs everything a
-  push does; see [git-transport](./git-transport.md#after-a-push). A refused commit runs nothing. New file and edit run
-  push protection first (`PushScanService.CheckWebContent`, the policy and text of a push): a blocking key is a 422 in
-  the form's alert with the text kept, and a delete or a rename that leaves the text as it was scans nothing; see
-  [git-transport](./git-transport.md). Web commits consult no branch protection; `block_force_push` can't trigger on a
-  fast-forward. PR merges and wiki edits don't run them.
+  push does; see [git-transport](./git-transport.md#after-a-push). A refused commit runs nothing. New file, Upload files
+  and edit run push protection first (`PushScanService.CheckWebContent`, the policy and text of a push): a blocking key
+  is a 422 in the form's alert with the text kept, and a delete or a rename that leaves the text as it was scans
+  nothing; see [git-transport](./git-transport.md). Web commits consult no branch protection; `block_force_push` can't
+  trigger on a fast-forward. PR merges and wiki edits don't run them.
 
 ---
 
