@@ -182,7 +182,7 @@ func Contributors(data view.ContributorsData) templ.Component {
 									}
 									return nil
 								})
-								templ_7745c5c3_Err = components.TableHead(templ.Attributes{"scope": "col", "class": "text-right"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)
+								templ_7745c5c3_Err = components.TableHead(templ.Attributes{"scope": "col", "class": "text-right w-28"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)
 								if templ_7745c5c3_Err != nil {
 									return templ_7745c5c3_Err
 								}
@@ -204,7 +204,7 @@ func Contributors(data view.ContributorsData) templ.Component {
 									}
 									return nil
 								})
-								templ_7745c5c3_Err = components.TableHead(templ.Attributes{"scope": "col", "class": "text-right hidden sm:table-cell"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
+								templ_7745c5c3_Err = components.TableHead(templ.Attributes{"scope": "col", "class": "text-right hidden sm:table-cell w-48"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
 								if templ_7745c5c3_Err != nil {
 									return templ_7745c5c3_Err
 								}
@@ -220,13 +220,13 @@ func Contributors(data view.ContributorsData) templ.Component {
 										}()
 									}
 									ctx = templ.InitializeContext(ctx)
-									templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "Commits per week <span class=\"block normal-case tracking-normal font-normal text-xs\">oldest → latest week, baseline 0, top = its own peak</span>")
+									templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "Commits per week <span class=\"block normal-case tracking-normal font-normal text-xs\">oldest → latest, scaled per person</span>")
 									if templ_7745c5c3_Err != nil {
 										return templ_7745c5c3_Err
 									}
 									return nil
 								})
-								templ_7745c5c3_Err = components.TableHead(templ.Attributes{"scope": "col", "class": "hidden md:table-cell"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var12), templ_7745c5c3_Buffer)
+								templ_7745c5c3_Err = components.TableHead(templ.Attributes{"scope": "col", "class": "hidden md:table-cell w-72"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var12), templ_7745c5c3_Buffer)
 								if templ_7745c5c3_Err != nil {
 									return templ_7745c5c3_Err
 								}
@@ -465,7 +465,7 @@ func Contributors(data view.ContributorsData) templ.Component {
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = components.Table(nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = components.Table(templ.Attributes{"class": "table-fixed"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
