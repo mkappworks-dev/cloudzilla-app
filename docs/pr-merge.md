@@ -244,7 +244,9 @@ first. Once armed, any non-draft state shows who armed it and the strategy, with
 there are no required reviews or checks, so the box goes from Ready straight to Merge.
 
 **Ready title.** A green box says "Ready to merge" alone only when nothing is left to note. Behind the base branch, or
-with unresolved threads no rule blocks on, it names what remains: "Ready to merge, 2 behind the base branch".
+with unresolved threads no rule blocks on, it names what remains: "Ready to merge, 2 behind the base branch". That box
+keeps its green icon and Merge button, since nothing blocks, but its header turns neutral so the remainder doesn't read
+as fine print under a success colour.
 
 **Blocker strip.** Every PR tab (Conversation, Commits, Checks, Files) shows a "Blocked" row under the "wants to merge"
 line, one link per blocker, so the header is the same height on all four. The Conversation tab adds a "Jump to merge

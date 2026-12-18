@@ -334,3 +334,24 @@ func TestMergeabilityBox_DraftWithConflictsLeadsWithTheConflict(t *testing.T) {
 		t.Errorf("the conflict note comes before Ready for review (%d, %d): %s", note, button, out)
 	}
 }
+
+func TestMergeabilityBox_ReadyWithNotesHasANeutralHeader(t *testing.T) {
+	d := writerBox()
+	d.Mergeable, d.Ahead = true, 3
+	header := func(out string) string {
+		i := strings.Index(out, "<header")
+		return out[i : i+strings.Index(out[i:], "</header>")]
+	}
+	clean := header(renderBox(t, d))
+	if !strings.Contains(clean, "bg-success/10") || !strings.Contains(clean, "text-success") {
+		t.Errorf("a clean Ready box stays green: %s", clean)
+	}
+	d.Behind = 2
+	notes := header(renderBox(t, d))
+	if strings.Contains(notes, "bg-success/10") || !strings.Contains(notes, "bg-muted/40") || !strings.Contains(notes, "font-semibold text-foreground") {
+		t.Errorf("Ready with notes has a neutral header and title: %s", notes)
+	}
+	if !strings.Contains(notes, "bg-success-fill") {
+		t.Errorf("the icon stays green, since nothing blocks: %s", notes)
+	}
+}

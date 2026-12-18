@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Parent: feature gap 2 of the wave 11 re-score ([audit](../2026-11-06-uiux-desktop-9.5/audit.md#feature-gaps)), and its
 merge box finding ("green Ready to merge while the branch is behind and has unresolved threads"). Docs to read first:
