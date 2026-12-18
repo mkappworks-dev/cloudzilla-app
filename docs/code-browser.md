@@ -353,6 +353,13 @@ and an added or deleted file stays one column (`components.DiffWholeTable`). The
 `cz:diff-view`, shared with the Files tab; an inline script at the top of `#diff-root` applies it before the diffs
 paint, and the page is unified without JavaScript or storage.
 
+Each file header has a Viewed checkbox, shown only with JavaScript. Ticking it collapses the file, dims its path and
+outline entry, and updates the toolbar's `n / N viewed`; unticking leaves the file collapsed. Ticks live in the browser
+only, under `localStorage` `cz:commit-viewed:<full sha>` (a JSON array of `components.DiffPathLabel` paths): a commit
+never changes, so unlike the Files tab there is no "changed since you viewed" state to track and no server table. The
+box listens for `change`, not `click`, because cancelling a click inside `<summary>` would also make the browser revert
+the tick. With storage blocked the ticks work for the visit.
+
 ### Commit patches
 
 The commit page's Download menu links `/{owner}/{repo}/commit/{sha}.patch` and `.diff`, served by `RawCommitPatch` from

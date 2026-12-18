@@ -112,3 +112,25 @@ func TestCommit_SplitLayoutPairsLinesAndKeepsAddedFilesWhole(t *testing.T) {
 		t.Errorf("an added file's split view must stay one column:\n%s", added)
 	}
 }
+
+func TestCommit_ViewedTogglePerFile(t *testing.T) {
+	out := commitPage(t, []service.FileDiff{
+		{OldPath: "a.go", NewPath: "a.go", Added: 1},
+		{OldPath: "b.bin", NewPath: "b.bin", IsBinary: true},
+	})
+	if got := strings.Count(out, `class="diff-viewed-box`); got != 2 {
+		t.Errorf("got %d Viewed checkboxes, want one per file", got)
+	}
+	summary := regexp.MustCompile(`(?s)<summary.*?</summary>`).FindAllString(out, -1)
+	for _, s := range summary {
+		if strings.Contains(s, "diff-file-header") && !strings.Contains(s, "<label data-viewed hidden") {
+			t.Errorf("a file header lacks the hidden-until-scripted Viewed control:\n%s", s)
+		}
+	}
+	if !strings.Contains(out, `>0 / 2 viewed<`) {
+		t.Errorf("toolbar lacks the viewed count")
+	}
+	if !strings.Contains(out, `data-commit="`+strings.Repeat("c", 40)+`"`) {
+		t.Errorf("#diff-root does not carry the full SHA the viewed state is keyed by")
+	}
+}

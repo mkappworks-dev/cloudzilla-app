@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md). Waits for `feat/phone-layouts` (changes the file card header).
@@ -19,7 +19,7 @@ Spec: [../spec.md](../spec.md). Waits for `feat/phone-layouts` (changes the file
 
 ## Acceptance criteria
 
-- [ ] Ticking a file collapses it, dims its outline entry and counts it; a reload keeps it
-- [ ] With storage blocked the checkbox still works for the visit and the page throws nothing
-- [ ] Clicking the checkbox never toggles the file by itself
-- [ ] Verified on mock and real page at 1440, 820 and 390, light and dark
+- [x] Ticking a file collapses it, dims its outline entry and counts it; a reload keeps it
+- [x] With storage blocked the checkbox still works for the visit and the page throws nothing
+- [x] Clicking the checkbox never toggles the file by itself
+- [x] Verified on mock and real page at 1440, 820 and 390, light and dark
