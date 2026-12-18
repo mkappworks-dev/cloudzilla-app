@@ -256,7 +256,7 @@
   ];
   var ACCOUNT_TABS = [
     ['overview', 'Overview', 'home.html'], ['repositories', 'Repositories', 'my_repositories.html', 14],
-    ['stars', 'Stars', 'stars.html', 9], ['gists', 'Gists', 'gists.html?tab=private', 3],
+    ['stars', 'Stars', 'stars.html', 6], ['gists', 'Gists', 'gists.html?tab=private', 3],
     ['pulls', 'Pull requests', 'my_pulls.html', 2], ['issues', 'Issues', 'my_issues.html', 7],
     ['attention', 'Attention', 'attention.html', 5], ['activity', 'Activity', 'activity.html'],
     ['organizations', 'Organizations', 'organizations.html'], ['settings', 'Settings', 'account_settings.html'],

@@ -18,16 +18,16 @@
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
   <div class="space-y-5">
-    <h1 class="text-2xl font-semibold tracking-tight">Starred repositories</h1>
+    <h1 id="stars-heading" class="text-2xl font-semibold tracking-tight">Starred repositories</h1>
 
     <form id="stars-filter" class="flex flex-wrap items-end gap-3" onsubmit="return false">
       <div class="space-y-1.5 flex-1 min-w-48">
         <label for="stars-q" class="block text-xs font-medium text-muted-foreground">Search your stars</label>
-        <input id="stars-q" type="search" name="q" placeholder="Name or description" autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground" />
+        <input autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed aria-invalid:border-destructive" id="stars-q" name="q" placeholder="Name or description" type="search" value="" />
       </div>
       <div class="space-y-1.5 w-full sm:w-auto">
         <label for="stars-sort" class="block text-xs font-medium text-muted-foreground">Sort</label>
-        <div class="relative w-full sm:w-52"><select data-select-menu id="stars-sort" name="sort" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs">
+        <div class="relative w-full sm:w-52"><select data-select-menu class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed" id="stars-sort" name="sort">
             <option value="starred" selected>Recently starred</option>
             <option value="name">Name</option>
             <option value="updated">Recently updated</option>
@@ -36,11 +36,13 @@
       </div>
     </form>
 
+    <div id="stars-view" class="space-y-5">
     <div class="flex flex-wrap gap-2" id="langs"></div>
 
     <ol class="rounded-md border border-border bg-card divide-y divide-border overflow-hidden" id="rows"></ol>
     <div id="stars-empty" hidden class="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground"></div>
     <nav id="stars-pager" hidden class="mt-6 flex items-center justify-center gap-4 text-[12px]" aria-label="Pagination"></nav>
+    </div>
   </div>
 </main>
 
@@ -74,7 +76,7 @@
   }
   var STARS = [
     { o: 'openforge', n: 'runner', d: 'Sandboxed CI runner written in Go', lang: 'Go', when: '5 days ago', upd: '2026-12-10', stars: 230 },
-    { o: 'acme-corp', n: 'api', priv: true, d: 'Public API for the Acme platform', lang: 'Go', when: '2 days ago', upd: '2026-12-13', stars: 12 },
+    { o: 'acme-corp', n: 'api', d: 'Public API for the Acme platform', lang: 'Go', when: '2 days ago', upd: '2026-12-13', stars: 12 },
     { o: 'stitch-labs', n: 'loom', d: 'Tiny HTMX component toolkit', lang: 'TypeScript', when: 'Nov 30, 2026', upd: '2026-11-30', stars: 87 },
     { o: 'benchlabs', n: 'bench-kit', d: 'Micro-benchmark harness for Go services', lang: 'Go', when: 'Nov 23, 2026', upd: '2026-11-23', stars: 41 },
     { o: 'kiyo', n: 'tracer', d: 'Distributed tracing sidecar', lang: 'Rust', when: 'Nov 9, 2026', upd: '2026-11-09', stars: 156 },
@@ -91,14 +93,14 @@
     stars: function (a, b) { return b.stars - a.stars; }
   };
   var q = document.getElementById('stars-q'), sort = document.getElementById('stars-sort');
-  var BTN = 'inline-flex items-center gap-1.5 rounded-md font-medium border border-input h-8 px-3 text-[13px] hover:bg-accent transition-colors';
+  var BTN = 'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]';
   function render() {
     // The chips come from every star, not the filtered list, so they hold still while you search.
     var langs = STARS.map(function (s) { return s.lang; }).filter(function (l, i, a) { return l && a.indexOf(l) === i; }).sort();
     document.getElementById('langs').hidden = STARS.length === 0;
     document.getElementById('langs').innerHTML = ['All'].concat(langs).map(function (l) {
       var v = l === 'All' ? '' : l;
-      return '<a href="#" data-lang="' + v + '" class="' + (v === lang ? ON : OFF) + '">' + l + '</a>';
+      return '<a href="#" data-lang="' + v + '"' + (v === lang ? ' aria-current="true"' : '') + ' class="' + (v === lang ? ON : OFF) + '">' + l + '</a>';
     }).join('');
     var needle = q.value.trim().toLowerCase();
     var list = STARS.filter(function (s) {
@@ -112,7 +114,7 @@
     rows.innerHTML = shown.map(function (s) {
       var name = s.o + '/' + s.n;
       var li = rlRow({ n: name, d: s.d, priv: s.priv, lang: s.lang, when: s.when }).replace(/^<li>/, '').replace(/<\/li>$/, '');
-      return '<li class="flex items-start"><div class="min-w-0 flex-1">' + li + '</div><div class="shrink-0 pt-3 pr-4"><button type="button" data-unstar="' + name + '" aria-label="Unstar ' + name + '" class="' + BTN + '">' + UNSTAR + '<span class="hidden sm:inline">Unstar</span></button></div></li>';
+      return '<li class="flex items-start"><div class="min-w-0 flex-1">' + li + '</div><div class="shrink-0 pt-3 pr-4"><button aria-label="Unstar ' + name + '" class="' + BTN + '" data-focus-after="#stars-heading" data-unstar="' + name + '" type="button">' + UNSTAR + ' <span class="hidden sm:inline">Unstar</span></button></div></li>';
     }).join('');
     empty.hidden = shown.length !== 0;
     empty.innerHTML = STARS.length === 0 ? 'No starred repositories.'
@@ -137,6 +139,9 @@
     var b = e.target.closest('[data-unstar]'); if (!b) return;
     STARS = STARS.filter(function (s) { return s.o + '/' + s.n !== b.dataset.unstar; });
     render();
+    // As the app's out-of-band subnav swap does, the account subnav's Stars count follows the list.
+    var c = document.querySelector('nav a[href="stars.html"] span[aria-label]');
+    if (c && STARS.length) { c.textContent = STARS.length; c.setAttribute('aria-label', STARS.length + ' Stars'); } else if (c) c.remove();
   });
   render();
 })();
