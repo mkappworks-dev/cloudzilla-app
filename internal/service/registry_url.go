@@ -10,8 +10,12 @@ import (
 
 var pipNameSeparatorsRe = regexp.MustCompile(`[-_.]+`)
 
-// NormalizePipName is PEP 503 normalisation: lowercase, runs of -_. to one -.
-func NormalizePipName(name string) string {
+// canonicalPackageName is the name a package is matched and linked by: pip names get PEP 503 normalisation
+// (lowercase, runs of -_. to one -), every other manager's name is kept as written.
+func canonicalPackageName(mgr, name string) string {
+	if mgr != "pip" {
+		return name
+	}
 	return pipNameSeparatorsRe.ReplaceAllString(strings.ToLower(name), "-")
 }
 
@@ -27,9 +31,7 @@ func RegistryURL(mgr, pkg string, cfg config.AdvisoriesConfig) (string, bool) {
 			return "", false
 		}
 	}
-	if mgr == "pip" {
-		pkg = NormalizePipName(pkg)
-	}
+	pkg = canonicalPackageName(mgr, pkg)
 	segments := strings.Split(pkg, "/")
 	for i, seg := range segments {
 		segments[i] = url.PathEscape(seg)

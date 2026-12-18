@@ -10,23 +10,18 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// osvEcosystems maps the OSV ecosystems the dependency graph reads to its package managers.
-var osvEcosystems = map[string]string{
-	"Go":        "go",
-	"npm":       "npm",
-	"PyPI":      "pip",
-	"crates.io": "cargo",
-	"RubyGems":  "rubygems",
-}
-
 // OSVEcosystem names the OSV ecosystem of a package manager, or "" for one with no feed.
 func OSVEcosystem(mgr string) string {
-	for eco, m := range osvEcosystems {
-		if m == mgr {
-			return eco
+	return advisoryManagers[mgr].ecosystem
+}
+
+func managerForEcosystem(eco string) (string, bool) {
+	for mgr, m := range advisoryManagers {
+		if m.ecosystem == eco {
+			return mgr, true
 		}
 	}
-	return ""
+	return "", false
 }
 
 var osvSeverities = map[string]string{
@@ -95,7 +90,7 @@ func ParseOSV(data []byte) (OSVDocument, error) {
 		GitOnly:   map[string]int{},
 	}
 	for _, a := range rec.Affected {
-		mgr, ok := osvEcosystems[a.Package.Ecosystem]
+		mgr, ok := managerForEcosystem(a.Package.Ecosystem)
 		if !ok || a.Package.Name == "" {
 			doc.Unsupported++
 			continue
@@ -112,10 +107,7 @@ func ParseOSV(data []byte) (OSVDocument, error) {
 			}
 			continue
 		}
-		name := a.Package.Name
-		if mgr == "pip" {
-			name = NormalizePipName(name)
-		}
+		name := canonicalPackageName(mgr, a.Package.Name)
 		versions := a.Versions
 		if versions == nil {
 			versions = []string{}

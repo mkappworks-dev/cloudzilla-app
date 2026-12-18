@@ -187,14 +187,10 @@ func (s *AdvisoryService) ForDependencies(ctx context.Context, deps []model.Repo
 			verdicts[i].Reason = AdvisoryReasonRange
 		case !loaded[d.PackageMgr]:
 			verdicts[i].Reason = AdvisoryReasonNoFeed
-		case versionSchemes[d.PackageMgr].parse == nil:
+		case advisoryManagers[d.PackageMgr].scheme.parse == nil:
 			verdicts[i].Reason = AdvisoryReasonUnsupported
 		default:
-			name := d.Package
-			if d.PackageMgr == "pip" {
-				name = NormalizePipName(name)
-			}
-			refs[i] = model.PackageRef{PackageMgr: d.PackageMgr, Package: name}
+			refs[i] = model.PackageRef{PackageMgr: d.PackageMgr, Package: canonicalPackageName(d.PackageMgr, d.Package)}
 			if !seen[refs[i]] {
 				seen[refs[i]] = true
 				pairs = append(pairs, refs[i])

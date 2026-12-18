@@ -7,13 +7,21 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// versionSchemes is each package manager's version order.
-var versionSchemes = map[string]versionScheme{
-	"go":       semverScheme,
-	"npm":      semverScheme,
-	"cargo":    semverScheme,
-	"pip":      pep440Scheme,
-	"rubygems": gemScheme,
+// advisoryManagers is every package manager the advisory feed covers: its OSV ecosystem and its version order.
+var advisoryManagers = map[string]struct {
+	ecosystem string
+	scheme    versionScheme
+}{
+	"go":       {"Go", semverScheme},
+	"npm":      {"npm", semverScheme},
+	"cargo":    {"crates.io", semverScheme},
+	"pip":      {"PyPI", pep440Scheme},
+	"rubygems": {"RubyGems", gemScheme},
+}
+
+func versionSchemeFor(mgr string) (versionScheme, bool) {
+	m, ok := advisoryManagers[mgr]
+	return m.scheme, ok
 }
 
 // AdvisoryMatch is one advisory that affects a dependency's pinned version.
@@ -40,7 +48,7 @@ func cleanPin(mgr, version string) string {
 // matchAdvisories returns the advisories, among rows for one package, whose ranges or versions include version, one
 // match per advisory in OSV id order. ok is false when the manager has no order or version does not parse under it.
 func matchAdvisories(mgr, version string, rows []model.AffectedAdvisory) (matches []AdvisoryMatch, ok bool) {
-	scheme, known := versionSchemes[mgr]
+	scheme, known := versionSchemeFor(mgr)
 	if !known {
 		return nil, false
 	}
@@ -209,7 +217,7 @@ func displayVersion(mgr, v string) string {
 
 // fixVersion is the lowest release at or above every match's fixed version, or "" when one match has no fix.
 func fixVersion(mgr string, matches []AdvisoryMatch) string {
-	scheme, ok := versionSchemes[mgr]
+	scheme, ok := versionSchemeFor(mgr)
 	if !ok || len(matches) == 0 {
 		return ""
 	}
