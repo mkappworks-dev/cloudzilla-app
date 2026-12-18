@@ -44,7 +44,8 @@ templ Base(base view.BasePage, title string) {
 				// Theme bootstrap: applied before paint so there's no flash of wrong theme. Without it <html> has no theme
 				// class and the stylesheet follows prefers-color-scheme.
 				(function() {
-					var saved = localStorage.getItem('cz-theme');
+					var saved = null;
+					try { saved = localStorage.getItem('cz-theme'); } catch (e) {}
 					var systemLight = window.matchMedia('(prefers-color-scheme: light)').matches;
 					document.documentElement.classList.add(saved === 'light' || (!saved && systemLight) ? 'light' : 'dark');
 				})();
@@ -386,7 +387,7 @@ templ Base(base view.BasePage, title string) {
 						if (e.target.closest('#theme-toggle')) {
 							html.classList.toggle('light');
 							html.classList.toggle('dark', !html.classList.contains('light'));
-							localStorage.setItem(STORAGE_KEY, html.classList.contains('light') ? 'light' : 'dark');
+							try { localStorage.setItem(STORAGE_KEY, html.classList.contains('light') ? 'light' : 'dark'); } catch (err) {}
 							syncThemeUI();
 						}
 					});
