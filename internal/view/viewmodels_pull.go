@@ -121,6 +121,8 @@ type PullDetailData struct {
 	PendingCount int
 	// ReviewThreads lists, per review ID, the threads that review published.
 	ReviewThreads map[int64][]ReviewThreadItem
+	// UnresolvedThreads ends the timeline of an open pull request; nil otherwise.
+	UnresolvedThreads []UnresolvedThreadItem
 }
 
 type PullCommitsData struct {
@@ -430,6 +432,52 @@ func ReviewThreadsByReview(threads []model.PullReviewThread, comments []model.Pu
 				out[*c.ReviewID] = append(out[*c.ReviewID], item)
 			}
 		}
+	}
+	return out
+}
+
+// UnresolvedThreadItem is one row of the Conversation tab's list of open threads.
+type UnresolvedThreadItem struct {
+	ReviewThreadItem
+	Author     string
+	CanResolve bool
+}
+
+// ThreadResolvers says who is viewing, against the rule the resolve endpoint applies: the thread's starter, the pull
+// request's author and writers.
+type ThreadResolvers struct {
+	ViewerID     int64 // zero for an anonymous viewer
+	PullAuthorID int64
+	CanWrite     bool
+}
+
+func (r ThreadResolvers) canResolve(t model.PullReviewThread) bool {
+	return r.ViewerID != 0 && (r.CanWrite || t.StartedByID == r.ViewerID || r.PullAuthorID == r.ViewerID)
+}
+
+// UnresolvedThreads lists the open threads that hold a published comment, in the order given, which is the count
+// CountUnresolved makes. Both inputs must already be filtered for the viewer.
+func UnresolvedThreads(threads []model.PullReviewThread, comments []model.PullLineComment, who ThreadResolvers) []UnresolvedThreadItem {
+	byThread := map[int64][]model.PullLineComment{}
+	for _, c := range comments {
+		if !c.IsPending() {
+			byThread[c.ThreadID] = append(byThread[c.ThreadID], c)
+		}
+	}
+	var out []UnresolvedThreadItem
+	for _, t := range threads {
+		cs := byThread[t.ID]
+		if t.Resolved() || len(cs) == 0 {
+			continue
+		}
+		out = append(out, UnresolvedThreadItem{
+			ReviewThreadItem: ReviewThreadItem{
+				ID: t.ID, Path: t.Path, Line: t.Line, Excerpt: reviewExcerpt(cs[0].Body),
+				Replies: len(cs) - 1, Outdated: t.OutdatedAt != nil,
+			},
+			Author:     cs[0].AuthorName,
+			CanResolve: who.canResolve(t),
+		})
 	}
 	return out
 }

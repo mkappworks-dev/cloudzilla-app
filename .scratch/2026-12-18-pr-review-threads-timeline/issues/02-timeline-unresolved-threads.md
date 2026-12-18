@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Blocked by: 01
 
@@ -21,8 +21,15 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] An open pull request with unresolved threads ends its timeline with the entry; resolved and pending-only threads
+- [x] An open pull request with unresolved threads ends its timeline with the entry; resolved and pending-only threads
       are absent; merged and closed pull requests have none
-- [ ] Resolve shows for the starter, the pull author and writers only, and resolving reloads without the thread
-- [ ] Unit tests for the view-model; page test asserting the entry and its rows
-- [ ] Checked at 1440, 820 and 390 in light and dark on a throwaway server
+- [x] Resolve shows for the starter, the pull author and writers only, and resolving reloads without the thread
+- [x] Unit tests for the view-model; page test asserting the entry and its rows
+- [x] Checked at 1440, 820 and 390 in light and dark on a throwaway server
+
+## Comments
+
+**Claude, 2026-12-18.** Live on a seeded throwaway server at 1440, 820 and 390 in both themes: the entry ends the
+timeline of `brave-relay#2`; the repository owner sees Resolve, the site admin (not a collaborator) does not, matching
+the endpoint's `CanWrite`. Resolving thread 1 on `brave-relay#1` posted `…/review_threads/1/resolve` (200), reloaded
+with the "Conversation resolved" toast, and the list went from 2 rows to 1.

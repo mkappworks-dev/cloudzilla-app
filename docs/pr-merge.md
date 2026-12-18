@@ -409,6 +409,14 @@ thread renders as one line naming the resolver, with Show to expand it.
 The file list shows each file's unresolved thread count and the diff summary says "N unresolved". Neither blocks
 merging.
 
+The Conversation tab of an open pull request ends its timeline with "N unresolved conversations"
+(`#unresolved-threads`): every open thread holding a published comment the viewer can see, oldest first, as `path:line`,
+an excerpt of its first comment, who wrote it and the reply count, with an Outdated pill where it applies. Each row
+links to `#thread-<id>` on the Files tab, and a viewer who may resolve the thread (starter, author, writer) gets
+**Resolve**, which posts the endpoint above and reloads. `view.UnresolvedThreads` builds the list from the same threads
+and comments as each review's thread list, so both follow the Files tab's visibility. Merged and closed pull requests
+show no entry.
+
 A thread follows its line across pushes. `anchor_blob` is the blob its line number refers to: the head's file for a
 right-side thread, the merge base's for a left-side one (`FileDiff.OldBlob`/`NewBlob` carry the same hashes). When the
 Files tab loads an open pull request, for any viewer, `PullLineCommentService.Reanchor` compares each thread's
