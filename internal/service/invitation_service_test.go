@@ -16,12 +16,17 @@ func TestInvitationService_RefusesAnAddressWithAnAccount(t *testing.T) {
 	inv := newAdminUserServices(t, db).Invitation
 	sfx := testutil.UniqueSuffix(t)
 	adminID := testutil.SeedSuperadmin(t, db, sfx)
-	testutil.SeedUser(t, db, "taken_"+sfx)
+	takenID := testutil.SeedUser(t, db, "taken_"+sfx)
 	taken := strings.ToUpper("testuser_taken_" + sfx + "@test.invalid")
+	secondary := "secondary_" + sfx + "@test.invalid"
+	testutil.Exec(t, db, `INSERT INTO user_emails (user_id, email, verified_at) VALUES ($1, $2, NOW())`, takenID, secondary)
 	t.Cleanup(func() { testutil.Exec(t, db, `DELETE FROM invitations WHERE invited_by_id = $1`, adminID) })
 
 	if _, err := inv.Create(ctx, adminID, taken); !errors.Is(err, service.ErrEmailTaken) {
 		t.Errorf("address with an account: err = %v, want ErrEmailTaken", err)
+	}
+	if _, err := inv.Create(ctx, adminID, strings.ToUpper(secondary)); !errors.Is(err, service.ErrEmailTaken) {
+		t.Errorf("an account's secondary address: err = %v, want ErrEmailTaken", err)
 	}
 	if _, err := inv.Create(ctx, adminID, "not an address"); !errors.Is(err, service.ErrInvalidEmail) {
 		t.Errorf("invalid address: err = %v, want ErrInvalidEmail", err)

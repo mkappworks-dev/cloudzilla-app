@@ -32,7 +32,9 @@ func TestAdminInvite_FromUsersPage(t *testing.T) {
 	sfx := testutil.UniqueSuffix(t)
 	adminID := testutil.SeedSuperadmin(t, db, sfx)
 	testutil.SetPassword(t, db, adminID, "admin-password")
-	testutil.SeedUser(t, db, "taken_"+sfx)
+	takenID := testutil.SeedUser(t, db, "taken_"+sfx)
+	secondary := "secondary_" + sfx + "@test.invalid"
+	testutil.Exec(t, db, `INSERT INTO user_emails (user_id, email, verified_at) VALUES ($1, $2, NOW())`, takenID, secondary)
 	token := makeIssueJWT(t, adminID, "testadmin_"+sfx)
 	t.Cleanup(func() { testutil.Exec(t, db, `DELETE FROM invitations WHERE invited_by_id = $1`, adminID) })
 	rows := func() int {
@@ -87,6 +89,14 @@ func TestAdminInvite_FromUsersPage(t *testing.T) {
 	}
 	if rows() != 1 {
 		t.Errorf("a taken address created an invitation (%d rows)", rows())
+	}
+
+	body = invite(strings.ToUpper(secondary), "admin-password")
+	if !strings.Contains(body, "already has an account") || inviteLink.MatchString(body) {
+		t.Errorf("an account's secondary address: want the form back with an inline error: %s", body)
+	}
+	if rows() != 1 {
+		t.Errorf("a secondary address created an invitation (%d rows)", rows())
 	}
 
 	// The Settings card answers a refusal as JSON, which the layout shows as a toast.

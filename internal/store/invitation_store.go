@@ -11,10 +11,17 @@ import (
 
 var ErrInvitationUnusable = errors.New("invitation is not usable")
 
+// emailClaimed reports whether addr is an account's address or one of its extra addresses, which share one name
+// space (migration 125); an unverified extra address older than 24 hours doesn't count, as in email_claim_free.
+func emailClaimed(addr string) string {
+	return `(EXISTS (SELECT 1 FROM users WHERE lower(users.email) = lower(` + addr + `))
+		OR EXISTS (SELECT 1 FROM user_emails ue WHERE lower(ue.email) = lower(` + addr + `)
+			AND (ue.verified_at IS NOT NULL OR ue.created_at >= NOW() - INTERVAL '24 hours')))`
+}
+
 // An invite whose email already has an account is unusable: its page would
 // show that account's email to whoever holds the link.
-const usableInvitationCond = `accepted_at IS NULL AND expires_at > NOW()
-	AND NOT EXISTS (SELECT 1 FROM users WHERE lower(users.email) = lower(invitations.email))`
+var usableInvitationCond = `accepted_at IS NULL AND expires_at > NOW() AND NOT ` + emailClaimed("invitations.email")
 
 // InvitationStore provides database operations for user invite tokens.
 type InvitationStore struct {
@@ -32,7 +39,7 @@ func (s *InvitationStore) Create(ctx context.Context, inv *model.Invitation) err
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO invitations (token, email, invited_by_id, expires_at, created_at)
 		 SELECT $1, $2, $3, $4, $5
-		 WHERE NOT EXISTS (SELECT 1 FROM users WHERE lower(users.email) = lower($2))
+		 WHERE NOT `+emailClaimed("$2")+`
 		 RETURNING id`,
 		inv.Token, inv.Email, inv.InvitedByID, inv.ExpiresAt, inv.CreatedAt,
 	).Scan(&inv.ID)
