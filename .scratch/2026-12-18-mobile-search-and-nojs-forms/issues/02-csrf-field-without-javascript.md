@@ -19,6 +19,9 @@ Spec: [../spec.md](../spec.md).
   the browser.
 - A test that fails if a `.templ` file has a `method="post"` form without `CSRFField` (a scan in `internal/view`, like
   the existing template scanners), so new forms can't regress.
+- The issue and pull request comment composer (`CommentEditor` on `issue_detail` and `pull_detail`) gets
+  `method="post"` and an `action`; `CreateIssueComment` and `CreatePullComment` answer a plain form post (no
+  `HX-Request`) with `303` to `#comment-<id>`, as #414 did for discussion replies. The htmx path is unchanged.
 - Check `Cache-Control` on pages that render forms; none may be `public`.
 - Docs: `docs/access-control.md` CSRF section and `docs/htmx-patterns.md` (the line about the field the layout adds).
 
@@ -26,6 +29,8 @@ Spec: [../spec.md](../spec.md).
 
 - [x] With JavaScript disabled, on a throwaway server: sign-in, a new issue, an issue comment, a discussion reply via
       `?reply_to=` (lands on `#reply-<id>`), a settings save, and logout all succeed; before the change they answered 403
+- [x] With JavaScript disabled, an issue and a pull request comment post and land on `#comment-<id>` (303); before,
+      the composer submitted as a GET and nothing was saved; router test for the 303, the anchor and the htmx path
 - [x] With JavaScript on, nothing changes: each form posts one `csrf_token` (no duplicate field), htmx forms unchanged
 - [x] First visit with no cookie: the rendered field equals the cookie set in the same response; test
 - [x] Middleware test for `CSRFToken`; component test for empty vs set; the scanner test passes and fails on a planted
@@ -37,12 +42,16 @@ Spec: [../spec.md](../spec.md).
 **Claude, 2026-12-18.** 65 `method="post"` forms in 35 `.templ` files start with `@components.CSRFField()`, and
 `CommentEditor` renders it when its attributes say `method: post` (the discussion reply box). With JavaScript off on a
 throwaway server, sign-in, a new issue, a discussion reply via `?reply_to=` (lands on `#reply-<id>`), the email privacy
-save and logout answered 403 on origin/main and 303 now. Two caveats:
+save and logout answered 403 on origin/main and 303 now. One caveat:
 
-- The issue comment box is `hx-post` only, with no `method` or `action`, so without JavaScript it submits as a GET to
-  the issue page, before and after. The spec puts such forms out of scope; posting it without JavaScript needs a plain
-  form endpoint.
 - Sign out sits in the avatar menu, which needs Alpine to open; the check submitted its form directly.
 
 With JavaScript on, a census of 134 forms on 24 pages is identical before and after: each of the 41 POST forms holds
 one `csrf_token`, as its first child, and no htmx-only form gained one. No page sends `Cache-Control: public`.
+
+**Claude, 2026-12-18.** The comment composer now posts without JavaScript: the issue and pull request forms carry
+`method="post"` and `action`, the handlers answer a plain form post with `303` to the new `#comment-<id>` (issue entries
+and `fragments.Comment` now carry that id), and with JavaScript on htmx still posts to the same endpoint and swaps the
+fragment in; the form now also sends one `csrf_token` field beside the header. Left as they are: the composer's Close
+issue button opens a dialog by script and Reopen is an `hx-patch` button, so neither works without JavaScript; the gist
+comment form is also still htmx-only.

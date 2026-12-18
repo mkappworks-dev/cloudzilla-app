@@ -138,6 +138,8 @@ templ pullDetailBody(data view.PullDetailData) {
 			if data.BasePage.CurrentUser != nil {
 				@components.CommentEditor(templ.Attributes{
 					"class":                "mt-6",
+					"method":               "post",
+					"action":               apiBase + "/comments",
 					"hx-post":              apiBase + "/comments",
 					"hx-target":            "#pr-timeline",
 					"hx-swap":              "beforeend",

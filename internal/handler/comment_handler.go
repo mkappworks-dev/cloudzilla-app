@@ -80,8 +80,11 @@ func (h *Handler) CreateIssueComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	hxRequest := r.Header.Get("HX-Request") == "true"
+	// A plain form post, when htmx is not handling the composer, answers with a redirect to the new comment.
+	formPost := !hxRequest && isFormEncoded(r)
 	var body string
-	if r.Header.Get("HX-Request") == "true" {
+	if hxRequest || formPost {
 		if err := r.ParseForm(); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid form")
 			return
@@ -137,7 +140,11 @@ func (h *Handler) CreateIssueComment(w http.ResponseWriter, r *http.Request) {
 		})
 	})
 
-	if r.Header.Get("HX-Request") == "true" {
+	if formPost {
+		http.Redirect(w, r, "/"+owner+"/"+repoName+"/issues/"+strconv.Itoa(issue.Number)+"#comment-"+strconv.FormatInt(comment.ID, 10), http.StatusSeeOther)
+		return
+	}
+	if hxRequest {
 		h.render(w, h.withAvatars(r, comment.AuthorName), fragments.Comment(view.CommentFragData{
 			Comment: view.RenderedComment{Comment: *comment, BodyHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), comment.Body))},
 		}))
@@ -165,8 +172,10 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	hxRequest := r.Header.Get("HX-Request") == "true"
+	formPost := !hxRequest && isFormEncoded(r)
 	var body string
-	if r.Header.Get("HX-Request") == "true" {
+	if hxRequest || formPost {
 		if err := r.ParseForm(); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid form")
 			return
@@ -214,7 +223,11 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 		})
 	})
 
-	if r.Header.Get("HX-Request") == "true" {
+	if formPost {
+		http.Redirect(w, r, "/"+owner+"/"+repoName+"/pulls/"+strconv.Itoa(pull.Number)+"#comment-"+strconv.FormatInt(comment.ID, 10), http.StatusSeeOther)
+		return
+	}
+	if hxRequest {
 		toast(w, "success", "Comment added")
 		h.render(w, h.withAvatars(r, comment.AuthorName), fragments.Comment(view.CommentFragData{
 			Comment: view.RenderedComment{Comment: *comment, BodyHTML: h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), comment.Body))},

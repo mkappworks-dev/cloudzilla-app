@@ -44,5 +44,5 @@ One PR, one commit per ticket.
   cached (check `Cache-Control` on the pages touched; fix any that are).
 - **First request.** The middleware generates the token before the handler runs, so a first-visit page renders the
   same token as the cookie it sets.
-- **Out of scope**: forms with `hx-post` and no `method="post"` (htmx sends the header), JSON APIs, the registry, git
-  transport.
+- **Out of scope**: forms with `hx-post` and no `method="post"` (htmx sends the header), except the issue and pull
+  request comment composer, which gains a plain-form path; JSON APIs, the registry, git transport.
