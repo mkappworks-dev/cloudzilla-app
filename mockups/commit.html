@@ -382,6 +382,7 @@ Adds an is_private column with an index, and tightens the visibility check in Re
   var outline = document.getElementById('outline');
   var wide = matchMedia('(min-width: 1024px)');
   nav.dataset.js = '';
+  document.documentElement.style.scrollPaddingTop = wide.matches ? '' : '5.5rem';
   document.querySelector('[data-diff-tools]').hidden = false;
   document.querySelectorAll('[data-viewed]').forEach(function (l) { l.hidden = false; });
   var files = Array.from(document.querySelectorAll('details.diff-file'));

@@ -324,7 +324,11 @@ the first byte can be read.
 
 The commit page lists its changed files in `components.FileOutline`: a sticky 260 px column beside the diffs from the
 `lg` breakpoint (the PR Files tab's width), and above them on narrower screens, as a `<details>` that the page renders
-open and `file-outline.js` closes, so without JavaScript a phone shows it expanded. An entry has a status mark (`+`
+open and `file-outline.js` closes, so without JavaScript a phone shows it expanded. Below `lg` its summary reads "Jump
+to a changed file"; with JavaScript the closed outline sticks to the top of the viewport (`data-js` on the `<nav>` gates
+the sticky classes, so an open outline without the script never covers the diffs), names the current file once the
+reader is in the diffs, scrolls its open list inside `60dvh`, and closes when an entry is chosen. The script sets
+`scroll-padding-top` on the root below `lg` so a jump lands below the stuck outline. An entry has a status mark (`+`
 added, `●` modified, `−` deleted, `→` renamed, each with a screen-reader label), the path (a rename reads `old → new`,
 truncated from the left with the full path in `title`), `+n −n` or "binary", and a link to `#diff-<index>`, the id
 `fragments.FileDiff` gives each card on the commit page and the PR Files tab gives each section. A mode-only change has

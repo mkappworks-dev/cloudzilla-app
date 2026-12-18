@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md). Touches no diff table or diff CSS.
 
@@ -20,10 +20,10 @@ Spec: [../spec.md](../spec.md). Touches no diff table or diff CSS.
 
 ## Acceptance criteria
 
-- [ ] At 390 and 820 the summary reads "Jump to a changed file" with the count; at 1440 the column reads "Files
+- [x] At 390 and 820 the summary reads "Jump to a changed file" with the count; at 1440 the column reads "Files
       changed" as before
-- [ ] At 390, scrolled into the third diff, the closed outline is at the top of the viewport and names that file
-- [ ] Choosing an entry at 390 closes the outline and the target diff's header is visible below it
-- [ ] Without JavaScript the outline renders open and not sticky
-- [ ] A test renders the outline and asserts both labels and the current-path slot
-- [ ] Verified on mock and real page at 1440, 820 and 390, light and dark
+- [x] At 390, scrolled into the third diff, the closed outline is at the top of the viewport and names that file
+- [x] Choosing an entry at 390 closes the outline and the target diff's header is visible below it
+- [x] Without JavaScript the outline renders open and not sticky
+- [x] A test renders the outline and asserts both labels and the current-path slot
+- [x] Verified on mock and real page at 1440, 820 and 390, light and dark

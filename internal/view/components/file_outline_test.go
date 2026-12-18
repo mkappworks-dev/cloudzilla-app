@@ -91,3 +91,22 @@ func TestFileOutline_NoFilesRendersNothing(t *testing.T) {
 		t.Errorf("an empty commit renders an outline: %q", out)
 	}
 }
+
+func TestFileOutline_NarrowSummaryOffersAJump(t *testing.T) {
+	out := renderOutline(t, []service.FileDiff{{OldPath: "a.go", NewPath: "a.go", Added: 1}})
+	summary := regexp.MustCompile(`(?s)<summary.*?</summary>`).FindString(out)
+	for _, want := range []string{
+		`<span class="lg:hidden">Jump to a changed file</span>`,
+		`<span class="max-lg:hidden">Files changed</span>`,
+		`data-outline-current`,
+	} {
+		if !strings.Contains(summary, want) {
+			t.Errorf("summary lacks %s:\n%s", want, summary)
+		}
+	}
+	// Sticky only once the script marks the nav: without JavaScript the outline renders open and must not cover the diffs.
+	nav := regexp.MustCompile(`<nav[^>]*>`).FindString(out)
+	if !strings.Contains(nav, "max-lg:data-js:sticky") || strings.Contains(nav, " max-lg:sticky") {
+		t.Errorf("nav is not sticky-with-JavaScript-only below lg: %s", nav)
+	}
+}
