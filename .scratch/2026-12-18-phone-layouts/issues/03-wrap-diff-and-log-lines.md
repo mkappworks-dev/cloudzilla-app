@@ -32,3 +32,8 @@ Claude, 2026-12-18: wrap mode on the Files page also needed `.diff-expander-head
 lines still scrolled. Left as is: inline thread cards (`fragments/line_comments.templ`,
 `w-[min(760px,calc(100vw-3.5rem))]`) are about 18px wider than the diff card at 390, so a diff with a thread still
 scrolls a little; that markup is thread territory.
+
+**Claude, 2026-12-18.** Review-thread cards were sized `min(760px, 100vw - 3.5rem)`, 18px wider than their cell at 390
+(the page gutter, card border and cell padding take 4.625rem) and 14px wider at 820, so a diff with a thread scrolled.
+They now use `100vw - 4.625rem`; 1440 is unchanged. The mock's 132–214 expander row sat inside a suggestion's table
+since #389; it now ends the unified diff, as in the split view.
