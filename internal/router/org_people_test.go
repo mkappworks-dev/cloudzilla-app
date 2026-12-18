@@ -179,3 +179,41 @@ func TestOrgPeople_RemoveFromPeopleTab(t *testing.T) {
 	bodyHas(t, rr, `id="org-people-list"`)
 	bodyHas(t, rr, "1 of 1 member")
 }
+
+func TestOrgPeople_InviteFromPeopleTab(t *testing.T) {
+	e := newOrgEnv(t)
+	page := "/" + e.name + "?tab=people"
+	if !strings.Contains(serve(e.h, browserRequest(http.MethodGet, page, e.owner.token, nil)).Body.String(), `id="invite-member-dialog"`) {
+		t.Error("an owner's People tab has no invite dialog")
+	}
+	for _, token := range []string{e.writer.token, ""} {
+		if strings.Contains(serve(e.h, browserRequest(http.MethodGet, page, token, nil)).Body.String(), `id="invite-member-dialog"`) {
+			t.Error("a non-owner gets the invite dialog")
+		}
+	}
+
+	invite := func(token string, extra url.Values) *httptest.ResponseRecorder {
+		form := url.Values{"username": {e.outsider.name}, "role": {"owner"}}
+		for k, v := range extra {
+			form[k] = v
+		}
+		return e.do(t, metaReq{method: "POST", target: e.orgPath("/members"), token: token, form: form, htmx: true})
+	}
+	invite(e.writer.token, peopleVals("", ""))
+	invite(e.owner.token, peopleVals("", ""))
+	if e.roleOf(t, e.outsider.id) != "" {
+		t.Fatal("an owner was added by a member or without confirmation")
+	}
+
+	extra := peopleVals(e.outsider.name, "owner")
+	extra.Set("password", ownerPassword)
+	rr := invite(e.owner.token, extra)
+	wantStatus(t, rr, http.StatusOK)
+	if e.roleOf(t, e.outsider.id) != "owner" {
+		t.Fatal("the invitation didn't add an owner")
+	}
+	bodyHas(t, rr, `id="org-people-list"`)
+	bodyHas(t, rr, `href="/`+e.outsider.name+`"`)
+	bodyHas(t, rr, "1 of 3 members")
+	bodyHas(t, rr, `<span id="org-people-total" class="font-normal text-muted-foreground" hx-swap-oob="true">· 3</span>`)
+}

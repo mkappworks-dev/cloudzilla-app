@@ -88,6 +88,10 @@ else sees each role as text. The rows are `fragments.OrgMembers`, rendered into 
 change already uses), and `AddOrgMember`, `RemoveOrgMember` and `UpdateOrgMemberRole` answer such a request with the
 People list filtered the same way; without `view`, they answer with the settings card's `#org-members-list`.
 
+An owner also gets **Invite member**, the settings card's dialog (`fragments.OrgInviteMemberDialog`): a username and a
+role, Member or Owner, where Owner asks for the confirmation. A change on the People tab also sends the heading's count
+out of band (`fragments.OrgPeopleTotal`).
+
 ## Profile
 
 Owners edit these on the settings page (`POST /api/orgs/{org}/profile`):

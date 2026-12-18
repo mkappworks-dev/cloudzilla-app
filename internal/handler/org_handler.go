@@ -188,7 +188,7 @@ func (h *Handler) renderOrgMemberList(w http.ResponseWriter, r *http.Request, or
 	data := view.OrgMembersFragData{OrgName: org.Name, CanManage: canManage, ViewerID: viewerID}
 	members, err := h.Services.Org.ListMembers(r.Context(), org.ID)
 	if err == nil && r.FormValue("view") == "people" {
-		data.People = true
+		data.People, data.Swap = true, true
 		data.Query = strings.TrimSpace(r.FormValue("q"))
 		if data.RoleFilter = model.OrgRole(r.FormValue("filter_role")); !data.RoleFilter.Valid() {
 			data.RoleFilter = ""

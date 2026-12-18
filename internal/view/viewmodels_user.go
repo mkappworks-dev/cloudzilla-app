@@ -177,7 +177,8 @@ type OrgMembersFragData struct {
 	People     bool
 	Query      string
 	RoleFilter model.OrgRole
-	Total      int // members before the filter, for "3 of 47 members"
+	Total      int  // members before the filter, for "3 of 47 members"
+	Swap       bool // a response to a member change, which also updates the People heading's count
 }
 
 func (d OrgMembersFragData) Filtered() bool { return d.People && (d.Query != "" || d.RoleFilter != "") }

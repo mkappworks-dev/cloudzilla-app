@@ -8,6 +8,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
+// OrgPeopleTotal is the People heading's count; a member change on that tab sends it out of band.
+templ OrgPeopleTotal(n int, oob bool) {
+	<span id="org-people-total" class="font-normal text-muted-foreground" if oob { hx-swap-oob="true" }>· { strconv.Itoa(n) }</span>
+}
+
 templ OrgMembers(data view.OrgMembersFragData) {
 	<div id={ data.ListID() } class="flex flex-col gap-2">
 		if data.Filtered() {
@@ -28,6 +33,9 @@ templ OrgMembers(data view.OrgMembersFragData) {
 			<div class="border border-border rounded-md px-4 py-3 text-muted-foreground text-sm">No members yet.</div>
 		}
 	</div>
+	if data.People && data.Swap {
+		@OrgPeopleTotal(data.Total, true)
+	}
 }
 
 templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
@@ -122,6 +130,68 @@ templ orgPromoteDialog(id, roleURL, target, vals string, m model.OrgMember) {
 			@components.DialogFooter() {
 				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Make owner</button>
+			}
+		</form>
+	}
+}
+
+// OrgInviteMemberDialog adds a member by username; the added member appears in list, which the response replaces.
+templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, list view.OrgMembersFragData) {
+	@components.Dialog("invite-member-dialog") {
+		<form
+			hx-post={ "/api/orgs/" + orgName + "/members" }
+			hx-target={ "#" + list.ListID() }
+			hx-vals={ list.ListVals() }
+			hx-swap="outerHTML"
+			data-toast="Member invited"
+			x-data="{ role: 'member' }"
+			x-bind:data-confirm-identity="role === 'owner' ? 'Send invitation' : null"
+			hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#invite-member-form-error').textContent='';this.querySelector('#invite-role').dispatchEvent(new Event('change'));}"
+		>
+			@components.DialogHeader() {
+				@components.DialogTitle("invite-member-dialog") {
+					{ "Invite member to " + orgName }
+				}
+				@components.DialogDescription() {
+					By { "@handle" }. They'll get access to org-wide resources immediately. If you also want them on a team, add them there afterward.
+				}
+			}
+			@components.DialogBody() {
+				<div class="flex flex-col gap-4">
+					<div id="invite-member-form-error" class="empty:hidden"></div>
+					<div>
+						<label for="invite-username" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Username</label>
+						<input
+							id="invite-username"
+							name="username"
+							type="text"
+							required
+							autocomplete="off"
+							placeholder="@handle"
+							class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
+						/>
+					</div>
+					<div>
+						<label for="invite-role" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Role</label>
+						@components.Select(templ.Attributes{
+							"id": "invite-role",
+							"name": "role",
+							"x-model": "role",
+							"class": "h-9 text-[13px]",
+						}) {
+							<option value="member" selected>Member</option>
+							<option value="owner">Owner</option>
+						}
+						<p class="mt-1 text-xs text-muted-foreground">Owners can create repositories and manage settings, members, and ownership. Members need a collaborator role on each repository they work on.</p>
+					</div>
+					if confirm.Any() {
+						<p x-show="role === 'owner'" x-cloak class="text-[12px] text-muted-foreground">Adding an owner needs { confirm.Needs() }.</p>
+					}
+				</div>
+			}
+			@components.DialogFooter() {
+				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Send invitation</button>
 			}
 		</form>
 	}

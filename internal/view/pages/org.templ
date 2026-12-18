@@ -233,10 +233,14 @@ templ orgPeopleList(data view.OrgData) {
 	<section aria-labelledby="all-people-heading">
 		<div class="flex flex-wrap items-center justify-between gap-3 mb-3">
 			<h2 id="all-people-heading" class="text-sm font-semibold tracking-tight">
-				People <span class="font-normal text-muted-foreground">· { strconv.Itoa(data.MemberCount) }</span>
+				{ "People " }
+				@fragments.OrgPeopleTotal(data.MemberCount, false)
 			</h2>
 			if data.CanManage {
-				<a href={ templ.SafeURL("/orgs/" + data.Org.Name + "/settings#members") } class="text-[12px] text-primary hover:underline">Invite people →</a>
+				@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('invite-member-dialog').showModal()")}) {
+					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
+					Invite member
+				}
 			}
 		</div>
 		<form method="GET" action={ templ.SafeURL("/" + data.Org.Name) } role="search" aria-label="Search members" class="flex flex-wrap items-center gap-2 mb-3">
@@ -258,7 +262,7 @@ templ orgPeopleList(data view.OrgData) {
 			@components.Select(templ.Attributes{
 				"id":       "org-people-role",
 				"name":     "role",
-				"onchange": "this.form.requestSubmit()",
+				"onchange": templ.JSUnsafeFuncCall("this.form.requestSubmit()"),
 				"class":    "h-9 text-[13px]",
 				"wrapper":  "flex-1 sm:flex-none sm:w-32",
 			}) {
@@ -270,7 +274,7 @@ templ orgPeopleList(data view.OrgData) {
 				Search
 			}
 		</form>
-		@fragments.OrgMembers(view.OrgMembersFragData{
+		{{ list := view.OrgMembersFragData{
 			OrgName:    data.Org.Name,
 			Members:    data.People,
 			CanManage:  data.CanManage,
@@ -279,7 +283,11 @@ templ orgPeopleList(data view.OrgData) {
 			Query:      data.PeopleQuery,
 			RoleFilter: data.PeopleRole,
 			Total:      data.MemberCount,
-		})
+		} }}
+		@fragments.OrgMembers(list)
+		if data.CanManage {
+			@fragments.OrgInviteMemberDialog(data.Org.Name, data.Confirm, list)
+		}
 	</section>
 }
 
