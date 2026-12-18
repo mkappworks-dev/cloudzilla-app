@@ -64,11 +64,11 @@ func TestReviewDialog_ClosedPullRequestOnlyComments(t *testing.T) {
 	}
 }
 
-func TestReviewDialog_SummaryHintIsANoteForCommentAndAnErrorOnlyAfterARejectedSubmit(t *testing.T) {
+func TestReviewDialog_SummaryRuleShowsOnlyAfterARejectedSubmit(t *testing.T) {
 	out := html.UnescapeString(renderReviewDialog(t, ReviewDialogData{ReviewsURL: "/r", Number: 3, BaseBranch: "main", PullOpen: true}))
 	for _, want := range []string{
 		`x-on:invalid.capture="rejected = true"`,
-		`x-show="state === 'commented' || (state === 'changes_requested' && rejected)"`,
+		`x-show="rejected || (state === 'commented' && pending > 0)"`,
 		`:class="rejected ? 'text-destructive' : 'text-muted-foreground'"`,
 	} {
 		if !strings.Contains(out, want) {

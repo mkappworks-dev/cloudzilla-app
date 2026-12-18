@@ -1595,8 +1595,8 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
   });
 </script>
 <script>
-  // The summary hint is a note for Comment alone; Request changes says it only after a submit the empty summary
-  // rejected, and Approve says nothing. A rejected submit turns the hint red until the reviewer types or switches.
+  // A rule shows only after the empty summary rejected a submit, in red until the reviewer types or switches; the one
+  // note shown up front is that pending comments make a Comment summary optional.
   (function () {
     var form = document.getElementById('review-form');
     var hint = form.querySelector('[data-review-hint]');
@@ -1609,7 +1609,7 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
       hint.querySelectorAll('[data-hint]').forEach(function (h) { h.hidden = h.dataset.hint !== s; });
       hint.classList.toggle('text-destructive', rejected);
       hint.classList.toggle('text-muted-foreground', !rejected);
-      hint.hidden = s === 'approved' || (s === 'changes_requested' && !rejected);
+      hint.hidden = !rejected && !(s === 'commented' && needs.hidden);
     }
     form.querySelectorAll('input[name=state]').forEach(function (r) { r.addEventListener('change', function () { refresh(false); }); });
     form.addEventListener('input', function () { refresh(false); });

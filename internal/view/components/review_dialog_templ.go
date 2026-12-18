@@ -277,7 +277,7 @@ func ReviewDialog(d ReviewDialogData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<p id=\"review-body-hint\" class=\"mt-1.5 text-[12px]\" :class=\"rejected ? 'text-destructive' : 'text-muted-foreground'\" x-show=\"state === 'commented' || (state === 'changes_requested' && rejected)\" x-cloak><span x-show=\"state === 'changes_requested'\" x-cloak>Request changes needs a summary of what to fix.</span> <span x-show=\"state === 'commented' && pending === 0\" x-cloak>A comment needs a summary.</span> <span x-show=\"state === 'commented' && pending > 0\" x-cloak>A summary is optional while you have pending comments.</span></p><div role=\"radiogroup\" aria-label=\"Review type\" class=\"grid gap-3 mt-4\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<p id=\"review-body-hint\" class=\"mt-1.5 text-[12px]\" :class=\"rejected ? 'text-destructive' : 'text-muted-foreground'\" x-show=\"rejected || (state === 'commented' && pending > 0)\" x-cloak><span x-show=\"state === 'changes_requested'\" x-cloak>Request changes needs a summary of what to fix.</span> <span x-show=\"state === 'commented' && pending === 0\" x-cloak>A comment needs a summary.</span> <span x-show=\"state === 'commented' && pending > 0\" x-cloak>A summary is optional while you have pending comments.</span></p><div role=\"radiogroup\" aria-label=\"Review type\" class=\"grid gap-3 mt-4\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
