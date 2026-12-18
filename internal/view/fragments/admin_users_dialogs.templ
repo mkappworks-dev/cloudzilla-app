@@ -27,21 +27,19 @@ templ adminDialogHeading(id, title, description string) {
 	</div>
 }
 
-templ adminDialogField(id, name, label, typ, placeholder, value, errMsg string, required bool) {
+templ adminDialogField(id, name, label, typ, placeholder string, required bool) {
 	<div data-field>
 		<div class="space-y-1.5">
 			<label for={ id } class="block text-xs font-medium text-muted-foreground">{ label }</label>
-			@components.Input(components.Invalid(templ.Attributes{
+			@components.Input(templ.Attributes{
 				"id":           id,
 				"name":         name,
 				"type":         typ,
 				"placeholder":  placeholder,
-				"value":        value,
 				"autocomplete": "off",
 				"required":     required,
-			}, id, errMsg))
+			})
 		</div>
-		@components.FieldError(id, errMsg)
 	</div>
 }
 
@@ -53,12 +51,12 @@ templ adminDialogCloseButton(variant components.ButtonVariant, label string) {
 
 // AdminInviteForm is the Invite dialog's form. It posts from=users so the handler answers with the link, not the
 // Settings card's list.
-templ AdminInviteForm(data view.AdminInviteFormData) {
+templ AdminInviteForm() {
 	<form hx-post="/api/admin/invitations" hx-target={ "#" + AdminInviteDialogID + "-body" } hx-swap="innerHTML" data-confirm-identity="Create invitation link" data-validate novalidate class="p-5 space-y-4">
 		<input type="hidden" name="from" value="users"/>
 		<div id="invite-dialog-error" class="empty:hidden"></div>
 		@adminDialogHeading(AdminInviteDialogID, "Invite user", "Makes a sign-up link for one address, good for 7 days. Cloudzilla does not email it.")
-		@adminDialogField("invite-email", "email", "Email", "email", "user@example.com", data.Email, data.Error, true)
+		@adminDialogField("invite-email", "email", "Email", "email", "user@example.com", true)
 		<div class="flex items-center justify-end gap-2 pt-1">
 			@adminDialogCloseButton(components.ButtonOutline, "Cancel")
 			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
@@ -74,7 +72,9 @@ templ adminDialogLink(id, title, description, link string) {
 		@adminDialogHeading(id, title, description)
 		<div class="flex items-center gap-2">
 			<code x-ref="link" class="flex-1 min-w-0 truncate rounded-sm border border-border bg-muted px-2 py-1.5 font-mono text-xs" title={ link }>{ link }</code>
-			<button type="button" class="inline-flex items-center rounded-md font-medium border border-input h-8 px-3 text-[13px] hover:bg-accent" @click="navigator.clipboard.writeText($refs.link.textContent).then(() => { copied = true; setTimeout(() => copied = false, 1500) })"><span x-text="copied ? 'Copied' : 'Copy'">Copy</span></button>
+			@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "x-on:click": "navigator.clipboard.writeText($refs.link.textContent).then(() => { copied = true; setTimeout(() => copied = false, 1500) })"}) {
+				<span x-text="copied ? 'Copied' : 'Copy'">Copy</span>
+			}
 		</div>
 		<div class="flex justify-end">
 			@adminDialogCloseButton(components.ButtonDefault, "Done")
@@ -87,17 +87,13 @@ templ AdminInviteCreated(data view.AdminInviteCreatedData) {
 	@AdminUsersPending(data.PendingInvitations, true)
 }
 
-templ AdminNewUserForm(data view.AdminNewUserFormData) {
+templ AdminNewUserForm() {
 	<form hx-post="/api/admin/users" hx-target={ "#" + AdminNewUserDialogID + "-body" } hx-swap="innerHTML" data-confirm-identity="Create user" data-validate novalidate class="p-5 space-y-4">
-		<div id="newuser-dialog-error" class="empty:hidden">
-			if data.Error != "" {
-				<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert">{ data.Error }</div>
-			}
-		</div>
+		<div id="newuser-dialog-error" class="empty:hidden"></div>
 		@adminDialogHeading(AdminNewUserDialogID, "New user", "Creates the account without a usable password and gives you a 24-hour link to set one.")
-		@adminDialogField("newuser-username", "username", "Username", "text", "alice", data.Username, data.UsernameError, true)
-		@adminDialogField("newuser-email", "email", "Email", "email", "alice@example.com", data.Email, data.EmailError, true)
-		@adminDialogField("newuser-name", "name", "Name (optional)", "text", "", data.Name, "", false)
+		@adminDialogField("newuser-username", "username", "Username", "text", "alice", true)
+		@adminDialogField("newuser-email", "email", "Email", "email", "alice@example.com", true)
+		@adminDialogField("newuser-name", "name", "Name (optional)", "text", "", false)
 		<div class="flex items-center justify-end gap-2 pt-1">
 			@adminDialogCloseButton(components.ButtonOutline, "Cancel")
 			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {

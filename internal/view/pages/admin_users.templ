@@ -18,10 +18,10 @@ templ AdminUsers(data view.AdminUsersData) {
 			@components.ConfirmIdentityDialog(data.Confirm)
 		}
 		@adminUsersDialog(fragments.AdminInviteDialogID) {
-			@fragments.AdminInviteForm(view.AdminInviteFormData{})
+			@fragments.AdminInviteForm()
 		}
 		@adminUsersDialog(fragments.AdminNewUserDialogID) {
-			@fragments.AdminNewUserForm(view.AdminNewUserFormData{})
+			@fragments.AdminNewUserForm()
 		}
 		@adminUsersDialogScript()
 		<div class="space-y-6">

@@ -125,7 +125,7 @@ func (h *Handler) CreateInvitation(w http.ResponseWriter, r *http.Request) {
 	if refusal, status := invitationRefusal(err); refusal != "" {
 		switch {
 		case usersDialog:
-			h.render(w, r, fragments.AdminInviteForm(view.AdminInviteFormData{Email: email, Error: refusal}))
+			renderFormError(w, fragments.AdminInviteErrorSlot, refusal)
 		case htmx:
 			writeError(w, status, refusal)
 		default:
