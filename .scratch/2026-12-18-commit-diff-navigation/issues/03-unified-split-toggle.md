@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md). Waits for `feat/phone-layouts` (changes `diff_table.templ` and the diff CSS).
@@ -18,8 +18,8 @@ Spec: [../spec.md](../spec.md). Waits for `feat/phone-layouts` (changes `diff_ta
 
 ## Acceptance criteria
 
-- [ ] Split shows deletions left and additions right; an added file stays one column
-- [ ] The choice survives a reload and carries from a commit to a pull request's Files tab
-- [ ] Below 768px the group is hidden and the diff is unified
-- [ ] The Files tab's split HTML is byte-identical before and after the move
-- [ ] Verified on mock and real page at 1440, 820 and 390, light and dark
+- [x] Split shows deletions left and additions right; an added file stays one column
+- [x] The choice survives a reload and carries from a commit to a pull request's Files tab
+- [x] Below 768px the group is hidden and the diff is unified
+- [x] The Files tab's split HTML is byte-identical before and after the move
+- [x] Verified on mock and real page at 1440, 820 and 390, light and dark

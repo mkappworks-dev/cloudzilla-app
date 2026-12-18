@@ -391,7 +391,11 @@ Adds an is_private column with an index, and tightens the visibility check in Re
   function cell(c, right) {
     if (!c) return '<td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30' + (right ? ' border-l border-border' : '') + '"></td>';
     var tint = c.type === 'add' ? ' bg-success/6 dark:bg-success/10' : c.type === 'del' ? ' bg-destructive/6 dark:bg-destructive/10' : '';
-    return '<td class="' + NUM + '">' + c.num + '</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden' + (right ? ' border-l border-border' : '') + tint + '">' + c.html + '</td>';
+    // As components.DiffCode: a +/- marker, and the line's own colour only when it has no highlighting.
+    var plain = c.html.indexOf('<span') < 0;
+    var color = !plain ? '' : c.type === 'add' ? ' text-success' : c.type === 'del' ? ' text-destructive' : ' text-foreground/85';
+    var mark = c.type === 'add' ? (plain ? '+' : '<span class="text-success">+</span>') : c.type === 'del' ? (plain ? '-' : '<span class="text-destructive">-</span>') : ' ';
+    return '<td class="' + NUM + '">' + c.num + '</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden' + (right ? ' border-l border-border' : '') + tint + color + '">' + mark + c.html + '</td>';
   }
   files.forEach(function (f) {
     var rows = [], dels = [], adds = [];

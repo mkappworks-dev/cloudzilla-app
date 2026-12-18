@@ -6,7 +6,8 @@ import (
 )
 
 // CommitFileDiff is a commit page's file card: a <details> whose summary is the header, so collapsing works without
-// JavaScript. A collapsed file still renders its diff, so expanding it needs no request.
+// JavaScript. Both layouts are rendered and #diff-root[data-view] shows one; a collapsed file renders them too, so
+// expanding it needs no request.
 templ CommitFileDiff(f service.FileDiff, id string, collapsed bool) {
 	<details id={ id } open?={ !collapsed } class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
 		<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border">
@@ -30,6 +31,9 @@ templ CommitFileDiff(f service.FileDiff, id string, collapsed bool) {
 		} else {
 			<div class="diff-unified">
 				@components.DiffHunkTable(f.Hunks)
+			</div>
+			<div class="diff-split">
+				@components.DiffSplitTable(f)
 			</div>
 		}
 	</details>

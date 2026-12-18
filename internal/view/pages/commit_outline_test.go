@@ -1,6 +1,7 @@
 package pages_test
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -80,4 +81,34 @@ func tagAt(out, prefix string) string {
 		return ""
 	}
 	return out[i : i+strings.Index(out[i:], ">")+1]
+}
+
+func TestCommit_SplitLayoutPairsLinesAndKeepsAddedFilesWhole(t *testing.T) {
+	out := commitPage(t, []service.FileDiff{
+		{OldPath: "m.go", NewPath: "m.go", Added: 1, Deleted: 1, Hunks: []service.DiffHunk{{Header: "@@ -1 +1 @@", Lines: []service.DiffLine{
+			{Type: "del", Content: "old line", OldNum: 1},
+			{Type: "add", Content: "new line", NewNum: 1},
+		}}}},
+		{OldPath: "n.go", NewPath: "n.go", IsNew: true, Added: 1, Hunks: []service.DiffHunk{{Header: "@@ -0,0 +1 @@", Lines: []service.DiffLine{
+			{Type: "add", Content: "fresh", NewNum: 1},
+		}}}},
+	})
+	for _, id := range []string{"diff-view-unified", "diff-view-split"} {
+		if !strings.Contains(out, `id="`+id+`"`) {
+			t.Errorf("toolbar lacks #%s", id)
+		}
+	}
+	card := func(id string) string {
+		i := strings.Index(out, `<details id="`+id+`"`)
+		return out[i : i+strings.Index(out[i:], "</details>")]
+	}
+	split := func(c string) string { return c[strings.Index(c, `class="diff-split"`):] }
+	modified := split(card("diff-0"))
+	row := regexp.MustCompile(`(?s)<tr[^>]*>\s*<td[^>]*>\s*1\s*</td>\s*<td[^>]*>.*?old line.*?</td>\s*<td[^>]*>\s*1\s*</td>\s*<td[^>]*>.*?new line`)
+	if !row.MatchString(modified) {
+		t.Errorf("split view does not pair the deleted and added line on one row:\n%s", modified)
+	}
+	if added := split(card("diff-1")); strings.Contains(added, "table-fixed") {
+		t.Errorf("an added file's split view must stay one column:\n%s", added)
+	}
 }

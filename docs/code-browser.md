@@ -346,6 +346,13 @@ no request. `static/commit-diff.js` shows the toolbar's Collapse all / Expand al
 `#diff-N` link, an outline click or the page's own hash jumps to. The edit page and edit preview keep the plain
 `fragments.FileDiff` card.
 
+The toolbar's Unified | Split group (hidden below `md`) switches every file at once. Both layouts are rendered on the
+server and `#diff-root[data-view]` shows one, through the Files tab's CSS, which also forces unified below 48rem. Split
+rows come from `components.DiffSplitRows`, which the Files tab uses too; `components.DiffSplitTable` is the plain table,
+and an added or deleted file stays one column (`components.DiffWholeTable`). The choice is kept in `localStorage` under
+`cz:diff-view`, shared with the Files tab; an inline script at the top of `#diff-root` applies it before the diffs
+paint, and the page is unified without JavaScript or storage.
+
 ### Commit patches
 
 The commit page's Download menu links `/{owner}/{repo}/commit/{sha}.patch` and `.diff`, served by `RawCommitPatch` from

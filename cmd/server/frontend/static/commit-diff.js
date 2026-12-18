@@ -1,5 +1,6 @@
-// The commit page's diff controls (fragments.CommitFileDiff, pages.Commit): Collapse all / Expand all, and opening a
-// collapsed file that a #diff-N link jumps to. Each file collapses as a native <details> without this script.
+// The commit page's diff controls (fragments.CommitFileDiff, pages.Commit): Collapse all / Expand all, the Unified |
+// Split layout (remembered in localStorage cz:diff-view, which the PR Files tab shares), and opening a collapsed file
+// that a #diff-N link jumps to. Each file collapses as a native <details> without this script.
 (function () {
   var files = Array.prototype.slice.call(document.querySelectorAll('#diff-root details.diff-file'));
   if (!files.length) return;
@@ -26,6 +27,27 @@
     f.addEventListener('toggle', syncAll);
   });
   syncAll();
+
+  var root = document.getElementById('diff-root');
+  var viewBtns = Array.prototype.slice.call(document.querySelectorAll('#diff-view-unified, #diff-view-split'));
+  function setView(view) {
+    root.dataset.view = view;
+    viewBtns.forEach(function (b) {
+      var on = b.dataset.view === view;
+      b.setAttribute('aria-pressed', on);
+      b.classList.toggle('bg-muted', on);
+      b.classList.toggle('text-muted-foreground', !on);
+    });
+  }
+  viewBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      setView(b.dataset.view);
+      try {
+        localStorage.setItem('cz:diff-view', b.dataset.view);
+      } catch (e) {}
+    });
+  });
+  setView(root.dataset.view);
 
   function reveal(id) {
     var f = id && document.getElementById(id);
