@@ -37,3 +37,6 @@ scrolls a little; that markup is thread territory.
 (the page gutter, card border and cell padding take 4.625rem) and 14px wider at 820, so a diff with a thread scrolled.
 They now use `100vw - 4.625rem`; 1440 is unchanged. The mock's 132–214 expander row sat inside a suggestion's table
 since #389; it now ends the unified diff, as in the split view.
+
+**Claude, 2026-12-18.** After #421 the seed has a suggested change, whose cells lacked the mock's `diff-code` class, so
+Wrap lines skipped them and the suggestion scrolled 167px at 390. Both cells now carry it.
