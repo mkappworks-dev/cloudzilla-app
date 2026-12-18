@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"fmt"
 	"math"
 	"sync"
 
@@ -14,14 +13,13 @@ import (
 // DivergenceLimit is how many commits a branch row's divergence walk visits on either side before it reports capped.
 const DivergenceLimit = 2000
 
-// divergenceCacheMax and tipCacheMax bound their caches by entry count.
 const (
 	divergenceCacheMax = 4096
 	tipCacheMax        = 8192
 )
 
-// DivergenceResult is one tip's divergence from DivergenceMany. Err is ErrNoCommonAncestor for a tip with no shared
-// history and ErrRefNotFound for a missing branch; neither fails the other tips.
+// DivergenceResult is one tip's divergence as divergeEach reports it. Err is ErrNoCommonAncestor for a tip with no
+// shared history, and fails no other tip.
 type DivergenceResult struct {
 	Ahead, Behind int
 	Capped        bool
@@ -75,11 +73,11 @@ func (c *boundedCache[K, V]) len() int {
 	return len(c.entries)
 }
 
-// Divergence counts the commits tip has that baseTip lacks (ahead) and the reverse (behind), as
+// divergence counts the commits tip has that baseTip lacks (ahead) and the reverse (behind), as
 // `git rev-list --left-right --count baseTip...tip` does. It stops once either side has visited more than limit
 // commits of its own, or the walk below their shared history has, and then reports capped: a side past the limit reads
 // limit, and the other the commits it has proven so far. Two tips with no shared history are ErrNoCommonAncestor.
-func (s *CodeService) Divergence(ctx context.Context, repo *gogit.Repository, baseTip, tip plumbing.Hash, limit int) (ahead, behind int, capped bool, err error) {
+func (s *CodeService) divergence(ctx context.Context, repo *gogit.Repository, baseTip, tip plumbing.Hash, limit int) (ahead, behind int, capped bool, err error) {
 	if baseTip == tip {
 		return 0, 0, false, nil
 	}
@@ -105,30 +103,6 @@ func (s *CodeService) Divergence(ctx context.Context, repo *gogit.Repository, ba
 	return e.ahead, e.behind, e.capped, nil
 }
 
-// DivergenceMany is Divergence of each branch in tips against base, read from one opened repository, capped at
-// DivergenceLimit. Only an unreadable repository or base fails the call.
-func (s *CodeService) DivergenceMany(ctx context.Context, owner, repoName, base string, tips []string) ([]DivergenceResult, error) {
-	repo, err := s.openRepo(owner, repoName)
-	if err != nil {
-		return nil, err
-	}
-	baseCommit, _, err := resolveRef(repo, base)
-	if err != nil {
-		return nil, err
-	}
-	hashes := make([]plumbing.Hash, len(tips))
-	out := make([]DivergenceResult, len(tips))
-	for i, name := range tips {
-		ref, err := repo.Reference(plumbing.NewBranchReferenceName(name), true)
-		if err != nil {
-			out[i].Err = fmt.Errorf("%w: %s", ErrRefNotFound, name)
-			continue
-		}
-		hashes[i] = ref.Hash()
-	}
-	return out, s.divergeEach(ctx, repo, baseCommit.Hash, hashes, out)
-}
-
 // divergeEach fills out[i] for each non-zero hashes[i].
 func (s *CodeService) divergeEach(ctx context.Context, repo *gogit.Repository, base plumbing.Hash, hashes []plumbing.Hash, out []DivergenceResult) error {
 	for i, h := range hashes {
@@ -139,7 +113,7 @@ func (s *CodeService) divergeEach(ctx context.Context, repo *gogit.Repository, b
 			continue
 		}
 		r := &out[i]
-		r.Ahead, r.Behind, r.Capped, r.Err = s.Divergence(ctx, repo, base, h, DivergenceLimit)
+		r.Ahead, r.Behind, r.Capped, r.Err = s.divergence(ctx, repo, base, h, DivergenceLimit)
 	}
 	return nil
 }

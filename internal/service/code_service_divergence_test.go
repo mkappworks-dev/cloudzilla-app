@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"math/rand/v2"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -40,15 +39,15 @@ func TestDivergence_MatchesReachability(t *testing.T) {
 					wantBehind++
 				}
 			}
-			ahead, behind, capped, err := NewCodeService(czconfig.GitConfig{}).Divergence(context.Background(), repo, hashes[base], hashes[tip], 1000)
+			ahead, behind, capped, err := NewCodeService(czconfig.GitConfig{}).divergence(context.Background(), repo, hashes[base], hashes[tip], 1000)
 			if !shared {
 				if !errors.Is(err, ErrNoCommonAncestor) {
-					t.Fatalf("Divergence(%s, %s) error = %v, want ErrNoCommonAncestor\nhistory: %v", base, tip, err, commits)
+					t.Fatalf("divergence(%s, %s) error = %v, want ErrNoCommonAncestor\nhistory: %v", base, tip, err, commits)
 				}
 				continue
 			}
 			if err != nil || capped || ahead != wantAhead || behind != wantBehind {
-				t.Fatalf("Divergence(%s, %s) = %d, %d, %v, %v; want %d, %d, false, nil\nhistory: %v",
+				t.Fatalf("divergence(%s, %s) = %d, %d, %v, %v; want %d, %d, false, nil\nhistory: %v",
 					base, tip, ahead, behind, capped, err, wantAhead, wantBehind, commits)
 			}
 		}
@@ -92,7 +91,7 @@ func TestDivergence_Shapes(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			repo, hashes := writeRangeHistory(t, tt.commits)
-			ahead, behind, capped, err := NewCodeService(czconfig.GitConfig{}).Divergence(context.Background(), repo, hashes[tt.base], hashes[tt.tip], 100)
+			ahead, behind, capped, err := NewCodeService(czconfig.GitConfig{}).divergence(context.Background(), repo, hashes[tt.base], hashes[tt.tip], 100)
 			if err != nil || capped || ahead != tt.ahead || behind != tt.behind {
 				t.Errorf("Divergence = %d, %d, %v, %v; want %d, %d, false, nil", ahead, behind, capped, err, tt.ahead, tt.behind)
 			}
@@ -119,7 +118,7 @@ func TestDivergence_Cap(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ahead, behind, capped, err := svc.Divergence(context.Background(), h.repo, tt.base, tt.tip, 10)
+			ahead, behind, capped, err := svc.divergence(context.Background(), h.repo, tt.base, tt.tip, 10)
 			if err != nil || !capped || ahead != tt.ahead || behind != tt.behind {
 				t.Errorf("Divergence = %d, %d, %v, %v; want %d, %d, true, nil", ahead, behind, capped, err, tt.ahead, tt.behind)
 			}
@@ -133,7 +132,7 @@ func TestDivergence_SameSecondHistoryStopsAtTheCap(t *testing.T) {
 	fork := h.line(30, h.shallowLine(1))
 	base := h.line(200, fork)
 	tip := h.line(3, fork)
-	_, _, capped, err := NewCodeService(czconfig.GitConfig{}).Divergence(context.Background(), h.repo, base, tip, 10)
+	_, _, capped, err := NewCodeService(czconfig.GitConfig{}).divergence(context.Background(), h.repo, base, tip, 10)
 	if err != nil || !capped {
 		t.Errorf("Divergence capped, err = %v, %v; want true, nil", capped, err)
 	}
@@ -153,7 +152,7 @@ func TestDivergence_SameSecondTies(t *testing.T) {
 		{"c23", []string{"c4", "c16"}, later},
 	}
 	repo, hashes := writeRangeHistory(t, history)
-	ahead, behind, capped, err := NewCodeService(czconfig.GitConfig{}).Divergence(context.Background(), repo, hashes["c13"], hashes["c23"], 100)
+	ahead, behind, capped, err := NewCodeService(czconfig.GitConfig{}).divergence(context.Background(), repo, hashes["c13"], hashes["c23"], 100)
 	if err != nil || capped || ahead != 2 || behind != 0 {
 		t.Errorf("Divergence = %d, %d, %v, %v; want 2, 0, false, nil", ahead, behind, capped, err)
 	}
@@ -164,7 +163,7 @@ func TestDivergence_CapExactlyHit(t *testing.T) {
 	fork := h.line(3)
 	base := h.line(10, fork)
 	tip := h.line(10, fork)
-	ahead, behind, capped, err := NewCodeService(czconfig.GitConfig{}).Divergence(context.Background(), h.repo, base, tip, 10)
+	ahead, behind, capped, err := NewCodeService(czconfig.GitConfig{}).divergence(context.Background(), h.repo, base, tip, 10)
 	if err != nil || capped || ahead != 10 || behind != 10 {
 		t.Errorf("Divergence = %d, %d, %v, %v; want 10, 10, false, nil", ahead, behind, capped, err)
 	}
@@ -189,7 +188,7 @@ func TestDivergence_CachesByPairAcrossRepos(t *testing.T) {
 	}
 	svc := NewCodeService(czconfig.GitConfig{})
 	for _, repo := range []*gogit.Repository{first, counted} {
-		ahead, behind, capped, err := svc.Divergence(context.Background(), repo, hashes["c2"], hashes["d1"], 100)
+		ahead, behind, capped, err := svc.divergence(context.Background(), repo, hashes["c2"], hashes["d1"], 100)
 		if err != nil || capped || ahead != 1 || behind != 1 {
 			t.Fatalf("Divergence = %d, %d, %v, %v; want 1, 1, false, nil", ahead, behind, capped, err)
 		}
@@ -208,45 +207,9 @@ func TestDivergence_NoCommonAncestorIsCached(t *testing.T) {
 	a, b := h.line(2), h.line(3)
 	svc := NewCodeService(czconfig.GitConfig{})
 	for range 2 {
-		if _, _, _, err := svc.Divergence(context.Background(), repo, a, b, 100); !errors.Is(err, ErrNoCommonAncestor) {
-			t.Fatalf("Divergence error = %v, want ErrNoCommonAncestor", err)
+		if _, _, _, err := svc.divergence(context.Background(), repo, a, b, 100); !errors.Is(err, ErrNoCommonAncestor) {
+			t.Fatalf("divergence error = %v, want ErrNoCommonAncestor", err)
 		}
-	}
-}
-
-func TestDivergenceMany(t *testing.T) {
-	root := t.TempDir()
-	gitDir := filepath.Join(root, "alice", "div.git")
-	h := newPushHistory(t, gitDir, "tester@example.com", time.Minute)
-	trunk := h.line(3)
-	feature := h.line(2, trunk)
-	mainTip := h.line(1, trunk)
-	orphan := h.line(1)
-	for name, hash := range map[string]plumbing.Hash{"main": mainTip, "feature": feature, "orphan": orphan} {
-		if err := h.repo.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName(name), hash)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	svc := NewCodeService(czconfig.GitConfig{ReposRoot: root})
-
-	got, err := svc.DivergenceMany(context.Background(), "alice", "div", "main", []string{"main", "feature", "orphan", "missing"})
-	if err != nil {
-		t.Fatalf("DivergenceMany: %v", err)
-	}
-	if len(got) != 4 {
-		t.Fatalf("got %d results, want 4", len(got))
-	}
-	if g := got[0]; g.Err != nil || g.Ahead != 0 || g.Behind != 0 {
-		t.Errorf("main = %+v, want 0, 0", g)
-	}
-	if g := got[1]; g.Err != nil || g.Ahead != 2 || g.Behind != 1 || g.Capped {
-		t.Errorf("feature = %+v, want 2 ahead, 1 behind", g)
-	}
-	if g := got[2]; !errors.Is(g.Err, ErrNoCommonAncestor) {
-		t.Errorf("orphan = %+v, want ErrNoCommonAncestor", g)
-	}
-	if g := got[3]; !errors.Is(g.Err, ErrRefNotFound) {
-		t.Errorf("missing = %+v, want ErrRefNotFound", g)
 	}
 }
 

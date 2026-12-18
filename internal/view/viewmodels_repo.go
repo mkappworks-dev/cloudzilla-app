@@ -402,14 +402,13 @@ func (d WebhookDeliveriesFragData) HooksPath() string { return hooksPath(d.Owner
 // RefsData holds template data for the branches and tags page.
 type RefsData struct {
 	BasePage
-	Repo     model.Repository
-	Owner    string
-	RepoName string
-	// Branches lists every branch for the New branch dialog; BranchList is the page of rows.
-	Branches   []service.BranchInfo
-	BranchList BranchesFragData
-	Tags       []service.TagInfo
-	CanWrite   bool
+	Repo             model.Repository
+	Owner            string
+	RepoName         string
+	NewBranchSources []service.BranchInfo
+	BranchList       BranchesFragData
+	Tags             []service.TagInfo
+	CanWrite         bool
 }
 
 // BranchesFragData holds template data for the branches list HTMX fragment: one page of rows for Query and Sort.

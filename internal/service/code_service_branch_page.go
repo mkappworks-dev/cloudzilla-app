@@ -33,10 +33,9 @@ type BranchRow struct {
 
 // BranchPage is one page of ListBranchPage. Page is the page shown, the last one when the one asked for is past the end.
 type BranchPage struct {
-	Rows    []BranchRow
-	Total   int
-	Page    int
-	HasMore bool
+	Rows  []BranchRow
+	Total int
+	Page  int
 }
 
 type tipCommit struct {
@@ -98,7 +97,6 @@ func (s *CodeService) ListBranchPage(ctx context.Context, owner, repoName, defau
 	out := &BranchPage{Total: len(branches)}
 	pages := max(1, (len(branches)+pageSize-1)/pageSize)
 	out.Page = min(max(page, 1), pages)
-	out.HasMore = out.Page < pages
 	shown := branches[min((out.Page-1)*pageSize, len(branches)):min(out.Page*pageSize, len(branches))]
 
 	var baseHash plumbing.Hash

@@ -51,8 +51,8 @@ func TestListBranchPage_SortsPinsAndPages(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListBranchPage: %v", err)
 	}
-	if p.Total != 27 || !p.HasMore || p.Page != 1 || len(p.Rows) != 20 {
-		t.Fatalf("page 1: total %d, hasMore %v, page %d, %d rows; want 27, true, 1, 20", p.Total, p.HasMore, p.Page, len(p.Rows))
+	if p.Total != 27 || p.Page != 1 || len(p.Rows) != 20 {
+		t.Fatalf("page 1: total %d, page %d, %d rows; want 27, 1, 20", p.Total, p.Page, len(p.Rows))
 	}
 	if got := branchNames(p.Rows)[:3]; !slices.Equal(got, []string{"main", "feat-24", "feat-23"}) {
 		t.Errorf("updated order starts %v, want main pinned, then newest first", got)
@@ -62,8 +62,8 @@ func TestListBranchPage_SortsPinsAndPages(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListBranchPage: %v", err)
 	}
-	if p.Page != 2 || p.HasMore || len(p.Rows) != 7 || p.Rows[6].Name != "Orphan" {
-		t.Errorf("past the end: page %d, hasMore %v, rows %v; want the last page of 7 ending with Orphan", p.Page, p.HasMore, branchNames(p.Rows))
+	if p.Page != 2 || len(p.Rows) != 7 || p.Rows[6].Name != "Orphan" {
+		t.Errorf("past the end: page %d, rows %v; want the last page of 7 ending with Orphan", p.Page, branchNames(p.Rows))
 	}
 
 	p, err = svc.ListBranchPage(ctx, "alice", "many", "main", "", "name", 1, 3)
@@ -120,5 +120,37 @@ func TestListBranchPage_CountsOnlyThePageRows(t *testing.T) {
 	// The default row needs no walk; the other four are the only pairs counted.
 	if n := svc.divergences.len(); n != 4 {
 		t.Errorf("divergence walks = %d, want 4", n)
+	}
+}
+
+func TestListBranchPage_DivergesEachRowFromOneRepository(t *testing.T) {
+	root := t.TempDir()
+	h := newPushHistory(t, filepath.Join(root, "alice", "div.git"), "tester@example.com", time.Minute)
+	trunk := h.line(3)
+	feature := h.line(2, trunk)
+	mainTip := h.line(1, trunk)
+	orphan := h.line(1)
+	for name, hash := range map[string]plumbing.Hash{"main": mainTip, "feature": feature, "orphan": orphan} {
+		if err := h.repo.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName(name), hash)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	svc := NewCodeService(czconfig.GitConfig{ReposRoot: root})
+
+	p, err := svc.ListBranchPage(context.Background(), "alice", "div", "main", "", "name", 1, 20)
+	if err != nil {
+		t.Fatalf("ListBranchPage: %v", err)
+	}
+	if got := branchNames(p.Rows); !slices.Equal(got, []string{"main", "feature", "orphan"}) {
+		t.Fatalf("rows = %v", got)
+	}
+	if r := p.Rows[0]; r.HasCounts || r.Ahead != 0 || r.Behind != 0 {
+		t.Errorf("main = %+v, want no counts on the default row", r)
+	}
+	if r := p.Rows[1]; !r.HasCounts || r.Ahead != 2 || r.Behind != 1 || r.Capped || r.NoSharedHistory {
+		t.Errorf("feature = %+v, want 2 ahead, 1 behind", r)
+	}
+	if r := p.Rows[2]; r.HasCounts || !r.NoSharedHistory {
+		t.Errorf("orphan = %+v, want no shared history", r)
 	}
 }

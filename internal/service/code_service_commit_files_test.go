@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -40,7 +41,7 @@ func commitObject(t *testing.T, repo *gogit.Repository, h plumbing.Hash) (parent
 func TestCommitFiles_CommitsEveryFileInOneCommit(t *testing.T) {
 	r := newCollisionTestRepo(t)
 	tip := branchTip(t, r.repo, "main")
-	upd, err := r.svc.CommitFiles(r.owner, r.name, "main", uploads(
+	upd, err := r.svc.CommitFiles(context.Background(), r.owner, r.name, "main", uploads(
 		"docs/img/a.png", "png\n",
 		"docs/guide.md", "new guide\n",
 		"notes/2026/12/x.md", "x\n",
@@ -69,7 +70,7 @@ func TestCommitFiles_CommitsEveryFileInOneCommit(t *testing.T) {
 
 func TestCommitFiles_CleansPaths(t *testing.T) {
 	r := newTipTestRepo(t)
-	if _, err := r.svc.CommitFiles(r.owner, r.name, "main", uploads("/docs\\a.md/", "a\n"), tipTestAuthor, "Add"); err != nil {
+	if _, err := r.svc.CommitFiles(context.Background(), r.owner, r.name, "main", uploads("/docs\\a.md/", "a\n"), tipTestAuthor, "Add"); err != nil {
 		t.Fatalf("CommitFiles: %v", err)
 	}
 	r.expectEntries(t, "main", map[string]mergeFile{"docs/a.md": {hash: r.blob(t, "a\n"), mode: filemode.Regular}})
@@ -106,7 +107,7 @@ func TestCommitFiles_RefusesABadBatchAndNamesThePaths(t *testing.T) {
 				open := tt.files[i].Open
 				tt.files[i].Open = func() (io.ReadCloser, error) { opened++; return open() }
 			}
-			_, err := r.svc.CommitFiles(r.owner, r.name, "main", tt.files, tipTestAuthor, "Add")
+			_, err := r.svc.CommitFiles(context.Background(), r.owner, r.name, "main", tt.files, tipTestAuthor, "Add")
 			var batch *BatchInvalidError
 			if !errors.Is(err, ErrBatchInvalid) || !errors.As(err, &batch) {
 				t.Fatalf("err = %v, want ErrBatchInvalid", err)
@@ -127,7 +128,7 @@ func TestCommitFiles_RefusesABadBatchAndNamesThePaths(t *testing.T) {
 func TestCommitFiles_RefusesAFileOverAnExistingFolder(t *testing.T) {
 	r := newCollisionTestRepo(t)
 	tip := branchTip(t, r.repo, "main")
-	_, err := r.svc.CommitFiles(r.owner, r.name, "main", uploads("new.txt", "n\n", "src/lib", "lib\n"), tipTestAuthor, "Add")
+	_, err := r.svc.CommitFiles(context.Background(), r.owner, r.name, "main", uploads("new.txt", "n\n", "src/lib", "lib\n"), tipTestAuthor, "Add")
 	if !errors.Is(err, ErrPathCollision) || !strings.Contains(err.Error(), "src/lib is a directory") {
 		t.Errorf("err = %v, want src/lib is a directory", err)
 	}
@@ -139,7 +140,7 @@ func TestCommitFiles_RefusesAFileOverAnExistingFolder(t *testing.T) {
 func TestCommitFiles_RefusesAnUnchangedTree(t *testing.T) {
 	r := newCollisionTestRepo(t)
 	tip := branchTip(t, r.repo, "main")
-	_, err := r.svc.CommitFiles(r.owner, r.name, "main", uploads("a.txt", "a\n", "docs/guide.md", "guide\n"), tipTestAuthor, "Add")
+	_, err := r.svc.CommitFiles(context.Background(), r.owner, r.name, "main", uploads("a.txt", "a\n", "docs/guide.md", "guide\n"), tipTestAuthor, "Add")
 	if !errors.Is(err, ErrFileUnchanged) {
 		t.Errorf("err = %v, want ErrFileUnchanged", err)
 	}
@@ -150,7 +151,7 @@ func TestCommitFiles_RefusesAnUnchangedTree(t *testing.T) {
 
 func TestCommitFiles_CommitsWhenOnlySomeFilesChange(t *testing.T) {
 	r := newCollisionTestRepo(t)
-	if _, err := r.svc.CommitFiles(r.owner, r.name, "main", uploads("a.txt", "a\n", "docs/guide.md", "guide v2\n"), tipTestAuthor, "Add"); err != nil {
+	if _, err := r.svc.CommitFiles(context.Background(), r.owner, r.name, "main", uploads("a.txt", "a\n", "docs/guide.md", "guide v2\n"), tipTestAuthor, "Add"); err != nil {
 		t.Fatalf("CommitFiles: %v", err)
 	}
 	r.expectEntries(t, "main", map[string]mergeFile{"docs/guide.md": {hash: r.blob(t, "guide v2\n"), mode: filemode.Regular}})
@@ -161,7 +162,7 @@ func TestCommitFiles_RefusesAnOversizedFile(t *testing.T) {
 	big := UploadedFile{Path: "big.bin", Open: func() (io.ReadCloser, error) {
 		return io.NopCloser(io.LimitReader(zeros{}, MaxUploadFileBytes+1)), nil
 	}}
-	_, err := r.svc.CommitFiles(r.owner, r.name, "main", append(uploads("small.txt", "s\n"), big), tipTestAuthor, "Add")
+	_, err := r.svc.CommitFiles(context.Background(), r.owner, r.name, "main", append(uploads("small.txt", "s\n"), big), tipTestAuthor, "Add")
 	var batch *BatchInvalidError
 	if !errors.As(err, &batch) || fmt.Sprint(batch.Problems) != fmt.Sprint([]BatchProblem{{Path: "big.bin", Reason: "is larger than 25 MB"}}) {
 		t.Errorf("err = %v, want big.bin is larger than 25 MB", err)
@@ -179,7 +180,7 @@ func TestCommitFiles_RefusesABatchOverTheTotal(t *testing.T) {
 			return io.NopCloser(io.LimitReader(zeros{}, MaxUploadFileBytes)), nil
 		}})
 	}
-	_, err := r.svc.CommitFiles(r.owner, r.name, "main", files, tipTestAuthor, "Add")
+	_, err := r.svc.CommitFiles(context.Background(), r.owner, r.name, "main", files, tipTestAuthor, "Add")
 	var batch *BatchInvalidError
 	if !errors.As(err, &batch) || fmt.Sprint(batch.Problems) != fmt.Sprint([]BatchProblem{{Reason: "the files add up to more than 100 MB"}}) {
 		t.Errorf("err = %v, want the files add up to more than 100 MB", err)
@@ -194,7 +195,7 @@ func TestCommitFiles_LeavesTheBranchWhenAFileFailsToOpen(t *testing.T) {
 	files := append(uploads("ok.txt", "ok\n"), UploadedFile{Path: "gone.txt", Open: func() (io.ReadCloser, error) {
 		return nil, errors.New("spool file vanished")
 	}})
-	if _, err := r.svc.CommitFiles(r.owner, r.name, "main", files, tipTestAuthor, "Add"); err == nil {
+	if _, err := r.svc.CommitFiles(context.Background(), r.owner, r.name, "main", files, tipTestAuthor, "Add"); err == nil {
 		t.Fatal("CommitFiles succeeded, want the open error")
 	}
 	if got := branchTip(t, r.repo, "main"); got != r.mainTip {
@@ -240,7 +241,7 @@ func TestCommitFiles_HoldsOneFileAtATime(t *testing.T) {
 			return &countedReader{Reader: io.MultiReader(strings.NewReader(string(rune('a'+i))), io.LimitReader(zeros{}, MaxUploadFileBytes-1)), open: &open}, nil
 		}})
 	}
-	if _, err := r.svc.CommitFiles(r.owner, r.name, "main", files, tipTestAuthor, "Add big files"); err != nil {
+	if _, err := r.svc.CommitFiles(context.Background(), r.owner, r.name, "main", files, tipTestAuthor, "Add big files"); err != nil {
 		t.Fatalf("CommitFiles: %v", err)
 	}
 	if open != 0 {
@@ -267,7 +268,7 @@ func (c *countedReader) Close() error {
 
 func TestCommitFilesOnNewBranch_BranchesFromTheTip(t *testing.T) {
 	r := newTipTestRepo(t)
-	upd, err := r.svc.CommitFilesOnNewBranch(r.owner, r.name, "main", "alice-patch-1", uploads("x/1.txt", "1\n", "x/2.txt", "2\n"), tipTestAuthor, "Add 2 files")
+	upd, err := r.svc.CommitFilesOnNewBranch(context.Background(), r.owner, r.name, "main", "alice-patch-1", uploads("x/1.txt", "1\n", "x/2.txt", "2\n"), tipTestAuthor, "Add 2 files")
 	if err != nil {
 		t.Fatalf("CommitFilesOnNewBranch: %v", err)
 	}
@@ -289,7 +290,7 @@ func TestCommitFilesOnNewBranch_BranchesFromTheTip(t *testing.T) {
 
 func TestCommitFilesOnNewBranch_RefusesATakenName(t *testing.T) {
 	r := newTipTestRepo(t)
-	_, err := r.svc.CommitFilesOnNewBranch(r.owner, r.name, "main", "feature", uploads("x.txt", "x\n"), tipTestAuthor, "Add")
+	_, err := r.svc.CommitFilesOnNewBranch(context.Background(), r.owner, r.name, "main", "feature", uploads("x.txt", "x\n"), tipTestAuthor, "Add")
 	if !errors.Is(err, ErrBranchExists) {
 		t.Errorf("err = %v, want ErrBranchExists", err)
 	}
@@ -305,7 +306,7 @@ func TestCommitFiles_MakesAnEmptyRepositorysFirstCommit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	upd, err := svc.CommitFiles("alice", "empty", "master", uploads("README.md", "hi\n", "docs/a.md", "a\n"), tipTestAuthor, "Add 2 files")
+	upd, err := svc.CommitFiles(context.Background(), "alice", "empty", "master", uploads("README.md", "hi\n", "docs/a.md", "a\n"), tipTestAuthor, "Add 2 files")
 	if err != nil {
 		t.Fatalf("CommitFiles: %v", err)
 	}

@@ -22,7 +22,7 @@ templ BranchesList(data view.BranchesFragData) {
 				<input id="branch-q" type="search" name="q" value={ data.Query } placeholder="Search branches" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
 			</form>
 			if data.Query != "" {
-				<p class="text-[12px] text-muted-foreground">{ branchCount(data.Total) }</p>
+				<p class="text-[12px] text-muted-foreground">{ components.Count(data.Total, "branch", "branches") }</p>
 			}
 		</div>
 		if len(data.Rows) > 0 {

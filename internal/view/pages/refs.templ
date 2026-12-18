@@ -91,7 +91,7 @@ templ newBranchDialog(data view.RefsData) {
 						<label for="new-branch-from" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Create from</label>
 						@components.Select(templ.Attributes{"id": "new-branch-from", "name": "from"}) {
 							<optgroup label="Branches">
-								for _, b := range data.Branches {
+								for _, b := range data.NewBranchSources {
 									<option value={ b.Name } selected?={ b.Name == data.Repo.DefaultBranch }>{ b.Name }</option>
 								}
 							</optgroup>

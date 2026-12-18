@@ -89,8 +89,6 @@ in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
   an object read per tag; for the refs page, which shows the hashes
 - `ListBranchPage(ctx, owner, repoName, defaultBranch, query, sort, page, pageSize)` → `*BranchPage` — one page of
   `BranchRow`s with each tip's last commit and its divergence from the default branch; see [Branches](#branches)
-- `Divergence(ctx, repo, baseTip, tip, limit)` → `(ahead, behind, capped, error)` — a pair of tips' divergence, capped
-  and cached; see [Branches](#branches)
 - `SplitRefPath(ctx, owner, repoName, refPath)` → `(ref, path)`
 - `CommitFile(ctx, owner, repoName, branch, path, content, author, message)` → `(RefUpdate, error)` — Add a file's typed
   contents as one commit; `CommitFiles(ctx, owner, repoName, branch, files, author, message)` → `(RefUpdate, error)` —
@@ -393,7 +391,7 @@ HTMX responses swap `fragment-branches-list` into `#branches-list` and `fragment
   `No shared history`.
 - **Sorting by date** reads each matching branch's tip commit, cached by tip hash, so a page of 1,000 branches pays one
   object read per branch once.
-- **Divergence** (`CodeService.Divergence`) is one walk from both tips, as
+- **Divergence** (`CodeService.divergence`) is one walk from both tips, as
   `git rev-list --left-right --count base...tip` counts, run only for the page's rows. It stops once either side has
   visited more than `DivergenceLimit` (2,000) commits of its own; the row then reads `2,000+` on that side and leaves
   out a side it counted nothing on, since the walk may not have reached it. History made within one second never settles

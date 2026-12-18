@@ -497,14 +497,14 @@ func (h *Handler) PageRefs(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.render(w, r, pages.Refs(view.RefsData{
-		BasePage:   h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
-		Repo:       *repo,
-		Owner:      owner,
-		RepoName:   repoName,
-		Branches:   result.Branches,
-		BranchList: list,
-		Tags:       result.Tags,
-		CanWrite:   canWrite,
+		BasePage:         h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
+		Repo:             *repo,
+		Owner:            owner,
+		RepoName:         repoName,
+		NewBranchSources: result.Branches,
+		BranchList:       list,
+		Tags:             result.Tags,
+		CanWrite:         canWrite,
 	}))
 }
 

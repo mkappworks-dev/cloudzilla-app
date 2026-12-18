@@ -9,13 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-func branchCount(n int) string {
-	if n == 1 {
-		return "1 branch"
-	}
-	return strconv.Itoa(n) + " branches"
-}
-
 func branchPages(data view.BranchesFragData) int {
 	if data.PageSize <= 0 {
 		return 1
@@ -58,7 +51,7 @@ func branchPagerURL(data view.BranchesFragData, page, pages int) string {
 	return branchListURL(data, page, data.Query)
 }
 
-// divergenceNumber marks a count the walk stopped at, which Divergence reports as the limit itself.
+// divergenceNumber marks a count the walk stopped at, which divergence reports as the limit itself.
 func divergenceNumber(n int, capped bool) string {
 	s := components.Thousands(n)
 	if capped && n >= service.DivergenceLimit {

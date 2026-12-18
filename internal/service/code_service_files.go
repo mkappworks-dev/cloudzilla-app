@@ -194,21 +194,21 @@ func (s *CodeService) CommitFileOnNewBranch(ctx context.Context, owner, repoName
 // CommitFiles commits files to branch as one commit, creating the branch as CommitFile does. A file already on the
 // branch is replaced. Paths are checked before any file is opened, and a bad batch is one *BatchInvalidError; a
 // failure after that, such as ErrPathCollision, still moves no ref.
-func (s *CodeService) CommitFiles(owner, repoName, branch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
-	return s.commitFiles(owner, repoName, branch, "", files, author, message)
+func (s *CodeService) CommitFiles(ctx context.Context, owner, repoName, branch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
+	return s.commitFiles(ctx, owner, repoName, branch, "", files, author, message)
 }
 
 // CommitFilesOnNewBranch is CommitFiles onto a new branch, newBranch, started at the tip of branch. A taken or
 // invalid name is ErrBranchExists or gitref.ErrInvalidName.
-func (s *CodeService) CommitFilesOnNewBranch(owner, repoName, branch, newBranch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
+func (s *CodeService) CommitFilesOnNewBranch(ctx context.Context, owner, repoName, branch, newBranch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
 	if err := gitref.ValidateBranchName(newBranch); err != nil {
 		return RefUpdate{}, err
 	}
-	return s.commitFiles(owner, repoName, branch, newBranch, files, author, message)
+	return s.commitFiles(ctx, owner, repoName, branch, newBranch, files, author, message)
 }
 
 // commitFiles is CommitFiles, committing onto newBranch when it is set.
-func (s *CodeService) commitFiles(owner, repoName, branch, newBranch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
+func (s *CodeService) commitFiles(ctx context.Context, owner, repoName, branch, newBranch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
 	paths, err := CleanUploadPaths(files)
 	if err != nil {
 		return RefUpdate{}, err
@@ -234,6 +234,9 @@ func (s *CodeService) commitFiles(owner, repoName, branch, newBranch string, fil
 	leaves := make([]treeLeaf, len(files))
 	var total int64
 	for i, f := range files {
+		if err := ctx.Err(); err != nil {
+			return RefUpdate{}, err
+		}
 		hash, size, err := writeUploadedBlob(repo, f, MaxUploadBatchBytes-total)
 		if err != nil {
 			return RefUpdate{}, err
