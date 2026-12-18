@@ -46,7 +46,8 @@ func TestFileTreeLayout_RendersTheTreeShownOrHidden(t *testing.T) {
 			out := renderLayout(t, tt.hidden)
 			for _, want := range append(tt.want,
 				`:class="{ 'md:grid-cols-[260px_1fr]': !treeHidden }"`,
-				`x-show="!treeHidden"`,
+				`x-show="!treeHidden || mobileOpen"`,
+				`:class="{ 'max-md:hidden': !mobileOpen, 'md:hidden': treeHidden }"`,
 				`x-show="treeHidden"`,
 				`x-on:click="hideTree()"`,
 				`x-on:click="showTree()"`,
@@ -170,6 +171,27 @@ func TestFileTreeSidebar_TreeItemReportsExpandedState(t *testing.T) {
 		if strings.Contains(li, "aria-expanded") &&
 			(!strings.Contains(li, `x-data="{ open: `) || !strings.Contains(li, `:aria-expanded="open || revealsChildren($el)"`)) {
 			t.Errorf("treeitem's aria-expanded must bind to open in its own x-data: <li%s>", li)
+		}
+	}
+}
+
+func TestFileTreeMobileToggle_OpensTheTreeBelowMd(t *testing.T) {
+	var buf bytes.Buffer
+	ctx := templ.WithChildren(context.Background(), FileTreeMobileToggle())
+	if err := FileTreeLayout("/o/r", nil, true, "").Render(ctx, &buf); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	out := buf.String()
+	for _, want := range []string{
+		`<aside id="file-tree"`,
+		`x-on:click="mobileOpen = !mobileOpen"`,
+		`aria-controls="file-tree"`,
+		`aria-expanded="false"`,
+		`:aria-expanded="mobileOpen ? 'true' : 'false'"`,
+		`class="md:hidden `,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("want %q in:\n%s", want, out)
 		}
 	}
 }

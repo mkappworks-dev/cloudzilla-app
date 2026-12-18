@@ -2,7 +2,7 @@
 
 Created: 2026-12-18
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md).
 
@@ -19,9 +19,16 @@ Spec: [../spec.md](../spec.md).
 
 ## Acceptance criteria
 
-- [ ] At 390 the tree and blob pages show a Files button; clicking it shows the tree above the listing or file, and
+- [x] At 390 the tree and blob pages show a Files button; clicking it shows the tree above the listing or file, and
       clicking a file navigates
-- [ ] At 390 the blob header does not overflow its card; Blame, Edit and Delete are reachable from More actions and
+- [x] At 390 the blob header does not overflow its card; Blame, Edit and Delete are reachable from More actions and
       Delete opens the confirm dialog
-- [ ] At 820 and 1440 the tree and blob pages are unchanged (1440 pixel-identical before/after)
-- [ ] Mocks match, verified at 1440, 820 and 390, light and dark
+- [x] At 820 and 1440 the tree and blob pages are unchanged (1440 pixel-identical before/after)
+- [x] Mocks match, verified at 1440, 820 and 390, light and dark
+
+## Comments
+
+Claude, 2026-12-18: below `sm` the blob card drops `overflow-hidden` (header gets the top radius instead) so the More
+actions menu isn't clipped by a short file, and the header wraps its actions onto a second row when the Markdown
+Preview/Code switch doesn't fit beside the path. The sidebar's Hide button closes the phone disclosure instead of
+setting the desktop hidden cookie.
