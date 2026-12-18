@@ -93,14 +93,14 @@ func TestLabelChip_DarkSurfacesMatchTheme(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, dark, ok := strings.Cut(string(css), "\n  .dark {")
+	_, dark, ok := strings.Cut(string(css), "\n    @variant dark {")
 	if !ok {
-		t.Fatal("no .dark block in tailwind/input.css")
+		t.Fatal("no dark token block in tailwind/input.css")
 	}
 	dark, _, _ = strings.Cut(dark, "}")
 	tokens := regexp.MustCompile(`--(background|card|popover|muted|accent): 0 0% ([\d.]+)%;`).FindAllStringSubmatch(dark, -1)
 	if len(tokens) != 5 {
-		t.Fatalf("found %d of 5 grey surface tokens in .dark: %v", len(tokens), tokens)
+		t.Fatalf("found %d of 5 grey surface tokens in the dark block: %v", len(tokens), tokens)
 	}
 	for _, tok := range tokens {
 		l, _ := strconv.ParseFloat(tok[2], 64)
