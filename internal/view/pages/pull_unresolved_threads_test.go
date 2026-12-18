@@ -26,8 +26,8 @@ func TestPullDetail_EndsTheTimelineWithUnresolvedThreads(t *testing.T) {
 	for _, want := range []string{
 		"2 unresolved conversations",
 		`href="/acme/widgets/pulls/3/files#thread-41"`,
-		`>auth.go</bdi></span><span class="shrink-0">:88<`, "Legacy tokens keep full access", "ada · 2 replies",
-		`>docs/api.md</bdi></span><span class="shrink-0">:7<`, "Outdated", "bo · No replies",
+		`>auth.go</bdi></span><span class="shrink-0 pr-[mod(100%-0.25px,1ch)]">:88<`, "Legacy tokens keep full access", "ada · 2 replies",
+		`>docs/api.md</bdi></span><span class="shrink-0 pr-[mod(100%-0.25px,1ch)]">:7<`, "Outdated", "bo · No replies",
 		`hx-post="/api/repos/acme/widgets/pulls/3/review_threads/41/resolve"`,
 	} {
 		if !strings.Contains(entry, want) {
