@@ -434,7 +434,8 @@ Request → Metrics → RequestID → ClientIP → Recoverer → Logger → IPAl
   form starts with `@components.CSRFField()`, which renders it as a hidden `csrf_token` input, so forms post with
   JavaScript off. `TestEveryPostFormHasCSRFField` fails on a `.templ` form without it, and `CommentEditor` adds it when
   its attributes say `method: post`. The layout's `injectCSRF` still fills forms built in the browser and skips any that
-  already have the field. No page that renders a form is cached `public`.
+  already have the field. No page that renders a form is cached `public`. The avatar menu needs Alpine to open, so the
+  header also renders a `<noscript>` Sign out form beside it.
 
 ### Token Scopes
 

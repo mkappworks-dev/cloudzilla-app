@@ -273,6 +273,15 @@ templ Base(base view.BasePage, title string) {
 									}
 								}
 							</div>
+							// The menu above needs Alpine to open, so without scripts Sign out sits beside it.
+							<noscript>
+								<form method="POST" action="/api/auth/logout" class="ml-1">
+									@components.CSRFField()
+									<button type="submit" class="text-destructive h-7 w-7 grid place-items-center rounded-md border border-input hover:bg-accent" aria-label="Sign out" title="Sign out">
+										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+									</button>
+								</form>
+							</noscript>
 						} else {
 							if base.AllowLogin {
 								<a href="/login" class="text-sm text-muted-foreground hover:text-foreground px-2.5 h-7 inline-flex items-center">Sign in</a>
