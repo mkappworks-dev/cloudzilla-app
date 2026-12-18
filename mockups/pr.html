@@ -266,15 +266,15 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
           <div class="mt-1.5 rounded-md border border-border bg-card px-4 py-3 text-sm text-foreground/85"><code>internal/middleware/auth.go:88</code> treats a token with no scopes as having every scope. Tokens created before this change would keep full access without anyone choosing that.</div>
           <ul aria-label="Threads from this review" class="mt-1.5 rounded-md border border-border bg-card overflow-hidden flex flex-col divide-y divide-border">
           <li><a href="pr_files.html#thread-1" class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
-            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground min-w-0 flex flex-1"><span class="truncate">internal/middleware/auth.go</span><span class="shrink-0">:88</span></span></span>
+            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground min-w-0 flex flex-1"><span class="truncate [direction:rtl]"><bdi>internal/middleware/auth.go</bdi></span><span class="shrink-0">:88</span></span></span>
             <span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 flex-1">This treats an empty scopes column as every scope, which keeps legacy tokens at full access…</span><span class="shrink-0 text-xs">2 replies</span></span>
           </a></li>
           <li><a href="pr_files.html#thread-2" class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
-            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground min-w-0 flex flex-1"><span class="truncate">internal/store/token_store.go</span><span class="shrink-0">:41</span></span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Resolved</span></span>
+            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground min-w-0 flex flex-1"><span class="truncate [direction:rtl]"><bdi>internal/store/token_store.go</bdi></span><span class="shrink-0">:41</span></span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Resolved</span></span>
             <span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 flex-1">Should this query filter on revoked_at too?</span><span class="shrink-0 text-xs">1 reply</span></span>
           </a></li>
           <li><a href="pr_files.html#thread-3" class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
-            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground min-w-0 flex flex-1"><span class="truncate">docs/api-reference.md</span><span class="shrink-0">:212</span></span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span></span>
+            <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground min-w-0 flex flex-1"><span class="truncate [direction:rtl]"><bdi>docs/api-reference.md</bdi></span><span class="shrink-0">:212</span></span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span></span>
             <span class="flex items-center gap-2 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 flex-1">The example response still lists the old scope names.</span><span class="shrink-0 text-xs">No replies</span></span>
           </a></li>
           </ul>
@@ -341,14 +341,14 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
           <ul aria-label="Unresolved conversations" class="mt-1.5 rounded-md border border-border bg-card overflow-hidden flex flex-col divide-y divide-border">
           <li class="flex items-center gap-2 pr-3">
             <a href="pr_files.html#thread-1" class="flex-1 min-w-0 flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
-              <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground min-w-0 flex"><span class="truncate">internal/middleware/auth.go</span><span class="shrink-0">:88</span></span></span>
+              <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground min-w-0 flex"><span class="truncate [direction:rtl]"><bdi>internal/middleware/auth.go</bdi></span><span class="shrink-0">:88</span></span></span>
               <span class="flex flex-col sm:flex-row sm:items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 sm:flex-1">This treats an empty scopes column as every scope, which keeps legacy tokens at full access…</span><span class="shrink-0 text-xs">review-bot · 2 replies</span></span>
             </a>
             <button type="button" aria-label="Resolve conversation on internal/middleware/auth.go:88" data-when="viewer=reviewer,author" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0">Resolve</button>
           </li>
           <li class="flex items-center gap-2 pr-3">
             <a href="pr_files.html#thread-3" class="flex-1 min-w-0 flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
-              <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground min-w-0 flex"><span class="truncate">docs/api-reference.md</span><span class="shrink-0">:212</span></span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span></span>
+              <span class="flex items-center gap-2 min-w-0"><span class="font-mono text-[12px] text-foreground min-w-0 flex"><span class="truncate [direction:rtl]"><bdi>docs/api-reference.md</bdi></span><span class="shrink-0">:212</span></span><span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span></span>
               <span class="flex flex-col sm:flex-row sm:items-center gap-x-2 gap-y-0.5 text-[12.5px] text-muted-foreground min-w-0"><span class="truncate min-w-0 sm:flex-1">The example response still lists the old scope names.</span><span class="shrink-0 text-xs">review-bot · No replies</span></span>
             </a>
             <button type="button" aria-label="Resolve conversation on docs/api-reference.md:212" data-when="viewer=reviewer,author" class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0">Resolve</button>

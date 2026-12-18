@@ -503,7 +503,7 @@ templ reviewThreadList(threads []view.ReviewThreadItem, owner, repo string, pull
 			<li>
 				<a href={ templ.SafeURL(threadFilesURL(owner, repo, pullNumber, t.ID)) } class="flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
 					<span class="flex items-center gap-2 min-w-0">
-						<span class="font-mono text-[12px] text-foreground min-w-0 flex flex-1"><span class="truncate">{ t.Path }</span><span class="shrink-0">:{ strconv.Itoa(t.Line) }</span></span>
+						<span class="font-mono text-[12px] text-foreground min-w-0 flex flex-1"><span class="truncate [direction:rtl]"><bdi>{ t.Path }</bdi></span><span class="shrink-0">:{ strconv.Itoa(t.Line) }</span></span>
 						if t.Resolved {
 							<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Resolved</span>
 						}
@@ -536,7 +536,7 @@ templ unresolvedThreadsEntry(threads []view.UnresolvedThreadItem, owner, repo st
 					<li class="flex items-center gap-2 pr-3" data-unresolved-thread={ strconv.FormatInt(t.ID, 10) }>
 						<a href={ templ.SafeURL(threadFilesURL(owner, repo, pullNumber, t.ID)) } class="flex-1 min-w-0 flex flex-col gap-0.5 px-3 py-2 min-h-11 justify-center hover:bg-accent">
 							<span class="flex items-center gap-2 min-w-0">
-								<span class="font-mono text-[12px] text-foreground min-w-0 flex"><span class="truncate">{ t.Path }</span><span class="shrink-0">:{ strconv.Itoa(t.Line) }</span></span>
+								<span class="font-mono text-[12px] text-foreground min-w-0 flex"><span class="truncate [direction:rtl]"><bdi>{ t.Path }</bdi></span><span class="shrink-0">:{ strconv.Itoa(t.Line) }</span></span>
 								if t.Outdated {
 									<span class="shrink-0 inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
 								}
