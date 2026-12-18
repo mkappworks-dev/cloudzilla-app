@@ -50,6 +50,43 @@ type Config struct {
 	Packages       PackagesConfig       `mapstructure:"packages"`
 	Metrics        MetricsConfig        `mapstructure:"metrics"`
 	Retention      RetentionConfig      `mapstructure:"retention"`
+	Advisories     AdvisoriesConfig     `mapstructure:"advisories"`
+}
+
+// DefaultRegistryURLs is the public registry each package manager's package names link to.
+var DefaultRegistryURLs = map[string]string{
+	"go":       "https://pkg.go.dev",
+	"npm":      "https://www.npmjs.com/package",
+	"pip":      "https://pypi.org/project",
+	"cargo":    "https://crates.io/crates",
+	"rubygems": "https://rubygems.org/gems",
+}
+
+// AdvisoriesConfig holds the dependency page's registry links and advisory feed settings.
+type AdvisoriesConfig struct {
+	// StaleAfter is the feed age past which the Dependencies page says the advisory data is out of date.
+	StaleAfter time.Duration `mapstructure:"stale_after"`
+	// ExternalLinks false removes every outbound registry and advisory link, for an air-gapped install.
+	ExternalLinks bool `mapstructure:"external_links"`
+	// RegistryURLs maps a package manager to the base URL its package names link to.
+	RegistryURLs map[string]string `mapstructure:"registry_urls"`
+}
+
+func (c AdvisoriesConfig) validate() error {
+	if c.StaleAfter <= 0 {
+		return fmt.Errorf("advisories.stale_after must be positive, got %s", c.StaleAfter)
+	}
+	for mgr, base := range c.RegistryURLs {
+		key := "advisories.registry_urls." + mgr
+		if _, ok := DefaultRegistryURLs[mgr]; !ok {
+			return fmt.Errorf("%s: unknown package manager %q", key, mgr)
+		}
+		u, err := url.Parse(base)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return fmt.Errorf("%s must be an absolute http or https URL, got %q", key, base)
+		}
+	}
+	return nil
 }
 
 // RetentionConfig is how long the daily sweep keeps rows that only grow. Zero keeps them forever.
@@ -548,6 +585,11 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("metrics.listen_addr", "")
 	v.SetDefault("retention.webhook_deliveries", 30*24*time.Hour)
 	v.SetDefault("retention.read_notifications", 90*24*time.Hour)
+	v.SetDefault("advisories.stale_after", 30*24*time.Hour)
+	v.SetDefault("advisories.external_links", true)
+	for mgr, base := range DefaultRegistryURLs {
+		v.SetDefault("advisories.registry_urls."+mgr, base)
+	}
 	v.SetDefault("quota.user.repos", 0)
 	v.SetDefault("quota.user.storage_bytes", int64(0))
 	v.SetDefault("quota.org.repos", 0)
@@ -632,6 +674,9 @@ func Load(cfgFile string) (*Config, error) {
 		return nil, err
 	}
 	if err := cfg.Retention.validate(); err != nil {
+		return nil, err
+	}
+	if err := cfg.Advisories.validate(); err != nil {
 		return nil, err
 	}
 	return &cfg, nil

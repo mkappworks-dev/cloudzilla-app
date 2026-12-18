@@ -1,0 +1,13 @@
+{
+  "id": "GHSA-0000-withdrawn",
+  "modified": "2024-03-01T00:00:00Z",
+  "withdrawn": "2024-03-01T00:00:00Z",
+  "summary": "Withdrawn advisory",
+  "affected": [
+    {
+      "package": { "ecosystem": "npm", "name": "left-pad" },
+      "ranges": [{ "type": "SEMVER", "events": [{ "introduced": "0" }, { "fixed": "1.3.0" }] }]
+    }
+  ],
+  "database_specific": { "severity": "LOW" }
+}

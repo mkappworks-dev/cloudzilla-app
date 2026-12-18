@@ -116,6 +116,9 @@ always override config file values.
 | `metrics.listen_addr`                  | `""`                                         | `CZ_METRICS_LISTEN_ADDR`                  | Address of a second listener that serves only `GET /metrics`, e.g. `127.0.0.1:9090`. Empty turns it off. See [Metrics](./deployment.md#metrics)            |
 | `retention.webhook_deliveries`         | `720h` (30 days)                             | `CZ_RETENTION_WEBHOOK_DELIVERIES`         | How long webhook deliveries, payload included, are kept (`0` keeps them forever); see [Retention](#retention)                                              |
 | `retention.read_notifications`         | `2160h` (90 days)                            | `CZ_RETENTION_READ_NOTIFICATIONS`         | How long read notifications are kept, counted from when they were created (`0` keeps them forever)                                                         |
+| `advisories.stale_after`               | `720h` (30 days)                             | `CZ_ADVISORIES_STALE_AFTER`               | Age after which the Dependencies page says the advisory feed is out of date                                                                                |
+| `advisories.external_links`            | `true`                                       | `CZ_ADVISORIES_EXTERNAL_LINKS`            | Registry and osv.dev links on the Dependencies page; `false` removes every outbound link, for an air-gapped install                                        |
+| `advisories.registry_urls.<mgr>`       | the public registry                          | `CZ_ADVISORIES_REGISTRY_URLS_<MGR>`       | Base URL of a manager's package links; see [Registry links](./dependency-advisories.md#registry-links)                                                     |
 
 ### Secret key
 
@@ -569,6 +572,21 @@ cz-admin lfs prune --repo owner/name
 Per repository, it unlinks the objects linked longer ago than `lfs.gc_grace` that no pointer in the history of any ref
 names; the hourly sweep then deletes what nothing links. `--dry-run` reports without changing. It walks every ref's full
 history, so run it off-peak. See [git-lfs](./git-lfs.md#push-integrity).
+
+### `cz-admin advisories`
+
+Load the offline OSV advisory feed the Dependencies page flags vulnerable versions from, and show what is loaded.
+
+```bash
+cz-admin advisories sync --from ./osv/            # a directory of OSV JSON (and .zip files)
+cz-admin advisories sync --from npm-all.zip       # an OSV dump, such as <Ecosystem>/all.zip
+cz-admin advisories sync --from https://osv-vulnerabilities.storage.googleapis.com/npm/all.zip
+cz-admin advisories status
+```
+
+`sync` replaces, per ecosystem found in the input, that ecosystem's advisories in one transaction and prints what it
+loaded and skipped. A URL is fetched by the command, never by the server. `status` lists each ecosystem's advisory
+count, sync time and source. See [dependency-advisories](./dependency-advisories.md#advisory-feed).
 
 ### `cz-admin stats backfill`
 

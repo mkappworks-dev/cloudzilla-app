@@ -150,6 +150,14 @@ that User's verified emails.
 **Server-made commit** — a commit the Instance writes on a User's behalf: a merge, squash, rebase, branch update, fork
 sync, web edit or wiki save. Its author is the User and its committer is the Instance.
 
+## Dependency advisories
+
+**Advisory** — a published record of a vulnerability in some releases of a package, with its severity and, when one
+exists, the release that fixes it.
+
+**Advisory feed** — the Advisories of one package manager loaded into the Instance from an offline OSV dump, with the
+time of its last sync.
+
 ## Secret scanning
 
 **Secret scan alert** — one finding of one secret value in one Repository. Further sightings of the same value add

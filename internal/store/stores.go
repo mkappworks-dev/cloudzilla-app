@@ -70,6 +70,7 @@ type Stores struct {
 	CodeSearch         *CodeSearchStore
 	Explore            *ExploreStore
 	Dependency         *DependencyStore
+	Advisory           *AdvisoryStore
 	CommitStats        *CommitStatsStore
 	ContributorStats   *ContributorStatsStore
 	EmailVerification  *EmailVerificationStore
@@ -152,6 +153,7 @@ func New(database *sql.DB) *Stores {
 		CodeSearch:         NewCodeSearchStore(database),
 		Explore:            NewExploreStore(database),
 		Dependency:         NewDependencyStore(database),
+		Advisory:           NewAdvisoryStore(database),
 		CommitStats:        NewCommitStatsStore(database),
 		ContributorStats:   NewContributorStatsStore(database),
 		EmailVerification:  NewEmailVerificationStore(database),

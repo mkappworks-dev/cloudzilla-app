@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.6.0",
+  "id": "GHSA-wq4h-7r42-5hrr",
+  "modified": "2023-07-10T21:00:00Z",
+  "published": "2022-05-27T00:00:00Z",
+  "aliases": ["CVE-2022-30123"],
+  "summary": "Possible shell escape sequence injection vulnerability in Rack",
+  "affected": [
+    {
+      "package": { "ecosystem": "RubyGems", "name": "rack", "purl": "pkg:gem/rack" },
+      "ranges": [
+        { "type": "ECOSYSTEM", "events": [{ "introduced": "0" }, { "fixed": "2.0.9.1" }] },
+        { "type": "ECOSYSTEM", "events": [{ "introduced": "2.1.0" }, { "fixed": "2.1.4.1" }] },
+        { "type": "ECOSYSTEM", "events": [{ "introduced": "2.2.0" }, { "fixed": "2.2.3.1" }] }
+      ]
+    }
+  ],
+  "database_specific": { "severity": "CRITICAL" }
+}

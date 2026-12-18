@@ -29,21 +29,21 @@ templ Contributors(data view.ContributorsData) {
 			if len(data.Rows) > 0 {
 				<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="contrib-table">
 					<h2 id="contrib-table" class="sr-only">All contributors</h2>
-					@components.Table(nil) {
+					@components.Table(templ.Attributes{"class": "table-fixed"}) {
 						@components.TableHeader() {
 							@components.TableRow(false) {
 								@components.TableHead(templ.Attributes{"scope": "col"}) {
 									Contributor
 								}
-								@components.TableHead(templ.Attributes{"scope": "col", "class": "text-right"}) {
+								@components.TableHead(templ.Attributes{"scope": "col", "class": "text-right w-28"}) {
 									Commits
 								}
-								@components.TableHead(templ.Attributes{"scope": "col", "class": "text-right hidden sm:table-cell"}) {
+								@components.TableHead(templ.Attributes{"scope": "col", "class": "text-right hidden sm:table-cell w-48"}) {
 									Lines +/−
 								}
-								@components.TableHead(templ.Attributes{"scope": "col", "class": "hidden md:table-cell"}) {
+								@components.TableHead(templ.Attributes{"scope": "col", "class": "hidden md:table-cell w-72"}) {
 									Commits per week
-									<span class="block normal-case tracking-normal font-normal text-xs">oldest → latest week, baseline 0, top = its own peak</span>
+									<span class="block normal-case tracking-normal font-normal text-xs">oldest → latest, scaled per person</span>
 								}
 							}
 						}

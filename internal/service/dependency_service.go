@@ -43,13 +43,22 @@ func (s *DependencyService) ParseAndStore(ctx context.Context, repo *model.Repos
 		{"Gemfile", parseGemfile, "rubygems"},
 	}
 
+	commit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
+	switch {
+	case errors.Is(err, ErrEmptyRepo), errors.Is(err, ErrRefNotFound):
+		return s.dep.Replace(ctx, repo.ID, nil, nil)
+	case err != nil:
+		return fmt.Errorf("dependency: resolve %s: %w", repo.DefaultBranch, err)
+	}
+	sha := commit.Hash.String()
+
 	var all []model.RepoDependency
 	infraErr := false
 	for _, m := range manifests {
 		if m.unlessMgr != "" && hasPackageMgr(all, m.unlessMgr) {
 			continue
 		}
-		raw, err := s.code.GetRawBlobBounded(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch, m.path, maxManifestSize)
+		raw, err := s.code.GetRawBlobBounded(ctx, repo.OwnerName, repo.Name, sha, m.path, maxManifestSize)
 		if err != nil {
 			switch {
 			case errors.Is(err, ErrEmptyRepo), errors.Is(err, ErrRefNotFound), errors.Is(err, object.ErrFileNotFound):
@@ -79,7 +88,12 @@ func (s *DependencyService) ParseAndStore(ctx context.Context, repo *model.Repos
 		return errors.New("dependency: manifest reads failed due to infrastructure errors; skipping replace")
 	}
 
-	return s.dep.Replace(ctx, repo.ID, all)
+	return s.dep.Replace(ctx, repo.ID, &model.DependencyScan{CommitSHA: sha, Branch: repo.DefaultBranch}, all)
+}
+
+// Scan returns the commit the repo's dependency rows were read from, or nil when none is recorded.
+func (s *DependencyService) Scan(ctx context.Context, repoID int64) (*model.DependencyScan, error) {
+	return s.dep.GetScan(ctx, repoID)
 }
 
 func hasPackageMgr(deps []model.RepoDependency, mgr string) bool {
@@ -163,17 +177,30 @@ func parsePackageJSONSafe(c string) ([]model.RepoDependency, error) {
 	for name, ver := range pkg.Dependencies {
 		deps = append(deps, model.RepoDependency{
 			PackageMgr: "npm", Package: name,
-			Version: strings.TrimLeft(ver, "^~>="), IsDev: false,
+			Version: strings.TrimLeft(ver, "^~>="), IsDev: false, Pinned: npmExactRe.MatchString(ver),
 		})
 	}
 	for name, ver := range pkg.DevDependencies {
 		deps = append(deps, model.RepoDependency{
 			PackageMgr: "npm", Package: name,
-			Version: strings.TrimLeft(ver, "^~>="), IsDev: true,
+			Version: strings.TrimLeft(ver, "^~>="), IsDev: true, Pinned: npmExactRe.MatchString(ver),
 		})
 	}
 	return deps, nil
 }
+
+// npmExactRe is one exact SemVer release, bare or with "=": the only package.json requirement that is a pin.
+var npmExactRe = regexp.MustCompile(`^=?\s*v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$`)
+
+// pep440PinRe is the version text after "==" (or "===", whose third "=" is left on) that names one release.
+var pep440PinRe = regexp.MustCompile(`^=?\s*[0-9A-Za-z][0-9A-Za-z.!+_-]*$`)
+
+// pep440Pinned reports whether a requirement's operator and version, as written, name one exact release.
+func pep440Pinned(op, ver string) bool {
+	ver = strings.TrimSpace(ver)
+	return (op == "==" || op == "===") && !strings.Contains(ver, "*") && pep440PinRe.MatchString(ver)
+}
+
 func parseRequirementsTxtSafe(c string) ([]model.RepoDependency, error) {
 	return parseRequirementsTxt(c), nil
 }
@@ -210,6 +237,7 @@ func parseGoMod(content string) []model.RepoDependency {
 					Package:    m[1],
 					Version:    m[2],
 					IsDev:      false,
+					Pinned:     true,
 				})
 			}
 			continue
@@ -222,6 +250,7 @@ func parseGoMod(content string) []model.RepoDependency {
 				Package:    m[1],
 				Version:    m[2],
 				IsDev:      false,
+				Pinned:     true,
 			})
 		}
 	}
@@ -245,10 +274,12 @@ func parseRequirementsTxt(content string) []model.RepoDependency {
 		}
 		pkg := line
 		ver := ""
+		pinned := false
 		for _, op := range operators {
 			if idx := strings.Index(line, op); idx != -1 {
 				pkg = strings.TrimSpace(line[:idx])
 				ver = strings.TrimSpace(line[idx+len(op):])
+				pinned = pep440Pinned(op, ver)
 				if comma := strings.Index(ver, ","); comma != -1 {
 					ver = ver[:comma]
 				}
@@ -263,6 +294,7 @@ func parseRequirementsTxt(content string) []model.RepoDependency {
 			Package:    pkg,
 			Version:    ver,
 			IsDev:      false,
+			Pinned:     pinned,
 		})
 	}
 	return deps
@@ -299,6 +331,7 @@ func parsePyprojectToml(content string) ([]model.RepoDependency, error) {
 			Package:    pkg,
 			Version:    ver,
 			IsDev:      isDev,
+			Pinned:     pep508Pinned(s),
 		})
 	}
 
@@ -470,6 +503,7 @@ func parsePipfile(content string) ([]model.RepoDependency, error) {
 			Package:    m[1],
 			Version:    ver,
 			IsDev:      section == "[dev-packages]",
+			Pinned:     poetryRhsPinned(m[2]),
 		})
 	}
 	if inInlineTable {
@@ -581,10 +615,25 @@ func parsePoetryAssign(line string, isDev bool) (model.RepoDependency, bool) {
 		Package:    m[1],
 		Version:    poetryRhsVersion(m[2]),
 		IsDev:      isDev,
+		Pinned:     poetryRhsPinned(m[2]),
 	}, true
 }
 
 func poetryRhsVersion(rhs string) string {
+	return strings.TrimLeft(poetryRhsRaw(rhs), "^~>=<!")
+}
+
+// poetryRhsPinned reports whether a Poetry or Pipfile requirement is "==" one release; Poetry's bare version is a caret.
+func poetryRhsPinned(rhs string) bool {
+	raw := strings.TrimSpace(poetryRhsRaw(rhs))
+	if strings.HasPrefix(raw, "==") {
+		return pep440Pinned("==", raw[2:])
+	}
+	return false
+}
+
+// poetryRhsRaw is the version text of a quoted or inline-table requirement, operator included.
+func poetryRhsRaw(rhs string) string {
 	rhs = strings.TrimSpace(rhs)
 	if idx := strings.Index(rhs, "#"); idx != -1 {
 		rhs = strings.TrimSpace(rhs[:idx])
@@ -592,15 +641,36 @@ func poetryRhsVersion(rhs string) string {
 	if len(rhs) > 0 && (rhs[0] == '"' || rhs[0] == '\'') {
 		q := rhs[0]
 		if end := strings.IndexByte(rhs[1:], q); end >= 0 {
-			return strings.TrimLeft(rhs[1:1+end], "^~>=<!")
+			return rhs[1 : 1+end]
 		}
 	}
 	if strings.HasPrefix(rhs, "{") {
 		if m := poetryRhsVersionRe.FindStringSubmatch(rhs); m != nil {
-			return strings.TrimLeft(m[1], "^~>=<!")
+			return m[1]
 		}
 	}
 	return ""
+}
+
+// pep508Pinned reports whether a PEP 508 requirement is "==" or "===" one release, with no other clause.
+func pep508Pinned(spec string) bool {
+	if idx := strings.Index(spec, ";"); idx != -1 {
+		spec = spec[:idx]
+	}
+	if br := strings.Index(spec, "["); br != -1 {
+		if cb := strings.Index(spec, "]"); cb > br {
+			spec = spec[:br] + spec[cb+1:]
+		}
+	}
+	idx := strings.IndexAny(spec, "=<>~!")
+	if idx == -1 || strings.Contains(spec, ",") {
+		return false
+	}
+	rest := spec[idx:]
+	if !strings.HasPrefix(rest, "==") {
+		return false
+	}
+	return pep440Pinned("==", rest[2:])
 }
 
 func isDevGroup(name string) bool {
@@ -656,6 +726,7 @@ func parseCargoToml(content string) []model.RepoDependency {
 				Package:    m[1],
 				Version:    m[2],
 				IsDev:      isDev,
+				Pinned:     cargoExactRe.MatchString(m[2]),
 			})
 			continue
 		}
@@ -671,12 +742,16 @@ func parseCargoToml(content string) []model.RepoDependency {
 				Package:    name,
 				Version:    ver,
 				IsDev:      isDev,
+				Pinned:     cargoExactRe.MatchString(ver),
 			})
 			continue
 		}
 	}
 	return deps
 }
+
+// cargoExactRe is an "=" requirement of one release; a bare Cargo version is a caret requirement.
+var cargoExactRe = regexp.MustCompile(`^=\s*\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$`)
 
 var gemLockSpecRe = regexp.MustCompile(`^ {4}(\S+) \(([^)]+)\)\s*$`)
 
@@ -702,7 +777,7 @@ func parseGemfileLock(content string) ([]model.RepoDependency, error) {
 			continue
 		}
 		if m := gemLockSpecRe.FindStringSubmatch(line); m != nil {
-			deps = append(deps, model.RepoDependency{PackageMgr: "rubygems", Package: m[1], Version: m[2]})
+			deps = append(deps, model.RepoDependency{PackageMgr: "rubygems", Package: m[1], Version: m[2], Pinned: true})
 		}
 	}
 	return deps, nil
@@ -714,6 +789,9 @@ var (
 	gemfileDoRe    = regexp.MustCompile(`\bdo\s*(\|[^|]*\|)?$`)
 	gemfileDevRe   = regexp.MustCompile(`:(development|test)\b|["'](development|test)["']`)
 )
+
+// gemExactRe is a Gemfile requirement of one release: bare (RubyGems reads it as "=") or "=".
+var gemExactRe = regexp.MustCompile(`^\s*(?:=\s*)?\d+(?:\.[0-9A-Za-z]+)*\s*$`)
 
 func parseGemfile(content string) ([]model.RepoDependency, error) {
 	var deps []model.RepoDependency
@@ -741,12 +819,15 @@ func parseGemfile(content string) ([]model.RepoDependency, error) {
 		if m := gemfileGemRe.FindStringSubmatch(trimmed); m != nil {
 			name := m[1] + m[2]
 			ver := ""
+			pinned := false
 			if q := gemfileQuoteRe.FindStringSubmatch(m[3]); q != nil {
 				ver = strings.TrimSpace(strings.TrimLeft(q[1]+q[2], "~>=<! "))
+				// A second version string adds a clause, so the gem is no longer one release.
+				pinned = gemExactRe.MatchString(q[1]+q[2]) && gemfileQuoteRe.FindString(m[3][len(q[0]):]) == ""
 			}
 			rest := stripRubyComment(m[3])
 			isDev := inDev() || (strings.Contains(rest, "group") && gemfileDevRe.MatchString(rest))
-			deps = append(deps, model.RepoDependency{PackageMgr: "rubygems", Package: name, Version: ver, IsDev: isDev})
+			deps = append(deps, model.RepoDependency{PackageMgr: "rubygems", Package: name, Version: ver, IsDev: isDev, Pinned: pinned})
 			continue
 		}
 		code := stripRubyComment(trimmed)

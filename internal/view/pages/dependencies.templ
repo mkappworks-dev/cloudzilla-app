@@ -1,6 +1,11 @@
 package pages
 
 import (
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
@@ -10,10 +15,21 @@ templ Dependencies(data view.DependenciesData) {
 	@layout.Base(data.BasePage, data.Owner+"/"+data.RepoName+" — Dependencies") {
 		@components.InsightsFrame(data.Owner, data.RepoName, "dependencies") {
 		<div class="space-y-6">
-			<section aria-labelledby="deps-title">
+			<section aria-labelledby="deps-title" class="flex flex-col gap-2">
 				<h1 id="deps-title" class="text-2xl font-semibold tracking-tight">Dependencies</h1>
+				if len(data.Groups) > 0 || data.Advisories.VulnerableOnly {
+					@dependencyRevision(data.Revision)
+					if data.Advisories.FeedLoaded {
+						@dependencyAdvisorySummary(data.Advisories)
+					}
+				}
 			</section>
-			if len(data.Groups) == 0 && data.UnsupportedManifest != "" {
+			if len(data.Groups) > 0 || data.Advisories.VulnerableOnly {
+				@dependencyAdvisoryNotices(data.Advisories)
+			}
+			if len(data.Groups) == 0 && data.Advisories.VulnerableOnly {
+				@components.EmptyState(vulnerableEmptyText(data.Advisories.NotChecked))
+			} else if len(data.Groups) == 0 && data.UnsupportedManifest != "" {
 				@components.EmptyState("Found " + data.UnsupportedManifest + ", which the dependency graph doesn't read yet.")
 			} else if len(data.Groups) == 0 {
 				@components.EmptyState("No dependencies found. Cloudzilla scans the default branch root for: go.mod, package.json, requirements.txt, pyproject.toml, Pipfile, Cargo.toml, Gemfile.lock, Gemfile.")
@@ -25,4 +41,63 @@ templ Dependencies(data view.DependenciesData) {
 		</div>
 		}
 	}
+}
+
+templ dependencyRevision(r view.DependencyRevision) {
+	<p id="deps-revision" class="text-xs text-muted-foreground">
+		if r.SHA == "" {
+			Revision not recorded. It is read again on the next push.
+		} else {
+			Read from <a href={ templ.SafeURL(r.CommitURL) } class="font-mono hover:underline">{ r.ShortSHA }</a> on <span class="font-mono">{ r.Branch }</span>, <time datetime={ timefmt.ISO(r.ScannedAt) } data-local-time="ago">{ timefmt.Ago(r.ScannedAt) }</time>
+		}
+	</p>
+}
+
+templ dependencyAdvisorySummary(a view.DependencyAdvisorySummary) {
+	<p id="deps-summary" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+		<span class="font-medium">{ components.Count(a.Vulnerable, "vulnerable dependency", "vulnerable dependencies") }</span>
+		if a.Advisories > 0 {
+			<span class="text-muted-foreground">{ components.Count(a.Advisories, "advisory", "advisories") } · { strings.Join(a.Severities, ", ") }</span>
+		}
+		if a.VulnerableOnly {
+			<a href={ templ.SafeURL(a.PageURL) } class="text-xs text-muted-foreground underline hover:text-foreground">All dependencies</a>
+		} else {
+			<a href={ templ.SafeURL(a.PageURL + "?show=vulnerable") } class="text-xs text-muted-foreground underline hover:text-foreground">Vulnerable only</a>
+		}
+	</p>
+}
+
+templ dependencyAdvisoryNotices(a view.DependencyAdvisorySummary) {
+	if !a.FeedLoaded {
+		<div id="notice-no-feed" role="status" class="rounded-md border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+			No advisory feed is loaded, so vulnerabilities are not checked.
+			if a.CanSync {
+				Run <code class="font-mono text-foreground">cz-admin advisories sync --from &lt;path&gt;</code> to load one.
+			} else {
+				Ask an administrator to load an advisory feed.
+			}
+		</div>
+	} else if !a.StaleSince.IsZero() {
+		<div id="notice-stale" role="status" class="rounded-md border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">
+			Advisory data was last updated on { timefmt.Date(a.StaleSince) }, more than { staleAge(a.StaleAfter) } ago. New advisories may be missing.
+		</div>
+	}
+}
+
+func staleAge(d time.Duration) string {
+	if days := int(d / (24 * time.Hour)); days >= 1 {
+		return components.Count(days, "day", "days")
+	}
+	return d.String()
+}
+
+func vulnerableEmptyText(notChecked int) string {
+	text := "No vulnerable dependencies in the checked versions."
+	if notChecked == 1 {
+		return text + " 1 dependency was not checked."
+	}
+	if notChecked > 1 {
+		return text + " " + strconv.Itoa(notChecked) + " dependencies were not checked."
+	}
+	return text
 }

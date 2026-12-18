@@ -1,0 +1,22 @@
+{
+  "id": "OSV-2024-0001",
+  "modified": "2024-02-01T00:00:00Z",
+  "summary": "Heap overflow found by fuzzing",
+  "affected": [
+    {
+      "package": { "ecosystem": "npm", "name": "fuzzed-lib" },
+      "ranges": [
+        {
+          "type": "GIT",
+          "repo": "https://example.test/fuzzed-lib.git",
+          "events": [{ "introduced": "0" }, { "fixed": "8f2a1c0" }]
+        }
+      ]
+    },
+    {
+      "package": { "ecosystem": "Maven", "name": "org.example:fuzzed" },
+      "ranges": [{ "type": "ECOSYSTEM", "events": [{ "introduced": "0" }, { "fixed": "2.0" }] }]
+    }
+  ],
+  "database_specific": { "severity": "HIGH" }
+}

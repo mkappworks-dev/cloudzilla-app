@@ -78,6 +78,7 @@ type Services struct {
 	Index              *IndexService
 	Explore            *ExploreService
 	Dependency         *DependencyService
+	Advisory           *AdvisoryService
 	CommitStats        *CommitStatsService
 	ContributorStats   *ContributorStatsService
 	Attention          *AttentionService
@@ -304,6 +305,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Index:              index,
 		Explore:            NewExploreService(stores.Explore),
 		Dependency:         depSvc,
+		Advisory:           NewAdvisoryService(stores.Advisory),
 		CommitStats:        commitStatsSvc,
 		ContributorStats:   contributorStatsSvc,
 		Attention:          attentionSvc,
