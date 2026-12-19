@@ -194,3 +194,18 @@ func TestSearch_StopWordQueriesMatchWordPrefixes(t *testing.T) {
 		}
 	})
 }
+
+func TestSearch_StopWordsOnly(t *testing.T) {
+	db := openTestDB(t)
+	t.Cleanup(func() { db.Close() })
+	s := store.NewSearchStore(db)
+	for q, want := range map[string]bool{"the": true, "The and": true, "the tracker": false, "brave": false, "": false, "!!": false} {
+		got, err := s.StopWordsOnly(context.Background(), q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != want {
+			t.Errorf("StopWordsOnly(%q) = %v, want %v", q, got, want)
+		}
+	}
+}

@@ -150,7 +150,19 @@ templ Search(data view.SearchData) {
 						}
 					}
 					if data.Results.Empty() && !data.Failed {
-						@components.EmptyStateWithHint("No results found for “" + data.Query + "”.", "Try different keywords or broaden your search.")
+						if data.Results.StopWordsOnly {
+							@components.EmptyStateActions("“"+data.Query+"” is too common to search on its own", "Add a more specific word, such as a repository, issue or person's name.") {
+								@components.LinkButton("/explore", components.ButtonOutline, components.ButtonSizeSM, nil) {
+									Explore repositories
+								}
+							}
+						} else {
+							@components.EmptyStateActions("No results found for “"+data.Query+"”.", "Check the spelling, or search for the start of a word: “bra” finds “brave”.") {
+								@components.LinkButton("/explore", components.ButtonOutline, components.ButtonSizeSM, nil) {
+									Explore repositories
+								}
+							}
+						}
 					}
 					if !searchIsAll(data) {
 						@components.Pager(data.Results.Page, data.Results.TotalPages(), searchPageURL(data, data.Results.Page-1), searchPageURL(data, data.Results.Page+1))

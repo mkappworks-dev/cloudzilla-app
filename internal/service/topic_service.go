@@ -73,6 +73,11 @@ func (s *TopicService) ListReposByTopicWithStats(ctx context.Context, name strin
 	return s.topics.ListReposByTopicWithStats(ctx, name, page, pageSize, sort)
 }
 
+// PopularNames lists up to limit other topics with public repositories, most used first.
+func (s *TopicService) PopularNames(ctx context.Context, except string, limit int) ([]string, error) {
+	return s.topics.PopularNames(ctx, except, limit)
+}
+
 func (s *TopicService) CountReposByTopic(ctx context.Context, name string) (int, error) {
 	if err := validateTopicName(name); err != nil {
 		return 0, err
