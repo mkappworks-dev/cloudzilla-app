@@ -152,6 +152,7 @@ templ pullFilesBody(data view.PullFilesData) {
 									<span class="font-mono text-xs text-destructive">−{ strconv.Itoa(item.Deleted) }</span>
 								}
 								@prUnresolvedBadge(item.Unresolved)
+								@prConflictMark(item.Conflict)
 							</a>
 						</li>
 					}
@@ -173,6 +174,12 @@ templ pullFilesBody(data view.PullFilesData) {
 								<svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" style={ templ.SafeCSS(prCaretStyle(viewState)) } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
 								<span class={ "font-mono font-medium truncate min-w-0 [direction:rtl]", templ.KV("text-muted-foreground", viewState == "viewed") }><bdi>{ f.DisplayPath() }</bdi></span>
 							</button>
+							if data.Conflicts[f.DisplayPath()] {
+								<span class="shrink-0 inline-flex items-center gap-1 h-[20px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30" title="Both branches changed this file, so it blocks the merge" data-file-conflict>
+									<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>
+									Conflict
+								</span>
+							}
 							if prTracksViews(data) {
 								<span class={ "diff-changed-pill shrink-0 items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-warning", templ.KV("hidden", viewState != "changed"), templ.KV("inline-flex", viewState == "changed") }><span class="max-sm:sr-only">Changed since you viewed</span></span>
 							}
@@ -611,6 +618,15 @@ templ prUnresolvedBadge(n int) {
 	}
 }
 
+templ prConflictMark(conflict bool) {
+	if conflict {
+		<span class="shrink-0 text-destructive" title="Conflicts with the base branch">
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>
+			<span class="sr-only">(conflicts with the base branch)</span>
+		</span>
+	}
+}
+
 func threadNoun(n int) string {
 	if n == 1 {
 		return "thread"
@@ -798,6 +814,7 @@ templ prFileTreeNodes(nodes []*prFileTreeNode, depth int, tracked bool) {
 						<span class="font-mono text-xs text-destructive">−{ strconv.Itoa(n.Item.Deleted) }</span>
 					}
 					@prUnresolvedBadge(n.Item.Unresolved)
+					@prConflictMark(n.Item.Conflict)
 				</a>
 			</li>
 		}

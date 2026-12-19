@@ -118,6 +118,9 @@ Mocks show the happy path. These real states are not drawn:
   and an unticked box. Ticking collapses the file and unticking expands it, both keeping the count, bar and list marks
   in step; following a link to a thread inside a collapsed file expands it. The signed-out view shows none of it and has
   no mock.
+- **Conflicting files.** On an open pull request with conflicts, `pr_files.html` marks each path both branches changed
+  (`auth.go` in the mock): a red warning triangle in the file list and tree, and a red "Conflict" pill after the path in
+  its file header. A merged or closed pull request, or one without conflicts, has no marks.
 - **Expanding hunks.** In both layouts of `pr_files.html`, hidden unchanged lines sit behind an expander row in place of
   the hunk header. Each button reads in text beside its chevron: "6 hidden lines" when 20 or fewer are hidden, otherwise
   "20 more lines above" with the hunk header after it (and, between two hunks, a "20 more lines below" button over it).

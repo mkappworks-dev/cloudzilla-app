@@ -45,10 +45,6 @@
   <div class="sticky top-0 z-10 -mx-2 px-2 py-2 mb-4 bg-background/95 backdrop-blur border-b border-border flex flex-wrap items-center gap-3">
     <p id="progress-text" class="font-mono text-xs text-muted-foreground" aria-live="polite"></p>
     <div class="h-1 w-40 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label="Files resolved" aria-valuemin="0" aria-valuemax="3" id="progress-bar-wrap"><div id="progress-bar" class="h-full bg-success"></div></div>
-    <div class="ml-auto flex items-center gap-2">
-      <span id="commit-reason" class="text-[12px] text-muted-foreground"></span>
-      <button type="button" id="commit-btn" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground">Commit merge</button>
-    </div>
   </div>
 
   <div id="layout-a" data-when="layout=files" class="grid lg:grid-cols-[260px_1fr] gap-4 items-start">
@@ -71,6 +67,10 @@
     <label for="msg" class="sr-only">Commit message</label>
     <textarea id="msg" rows="3" class="mt-2 w-full rounded-md border border-input bg-field px-3 py-2 text-[13px] font-mono leading-relaxed shadow-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">Merge branch 'main' into 'daisy/oauth-scopes'</textarea>
     <p class="mt-1.5 text-[12px] text-muted-foreground">Authored by you, with the parents <span class="font-mono">daisy/oauth-scopes</span> then <span class="font-mono">main</span>. Required checks run again on the new tip.</p>
+    <div class="mt-3 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+      <span id="commit-reason" class="text-[12px] text-muted-foreground"></span>
+      <button type="button" id="commit-btn" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground">Commit merge</button>
+    </div>
   </section>
 </main>
 
@@ -170,7 +170,7 @@
     var ok = done === files.length && !stale && !toolarge;
     var cb = document.getElementById('commit-btn');
     cb.disabled = !ok;
-    document.getElementById('commit-reason').textContent = stale ? 'The branches moved.' : toolarge ? 'A file is too large to resolve here.' : ok ? '' : (files.length - done) + ' to go';
+    document.getElementById('commit-reason').textContent = stale ? 'The branches moved.' : toolarge ? 'A file is too large to resolve here.' : ok ? '' : (files.length - done) + (files.length - done === 1 ? ' file' : ' files') + ' left to resolve';
 
     document.getElementById('file-list').innerHTML = files.map(function (f, i) {
       return '<li><a href="#" data-open="' + i + '" class="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-accent ' + (i === current ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground') + '"' + (i === current ? ' aria-current="true"' : '') + '>' +

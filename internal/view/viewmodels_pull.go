@@ -191,6 +191,8 @@ type PullFilesData struct {
 	PendingCount int
 	// FileViews is the signed-in viewer's mark on each file by display path; anonymous viewers have none.
 	FileViews map[string]service.FileViewState
+	// Conflicts holds the paths both branches changed, the ones the merge box lists, by path.
+	Conflicts map[string]bool
 	LoadError bool
 	// Unavailable marks a merged PR whose diff was never recorded.
 	Unavailable bool
