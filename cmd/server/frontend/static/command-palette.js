@@ -245,7 +245,7 @@
     if (p === '>') return [['Pages', pageRows]];
     if (p) return remoteGroups(p, t);
     if (!t) {
-      var recent = readRecents().map(function (r) {
+      var recent = readRecents().filter(inScope).map(function (r) {
         return { kind: r.kind, title: r.title, href: r.href, hint: recentHint(r), icon: RECENT_ICON[r.kind] || 'code' };
       });
       return [['Recent', recent], ['Pages', pages.slice(0, PAGES_PREVIEW)]];
@@ -253,6 +253,22 @@
     var g = [['Pages', pageRows]];
     if (t.length >= 2) g = remoteGroups('', t).concat(g);
     return g;
+  }
+
+  // Under a scope chip only the recents inside it are listed, so the section never offers another repository.
+  function inScope(r) {
+    var scope = scopes[level];
+    if (!scope) return true;
+    var path = r.href.split(/[?#]/)[0];
+    return path === '/' + scope || path.indexOf('/' + scope + '/') === 0;
+  }
+
+  // The typed text searches what the chip names: a repository's code, an owner's repositories, or everything.
+  function searchTarget(q) {
+    var scope = scopes[level];
+    if (repoScopeActive()) return { href: '/search/code?' + new URLSearchParams({ q: q, repo: scope }), hint: 'Search code in ' + scope };
+    if (scope) return { href: '/' + encodeURIComponent(scope) + '?' + new URLSearchParams({ tab: 'repositories', q: q }), hint: 'Search ' + scope + '’s repositories' };
+    return { href: '/search?q=' + encodeURIComponent(q), hint: 'Search all of Cloudzilla' };
   }
 
   function searchQuery() {
@@ -292,7 +308,9 @@
     var q = searchQuery();
     if (q) {
       var s = tpl('search').cloneNode(true);
-      s.href = '/search?q=' + encodeURIComponent(q);
+      var target = searchTarget(q);
+      s.href = target.href;
+      s.querySelector('[data-slot=scope]').textContent = target.hint;
       s.dataset.kind = 'search';
       s.querySelector('[data-slot=title]').textContent = q;
       frag.appendChild(s);
@@ -301,8 +319,7 @@
     function addGroup(g) {
       if (!g[1].length) return;
       var h = tpl('heading').cloneNode(true);
-      // Recents are the viewer's, from anywhere: under a scope the heading says so rather than seem filtered by it.
-      h.textContent = g[0] === 'Recent' && level ? 'Recent across Cloudzilla' : g[0];
+      h.textContent = g[0] === 'Recent' && level ? 'Recent in ' + scopes[level] : g[0];
       frag.appendChild(h);
       g[1].forEach(function (row) {
         frag.appendChild(fill(tpl('row'), row));

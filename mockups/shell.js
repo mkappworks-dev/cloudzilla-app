@@ -704,6 +704,18 @@
     function has(row, t) { return (row[1] + ' ' + (row[3] || '')).toLowerCase().indexOf(t) !== -1; }
     function fuzzy(text, t) { var i = 0; text = text.toLowerCase(); for (var c = 0; c < text.length && i < t.length; c++) if (text[c] === t[i]) i++; return i === t.length; }
     function inScope(row) { return !level || (row[4] || '').indexOf(scopes[level]) === 0; }
+    // command-palette.js inScope: under a chip only the recents inside it.
+    function recentIn(r) {
+      if (!level) return true;
+      var repo = r[0] === 'repo' ? r[1] : (r[3] || '').split(' · ')[1] || '';
+      return repo === scopes[level] || repo.indexOf(scopes[level] + '/') === 0;
+    }
+    // command-palette.js searchTarget: the typed text searches what the chip names.
+    function searchTarget(q) {
+      if (level === 2) return ['code_search.html?q=' + encodeURIComponent(q), 'Search code in ' + scopes[2]];
+      if (level === 1) return ['org_profile.html?tab=repositories&q=' + encodeURIComponent(q), 'Search ' + scopes[1] + '’s repositories'];
+      return ['search.html?q=' + encodeURIComponent(q), 'Search all of Cloudzilla'];
+    }
     function groups() {
       var v = input.value, p = v && '>#@/'.indexOf(v[0]) !== -1 ? v[0] : '', t = v.slice(p.length).trim().toLowerCase();
       var num = /^\d+$/.test(t);
@@ -714,9 +726,9 @@
       if (p === '/') return level === 2 ? [['Files in ' + scopes[2], PAL.files.filter(function (r) { return fuzzy(r[1], t); })]] : [];
       // Inside a repository, an empty palette also lists its latest open issues and pull requests.
       if (!t) {
-        var seen = PAL.recent.map(function (r) { return r[1]; });
+        var seen = PAL.recent.filter(recentIn).map(function (r) { return r[1]; });
         var fresh = items.filter(function (r) { return seen.indexOf(r[1]) === -1; });
-        return [['Recent', PAL.recent], ['Issues and pull requests', level === 2 ? fresh.slice(0, 5) : []], ['Pages', commands.slice(0, 6)]];
+        return [['Recent', PAL.recent.filter(recentIn)], ['Issues and pull requests', level === 2 ? fresh.slice(0, 5) : []], ['Pages', commands.slice(0, 6)]];
       }
       var g = [['Pages', commands.filter(function (r) { return has(r, t); })]];
       if (t.length >= 2) {
@@ -748,14 +760,14 @@
       var html = '', n = 0;
       if (searchRow) {
         html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="search" ' +
-          'href="search.html?q=' + encodeURIComponent(q) + '" class="mb-1 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">' +
+          'href="' + searchTarget(q)[0] + '" class="mb-1 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">' +
           '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
-          '<span class="truncate">' + escHtml(q) + '</span><span class="ml-auto shrink-0 text-xs text-muted-foreground">Search all of Cloudzilla</span></a>';
+          '<span class="truncate">' + escHtml(q) + '</span><span class="ml-auto shrink-0 text-xs text-muted-foreground">' + escHtml(searchTarget(q)[1]) + '</span></a>';
         n++;
       }
       gs.forEach(function (g) {
         if (!g[1].length) return;
-        html += '<div role="presentation" class="px-2 py-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">' + escHtml(g[0] === 'Recent' && level ? 'Recent across Cloudzilla' : g[0]) + '</div>';
+        html += '<div role="presentation" class="px-2 py-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">' + escHtml(g[0] === 'Recent' && level ? 'Recent in ' + scopes[level] : g[0]) + '</div>';
         g[1].forEach(function (r) {
           var icon = r[0] === 'cmd' ? r[4] : KIND_ICON[r[0]];
           html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="' + r[0] + '" data-title="' + escHtml(r[1]) + '"' +
