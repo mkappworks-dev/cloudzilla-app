@@ -144,9 +144,9 @@ templ Repo(data view.RepoData) {
 						ZipRef:     data.Repo.DefaultBranch,
 					}) {
 						<span class="text-xs text-muted-foreground">
-							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs") } class="hover:underline">{ strconv.Itoa(data.BranchCount) } branches</a>
+							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs") } class="hover:underline">{ components.Count(data.BranchCount, "branch", "branches") }</a>
 							<span aria-hidden="true">·</span>
-							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs") } class="hover:underline">{ strconv.Itoa(data.TagCount) } tags</a>
+							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs") } class="hover:underline">{ components.Count(data.TagCount, "tag", "tags") }</a>
 						</span>
 					}
 
@@ -155,16 +155,16 @@ templ Repo(data view.RepoData) {
 						<section x-show="!q" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="files-heading">
 							<h2 id="files-heading" class="sr-only">Files at { data.Repo.DefaultBranch }</h2>
 							if data.LatestCommit.SHA != "" {
-								<div class="px-4 py-2.5 border-b border-border flex items-center gap-3 text-[12px] bg-muted/40">
+								<div class="px-4 py-2.5 border-b border-border flex items-center gap-3 max-sm:flex-wrap max-sm:gap-y-1 text-[12px] bg-muted/40">
 									@components.Initials(data.LatestCommit.Author, components.AvatarSizeXS, "")
-									<a href={ templ.SafeURL(data.LatestCommit.AuthorURL) } class="font-medium hover:underline truncate">{ data.LatestCommit.Author }</a>
-									<a href={ templ.SafeURL(data.LatestCommit.CommitURL) } class="text-muted-foreground hover:underline truncate flex-1 min-w-0">{ data.LatestCommit.Message }</a>
+									<a href={ templ.SafeURL(data.LatestCommit.AuthorURL) } class="font-medium hover:underline truncate min-w-0 max-sm:flex-1">{ data.LatestCommit.Author }</a>
+									<a href={ templ.SafeURL(data.LatestCommit.CommitURL) } class="text-muted-foreground hover:underline truncate flex-1 min-w-0 max-sm:basis-full max-sm:order-last">{ data.LatestCommit.Message }</a>
 									<a href={ templ.SafeURL(data.LatestCommit.CommitURL) } class="font-mono text-muted-foreground hover:underline shrink-0">{ data.LatestCommit.SHA }</a>
 									<span class="text-muted-foreground shrink-0">
 										<time datetime={ timefmt.ISO(data.LatestCommit.Timestamp) } data-local-time="ago">{ timefmt.Ago(data.LatestCommit.Timestamp) }</time>
 									</span>
 									if data.CommitCount > 0 {
-										<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "commits", data.Repo.DefaultBranch, "")) } class="font-mono text-[12px] text-muted-foreground hover:underline shrink-0">{ strconv.Itoa(data.CommitCount) } commits</a>
+										<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "commits", data.Repo.DefaultBranch, "")) } class="font-mono text-[12px] text-muted-foreground hover:underline shrink-0">{ components.Count(data.CommitCount, "commit", "commits") }</a>
 									}
 								</div>
 							}
@@ -287,13 +287,13 @@ templ Repo(data view.RepoData) {
 							<li>
 								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/stargazers") } class="flex items-center gap-2 text-muted-foreground hover:text-foreground">
 									<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-									<strong class="text-foreground font-medium">{ strconv.Itoa(data.StarCount) }</strong> stars
+									<strong class="text-foreground font-medium">{ strconv.Itoa(data.StarCount) }</strong> { components.Pluralize(data.StarCount, "star", "stars") }
 								</a>
 							</li>
 							<li>
 								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="flex items-center gap-2 text-muted-foreground hover:text-foreground">
 									<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="21" r="3"></circle><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"></path></svg>
-									<strong class="text-foreground font-medium">{ strconv.Itoa(data.ForkCount) }</strong> forks
+									<strong class="text-foreground font-medium">{ strconv.Itoa(data.ForkCount) }</strong> { components.Pluralize(data.ForkCount, "fork", "forks") }
 								</a>
 							</li>
 						</ul>
@@ -375,7 +375,7 @@ templ Repo(data view.RepoData) {
 							<div class="rounded-md border border-border bg-card p-3.5">
 								@components.HeatmapLarge(data.Heatmap, time.Now(), 13)
 								<div class="flex items-center justify-between mt-3 text-xs text-muted-foreground">
-									<span><strong class="text-foreground font-medium">{ strconv.Itoa(heatmapTotal(data.Heatmap)) }</strong> commits</span>
+									<span><strong class="text-foreground font-medium">{ strconv.Itoa(heatmapTotal(data.Heatmap)) }</strong> { components.Pluralize(heatmapTotal(data.Heatmap), "commit", "commits") }</span>
 									@components.HeatmapLegend()
 								</div>
 							</div>

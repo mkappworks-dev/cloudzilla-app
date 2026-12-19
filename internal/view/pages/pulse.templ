@@ -103,7 +103,7 @@ templ Pulse(data view.PulseData) {
 						Chart: data.PullsLast30, ChartMetric: "Pull requests opened", AccentClosed: "text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]",
 					})
 					@pulseStatCard(pulseStat{
-						Label: "Commits", Opened: data.RecentCommits, OpenedLabel: "commits", Closed: -1,
+						Label: "Commits", Opened: data.RecentCommits, OpenedLabel: components.Pluralize(data.RecentCommits, "commit", "commits"), Closed: -1,
 						Chart: data.CommitsLast30, ChartMetric: "Commits",
 					})
 				</div>

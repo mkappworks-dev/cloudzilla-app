@@ -63,3 +63,27 @@ func TestBlameRow_ContinuationDrawsAMarkerInsteadOfMetadata(t *testing.T) {
 		t.Errorf("continuation row = %s", out)
 	}
 }
+
+func TestBlameRow_HunkStartOpensWithAPhoneHeaderNamingTheCommit(t *testing.T) {
+	out := renderBlameRow(t, BlameLine{
+		LineNumber: 9, AuthorName: "ada", AuthorUsername: "ada-silva", ShortSHA: "abc1234", Subject: "Fix the router",
+		CommittedAt: time.Now().Add(-3 * time.Hour), CommitURL: "/x/y/commit/abc", HunkStart: true,
+	})
+	head, row, ok := strings.Cut(out, `<tr class="h-6`)
+	if !ok || !strings.Contains(head, `<tr class="sm:hidden`) || !strings.Contains(head, `colspan="3"`) {
+		t.Fatalf("want a sm:hidden full-width row before the line: %s", out)
+	}
+	for _, s := range []string{">ada-silva</a>", ">3 hours ago</time>", ">abc1234</a>", ">Fix the router</a>"} {
+		if !strings.Contains(head, s) {
+			t.Errorf("phone header missing %q in: %s", s, head)
+		}
+	}
+	if !strings.Contains(row, `class="max-sm:hidden w-[280px]`) {
+		t.Errorf("the commit column should hide below sm: %s", row)
+	}
+
+	cont := renderBlameRow(t, BlameLine{LineNumber: 10, ShortSHA: "abc1234", CommitURL: "/x/y/commit/abc"})
+	if strings.Contains(cont, "sm:hidden bg-muted") {
+		t.Errorf("a continuation line repeats the phone header: %s", cont)
+	}
+}

@@ -19,6 +19,7 @@ type BlameLine struct {
 	AuthorUsername string
 	AuthorEmail    string
 	ShortSHA    string
+	Subject     string
 	CommittedAt time.Time
 	CommitURL   string
 	// HunkStart is true for the first row in a run of consecutive lines from
@@ -28,20 +29,36 @@ type BlameLine struct {
 	Signature service.SignatureResult
 }
 
+// BlameRow renders one line. Below sm the commit column is hidden so the code keeps the width, and each run of lines
+// opens with a full-width row naming its commit instead.
 templ BlameRow(line BlameLine) {
-	// Below sm the commit column keeps only the SHA, so the code is not pushed off-screen.
-	<tr class={ "h-6 hover:bg-muted/50", templ.KV("border-t border-border", line.HunkStart && line.LineNumber > 1) }>
-		<td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+	if line.HunkStart {
+		<tr class={ "sm:hidden bg-muted/40", templ.KV("border-t border-border", line.LineNumber > 1) }>
+			<td colspan="3" class="p-0 font-sans text-xs">
+				// The table scrolls sideways with its longest line; sticking to the scroller's visible width keeps this
+				// header readable however far the code is scrolled.
+				<div class="sticky left-0 w-[100cqw] px-3 py-1.5">
+					<div class="flex items-center gap-2 min-w-0">
+						@blameAuthor(line, "font-medium text-foreground")
+						<time class="shrink-0 text-muted-foreground" datetime={ timefmt.ISO(line.CommittedAt) } title={ timefmt.DateTime(line.CommittedAt) } data-local-time="ago">{ timefmt.Ago(line.CommittedAt) }</time>
+						<a href={ templ.SafeURL(line.CommitURL) } class="ml-auto shrink-0 font-mono text-muted-foreground hover:text-foreground hover:underline">{ line.ShortSHA }</a>
+						@SignatureIcon(line.Signature)
+					</div>
+					if line.Subject != "" {
+						<a href={ templ.SafeURL(line.CommitURL) } class="block truncate text-muted-foreground hover:text-foreground">{ line.Subject }</a>
+					}
+				</div>
+			</td>
+		</tr>
+	}
+	<tr class={ "h-6 hover:bg-muted/50", templ.KV("sm:border-t sm:border-border", line.HunkStart && line.LineNumber > 1) }>
+		<td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
 			if line.HunkStart {
 				<div class="flex items-center gap-2 overflow-hidden">
 					<a href={ templ.SafeURL(line.CommitURL) } class="font-mono font-medium hover:underline shrink-0">{ line.ShortSHA }</a>
 					@SignatureIcon(line.Signature)
-					if line.AuthorUsername != "" {
-						<a href={ templ.SafeURL("/" + line.AuthorUsername) } title={ line.AuthorEmail } class="max-sm:hidden truncate text-muted-foreground hover:text-foreground hover:underline">{ line.AuthorUsername }</a>
-					} else {
-						<span title={ line.AuthorEmail } class="max-sm:hidden truncate text-muted-foreground">{ line.AuthorName }</span>
-					}
-					<time class="max-sm:hidden ml-auto shrink-0 text-muted-foreground" datetime={ timefmt.ISO(line.CommittedAt) } title={ timefmt.DateTime(line.CommittedAt) }>{ timefmt.Date(line.CommittedAt) }</time>
+					@blameAuthor(line, "text-muted-foreground")
+					<time class="ml-auto shrink-0 text-muted-foreground" datetime={ timefmt.ISO(line.CommittedAt) } title={ timefmt.DateTime(line.CommittedAt) }>{ timefmt.Date(line.CommittedAt) }</time>
 				</div>
 			} else {
 				<span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" aria-label="Same commit as the line above" role="img"></span>
@@ -52,4 +69,12 @@ templ BlameRow(line BlameLine) {
 		</td>
 		<td class="pl-4 pr-4 py-0 align-middle whitespace-pre">@CodeText(line.Code, line.CodeHTML)</td>
 	</tr>
+}
+
+templ blameAuthor(line BlameLine, class string) {
+	if line.AuthorUsername != "" {
+		<a href={ templ.SafeURL("/" + line.AuthorUsername) } title={ line.AuthorEmail } class={ "truncate hover:text-foreground hover:underline", class }>{ line.AuthorUsername }</a>
+	} else {
+		<span title={ line.AuthorEmail } class={ "truncate", class }>{ line.AuthorName }</span>
+	}
 }

@@ -21,8 +21,15 @@ func TestContributors_NoLineChangesShowsDash(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := sb.String()
-	if n := strings.Count(out, `aria-label="No line changes"`); n != 1 {
-		t.Errorf("want one 'No line changes' dash, got %d", n)
+	// The lines column and the phone row below the name each carry one; CSS shows one at a time.
+	if n := strings.Count(out, `aria-label="No line changes"`); n != 2 {
+		t.Errorf("want one 'No line changes' dash per layout, got %d", n)
+	}
+	if n := strings.Count(out, `<span class="text-success">+5</span>`); n != 2 {
+		t.Errorf("want +5 in the lines column and the phone row, got %d", n)
+	}
+	if !strings.Contains(out, `<div class="sm:hidden mt-1.5`) {
+		t.Error("no phone row under the contributor's name")
 	}
 	if !strings.Contains(out, "+5") {
 		t.Error("a contributor with additions lost its +N")

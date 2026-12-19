@@ -43,7 +43,7 @@ func TestImport_DefaultsToPrivateAndNamesTheMirrorInterval(t *testing.T) {
 
 func TestAccountSettings_EmailFollowsProfileAndSubtitleMatchesTheNav(t *testing.T) {
 	out := renderToString(t, pages.Settings(view.SettingsData{User: model.User{ID: 1, Username: "alice"}}))
-	idx := func(href string) int { return strings.Index(out, `<a href="`+href+`" class="block shrink-0`) }
+	idx := func(href string) int { return strings.Index(out, `<a href="`+href+`" data-label=`) }
 	for _, pair := range [][2]string{{"#profile", "#email"}, {"#email", "#appearance"}, {"#security", "#sessions"}, {"#sessions", "#ssh-keys"}} {
 		if a, b := idx(pair[0]), idx(pair[1]); a < 0 || b < 0 || a > b {
 			t.Errorf("settings nav puts %s after %s", pair[0], pair[1])

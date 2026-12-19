@@ -7,51 +7,55 @@ import (
 	"testing"
 )
 
-func TestSettingsSidebar(t *testing.T) {
-	items := []SettingsSidebarItem{
-		{Label: "General", Href: "/repo/settings", Key: "general"},
-		{Label: "Access", Href: "/repo/settings/access", Key: "access"},
-		{Label: "Webhooks", Href: "/repo/settings/webhooks", Key: "webhooks"},
-		{Label: "Archive", Href: "/repo/settings/archive", Key: "archive", Danger: true, GroupLabel: "Danger zone"},
-		{Label: "Delete repository", Href: "/repo/settings/delete", Key: "delete", Danger: true},
-	}
-
+func renderSettingsSidebar(t *testing.T, d SettingsSidebarData) string {
+	t.Helper()
 	var buf bytes.Buffer
-	if err := SettingsSidebar(SettingsSidebarData{Items: items, Active: "access"}).Render(context.Background(), &buf); err != nil {
+	if err := SettingsSidebar(d).Render(context.Background(), &buf); err != nil {
 		t.Fatalf("render error: %v", err)
 	}
-	out := buf.String()
+	return buf.String()
+}
 
-	if !strings.Contains(out, `aria-label="Settings sections"`) {
-		t.Errorf("missing aria-label on nav")
+func TestSettingsSidebar(t *testing.T) {
+	items := []SettingsSidebarItem{
+		{Label: "General", Href: "#general", Key: "general"},
+		{Label: "Delete repository", Href: "#delete", Key: "delete", Danger: true},
+		{Label: "Access", Href: "#access", Key: "access"},
+		{Label: "Members", Href: "#members", Key: "members", Count: "7"},
 	}
+	out := renderSettingsSidebar(t, SettingsSidebarData{Items: items, Active: "access"})
 
-	if !strings.Contains(out, `aria-current="page"`) {
-		t.Errorf("missing aria-current=page on active item")
+	if n := strings.Count(out, `aria-label="Settings sections"`); n != 3 {
+		t.Errorf("want the aside and both menus labelled Settings sections, got %d", n)
 	}
+	// One copy of the menu is the phone picker, the other the strip and sidebar; each marks the current section once.
+	if n := strings.Count(out, `aria-current="page"`); n != 2 {
+		t.Errorf("want aria-current once per menu, got %d", n)
+	}
+	if !strings.Contains(out, `<span data-settings-current class="min-w-0 truncate font-medium text-foreground">Access</span>`) {
+		t.Errorf("picker summary does not name the current section")
+	}
+	if strings.Count(out, "Danger zone") != 2 {
+		t.Errorf("want a Danger zone heading in the picker and the sidebar")
+	}
+	strip := out[strings.Index(out, "data-scroll-strip"):]
+	if strings.Index(strip, "#delete") < strings.Index(strip, "#members") {
+		t.Errorf("danger items must come after every other item")
+	}
+	if !strings.Contains(out, ">7</span>") {
+		t.Errorf("missing the Members count")
+	}
+}
 
-	idx := strings.Index(out, `aria-current="page"`)
-	if idx == -1 {
-		t.Fatalf("aria-current not found at all")
+func TestSettingsSidebarDefaultsToFirstItem(t *testing.T) {
+	out := renderSettingsSidebar(t, SettingsSidebarData{Items: []SettingsSidebarItem{
+		{Label: "Profile", Href: "#profile"},
+		{Label: "Email", Href: "#email"},
+	}})
+	if n := strings.Count(out, `aria-current="page"`); n != 2 {
+		t.Fatalf("want aria-current once per menu, got %d", n)
 	}
-	remaining := out[:idx] + out[idx+len(`aria-current="page"`):]
-	if strings.Contains(remaining, `aria-current`) {
-		t.Errorf("aria-current present on more than one item")
-	}
-
-	if !strings.Contains(out, "Danger zone") {
-		t.Errorf("missing GroupLabel text in output")
-	}
-
-	for _, label := range []string{"General", "Access", "Webhooks", "Archive", "Delete repository"} {
-		if !strings.Contains(out, label) {
-			t.Errorf("missing label %q in output", label)
-		}
-	}
-
-	for _, href := range []string{"/repo/settings", "/repo/settings/access", "/repo/settings/webhooks", "/repo/settings/archive", "/repo/settings/delete"} {
-		if !strings.Contains(out, href) {
-			t.Errorf("missing href %q in output", href)
-		}
+	if !strings.Contains(out, `href="#profile" data-label="Profile" aria-current="page"`) {
+		t.Errorf("first item is not current: %s", out)
 	}
 }

@@ -35,13 +35,30 @@
 
 <div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
   <aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
-    <nav data-scroll-strip class="lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <a href="#instance-settings" class="shrink-0 px-2.5 py-1.5 rounded-md bg-accent text-foreground font-medium" aria-current="true">Instance settings</a>
-      <a href="#invitations" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Invitations</a>
-      <a href="#terms" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Terms of service</a>
-      <a href="#recovery-contact" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Recovery contact</a>
-      <a href="#commit-signing" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Commit signing</a>
-      <a href="#email-verification" class="shrink-0 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Email verification</a>
+    <nav aria-label="Settings sections" class="md:hidden pb-2">
+      <details data-settings-picker class="group relative">
+        <summary class="list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 h-9 px-3 rounded-md border border-border bg-card text-[13px] cursor-pointer hover:bg-accent">
+          <span class="text-muted-foreground">Section</span>
+          <span data-settings-current class="min-w-0 truncate font-medium text-foreground">Instance settings</span>
+          <svg class="ml-auto shrink-0 text-muted-foreground transition-transform group-open:rotate-180" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </summary>
+        <div class="absolute inset-x-0 top-full mt-1 z-30 max-h-[70vh] overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-lg p-1 flex flex-col gap-0.5 text-[13px]">
+          <a href="#instance-settings" data-label="Instance settings" aria-current="page" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md font-medium bg-accent text-foreground">Instance settings</a>
+          <a href="#invitations" data-label="Invitations" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Invitations</a>
+          <a href="#terms" data-label="Terms of service" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Terms of service</a>
+          <a href="#recovery-contact" data-label="Recovery contact" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Recovery contact</a>
+          <a href="#commit-signing" data-label="Commit signing" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Commit signing</a>
+          <a href="#email-verification" data-label="Email verification" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Email verification</a>
+        </div>
+      </details>
+    </nav>
+    <nav data-scroll-strip aria-label="Settings sections" class="max-md:hidden lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <a href="#instance-settings" data-label="Instance settings" aria-current="page" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md font-medium bg-accent text-foreground">Instance settings</a>
+      <a href="#invitations" data-label="Invitations" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Invitations</a>
+      <a href="#terms" data-label="Terms of service" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Terms of service</a>
+      <a href="#recovery-contact" data-label="Recovery contact" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Recovery contact</a>
+      <a href="#commit-signing" data-label="Commit signing" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Commit signing</a>
+      <a href="#email-verification" data-label="Email verification" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Email verification</a>
     </nav>
   </aside>
   <div class="col-span-12 lg:col-span-1 space-y-10">

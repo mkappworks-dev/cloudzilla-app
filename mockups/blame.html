@@ -81,11 +81,11 @@
         <h3 class="text-[13px] font-medium">internal/router/router.go</h3>
         <span class="text-[12px] text-muted-foreground ml-auto">27 lines · 2 contributors</span>
       </header>
-      <div data-scroll-strip class="hl overflow-x-auto">
+      <div data-scroll-strip class="hl overflow-x-auto @container">
         <table class="w-full font-mono text-[12.5px] leading-[1.6]">
           <caption class="sr-only">Per-line blame annotations for internal/router/router.go</caption>
           <colgroup>
-            <col class="w-[84px] sm:w-[280px]"/>
+            <col class="max-sm:hidden w-[280px]"/>
             <col style="width: 48px"/>
             <col/>
           </colgroup>
@@ -97,13 +97,26 @@
             </tr>
           </thead>
           <tbody>
+            <tr class="sm:hidden bg-muted/40">
+              <td colspan="3" class="p-0 font-sans text-xs">
+                <div class="sticky left-0 w-[100cqw] px-3 py-1.5">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <a href="profile.html" title="malith@users.noreply.localhost" class="truncate hover:text-foreground hover:underline font-medium text-foreground">malith</a>
+                    <time class="shrink-0 text-muted-foreground" datetime="2026-04-29T11:00:00Z" data-local-time="ago">7 months ago</time>
+                    <a href="commit.html" class="ml-auto shrink-0 font-mono text-muted-foreground hover:text-foreground hover:underline">96a6f51</a>
+                    <span data-signature="verified-ssh" data-icon></span>
+                  </div>
+                  <a href="commit.html" class="block truncate text-muted-foreground hover:text-foreground">Add the chi router and health check</a>
+                </div>
+              </td>
+            </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <div class="flex items-center gap-2 overflow-hidden">
                   <a href="commit.html" class="font-mono font-medium hover:underline shrink-0">96a6f51</a>
                   <span data-signature="verified-ssh" data-icon></span>
-                  <a href="profile.html" title="malith@users.noreply.localhost" class="max-sm:hidden truncate text-muted-foreground hover:text-foreground hover:underline">malith</a>
-                  <time class="max-sm:hidden ml-auto shrink-0 text-muted-foreground" datetime="2026-04-29T11:00:00Z" title="Apr 29, 2026 11:00 UTC">Apr 29, 2026</time>
+                  <a href="profile.html" title="malith@users.noreply.localhost" class="truncate hover:text-foreground hover:underline text-muted-foreground">malith</a>
+                  <time class="ml-auto shrink-0 text-muted-foreground" datetime="2026-04-29T11:00:00Z" title="Apr 29, 2026 11:00 UTC">Apr 29, 2026</time>
                 </div>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -112,7 +125,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre"><span class="hl-k">package</span> router</td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -121,7 +134,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre"> </td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -130,7 +143,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre"><span class="hl-k">import</span> (</td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -139,7 +152,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">	<span class="hl-s">&quot;net/http&quot;</span></td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -148,7 +161,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre"> </td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -157,7 +170,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">	<span class="hl-s">&quot;github.com/go-chi/chi/v5&quot;</span></td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -166,7 +179,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">	<span class="hl-s">&quot;github.com/mkappworks-dev/cloudzilla-app/internal/handler&quot;</span></td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -174,13 +187,26 @@
               </td>
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">)</td>
             </tr>
-            <tr class="h-6 hover:bg-muted/50 border-t border-border">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+            <tr class="sm:hidden bg-muted/40 border-t border-border">
+              <td colspan="3" class="p-0 font-sans text-xs">
+                <div class="sticky left-0 w-[100cqw] px-3 py-1.5">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <a href="profile.html" title="daisy@users.noreply.localhost" class="truncate hover:text-foreground hover:underline font-medium text-foreground">daisy</a>
+                    <time class="shrink-0 text-muted-foreground" datetime="2026-05-05T11:00:00Z" data-local-time="ago">7 months ago</time>
+                    <a href="commit.html" class="ml-auto shrink-0 font-mono text-muted-foreground hover:text-foreground hover:underline">2a5f3ec</a>
+                    <span data-signature="partial" data-icon></span>
+                  </div>
+                  <a href="commit.html" class="block truncate text-muted-foreground hover:text-foreground">Mount the API under /api</a>
+                </div>
+              </td>
+            </tr>
+            <tr class="h-6 hover:bg-muted/50 sm:border-t sm:border-border">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <div class="flex items-center gap-2 overflow-hidden">
                   <a href="commit.html" class="font-mono font-medium hover:underline shrink-0">2a5f3ec</a>
                   <span data-signature="partial" data-icon></span>
-                  <a href="profile.html" title="daisy@users.noreply.localhost" class="max-sm:hidden truncate text-muted-foreground hover:text-foreground hover:underline">daisy</a>
-                  <time class="max-sm:hidden ml-auto shrink-0 text-muted-foreground" datetime="2026-05-05T11:00:00Z" title="May 5, 2026 11:00 UTC">May 5, 2026</time>
+                  <a href="profile.html" title="daisy@users.noreply.localhost" class="truncate hover:text-foreground hover:underline text-muted-foreground">daisy</a>
+                  <time class="ml-auto shrink-0 text-muted-foreground" datetime="2026-05-05T11:00:00Z" title="May 5, 2026 11:00 UTC">May 5, 2026</time>
                 </div>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -189,7 +215,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre"> </td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -198,7 +224,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre"><span class="hl-c1">// New returns a chi router with all Cloudzilla routes registered.</span></td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -207,7 +233,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre"><span class="hl-k">func</span> <span class="hl-nf">New</span>(h *handler.Handlers) http.Handler {</td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -215,13 +241,26 @@
               </td>
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">	r := chi.<span class="hl-nf">NewRouter</span>()</td>
             </tr>
-            <tr class="h-6 hover:bg-muted/50 border-t border-border">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+            <tr class="sm:hidden bg-muted/40 border-t border-border">
+              <td colspan="3" class="p-0 font-sans text-xs">
+                <div class="sticky left-0 w-[100cqw] px-3 py-1.5">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <a href="profile.html" title="malith@users.noreply.localhost" class="truncate hover:text-foreground hover:underline font-medium text-foreground">malith</a>
+                    <time class="shrink-0 text-muted-foreground" datetime="2026-05-09T11:00:00Z" data-local-time="ago">7 months ago</time>
+                    <a href="commit.html" class="ml-auto shrink-0 font-mono text-muted-foreground hover:text-foreground hover:underline">c0ca250</a>
+                    <span data-signature="unverified" data-icon></span>
+                  </div>
+                  <a href="commit.html" class="block truncate text-muted-foreground hover:text-foreground">Serve static assets with a content hash</a>
+                </div>
+              </td>
+            </tr>
+            <tr class="h-6 hover:bg-muted/50 sm:border-t sm:border-border">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <div class="flex items-center gap-2 overflow-hidden">
                   <a href="commit.html" class="font-mono font-medium hover:underline shrink-0">c0ca250</a>
                   <span data-signature="unverified" data-icon></span>
-                  <a href="profile.html" title="malith@users.noreply.localhost" class="max-sm:hidden truncate text-muted-foreground hover:text-foreground hover:underline">malith</a>
-                  <time class="max-sm:hidden ml-auto shrink-0 text-muted-foreground" datetime="2026-05-09T11:00:00Z" title="May 9, 2026 11:00 UTC">May 9, 2026</time>
+                  <a href="profile.html" title="malith@users.noreply.localhost" class="truncate hover:text-foreground hover:underline text-muted-foreground">malith</a>
+                  <time class="ml-auto shrink-0 text-muted-foreground" datetime="2026-05-09T11:00:00Z" title="May 9, 2026 11:00 UTC">May 9, 2026</time>
                 </div>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -230,7 +269,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre"> </td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -239,7 +278,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">	r.<span class="hl-nf">Get</span>(<span class="hl-s">&quot;/&quot;</span>, h.Home)</td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -248,7 +287,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">	r.<span class="hl-nf">Get</span>(<span class="hl-s">&quot;/explore&quot;</span>, h.Explore)</td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -256,12 +295,24 @@
               </td>
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre"> </td>
             </tr>
-            <tr class="h-6 hover:bg-muted/50 border-t border-border">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+            <tr class="sm:hidden bg-muted/40 border-t border-border">
+              <td colspan="3" class="p-0 font-sans text-xs">
+                <div class="sticky left-0 w-[100cqw] px-3 py-1.5">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <a href="profile.html" title="malith@users.noreply.localhost" class="truncate hover:text-foreground hover:underline font-medium text-foreground">malith</a>
+                    <time class="shrink-0 text-muted-foreground" datetime="2026-05-13T11:00:00Z" data-local-time="ago">7 months ago</time>
+                    <a href="commit.html" class="ml-auto shrink-0 font-mono text-muted-foreground hover:text-foreground hover:underline">420b44b</a>
+                  </div>
+                  <a href="commit.html" class="block truncate text-muted-foreground hover:text-foreground">Wire the session middleware</a>
+                </div>
+              </td>
+            </tr>
+            <tr class="h-6 hover:bg-muted/50 sm:border-t sm:border-border">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <div class="flex items-center gap-2 overflow-hidden">
                   <a href="commit.html" class="font-mono font-medium hover:underline shrink-0">420b44b</a>
-                  <a href="profile.html" title="malith@users.noreply.localhost" class="max-sm:hidden truncate text-muted-foreground hover:text-foreground hover:underline">malith</a>
-                  <time class="max-sm:hidden ml-auto shrink-0 text-muted-foreground" datetime="2026-05-13T11:00:00Z" title="May 13, 2026 11:00 UTC">May 13, 2026</time>
+                  <a href="profile.html" title="malith@users.noreply.localhost" class="truncate hover:text-foreground hover:underline text-muted-foreground">malith</a>
+                  <time class="ml-auto shrink-0 text-muted-foreground" datetime="2026-05-13T11:00:00Z" title="May 13, 2026 11:00 UTC">May 13, 2026</time>
                 </div>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -269,13 +320,26 @@
               </td>
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">	r.<span class="hl-nf">Route</span>(<span class="hl-s">&quot;/{owner}/{repo}&quot;</span>, <span class="hl-k">func</span>(<span class="hl-nf">r</span> chi.Router) {</td>
             </tr>
-            <tr class="h-6 hover:bg-muted/50 border-t border-border">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+            <tr class="sm:hidden bg-muted/40 border-t border-border">
+              <td colspan="3" class="p-0 font-sans text-xs">
+                <div class="sticky left-0 w-[100cqw] px-3 py-1.5">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <a href="profile.html" title="malith@users.noreply.localhost" class="truncate hover:text-foreground hover:underline font-medium text-foreground">malith</a>
+                    <time class="shrink-0 text-muted-foreground" datetime="2026-05-09T11:00:00Z" data-local-time="ago">7 months ago</time>
+                    <a href="commit.html" class="ml-auto shrink-0 font-mono text-muted-foreground hover:text-foreground hover:underline">c0ca250</a>
+                    <span data-signature="unverified" data-icon></span>
+                  </div>
+                  <a href="commit.html" class="block truncate text-muted-foreground hover:text-foreground">Serve static assets with a content hash</a>
+                </div>
+              </td>
+            </tr>
+            <tr class="h-6 hover:bg-muted/50 sm:border-t sm:border-border">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <div class="flex items-center gap-2 overflow-hidden">
                   <a href="commit.html" class="font-mono font-medium hover:underline shrink-0">c0ca250</a>
                   <span data-signature="unverified" data-icon></span>
-                  <a href="profile.html" title="malith@users.noreply.localhost" class="max-sm:hidden truncate text-muted-foreground hover:text-foreground hover:underline">malith</a>
-                  <time class="max-sm:hidden ml-auto shrink-0 text-muted-foreground" datetime="2026-05-09T11:00:00Z" title="May 9, 2026 11:00 UTC">May 9, 2026</time>
+                  <a href="profile.html" title="malith@users.noreply.localhost" class="truncate hover:text-foreground hover:underline text-muted-foreground">malith</a>
+                  <time class="ml-auto shrink-0 text-muted-foreground" datetime="2026-05-09T11:00:00Z" title="May 9, 2026 11:00 UTC">May 9, 2026</time>
                 </div>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -284,7 +348,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">		r.<span class="hl-nf">Get</span>(<span class="hl-s">&quot;/&quot;</span>, h.PageRepo)</td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -292,13 +356,26 @@
               </td>
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">		r.<span class="hl-nf">Get</span>(<span class="hl-s">&quot;/tree/*&quot;</span>, h.PageTree)</td>
             </tr>
-            <tr class="h-6 hover:bg-muted/50 border-t border-border">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+            <tr class="sm:hidden bg-muted/40 border-t border-border">
+              <td colspan="3" class="p-0 font-sans text-xs">
+                <div class="sticky left-0 w-[100cqw] px-3 py-1.5">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <a href="profile.html" title="daisy@users.noreply.localhost" class="truncate hover:text-foreground hover:underline font-medium text-foreground">daisy</a>
+                    <time class="shrink-0 text-muted-foreground" datetime="2026-05-12T11:00:00Z" data-local-time="ago">7 months ago</time>
+                    <a href="commit.html" class="ml-auto shrink-0 font-mono text-muted-foreground hover:text-foreground hover:underline">1439e1e</a>
+                    <span data-signature="verified-gpg" data-icon></span>
+                  </div>
+                  <a href="commit.html" class="block truncate text-muted-foreground hover:text-foreground">Return 404 for an empty repository</a>
+                </div>
+              </td>
+            </tr>
+            <tr class="h-6 hover:bg-muted/50 sm:border-t sm:border-border">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <div class="flex items-center gap-2 overflow-hidden">
                   <a href="commit.html" class="font-mono font-medium hover:underline shrink-0">1439e1e</a>
                   <span data-signature="verified-gpg" data-icon></span>
-                  <a href="profile.html" title="daisy@users.noreply.localhost" class="max-sm:hidden truncate text-muted-foreground hover:text-foreground hover:underline">daisy</a>
-                  <time class="max-sm:hidden ml-auto shrink-0 text-muted-foreground" datetime="2026-05-12T11:00:00Z" title="May 12, 2026 11:00 UTC">May 12, 2026</time>
+                  <a href="profile.html" title="daisy@users.noreply.localhost" class="truncate hover:text-foreground hover:underline text-muted-foreground">daisy</a>
+                  <time class="ml-auto shrink-0 text-muted-foreground" datetime="2026-05-12T11:00:00Z" title="May 12, 2026 11:00 UTC">May 12, 2026</time>
                 </div>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -307,7 +384,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">		r.<span class="hl-nf">Get</span>(<span class="hl-s">&quot;/blob/*&quot;</span>, h.PageBlob)</td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -316,7 +393,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">		r.<span class="hl-nf">Get</span>(<span class="hl-s">&quot;/blame/*&quot;</span>, h.PageBlame)</td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -324,13 +401,26 @@
               </td>
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">		r.<span class="hl-nf">Get</span>(<span class="hl-s">&quot;/commits/*&quot;</span>, h.PageCommits)</td>
             </tr>
-            <tr class="h-6 hover:bg-muted/50 border-t border-border">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+            <tr class="sm:hidden bg-muted/40 border-t border-border">
+              <td colspan="3" class="p-0 font-sans text-xs">
+                <div class="sticky left-0 w-[100cqw] px-3 py-1.5">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <a href="profile.html" title="malith@users.noreply.localhost" class="truncate hover:text-foreground hover:underline font-medium text-foreground">malith</a>
+                    <time class="shrink-0 text-muted-foreground" datetime="2026-04-29T11:00:00Z" data-local-time="ago">7 months ago</time>
+                    <a href="commit.html" class="ml-auto shrink-0 font-mono text-muted-foreground hover:text-foreground hover:underline">96a6f51</a>
+                    <span data-signature="verified-ssh" data-icon></span>
+                  </div>
+                  <a href="commit.html" class="block truncate text-muted-foreground hover:text-foreground">Add the chi router and health check</a>
+                </div>
+              </td>
+            </tr>
+            <tr class="h-6 hover:bg-muted/50 sm:border-t sm:border-border">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <div class="flex items-center gap-2 overflow-hidden">
                   <a href="commit.html" class="font-mono font-medium hover:underline shrink-0">96a6f51</a>
                   <span data-signature="verified-ssh" data-icon></span>
-                  <a href="profile.html" title="malith@users.noreply.localhost" class="max-sm:hidden truncate text-muted-foreground hover:text-foreground hover:underline">malith</a>
-                  <time class="max-sm:hidden ml-auto shrink-0 text-muted-foreground" datetime="2026-04-29T11:00:00Z" title="Apr 29, 2026 11:00 UTC">Apr 29, 2026</time>
+                  <a href="profile.html" title="malith@users.noreply.localhost" class="truncate hover:text-foreground hover:underline text-muted-foreground">malith</a>
+                  <time class="ml-auto shrink-0 text-muted-foreground" datetime="2026-04-29T11:00:00Z" title="Apr 29, 2026 11:00 UTC">Apr 29, 2026</time>
                 </div>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -339,7 +429,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">		r.<span class="hl-nf">Get</span>(<span class="hl-s">&quot;/pulse&quot;</span>, h.PagePulse)</td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -348,7 +438,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">	})</td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -357,7 +447,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre"> </td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">
@@ -366,7 +456,7 @@
               <td class="pl-4 pr-4 py-0 align-middle whitespace-pre">	<span class="hl-k">return</span> r</td>
             </tr>
             <tr class="h-6 hover:bg-muted/50">
-              <td class="w-[84px] sm:w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
+              <td class="max-sm:hidden w-[280px] px-3 py-0 align-middle text-xs border-r border-border bg-card whitespace-nowrap">
                 <span class="block h-6 w-0.5 ml-1 bg-muted-foreground/50" role="img" aria-label="Same commit as the line above"></span>
               </td>
               <td class="select-none text-muted-foreground px-3 py-0 text-right align-middle border-r border-border bg-muted/40">

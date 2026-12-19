@@ -55,26 +55,22 @@ templ Contributors(data view.ContributorsData) {
 											@components.Avatar(row.Username, components.AvatarSizeSM, row.Username)
 											<span class="text-[13px] font-medium">{ row.Username }</span>
 										</div>
+										// Below sm the line and weekly columns are hidden, so the row carries them on a second line.
+										<div class="sm:hidden mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[12px] text-muted-foreground">
+											<span>
+												@contributorLines(row)
+											</span>
+											@contributorWeekly(row)
+										</div>
 									}
 									@components.TableCell(templ.Attributes{"class": "text-right font-semibold font-mono"}) {
 										{ strconv.Itoa(row.Commits) }
 									}
 									@components.TableCell(templ.Attributes{"class": "text-right hidden sm:table-cell font-mono text-[12px]"}) {
-										if row.Additions == 0 && row.Deletions == 0 {
-											<span class="text-muted-foreground" role="img" aria-label="No line changes">—</span>
-										}
-										if row.Additions > 0 {
-											<span class="text-success">+{ strconv.Itoa(row.Additions) }</span>
-										}
-										if row.Deletions > 0 {
-											<span class="text-destructive">−{ strconv.Itoa(row.Deletions) }</span>
-										}
+										@contributorLines(row)
 									}
 									@components.TableCell(templ.Attributes{"class": "hidden md:table-cell text-muted-foreground"}) {
-										<div class="flex items-center gap-2">
-											@components.Sparkline(row.Timeline, 80, 24, contributorActivityLabel(row))
-											<span class="font-mono text-xs whitespace-nowrap" aria-hidden="true">0–{ strconv.Itoa(peakOf(row.Timeline)) } / week</span>
-										</div>
+										@contributorWeekly(row)
 									}
 								}
 							}
@@ -87,6 +83,25 @@ templ Contributors(data view.ContributorsData) {
 		</div>
 		}
 	}
+}
+
+templ contributorLines(row service.ContributorWithTimeline) {
+	if row.Additions == 0 && row.Deletions == 0 {
+		<span class="text-muted-foreground" role="img" aria-label="No line changes">—</span>
+	}
+	if row.Additions > 0 {
+		<span class="text-success">+{ strconv.Itoa(row.Additions) }</span>
+	}
+	if row.Deletions > 0 {
+		<span class="text-destructive">−{ strconv.Itoa(row.Deletions) }</span>
+	}
+}
+
+templ contributorWeekly(row service.ContributorWithTimeline) {
+	<div class="flex items-center gap-2">
+		@components.Sparkline(row.Timeline, 80, 24, contributorActivityLabel(row))
+		<span class="font-mono text-xs whitespace-nowrap" aria-hidden="true">0–{ strconv.Itoa(peakOf(row.Timeline)) } / week</span>
+	</div>
 }
 
 func contributorActivityLabel(row service.ContributorWithTimeline) string {
