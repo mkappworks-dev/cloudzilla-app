@@ -776,3 +776,8 @@ phone level at 8.04, after tickets 174–190 (#434–#437); much of the drop is 
 enriched CI repository read "All checks have passed" above a failed run). Opened as tickets: 191–221, all
 `ready-for-agent`, in five branches. Details, feature gaps and harness notes in
 [audit.md](./audit.md#wave-14-re-score-2026-12-19).
+
+2026-12-19 (wave 14 correction): the four pull request states were re-shot on a fixture whose checks agree and
+re-scored by the same two reviewers. Corrected overall **8.41** (Claude 8.29, Codex 8.53), -0.07 from wave 13 instead
+of -0.13; the pull request conversation moves from 7.97 to 8.53. Tickets 191–221 stand. Details in
+[audit.md](./audit.md#corrected-scores).

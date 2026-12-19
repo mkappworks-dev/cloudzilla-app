@@ -98,3 +98,7 @@ Stays open for the next wave.
 (#434–#437); much of the drop is one harness artefact (checks banner over a failed run). Scores, findings, feature gaps
 and the harness are in audit.md; findings both reviewers named are tickets 191–221 (`ready-for-agent`) in five
 branches, not fixed here. Stays open for the next wave.
+
+2026-12-19 (wave 14 correction): with the four pull request states re-shot on consistent data, wave 14 is 8.41
+(Claude 8.29, Codex 8.53), -0.07 from wave 13 rather than -0.13. Tickets 191–221 stand; see audit.md, "Corrected
+scores".
