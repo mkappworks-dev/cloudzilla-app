@@ -39,6 +39,11 @@ const (
 // searchTypes are the tab values Search honors; anything else, from a hand-typed or stale link, searches All.
 var searchTypes = []string{"all", "repos", "issues", "pulls", "users", "orgs"}
 
+// SearchTypeNames lists the types a search can narrow to, in tab order, for a page that names them.
+func SearchTypeNames() []string {
+	return []string{"repos", "orgs", "issues", "pulls", "users"}
+}
+
 // SearchParams is one search request. Page applies to a single type; the All tab shows only a preview per type.
 type SearchParams struct {
 	Query, Type, Sort string
@@ -63,8 +68,8 @@ type SearchResults struct {
 	Type   string // "all","repos","issues","pulls","users","orgs"
 	Sort   string
 	Page   int
-	// TypeFallback means the request named a type that doesn't exist, so All was searched instead.
-	TypeFallback bool
+	// IgnoredType is a type the request named that doesn't exist, so All was searched instead.
+	IgnoredType string
 }
 
 // Empty reports whether nothing matched in any group.
@@ -123,17 +128,16 @@ func (s *SearchService) Search(ctx context.Context, p SearchParams) (*SearchResu
 	if p.Sort != SearchSortNewest && p.Sort != SearchSortUpdated {
 		p.Sort = SearchSortBest
 	}
-	known := slices.Contains(searchTypes, p.Type)
-	fallback := p.Type != "" && !known
-	if !known {
-		p.Type = ""
+	var ignored string
+	if !slices.Contains(searchTypes, p.Type) {
+		ignored, p.Type = p.Type, ""
 	}
 	all := p.Type == "all" || p.Type == ""
 	page := 1
 	if !all {
 		page = min(max(p.Page, 1), searchMaxPage)
 	}
-	results := &SearchResults{Query: p.Query, Type: p.Type, Sort: p.Sort, Page: page, TypeFallback: fallback}
+	results := &SearchResults{Query: p.Query, Type: p.Type, Sort: p.Sort, Page: page, IgnoredType: ignored}
 	opts := store.SearchOpts{Limit: SearchPerPage, Offset: (page - 1) * SearchPerPage, Sort: p.Sort}
 	if all {
 		opts.Limit = SearchPreviewPerGroup

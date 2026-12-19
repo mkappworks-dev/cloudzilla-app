@@ -67,8 +67,8 @@ templ Search(data view.SearchData) {
 			}
 			if data.Query != "" {
 				@components.TabBar(searchTabs(data))
-				if data.Results != nil && data.Results.TypeFallback {
-					<p class="text-sm text-muted-foreground">Showing all results.</p>
+				if data.Results != nil && data.Results.IgnoredType != "" {
+					@searchIgnoredType(data.Results.IgnoredType)
 				}
 				if data.Failed {
 					@components.Alert(components.AlertDestructive) {
@@ -255,6 +255,33 @@ func searchIsAll(data view.SearchData) bool { return data.Type == "all" || data.
 
 func searchShows(data view.SearchData, kind string) bool {
 	return searchIsAll(data) || data.Type == kind
+}
+
+templ searchIgnoredType(ignored string) {
+	@components.Alert(components.AlertInfo) {
+		@components.AlertTitle() {
+			<span class="break-all">Search doesn't recognise the type “{ ignored }”</span>
+		}
+		@components.AlertDescription() {
+			{{ names := service.SearchTypeNames() }}
+			Showing all results instead. The types are
+			for i, t := range names {
+				<code class="font-mono text-[12px]">{ t }</code>{ searchTypeListSep(i, len(names)) }
+			}
+		}
+	}
+}
+
+// searchTypeListSep follows item i of n in the notice's sentence.
+func searchTypeListSep(i, n int) string {
+	switch {
+	case i == n-1:
+		return ", the same as the tabs above."
+	case i == n-2:
+		return " and "
+	default:
+		return ", "
+	}
 }
 
 func searchTabs(data view.SearchData) []components.Tab {

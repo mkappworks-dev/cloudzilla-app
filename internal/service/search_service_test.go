@@ -87,8 +87,8 @@ func TestSearch_TypeSelectsEntityKinds(t *testing.T) {
 		if len(got.Repos) != 1 || len(got.Issues) != 1 || len(got.Pulls) != 1 || got.Type != "" {
 			t.Errorf("repos=%d issues=%d pulls=%d type=%q, want the All results", len(got.Repos), len(got.Issues), len(got.Pulls), got.Type)
 		}
-		if !got.TypeFallback {
-			t.Error("TypeFallback = false, want true so the page can say it fell back to All")
+		if got.IgnoredType != "bogus" {
+			t.Errorf("IgnoredType = %q, want the type the page should name as ignored", got.IgnoredType)
 		}
 		if got.Totals.Repos != 1 || got.Totals.Issues != 1 || got.Totals.Pulls != 1 {
 			t.Errorf("totals = %+v, want real counts", got.Totals)

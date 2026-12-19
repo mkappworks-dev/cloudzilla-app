@@ -82,7 +82,7 @@
 
   var query = '';
   var type = 'all';
-  var fellBack = false;
+  var ignoredType = '';
 
   // Marks words that start with a query token, like components.Highlight.
   function hl(text, q) {
@@ -228,6 +228,16 @@
       '<a href="#" class="' + PAGER_LINK + '">Next →</a></nav>';
   }
 
+  // search.templ searchIgnoredType: a type= the search doesn't know, named with the ones it does.
+  function ignoredNotice(t) {
+    var names = ['repos', 'orgs', 'issues', 'pulls', 'users'];
+    var list = names.map(function (n, i) {
+      return '<code class="font-mono text-[12px]">' + n + '</code>' + (i === names.length - 1 ? ', the same as the tabs above.' : i === names.length - 2 ? ' and ' : ', ');
+    }).join('');
+    return '<div role="alert" class="relative w-full rounded-md border p-4 border-primary/30 bg-primary/5 text-foreground">' +
+      '<h5 class="mb-1 font-medium leading-none tracking-tight"><span class="break-all">Search doesn\'t recognise the type “' + esc(t) + '”</span></h5>' +
+      '<div class="text-sm [&_p]:leading-relaxed opacity-90">Showing all results instead. The types are ' + list + '</div></div>';
+  }
   var ALERT = '<div role="alert" class="relative w-full rounded-md border p-4 border-destructive/40 bg-destructive/10 text-destructive">' +
     '<h5 class="mb-1 font-medium leading-none tracking-tight">Some results couldn\'t be loaded</h5>' +
     '<div class="text-sm [&_p]:leading-relaxed opacity-90">Search ran into an error, so this list may be incomplete. Try again in a moment.</div></div>';
@@ -263,7 +273,7 @@
     else Object.keys(GROUPS).forEach(function (k) { res[k + 'Shown'] = res[k]; });
     var shows = function (k) { return type === 'all' || type === k; };
     var html = tabs(res);
-    if (fellBack) html += '<p class="text-sm text-muted-foreground">Showing all results.</p>';
+    if (ignoredType) html += ignoredNotice(ignoredType);
     if (failed) html += ALERT;
     var empty = !res.repos.length && !res.orgs.length && !res.issues.length && !res.pulls.length && !res.users.length;
     if (!empty) html += toolbar(res);
@@ -291,7 +301,7 @@
   function go(q, t, push) {
     query = q;
     type = t;
-    if (push) fellBack = false;
+    if (push) ignoredType = '';
     input.value = q;
     syncClear();
     if (push) history.pushState(null, '', 'search.html?q=' + encodeURIComponent(q) + (t !== 'all' ? '&type=' + t : ''));
@@ -301,7 +311,7 @@
     var p = new URLSearchParams(location.search);
     var t = p.get('type');
     var known = TYPES.some(function (x) { return x[0] === t && t !== 'code'; });
-    fellBack = !!t && !known;
+    ignoredType = t && !known ? t : '';
     go((p.get('q') || '').trim(), known ? t : 'all', false);
   }
 
