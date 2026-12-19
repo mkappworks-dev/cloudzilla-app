@@ -28,7 +28,7 @@ func TestSettingsSidebar(t *testing.T) {
 	if n := strings.Count(out, `aria-label="Settings sections"`); n != 3 {
 		t.Errorf("want the aside and both menus labelled Settings sections, got %d", n)
 	}
-	// One copy of the menu is the phone picker, the other the strip and sidebar; each marks the current section once.
+	// One copy of the menu is the picker below lg, the other the sidebar; each marks the current section once.
 	if n := strings.Count(out, `aria-current="page"`); n != 2 {
 		t.Errorf("want aria-current once per menu, got %d", n)
 	}
@@ -38,8 +38,8 @@ func TestSettingsSidebar(t *testing.T) {
 	if strings.Count(out, "Danger zone") != 2 {
 		t.Errorf("want a Danger zone heading in the picker and the sidebar")
 	}
-	strip := out[strings.Index(out, "data-scroll-strip"):]
-	if strings.Index(strip, "#delete") < strings.Index(strip, "#members") {
+	sidebar := out[strings.Index(out, `class="max-lg:hidden`):]
+	if strings.Index(sidebar, "#delete") < strings.Index(sidebar, "#members") {
 		t.Errorf("danger items must come after every other item")
 	}
 	if !strings.Contains(out, ">7</span>") {

@@ -42,6 +42,15 @@ func notifSubject(n model.Notification) string {
 	return n.SubjectTitle
 }
 
+// notifNumber is the issue or pull request number a phone keeps beside the truncated subject; wider rows show it in
+// the reason that follows.
+func notifNumber(n model.Notification) string {
+	if (n.SubjectKind == model.ThreadKindIssue || n.SubjectKind == model.ThreadKindPull) && n.SubjectID > 0 {
+		return "#" + strconv.FormatInt(n.SubjectID, 10)
+	}
+	return ""
+}
+
 func notifTitle(n model.Notification) string {
 	switch n.Type {
 	case model.NotifPRReview:
@@ -95,63 +104,76 @@ func notifTitle(n model.Notification) string {
 	}
 }
 
-templ notifTypeIcon(t model.NotificationType) {
-	switch t {
-	case model.NotifPRReview, model.NotifReviewRequested:
-		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-	case model.NotifMention:
-		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 006 0v-1a10 10 0 10-3.92 7.94"/></svg>
-	case model.NotifPRMerged, model.NotifAutoMergeDisabled:
-		<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"/></svg>
-	case model.NotifDiscussionReply:
+// notifTypeIcon draws the thread's subject, as its list row does, so a closed pull request and a closed issue each keep
+// their own shape; only notifications that name no thread get an icon for the event.
+templ notifTypeIcon(n model.Notification) {
+	switch n.SubjectKind {
+	case model.ThreadKindPull:
+		switch n.Type {
+		case model.NotifPRMerged, model.NotifAutoMergeDisabled:
+			<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.254V3.25v.005a.75.75 0 110-.005v.004zm.45 1.9a2.25 2.25 0 10-1.95.218v5.256a2.25 2.25 0 101.5 0V7.123A5.735 5.735 0 009.25 9h1.378a2.251 2.251 0 100-1.5H9.25a4.25 4.25 0 01-3.8-2.346zM12.75 9a.75.75 0 100-1.5.75.75 0 000 1.5zm-8.5 4.5a.75.75 0 100-1.5.75.75 0 000 1.5z"/></svg>
+		case model.NotifPRClosed:
+			<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.25 1A2.25 2.25 0 014 5.372v5.256a2.251 2.251 0 11-1.5 0V5.372A2.251 2.251 0 013.25 1zm9.5 14a2.25 2.25 0 110-4.5 2.25 2.25 0 010 4.5zM2.5 3.25a.75.75 0 101.5 0 .75.75 0 00-1.5 0zM3.25 12a.75.75 0 100 1.5.75.75 0 000-1.5zm9.5 0a.75.75 0 100 1.5.75.75 0 000-1.5zm1.28-9.53a.75.75 0 010 1.06l-1.97 1.97 1.97 1.97a.75.75 0 11-1.06 1.06l-1.97-1.97-1.97 1.97a.75.75 0 01-1.06-1.06l1.97-1.97-1.97-1.97a.75.75 0 011.06-1.06l1.97 1.97 1.97-1.97a.75.75 0 011.06 0z"/></svg>
+		default:
+			<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zm5.677-.177L9.573.677A.25.25 0 0110 .854V2.5h1A2.5 2.5 0 0113.5 5v5.628a2.251 2.251 0 11-1.5 0V5a1 1 0 00-1-1h-1v1.646a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm8.25.75a.75.75 0 101.5 0 .75.75 0 00-1.5 0z"/></svg>
+		}
+	case model.ThreadKindIssue:
+		if n.Type == model.NotifIssueClosed {
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+		} else {
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+		}
+	case model.ThreadKindDiscussion:
 		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-	case model.NotifIssueClosed:
-		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
-	case model.NotifRepoTransfer:
-		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>
-	case model.NotifSecretAlert, model.NotifSecretAllowed, model.NotifTokenRevoked:
-		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.85 12.15L19 4M18 5l2 2M15 8l2 2"/></svg>
-	case model.NotifAssigned, model.NotifFollowed:
-		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>
-	case model.NotifRunFailed:
-		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>
-	case model.NotifMirrorFailed:
-		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M20 11a8 8 0 00-14.9-4M4 5v4h4M4 13a8 8 0 0014.9 4M20 19v-4h-4"/></svg>
 	default:
-		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+		switch n.Type {
+		case model.NotifRepoTransfer:
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>
+		case model.NotifSecretAlert, model.NotifSecretAllowed, model.NotifTokenRevoked:
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.85 12.15L19 4M18 5l2 2M15 8l2 2"/></svg>
+		case model.NotifFollowed:
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>
+		case model.NotifRunFailed:
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>
+		case model.NotifMirrorFailed:
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M20 11a8 8 0 00-14.9-4M4 5v4h4M4 13a8 8 0 0014.9 4M20 19v-4h-4"/></svg>
+		default:
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+		}
 	}
 }
 
-templ notifIconClass(t model.NotificationType, read bool) {
+templ notifIconClass(n model.Notification, read bool) {
+	{{ t := n.Type }}
 	if read {
 		<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border opacity-65">
-			@notifTypeIcon(t)
+			@notifTypeIcon(n)
 		</span>
 	} else {
 		switch t {
 		case model.NotifPRReview, model.NotifReviewRequested, model.NotifAssigned, model.NotifFollowed:
 			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-primary">
-				@notifTypeIcon(t)
+				@notifTypeIcon(n)
 			</span>
 		case model.NotifMention, model.NotifAutoMergeDisabled:
 			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-warning">
-				@notifTypeIcon(t)
+				@notifTypeIcon(n)
 			</span>
 		case model.NotifPRMerged:
 			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]">
-				@notifTypeIcon(t)
+				@notifTypeIcon(n)
 			</span>
 		case model.NotifDiscussionReply, model.NotifRepoTransfer:
 			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-primary">
-				@notifTypeIcon(t)
+				@notifTypeIcon(n)
 			</span>
-		case model.NotifIssueClosed, model.NotifSecretAlert, model.NotifTokenRevoked, model.NotifRunFailed, model.NotifMirrorFailed:
+		case model.NotifIssueClosed, model.NotifPRClosed, model.NotifSecretAlert, model.NotifTokenRevoked, model.NotifRunFailed, model.NotifMirrorFailed:
 			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-destructive">
-				@notifTypeIcon(t)
+				@notifTypeIcon(n)
 			</span>
 		default:
 			<span class="shrink-0 w-7 h-7 rounded-[6px] grid place-items-center bg-accent border border-border text-muted-foreground">
-				@notifTypeIcon(t)
+				@notifTypeIcon(n)
 			</span>
 		}
 	}
@@ -272,9 +294,8 @@ templ notifNavLink(label, filter string, nq notifQuery, count, all int, showCoun
 	>
 		<span>{ label }</span>
 		if nq.filtered() {
-			<span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap" title={ strconv.Itoa(count) + " of " + strconv.Itoa(all) + " match the filters" }>
-				<span class="text-foreground">{ strconv.Itoa(count) }</span><span aria-hidden="true">/{ strconv.Itoa(all) }</span>
-				<span class="sr-only">of { strconv.Itoa(all) } match</span>
+			<span class="text-[12px] text-muted-foreground whitespace-nowrap" title={ strconv.Itoa(count) + " of " + strconv.Itoa(all) + " match the filters" }>
+				<span class="font-mono text-foreground">{ strconv.Itoa(count) }</span> of <span class="font-mono">{ strconv.Itoa(all) }</span>
 			</span>
 		} else if showCount {
 			<span class="font-mono text-[12px] text-muted-foreground">{ strconv.Itoa(count) }</span>
@@ -339,11 +360,16 @@ templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 				data-saved?={ g.Saved }
 				@change="count()"
 			/>
-			@notifIconClass(g.Type, read)
+			@notifIconClass(g.Notification, read)
 			// Below lg the right-hand column leaves the title a few characters, so subject and title take a line each.
 			<a href={ templ.SafeURL(g.SubjectURL) } class="min-w-0 flex-1 truncate max-lg:whitespace-normal">
 				if g.SubjectTitle != "" {
-					<span class={ "text-[13.5px] max-lg:block max-lg:truncate", templ.KV("font-semibold", !read), templ.KV("text-muted-foreground", read) }>{ notifSubject(g.Notification) }</span>
+					<span class={ "text-[13.5px] max-lg:flex max-lg:min-w-0", templ.KV("font-semibold", !read), templ.KV("text-muted-foreground", read) }>
+						<span class="max-lg:truncate">{ notifSubject(g.Notification) }</span>
+						if n := notifNumber(g.Notification); n != "" {
+							<span class="lg:hidden shrink-0 ml-1 font-mono font-normal text-muted-foreground">{ n }</span>
+						}
+					</span>
 					<span class="text-[12px] text-muted-foreground ml-2 max-lg:ml-0 max-lg:block max-lg:truncate">{ notifTitle(g.Notification) }</span>
 				} else {
 					<span class={ "text-[13.5px]", templ.KV("font-semibold", !read), templ.KV("text-muted-foreground", read) }>{ notifTitle(g.Notification) }</span>
@@ -486,7 +512,13 @@ templ NotificationsInbox(data view.NotificationsData) {
 				<form id="notifications-form" class="border border-border rounded-md bg-card overflow-hidden" aria-label="Notifications" @submit.prevent>
 					<div x-show="n === 0" class="flex items-center gap-3 px-4 min-h-[45px] border-b border-border bg-muted/40 text-[12px] text-muted-foreground">
 						<input type="checkbox" class="shrink-0 size-[15px] accent-primary cursor-pointer" aria-label="Select all notifications on this page" @change="all($el.checked)"/>
-						<span><span class="font-mono">{ strconv.Itoa(data.UnreadCount) }</span> unread</span>
+						// The count is of this view's threads, which select all reaches; the inbox also says how many are unread.
+						<span>
+							<span class="font-mono">{ strconv.Itoa(data.Total) }</span> { components.Pluralize(data.Total, "thread", "threads") }
+							if data.Filter == "inbox" && data.UnreadCount > 0 {
+								<span aria-hidden="true">·</span> <span class="font-mono">{ strconv.Itoa(data.UnreadCount) }</span> unread
+							}
+						</span>
 						<span class="flex-1"></span>
 						// Mark all reads every notification; under any filter or the Saved view that would reach rows the list hides.
 						if data.UnreadCount > 0 && data.Reason == "" && data.Repo == "" && data.Text == "" && data.Filter != "saved" {

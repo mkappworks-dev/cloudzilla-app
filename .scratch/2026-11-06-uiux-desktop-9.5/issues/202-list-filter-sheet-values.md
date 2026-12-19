@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 48–50; Claude shard 4 (finding 15) and shard 7 (18, 19 and 21). States `w14-issues-filters-open`, `w14-my-pulls-filters-open`, `w14-issues-filtered-chips`, `account-issues-author-menu`, `w12-repo-pulls-markers` at 820.
 
@@ -19,6 +19,6 @@ The Filters sheet from ticket 190 lists Author, Label and the rest as accordions
 
 ## Acceptance criteria
 
-- [ ] An open sheet shows every active value
-- [ ] Counts and sort read consistently
-- [ ] Mock and real match in both themes
+- [x] An open sheet shows every active value
+- [x] Counts and sort read consistently
+- [x] Mock and real match in both themes

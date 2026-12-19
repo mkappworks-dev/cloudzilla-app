@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 22 and 69; Claude shard 1 (finding 14), shard 2 (35 and 36), shard 3 (28 and 29), shard 4 (23 and 37) and shard 7 (33). States `home`, `attention`, `my-pulls`, `org-profile`, `admin-users`, `sso-settings` at 820 and 390; `settings-tokens`, `settings-packages`, `org-settings-selects` at 820.
 
@@ -17,6 +17,6 @@ After ticket 181 strips start on a whole tab, but their far edge still cuts word
 
 ## Acceptance criteria
 
-- [ ] At 820 and 390 every overflowing strip shows a cue
-- [ ] At 820 the settings pages use the Section picker
-- [ ] Mock and real match in both themes
+- [x] At 820 and 390 every overflowing strip shows a cue
+- [x] At 820 the settings pages use the Section picker
+- [x] Mock and real match in both themes
