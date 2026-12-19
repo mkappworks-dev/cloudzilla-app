@@ -117,8 +117,8 @@
       return '<li class="flex items-start"><div class="min-w-0 flex-1">' + li + '</div><div class="shrink-0 pt-3 pr-4"><button aria-label="Unstar ' + name + '" class="' + BTN + '" data-focus-after="#stars-heading" data-unstar="' + name + '" type="button">' + UNSTAR + ' <span class="hidden sm:inline">Unstar</span></button></div></li>';
     }).join('');
     empty.hidden = shown.length !== 0;
-    empty.innerHTML = STARS.length === 0 ? (needle ? 'You haven&rsquo;t starred any repositories yet, so there is nothing to search.' : 'You haven&rsquo;t starred any repositories yet.') + ' <a href="explore.html" class="underline underline-offset-2">Explore repositories</a>'
-      : 'No starred repositories match' + (needle ? ' &ldquo;' + q.value.trim().replace(/</g, '&lt;') + '&rdquo;' : '') + '. <a href="#" data-clear class="underline underline-offset-2">Clear search</a>';
+    empty.innerHTML = STARS.length === 0 ? (needle ? 'You haven&rsquo;t starred any repositories yet, so there is nothing to search.' : 'You haven&rsquo;t starred any repositories yet.') + ' <a href="explore.html" class="whitespace-nowrap underline underline-offset-2">Explore repositories</a>'
+      : 'No starred repositories match' + (needle ? ' &ldquo;' + q.value.trim().replace(/</g, '&lt;') + '&rdquo;' : '') + '. <a href="#" data-clear class="whitespace-nowrap underline underline-offset-2">Clear search</a>';
     pager.hidden = pages < 2;
     pager.innerHTML = '<' + (page > 1 ? 'a href="#" data-page="' + (page - 1) + '" class="h-8 px-3 border border-input rounded-md text-muted-foreground inline-flex items-center gap-1.5 hover:bg-muted"' : 'span class="h-8 px-3 border border-border rounded-md text-muted-foreground inline-flex items-center gap-1.5 opacity-50" aria-disabled="true"') + '>← Previous</' + (page > 1 ? 'a' : 'span') + '>' +
       '<span class="font-mono text-muted-foreground">Page ' + page + ' of ' + pages + '</span>' +

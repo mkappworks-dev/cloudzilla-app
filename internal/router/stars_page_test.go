@@ -123,7 +123,7 @@ func TestAccountStars_NoMatchAndEmptyStates(t *testing.T) {
 	if !strings.Contains(body, "No starred repositories match “nothing-like-it”.") {
 		t.Error("a search with no match should name the search")
 	}
-	if !strings.Contains(body, `href="/stars?sort=stars" class="underline underline-offset-2">Clear search</a>`) {
+	if !strings.Contains(body, `href="/stars?sort=stars" class="whitespace-nowrap underline underline-offset-2">Clear search</a>`) {
 		t.Error("Clear search should drop the search and keep the sort")
 	}
 }
