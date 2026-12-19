@@ -35,8 +35,6 @@
     viewBtns.forEach(function (b) {
       var on = b.dataset.view === view;
       b.setAttribute('aria-pressed', on);
-      b.classList.toggle('bg-muted', on);
-      b.classList.toggle('text-muted-foreground', !on);
     });
   }
   viewBtns.forEach(function (b) {
