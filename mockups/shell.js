@@ -976,8 +976,8 @@
   document.head.appendChild(s);
 })();
 
-// The app's scroll-strip.js (a sideways tab strip shows its current tab and fades its edges) and popover-fit.js (a
-// filter menu opens on the side that keeps it on-screen).
+// The app's scroll-strip.js (a sideways tab strip shows its current tab, and fades and marks its edges) and
+// popover-fit.js (a filter menu opens on the side that keeps it on-screen).
 (function () {
   var s = document.createElement('script');
   s.src = '/assets/scroll-strip.js';
