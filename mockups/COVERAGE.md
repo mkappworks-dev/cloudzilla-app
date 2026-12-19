@@ -245,6 +245,9 @@ Some controls and forms have no behaviour. In particular:
   `?template=bug_report` fills the form from that template's front matter (title, the `bug` label, an assignee) and
   body. `?chooser=1&config=1` draws the chooser for a repository whose `ISSUE_TEMPLATE/config.yml` turns blank issues
   off and lists contact links.
+- **Mock-only state:** `milestone_detail.html?complete=1` draws an open milestone whose issues and pull requests are all
+  closed: the All done callout with Close milestone, and each tab opens on Closed. `?edit=1` opens the title and
+  description editors, where the list's Edit action lands.
 - **Mock-only state:** `issue_detail_closed.html?reason=not_planned` draws an issue closed by hand as not planned (the
   Closed · not planned badge and the timeline event); `issues_closed.html` shows one row closed as not planned.
 - **Mock-only state:** `discussions.html?q=tracing+sort:comments` draws a search with its chip and result count, and
