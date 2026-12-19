@@ -95,8 +95,9 @@ Mocks show the happy path. These real states are not drawn:
   `#viewer=reviewer|author` and none for `readonly`. Merged and closed show no entry. The real page lists only threads
   that hold a published comment the viewer can see.
 - **Ready with notes.** The `#merge=ready` box is behind the base and has unresolved threads, so its header is neutral
-  (`bg-muted/40`, title `text-foreground`) while the icon and Merge stay green; a Ready box with nothing to note stays
-  green and has no mock.
+  (`bg-muted/40`, title `text-foreground`) while the icon and Merge stay green; the title names the threads and leaves
+  the divergence to its row beside Update branch, and the subtitle calls the update optional. Below `sm` Update branch
+  and Dismiss review sit under their row's text; a Ready box with nothing to note stays green and has no mock.
 - **Blocker strip.** All four PR mocks carry the "Blocked" row under the "wants to merge" line, one link per blocker.
   `pr.html` follows its box: `#merge=conflicts|changes|failing|needs|checks-pending` each list what that box marks
   failing (`changes` adds "0 of 1 approvals"), `#pr=draft` shows only "Draft", and `ready`, `auto` and `#pr=merged` show

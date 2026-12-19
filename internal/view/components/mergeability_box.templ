@@ -164,13 +164,13 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 		</header>
 		if !d.Unavailable {
 			<ul class="divide-y divide-border text-[13px]">
-				<li class="px-5 py-3 flex items-center gap-3">
+				<li class={ "px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2", mergeRowWithAction }>
 					if d.Behind == 0 {
 						@mergeRowIcon(true)
 						<span class="flex-1">{ aheadBehindDescription(d.Ahead, d.Behind) }</span>
 					} else {
 						@mergeNoteIcon()
-						<span class="flex-1" data-merge-note="behind">
+						<span class={ "flex-1", mergeRowTextWithAction } data-merge-note="behind">
 							{ aheadBehindDescription(d.Ahead, d.Behind) } · not required to merge
 							if d.CanUpdateBranch {
 								<span class="block text-[12px] text-muted-foreground mt-0.5">Update branch merges <span class="font-mono">{ mergeBase(d) }</span> into <span class="font-mono">{ d.HeadBranch }</span>.</span>
@@ -182,7 +182,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 								hx-post={ d.PatchURL + "/update-branch" }
 								hx-swap="none"
 								hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch updated'}));location.reload();}"
-								class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0"
+								class={ "h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0", mergeRowAction }
 							>
 								Update branch
 							</button>
@@ -229,11 +229,11 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 					</li>
 				}
 				for _, b := range d.Blockers {
-					<li class="px-5 py-3 flex items-center gap-3">
+					<li class={ "px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2", mergeRowWithAction }>
 						@mergeBlockIcon()
-						<span class="flex-1">Changes requested by <a href={ templ.SafeURL("/" + b.Reviewer) } class="font-medium hover:underline">{ b.Reviewer }</a></span>
+						<span class={ "flex-1", mergeRowTextWithAction }>Changes requested by <a href={ templ.SafeURL("/" + b.Reviewer) } class="font-medium hover:underline">{ b.Reviewer }</a></span>
 						if d.CanManage {
-							<button type="button" onclick="document.getElementById(this.dataset.dialog).showModal()" data-dialog={ dismissDialogID(b) } class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Dismiss review</button>
+							<button type="button" onclick="document.getElementById(this.dataset.dialog).showModal()" data-dialog={ dismissDialogID(b) } class={ "h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0", mergeRowAction }>Dismiss review</button>
 						}
 					</li>
 				}
@@ -711,10 +711,19 @@ func mergeBase(d MergeabilityBoxData) string {
 	return d.BaseBranch
 }
 
+// Below sm a row's action drops under its text, in line with the text past the 15px icon and the gap-x-3: beside it,
+// "commits ahead … · not required to merge" wrapped to six lines at 390.
+const (
+	// The icon keeps to the first line of text rather than centring on text and button together.
+	mergeRowWithAction     = "max-sm:items-start max-sm:[&>svg]:mt-0.5"
+	mergeRowTextWithAction = "max-sm:min-w-[calc(100%-27px)]"
+	mergeRowAction         = "max-sm:ml-[27px]"
+)
+
 // readyWithNotes is a Ready box that still carries notes: it stays mergeable, but a green header would read the notes
 // as fine print.
 func readyWithNotes(d MergeabilityBoxData, st mergeState) bool {
-	return st == mergeReady && readyRemainder(d) != ""
+	return st == mergeReady && (d.Behind > 0 || readyRemainder(d) != "")
 }
 
 func mergeHeaderClass(d MergeabilityBoxData, st mergeState) string {
@@ -770,12 +779,10 @@ func mergeTitleClass(d MergeabilityBoxData, st mergeState) string {
 }
 
 // readyRemainder names what a green box still carries: notes that don't block, so "Ready to merge" doesn't sit beside
-// a row that reads as unfinished.
+// a row that reads as unfinished. Being behind is left to its row, which states the divergence once beside Update
+// branch.
 func readyRemainder(d MergeabilityBoxData) string {
 	var parts []string
-	if d.Behind > 0 {
-		parts = append(parts, strconv.Itoa(d.Behind)+" behind the base branch")
-	}
 	if d.UnresolvedThreads > 0 && !d.hasRuleBlock(BlockerResolvedThreads) {
 		parts = append(parts, Count(d.UnresolvedThreads, "unresolved thread", "unresolved threads"))
 	}
@@ -820,6 +827,9 @@ func mergeTitle(d MergeabilityBoxData, st mergeState) string {
 func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	switch st {
 	case mergeReady:
+		if d.Behind > 0 {
+			return "Nothing blocks this pull request. Updating the branch is optional."
+		}
 		return "Nothing blocks this pull request."
 	case mergeConflicts:
 		return "Merging is blocked until they are resolved."
