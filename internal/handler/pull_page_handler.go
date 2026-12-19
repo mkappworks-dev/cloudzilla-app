@@ -11,6 +11,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/listquery"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
@@ -81,6 +82,19 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 	counts, countErr := h.Services.Pull.CountByState(r.Context(), owner, repoName)
 	if countErr != nil {
 		slog.Warn("pulls: tab counts failed; showing 0", "owner", owner, "repo", repoName, "error", countErr)
+	}
+	repoEmpty := countErr == nil && counts.Open+counts.Draft+counts.Merged+counts.Closed == 0
+	if q.HasFilters() {
+		tabs, err := filteredTabCounts([]string{"open", "draft", "merged", "closed"}, stateFilter, total, func(s string) (int, error) {
+			f := listStoreFilter(listViewer(r), q, s, 1)
+			f.Limit = 1
+			_, n, err := h.Services.Pull.ListWithCIStatus(r.Context(), owner, repoName, f)
+			return n, err
+		})
+		if err != nil {
+			slog.Warn("pulls: filtered tab counts failed", "owner", owner, "repo", repoName, "error", err)
+		}
+		counts = store.PullStateCounts{Open: tabs["open"], Draft: tabs["draft"], Merged: tabs["merged"], Closed: tabs["closed"]}
 	}
 
 	rows := make([]components.PRListRowData, 0, len(serviceRows))
@@ -168,7 +182,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 		TotalPages:  totalPages,
 		PrevURL:     prevURL,
 		NextURL:     nextURL,
-		RepoEmpty:   countErr == nil && counts.Open+counts.Draft+counts.Merged+counts.Closed == 0,
+		RepoEmpty:   repoEmpty,
 		OpenCount:   counts.Open,
 		DraftCount:  counts.Draft,
 		MergedCount: counts.Merged,

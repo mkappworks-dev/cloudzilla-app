@@ -465,8 +465,8 @@ func TestDiscussions_ListSearchFiltersAndLegacyURLs(t *testing.T) {
 	if body := list("category:nope"); strings.Contains(body, "Tracing spans") {
 		t.Error("an unknown category is searched as text and matches nothing")
 	}
-	if body := list("sort:comments"); !strings.Contains(body, `aria-label="Remove filter sort:comments"`) {
-		t.Error("sort chip")
+	if body := list("sort:comments"); strings.Contains(body, `aria-label="Remove filter sort:comments"`) || !strings.Contains(body, `<span aria-hidden="true">· </span>Most replies</span>`) {
+		t.Error("the order shows on the Sort button, not as a chip")
 	}
 
 	for legacy, want := range map[string]string{
