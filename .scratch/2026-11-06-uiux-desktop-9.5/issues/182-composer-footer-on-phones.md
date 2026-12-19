@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 13 re-score (audit.md, "Wave 13 re-score"): Codex finding 30; Claude shards 1 (finding 8) and 6 (finding 4). States `issue`, `issue-closed`, `w13-issue-metadata-open` at 390.
 
@@ -16,5 +16,5 @@ The composer footer keeps "Markdown supported · drop files to attach" beside th
 
 ## Acceptance criteria
 
-- [ ] At 390 the hint reads in one or two lines in both themes
-- [ ] Mock and real match
+- [x] At 390 the hint reads in one or two lines in both themes
+- [x] Mock and real match

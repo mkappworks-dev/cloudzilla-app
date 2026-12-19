@@ -24,8 +24,8 @@ templ CommentEditorHeader(username string) {
 }
 
 templ CommentEditorActions() {
-	<div class="px-3 py-2 border-t border-border bg-muted/40 flex flex-wrap items-center gap-2">
-		<p class="text-xs text-muted-foreground font-mono flex-1">Markdown supported<span class="js-only">{ " · drop files to attach" }</span></p>
+	<div class="px-3 py-2 border-t border-border bg-muted/40 flex flex-wrap items-center gap-2 max-sm:justify-end">
+		<p class="text-xs text-muted-foreground font-mono flex-1 max-sm:basis-full">Markdown supported<span class="js-only">{ " · drop files to attach" }</span></p>
 		{ children... }
 	</div>
 }
