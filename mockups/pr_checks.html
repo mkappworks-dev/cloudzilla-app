@@ -144,13 +144,13 @@
 <script>
   (function () {
     var CARDS = {
-      failing: { status: 'failure', num: 145, href: 'actions_run.html?state=failed', meta: '3 of 5 jobs passed · 3m 02s · 3 hours ago', jobs: [
+      failing: { status: 'failure', num: 145, href: 'actions_run.html?state=failed', meta: '3 passed, 1 failed, 1 skipped · 3m 02s · 3 hours ago', jobs: [
         ['failure', 'ci/test', 'Failed after 2m 41s: TestDispatchRetry, TestDispatchBackoff'],
         ['skipped', 'ci/build', 'Skipped: needs ci/test'],
         ['success', 'ci/lint', 'Succeeded in 18s'],
         ['success', 'ci/vet', 'Succeeded in 12s'],
         ['success', 'ci/migrations', 'Succeeded in 1m 10s']] },
-      running: { status: 'running', num: 148, href: 'actions_run.html?state=running', meta: '2 of 5 jobs passed · running for 1m 12s', jobs: [
+      running: { status: 'running', num: 148, href: 'actions_run.html?state=running', meta: '2 passed, 2 running, 1 waiting · running for 1m 12s', jobs: [
         ['running', 'ci/test', 'Running for 54s'],
         ['running', 'ci/migrations', 'Running for 40s'],
         ['queued', 'ci/build', 'Waiting for ci/test and ci/migrations'],

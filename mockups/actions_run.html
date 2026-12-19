@@ -86,10 +86,6 @@
     <div class="grid lg:grid-cols-[260px_1fr] gap-6 items-start">
 
       <aside class="order-last lg:order-first flex flex-col gap-6 min-w-0 lg:sticky lg:top-4" aria-label="Run">
-        <nav aria-label="Jobs" class="hidden lg:flex flex-col gap-0.5 text-[13px] lg:pb-5 lg:border-b lg:border-border" data-when="queued running failed success cancelled waiting no-runner runner-lost truncated">
-          <p class="font-mono text-xs uppercase tracking-wider mb-1 px-2.5 text-muted-foreground">Jobs</p>
-          <div data-f="jobs-nav" class="contents"></div>
-        </nav>
         <dl class="flex flex-col gap-3 text-[12.5px]">
           <div>
             <dt class="text-[12px] font-medium text-muted-foreground mb-1">Runner</dt>
@@ -247,18 +243,18 @@
     'yaml-error': { wf: 'Deploy', crumb: '#152', title: 'ci: add a deploy workflow', trigger: 'Push by malith', branch: 'main', sha: '5be12f0', timing: '2 minutes ago', run: 'failure', label: 'Invalid workflow' },
   };
 
-  var STAGES = [['lint', 'vet'], ['test', 'migrations'], ['build']];
+  var STAGES = [['lint', 'vet'], ['test', 'integration-with-a-rather-long-job-name-for-truncation'], ['build']];
   var JOBS = {
-    queued: { lint: ['queued'], vet: ['queued'], test: ['queued'], migrations: ['queued'], build: ['queued'] },
-    running: { lint: ['success', '18s'], vet: ['success', '12s'], test: ['running', '54s'], migrations: ['running', '40s'], build: ['queued'] },
-    failed: { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '2m 41s'], migrations: ['success', '1m 10s'], build: ['skipped'] },
-    success: { lint: ['success', '17s'], vet: ['success', '11s'], test: ['success', '1m 22s'], migrations: ['success', '1m 04s'], build: ['success', '34s'] },
-    cancelled: { lint: ['success', '18s'], vet: ['success', '12s'], test: ['cancelled', '18s'], migrations: ['cancelled', '16s'], build: ['skipped'] },
-    waiting: { lint: ['waiting'], vet: ['waiting'], test: ['waiting'], migrations: ['waiting'], build: ['waiting'] },
-    'no-runner': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['queued'], migrations: ['success', '1m 10s'], build: ['queued'] },
-    'runner-lost': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '5m 12s'], migrations: ['success', '1m 10s'], build: ['skipped'] },
-    'no-log': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '1m 00s'], migrations: ['success', '1m 10s'], build: ['skipped'] },
-    truncated: { lint: ['success', '17s'], vet: ['success', '11s'], test: ['success', '9m 02s'], migrations: ['success', '1m 04s'], build: ['success', '34s'] },
+    queued: { lint: ['queued'], vet: ['queued'], test: ['queued'], 'integration-with-a-rather-long-job-name-for-truncation': ['queued'], build: ['queued'] },
+    running: { lint: ['success', '18s'], vet: ['success', '12s'], test: ['running', '54s'], 'integration-with-a-rather-long-job-name-for-truncation': ['running', '40s'], build: ['queued'] },
+    failed: { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '2m 41s'], 'integration-with-a-rather-long-job-name-for-truncation': ['success', '1m 10s'], build: ['skipped'] },
+    success: { lint: ['success', '17s'], vet: ['success', '11s'], test: ['success', '1m 22s'], 'integration-with-a-rather-long-job-name-for-truncation': ['success', '1m 04s'], build: ['success', '34s'] },
+    cancelled: { lint: ['success', '18s'], vet: ['success', '12s'], test: ['cancelled', '18s'], 'integration-with-a-rather-long-job-name-for-truncation': ['cancelled', '16s'], build: ['skipped'] },
+    waiting: { lint: ['waiting'], vet: ['waiting'], test: ['waiting'], 'integration-with-a-rather-long-job-name-for-truncation': ['waiting'], build: ['waiting'] },
+    'no-runner': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['queued'], 'integration-with-a-rather-long-job-name-for-truncation': ['success', '1m 10s'], build: ['queued'] },
+    'runner-lost': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '5m 12s'], 'integration-with-a-rather-long-job-name-for-truncation': ['success', '1m 10s'], build: ['skipped'] },
+    'no-log': { lint: ['success', '18s'], vet: ['success', '12s'], test: ['failure', '1m 00s'], 'integration-with-a-rather-long-job-name-for-truncation': ['success', '1m 10s'], build: ['skipped'] },
+    truncated: { lint: ['success', '17s'], vet: ['success', '11s'], test: ['success', '9m 02s'], 'integration-with-a-rather-long-job-name-for-truncation': ['success', '1m 04s'], build: ['success', '34s'] },
   };
 
   // Each log line: [timestamp, html]. Colours are token classes standing in for ANSI SGR codes.
@@ -315,7 +311,7 @@
   ];
 
   function stepsFor(job, st, sha) {
-    var run = job === 'test' ? 'go test ./...' : job === 'lint' ? 'golangci-lint run' : job === 'vet' ? 'go vet ./...' : job === 'migrations' ? 'make migrate-check' : 'make build';
+    var run = job === 'test' ? 'go test ./...' : job === 'lint' ? 'golangci-lint run' : job === 'vet' ? 'go vet ./...' : job === 'integration-with-a-rather-long-job-name-for-truncation' ? 'make migrate-check' : 'make build';
     var main = job === 'test' && state === 'runner-lost' ? LIVE.concat([LOST]) :
       job === 'test' && state === 'truncated' ? [LIVE[0], MASKED].concat(Array.from({ length: 8 }, function (_, n) { return ['10:02:' + (22 + n) + '.000', C.txt('soak iteration ' + (n + 1) + ': delivered 10000 webhooks, 0 failed')]; }), [TRUNC]) :
       job === 'test' ? (st === 'failure' ? TEST_FAIL : st === 'running' ? LIVE : TEST_OK) : [['10:02:20.001', C.cmd('$ ' + run)], ['10:02:31.000', C.ok('done')]];
@@ -339,7 +335,7 @@
         var s = j[name], on = name === job;
         return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="true"' : '') + ' class="flex items-center gap-1.5 min-h-8 py-1 w-full px-2 sm:gap-2 sm:px-2.5 rounded-md border border-input text-[12px] sm:text-[12.5px] ' +
           (on ? 'bg-accent font-medium text-foreground' : 'bg-background text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
-          icon(s[0]) + '<span class="font-mono min-w-0 break-words" title="' + name + '">' + name + '</span>' +
+          icon(s[0]) + '<span class="font-mono min-w-0 truncate" title="' + name + '">' + name + '</span>' +
           (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-xs text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
           (s[1] ? '<span class="hidden sm:inline ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
       }).join('') + '</li>';
@@ -348,17 +344,8 @@
     }).join('');
   }
 
-  function renderNav() {
-    var j = JOBS[state];
+  function renderContext() {
     document.querySelector('[data-f=context]').textContent = 'ci/' + job;
-    document.querySelector('[data-f=jobs-nav]').innerHTML = STAGES.reduce(function (a, s) { return a.concat(s); }, []).map(function (name) {
-      var s = j[name], on = name === job;
-      return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="page"' : '') + ' class="flex items-center gap-2 px-3 py-1.5 rounded-sm ' +
-        (on ? 'bg-accent text-foreground font-medium' : 'text-muted-foreground hover:text-foreground hover:bg-accent') + '">' +
-        icon(s[0]) + '<span class="font-mono min-w-0 break-words" title="' + name + '">' + name + '</span>' +
-        (s[0] === 'skipped' || s[0] === 'cancelled' ? '<span class="shrink-0 text-xs text-muted-foreground" aria-hidden="true">' + ICON[s[0]][1] + '</span>' : '') +
-        (s[1] ? '<span class="hidden sm:inline ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">' + s[1] + '</span>' : '') + '</a>';
-    }).join('');
   }
 
   function logTable(stepIdx, lines, offset) {
@@ -414,9 +401,9 @@
     } else if (s[0] === 'queued' && (state === 'queued' || state === 'waiting')) {
       body = '<div class="p-8 text-center"><p class="text-muted-foreground">Waiting for a runner.</p><p class="text-sm text-muted-foreground mt-2">2 runs are ahead of this one. The page updates when it starts.</p></div>';
     } else if (s[0] === 'queued' || s[0] === 'skipped') {
-      body = '<div class="p-8 text-center"><p class="text-muted-foreground">' + (s[0] === 'skipped' ? 'This job didn\'t run.' : 'This job hasn\'t started.') + '</p><p class="text-sm text-muted-foreground mt-2">It needs <span class="font-mono">test</span> and <span class="font-mono">migrations</span>.</p></div>';
+      body = '<div class="p-8 text-center"><p class="text-muted-foreground">' + (s[0] === 'skipped' ? 'This job didn\'t run.' : 'This job hasn\'t started.') + '</p><p class="text-sm text-muted-foreground mt-2">It needs <span class="font-mono">test</span> and <span class="font-mono">integration-with-a-rather-long-job-name-for-truncation</span>.</p></div>';
     } else if (state === 'no-log' && s[0] === 'failure') {
-      body = '<div class="p-8 text-center"><p class="text-muted-foreground">No steps or output were stored for this job.</p><p class="text-sm text-muted-foreground mt-2">Re-run it to capture one, or check that a runner is online.</p></div>';
+      body = '<div class="p-8 text-center"><p class="text-muted-foreground">No steps or output were stored for this job.</p><p class="text-sm text-muted-foreground mt-2">Re-run the job to capture its log, or check that a runner is online.</p></div>';
     } else {
       hasLog = true;
       var lineOffset = 0;
@@ -566,7 +553,7 @@
     stopLive();
     if (JOBS[s]) {
       job = s === 'queued' || s === 'waiting' ? 'lint' : 'test';
-      renderGraph(); renderNav(); renderJob();
+      renderGraph(); renderContext(); renderJob();
     }
     if (s === 'failed' || s === 'success' || s === 'no-log' || s === 'truncated') renderArtifacts();
     if (s === 'running') startLive();
@@ -574,7 +561,7 @@
 
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-job]');
-    if (a) { e.preventDefault(); job = a.dataset.job; renderGraph(); renderNav(); renderJob(); return; }
+    if (a) { e.preventDefault(); job = a.dataset.job; renderGraph(); renderContext(); renderJob(); return; }
     var t = e.target.closest('[data-ts-toggle]');
     if (t) {
       showTs = !showTs;

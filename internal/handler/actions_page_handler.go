@@ -431,7 +431,7 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 	})
 	d.On = ""
 	selected := selectJob(jobs, r.URL.Query().Get("job"))
-	d.Stages, d.Jobs = jobGraph(jobs, runURL, selected)
+	d.Stages = jobGraph(jobs, runURL, selected)
 	if selected != nil {
 		d.Selected, d.Runner = h.jobDetail(ctx, repo, run, selected, jobs, runURL)
 	}
@@ -547,7 +547,7 @@ func selectJob(jobs []model.WorkflowJob, param string) *model.WorkflowJob {
 }
 
 // jobGraph groups Jobs into stages: a Job sits one stage after the deepest Job it needs.
-func jobGraph(jobs []model.WorkflowJob, runURL string, selected *model.WorkflowJob) ([][]view.JobView, []view.JobView) {
+func jobGraph(jobs []model.WorkflowJob, runURL string, selected *model.WorkflowJob) [][]view.JobView {
 	depth := map[string]int{}
 	var resolve func(key string, seen map[string]bool) int
 	byKey := map[string][]model.WorkflowJob{}
@@ -572,7 +572,6 @@ func jobGraph(jobs []model.WorkflowJob, runURL string, selected *model.WorkflowJ
 		return d
 	}
 	var stages [][]view.JobView
-	var flat []view.JobView
 	for _, j := range jobs {
 		st := resolve(j.JobKey, map[string]bool{})
 		jv := view.JobView{ID: j.ID, Name: j.Name, Status: string(j.Status), Stage: st, Selected: selected != nil && j.ID == selected.ID,
@@ -584,9 +583,8 @@ func jobGraph(jobs []model.WorkflowJob, runURL string, selected *model.WorkflowJ
 			stages = append(stages, nil)
 		}
 		stages[st] = append(stages[st], jv)
-		flat = append(flat, jv)
 	}
-	return stages, flat
+	return stages
 }
 
 func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *model.WorkflowRun, job *model.WorkflowJob,
@@ -688,7 +686,7 @@ func (h *Handler) fillLog(ctx context.Context, jd *view.JobDetail, job *model.Wo
 const (
 	noStepsText = "No steps or output were stored for this job."
 	noLogText   = "No log was stored for this job."
-	noLogHint   = "Re-run it to capture one, or check that a runner is online."
+	noLogHint   = "Re-run the job to capture its log, or check that a runner is online."
 )
 
 func needsText(needs []string) string {
