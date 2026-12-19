@@ -624,15 +624,16 @@ preview never copies objects into the base the way creating the pull request doe
 collapsed, and the preview stops rendering hunks after 3,000 lines in total.
 
 A head or base branch the repository doesn't have (a stale link) is never compared: the picker lists it as
-`name (missing)`, the summary says "There's no branch name in …", and both submit buttons are off. The summary is the
-one place a blocked comparison is explained: the buttons say only "Fix the branches above", and "Comparing a → b" shows
-only for a comparison that loaded. A rejected submit whose message the summary already gives isn't repeated in an alert.
+`name (missing)` and is marked `aria-invalid`, the error under that picker says "There's no branch name in …", focus
+moves to it, and both submit buttons are off. Each blocked comparison is explained once, under the picker at fault or in
+the summary: the buttons say only the action that fixes it ("Choose another base branch"), and "Comparing a → b" shows
+only for a comparison that loaded. A rejected submit whose message the form already gives isn't repeated in an alert.
 `PageNewPullSubmit` refuses it too, with `missingBranch` alone: the submit never runs Compare itself, because
 `CreateFromHead` computes the one comparison. A branch listing that fails or comes back empty is not a missing branch:
-the summary says "Couldn't list branches, try again." beside a Retry button that re-runs the compare in place, keeping
-the title and description, the buttons are off, and the submit re-renders with the same summary. A repository with no
-branches shows a card that links to its home page, where a writer finds the push commands. The preview draws no hunk
-expanders, because their endpoint belongs to a pull request that doesn't exist yet.
+the summary says "The branches couldn't be loaded." beside a Retry button that takes focus and re-runs the compare in
+place, keeping the title and description, the buttons are off, and the submit re-renders with the same summary. A
+repository with no branches shows a card that links to its home page, where a writer finds the push commands. The
+preview draws no hunk expanders, because their endpoint belongs to a pull request that doesn't exist yet.
 
 ### The compare page
 

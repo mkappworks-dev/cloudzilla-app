@@ -386,12 +386,14 @@ type PullCompareData struct {
 	Missing string
 	// MissingIn is the fork ("owner/name") that lacks Missing, empty for the base repository.
 	MissingIn string
+	// MissingBase is true when Missing is the base branch, so the error and focus go to the Base picker.
+	MissingBase bool
 	// Comparison is nil when it couldn't be computed.
 	Comparison *service.Comparison
 }
 
 // BranchListingMessage is shown when branches couldn't be listed.
-const BranchListingMessage = "Couldn't list branches, try again."
+const BranchListingMessage = "The branches couldn't be loaded."
 
 // ReviewThreadItem is one line of a review's thread list on the Conversation tab.
 type ReviewThreadItem struct {

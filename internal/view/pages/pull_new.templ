@@ -172,7 +172,8 @@ templ pullNewHeadRepoSelect(data view.PullNewData) {
 // pullNewBranchSelect renders one labelled branch <select> in the Compare
 // fieldset, with the option matching current pre-selected.
 templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchInfo, current string, data view.PullNewData) {
-	<div class="flex-1 min-w-[10rem] space-y-1.5">
+	{{ invalid := pullCompareInvalidField(data.Preview) == id }}
+	<div class="flex-1 min-w-[10rem] flex flex-col gap-1.5">
 		<label for={ id } class="block text-[12px] font-medium text-muted-foreground">
 			{ labelText } <span class="text-muted-foreground">{ hint }</span><span class="text-destructive ml-0.5" aria-hidden="true">*</span>
 		</label>
@@ -185,7 +186,9 @@ templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchI
 				"hx-include": "#base_branch, #head_branch, #head_repo",
 				"hx-target": "#compare-summary",
 				"hx-swap": "outerHTML",
-				"class": "h-9 pl-8 text-sm font-mono",
+				"aria-describedby": id + "-error",
+				"aria-invalid": templ.KV("true", invalid),
+				"class": "h-9 pl-8 text-sm font-mono aria-invalid:border-destructive",
 			}) {
 				if current != "" && !hasBranch(branches, current) {
 					<option value={ current } selected>{ current } (missing)</option>
@@ -196,6 +199,7 @@ templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchI
 			}
 			<svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
 		</div>
+		@pullCompareFieldErrorSlot(data.Preview, id, false)
 	</div>
 }
 

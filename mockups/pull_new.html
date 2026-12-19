@@ -42,12 +42,12 @@
         <fieldset class="rounded-md border border-border bg-card p-4">
           <legend class="px-2 font-mono text-xs text-muted-foreground uppercase tracking-wider">Compare</legend>
           <div class="flex flex-wrap items-end gap-3">
-            <div class="flex-1 min-w-[10rem] space-y-1.5">
+            <div class="flex-1 min-w-[10rem] flex flex-col gap-1.5">
             <label for="base_branch" class="block text-[12px] font-medium text-muted-foreground">
               Base branch <span class="text-muted-foreground">(target)</span>
             </label>
             <div class="relative">
-                            <div class="relative"><select data-select-menu id="base_branch" name="base_branch" required class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed pl-8 font-mono">
+                            <div class="relative"><select data-select-menu id="base_branch" name="base_branch" required aria-describedby="base_branch-error" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed pl-8 font-mono aria-invalid:border-destructive">
               <option value="main" selected>main</option>
               <option value="daisy/oauth-scopes">daisy/oauth-scopes</option>
               <option value="feat/search-as-you-type">feat/search-as-you-type</option>
@@ -55,6 +55,7 @@
               </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
               <svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
             </div>
+            <p id="base_branch-error" class="text-[12px] text-destructive" hidden></p>
           </div>
             <span class="text-muted-foreground pb-2" aria-hidden="true">←</span>
             <div class="flex-1 min-w-[10rem] space-y-1.5">
@@ -64,12 +65,12 @@
                 <option value="daisy/cloudzilla" selected>daisy/cloudzilla</option>
               </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
             </div>
-            <div class="flex-1 min-w-[10rem] space-y-1.5">
+            <div class="flex-1 min-w-[10rem] flex flex-col gap-1.5">
             <label for="head_branch" class="block text-[12px] font-medium text-muted-foreground">
               Head branch <span class="text-muted-foreground">(yours)</span>
             </label>
             <div class="relative">
-                            <div class="relative"><select data-select-menu id="head_branch" name="head_branch" required class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed pl-8 font-mono">
+                            <div class="relative"><select data-select-menu id="head_branch" name="head_branch" required aria-describedby="head_branch-error" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed pl-8 font-mono aria-invalid:border-destructive">
               <option value="main">main</option>
               <option value="daisy/oauth-scopes" selected>daisy/oauth-scopes</option>
               <option value="feat/search-as-you-type">feat/search-as-you-type</option>
@@ -77,6 +78,7 @@
               </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
               <svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
             </div>
+            <p id="head_branch-error" class="text-[12px] text-destructive" hidden></p>
           </div>
           </div>
           <p class="mt-3 text-[12px] text-muted-foreground">
@@ -92,13 +94,10 @@
               <span class="font-mono text-success">+6</span> <span class="font-mono text-destructive">−1</span>
             </p>
           </div>
-          <div data-compare="missing" hidden class="mt-3 space-y-1.5 text-[12px] text-muted-foreground" role="status">
-            <p class="text-destructive">There's no branch <span class="font-mono">chore/apply-session</span> in daisy/cloudzilla.</p>
-          </div>
           <div data-compare="listfail" hidden class="mt-3 space-y-1.5 text-[12px] text-muted-foreground" role="status">
             <p class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-destructive">
-              Couldn't list branches, try again.
-              <button type="button" data-retry class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Retry</button>
+              The branches couldn't be loaded.
+              <button type="button" id="compare-retry" data-retry class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Retry</button>
             </p>
           </div>
           <div data-compare="empty" hidden class="mt-3 space-y-1.5 text-[12px] text-muted-foreground" role="status">
@@ -146,10 +145,10 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3 pt-2">
-          <span id="pr-submit-reason" class="text-[12px] text-muted-foreground" hidden></span>
           <button type="submit" data-needs-commits aria-describedby="pr-submit-reason" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create pull request</button>
           <button type="submit" name="draft" value="1" data-needs-commits aria-describedby="pr-submit-reason" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Save as draft</button>
           <a href="pulls.html" class="text-sm text-muted-foreground hover:underline">Cancel</a>
+          <span id="pr-submit-reason" class="text-[12px] text-muted-foreground" hidden></span>
         </div>
       </section>
 
@@ -306,31 +305,48 @@
 <script src="shell.js"></script>
 <script>
   // Choosing the base as the head (or opening with #empty) is the comparison with no commits; opening with #missing is
-  // a stale link to a head branch the repository doesn't have, shown as a "(missing)" choice until another is picked;
-  // opening with #listfail is a branch listing that failed, which blocks the buttons until Retry; #norepo is a repository with no branches, whose card links to the push instructions.
+  // a stale link to a head branch the repository doesn't have, and #missingbase one to a base branch, each shown as a
+  // "(missing)" choice with the error under its picker until another is picked; opening with #listfail is a branch
+  // listing that failed, which blocks the buttons until Retry; #norepo is a repository with no branches, whose card
+  // links to the push instructions.
   (function () {
+    var base = document.getElementById('base_branch');
     var head = document.getElementById('head_branch');
-    var FIX = 'Fix the branches above';
     var listfail = false;
-    var stale = null;
+    var stale = null, staleBase = null;
+    function fieldError(sel, msg) {
+      var p = document.getElementById(sel.id + '-error');
+      p.innerHTML = msg;
+      p.hidden = !msg;
+      if (msg) sel.setAttribute('aria-invalid', 'true'); else sel.removeAttribute('aria-invalid');
+    }
     function sync() {
-      var missing = head.value === 'chore/apply-session';
-      var empty = !listfail && !missing && head.value === 'main';
-      var reason = listfail || missing || empty ? FIX : '';
-      document.querySelector('[data-compare=comparing]').hidden = listfail || missing || empty;
-      document.querySelector('[data-compare=commits]').hidden = listfail || missing || empty;
+      var missingBase = !listfail && base.value === 'gone';
+      var missing = !listfail && !missingBase && head.value === 'chore/apply-session';
+      var empty = !listfail && !missingBase && !missing && head.value === base.value;
+      var reason = listfail ? 'Retry loading the branches'
+        : missingBase ? 'Choose another base branch'
+        : missing ? 'Choose another head branch'
+        : empty ? 'Choose a head branch with new commits' : '';
+      fieldError(base, missingBase ? 'There\'s no branch <span class="font-mono">gone</span> in this repository. Choose another base branch.' : '');
+      fieldError(head, missing ? 'There\'s no branch <span class="font-mono">chore/apply-session</span> in daisy/cloudzilla. Choose another head branch.' : '');
+      document.querySelector('[data-compare=comparing]').hidden = !!reason;
+      document.querySelector('[data-compare=commits]').hidden = !!reason;
       document.querySelector('[data-compare=listfail]').hidden = !listfail;
-      document.querySelector('[data-compare=missing]').hidden = listfail || !missing;
       document.querySelector('[data-compare=empty]').hidden = !empty;
       document.getElementById('compare-head').textContent = 'daisy/cloudzilla:' + head.value;
       document.querySelectorAll('[data-needs-commits]').forEach(function (b) { b.disabled = !!reason; b.title = reason; });
       var out = document.getElementById('pr-submit-reason');
       out.textContent = reason;
       out.hidden = !reason;
-      if (reason) head.focus();
+      if (reason) (listfail ? document.getElementById('compare-retry') : missingBase ? base : head).focus();
     }
     head.addEventListener('change', function () {
       if (stale && head.value !== stale.value) { stale.remove(); stale = null; }
+      sync();
+    });
+    base.addEventListener('change', function () {
+      if (staleBase && base.value !== staleBase.value) { staleBase.remove(); staleBase = null; }
       sync();
     });
     document.querySelector('[data-retry]').addEventListener('click', function () { listfail = false; sync(); });
@@ -341,6 +357,11 @@
       document.getElementById('compare-changes') && (document.getElementById('compare-changes').hidden = true);
     }
     if (location.hash === '#empty') { head.value = 'main'; sync(); }
+    if (location.hash === '#missingbase') {
+      staleBase = new Option('gone (missing)', 'gone', true, true);
+      base.add(staleBase, 0);
+      sync();
+    }
     if (location.hash === '#missing') {
       stale = new Option('chore/apply-session (missing)', 'chore/apply-session', true, true);
       head.add(stale, 0);

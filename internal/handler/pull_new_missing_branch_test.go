@@ -20,7 +20,7 @@ func TestPageNewPull_MissingHeadNamesTheBranchAndBlocksSubmit(t *testing.T) {
 
 	assertContains(t, page, `There's no branch <span class="font-mono">chore/apply-session</span> in this repository.`)
 	assertContains(t, page, `<option value="chore/apply-session" selected>`)
-	assertContains(t, page, "{ reason: &#34;Fix the branches above")
+	assertContains(t, page, "{ reason: &#34;Choose another head branch")
 	if strings.Contains(page, "The comparison couldn&#39;t be loaded") {
 		t.Error("a missing branch reads as a transient load failure")
 	}
@@ -38,7 +38,12 @@ func TestPageNewPull_MissingBaseNamesTheBranch(t *testing.T) {
 	page := requestAPI(api, http.MethodGet, r.path+"/pulls/new?base=gone&head=feature", r.owner.token).Body.String()
 
 	assertContains(t, page, `<option value="gone" selected>`)
-	assertContains(t, page, `There's no branch <span class="font-mono">gone</span>`)
+	assertContains(t, page, `<p id="base_branch-error" class="text-[12px] text-destructive">There's no branch <span class="font-mono">gone</span>`)
+	assertContains(t, page, `aria-invalid="true" class="appearance-none`)
+	assertContains(t, page, "{ reason: &#34;Choose another base branch")
+	if !strings.Contains(page, `<p id="head_branch-error" class="text-[12px] text-destructive" hidden>`) {
+		t.Error("the head picker carries an error for a missing base")
+	}
 }
 
 func TestPageNewPull_ExistingBranchesCarryNoMissingState(t *testing.T) {
@@ -103,7 +108,7 @@ func TestPageNewPullSubmit_ListingFailureRetriesInsteadOfClaimingMissing(t *test
 		t.Fatal("a pull request was opened without checking its branches")
 	}
 	body := rr.Body.String()
-	assertContains(t, body, "Couldn&#39;t list branches, try again.")
+	assertContains(t, body, "The branches couldn&#39;t be loaded.")
 	if strings.Contains(body, "There's no branch") || strings.Contains(body, "Pick a base and head branch") {
 		t.Error("a listing failure is reported as a missing branch")
 	}
@@ -121,7 +126,7 @@ func TestPageNewPullCompare_ListingFailureRetriesInsteadOfClaimingMissing(t *tes
 	q := url.Values{"base_branch": {"main"}, "head_branch": {"feature"}}
 	page := requestAPI(api, http.MethodGet, r.path+"/pulls/new/compare?"+q.Encode(), r.owner.token).Body.String()
 
-	assertContains(t, page, "Couldn&#39;t list branches, try again.")
+	assertContains(t, page, "The branches couldn&#39;t be loaded.")
 	if strings.Contains(page, "There's no branch") {
 		t.Error("a listing failure is reported as a missing branch")
 	}

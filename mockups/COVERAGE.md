@@ -125,13 +125,14 @@ Mocks show the happy path. These real states are not drawn:
   moved branch with a toast asking to reload.
 - **New pull request.** `pull_new.html#empty` is the head that adds nothing to the base ("… already has everything on
   this branch"), and `#missing` a stale link to a head branch the repository doesn't have: the select lists it as
-  "chore/apply-session (missing)", the summary names it ("There's no branch … in daisy/cloudzilla."), and Create pull
-  request and Save as draft are off. A missing base reads the same in the app and has no mock. `#listfail` is a branch
-  listing that failed: the summary says "Couldn't list branches, try again." beside a Retry button (the mock's Retry
-  clears the failure) and the same two buttons are off, rather than claiming a branch is missing. In each of these the
-  summary is the one message: the buttons carry only "Fix the branches above", and the "Comparing a → b" line shows only
-  for a comparison that loaded. `#norepo` is a repository with no branches: a card with a "See push instructions" link
-  in place of the form.
+  "chore/apply-session (missing)" and is marked invalid, the error under it names the branch ("There's no branch … in
+  daisy/cloudzilla. Choose another head branch."), and Create pull request and Save as draft are off. `#missingbase` is
+  the same for a base branch, with the error under Base and focus on it. `#listfail` is a branch listing that failed:
+  the summary says "The branches couldn't be loaded." beside a Retry button (the mock's Retry clears the failure), which
+  takes focus, and the same two buttons are off, rather than claiming a branch is missing. Each message appears once:
+  the buttons carry only the action that fixes it ("Choose another base branch", "Retry loading the branches"), and the
+  "Comparing a → b" line shows only for a comparison that loaded. `#norepo` is a repository with no branches: a card
+  with a "See push instructions" link in place of the form.
 - **Other states.** Archived and mirror repo banners; binary file in `blob`; a Markdown file in `blob`
   (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create page but
   `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on `login.html`,
