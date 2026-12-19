@@ -41,18 +41,26 @@ templ IssueNew(data view.IssueNewData) {
 
 			if data.ShowForm {
 				if len(data.Templates) > 0 {
-					<div class="flex flex-wrap gap-2" role="group" aria-label="Issue templates">
+					<div class="flex flex-wrap items-center gap-2" role="group" aria-labelledby="issue-template-label">
+						<span id="issue-template-label" class="text-[12px] font-medium text-muted-foreground mr-1">Template</span>
 						for _, t := range data.Templates {
-							<a href={ templ.SafeURL("?template=" + t.Slug) } title={ t.About } class="inline-flex items-center px-3 h-8 rounded-md border border-input bg-card text-[13px] font-medium hover:bg-muted/50 transition">{ t.Name }</a>
+							@issueNewTemplateChip("?template="+t.Slug, t.About, t.Slug == data.SelectedTemplate) {
+								{ t.Name }
+							}
 						}
 						if data.TemplateConfig.BlankIssuesEnabled {
-							<a href="?blank=1" class="inline-flex items-center px-3 h-8 rounded-md border border-input bg-card text-[13px] text-muted-foreground hover:bg-muted/50 transition">Blank issue</a>
+							@issueNewTemplateChip("?blank=1", "Start from an empty body", data.SelectedTemplate == "") {
+								Blank issue
+							}
 						}
 					</div>
 				}
 
 				<form id="issue-new-form" method="POST" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/issues/new") } data-validate aria-labelledby="composer" class="grid grid-cols-1 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8">
 					@components.CSRFField()
+					if data.SelectedTemplate != "" {
+						<input type="hidden" name="template" value={ data.SelectedTemplate }/>
+					}
 					<div class="min-w-0 rounded-t-md border border-b-0 border-border bg-card px-6 pt-6 pb-5 lg:col-start-1 lg:row-start-1">
 						<h2 id="composer" class="text-[13px] font-medium mb-4">Compose</h2>
 						<div data-field class="space-y-1.5">
@@ -138,18 +146,10 @@ templ IssueNew(data view.IssueNewData) {
 					<h2 id="templates" class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-3">Templates</h2>
 					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 						for _, t := range data.Templates {
-							<a href={ templ.SafeURL("?template=" + t.Slug) } class="rounded-md border border-border bg-card p-4 hover:bg-muted/50 transition">
-								<p class="text-[13px] font-medium">{ t.Name }</p>
-								if t.About != "" {
-									<p class="mt-1 text-[12px] text-muted-foreground">{ t.About }</p>
-								}
-							</a>
+							@issueNewTemplateCard("?template="+t.Slug, t.Name, t.About)
 						}
 						if data.TemplateConfig.BlankIssuesEnabled {
-							<a href="?blank=1" class="rounded-md border border-border bg-card p-4 hover:bg-muted/50 transition">
-								<p class="text-[13px] font-medium text-muted-foreground">Blank issue</p>
-								<p class="mt-1 text-[12px] text-muted-foreground">Start from an empty body.</p>
-							</a>
+							@issueNewTemplateCard("?blank=1", "Blank issue", "Start from an empty body.")
 						}
 					</div>
 					if len(data.TemplateConfig.ContactLinks) > 0 {
@@ -171,6 +171,36 @@ templ IssueNew(data view.IssueNewData) {
 			}
 		</div>
 	}
+}
+
+templ issueNewTemplateChip(href, about string, selected bool) {
+	<a
+		href={ templ.SafeURL(href) }
+		if about != "" {
+			title={ about }
+		}
+		if selected {
+			aria-current="true"
+		}
+		class={ "inline-flex items-center gap-1.5 px-3 h-8 rounded-md border text-[13px] font-medium transition", templ.KV(components.ChoiceSelectedClass, selected), templ.KV("border-input bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground", !selected) }
+	>
+		{ children... }
+		if selected {
+			@components.ChoiceCheck()
+		}
+	</a>
+}
+
+templ issueNewTemplateCard(href, name, about string) {
+	<a href={ templ.SafeURL(href) } class="group flex items-center gap-3 rounded-md border border-border bg-card p-4 hover:bg-muted/50 hover:border-input transition">
+		<span class="min-w-0 flex-1">
+			<span class="block text-[13px] font-medium">{ name }</span>
+			if about != "" {
+				<span class="mt-1 block text-[12px] text-muted-foreground">{ about }</span>
+			}
+		</span>
+		@components.ChoiceArrow()
+	</a>
 }
 
 // issueNewMetaSection renders one placeholder section of the new-issue metadata
