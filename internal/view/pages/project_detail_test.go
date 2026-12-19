@@ -104,7 +104,7 @@ func TestProjectDetail_CardNamesItsOverdueMoveMenuAndWrapsWords(t *testing.T) {
 		}
 	}
 	// The open menu's card controls rise over the next card's, and the board fades the edge it can scroll toward.
-	for _, want := range []string{`data-open:z-30`, `x-bind:data-open="moveOpen"`, `data-scroll-strip x-ref="columns"`} {
+	for _, want := range []string{`data-open:z-30`, `x-bind:data-open="moveOpen"`, `data-scroll-strip data-board-columns x-ref="columns"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("board missing %q", want)
 		}

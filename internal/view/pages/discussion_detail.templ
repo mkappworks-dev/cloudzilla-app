@@ -76,7 +76,8 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 					if data.Discussion.IsAnswered {
 						<div class="rounded-md border border-success/40 bg-success/10 p-3 flex items-center gap-2.5 text-[13px]">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-success shrink-0" aria-hidden="true"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-							<span><strong class="text-foreground">Answered</strong> — <a href={ templ.SafeURL(discussionAnswerAnchor(data.Replies)) } class="text-foreground hover:underline">{ discussionAnswerAuthor(data.Replies) }'s reply</a> was marked as the answer.</span>
+							<span class="min-w-0 flex-1"><strong class="text-foreground">Answered</strong> by { discussionAnswerAuthor(data.Replies) }</span>
+							<a href={ templ.SafeURL(discussionAnswerAnchor(data.Replies)) } class="shrink-0 font-medium text-foreground hover:underline">Jump to answer <span aria-hidden="true">↓</span></a>
 						</div>
 					}
 					<article id="discussion-description" class="rounded-md border border-border bg-card overflow-hidden">
@@ -305,7 +306,8 @@ templ discussionThread(owner, repoName string, number int, thread view.Discussio
 	{{ rootID := strconv.FormatInt(thread.Root.ID, 10) }}
 	{{ repliesURL := "/api/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "/replies" }}
 	{{ target := discussionReplyTarget(thread, replyTo) }}
-	<div id={ "thread-" + rootID } data-thread class="flex flex-col gap-3" x-data={ "{ replying: " + strconv.FormatBool(target != nil) + ", shown: true }" } x-on:keydown.escape="replying = false">
+	{{ parent := discussionReplyParent(thread, target) }}
+	<div id={ "thread-" + rootID } data-thread class="flex flex-col gap-3" x-data={ "{ replying: " + strconv.FormatBool(target != nil) + ", shown: true, parentName: " + components.JSLiteral(parent.AuthorName) + ", parentID: " + strconv.FormatInt(parent.ID, 10) + " }" } x-on:keydown.escape="replying = false">
 		@discussionReply(owner, repoName, number, thread.Root, canWrite, signedIn, answerable, canReply)
 		if len(thread.Replies) > 0 {
 			<details open class="ml-5 border-l-2 border-border pl-4" x-ref="details" x-on:toggle="shown = $el.open">
@@ -319,19 +321,27 @@ templ discussionThread(owner, repoName string, number int, thread view.Discussio
 						@discussionReply(owner, repoName, number, reply, canWrite, signedIn, answerable, canReply)
 					}
 					if canReply {
-						@discussionThreadForm(owner, repoName, number, repliesURL, rootID, target)
+						@discussionThreadForm(owner, repoName, number, repliesURL, rootID, target, parent)
 					}
 				</div>
 			</details>
 		} else if canReply {
 			<div class="ml-5 border-l-2 border-border pl-4" x-show="replying" if target == nil { x-cloak }>
-				@discussionThreadForm(owner, repoName, number, repliesURL, rootID, target)
+				@discussionThreadForm(owner, repoName, number, repliesURL, rootID, target, parent)
 			</div>
 		}
 	</div>
 }
 
-templ discussionThreadForm(owner, repoName string, number int, repliesURL, rootID string, target *view.RenderedDiscussionReply) {
+// discussionReplyParent is the reply the thread form answers: the ?reply_to= target, else the thread's first reply.
+func discussionReplyParent(thread view.DiscussionThread, target *view.RenderedDiscussionReply) view.RenderedDiscussionReply {
+	if target != nil {
+		return *target
+	}
+	return thread.Root
+}
+
+templ discussionThreadForm(owner, repoName string, number int, repliesURL, rootID string, target *view.RenderedDiscussionReply, parent view.RenderedDiscussionReply) {
 	{{ replyTo, prefill := rootID, "" }}
 	if target != nil {
 		{{ replyTo, prefill = strconv.FormatInt(target.ID, 10), "@"+target.AuthorName+" " }}
@@ -351,8 +361,11 @@ templ discussionThreadForm(owner, repoName string, number int, repliesURL, rootI
 		@components.CSRFField()
 		<input type="hidden" name="parent_id" value={ rootID }/>
 		<input type="hidden" name="reply_to" value={ replyTo } x-ref="replyTo"/>
-		<label for={ "reply-box-" + rootID } class="sr-only">Reply to thread</label>
-		<textarea id={ "reply-box-" + rootID } name="body" rows="3" required x-ref="box" class="w-full rounded-md border border-input bg-field px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" placeholder="Reply…">{ prefill }</textarea>
+		<label for={ "reply-box-" + rootID } class="block text-[12px] text-muted-foreground">
+			Replying to
+			<a href={ templ.SafeURL("#reply-" + strconv.FormatInt(parent.ID, 10)) } x-bind:href="'#reply-' + parentID" x-text="parentName" class="font-medium text-foreground hover:underline">{ parent.AuthorName }</a>
+		</label>
+		@components.MarkdownEditorCompact("reply-box-"+rootID, "body", prefill, "Reply…", 4, templ.Attributes{"required": true, "x-ref": "box"})
 		<div class="flex justify-end gap-2">
 			<a href={ templ.SafeURL("/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "#thread-" + rootID) } x-on:click.prevent="replying = false" class="inline-flex items-center h-10 lg:h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</a>
 			<button type="submit" class="inline-flex items-center justify-center rounded-md font-medium h-10 lg:h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Reply</button>
@@ -380,12 +393,6 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 		<header class={ "px-4 py-2.5 border-b flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]", templ.KV("border-success/30 bg-success/10", reply.IsAnswer), templ.KV("border-border bg-muted", !reply.IsAnswer) }>
 			@components.Avatar(reply.AuthorName, components.AvatarSizeSM, reply.AuthorName)
 			<strong class="text-foreground">{ reply.AuthorName }</strong>
-			if reply.IsAnswer {
-				<span class="inline-flex items-center gap-1 text-success font-medium">
-					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-					Answer
-				</span>
-			}
 			if reply.ReplyToName != "" {
 				<span class="text-muted-foreground">replied to <a href={ templ.SafeURL("#reply-" + strconv.FormatInt(reply.ReplyToReplyID, 10)) } class="text-foreground hover:underline">{ reply.ReplyToName }</a></span>
 			} else {
@@ -398,31 +405,38 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 		</div>
 		<footer class="px-4 py-2 border-t border-border flex flex-wrap items-center gap-2">
 			@fragments.ReactionBar(patchURL+"/replies/"+strconv.FormatInt(reply.ID, 10)+"/reactions", "reactions-reply-"+strconv.FormatInt(reply.ID, 10), reply.Reactions, signedIn)
-			if canReply || canWrite && topLevel && (answerable || reply.IsAnswer) {
+			if canReply || reply.IsAnswer || canWrite && topLevel && answerable {
 				<div class="ml-auto flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
 					if canReply {
 						@components.LinkButton(discussionReplyHref(reply), components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 							"class":              "h-10 lg:h-8",
 							"data-who":           reply.AuthorName,
 							"data-reply-to":      strconv.FormatInt(reply.ID, 10),
-							"x-on:click.prevent": "replying = true; if ($refs.details) $refs.details.open = true; $nextTick(() => { $refs.replyTo.value = $el.dataset.replyTo; $refs.box.value = '@' + $el.dataset.who + ' '; $refs.box.focus() })",
+							"x-on:click.prevent": "replying = true; parentName = $el.dataset.who; parentID = $el.dataset.replyTo; if ($refs.details) $refs.details.open = true; $nextTick(() => { $refs.replyTo.value = $el.dataset.replyTo; $refs.box.value = '@' + $el.dataset.who + ' '; $refs.box.focus() })",
 						}) {
 							Reply
 						}
 					}
-					if canWrite && topLevel && reply.IsAnswer {
-						<span class="inline-flex items-center gap-1 text-xs text-muted-foreground">
-							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-							Marked as answer
+					if reply.IsAnswer {
+						// The answer is stated here once, with Unmark beside it, so the pair wraps as one unit on a phone.
+						<span class="inline-flex items-center gap-2">
+							<span class="inline-flex items-center gap-1 text-[13px] font-medium text-success">
+								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+								Answer
+							</span>
+							if canWrite && topLevel {
+								@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+									"type":                 "button",
+									"class":                "h-10 lg:h-8",
+									"aria-label":           "Unmark as answer",
+									"hx-patch":             patchURL,
+									"hx-vals":              `{"answer_id": "null"}`,
+									"hx-on::after:request": templ.JSUnsafeFuncCall("if(event.target===this&&ctx.response.status<400){location.reload();}"),
+								}) {
+									Unmark
+								}
+							}
 						</span>
-						@components.Button(components.ButtonSecondary, components.ButtonSizeSM, templ.Attributes{
-							"type":                 "button",
-							"hx-patch":             patchURL,
-							"hx-vals":              `{"answer_id": "null"}`,
-							"hx-on::after:request": templ.JSUnsafeFuncCall("if(event.target===this&&ctx.response.status<400){location.reload();}"),
-						}) {
-							Unmark answer
-						}
 					} else if canWrite && topLevel && answerable {
 						@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 							"type":                 "button",

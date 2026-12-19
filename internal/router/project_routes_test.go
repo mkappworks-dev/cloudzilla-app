@@ -551,3 +551,22 @@ func TestProjects_BoardCardDialogData(t *testing.T) {
 		}
 	}
 }
+
+func TestProjects_Rename(t *testing.T) {
+	e := newGitMetaEnv(t)
+	id := e.createProject(t, "Board")
+	target := e.path("/projects/%d", id)
+	named := func(name, desc string) bool {
+		return e.count(t, `SELECT COUNT(*) FROM projects WHERE id = $1 AND name = $2 AND description = $3 AND closed_at IS NULL`, id, name, desc) == 1
+	}
+
+	wantStatus(t, e.do(t, metaReq{method: "PATCH", target: target, token: e.outsider.token, json: `{"name":"Nope"}`}), http.StatusForbidden)
+	wantStatus(t, e.do(t, metaReq{method: "PATCH", target: target, token: e.writer.token, json: `{"name":"  "}`}), http.StatusBadRequest)
+	if !named("Board", "about Board") {
+		t.Fatal("refusals renamed the project")
+	}
+	wantStatus(t, e.do(t, metaReq{method: "PATCH", target: target, token: e.writer.token, json: `{"name":" Roadmap ","description":"Q3 work"}`}), http.StatusOK)
+	if !named("Roadmap", "Q3 work") {
+		t.Error("project not renamed, or a rename changed its state")
+	}
+}

@@ -32,8 +32,11 @@ templ MilestoneDetail(data view.MilestoneDetailData) {
 						Description:     data.Milestone.Description,
 						DescriptionHTML: data.DescriptionHTML,
 						CanWrite:        data.CanWrite,
-						Editing:         false,
+						Editing:         data.Editing,
 					})
+					if milestoneComplete(data) {
+						@milestoneAllDone(data, base)
+					}
 					@milestoneItemsSection(data, base)
 				</div>
 				@milestoneDetailSidebar(data, base)
@@ -71,7 +74,7 @@ templ MilestoneDetail(data view.MilestoneDetailData) {
 templ milestoneDetailHeader(data view.MilestoneDetailData) {
 	{{ open := data.Milestone.State == "open" }}
 	<div class="space-y-2">
-		@fragments.MilestoneTitleSection(data.Owner, data.RepoName, data.Milestone.Number, data.Milestone.Title, data.CanWrite, false, false)
+		@fragments.MilestoneTitleSection(data.Owner, data.RepoName, data.Milestone.Number, data.Milestone.Title, data.CanWrite, data.Editing, false)
 		<div class="flex flex-wrap items-center gap-3">
 			if open {
 				<span class="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[12px] font-medium bg-success/15 text-success border border-success/30">
@@ -85,6 +88,23 @@ templ milestoneDetailHeader(data view.MilestoneDetailData) {
 			@fragments.MilestoneHeaderDue(data.Milestone, false)
 		</div>
 	</div>
+}
+
+templ milestoneAllDone(data view.MilestoneDetailData, base string) {
+	<section class="flex flex-wrap items-center gap-3 rounded-md border border-success/30 bg-success/10 px-4 py-3" aria-labelledby="ms-all-done">
+		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-success" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><polyline points="8 12.5 11 15.5 16 9.5"></polyline></svg>
+		<div class="min-w-0 flex-1">
+			<h2 id="ms-all-done" class="text-[13px] font-medium">All done</h2>
+			<p class="text-[12px] text-muted-foreground">Every issue and pull request in this milestone is closed.</p>
+		</div>
+		if data.CanWrite {
+			<form method="POST" action={ templ.SafeURL(base) } onsubmit="czStashToast('success','Milestone closed')">
+				@components.CSRFField()
+				<input type="hidden" name="action" value="close"/>
+				<button type="submit" class="inline-flex items-center justify-center rounded-md text-[13px] font-medium h-8 px-3 bg-primary text-primary-foreground hover:bg-primary/90">Close milestone</button>
+			</form>
+		}
+	</section>
 }
 
 templ milestoneItemsSection(data view.MilestoneDetailData, base string) {

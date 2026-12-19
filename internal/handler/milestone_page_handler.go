@@ -195,10 +195,6 @@ func (h *Handler) renderMilestoneDetail(w http.ResponseWriter, r *http.Request, 
 	if tab != "pulls" {
 		tab = "issues"
 	}
-	state := r.URL.Query().Get("state")
-	if state != "closed" {
-		state = "open"
-	}
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	if page < 1 {
 		page = 1
@@ -207,6 +203,14 @@ func (h *Handler) renderMilestoneDetail(w http.ResponseWriter, r *http.Request, 
 	pullOpen, pullClosed, err := h.Services.Milestone.PullCounts(r.Context(), m.ID)
 	if err != nil {
 		slog.Warn("milestone detail: pull counts failed", "milestone", m.ID, "error", err)
+	}
+
+	state := r.URL.Query().Get("state")
+	if state == "" {
+		state = milestoneDefaultState(tab, m.OpenCount, m.ClosedCount, pullOpen, pullClosed)
+	}
+	if state != "closed" {
+		state = "open"
 	}
 
 	total := m.OpenCount
@@ -263,7 +267,21 @@ func (h *Handler) renderMilestoneDetail(w http.ResponseWriter, r *http.Request, 
 		TotalPages:       totalPages,
 		PerPage:          milestoneItemsPerPage,
 		DescriptionHTML:  h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), m.Description)),
+		Editing:          canWrite && r.URL.Query().Get("edit") == "1",
 	}))
+}
+
+// milestoneDefaultState opens a tab on Closed when nothing in it is open, so a finished milestone shows its work
+// instead of an empty list.
+func milestoneDefaultState(tab string, issueOpen, issueClosed, pullOpen, pullClosed int) string {
+	open, closed := issueOpen, issueClosed
+	if tab == "pulls" {
+		open, closed = pullOpen, pullClosed
+	}
+	if open == 0 && closed > 0 {
+		return "closed"
+	}
+	return "open"
 }
 
 func (h *Handler) PageMilestoneDetailAction(w http.ResponseWriter, r *http.Request) {
@@ -293,6 +311,9 @@ func (h *Handler) PageMilestoneDetailAction(w http.ResponseWriter, r *http.Reque
 	}
 
 	detailURL := fmt.Sprintf("/%s/%s/milestones/%d", owner, repoName, number)
+	if r.FormValue("return") == "list" {
+		detailURL = fmt.Sprintf("/%s/%s/milestones", owner, repoName)
+	}
 
 	switch r.FormValue("action") {
 	case "close":

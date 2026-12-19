@@ -322,6 +322,7 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 	}
 	if selected != nil {
 		data.Selected = selected.Body
+		data.SelectedTemplate = selected.Slug
 		data.Title = selected.Title
 	}
 	if canWrite {
@@ -331,6 +332,15 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.render(w, h.withAvatars(r, data.Collaborators...), pages.IssueNew(data))
+}
+
+func knownTemplateSlug(templates []service.IssueTemplate, slug string) string {
+	for _, t := range templates {
+		if t.Slug == slug {
+			return slug
+		}
+	}
+	return ""
 }
 
 // issueTemplateConfig is the repository's template config. Blank issues stay on without templates, so a config cannot
@@ -500,6 +510,8 @@ func (h *Handler) PageNewIssueSubmit(w http.ResponseWriter, r *http.Request) {
 			Error:          msg,
 			Title:          title,
 			TitleError:     titleErr,
+
+			SelectedTemplate: knownTemplateSlug(templates, r.FormValue("template")),
 		}
 		if canWrite {
 			h.loadIssueSidebarOptions(r, &data, repo, owner, repoName)

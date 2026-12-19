@@ -55,6 +55,30 @@
       </form>
     </dialog>
 
+    <dialog id="edit-project-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="edit-project-dialog-title">
+      <form id="edit-project-form">
+        <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+          <h2 id="edit-project-dialog-title" class="text-base font-semibold leading-tight">Edit project</h2>
+        </div>
+        <div class="p-5 text-sm">
+          <div class="space-y-3">
+            <div>
+              <label for="edit-project-name" class="block text-[12px] font-medium text-foreground mb-1">Name</label>
+              <input id="edit-project-name" type="text" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed"/>
+            </div>
+            <div>
+              <label for="edit-project-description" class="block text-[12px] font-medium text-foreground mb-1">Description (optional)</label>
+              <input id="edit-project-description" type="text" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed"/>
+            </div>
+          </div>
+        </div>
+        <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+          <button type="button" id="edit-project-cancel" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
+          <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
+        </div>
+      </form>
+    </dialog>
+
     <form onsubmit="return false">
       <nav class="flex items-center gap-1 border-b border-border text-sm" aria-label="Project filters">
         <a href="#" data-state-tab="open" aria-current="page" class="px-3 py-2.5 border-b -mb-px border-foreground text-foreground font-medium inline-flex items-center gap-1.5">
@@ -99,6 +123,12 @@
             </div>
             <p class="mt-0.5 text-[12px] text-muted-foreground">Phase 16–17 work — performance, search, and the new SSO settings UI.</p>
             <p class="mt-1.5 font-mono text-xs text-muted-foreground">8 items · Updated 2 days ago</p>
+            <div class="sm:hidden mt-2 flex items-center gap-2" aria-hidden="true">
+              <div class="h-1 flex-1 max-w-32 rounded-full bg-muted overflow-hidden">
+                <div class="bg-success h-full" style="width: 25%"></div>
+              </div>
+              <span class="font-mono text-xs text-muted-foreground">2 of 8 in Done</span>
+            </div>
           </div>
           <div class="hidden sm:block w-40 shrink-0 pt-0.5" role="progressbar" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100" aria-label="Progress: 2 of 8 in Done">
             <div class="flex items-center justify-between text-xs text-muted-foreground mb-1">
@@ -111,7 +141,7 @@
           </div>
           <div class="relative z-10 -my-1 shrink-0" data-dropdown>
             <button type="button" aria-label="Actions for project Roadmap Q2" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
-            <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-delete data-name="Roadmap Q2" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left text-[13px] text-destructive hover:bg-destructive/10 focus:bg-destructive/10 focus:outline-hidden"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>Delete project…</button></div>
+            <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-edit data-name="Roadmap Q2" data-desc="Phase 16–17 work — performance, search, and the new SSO settings UI." class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit…</button><button type="button" role="menuitem" data-toggle-state class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>Close project</button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-delete data-name="Roadmap Q2" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left text-[13px] text-destructive hover:bg-destructive/10 focus:bg-destructive/10 focus:outline-hidden"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>Delete project…</button></div>
           </div>
         </li>
 
@@ -129,6 +159,12 @@
             </div>
             <p class="mt-0.5 text-[12px] text-muted-foreground">Rolling board for incoming bug reports — triage, reproduce, assign, verify.</p>
             <p class="mt-1.5 font-mono text-xs text-muted-foreground">14 items · Updated 6 hours ago</p>
+            <div class="sm:hidden mt-2 flex items-center gap-2" aria-hidden="true">
+              <div class="h-1 flex-1 max-w-32 rounded-full bg-muted overflow-hidden">
+                <div class="bg-success h-full" style="width: 57%"></div>
+              </div>
+              <span class="font-mono text-xs text-muted-foreground">8 of 14 in Done</span>
+            </div>
           </div>
           <div class="hidden sm:block w-40 shrink-0 pt-0.5" role="progressbar" aria-valuenow="57" aria-valuemin="0" aria-valuemax="100" aria-label="Progress: 8 of 14 in Done">
             <div class="flex items-center justify-between text-xs text-muted-foreground mb-1">
@@ -141,7 +177,7 @@
           </div>
           <div class="relative z-10 -my-1 shrink-0" data-dropdown>
             <button type="button" aria-label="Actions for project Bug triage" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
-            <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-delete data-name="Bug triage" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left text-[13px] text-destructive hover:bg-destructive/10 focus:bg-destructive/10 focus:outline-hidden"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>Delete project…</button></div>
+            <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-edit data-name="Bug triage" data-desc="Rolling board for incoming bug reports — triage, reproduce, assign, verify." class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit…</button><button type="button" role="menuitem" data-toggle-state class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>Close project</button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-delete data-name="Bug triage" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left text-[13px] text-destructive hover:bg-destructive/10 focus:bg-destructive/10 focus:outline-hidden"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>Delete project…</button></div>
           </div>
         </li>
 
@@ -162,7 +198,7 @@
           </div>
           <div class="relative z-10 -my-1 shrink-0" data-dropdown>
             <button type="button" aria-label="Actions for project v2.1 launch checklist" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
-            <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-delete data-name="v2.1 launch checklist" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left text-[13px] text-destructive hover:bg-destructive/10 focus:bg-destructive/10 focus:outline-hidden"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>Delete project…</button></div>
+            <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-edit data-name="v2.1 launch checklist" data-desc="Release gate for the 2.1 milestone: docs, migration notes, changelog." class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit…</button><button type="button" role="menuitem" data-toggle-state class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>Close project</button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-delete data-name="v2.1 launch checklist" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left text-[13px] text-destructive hover:bg-destructive/10 focus:bg-destructive/10 focus:outline-hidden"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>Delete project…</button></div>
           </div>
         </li>
 
@@ -180,6 +216,12 @@
             </div>
             <p class="mt-0.5 text-[12px] text-muted-foreground">Phases 12–15 — discussions, projects, dependency graph.</p>
             <p class="mt-1.5 font-mono text-xs text-muted-foreground">21 items · Updated Nov 23, 2026</p>
+            <div class="sm:hidden mt-2 flex items-center gap-2" aria-hidden="true">
+              <div class="h-1 flex-1 max-w-32 rounded-full bg-muted overflow-hidden">
+                <div class="bg-success h-full" style="width: 100%"></div>
+              </div>
+              <span class="font-mono text-xs text-muted-foreground">21 of 21 in Done</span>
+            </div>
           </div>
           <div class="hidden sm:block w-40 shrink-0 pt-0.5" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-label="Progress: 21 of 21 in Done">
             <div class="flex items-center justify-between text-xs text-muted-foreground mb-1">
@@ -192,7 +234,7 @@
           </div>
           <div class="relative z-10 -my-1 shrink-0" data-dropdown>
             <button type="button" aria-label="Actions for project Roadmap Q1" aria-haspopup="menu" aria-expanded="false" class="inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
-            <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-delete data-name="Roadmap Q1" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left text-[13px] text-destructive hover:bg-destructive/10 focus:bg-destructive/10 focus:outline-hidden"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>Delete project…</button></div>
+            <div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm"><button type="button" role="menuitem" data-edit data-name="Roadmap Q1" data-desc="Phases 12–15 — discussions, projects, dependency graph." class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit…</button><button type="button" role="menuitem" data-toggle-state class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-[13px]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0115-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>Reopen project</button><div role="separator" class="my-1 h-px bg-border"></div><button type="button" role="menuitem" data-delete data-name="Roadmap Q1" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left text-[13px] text-destructive hover:bg-destructive/10 focus:bg-destructive/10 focus:outline-hidden"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"></path></svg>Delete project…</button></div>
           </div>
         </li>
 
@@ -249,7 +291,24 @@
     });
   });
   search.addEventListener('input', render);
+  var editDialog = document.getElementById('edit-project-dialog'), editing = null;
+  document.getElementById('edit-project-cancel').addEventListener('click', function () { editDialog.close(); });
+  document.getElementById('edit-project-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    editing.querySelector('a').textContent = document.getElementById('edit-project-name').value;
+    editDialog.close();
+  });
   rows.forEach(function (li) {
+    li.querySelector('[data-edit]').addEventListener('click', function (e) {
+      editing = li;
+      document.getElementById('edit-project-name').value = e.currentTarget.dataset.name;
+      document.getElementById('edit-project-description').value = e.currentTarget.dataset.desc;
+      editDialog.showModal();
+    });
+    li.querySelector('[data-toggle-state]').addEventListener('click', function () {
+      li.setAttribute('data-state', li.getAttribute('data-state') === 'open' ? 'closed' : 'open');
+      render();
+    });
     li.querySelector('[data-delete]').addEventListener('click', function (e) {
       var name = e.currentTarget.dataset.name;
       if (!confirm('The board ' + name + ' and all its columns and cards will be deleted. This cannot be undone.')) return;
