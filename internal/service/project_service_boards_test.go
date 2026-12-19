@@ -463,3 +463,20 @@ func TestProjectService_ListColumnsWithCardsExpanded(t *testing.T) {
 		t.Errorf("missing project: err = %v", err)
 	}
 }
+
+func TestProjectService_UpdateProjectDetails(t *testing.T) {
+	e := newProjBoardEnv(t)
+	ctx := context.Background()
+	p := e.project(t, "Old")
+
+	if _, err := e.svc.UpdateProjectDetails(ctx, p.ID, e.otherID, "New", ""); !errors.Is(err, service.ErrForbidden) {
+		t.Fatalf("stranger rename: err = %v, want ErrForbidden", err)
+	}
+	got, err := e.svc.UpdateProjectDetails(ctx, p.ID, e.writerID, "New", "Described")
+	if err != nil {
+		t.Fatalf("rename: %v", err)
+	}
+	if got.Name != "New" || got.Description != "Described" {
+		t.Errorf("got %q / %q", got.Name, got.Description)
+	}
+}

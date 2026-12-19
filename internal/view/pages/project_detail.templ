@@ -166,11 +166,12 @@ templ ProjectDetail(data view.ProjectDetailData) {
 				}
 			</section>
 			@boardFilterBar(data.Columns)
-			<div class="group/board" x-bind:data-staged="stage !== ''">
+			<div class="group/board relative" x-bind:data-staged="stage !== ''">
 				if len(data.Columns) > 0 {
 					@boardStagePicker(data.Columns)
 				}
-				<div data-scroll-strip x-ref="columns" class="flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col">
+				@boardScrollCue()
+				<div data-scroll-strip data-board-columns x-ref="columns" class="flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col">
 					for _, col := range data.Columns {
 						<section
 							class="flex-none w-72 rounded-md border border-border-strong bg-muted/50 max-sm:group-data-staged/board:w-full max-sm:group-data-staged/board:data-stage-off:hidden"
@@ -270,6 +271,20 @@ templ ProjectDetail(data view.ProjectDetailData) {
 	}
 }
 
+// boardScrollCue names the columns past the board's right edge (the edge fade alone read as a cut column at 820) and
+// scrolls to them. scroll-strip.js marks the board data-scroll-more, so the cue shows only while there is more.
+templ boardScrollCue() {
+	<button
+		type="button"
+		x-on:click="$refs.columns.scrollBy({ left: $refs.columns.clientWidth - 64, behavior: 'smooth' })"
+		aria-label="Scroll to more columns"
+		class="absolute right-0 top-2 z-10 hidden h-8 items-center gap-1 rounded-full border border-border bg-card pl-3 pr-2 text-[12px] font-medium text-foreground shadow-sm hover:bg-accent group-has-[[data-board-columns][data-scroll-more~=end]]/board:inline-flex"
+	>
+		More columns
+		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
+	</button>
+}
+
 // boardStagePicker shows one column at a time below sm, once kanbanBoard has picked a stage; without JavaScript it stays
 // hidden and the columns scroll sideways. boardFilter keeps each data-stage-count equal to its column's count.
 templ boardStagePicker(cols []service.KanbanColumnView) {
@@ -282,7 +297,7 @@ templ boardStagePicker(cols []service.KanbanColumnView) {
 					aria-pressed={ strconv.FormatBool(i == 0) }
 					x-bind:aria-pressed={ "String(stage === '" + strconv.FormatInt(col.ID, 10) + "')" }
 					@click={ "pickStage('" + strconv.FormatInt(col.ID, 10) + "')" }
-					class="flex-none inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-xs aria-pressed:inset-ring aria-pressed:inset-ring-border"
+					class="flex-none inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-xs aria-pressed:inset-ring aria-pressed:inset-ring-border data-stage-none:opacity-50"
 				>
 					<span class="max-w-48 truncate">{ col.Name }</span>
 					<span data-stage-count={ strconv.FormatInt(col.ID, 10) } class="rounded-full bg-muted px-1.5 font-mono text-xs font-normal text-muted-foreground">{ strconv.Itoa(len(col.Cards)) }</span>
