@@ -85,8 +85,10 @@ in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
 - `HighlightDiffs(ctx, owner, repoName, files)` — fills `DiffLine.HTML` in place; see
   [Syntax highlighting](#syntax-highlighting)
 - `ListRefs(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — an annotated tag's `Hash` is its tag object's
-- `ListRefsPeeled(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — tags' `Hash` peeled to the tagged commit, at
-  an object read per tag; for the refs page, which shows the hashes
+- `ListRefsPeeled(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — tags' `Hash` peeled to the tagged commit and
+  `When` set (tagger date, else commit date), newest first, at two object reads per tag; for the refs page, which shows
+  both and links a tag to its published release. Its branch delete dialog counts the open pull requests that use the
+  branch as head (`RepoService.OpenPullCountsByHead`): those in the repository stay open, those in forks' bases close
 - `ListBranchPage(ctx, owner, repoName, defaultBranch, query, sort, page, pageSize)` → `*BranchPage` — one page of
   `BranchRow`s with each tip's last commit and its divergence from the default branch; see [Branches](#branches)
 - `SplitRefPath(ctx, owner, repoName, refPath)` → `(ref, path)`

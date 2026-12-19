@@ -503,7 +503,7 @@ func (h *Handler) PageRefs(w http.ResponseWriter, r *http.Request) {
 		RepoName:         repoName,
 		NewBranchSources: result.Branches,
 		BranchList:       list,
-		Tags:             result.Tags,
+		Tags:             h.tagsFrag(r.Context(), repo, result.Tags, canWrite),
 		CanWrite:         canWrite,
 	}))
 }

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
@@ -45,7 +46,19 @@ func (h *Handler) branchList(r *http.Request, owner, repoName string, repo *mode
 	if err != nil {
 		return view.BranchesFragData{}, err
 	}
+	var headPulls map[string]service.HeadPullCounts
+	if canWrite {
+		names := make([]string, len(p.Rows))
+		for i, row := range p.Rows {
+			names[i] = row.Name
+		}
+		headPulls, err = h.Services.Repo.OpenPullCountsByHead(r.Context(), repo, names)
+		if err != nil {
+			return view.BranchesFragData{}, err
+		}
+	}
 	return view.BranchesFragData{
+		HeadPulls:     headPulls,
 		Owner:         owner,
 		RepoName:      repoName,
 		Rows:          p.Rows,
@@ -57,6 +70,18 @@ func (h *Handler) branchList(r *http.Request, owner, repoName string, repo *mode
 		CanWrite:      canWrite,
 		DefaultBranch: repo.DefaultBranch,
 	}, nil
+}
+
+func (h *Handler) tagsFrag(ctx context.Context, repo *model.Repository, tags []service.TagInfo, canWrite bool) view.TagsFragData {
+	releases := map[string]string{}
+	list, err := h.Services.Release.ListByRepo(ctx, repo.OwnerName, repo.Name, false)
+	if err != nil {
+		slog.Warn("refs: list releases failed", "repo_id", repo.ID, "error", err)
+	}
+	for _, rel := range list {
+		releases[rel.TagName] = cmp.Or(rel.Name, rel.TagName)
+	}
+	return view.TagsFragData{Owner: repo.OwnerName, RepoName: repo.Name, Tags: tags, CanWrite: canWrite, Releases: releases}
 }
 
 func createRefStatus(err error) int {
@@ -220,12 +245,7 @@ func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		h.render(w, r, fragments.TagsList(view.TagsFragData{
-			Owner:    owner,
-			RepoName: repoName,
-			Tags:     result.Tags,
-			CanWrite: true,
-		}))
+		h.render(w, r, fragments.TagsList(h.tagsFrag(r.Context(), repo, result.Tags, true)))
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{"name": name})
@@ -267,12 +287,7 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		h.render(w, r, fragments.TagsList(view.TagsFragData{
-			Owner:    owner,
-			RepoName: repoName,
-			Tags:     result.Tags,
-			CanWrite: true,
-		}))
+		h.render(w, r, fragments.TagsList(h.tagsFrag(r.Context(), repo, result.Tags, true)))
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"deleted": name})

@@ -54,17 +54,23 @@ templ BranchesList(data view.BranchesFragData) {
 								</p>
 							}
 						</div>
-						<div class="flex items-center gap-3 md:ml-4 md:shrink-0">
+						<div class="flex items-center gap-1 md:gap-3 md:ml-4 md:shrink-0">
 							<span class="flex-1 md:flex-none md:w-44 md:text-right">
 								@branchDivergence(b, data.DefaultBranch)
 							</span>
+							if !b.IsDefault {
+								@refActionLink(compareURL(data, b.Name), "Compare "+b.Name+" with "+data.DefaultBranch) {
+									<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M6 8.5V15a3 3 0 0 0 3 3h6.5"></path><path d="M18 15.5V9a3 3 0 0 0-3-3H8.5"></path></svg>
+									Compare
+								}
+							}
 							@refHistoryLink(codeurl.Path(data.Owner, data.RepoName, "commits", b.Name, ""), b.Name)
 							if data.CanWrite && !b.IsDefault {
 								@components.Button(components.ButtonDestructiveGhost, components.ButtonSizeIcon, templ.Attributes{
 									"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/branches?" + branchListQuery(data, data.Page, url.Values{"name": {b.Name}}),
 									"hx-target":           "#branches-list",
 									"hx-swap":             "outerHTML",
-									"hx-confirm":          "The " + b.Name + " branch is removed from the repository, and open pull requests from forks that use it are closed. Commits that are on no other branch can no longer be reached from any branch.",
+									"hx-confirm":          branchDeleteConfirm(b.Name, data.HeadPulls[b.Name]),
 									"data-confirm-title":  "Delete branch " + b.Name + "?",
 									"data-confirm-label":  "Delete branch",
 									"data-confirm-danger": "true",
@@ -99,9 +105,15 @@ templ BranchesList(data view.BranchesFragData) {
 }
 
 templ refHistoryLink(href, name string) {
-	<a href={ templ.SafeURL(href) } class="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] text-foreground hover:bg-accent" aria-label={ "Commit history of " + name } title={ "Commit history of " + name }>
+	@refActionLink(href, "Commit history of "+name) {
 		<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>
 		History
+	}
+}
+
+templ refActionLink(href, label string) {
+	<a href={ templ.SafeURL(href) } class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-[13px] text-foreground hover:bg-accent" aria-label={ label } title={ label }>
+		{ children... }
 	</a>
 }
 
@@ -138,19 +150,33 @@ templ TagsList(data view.TagsFragData) {
 	<div id="tags-list">
 		if len(data.Tags) > 0 {
 			for _, t := range data.Tags {
-				<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-4 py-3 hover:bg-muted/50 border-b border-border last:border-b-0">
-					<div class="flex items-center gap-2 min-w-0">
-						<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "tree", t.Name, "")) } class="font-mono text-sm text-foreground hover:underline truncate">{ t.Name }</a>
-						<span class="text-xs text-muted-foreground font-mono shrink-0">{ t.Hash }</span>
+				<div class="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 border-b border-border last:border-b-0">
+					<div class="min-w-0 flex-1">
+						<div class="flex items-center gap-2 min-w-0">
+							<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "tree", t.Name, "")) } class="font-mono text-sm text-foreground hover:underline truncate">{ t.Name }</a>
+							if title, ok := data.Releases[t.Name]; ok {
+								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(t.Name)) } class="shrink-0 inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:border-border-strong" aria-label={ "Release " + title }>
+									<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg>
+									Release
+								</a>
+							}
+						</div>
+						<p class="mt-0.5 text-[12px] text-muted-foreground truncate">
+							<span class="font-mono">{ t.Hash }</span>
+							if !t.When.IsZero() {
+								<span aria-hidden="true">·</span>
+								<time datetime={ timefmt.ISO(t.When) } data-local-time="ago">{ timefmt.Ago(t.When) }</time>
+							}
+						</p>
 					</div>
-					<div class="flex items-center justify-end gap-3 sm:ml-4 sm:shrink-0">
+					<div class="flex items-center gap-1 shrink-0">
 						@refHistoryLink(codeurl.Path(data.Owner, data.RepoName, "commits", t.Name, ""), t.Name)
 						if data.CanWrite {
 							@components.Button(components.ButtonDestructiveGhost, components.ButtonSizeIcon, templ.Attributes{
 								"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/tags?name=" + url.QueryEscape(t.Name),
 								"hx-target":           "#tags-list",
 								"hx-swap":             "outerHTML",
-								"hx-confirm":          "The " + t.Name + " tag will be deleted.",
+								"hx-confirm":          tagDeleteConfirm(t.Name, data.Releases[t.Name]),
 								"data-confirm-title":  "Delete tag " + t.Name + "?",
 								"data-confirm-label":  "Delete tag",
 								"data-confirm-danger": "true",

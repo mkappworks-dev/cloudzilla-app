@@ -5,6 +5,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -90,5 +91,48 @@ func TestBranchesList_SearchPagerAndDeleteKeepTheView(t *testing.T) {
 	out = renderBranches(t, data)
 	if !strings.Contains(out, "No branches match &ldquo;dep&rdquo;.") || !strings.Contains(out, `href="/alice/app/refs?sort=name" class="text-primary hover:underline">Clear search`) {
 		t.Errorf("empty search state missing:\n%s", out)
+	}
+}
+
+func TestBranchesList_CompareAndDeleteEffect(t *testing.T) {
+	out := renderBranches(t, view.BranchesFragData{
+		Owner: "alice", RepoName: "app", DefaultBranch: "main", CanWrite: true,
+		Rows:      []service.BranchRow{{Name: "main", IsDefault: true}, {Name: "feat/x"}, {Name: "quiet"}},
+		HeadPulls: map[string]service.HeadPullCounts{"feat/x": {Here: 2, Elsewhere: 1}},
+	})
+	if got := strings.Count(out, `href="/alice/app/compare/main...`); got != 2 {
+		t.Errorf("want Compare on the two non-default branches, got %d", got)
+	}
+	for _, want := range []string{
+		`href="/alice/app/compare/main...feat/x"`,
+		"2 open pull requests in this repository lose their head branch and stay open. 1 open pull request in other repositories is closed.",
+		"No open pull requests use it.",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("branches list lacks %q", want)
+		}
+	}
+}
+
+func TestTagsList_DateAndRelease(t *testing.T) {
+	var buf bytes.Buffer
+	err := TagsList(view.TagsFragData{
+		Owner: "alice", RepoName: "app", CanWrite: true, Releases: map[string]string{"v1.0.0": "First stable"},
+		Tags: []service.TagInfo{{Name: "v1.0.0", Hash: "1234567", When: time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)}, {Name: "v0.9.0", Hash: "89abcde"}},
+	}).Render(context.Background(), &buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := buf.String()
+	for _, want := range []string{
+		`href="/alice/app/releases/tag/v1.0.0"`, `aria-label="Release First stable"`,
+		`datetime="2026-03-01T00:00:00Z"`, "the release First stable stays without its tag.",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("tags list lacks %q", want)
+		}
+	}
+	if got := strings.Count(out, "/releases/tag/"); got != 1 {
+		t.Errorf("only the released tag links to a release, got %d", got)
 	}
 }
