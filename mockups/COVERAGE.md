@@ -74,10 +74,11 @@ Mocks show the happy path. These real states are not drawn:
   with `&`). `#merge=conflicts` lists 10 of 13 conflicting files with "and 3 more", and `#pr=draft&merge=conflicts`
   keeps the same resolve steps. `rules` is a merge held by branch protection rules beyond reviews and checks (open
   conversations, an unverified commit, a missing code owner approval), each its own row and strip entry. The `conflicts`
-  box carries the command-line steps, `ready` offers Update branch, and `viewer=readonly` on `ready` reads "Ready,
-  waiting for a maintainer". A dismissed review's timeline entry ("Dismissed by …: reason") has no mock.
-  `pr_files.html#merged=unavailable` is a merged PR whose diff was never recorded ("Diff unavailable after merge."); the
-  Commits tab says the same for its commits and has no mock.
+  box carries the command-line steps in three numbered steps: merge, fix, then a `git add` naming every conflicting
+  file, `ready` offers Update branch, and `viewer=readonly` on `ready` reads "Ready, waiting for a maintainer". A
+  dismissed review's timeline entry ("Dismissed by …: reason") has no mock. `pr_files.html#merged=unavailable` is a
+  merged PR whose diff was never recorded ("Diff unavailable after merge."); the Commits tab says the same for its
+  commits and has no mock.
 - **Review threads.** `pr_files.html` draws an open thread (a comment with a suggestion, a reply, Reply and Resolve) and
   a resolved one collapsed to a line with Show. Resolve, Unresolve, Show, Reply, deleting a comment and starting a
   thread with "+" all work and keep the file list's unresolved count and the summary's "N unresolved" in step. Each
@@ -94,8 +95,9 @@ Mocks show the happy path. These real states are not drawn:
   `#viewer=reviewer|author` and none for `readonly`. Merged and closed show no entry. The real page lists only threads
   that hold a published comment the viewer can see.
 - **Ready with notes.** The `#merge=ready` box is behind the base and has unresolved threads, so its header is neutral
-  (`bg-muted/40`, title `text-foreground`) while the icon and Merge stay green; a Ready box with nothing to note stays
-  green and has no mock.
+  (`bg-muted/40`, title `text-foreground`) while the icon and Merge stay green; the title names the threads and leaves
+  the divergence to its row beside Update branch, and the subtitle calls the update optional. Below `sm` Update branch
+  and Dismiss review sit under their row's text; a Ready box with nothing to note stays green and has no mock.
 - **Blocker strip.** All four PR mocks carry the "Blocked" row under the "wants to merge" line, one link per blocker.
   `pr.html` follows its box: `#merge=conflicts|changes|failing|needs|checks-pending` each list what that box marks
   failing (`changes` adds "0 of 1 approvals"), `#pr=draft` shows only "Draft", and `ready`, `auto` and `#pr=merged` show
@@ -123,16 +125,17 @@ Mocks show the happy path. These real states are not drawn:
   above". After a "above" click the row left over drops the hunk header, which would name a start line now on screen.
   The mock fills the revealed rows with placeholder text; the app reads them from the pull request's head and answers a
   moved branch with a toast asking to reload.
-- **New pull request.** `pull_new.html#empty` is the head that adds nothing to the base ("… already has everything on
-  this branch"), and `#missing` a stale link to a head branch the repository doesn't have: the select lists it as
-  "chore/apply-session (missing)" and is marked invalid, the error under it names the branch ("There's no branch … in
-  daisy/cloudzilla. Choose another head branch."), and Create pull request and Save as draft are off. `#missingbase` is
-  the same for a base branch, with the error under Base and focus on it. `#listfail` is a branch listing that failed:
-  the summary says "The branches couldn't be loaded." beside a Retry button (the mock's Retry clears the failure), which
-  takes focus, and the same two buttons are off, rather than claiming a branch is missing. Each message appears once:
-  the buttons carry only the action that fixes it ("Choose another base branch", "Retry loading the branches"), and the
-  "Comparing a → b" line shows only for a comparison that loaded. `#norepo` is a repository with no branches: a card
-  with a "See push instructions" link in place of the form.
+- **New pull request.** Below `sm` the pickers in `pull_new.html` and `compare.html` stack full width and the first of
+  each side reads "Into …" or "From …" in place of the ←. `pull_new.html#empty` is the head that adds nothing to the
+  base ("… already has everything on this branch"), and `#missing` a stale link to a head branch the repository doesn't
+  have: the select lists it as "chore/apply-session (missing)" and is marked invalid, the error under it names the
+  branch ("There's no branch … in daisy/cloudzilla. Choose another head branch."), and Create pull request and Save as
+  draft are off. `#missingbase` is the same for a base branch, with the error under Base and focus on it. `#listfail` is
+  a branch listing that failed: the summary says "The branches couldn't be loaded." beside a Retry button (the mock's
+  Retry clears the failure), which takes focus, and the same two buttons are off, rather than claiming a branch is
+  missing. Each message appears once: the buttons carry only the action that fixes it ("Choose another base branch",
+  "Retry loading the branches"), and the "Comparing a → b" line shows only for a comparison that loaded. `#norepo` is a
+  repository with no branches: a card with a "See push instructions" link in place of the form.
 - **Other states.** Archived and mirror repo banners; binary file in `blob`; a Markdown file in `blob`
   (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create page but
   `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on `login.html`,
@@ -210,11 +213,13 @@ Some controls and forms have no behaviour. In particular:
   draw each tab's empty message (`#closed` opens the Closed tab). `repo_transfers.html` ends with its empty state once
   every offer is accepted or declined.
 - **Mock-only state (spec `2026-12-15-list-filtering-and-triage`):** `my_pulls.html#q=is:ready+ci:passing` applies a
-  search on load (Status and Checks menus, branch and review state on rows); `notifications.html#q=is:saved` or
-  `#q=reason:review_requested` applies one to the inbox (search bar, Reason and Repository menus, Save star and Saved
-  view; `#q=zzzz` is a search with no hits: "0/14" tab counts and the empty state's Clear filters);
-  `project_board.html#q=label:ui` filters the board in the browser (also `assignee:`, `no:assignee`, `type:`);
-  `#q=label:bug+label:bgu` adds a label no card has, listed ticked at the top of the Label menu.
+  search on load (Status and Checks menus, branch and review state on rows; `is:ready` reads "Ready for review" in its
+  chip and a heading that says blocked rows can't merge yet, with no Open badge per row);
+  `notifications.html#q=is:saved` or `#q=reason:review_requested` applies one to the inbox (search bar, Reason and
+  Repository menus, Save star and Saved view; `#q=zzzz` is a search with no hits: "0/14" tab counts and the empty
+  state's Clear filters); `project_board.html#q=label:ui` filters the board in the browser (also `assignee:`,
+  `no:assignee`, `type:`); `#q=label:bug+label:bgu` adds a label no card has, listed ticked at the top of the Label
+  menu.
 - **Mock-only state:** `issues.html?selected=1`, `issues_closed.html?selected=1` and `pulls.html?selected=1` open with
   the first two rows ticked, which shows the bulk selection bar (Close or Reopen, then Label, Assignee and Milestone
   menus; the first row has labels `bug` and `db` and assignee `daisy`, the second only `db`, so the menus show all, some

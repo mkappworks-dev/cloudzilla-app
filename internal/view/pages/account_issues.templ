@@ -3,6 +3,7 @@ package pages
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -90,7 +91,7 @@ templ accountStateTabs(nav view.AccountListNav) {
 
 templ accountListNoMatch(noun, state, clearURL string) {
 	<div class="bg-background border border-border rounded-lg p-8 text-center">
-		<p class="text-muted-foreground">{ "No " + state + " " + noun + " match these filters." }</p>
+		<p class="text-muted-foreground">{ "No " + strings.TrimLeft(state+" "+noun, " ") + " match these filters." }</p>
 		<a href={ templ.SafeURL(clearURL) } class="mt-2 inline-block text-sm text-primary hover:underline">Clear filters</a>
 	</div>
 }

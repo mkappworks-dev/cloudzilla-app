@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/listquery"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
@@ -40,5 +42,22 @@ func TestAccountPullTime_NamesTheMomentTheSortShows(t *testing.T) {
 	}
 	if got := accountPullTime("updated", pr); !strings.HasPrefix(got, "updated ") || !strings.Contains(got, "11 minutes") {
 		t.Errorf("sorted by update shows the update: %q", got)
+	}
+}
+
+func TestAccountPullRows_ReadyHidesTheOpenBadgeButKeepsMarkers(t *testing.T) {
+	pulls := []store.PullListItem{{ID: 1, Number: 1, Title: "blocked", State: "open", RepoFullName: "a/r"}}
+	markers := map[int64]service.RowMarkers{1: {HasConflicts: true}}
+	rows := accountPullRows(pulls, "ready", "", nil, nil, nil, nil, map[int64]string{1: "changes_requested"}, markers)
+
+	if r := rows[0]; !r.HideState || !r.Conflicts || r.ReviewState != "changes_requested" {
+		t.Errorf("ready row = %+v", r)
+	}
+}
+
+func TestAccountFilterData_ReadyChipSaysReadyForReview(t *testing.T) {
+	d := accountFilterData("/pulls", "pull request", true, listquery.Parse("is:ready"), 1, nil, nil)
+	if len(d.Chips) == 0 || d.Chips[0].Label != "Ready for review" {
+		t.Errorf("chips = %+v", d.Chips)
 	}
 }

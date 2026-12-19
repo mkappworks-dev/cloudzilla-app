@@ -58,15 +58,17 @@ templ PullNew(data view.PullNewData) {
 
 					<div class="min-w-0 rounded-t-md border border-b-0 border-border bg-card px-6 pt-6 pb-5 space-y-5 lg:col-start-1 lg:row-start-1">
 
-						<fieldset class="rounded-md border border-border bg-card p-4">
+						<fieldset class="min-w-0 rounded-md border border-border bg-card p-4">
 							<legend class="px-2 font-mono text-xs text-muted-foreground uppercase tracking-wider">Compare</legend>
-							<div class="flex flex-wrap items-end gap-3">
-								@pullNewBranchSelect("base_branch", "Base branch", "(target)", data.Branches, data.Base, data)
-								<span class="text-muted-foreground pb-2" aria-hidden="true">←</span>
+							<div class="flex flex-col gap-3 sm:flex-row sm:items-start">
+								@pullNewBranchSelect("base_branch", "Base branch", "Into base branch", "(target)", data.Branches, data.Base, data)
+								@compareArrow()
 								if len(data.HeadRepoChoices) > 0 {
 									@pullNewHeadRepoSelect(data)
+									@pullNewBranchSelect("head_branch", "Head branch", "Head branch", "(yours)", headBranches, effHead, data)
+								} else {
+									@pullNewBranchSelect("head_branch", "Head branch", "From head branch", "(yours)", headBranches, effHead, data)
 								}
-								@pullNewBranchSelect("head_branch", "Head branch", "(yours)", headBranches, effHead, data)
 							</div>
 							<p class="mt-3 text-[12px] text-muted-foreground">
 								<a href={ templ.SafeURL(pullNewCompareURL(data, effHead)) } class="underline hover:text-foreground">Compare without opening a pull request</a>, or against forks you can only read.
@@ -177,8 +179,10 @@ func pullNewErrorShown(data view.PullNewData) bool {
 // pullNewHeadRepoSelect picks which repository of the fork network the head branch comes from. Changing it reloads
 // the page, because the head branch list belongs to the chosen repository.
 templ pullNewHeadRepoSelect(data view.PullNewData) {
-	<div class="flex-1 min-w-[10rem] space-y-1.5">
-		<label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">Head repository</label>
+	<div class="flex-1 min-w-0 space-y-1.5">
+		<label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">
+			@compareLabel("Head repository", "From head repository")
+		</label>
 		@components.Select(templ.Attributes{
 			"id": "head_repo",
 			"name": "head_repo",
@@ -193,13 +197,14 @@ templ pullNewHeadRepoSelect(data view.PullNewData) {
 	</div>
 }
 
-// pullNewBranchSelect renders one labelled branch <select> in the Compare
-// fieldset, with the option matching current pre-selected.
-templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchInfo, current string, data view.PullNewData) {
+// pullNewBranchSelect renders one labelled branch <select> in the Compare fieldset, with the option matching current
+// pre-selected.
+templ pullNewBranchSelect(id, labelText, phoneLabel, hint string, branches []service.BranchInfo, current string, data view.PullNewData) {
 	{{ invalid := pullCompareInvalidField(data.Preview) == id }}
-	<div class="flex-1 min-w-[10rem] flex flex-col gap-1.5">
+	<div class="flex-1 min-w-0 flex flex-col gap-1.5">
 		<label for={ id } class="block text-[12px] font-medium text-muted-foreground">
-			{ labelText } <span class="text-muted-foreground">{ hint }</span><span class="text-destructive ml-0.5" aria-hidden="true">*</span>
+			@compareLabel(labelText, phoneLabel)
+			<span class="max-sm:hidden text-muted-foreground">{ " " + hint }</span><span class="text-destructive ml-0.5" aria-hidden="true">*</span>
 		</label>
 		<div class="relative">
 			@components.Select(templ.Attributes{

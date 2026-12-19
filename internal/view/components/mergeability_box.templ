@@ -164,13 +164,13 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 		</header>
 		if !d.Unavailable {
 			<ul class="divide-y divide-border text-[13px]">
-				<li class="px-5 py-3 flex items-center gap-3">
+				<li class={ "px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2", mergeRowWithAction }>
 					if d.Behind == 0 {
 						@mergeRowIcon(true)
 						<span class="flex-1">{ aheadBehindDescription(d.Ahead, d.Behind) }</span>
 					} else {
 						@mergeNoteIcon()
-						<span class="flex-1" data-merge-note="behind">
+						<span class={ "flex-1", mergeRowTextWithAction } data-merge-note="behind">
 							{ aheadBehindDescription(d.Ahead, d.Behind) } · not required to merge
 							if d.CanUpdateBranch {
 								<span class="block text-[12px] text-muted-foreground mt-0.5">Update branch merges <span class="font-mono">{ mergeBase(d) }</span> into <span class="font-mono">{ d.HeadBranch }</span>.</span>
@@ -182,7 +182,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 								hx-post={ d.PatchURL + "/update-branch" }
 								hx-swap="none"
 								hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Branch updated'}));location.reload();}"
-								class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0"
+								class={ "h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0", mergeRowAction }
 							>
 								Update branch
 							</button>
@@ -229,11 +229,11 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 					</li>
 				}
 				for _, b := range d.Blockers {
-					<li class="px-5 py-3 flex items-center gap-3">
+					<li class={ "px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2", mergeRowWithAction }>
 						@mergeBlockIcon()
-						<span class="flex-1">Changes requested by <a href={ templ.SafeURL("/" + b.Reviewer) } class="font-medium hover:underline">{ b.Reviewer }</a></span>
+						<span class={ "flex-1", mergeRowTextWithAction }>Changes requested by <a href={ templ.SafeURL("/" + b.Reviewer) } class="font-medium hover:underline">{ b.Reviewer }</a></span>
 						if d.CanManage {
-							<button type="button" onclick="document.getElementById(this.dataset.dialog).showModal()" data-dialog={ dismissDialogID(b) } class="h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent">Dismiss review</button>
+							<button type="button" onclick="document.getElementById(this.dataset.dialog).showModal()" data-dialog={ dismissDialogID(b) } class={ "h-7 px-2.5 text-[12px] rounded-md border border-input hover:bg-accent shrink-0", mergeRowAction }>Dismiss review</button>
 						}
 					</li>
 				}
@@ -337,23 +337,32 @@ templ conflictGuidance(d MergeabilityBoxData) {
 			<p class="text-[12px] text-muted-foreground">{ d.ResolveNote }</p>
 		}
 		<h4 class="text-[13px] font-medium">Resolve the conflicts on your machine</h4>
-		<p class="text-[12px] text-muted-foreground">
-			Merge <span class="font-mono text-foreground">{ mergeBase(d) }</span> into <span class="font-mono text-foreground">{ d.HeadBranch }</span> locally, fix the conflicted files and push. If this page doesn't update, check again.
-		</p>
-		if shown, more := conflictPathsShown(d.ConflictPaths); len(shown) > 0 {
-			<div class="flex flex-col gap-1">
-				<p class="text-[12px] font-medium">{ Count(len(d.ConflictPaths), "conflicting file", "conflicting files") }</p>
-				<ul class="text-[12px] font-mono flex flex-col gap-0.5">
-					for _, p := range shown {
-						<li class="truncate"><a href={ templ.SafeURL(d.FilesURL + "#" + FileAnchorID(p)) } class="hover:underline">{ p }</a></li>
-					}
-				</ul>
-				if more > 0 {
-					<p class="text-[12px] text-muted-foreground">and { strconv.Itoa(more) } more</p>
+		<ol class="flex flex-col gap-3">
+			@conflictStep(1) {
+				@CommandCard("conflict-merge-commands", "Merge "+mergeBase(d)+" into "+d.HeadBranch, "Copy merge commands", conflictMergeCommands(d))
+			}
+			@conflictStep(2) {
+				<p class="text-[12px] font-medium">Fix the conflicted files</p>
+				<p class="text-[12px] text-muted-foreground">Edit each file to keep the changes you want and remove the conflict markers.</p>
+				if shown, more := conflictPathsShown(d.ConflictPaths); len(shown) > 0 {
+					<div class="flex flex-col gap-1">
+						<p class="text-[12px] font-medium">{ Count(len(d.ConflictPaths), "conflicting file", "conflicting files") }</p>
+						<ul class="text-[12px] font-mono flex flex-col gap-0.5">
+							for _, p := range shown {
+								<li class="truncate"><a href={ templ.SafeURL(d.FilesURL + "#" + FileAnchorID(p)) } class="hover:underline">{ p }</a></li>
+							}
+						</ul>
+						if more > 0 {
+							<p class="text-[12px] text-muted-foreground">and { strconv.Itoa(more) } more</p>
+						}
+					</div>
 				}
-			</div>
-		}
-		@CopyBlock(nil, "conflict-commands", "Copy commands", "rounded-md border border-border bg-muted/40 pl-3 py-2.5 text-[12px] font-mono leading-relaxed overflow-x-auto", conflictCommands(d))
+			}
+			@conflictStep(3) {
+				@CommandCard("conflict-push-commands", "Commit the merge and push", "Copy commit and push commands", conflictPushCommands(d))
+				<p class="text-[12px] text-muted-foreground">If this page doesn't update after the push, check again.</p>
+			}
+		</ol>
 		<div>
 			<button type="button" onclick="location.reload()" class="h-8 px-3 text-[13px] rounded-md border border-input hover:bg-accent">Check again</button>
 		</div>
@@ -375,16 +384,47 @@ func FileAnchorID(path string) string {
 	return "file-" + url.PathEscape(path)
 }
 
-func conflictCommands(d MergeabilityBoxData) string {
+templ conflictStep(n int) {
+	<li class="flex gap-2.5">
+		<span aria-hidden="true" class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-border text-[11px] font-medium tabular-nums text-muted-foreground">{ strconv.Itoa(n) }</span>
+		<div class="flex min-w-0 flex-1 flex-col gap-1.5">
+			{ children... }
+		</div>
+	</li>
+}
+
+func conflictMergeCommands(d MergeabilityBoxData) string {
 	return strings.Join([]string{
 		"git fetch origin",
-		"git switch " + d.HeadBranch,
-		"git merge origin/" + d.BaseBranch,
-		"# fix the conflicted files, then",
-		"git add <files>",
-		"git commit",
-		"git push origin " + d.HeadBranch,
+		"git switch " + shellArg(d.HeadBranch),
+		"git merge " + shellArg("origin/"+d.BaseBranch),
 	}, "\n")
+}
+
+// conflictPushCommands stages the conflicted paths by name, so the block copies and runs without an edit. Unrelated
+// histories have no path list, and -u stages every tracked file the merge left unmerged.
+func conflictPushCommands(d MergeabilityBoxData) string {
+	add := "git add -u"
+	switch len(d.ConflictPaths) {
+	case 0:
+	case 1:
+		add = "git add -- " + shellArg(d.ConflictPaths[0])
+	default:
+		lines := []string{"git add --"}
+		for _, p := range d.ConflictPaths {
+			lines = append(lines, "  "+shellArg(p))
+		}
+		add = strings.Join(lines, " \\\n")
+	}
+	return strings.Join([]string{add, "git commit --no-edit", "git push origin " + shellArg(d.HeadBranch)}, "\n")
+}
+
+// shellArg single-quotes a path or ref name unless every byte is one a POSIX shell reads literally.
+func shellArg(s string) string {
+	if s != "" && strings.Trim(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./+@%:,=") == "" {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
 func dismissDialogID(b BlockingReview) string {
@@ -671,10 +711,19 @@ func mergeBase(d MergeabilityBoxData) string {
 	return d.BaseBranch
 }
 
+// Below sm a row's action drops under its text, in line with the text past the 15px icon and the gap-x-3: beside it,
+// "commits ahead … · not required to merge" wrapped to six lines at 390.
+const (
+	// The icon keeps to the first line of text rather than centring on text and button together.
+	mergeRowWithAction     = "max-sm:items-start max-sm:[&>svg]:mt-0.5"
+	mergeRowTextWithAction = "max-sm:min-w-[calc(100%-27px)]"
+	mergeRowAction         = "max-sm:ml-[27px]"
+)
+
 // readyWithNotes is a Ready box that still carries notes: it stays mergeable, but a green header would read the notes
 // as fine print.
 func readyWithNotes(d MergeabilityBoxData, st mergeState) bool {
-	return st == mergeReady && readyRemainder(d) != ""
+	return st == mergeReady && (d.Behind > 0 || readyRemainder(d) != "")
 }
 
 func mergeHeaderClass(d MergeabilityBoxData, st mergeState) string {
@@ -730,12 +779,10 @@ func mergeTitleClass(d MergeabilityBoxData, st mergeState) string {
 }
 
 // readyRemainder names what a green box still carries: notes that don't block, so "Ready to merge" doesn't sit beside
-// a row that reads as unfinished.
+// a row that reads as unfinished. Being behind is left to its row, which states the divergence once beside Update
+// branch.
 func readyRemainder(d MergeabilityBoxData) string {
 	var parts []string
-	if d.Behind > 0 {
-		parts = append(parts, strconv.Itoa(d.Behind)+" behind the base branch")
-	}
 	if d.UnresolvedThreads > 0 && !d.hasRuleBlock(BlockerResolvedThreads) {
 		parts = append(parts, Count(d.UnresolvedThreads, "unresolved thread", "unresolved threads"))
 	}
@@ -780,6 +827,9 @@ func mergeTitle(d MergeabilityBoxData, st mergeState) string {
 func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	switch st {
 	case mergeReady:
+		if d.Behind > 0 {
+			return "Nothing blocks this pull request. Updating the branch is optional."
+		}
 		return "Nothing blocks this pull request."
 	case mergeConflicts:
 		return "Merging is blocked until they are resolved."

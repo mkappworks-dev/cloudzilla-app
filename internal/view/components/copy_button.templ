@@ -64,3 +64,15 @@ templ CopyBlock(attrs templ.Attributes, id, label, preClass, text string) {
 		</div>
 	</div>
 }
+
+// CommandCard is shell text under a header row that holds its copy button, so the button never covers a command. The
+// pre scrolls sideways and fades the edge it can still scroll toward (scroll-strip.js), since phones hide scrollbars.
+templ CommandCard(id, title, label, text string) {
+	<div class="min-w-0 rounded-md border border-border bg-muted/40">
+		<div class="flex items-center gap-2 border-b border-border py-1 pl-3 pr-1">
+			<span class="min-w-0 flex-1 text-[12px] font-medium">{ title }</span>
+			@CopyButton(id, label)
+		</div>
+		<pre id={ id } data-scroll-strip class="overflow-x-auto whitespace-pre px-3 py-2.5 font-mono text-[12px] leading-relaxed">{ text }</pre>
+	</div>
+}

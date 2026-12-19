@@ -39,12 +39,12 @@
 
       <div class="min-w-0 rounded-t-md border border-b-0 border-border bg-card px-6 pt-6 pb-5 space-y-5 lg:col-start-1 lg:row-start-1">
 
-        <fieldset class="rounded-md border border-border bg-card p-4">
+        <fieldset class="min-w-0 rounded-md border border-border bg-card p-4">
           <legend class="px-2 font-mono text-xs text-muted-foreground uppercase tracking-wider">Compare</legend>
-          <div class="flex flex-wrap items-end gap-3">
-            <div class="flex-1 min-w-[10rem] flex flex-col gap-1.5">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
+            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
             <label for="base_branch" class="block text-[12px] font-medium text-muted-foreground">
-              Base branch <span class="text-muted-foreground">(target)</span>
+              <span class="sm:hidden">Into base branch</span><span class="max-sm:hidden">Base branch</span> <span class="max-sm:hidden text-muted-foreground">(target)</span>
             </label>
             <div class="relative">
                             <div class="relative"><select data-select-menu id="base_branch" name="base_branch" required aria-describedby="base_branch-error" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed pl-8 font-mono aria-invalid:border-destructive">
@@ -57,17 +57,17 @@
             </div>
             <p id="base_branch-error" class="text-[12px] text-destructive" hidden></p>
           </div>
-            <span class="text-muted-foreground pb-2" aria-hidden="true">←</span>
-            <div class="flex-1 min-w-[10rem] space-y-1.5">
-              <label for="head_repo" class="block text-[12px] font-medium text-muted-foreground">Head repository</label>
+            <span class="max-sm:hidden flex flex-col gap-1.5 text-muted-foreground" aria-hidden="true"><span class="invisible text-[12px]">←</span><span class="h-9 grid place-items-center">←</span></span>
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <label for="head_repo" class="block text-[12px] font-medium text-muted-foreground"><span class="sm:hidden">From head repository</span><span class="max-sm:hidden">Head repository</span></label>
               <div class="relative"><select data-select-menu id="head_repo" name="head_repo" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed font-mono">
                 <option value="">mkappworks/cloudzilla</option>
                 <option value="daisy/cloudzilla" selected>daisy/cloudzilla</option>
               </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
             </div>
-            <div class="flex-1 min-w-[10rem] flex flex-col gap-1.5">
+            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
             <label for="head_branch" class="block text-[12px] font-medium text-muted-foreground">
-              Head branch <span class="text-muted-foreground">(yours)</span>
+              Head branch <span class="max-sm:hidden text-muted-foreground">(yours)</span>
             </label>
             <div class="relative">
                             <div class="relative"><select data-select-menu id="head_branch" name="head_branch" required aria-describedby="head_branch-error" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed pl-8 font-mono aria-invalid:border-destructive">
@@ -297,14 +297,14 @@
       </section>
       <details class="rounded-md border border-border overflow-hidden" open>
         <summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer">
-          <span class="font-mono font-medium truncate">internal/model/scope.go</span>
+          <span class="font-mono font-medium truncate min-w-0 [direction:rtl]"><bdi>internal/model/scope.go</bdi></span>
           <span class="ml-auto font-mono text-xs shrink-0"><span class="text-success">+4</span> <span class="text-destructive ml-1">−0</span></span>
         </summary>
         <div class="border-t border-border overflow-x-auto"><table class="w-full border-collapse text-xs font-mono"><tbody><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">1</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>package model</td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">2</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span></td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">3</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>// Scope names one thing a token may do.</td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">4</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>type Scope string</td></tr></tbody></table></div>
       </details>
       <details class="rounded-md border border-border overflow-hidden" open>
         <summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer">
-          <span class="font-mono font-medium truncate">internal/middleware/auth.go</span>
+          <span class="font-mono font-medium truncate min-w-0 [direction:rtl]"><bdi>internal/middleware/auth.go</bdi></span>
           <span class="ml-auto font-mono text-xs shrink-0"><span class="text-success">+2</span> <span class="text-destructive ml-1">−1</span></span>
         </summary>
         <div class="border-t border-border overflow-x-auto"><table class="w-full border-collapse text-xs font-mono"><tbody><tr class=""><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">12</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"> func RequireAuth(next http.Handler) http.Handler {</td></tr><tr class="bg-destructive/6 dark:bg-destructive/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">13</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-destructive">-</span>	return next</td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">13</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>	check := scopeFor(next)</td></tr><tr class="bg-success/6 dark:bg-success/10"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">14</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>	return check</td></tr></tbody></table></div>
