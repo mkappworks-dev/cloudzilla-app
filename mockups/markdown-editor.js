@@ -54,7 +54,7 @@
     var rows = parseInt(opts.rows, 10) || 5;
     var paneHeight = (c ? rows * 20 + 16 : rows * 22 + 24) + 'px';
     var placeholder = opts.placeholder || 'Leave a comment — Markdown supported';
-    var shell = c ? 'md-editor relative rounded-sm border border-input bg-background font-sans'
+    var shell = c ? 'md-editor relative rounded-sm border border-input bg-background font-sans has-[textarea[aria-invalid=true]]:border-destructive'
       : opts.standalone ? 'md-editor relative border border-border rounded-md bg-card overflow-hidden' : 'md-editor relative';
     var tab = c ? 'px-2 py-1.5 text-xs border-b-2 -mb-px' : 'px-3 py-2 text-[13px] border-b-2 -mb-px';
     return `

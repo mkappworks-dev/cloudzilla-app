@@ -67,7 +67,8 @@ func TestReviewDialog_ClosedPullRequestOnlyComments(t *testing.T) {
 func TestReviewDialog_SummaryRuleShowsOnlyAfterARejectedSubmit(t *testing.T) {
 	out := html.UnescapeString(renderReviewDialog(t, ReviewDialogData{ReviewsURL: "/r", Number: 3, BaseBranch: "main", PullOpen: true}))
 	for _, want := range []string{
-		`x-on:invalid.capture="rejected = true"`,
+		`x-on:invalid.capture.prevent="rejected = true; $event.target.focus()"`,
+		`:aria-invalid="rejected ? 'true' : null"`,
 		`x-show="rejected || (state === 'commented' && pending > 0)"`,
 		`:class="rejected ? 'text-destructive' : 'text-muted-foreground'"`,
 	} {

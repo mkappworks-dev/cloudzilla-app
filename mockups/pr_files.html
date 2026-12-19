@@ -152,7 +152,7 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       </div>
       <form id="review-form" onsubmit="document.getElementById('review-dialog').close(); czToast('Review submitted'); return false">
         <div class="p-5 text-sm">
-          <div data-markdown-editor data-compact data-rows="4" data-id="review-body" data-placeholder="Leave a summary — Markdown supported" data-attrs='required aria-describedby="review-body-hint"'></div>
+          <div data-markdown-editor data-compact data-rows="4" data-id="review-body" data-placeholder="Leave a summary — Markdown supported" data-attrs='aria-describedby="review-body-hint"'></div>
           <p id="review-body-hint" class="mt-1.5 text-[12px] text-muted-foreground" data-review-hint>
             <span data-hint="commented"><span data-pn="none">A comment needs a summary.</span><span data-pn="some" hidden>A summary is optional while you have pending comments.</span></span>
             <span data-hint="changes_requested" hidden>Request changes needs a summary of what to fix.</span>
@@ -1530,12 +1530,14 @@ Suggested change
       hint.classList.toggle('text-destructive', rejected);
       hint.classList.toggle('text-muted-foreground', !rejected);
       hint.hidden = !rejected && !(s === 'commented' && needs.hidden);
+      var body = document.getElementById('review-body');
+      if (rejected) body.setAttribute('aria-invalid', 'true'); else body.removeAttribute('aria-invalid');
     }
     form.querySelectorAll('input[name=state]').forEach(function (r) { r.addEventListener('change', function () { refresh(false); }); });
     form.addEventListener('input', function () { refresh(false); });
-    form.addEventListener('invalid', function () { refresh(true); }, true);
+    form.addEventListener('invalid', function (e) { e.preventDefault(); refresh(true); e.target.focus(); }, true);
     form.addEventListener('submit', function (e) {
-      if (required() && empty()) { e.preventDefault(); e.stopImmediatePropagation(); refresh(true); }
+      if (required() && empty()) { e.preventDefault(); e.stopImmediatePropagation(); refresh(true); document.getElementById('review-body').focus(); }
     }, true);
     refresh(false);
   })();

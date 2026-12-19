@@ -1635,12 +1635,14 @@ git push origin daisy/oauth-scopes</code></pre><div class="absolute right-1.5 to
       hint.classList.toggle('text-destructive', rejected);
       hint.classList.toggle('text-muted-foreground', !rejected);
       hint.hidden = !rejected && !(s === 'commented' && needs.hidden);
+      var body = document.getElementById('review-body');
+      if (rejected) body.setAttribute('aria-invalid', 'true'); else body.removeAttribute('aria-invalid');
     }
     form.querySelectorAll('input[name=state]').forEach(function (r) { r.addEventListener('change', function () { refresh(false); }); });
     form.addEventListener('input', function () { refresh(false); });
-    form.addEventListener('invalid', function () { refresh(true); }, true);
+    form.addEventListener('invalid', function (e) { e.preventDefault(); refresh(true); e.target.focus(); }, true);
     form.addEventListener('submit', function (e) {
-      if (required() && empty()) { e.preventDefault(); e.stopImmediatePropagation(); refresh(true); }
+      if (required() && empty()) { e.preventDefault(); e.stopImmediatePropagation(); refresh(true); document.getElementById('review-body').focus(); }
     }, true);
     refresh(false);
   })();
