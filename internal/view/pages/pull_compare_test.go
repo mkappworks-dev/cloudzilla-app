@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -36,19 +37,30 @@ func TestPullCompareFragment_EachBlockedStateSaysItOnceAndKeepsTheButtonsShort(t
 	missing.Missing = "gone"
 	empty.Comparison = &service.Comparison{TotalCommits: 0}
 
-	for name, data := range map[string]view.PullCompareData{"list failed": failed, "missing": missing, "no commits": empty} {
-		d := data
+	missingBase := missing
+	missingBase.MissingBase = true
+
+	for name, c := range map[string]struct {
+		data   view.PullCompareData
+		reason string
+	}{
+		"list failed":  {failed, "Retry loading the branches"},
+		"missing head": {missing, "Choose another head branch"},
+		"missing base": {missingBase, "Choose another base branch"},
+		"no commits":   {empty, "Choose a head branch with new commits"},
+	} {
+		d := c.data
 		out := renderHTML(t, PullCompareFragment(&d))
 		if strings.Contains(out, "Comparing ") {
 			t.Errorf("%s: the comparing line repeats a state the summary already explains:\n%s", name, out)
 		}
-		if got := pullCompareReason(&d); got != "Fix the branches above" {
-			t.Errorf("%s: button reason = %q", name, got)
+		if got := pullCompareReason(&d); got != c.reason {
+			t.Errorf("%s: button reason = %q, want %q", name, got, c.reason)
 		}
 	}
 
 	out := renderHTML(t, PullCompareFragment(&failed))
-	for _, want := range []string{"Couldn&#39;t list branches, try again.", ">Retry<", `hx-get="/acme/widgets/pulls/new/compare"`, `hx-include="#base_branch, #head_branch, #head_repo"`} {
+	for _, want := range []string{"The branches couldn&#39;t be loaded.", ">Retry<", `hx-get="/acme/widgets/pulls/new/compare"`, `hx-include="#base_branch, #head_branch, #head_repo"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("listing failure misses %q:\n%s", want, out)
 		}
@@ -78,4 +90,47 @@ func TestPullNew_RejectedSubmitIsNotRepeatedByTheSummary(t *testing.T) {
 	if !pullNewErrorShown(data) {
 		t.Error("an error the summary doesn't cover must show")
 	}
+}
+
+func TestPullCompareFragment_MissingBranchSitsUnderItsPicker(t *testing.T) {
+	data := &view.PullCompareData{Owner: "acme", RepoName: "widgets", Base: "gone", HeadLabel: "feature", Missing: "gone", MissingBase: true}
+	out := renderHTML(t, PullCompareFragment(data))
+	summary := out[:strings.Index(out, `id="compare-changes"`)]
+	if strings.Contains(summary, "There's no branch") {
+		t.Errorf("the summary repeats the missing base:\n%s", summary)
+	}
+	if !strings.Contains(out, `<p id="base_branch-error" class="text-[12px] text-destructive" hx-swap-oob="true">There's no branch <span class="font-mono">gone</span>`) {
+		t.Errorf("the missing base is not under the Base picker:\n%s", out)
+	}
+	if !strings.Contains(out, `<p id="head_branch-error" class="text-[12px] text-destructive" hidden hx-swap-oob="true"></p>`) {
+		t.Errorf("the head picker's error is not cleared:\n%s", out)
+	}
+	if init := pullCompareInit(data); !strings.Contains(init, `id === "base_branch"`) || !strings.Contains(init, `getElementById("base_branch")?.focus()`) {
+		t.Errorf("init does not mark and focus the base picker: %s", init)
+	}
+}
+
+func TestPullNew_MissingBaseMarksTheBasePickerInvalid(t *testing.T) {
+	branches := []service.BranchInfo{{Name: "main"}, {Name: "feature"}}
+	out := renderHTML(t, PullNew(view.PullNewData{
+		Owner: "acme", RepoName: "widgets", Base: "gone", Head: "feature", Branches: branches,
+		Preview: &view.PullCompareData{Base: "gone", Missing: "gone", MissingBase: true},
+	}))
+	base := selectTag(t, out, "base_branch")
+	if !strings.Contains(base, `aria-invalid="true"`) || !strings.Contains(base, `aria-describedby="base_branch-error"`) {
+		t.Errorf("Base select is not marked invalid: %s", base)
+	}
+	head := selectTag(t, out, "head_branch")
+	if strings.Contains(head, `aria-invalid="`) {
+		t.Errorf("Head select is marked invalid for a missing base: %s", head)
+	}
+}
+
+func selectTag(t *testing.T, out, id string) string {
+	t.Helper()
+	tag := regexp.MustCompile(`<select[^>]*id="` + id + `"[^>]*>`).FindString(out)
+	if tag == "" {
+		t.Fatalf("no select %s", id)
+	}
+	return tag
 }

@@ -34,7 +34,7 @@ templ Compare(data view.ComparePageData) {
 								<p class="block text-[12px] font-medium text-muted-foreground">Base repository</p>
 								<p class="h-9 px-3 flex items-center min-w-0 rounded-md border border-border bg-muted/40 text-sm font-mono" title={ data.Owner + "/" + data.RepoName }><span class="truncate">{ data.Owner + "/" + data.RepoName }</span></p>
 							</div>
-							@compareBranchSelect("base_branch", "Base branch", data.BaseBranches, data.Base)
+							@compareBranchSelect("base_branch", "Base branch", data.BaseBranches, data.Base, "")
 						</div>
 						<span class="text-muted-foreground pb-2 max-lg:hidden" aria-hidden="true">←</span>
 						<div class="grid grid-cols-2 gap-3 w-full lg:contents">
@@ -46,7 +46,7 @@ templ Compare(data view.ComparePageData) {
 									}
 								}
 							</div>
-							@compareBranchSelect("head_branch", "Head branch", data.HeadBranches, data.HeadBranch)
+							@compareBranchSelect("head_branch", "Head branch", data.HeadBranches, data.HeadBranch, "Choose a branch")
 						</div>
 						if data.SwapURL != "" {
 							<a href={ templ.SafeURL(data.SwapURL) } class="h-9 px-3 inline-flex items-center gap-1.5 text-[13px] border border-input rounded-md hover:bg-accent shrink-0" title="Compare the other way round">
@@ -82,10 +82,14 @@ templ Compare(data view.ComparePageData) {
 	}
 }
 
-templ compareBranchSelect(id, label string, branches []service.BranchInfo, current string) {
+// placeholder is the empty first option shown until a branch is chosen, so the select never looks set when it isn't.
+templ compareBranchSelect(id, label string, branches []service.BranchInfo, current, placeholder string) {
 	<div class="flex-1 min-w-[10rem] max-lg:min-w-0 space-y-1.5">
 		<label for={ id } class="block text-[12px] font-medium text-muted-foreground">{ label }</label>
 		@components.Select(templ.Attributes{"id": id, "name": id, "class": "h-9 text-sm font-mono"}) {
+			if current == "" && placeholder != "" {
+				<option value="" selected disabled>{ placeholder }</option>
+			}
 			if current != "" && !hasBranch(branches, current) {
 				<option value={ current } selected>{ current }</option>
 			}

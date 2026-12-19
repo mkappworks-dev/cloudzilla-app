@@ -46,15 +46,16 @@
           </div>
           <div class="flex-1 min-w-[10rem] max-lg:min-w-0 space-y-1.5">
             <label for="head_branch" class="block text-[12px] font-medium text-muted-foreground">Head branch</label>
-            <div class="relative"><select data-select-menu id="head_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono"><option>main</option><option selected>daisy/oauth-scopes</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            <div data-when="state=ok,empty,nonetwork,unavailable" class="relative"><select data-select-menu id="head_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono"><option>main</option><option selected>daisy/oauth-scopes</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            <div data-when="state=nohead" class="relative"><select data-select-menu id="head_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono"><option value="" selected disabled>Choose a branch</option><option>main</option><option>daisy/oauth-scopes</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
           </div>
         </div>
-        <a href="compare.html" class="h-9 px-3 inline-flex items-center gap-1.5 text-[13px] border border-input rounded-md hover:bg-accent shrink-0" title="Compare the other way round">
+        <a data-when="state=ok,empty,nonetwork,unavailable" href="compare.html" class="h-9 px-3 inline-flex items-center gap-1.5 text-[13px] border border-input rounded-md hover:bg-accent shrink-0" title="Compare the other way round">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"></path></svg>
           Swap
         </a>
       </div>
-      <p class="mt-3 text-[12px] text-muted-foreground">
+      <p data-when="state=ok,empty,nonetwork,unavailable" class="mt-3 text-[12px] text-muted-foreground">
         Comparing <span class="font-mono text-foreground">daisy/cloudzilla:daisy/oauth-scopes</span> → <span class="font-mono text-foreground">mkappworks/cloudzilla:main</span>.
       </p>
     </section>
@@ -104,6 +105,7 @@
       </details>
     </div>
 
+    <p data-when="state=nohead" class="text-[13px] text-muted-foreground">Choose a head branch to see what it adds to <span class="font-mono text-foreground">main</span>.</p>
     <div data-when="state=empty" class="rounded-md border border-border bg-card px-4 py-3 text-[13px] text-muted-foreground" role="status">
       <span class="font-mono text-foreground">mkappworks/cloudzilla:main</span> already has everything on <span class="font-mono text-foreground">daisy/cloudzilla:daisy/oauth-scopes</span>. There is nothing to compare.
     </div>

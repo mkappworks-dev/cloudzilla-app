@@ -119,7 +119,8 @@ func Badge(variant BadgeVariant) templ.Component {
 	})
 }
 
-// IssueStateBadge renders an open (green), closed (red) or closed as not planned (muted) pill badge for an issue.
+// IssueStateBadge renders an open (green), closed as completed (red) or closed as not planned (muted) pill badge for an
+// issue; a closed issue with no reason reads as completed.
 func IssueStateBadge(state, closeReason string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -196,7 +197,7 @@ func IssueStateBadge(state, closeReason string) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "Closed")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "Closed · completed")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

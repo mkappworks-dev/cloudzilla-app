@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 12 re-score (audit.md, "Wave 12 re-score"): Codex finding 43 and Claude shard 4 finding 3 (`pull-new-missing-base`, `pull-new-listing-failed`).
 
@@ -17,5 +17,5 @@ A missing base shows its error under "Compare without opening a pull request" wh
 
 ## Acceptance criteria
 
-- [ ] Each error names the field or action that resolves it, in both themes
-- [ ] Mock and real match
+- [x] Each error names the field or action that resolves it, in both themes
+- [x] Mock and real match

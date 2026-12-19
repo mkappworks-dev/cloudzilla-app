@@ -67,7 +67,7 @@ func issueEventVerb(ev model.IssueEvent) string {
 	case ev.Reason == model.IssueCloseNotPlanned:
 		return "closed this as not planned"
 	}
-	return "closed this"
+	return "closed this as completed"
 }
 
 func issueEventVariant(ev model.IssueEvent) components.TimelineVariant {

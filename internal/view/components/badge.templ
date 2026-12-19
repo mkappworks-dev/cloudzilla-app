@@ -46,7 +46,8 @@ templ Badge(variant BadgeVariant) {
 	</span>
 }
 
-// IssueStateBadge renders an open (green), closed (red) or closed as not planned (muted) pill badge for an issue.
+// IssueStateBadge renders an open (green), closed as completed (red) or closed as not planned (muted) pill badge for an
+// issue; a closed issue with no reason reads as completed.
 templ IssueStateBadge(state, closeReason string) {
 	if state == "open" {
 		@Badge(BadgeSuccess) {
@@ -58,7 +59,7 @@ templ IssueStateBadge(state, closeReason string) {
 		}
 	} else {
 		@Badge(BadgeDestructive) {
-			Closed
+			Closed · completed
 		}
 	}
 }

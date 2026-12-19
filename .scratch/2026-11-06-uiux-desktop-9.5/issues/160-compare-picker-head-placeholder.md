@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 12 re-score (audit.md, "Wave 12 re-score"): Codex finding 2 and Claude shard 5 finding 5 (`w11-compare-picker`, all widths).
 
@@ -16,5 +16,5 @@ With no head chosen, the Head select displays the first branch (`chore/draft-con
 
 ## Acceptance criteria
 
-- [ ] The picker never shows a selected-looking head when none is chosen
-- [ ] Choosing a head shows the comparison as before; mock and real match in both themes
+- [x] The picker never shows a selected-looking head when none is chosen
+- [x] Choosing a head shows the comparison as before; mock and real match in both themes

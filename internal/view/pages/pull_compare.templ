@@ -22,31 +22,77 @@ func pullCompareEmpty(data *view.PullCompareData) bool {
 	return data != nil && data.Comparison != nil && data.Comparison.TotalCommits == 0
 }
 
-// fixBranchesReason is all the submit buttons say: the summary under the pickers holds the one full message.
-const fixBranchesReason = "Fix the branches above"
-
-// pullCompareReason is why the submit buttons are off for this comparison, or empty when they are on.
+// pullCompareReason is the short note beside the off submit buttons: the action that turns them on. The full message
+// sits under the picker at fault, or in the summary for a listing failure or an empty comparison.
 func pullCompareReason(data *view.PullCompareData) string {
-	if data != nil && (data.ListFailed || data.Missing != "" || pullCompareEmpty(data)) {
-		return fixBranchesReason
+	switch {
+	case data == nil:
+		return ""
+	case data.ListFailed:
+		return "Retry loading the branches"
+	case data.Missing != "" && data.MissingBase:
+		return "Choose another base branch"
+	case data.Missing != "":
+		return "Choose another head branch"
+	case pullCompareEmpty(data):
+		return "Choose a head branch with new commits"
 	}
 	return ""
 }
 
-// pullCompareInit runs in the new pull request form's Alpine scope each time the summary is swapped in, so the submit
-// buttons follow the comparison; one that can't be opened also moves focus to the head selector.
-func pullCompareInit(data *view.PullCompareData) string {
-	reason := pullCompareReason(data)
-	if reason == "" {
-		return "reason = ''"
+// pullCompareInvalidField is the picker that holds the missing branch, or empty.
+func pullCompareInvalidField(data *view.PullCompareData) string {
+	switch {
+	case data == nil || data.Missing == "":
+		return ""
+	case data.MissingBase:
+		return "base_branch"
 	}
-	return "reason = " + components.JSLiteral(reason) + "; $nextTick(() => document.getElementById('head_branch')?.focus())"
+	return "head_branch"
 }
 
-// PullCompareFragment swaps the summary under the pickers and, out of band, the changes under the form.
+// pullCompareInit runs in the new pull request form's Alpine scope each time the summary is swapped in, so the submit
+// buttons and the pickers' aria-invalid follow the comparison. A blocked one moves focus to what fixes it: the picker
+// with the missing branch, Retry after a listing failure, the head picker for an empty comparison.
+func pullCompareInit(data *view.PullCompareData) string {
+	reason := pullCompareReason(data)
+	invalid := pullCompareInvalidField(data)
+	js := "['base_branch','head_branch'].forEach(id => { const el = document.getElementById(id); if (el) { id === " + components.JSLiteral(invalid) + " ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid') } }); "
+	if reason == "" {
+		return js + "reason = ''"
+	}
+	focus := "head_branch"
+	switch {
+	case data.ListFailed:
+		focus = "compare-retry"
+	case invalid != "":
+		focus = invalid
+	}
+	return js + "reason = " + components.JSLiteral(reason) + "; $nextTick(() => document.getElementById(" + components.JSLiteral(focus) + ")?.focus())"
+}
+
+// PullCompareFragment swaps the summary under the pickers and, out of band, the changes under the form and each
+// picker's error.
 templ PullCompareFragment(data *view.PullCompareData) {
 	@pullCompareSummary(data, false)
 	@pullCompareChanges(data, true)
+	@pullCompareFieldErrorSlot(data, "base_branch", true)
+	@pullCompareFieldErrorSlot(data, "head_branch", true)
+}
+
+// pullCompareFieldErrorSlot is always drawn, empty and hidden when the picker is fine, so a swap can fill or clear it.
+templ pullCompareFieldErrorSlot(data *view.PullCompareData, id string, oob bool) {
+	{{ invalid := pullCompareInvalidField(data) == id }}
+	<p id={ id + "-error" } class="text-[12px] text-destructive" hidden?={ !invalid } if oob { hx-swap-oob="true" }>
+		if invalid {
+			There's no branch <span class="font-mono">{ data.Missing }</span> in { missingWhere(data) }.
+			if data.MissingBase {
+				Choose another base branch.
+			} else {
+				Choose another head branch.
+			}
+		}
+	</p>
 }
 
 templ pullCompareSummary(data *view.PullCompareData, oob bool) {
@@ -55,6 +101,7 @@ templ pullCompareSummary(data *view.PullCompareData, oob bool) {
 			<p class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-destructive">
 				{ view.BranchListingMessage }
 				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+					"id":         "compare-retry",
 					"type":       "button",
 					"hx-get":     "/" + data.Owner + "/" + data.RepoName + "/pulls/new/compare",
 					"hx-include": "#base_branch, #head_branch, #head_repo",
@@ -65,7 +112,6 @@ templ pullCompareSummary(data *view.PullCompareData, oob bool) {
 				}
 			</p>
 		} else if data.Missing != "" {
-			<p class="text-destructive">There's no branch <span class="font-mono">{ data.Missing }</span> in { missingWhere(data) }.</p>
 		} else if c := data.Comparison; c == nil {
 			<p class="text-destructive">The comparison couldn't be loaded. You can still create the pull request.</p>
 		} else if c.TotalCommits == 0 {

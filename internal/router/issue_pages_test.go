@@ -365,7 +365,10 @@ func TestIssuePages_CloseReasonShowsAndFilters(t *testing.T) {
 	if !strings.Contains(detail, "Closed · not planned") {
 		t.Error("the detail header has no not planned badge")
 	}
-	if body := e.pagesBody(t, "/issues/11", ""); strings.Contains(body, "Closed · not planned") || !strings.Contains(body, ">Closed<") && !strings.Contains(body, "Closed\n") {
-		t.Error("a completed issue shows not planned")
+	if body := e.pagesBody(t, "/issues/11", ""); strings.Contains(body, "Closed · not planned") || !strings.Contains(body, "Closed · completed") {
+		t.Error("a completed issue does not say completed")
+	}
+	if !strings.Contains(closed, `aria-label="Closed as completed"`) || !strings.Contains(closed, "closed as completed") {
+		t.Error("a completed row has no labelled icon or verb")
 	}
 }

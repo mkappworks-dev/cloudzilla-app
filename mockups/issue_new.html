@@ -70,15 +70,293 @@
       </div>
     </section>
 
-    <div class="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-8" data-form-state>
-      <section aria-labelledby="composer" class="rounded-md border border-border bg-card p-6">
+    <form id="issue-new-form" data-validate novalidate onsubmit="location.href='issue_detail.html';return false" aria-labelledby="composer" class="grid grid-cols-1 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8" data-form-state>
+      <div class="min-w-0 rounded-t-md border border-b-0 border-border bg-card px-6 pt-6 pb-5 lg:col-start-1 lg:row-start-1">
         <h2 id="composer" class="text-[13px] font-medium mb-4">Compose</h2>
-        <form id="issue-new-form" data-validate novalidate onsubmit="location.href='issue_detail.html';return false" class="space-y-5">
           <div data-field class="space-y-1.5">
             <label for="title" class="block text-sm font-medium">Title <span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
             <input id="title" name="title" type="text" required autofocus placeholder="Short summary of the issue" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed aria-invalid:border-destructive"/>
           </div>
+      </div>
 
+      <details class="group/meta min-w-0 lg:details-content:[content-visibility:visible] max-lg:border-x max-lg:border-border max-lg:bg-card max-lg:px-6 max-lg:pb-5 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+        <summary class="lg:hidden flex items-center gap-2 min-h-10 rounded-md border border-border bg-card px-3 py-2 text-[13px] cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
+          <span class="min-w-0 flex-1 truncate text-muted-foreground" data-meta-summary>No assignees · No labels · No priority · No milestone</span>
+          <svg class="shrink-0 text-muted-foreground transition-transform group-open/meta:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+        </summary>
+        <div class="max-lg:pt-3">
+          <aside class="grid gap-x-6 gap-y-3 sm:max-lg:grid-cols-2 sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 lg:block lg:space-y-6 text-[12.5px]" aria-label="Issue metadata">
+
+            <section data-meta>
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-[12px] font-medium text-muted-foreground">Assignees</h3>
+                  <div class="relative">
+                    <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Edit assignees" title="Edit assignees" class="text-muted-foreground hover:text-foreground">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+              </button>
+                    <div data-menu-panel hidden role="menu" aria-label="Assign people" class="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
+                      <div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Assign people</div>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="malith" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span>
+                  <span class="flex-1 truncate">malith</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="yumi" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">Y</span>
+                  <span class="flex-1 truncate">yumi</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="daisy" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">D</span>
+                  <span class="flex-1 truncate">daisy</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                      <div role="separator" class="my-1 h-px bg-border"></div>
+                      <a href="settings.html" role="menuitem" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"></path><circle cx="11" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="22" y1="11" x2="16" y2="11"></line></svg>
+                        Invite a collaborator
+                      </a>
+                    </div>
+                  </div>
+                </div>
+                <div class="space-y-1">
+              <div data-entry="malith" hidden class="flex items-center gap-2 text-[13px]">
+                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span>
+                <a href="profile.html" class="font-medium hover:underline truncate">malith</a>
+              </div>
+              <div data-entry="yumi" hidden class="flex items-center gap-2 text-[13px]">
+                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">Y</span>
+                <a href="profile.html" class="font-medium hover:underline truncate">yumi</a>
+              </div>
+              <div data-entry="daisy" hidden class="flex items-center gap-2 text-[13px]">
+                <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">D</span>
+                <a href="profile.html" class="font-medium hover:underline truncate">daisy</a>
+              </div>
+                  <span data-empty class="text-xs text-muted-foreground">No one assigned</span>
+                </div>
+              </div>
+            </section>
+
+            <section data-meta class="border-t border-border pt-3 lg:pt-6">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-[12px] font-medium text-muted-foreground">Labels</h3>
+                  <div class="relative">
+                    <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Edit labels" title="Edit labels" class="text-muted-foreground hover:text-foreground">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+              </button>
+                    <div data-menu-panel hidden role="menu" aria-label="Apply labels" class="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">
+                      <div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Apply labels</div>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="bug" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <span class="h-2.5 w-2.5 rounded-full inline-block shrink-0" style="background-color: #ef4444"></span>
+                  <span class="flex-1 truncate">bug</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="security" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <span class="h-2.5 w-2.5 rounded-full inline-block shrink-0" style="background-color: #f59e0b"></span>
+                  <span class="flex-1 truncate">security</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="enhancement" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <span class="h-2.5 w-2.5 rounded-full inline-block shrink-0" style="background-color: #22c55e"></span>
+                  <span class="flex-1 truncate">enhancement</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="performance" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <span class="h-2.5 w-2.5 rounded-full inline-block shrink-0" style="background-color: #3b82f6"></span>
+                  <span class="flex-1 truncate">performance</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="documentation" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <span class="h-2.5 w-2.5 rounded-full inline-block shrink-0" style="background-color: #06b6d4"></span>
+                  <span class="flex-1 truncate">documentation</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                      <div role="separator" class="my-1 h-px bg-border"></div>
+                      <a href="settings.html" role="menuitem" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+                        Create a new label
+                      </a>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-1">
+              <span data-entry="bug" hidden class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#ef444438;--label-border:#ef44448c;--label-fg:#a73030;--label-dark-fg:#f26969">bug</span>
+              <span data-entry="security" hidden class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f59e0b38;--label-border:#f59e0b8c;--label-fg:#875706;--label-dark-fg:#f59e0b">security</span>
+              <span data-entry="enhancement" hidden class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e38;--label-border:#22c55e8c;--label-fg:#136c34;--label-dark-fg:#22c55e">enhancement</span>
+              <span data-entry="performance" hidden class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#3b82f638;--label-border:#3b82f68c;--label-fg:#295bac;--label-dark-fg:#5895f7">performance</span>
+              <span data-entry="documentation" hidden class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#06b6d438;--label-border:#06b6d48c;--label-fg:#046d7f;--label-dark-fg:#06b6d4">documentation</span>
+                  <span data-empty class="text-xs text-muted-foreground">None yet</span>
+                </div>
+              </div>
+            </section>
+
+            <section data-meta class="border-t border-border pt-3 lg:pt-6">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-[12px] font-medium text-muted-foreground">Priority</h3>
+                  <div class="relative">
+                    <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Set priority" title="Set priority" class="text-muted-foreground hover:text-foreground">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+              </button>
+                    <div data-menu-panel hidden role="menu" aria-label="Set priority" class="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
+                      <div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Set priority</div>
+                <button type="button" role="menuitemradio" aria-checked="false" data-key="P0" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-destructive"></span>
+                  <span class="flex-1 truncate">P0 · Critical</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                <button type="button" role="menuitemradio" aria-checked="false" data-key="P1" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-blue-500"></span>
+                  <span class="flex-1 truncate">P1 · High</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                <button type="button" role="menuitemradio" aria-checked="false" data-key="P2" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-warning"></span>
+                  <span class="flex-1 truncate">P2 · Medium</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                <button type="button" role="menuitemradio" aria-checked="false" data-key="P3" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-muted-foreground"></span>
+                  <span class="flex-1 truncate">P3 · Low</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                      <div role="separator" class="my-1 h-px bg-border"></div>
+                      <button type="button" role="menuitemradio" aria-checked="false" data-key="none" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                        No priority
+                      </button>
+                    </div>
+                  </div>
+                </div>
+            <span data-entry="P0" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-destructive/10 text-destructive border-destructive/30">P0</span>
+            <span data-entry="P1" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-blue-500/10 text-blue-500 border-blue-500/30">P1</span>
+            <span data-entry="P2" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-warning/10 text-warning border-warning/30">P2</span>
+            <span data-entry="P3" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-muted text-muted-foreground border-border">P3</span>
+                <span data-empty class="text-xs text-muted-foreground">No priority</span>
+              </div>
+            </section>
+
+            <section data-meta class="border-t border-border pt-3 lg:pt-6">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-[12px] font-medium text-muted-foreground">Milestone</h3>
+                  <div class="relative">
+                    <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Set milestone" title="Set milestone" class="text-muted-foreground hover:text-foreground">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+              </button>
+                    <div data-menu-panel hidden role="menu" aria-label="Set milestone" class="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">
+                      <div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Set milestone</div>
+                <button type="button" role="menuitemradio" aria-checked="false" data-key="m1" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-success"></span>
+                  <span class="flex-1 truncate">v1.0 release</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                <button type="button" role="menuitemradio" aria-checked="false" data-key="m2" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-success"></span>
+                  <span class="flex-1 truncate">v1.1 hardening</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                      <div role="separator" class="my-1 h-px bg-border"></div>
+                      <button type="button" role="menuitemradio" aria-checked="false" data-key="none" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                        No milestone
+                      </button>
+                      <a href="milestone_new.html" role="menuitem" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+                        New milestone
+                      </a>
+                    </div>
+                  </div>
+                </div>
+            <div data-entry="m1" hidden class="text-sm">
+              <a href="milestone_detail.html" class="font-medium text-foreground hover:underline">v1.0 release</a>
+              <div class="mt-1">
+                <div class="w-full bg-muted rounded-full h-1">
+                  <div class="bg-success h-1 rounded-full" style="width: 68%"></div>
+                </div>
+                <p class="text-xs text-muted-foreground mt-0.5">34/50 closed</p>
+              </div>
+            </div>
+            <div data-entry="m2" hidden class="text-sm">
+              <a href="milestone_detail.html" class="font-medium text-foreground hover:underline">v1.1 hardening</a>
+              <div class="mt-1">
+                <div class="w-full bg-muted rounded-full h-1">
+                  <div class="bg-success h-1 rounded-full" style="width: 22%"></div>
+                </div>
+                <p class="text-xs text-muted-foreground mt-0.5">8/36 closed</p>
+              </div>
+            </div>
+                <span data-empty class="text-xs text-muted-foreground">No milestone</span>
+              </div>
+            </section>
+
+            <section data-meta class="border-t border-border pt-3 lg:pt-6">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-[12px] font-medium text-muted-foreground">Linked pull requests</h3>
+                  <div class="relative">
+                    <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Link a pull request" title="Link a pull request" class="text-muted-foreground hover:text-foreground">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>
+                    </button>
+                    <div data-menu-panel hidden role="menu" aria-label="Link a pull request" class="absolute right-0 top-full mt-1.5 z-50 w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">
+                      <div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Link a pull request</div>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="350" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-success" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
+                  <span class="flex-1 truncate"><span class="font-mono text-muted-foreground">#350</span> Harden SSH host key handling</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="361" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-success" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
+                  <span class="flex-1 truncate"><span class="font-mono text-muted-foreground">#361</span> Document known_hosts remediation</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="137" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
+                  <span class="flex-1 truncate"><span class="font-mono text-muted-foreground">#137</span> Flush SSH pack writes in bounded chunks</span>
+                  <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+                      <div role="separator" class="my-1 h-px bg-border"></div>
+                      <a href="pulls.html" role="menuitem" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 01-9 9"></path></svg>
+                        Browse pull requests
+                      </a>
+                    </div>
+                  </div>
+                </div>
+                <ul class="space-y-1.5 text-[13px]">
+              <li data-entry="350" hidden class="flex items-center gap-2">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-success" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
+                <a href="pr.html" class="hover:underline truncate">
+                  <span class="font-mono text-muted-foreground">#350</span>
+                  Harden SSH host key handling
+                </a>
+              </li>
+              <li data-entry="361" hidden class="flex items-center gap-2">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-success" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
+                <a href="pr.html" class="hover:underline truncate">
+                  <span class="font-mono text-muted-foreground">#361</span>
+                  Document known_hosts remediation
+                </a>
+              </li>
+              <li data-entry="137" hidden class="flex items-center gap-2">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
+                <a href="pr.html" class="hover:underline truncate">
+                  <span class="font-mono text-muted-foreground">#137</span>
+                  Flush SSH pack writes in bounded chunks
+                </a>
+              </li>
+                </ul>
+                <p data-empty class="text-xs text-muted-foreground">No linked PRs yet.</p>
+              </div>
+            </section>
+
+
+          </aside>
+        </div>
+      </details>
+
+      <div class="min-w-0 rounded-b-md border border-t-0 border-border bg-card px-6 pb-6 space-y-5 lg:col-start-1 lg:row-start-2">
           <div class="space-y-1.5">
             <label for="body" class="block text-sm font-medium">Description</label>
             <div class="rounded-md border border-border bg-card overflow-hidden">
@@ -141,282 +419,21 @@
             </button>
             <a href="issues.html" class="text-sm text-muted-foreground hover:underline">Cancel</a>
           </div>
-        </form>
-      </section>
-
-      <aside class="grid gap-x-6 gap-y-3 sm:max-lg:grid-cols-2 sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 max-lg:order-first lg:block lg:space-y-6 text-[12.5px]" aria-label="Issue metadata">
-
-        <section data-meta>
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <h3 class="text-[12px] font-medium text-muted-foreground">Assignees</h3>
-              <div class="relative">
-                <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Edit assignees" title="Edit assignees" class="text-muted-foreground hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-          </button>
-                <div data-menu-panel hidden role="menu" aria-label="Assign people" class="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
-                  <div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Assign people</div>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="malith" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span>
-              <span class="flex-1 truncate">malith</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="yumi" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">Y</span>
-              <span class="flex-1 truncate">yumi</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="daisy" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">D</span>
-              <span class="flex-1 truncate">daisy</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-                  <div role="separator" class="my-1 h-px bg-border"></div>
-                  <a href="settings.html" role="menuitem" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"></path><circle cx="11" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="22" y1="11" x2="16" y2="11"></line></svg>
-                    Invite a collaborator
-                  </a>
-                </div>
-              </div>
-            </div>
-            <div class="space-y-1">
-          <div data-entry="malith" hidden class="flex items-center gap-2 text-[13px]">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span>
-            <a href="profile.html" class="font-medium hover:underline truncate">malith</a>
-          </div>
-          <div data-entry="yumi" hidden class="flex items-center gap-2 text-[13px]">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">Y</span>
-            <a href="profile.html" class="font-medium hover:underline truncate">yumi</a>
-          </div>
-          <div data-entry="daisy" hidden class="flex items-center gap-2 text-[13px]">
-            <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">D</span>
-            <a href="profile.html" class="font-medium hover:underline truncate">daisy</a>
-          </div>
-              <span data-empty class="text-xs text-muted-foreground">No one assigned</span>
-            </div>
-          </div>
-        </section>
-
-        <section data-meta class="border-t border-border pt-3 lg:pt-6">
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <h3 class="text-[12px] font-medium text-muted-foreground">Labels</h3>
-              <div class="relative">
-                <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Edit labels" title="Edit labels" class="text-muted-foreground hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-          </button>
-                <div data-menu-panel hidden role="menu" aria-label="Apply labels" class="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">
-                  <div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Apply labels</div>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="bug" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span class="h-2.5 w-2.5 rounded-full inline-block shrink-0" style="background-color: #ef4444"></span>
-              <span class="flex-1 truncate">bug</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="security" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span class="h-2.5 w-2.5 rounded-full inline-block shrink-0" style="background-color: #f59e0b"></span>
-              <span class="flex-1 truncate">security</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="enhancement" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span class="h-2.5 w-2.5 rounded-full inline-block shrink-0" style="background-color: #22c55e"></span>
-              <span class="flex-1 truncate">enhancement</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="performance" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span class="h-2.5 w-2.5 rounded-full inline-block shrink-0" style="background-color: #3b82f6"></span>
-              <span class="flex-1 truncate">performance</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="documentation" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span class="h-2.5 w-2.5 rounded-full inline-block shrink-0" style="background-color: #06b6d4"></span>
-              <span class="flex-1 truncate">documentation</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-                  <div role="separator" class="my-1 h-px bg-border"></div>
-                  <a href="settings.html" role="menuitem" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
-                    Create a new label
-                  </a>
-                </div>
-              </div>
-            </div>
-            <div class="flex flex-wrap gap-1">
-          <span data-entry="bug" hidden class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#ef444438;--label-border:#ef44448c;--label-fg:#a73030;--label-dark-fg:#f26969">bug</span>
-          <span data-entry="security" hidden class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#f59e0b38;--label-border:#f59e0b8c;--label-fg:#875706;--label-dark-fg:#f59e0b">security</span>
-          <span data-entry="enhancement" hidden class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#22c55e38;--label-border:#22c55e8c;--label-fg:#136c34;--label-dark-fg:#22c55e">enhancement</span>
-          <span data-entry="performance" hidden class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#3b82f638;--label-border:#3b82f68c;--label-fg:#295bac;--label-dark-fg:#5895f7">performance</span>
-          <span data-entry="documentation" hidden class="inline-block max-w-full truncate align-middle rounded-full border px-2 py-px text-xs leading-4 font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#06b6d438;--label-border:#06b6d48c;--label-fg:#046d7f;--label-dark-fg:#06b6d4">documentation</span>
-              <span data-empty class="text-xs text-muted-foreground">None yet</span>
-            </div>
-          </div>
-        </section>
-
-        <section data-meta class="border-t border-border pt-3 lg:pt-6">
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <h3 class="text-[12px] font-medium text-muted-foreground">Priority</h3>
-              <div class="relative">
-                <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Set priority" title="Set priority" class="text-muted-foreground hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-          </button>
-                <div data-menu-panel hidden role="menu" aria-label="Set priority" class="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
-                  <div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Set priority</div>
-            <button type="button" role="menuitemradio" aria-checked="false" data-key="P0" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-destructive"></span>
-              <span class="flex-1 truncate">P0 · Critical</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-            <button type="button" role="menuitemradio" aria-checked="false" data-key="P1" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-blue-500"></span>
-              <span class="flex-1 truncate">P1 · High</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-            <button type="button" role="menuitemradio" aria-checked="false" data-key="P2" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-warning"></span>
-              <span class="flex-1 truncate">P2 · Medium</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-            <button type="button" role="menuitemradio" aria-checked="false" data-key="P3" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-muted-foreground"></span>
-              <span class="flex-1 truncate">P3 · Low</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-                  <div role="separator" class="my-1 h-px bg-border"></div>
-                  <button type="button" role="menuitemradio" aria-checked="false" data-key="none" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                    No priority
-                  </button>
-                </div>
-              </div>
-            </div>
-        <span data-entry="P0" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-destructive/10 text-destructive border-destructive/30">P0</span>
-        <span data-entry="P1" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-blue-500/10 text-blue-500 border-blue-500/30">P1</span>
-        <span data-entry="P2" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-warning/10 text-warning border-warning/30">P2</span>
-        <span data-entry="P3" hidden class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-muted text-muted-foreground border-border">P3</span>
-            <span data-empty class="text-xs text-muted-foreground">No priority</span>
-          </div>
-        </section>
-
-        <section data-meta class="border-t border-border pt-3 lg:pt-6">
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <h3 class="text-[12px] font-medium text-muted-foreground">Milestone</h3>
-              <div class="relative">
-                <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Set milestone" title="Set milestone" class="text-muted-foreground hover:text-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-          </button>
-                <div data-menu-panel hidden role="menu" aria-label="Set milestone" class="absolute right-0 top-full mt-1.5 z-50 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">
-                  <div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Set milestone</div>
-            <button type="button" role="menuitemradio" aria-checked="false" data-key="m1" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-success"></span>
-              <span class="flex-1 truncate">v1.0 release</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-            <button type="button" role="menuitemradio" aria-checked="false" data-key="m2" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <span class="h-2 w-2 rounded-full inline-block shrink-0 bg-success"></span>
-              <span class="flex-1 truncate">v1.1 hardening</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-                  <div role="separator" class="my-1 h-px bg-border"></div>
-                  <button type="button" role="menuitemradio" aria-checked="false" data-key="none" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                    No milestone
-                  </button>
-                  <a href="milestone_new.html" role="menuitem" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
-                    New milestone
-                  </a>
-                </div>
-              </div>
-            </div>
-        <div data-entry="m1" hidden class="text-sm">
-          <a href="milestone_detail.html" class="font-medium text-foreground hover:underline">v1.0 release</a>
-          <div class="mt-1">
-            <div class="w-full bg-muted rounded-full h-1">
-              <div class="bg-success h-1 rounded-full" style="width: 68%"></div>
-            </div>
-            <p class="text-xs text-muted-foreground mt-0.5">34/50 closed</p>
-          </div>
-        </div>
-        <div data-entry="m2" hidden class="text-sm">
-          <a href="milestone_detail.html" class="font-medium text-foreground hover:underline">v1.1 hardening</a>
-          <div class="mt-1">
-            <div class="w-full bg-muted rounded-full h-1">
-              <div class="bg-success h-1 rounded-full" style="width: 22%"></div>
-            </div>
-            <p class="text-xs text-muted-foreground mt-0.5">8/36 closed</p>
-          </div>
-        </div>
-            <span data-empty class="text-xs text-muted-foreground">No milestone</span>
-          </div>
-        </section>
-
-        <section data-meta class="border-t border-border pt-3 lg:pt-6">
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <h3 class="text-[12px] font-medium text-muted-foreground">Linked pull requests</h3>
-              <div class="relative">
-                <button type="button" data-menu-btn aria-expanded="false" aria-haspopup="menu" aria-label="Link a pull request" title="Link a pull request" class="text-muted-foreground hover:text-foreground">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>
-                </button>
-                <div data-menu-panel hidden role="menu" aria-label="Link a pull request" class="absolute right-0 top-full mt-1.5 z-50 w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 max-h-72 overflow-y-auto">
-                  <div class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Link a pull request</div>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="350" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-success" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
-              <span class="flex-1 truncate"><span class="font-mono text-muted-foreground">#350</span> Harden SSH host key handling</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="361" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-success" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
-              <span class="flex-1 truncate"><span class="font-mono text-muted-foreground">#361</span> Document known_hosts remediation</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-            <button type="button" role="menuitemcheckbox" aria-checked="false" data-key="137" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
-              <span class="flex-1 truncate"><span class="font-mono text-muted-foreground">#137</span> Flush SSH pack writes in bounded chunks</span>
-              <svg data-check hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-success" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-                  <div role="separator" class="my-1 h-px bg-border"></div>
-                  <a href="pulls.html" role="menuitem" class="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-md text-left text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 01-9 9"></path></svg>
-                    Browse pull requests
-                  </a>
-                </div>
-              </div>
-            </div>
-            <ul class="space-y-1.5 text-[13px]">
-          <li data-entry="350" hidden class="flex items-center gap-2">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-success" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
-            <a href="pr.html" class="hover:underline truncate">
-              <span class="font-mono text-muted-foreground">#350</span>
-              Harden SSH host key handling
-            </a>
-          </li>
-          <li data-entry="361" hidden class="flex items-center gap-2">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-success" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
-            <a href="pr.html" class="hover:underline truncate">
-              <span class="font-mono text-muted-foreground">#361</span>
-              Document known_hosts remediation
-            </a>
-          </li>
-          <li data-entry="137" hidden class="flex items-center gap-2">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)]" aria-hidden="true" focusable="false"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 21V9a9 9 0 009 9"></path></svg>
-            <a href="pr.html" class="hover:underline truncate">
-              <span class="font-mono text-muted-foreground">#137</span>
-              Flush SSH pack writes in bounded chunks
-            </a>
-          </li>
-            </ul>
-            <p data-empty class="text-xs text-muted-foreground">No linked PRs yet.</p>
-          </div>
-        </section>
-
-
-      </aside>
-    </div>
+      </div>
+    </form>
   </div>
 </main>
 
 <div id="cz-footer"></div>
 <script src="shell.js"></script>
+<script>
+document.querySelectorAll('details.group\\/meta').forEach(function (d) {
+  var m = matchMedia('(min-width: 1024px)');
+  var sync = function () { if (m.matches) d.open = true; };
+  sync();
+  m.addEventListener('change', sync);
+});
+</script>
 <script src="/assets/field-validation.js"></script>
 <script>
   // Mock only: ?error=1 draws the form after a submit with a blank title, the typed description kept.
@@ -532,6 +549,30 @@
       var item = document.querySelector('[data-menu-panel] [role=menuitemcheckbox][data-key="' + key + '"]');
       if (item) item.click();
     });
+  })();
+</script>
+<script>
+  // Mock only: the summary line follows the pickers, as the real form's Alpine summary() does.
+  (function () {
+    var out = document.querySelector('[data-meta-summary]');
+    var sections = document.querySelectorAll('#issue-new-form [data-meta]');
+    function shown(sec) {
+      return Array.prototype.filter.call(sec.querySelectorAll('[data-entry]'), function (e) { return !e.hidden; });
+    }
+    function names(a, e) { return a.length === 0 ? e : a.length <= 2 ? a.join(', ') : a[0] + ', ' + a[1] + ' +' + (a.length - 2); }
+    function key(e) { return e.dataset.entry; }
+    function update() {
+      var priority = shown(sections[2])[0];
+      var milestone = shown(sections[3])[0];
+      out.textContent = [
+        names(shown(sections[0]).map(key), 'No assignees'),
+        names(shown(sections[1]).map(key), 'No labels'),
+        priority ? key(priority) : 'No priority',
+        milestone ? milestone.querySelector('a').textContent.trim() : 'No milestone'
+      ].join(' · ');
+    }
+    update();
+    document.addEventListener('click', update);
   })();
 </script>
 <script src="saved-replies.js"></script>

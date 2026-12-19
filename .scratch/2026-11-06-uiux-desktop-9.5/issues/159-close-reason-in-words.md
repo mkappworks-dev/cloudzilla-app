@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 12 re-score (audit.md, "Wave 12 re-score"): Codex finding 40; Claude shards 1 (finding 7) and 5 (finding 3). States `w11-issue-not-planned`, `w11-issues-closed-reason`, `w11-issues-closed-hint`, `issue-closed`.
 
@@ -18,6 +18,6 @@ The close dialog distinguishes completed from not planned, but the list shows on
 
 ## Acceptance criteria
 
-- [ ] Both reasons are readable in words on list, header and timeline in both themes
-- [ ] The icon is not the only carrier of the reason (screen reader text included)
-- [ ] Mock and real match
+- [x] Both reasons are readable in words on list, header and timeline in both themes
+- [x] The icon is not the only carrier of the reason (screen reader text included)
+- [x] Mock and real match

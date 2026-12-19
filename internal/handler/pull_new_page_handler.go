@@ -109,24 +109,25 @@ func defaultHead(branches []service.BranchInfo, hc headChoice, base string) stri
 // errBranchListing means the branches couldn't be listed, so neither a present nor a missing branch can be claimed.
 var errBranchListing = errors.New("branch listing unavailable")
 
-// missingBranch names the base or head branch the repository lacks, with the fork ("owner/name") that lacks it, or empty
-// strings when both exist. baseBranches are the base repository's, hc is as for comparePreview.
-func missingBranch(hc headChoice, baseBranches []service.BranchInfo, base, head string) (name, repo string, err error) {
+// missingBranch names the base or head branch the repository lacks, with the fork ("owner/name") that lacks it and
+// whether it is the base, or empty strings when both exist. baseBranches are the base repository's, hc is as for
+// comparePreview.
+func missingBranch(hc headChoice, baseBranches []service.BranchInfo, base, head string) (name, repo string, isBase bool, err error) {
 	headBranches := baseBranches
 	if hc.repo != "" {
 		headBranches = hc.branches
 	}
 	// An empty list is how a failed ListRefs reaches here; a repository with no branches has nothing to compare either.
 	if len(baseBranches) == 0 || len(headBranches) == 0 {
-		return "", "", errBranchListing
+		return "", "", false, errBranchListing
 	}
 	switch {
 	case !hasBranch(baseBranches, base):
-		return base, "", nil
+		return base, "", true, nil
 	case !hasBranch(headBranches, head):
-		return head, hc.repo, nil
+		return head, hc.repo, false, nil
 	}
-	return "", "", nil
+	return "", "", false, nil
 }
 
 // comparePreview takes hc only from pickHead, which has checked the viewer may use it. baseBranches are the base
@@ -141,14 +142,14 @@ func (h *Handler) comparePreview(ctx context.Context, owner, repoName string, hc
 		data.HeadLabel = hc.repo + ":" + head
 		headOwner, headName, _ = strings.Cut(hc.repo, "/")
 	}
-	missing, in, err := missingBranch(hc, baseBranches, base, head)
+	missing, in, isBase, err := missingBranch(hc, baseBranches, base, head)
 	if err != nil {
 		slog.Warn("new PR: branch listing unavailable", "owner", owner, "repo", repoName, "head_repo", hc.repo)
 		data.ListFailed = true
 		return data
 	}
 	if missing != "" {
-		data.Missing, data.MissingIn = missing, in
+		data.Missing, data.MissingIn, data.MissingBase = missing, in, isBase
 		return data
 	}
 	cmp, err := h.Services.Code.Compare(ctx, owner, repoName, headOwner, headName, base, head)
@@ -299,7 +300,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Only the existence check: CreateFromHead computes the comparison itself.
-	switch missing, _, err := missingBranch(hc, branches, baseBranch, headBranch); {
+	switch missing, _, _, err := missingBranch(hc, branches, baseBranch, headBranch); {
 	case errors.Is(err, errBranchListing):
 		renderErr(view.BranchListingMessage)
 		return

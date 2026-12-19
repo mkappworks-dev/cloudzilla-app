@@ -51,12 +51,12 @@ templ PullNew(data view.PullNewData) {
 				<form
 					method="POST"
 					action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/pulls/new") }
-					class="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-8 items-start"
+					class="grid grid-cols-1 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8"
 					x-data={ "{ reason: " + components.JSLiteral(pullCompareReason(data.Preview)) + " }" }
 				>
 @components.CSRFField()
 
-					<section class="rounded-md border border-border bg-card p-6 space-y-5 min-w-0">
+					<div class="min-w-0 rounded-t-md border border-b-0 border-border bg-card px-6 pt-6 pb-5 space-y-5 lg:col-start-1 lg:row-start-1">
 
 						<fieldset class="rounded-md border border-border bg-card p-4">
 							<legend class="px-2 font-mono text-xs text-muted-foreground uppercase tracking-wider">Compare</legend>
@@ -90,6 +90,32 @@ templ PullNew(data view.PullNewData) {
 							})
 						</div>
 
+					</div>
+
+					@components.MetaDisclosure(templ.Attributes{
+						"class":                     "max-lg:border-x max-lg:border-border max-lg:bg-card max-lg:px-6 max-lg:pb-5 lg:col-start-2 lg:row-start-1 lg:row-span-2",
+						"x-data":                    pullNewSidebarState(data, reviewersInit),
+						"x-on:keydown.escape.window": "open = null",
+					}, pullNewMetaSummary(data), templ.Attributes{"x-text": "summary()"}) {
+						<aside
+							class="grid gap-x-6 gap-y-3 sm:max-lg:grid-cols-2 sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 lg:block lg:space-y-6 text-[12.5px]"
+							aria-label="Pull request metadata"
+						>
+							if data.CanWrite {
+								<section>
+									@pullNewReviewers(data)
+								</section>
+								<section class="border-t border-border pt-3 lg:pt-6">
+									@pullNewLabels(data)
+								</section>
+							} else {
+								@issueNewMetaSection("Reviewers", "No reviews requested.", false)
+								@issueNewMetaSection("Labels", "No labels yet.", true)
+							}
+						</aside>
+					}
+
+					<div class="min-w-0 rounded-b-md border border-t-0 border-border bg-card px-6 pb-6 space-y-5 lg:col-start-1 lg:row-start-2">
 						<div class="space-y-1.5">
 							<label for="body" class="block text-sm font-medium">Description</label>
 							<div class="rounded-md border border-border bg-card overflow-hidden">
@@ -110,26 +136,8 @@ templ PullNew(data view.PullNewData) {
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/pulls") } class="text-sm text-muted-foreground hover:underline">Cancel</a>
 							<span id="pr-submit-reason" class="text-[12px] text-muted-foreground" x-show="reason" x-text="reason"></span>
 						</div>
-					</section>
+					</div>
 
-					<aside
-						class="grid gap-x-6 gap-y-3 sm:max-lg:grid-cols-2 sm:max-lg:*:nth-2:border-t-0 sm:max-lg:*:nth-2:pt-0 max-lg:order-first lg:block lg:space-y-6 text-[12.5px]"
-						aria-label="Pull request metadata"
-						x-data={ "{ open: null, reviewers: " + reviewersInit + ", labels: [], toggle(a, v) { const i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1) } }" }
-						x-on:keydown.escape.window="open = null"
-					>
-						if data.CanWrite {
-							<section>
-								@pullNewReviewers(data)
-							</section>
-							<section class="border-t border-border pt-3 lg:pt-6">
-								@pullNewLabels(data)
-							</section>
-						} else {
-							@issueNewMetaSection("Reviewers", "No reviews requested.", false)
-							@issueNewMetaSection("Labels", "No labels yet.", true)
-						}
-					</aside>
 
 				</form>
 				if data.Preview != nil {
@@ -138,6 +146,22 @@ templ PullNew(data view.PullNewData) {
 			}
 		</div>
 	}
+}
+
+// pullNewSidebarState is the reviewer and label pickers' Alpine state, with the summary line the phone layout shows.
+func pullNewSidebarState(data view.PullNewData, reviewersInit string) string {
+	labelNames := map[string]string{}
+	for _, l := range data.AllLabels {
+		labelNames[strconv.FormatInt(l.ID, 10)] = l.Name
+	}
+	return "{ open: null, reviewers: " + reviewersInit + ", labels: [], toggle(a, v) { const i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1) }" +
+		", labelNames: " + components.JSLiteral(labelNames) +
+		", summary() { const n = " + components.MetaNamesJS + "; return [n(this.reviewers, 'No reviewers'), n(this.labels.map(id => this.labelNames[id] || id), 'No labels')].join(' · ') } }"
+}
+
+// pullNewMetaSummary is the summary line before Alpine takes it over: the reviewers preselected from the files changed.
+func pullNewMetaSummary(data view.PullNewData) string {
+	return components.MetaSummary(components.MetaNames(selectedReviewerList(data.Reviewer.All), "No reviewers"), "No labels")
 }
 
 // pullNewErrorShown is false when the summary under the pickers already says what a rejected submit reports, so the
@@ -172,7 +196,8 @@ templ pullNewHeadRepoSelect(data view.PullNewData) {
 // pullNewBranchSelect renders one labelled branch <select> in the Compare
 // fieldset, with the option matching current pre-selected.
 templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchInfo, current string, data view.PullNewData) {
-	<div class="flex-1 min-w-[10rem] space-y-1.5">
+	{{ invalid := pullCompareInvalidField(data.Preview) == id }}
+	<div class="flex-1 min-w-[10rem] flex flex-col gap-1.5">
 		<label for={ id } class="block text-[12px] font-medium text-muted-foreground">
 			{ labelText } <span class="text-muted-foreground">{ hint }</span><span class="text-destructive ml-0.5" aria-hidden="true">*</span>
 		</label>
@@ -185,7 +210,9 @@ templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchI
 				"hx-include": "#base_branch, #head_branch, #head_repo",
 				"hx-target": "#compare-summary",
 				"hx-swap": "outerHTML",
-				"class": "h-9 pl-8 text-sm font-mono",
+				"aria-describedby": id + "-error",
+				"aria-invalid": templ.KV("true", invalid),
+				"class": "h-9 pl-8 text-sm font-mono aria-invalid:border-destructive",
 			}) {
 				if current != "" && !hasBranch(branches, current) {
 					<option value={ current } selected>{ current } (missing)</option>
@@ -196,6 +223,7 @@ templ pullNewBranchSelect(id, labelText, hint string, branches []service.BranchI
 			}
 			<svg class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="3" r="3"></circle><circle cx="12" cy="21" r="3"></circle><path d="M6 6v3a3 3 0 003 3h6a3 3 0 003-3V6M12 12v6"></path></svg>
 		</div>
+		@pullCompareFieldErrorSlot(data.Preview, id, false)
 	</div>
 }
 
