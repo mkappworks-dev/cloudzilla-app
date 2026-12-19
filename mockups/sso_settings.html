@@ -65,7 +65,7 @@
     <form id="sso-ldap-form" class="space-y-4">
       <div id="sso-ldap-form-error" class="empty:hidden"></div>
       <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Needed before this provider can be turned on. You can save without them.</p>
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="space-y-1.5">
             <label for="ldap_host" class="block text-sm font-medium text-foreground">Host <span class="text-destructive" aria-hidden="true">*</span></label>
             <input id="ldap_host" type="text" name="ldap_host" value="ldap.example.test" data-sso-required="Host" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed" />
@@ -101,10 +101,10 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
             The Directory decides the role of every LDAP account at each sign-in and sync: members of a superadmin group are promoted and everyone else is demoted. A change made under Users is undone. The last active superadmin is never demoted.
           </p>
         </div>
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="space-y-1.5">
             <label for="ldap_sync_bind_dn" class="block text-sm font-medium text-foreground">Sync bind DN</label>
-            <input id="ldap_sync_bind_dn" type="text" name="ldap_sync_bind_dn" value="cn=cloudzilla-sync,ou=services,dc=example,dc=test" placeholder="cn=cloudzilla-sync,ou=services,dc=example,dc=com" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground/55 disabled:cursor-not-allowed" />
+            <input id="ldap_sync_bind_dn" type="text" name="ldap_sync_bind_dn" value="cn=sync,ou=services,dc=example,dc=test" placeholder="cn=sync,ou=services,dc=example,dc=com" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground/55 disabled:cursor-not-allowed" />
           </div>
           <div class="space-y-1.5">
             <label for="ldap_sync_password" class="block text-sm font-medium text-foreground">Sync password</label>
@@ -123,7 +123,7 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
       <div id="sso-ldap-test-error" class="empty:hidden"></div>
       <h3 class="text-sm font-medium text-foreground">Test connection</h3>
       <p class="text-xs text-muted-foreground">Tries the settings above without saving them: connects, binds as the sync account, and signs in as the test user to show the role their groups give. A saved sync password is sent only while host, port and TLS are unchanged.</p>
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="space-y-1.5">
           <label for="ldap_test_username" class="block text-sm font-medium text-foreground">Test username</label>
           <input id="ldap_test_username" type="text" name="ldap_test_username" autocomplete="off" value="alice" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed" />
@@ -136,7 +136,7 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
       <div id="sso-ldap-test-result" aria-live="polite" class="hidden">
         <ul class="rounded-md border border-border bg-muted/40 p-3 flex flex-col gap-1.5 text-xs">
           <li class="flex items-start gap-2"><span aria-hidden="true" class="text-success">&#10003;</span><span class="sr-only">Passed:</span><span class="text-foreground break-words min-w-0">Connected to ldap.example.test:389 over TLS.</span></li>
-          <li class="flex items-start gap-2"><span aria-hidden="true" class="text-success">&#10003;</span><span class="sr-only">Passed:</span><span class="text-foreground break-words min-w-0">Bound as sync account cn=cloudzilla-sync,ou=services,dc=example,dc=test.</span></li>
+          <li class="flex items-start gap-2"><span aria-hidden="true" class="text-success">&#10003;</span><span class="sr-only">Passed:</span><span class="text-foreground break-words min-w-0">Bound as sync account cn=sync,ou=services,dc=example,dc=test.</span></li>
           <li class="flex items-start gap-2"><span aria-hidden="true" class="text-success">&#10003;</span><span class="sr-only">Passed:</span><span class="text-foreground break-words min-w-0">Signed in as uid=alice,ou=people,dc=example,dc=test.</span></li>
           <li class="flex items-start gap-2"><span aria-hidden="true" class="text-success">&#10003;</span><span class="sr-only">Passed:</span><span class="text-foreground break-words min-w-0">alice is in cn=cz-admins,ou=groups,dc=example,dc=test, so would be a superadmin.</span></li>
         </ul>
@@ -188,7 +188,7 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
         <label for="saml_idp_cert" class="block text-sm font-medium text-foreground">IdP Certificate (base64, no headers) <span class="text-destructive" aria-hidden="true">*</span></label>
         <textarea id="saml_idp_cert" name="saml_idp_cert" data-sso-required="IdP Certificate" rows="4" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm font-mono shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed"></textarea>
       </div>
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="space-y-1.5">
           <label for="saml_nameid_format" class="block text-sm font-medium text-foreground">NameID format</label>
           <div class="relative"><select data-select-menu id="saml_nameid_format" name="saml_nameid_format" aria-describedby="saml_nameid_format-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed">

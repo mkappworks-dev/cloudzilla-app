@@ -113,16 +113,26 @@ func TestDeadLinks_WithoutMailAskAnAdministrator(t *testing.T) {
 
 func TestDeadLinks_ShareOneLayout(t *testing.T) {
 	dead := map[string]string{
-		"reset":   render(t, pages.ResetPassword(view.ResetPasswordData{CanRequest: true, Link: model.PasswordResetLink{State: model.PasswordResetInvalid}})),
-		"verify":  render(t, pages.VerifyEmail(view.VerifyEmailData{CanResend: true, Link: model.EmailVerificationLink{State: model.EmailVerificationInvalid}})),
-		"sign-up": render(t, pages.RegisterComplete(view.RegisterCompleteData{CanRequest: true})),
+		"reset":        render(t, pages.ResetPassword(view.ResetPasswordData{CanRequest: true, Link: model.PasswordResetLink{State: model.PasswordResetInvalid}})),
+		"verification": render(t, pages.VerifyEmail(view.VerifyEmailData{CanResend: true, Link: model.EmailVerificationLink{State: model.EmailVerificationInvalid}})),
+		"sign-up":      render(t, pages.RegisterComplete(view.RegisterCompleteData{CanRequest: true})),
 	}
 	for name, out := range dead {
-		if !strings.Contains(out, ">This link isn&#39;t valid<") || !strings.Contains(out, ">Cloudzilla<") {
-			t.Errorf("%s dead link lacks the shared heading and eyebrow", name)
+		if !strings.Contains(out, ">This "+name+" link isn&#39;t valid<") || !strings.Contains(out, ">Cloudzilla<") {
+			t.Errorf("%s dead link lacks a heading naming the link, or the eyebrow", name)
 		}
 		if !strings.Contains(out, "bg-primary text-primary-foreground") {
 			t.Errorf("%s dead link's next step is not the primary button", name)
 		}
+	}
+}
+
+func TestVerifyEmail_AdminWithoutMailVerifiesFromAdminSettings(t *testing.T) {
+	out := render(t, pages.VerifyEmail(view.VerifyEmailData{
+		BasePage: view.BasePage{CurrentUser: &middleware.Claims{UserID: 1, Username: "root", IsSuperadmin: true}},
+		Link:     model.EmailVerificationLink{State: model.EmailVerificationInvalid},
+	}))
+	if !strings.Contains(out, `href="/admin/settings#email-verification"`) || strings.Contains(out, "ask an administrator") {
+		t.Errorf("a superadmin is sent to an administrator instead of the admin page: %s", out)
 	}
 }

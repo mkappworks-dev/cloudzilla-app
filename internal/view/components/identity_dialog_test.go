@@ -111,3 +111,18 @@ func TestConfirmFactors_AttemptsNamesOnlyWhatTheFormAsks(t *testing.T) {
 		}
 	}
 }
+
+func TestConfirmIdentityDialog_LockedOffersAWayOut(t *testing.T) {
+	out := renderIdentityDialog(t, components.ConfirmFactors{Password: true, LockedUntil: time.Now().Add(time.Hour)})
+	for _, want := range []string{
+		`<span data-identity-open hidden>Confirm it`,
+		`<span data-identity-lockout>Confirming is locked</span>`,
+		`form="cz-identity-signout"`,
+		`href="/auth/password/forgot"`,
+		`<form id="cz-identity-signout" method="POST" action="/api/auth/logout" hidden>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("locked dialog lacks %s", want)
+		}
+	}
+}

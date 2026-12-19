@@ -21,8 +21,16 @@
     <svg class="h-4 w-4 shrink-0 text-warning" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"></path></svg>
     <span class="text-warning">This repository has been archived and is read-only.</span>
   </div>
-  <section aria-labelledby="settings-title">
-    <h1 id="settings-title" class="text-2xl font-semibold tracking-tight">Repository settings</h1>
+  <section aria-labelledby="settings-title" class="min-w-0">
+    <nav aria-label="Breadcrumb" class="font-mono text-xs uppercase tracking-wider text-muted-foreground mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+      <a href="profile.html" class="hover:text-foreground">mkappworks</a>
+      <span class="opacity-40" aria-hidden="true">/</span>
+      <a href="repo.html" class="hover:text-foreground">cloudzilla</a>
+      <span class="opacity-40" aria-hidden="true">/</span>
+      <span class="text-foreground" aria-current="page">Settings</span>
+    </nav>
+    <h1 id="settings-title" class="text-2xl font-semibold tracking-tight break-words">cloudzilla settings</h1>
+    <p class="mt-1 text-[13px] text-muted-foreground">Features, collaborators, keys, branch rules, webhooks, and danger zone.</p>
   </section>
   <div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
     <aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
@@ -74,7 +82,7 @@
       </nav>
     </aside>
     <div class="col-span-12 lg:col-span-1 space-y-8">
-      <section id="general" class="scroll-mt-16 lg:scroll-mt-6">
+      <section id="general" class="scroll-mt-16 lg:scroll-mt-6 flex flex-col gap-8">
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-base font-semibold tracking-tight">General</h2>
@@ -82,16 +90,6 @@
   </div>
   <div class="p-5">
     <div class="space-y-5">
-    <form id="rename-form" class="space-y-1.5" onsubmit="return false">
-      <label for="repo-name" class="block text-sm font-medium">Repository name</label>
-      <div id="repo-rename-form-error" class="empty:hidden"></div>
-      <div class="flex flex-wrap items-end gap-3">
-        <input id="repo-name" type="text" name="name" value="cloudzilla" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" />
-        <button type="submit" id="rename-btn" disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Rename</button>
-      </div>
-      <p id="rename-hint" class="text-[12px] text-muted-foreground">Change the name to enable Rename.</p>
-      <p class="text-[12px] text-muted-foreground">Old links and git remotes keep redirecting to the new name until another repository takes the old one. Update your remotes with <span class="font-mono">git remote set-url</span> when convenient.</p>
-    </form>
     <form class="space-y-5" onsubmit="return false">
       <div class="space-y-1.5">
         <label for="repo-description" class="block text-sm font-medium">Description</label>
@@ -109,11 +107,30 @@
           <option value="release/1.4">release/1.4</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
       </div>
-      <div class="flex justify-end">
+      <div class="flex items-center justify-end gap-2">
+        <button type="reset" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
         <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button>
       </div>
     </form>
     </div>
+  </div>
+</div>
+<div class="rounded-lg border border-border bg-card text-card-foreground">
+  <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
+    <h2 class="text-base font-semibold tracking-tight">Repository name</h2>
+    <p class="text-[12px] text-muted-foreground">Renaming moves the repository to a new URL.</p>
+  </div>
+  <div class="p-5">
+    <form id="rename-form" class="space-y-1.5" onsubmit="return false">
+      <label for="repo-name" class="block text-sm font-medium">Repository name</label>
+      <div id="repo-rename-form-error" class="empty:hidden"></div>
+      <div class="flex flex-wrap items-end gap-3">
+        <input id="repo-name" type="text" name="name" value="cloudzilla" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring" />
+        <button type="submit" id="rename-btn" disabled class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Rename</button>
+      </div>
+      <p id="rename-hint" class="text-[12px] text-muted-foreground">Change the name to enable Rename.</p>
+      <p class="text-[12px] text-muted-foreground">Old links and git remotes keep redirecting to the new name until another repository takes the old one. Update your remotes with <span class="font-mono">git remote set-url</span> when convenient.</p>
+    </form>
   </div>
 </div>
       </section>
@@ -314,7 +331,7 @@
 <div id="deploy-keys" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
-    <div class="flex items-start justify-between gap-4">
+    <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
       <div class="min-w-0">
         <h2 class="text-base font-semibold tracking-tight">Deploy keys</h2>
         <p class="text-[12px] text-muted-foreground">SSH keys that grant CI/CD systems access to this repository.</p>
@@ -357,7 +374,7 @@
 <div id="labels" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
-    <div class="flex items-start justify-between gap-4">
+    <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
       <div class="min-w-0">
         <h2 class="text-base font-semibold tracking-tight">Labels</h2>
         <p class="text-[12px] text-muted-foreground">Categorize issues and pull requests.</p>
@@ -405,7 +422,7 @@
 <div id="branches" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
-    <div class="flex items-start justify-between gap-4">
+    <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
       <div class="min-w-0">
         <h2 class="text-base font-semibold tracking-tight">Branch protection</h2>
         <p class="text-[12px] text-muted-foreground">Protect branches by requiring reviews, status checks, or blocking force pushes.</p>
@@ -441,7 +458,7 @@
 <div id="webhooks" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
-    <div class="flex items-start justify-between gap-4">
+    <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
       <div class="min-w-0">
         <h2 class="text-base font-semibold tracking-tight">Webhooks</h2>
         <p class="text-[12px] text-muted-foreground">Send HTTP requests to external services when events occur in this repository.</p>
@@ -522,7 +539,7 @@
 <div id="push-mirrors" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
-    <div class="flex items-start justify-between gap-4">
+    <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
       <div class="min-w-0">
         <h2 class="text-base font-semibold tracking-tight">Push mirrors</h2>
         <p class="text-[12px] text-muted-foreground">Copy this repository's branches and tags to another server, such as a backup or a GitHub copy.</p>
@@ -577,7 +594,7 @@
 <div id="runners-card">
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
-    <div class="flex items-start justify-between gap-4">
+    <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
       <div class="min-w-0">
         <h2 class="text-[13px] font-semibold leading-none tracking-tight">Runners</h2>
         <p class="text-[12px] text-muted-foreground mt-1.5">Machines that run this repository's Jobs. Instance runners registered by an administrator also pick up its Jobs.</p>
@@ -1048,7 +1065,8 @@
             Type <span class="font-mono text-foreground">cloudzilla</span> to confirm
             <span class="text-destructive" aria-hidden="true">*</span>
           </label>
-          <input id="visibility-confirm-name" name="confirm_name" type="text" required pattern="cloudzilla" autocomplete="off" spellcheck="false" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
+          <input id="visibility-confirm-name" name="confirm_name" type="text" required pattern="cloudzilla" autocomplete="off" spellcheck="false" aria-describedby="visibility-confirm-name-mismatch" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
+          <p id="visibility-confirm-name-mismatch" hidden class="mt-1 text-[12px] text-destructive">Doesn&#39;t match cloudzilla</p>
         </div>
       </div>
     </div>
@@ -1072,7 +1090,8 @@
             Type <span class="font-mono text-foreground">cloudzilla</span> to confirm
             <span class="text-destructive" aria-hidden="true">*</span>
           </label>
-          <input id="archive-confirm-name" name="confirm_name" type="text" required pattern="cloudzilla" autocomplete="off" spellcheck="false" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
+          <input id="archive-confirm-name" name="confirm_name" type="text" required pattern="cloudzilla" autocomplete="off" spellcheck="false" aria-describedby="archive-confirm-name-mismatch" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
+          <p id="archive-confirm-name-mismatch" hidden class="mt-1 text-[12px] text-destructive">Doesn&#39;t match cloudzilla</p>
         </div>
       </div>
     </div>
@@ -1096,7 +1115,8 @@
             Type <span class="font-mono text-foreground">cloudzilla</span> to confirm
             <span class="text-destructive" aria-hidden="true">*</span>
           </label>
-          <input id="delete-repo-confirm-name" name="confirm_name" type="text" required pattern="cloudzilla" autocomplete="off" spellcheck="false" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
+          <input id="delete-repo-confirm-name" name="confirm_name" type="text" required pattern="cloudzilla" autocomplete="off" spellcheck="false" aria-describedby="delete-repo-confirm-name-mismatch" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
+          <p id="delete-repo-confirm-name-mismatch" hidden class="mt-1 text-[12px] text-destructive">Doesn&#39;t match cloudzilla</p>
         </div>
       </div>
     </div>
@@ -1384,5 +1404,14 @@
 <script src="/assets/field-validation.js"></script>
 <script src="identity-dialog.js"></script>
 <script src="/assets/settings-sections.js" defer></script>
+<script>
+document.addEventListener('input', function (e) {
+  var t = e.target;
+  if (!t.id || !/-confirm-name$/.test(t.id)) return;
+  var off = t.value.trim() !== '' && t.value !== t.getAttribute('pattern');
+  document.getElementById(t.id + '-mismatch').hidden = !off;
+  if (off) t.setAttribute('aria-invalid', 'true'); else t.removeAttribute('aria-invalid');
+});
+</script>
 </body>
 </html>

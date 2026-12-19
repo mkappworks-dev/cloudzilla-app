@@ -19,7 +19,7 @@ func basePage(r *http.Request, services *service.Services) BasePage {
 	ciEnabled := services.WorkflowRun.Enabled()
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
-		return BasePage{AllowLogin: allowLogin, AllowRegistration: allowRegistration, CIEnabled: ciEnabled}
+		return BasePage{AllowLogin: allowLogin, AllowRegistration: allowRegistration, CIEnabled: ciEnabled, Path: r.URL.Path}
 	}
 	count, err := services.Notification.CountUnread(r.Context(), claims.UserID)
 	if err != nil {

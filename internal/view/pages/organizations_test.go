@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
@@ -56,5 +57,23 @@ func TestOrganizations_EmptyState(t *testing.T) {
 
 	if !strings.Contains(out, "not a member of any organizations") {
 		t.Errorf("organizations listing missing empty state\n--- output ---\n%s", out)
+	}
+}
+
+func TestOrganizations_LeaveIsInTheRowMenu(t *testing.T) {
+	out := renderOrganizations(t, view.OrgListData{
+		BasePage: view.BasePage{CurrentUser: &middleware.Claims{UserID: 9, Username: "zoe"}},
+		Entries: []view.OrgListEntry{
+			{Org: model.Organization{ID: 1, Name: "acme"}, Role: model.OrgRoleOwner},
+			{Org: model.Organization{ID: 2, Name: "globex"}, Role: model.OrgRoleMember},
+		},
+	})
+	globex := out[strings.Index(out, `aria-label="Actions for globex"`):]
+	menu := globex[:strings.Index(globex, "</li>")]
+	if !strings.Contains(menu, `role="menu"`) || !strings.Contains(menu, "Leave organization") {
+		t.Error("a member's Leave is not inside the row menu")
+	}
+	if strings.Count(out, "Leave organization") != 1 {
+		t.Error("an owner's row offers Leave")
 	}
 }

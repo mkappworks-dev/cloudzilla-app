@@ -1,0 +1,38 @@
+package pages
+
+import "github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+
+type settingsCrumb struct {
+	Label string
+	Href  string
+}
+
+// settingsPageHeader is the title block shared by repository and organization settings.
+templ settingsPageHeader(crumbs []settingsCrumb, title, subtitle string) {
+	<section aria-labelledby="settings-title" class="min-w-0">
+		<nav aria-label="Breadcrumb" class="font-mono text-xs uppercase tracking-wider text-muted-foreground mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+			for _, c := range crumbs {
+				<a href={ templ.SafeURL(c.Href) } class="hover:text-foreground">{ c.Label }</a>
+				<span class="opacity-40" aria-hidden="true">/</span>
+			}
+			<span class="text-foreground" aria-current="page">Settings</span>
+		</nav>
+		<h1 id="settings-title" class="text-2xl font-semibold tracking-tight break-words">{ title }</h1>
+		<p class="mt-1 text-[13px] text-muted-foreground">{ subtitle }</p>
+	</section>
+}
+
+// renameCard holds a rename on its own, away from the other saves: it changes every URL.
+templ renameCard(title, desc string) {
+	@components.Card(nil) {
+		@components.CardHeader() {
+			<h2 class="text-base font-semibold tracking-tight">{ title }</h2>
+			@components.CardDescription() {
+				{ desc }
+			}
+		}
+		@components.CardContent() {
+			{ children... }
+		}
+	}
+}

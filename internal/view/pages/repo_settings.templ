@@ -148,14 +148,12 @@ templ RepoSettings(data view.RepoSettingsData) {
 			if data.Confirm.Any() {
 				@components.ConfirmIdentityDialog(data.Confirm)
 			}
-			<section aria-labelledby="settings-title">
-				<h1 id="settings-title" class="text-2xl font-semibold tracking-tight">Repository settings</h1>
-			</section>
+			@settingsPageHeader([]settingsCrumb{{Label: data.Owner, Href: "/" + data.Owner}, {Label: data.RepoName, Href: "/" + data.Owner + "/" + data.RepoName}}, data.RepoName+" settings", "Features, collaborators, keys, branch rules, webhooks, and danger zone.")
 			<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
 				@components.SettingsSidebar(components.SettingsSidebarData{Items: settingsNavItems(data), Active: "general"})
 				<div class="col-span-12 lg:col-span-1 space-y-8">
 					<!-- General -->
-					<section id="general" class="scroll-mt-16 lg:scroll-mt-6">
+					<section id="general" class="scroll-mt-16 lg:scroll-mt-6 flex flex-col gap-8">
 						@components.Card(nil) {
 							@components.CardHeader() {
 								<h2 class="text-base font-semibold tracking-tight">General</h2>
@@ -165,35 +163,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 							}
 							@components.CardContent() {
 								<div class="space-y-5">
-									if data.CanManage {
-										<form
-											hx-post={ "/" + data.Owner + "/" + data.RepoName + "/settings/rename" }
-											hx-swap="none"
-											data-toast="Repository renamed"
-											data-confirm-identity="Rename"
-											x-data={ templ.JSONString(map[string]string{"owner": data.Owner, "current": data.RepoName, "name": data.RepoName}) }
-											class="space-y-1.5"
-										>
-											<label for="repo-name" class="block text-sm font-medium">Repository name</label>
-											<div id="repo-rename-form-error" class="empty:hidden"></div>
-											<div class="flex flex-wrap items-end gap-3">
-												<input id="repo-name" type="text" name="name" x-model="name" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-												@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
-													"type":                "submit",
-													"x-bind:disabled":     "name === current",
-													"data-confirm-action": "true",
-													"data-confirm-title":  "Rename this repository?",
-													":data-confirm-msg":   "'It will move to /' + owner + '/' + name + '. Old links and git remotes keep redirecting until another repository takes the old name.'",
-													"data-confirm-label":  "Rename",
-													"data-confirm-danger": "true",
-												}) {
-													Rename
-												}
-											</div>
-											<p x-show="name === current" class="text-[12px] text-muted-foreground">Change the name to enable Rename.</p>
-											<p class="text-[12px] text-muted-foreground">Old links and git remotes keep redirecting to the new name until another repository takes the old one. Update your remotes with <span class="font-mono">git remote set-url</span> when convenient.</p>
-										</form>
-									} else {
+									if !data.CanManage {
 										<div class="space-y-1.5">
 											<label for="repo-name" class="block text-sm font-medium">Repository name</label>
 											<input id="repo-name" type="text" value={ data.RepoName } readonly class="h-9 w-full rounded-md border border-input bg-muted/50 px-3 py-1 text-sm font-mono text-muted-foreground"/>
@@ -235,13 +205,47 @@ templ RepoSettings(data view.RepoSettingsData) {
 												<p class="text-xs text-muted-foreground">This repository is read-only, so its default branch can't change.</p>
 											}
 										</div>
-										<div class="flex justify-end">
+										<div class="flex items-center justify-end gap-2">
+											@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "reset"}) {
+												Cancel
+											}
 											@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 												Save changes
 											}
 										</div>
 									</form>
 								</div>
+							}
+						}
+						if data.CanManage {
+							@renameCard("Repository name", "Renaming moves the repository to a new URL.") {
+								<form
+									hx-post={ "/" + data.Owner + "/" + data.RepoName + "/settings/rename" }
+									hx-swap="none"
+									data-toast="Repository renamed"
+									data-confirm-identity="Rename"
+									x-data={ templ.JSONString(map[string]string{"owner": data.Owner, "current": data.RepoName, "name": data.RepoName}) }
+									class="space-y-1.5"
+								>
+									<label for="repo-name" class="block text-sm font-medium">Repository name</label>
+									<div id="repo-rename-form-error" class="empty:hidden"></div>
+									<div class="flex flex-wrap items-end gap-3">
+										<input id="repo-name" type="text" name="name" x-model="name" required autocomplete="off" spellcheck="false" class="h-9 min-w-0 flex-1 rounded-md border border-input bg-field px-3 py-1 text-sm font-mono shadow-xs focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+										@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
+											"type":                "submit",
+											"x-bind:disabled":     "name === current",
+											"data-confirm-action": "true",
+											"data-confirm-title":  "Rename this repository?",
+											":data-confirm-msg":   "'It will move to /' + owner + '/' + name + '. Old links and git remotes keep redirecting until another repository takes the old name.'",
+											"data-confirm-label":  "Rename",
+											"data-confirm-danger": "true",
+										}) {
+											Rename
+										}
+									</div>
+									<p x-show="name === current" class="text-[12px] text-muted-foreground">Change the name to enable Rename.</p>
+									<p class="text-[12px] text-muted-foreground">Old links and git remotes keep redirecting to the new name until another repository takes the old one. Update your remotes with <span class="font-mono">git remote set-url</span> when convenient.</p>
+								</form>
 							}
 						}
 					</section>
@@ -321,7 +325,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 					<!-- Deploy Keys section -->
 					@components.Card(nil) {
 						@components.CardHeader() {
-							<div class="flex items-start justify-between gap-4">
+							<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
 								<div class="min-w-0">
 									<h2 class="text-base font-semibold tracking-tight">Deploy keys</h2>
 									@components.CardDescription() {
@@ -396,7 +400,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 					<!-- Labels section -->
 					@components.Card(nil) {
 						@components.CardHeader() {
-							<div class="flex items-start justify-between gap-4">
+							<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
 								<div class="min-w-0">
 									<h2 class="text-base font-semibold tracking-tight">Labels</h2>
 									@components.CardDescription() {
@@ -468,7 +472,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 					<!-- Branch Protection section -->
 					@components.Card(nil) {
 						@components.CardHeader() {
-							<div class="flex items-start justify-between gap-4">
+							<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
 								<div class="min-w-0">
 									<h2 class="text-base font-semibold tracking-tight">Branch protection</h2>
 									@components.CardDescription() {
@@ -659,7 +663,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 					<!-- Webhooks section -->
 					@components.Card(nil) {
 						@components.CardHeader() {
-							<div class="flex items-start justify-between gap-4">
+							<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
 								<div class="min-w-0">
 									<h2 class="text-base font-semibold tracking-tight">Webhooks</h2>
 									@components.CardDescription() {

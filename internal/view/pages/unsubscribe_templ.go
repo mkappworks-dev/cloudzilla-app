@@ -157,7 +157,7 @@ func Unsubscribe(data view.UnsubscribeData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			default:
-				templ_7745c5c3_Err = authCardHero("Notifications", "This link isn't valid", "It may have been cut short by your mail app. You can change what you hear about from your notification settings.").Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = authCardHero("Notifications", "This unsubscribe link isn't valid", "It may have been cut short by your mail app. You can change what you hear about from your notification settings.").Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

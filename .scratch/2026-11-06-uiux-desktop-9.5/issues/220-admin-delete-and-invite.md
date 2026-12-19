@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 78 and 79; Claude shard 5 (finding 13), shard 6 (37) and shard 7 (24). States `admin-user-delete-typed`, `w12-admin-invite-org-role`, `w11-admin-invite-dialog`, `w11-admin-create-dialog`.
 
@@ -18,5 +18,5 @@ Typing "sofia-haddad" where "zoe-okafor" is required greys Delete with no messag
 
 ## Acceptance criteria
 
-- [ ] A mismatch is stated, not only shown by a disabled button
-- [ ] Mock and real match in both themes
+- [x] A mismatch is stated, not only shown by a disabled button
+- [x] Mock and real match in both themes

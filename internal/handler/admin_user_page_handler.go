@@ -43,6 +43,10 @@ func (h *Handler) PageAdminUsers(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		slog.Error("count pending invitations", "error", err)
 	}
+	orgNames, err := h.Services.Org.ListNames(r.Context())
+	if err != nil {
+		slog.Error("list org names", "error", err)
+	}
 	claims, _ := middleware.ClaimsFromContext(r.Context())
 	h.render(w, r, pages.AdminUsers(view.AdminUsersData{
 		BasePage:           basePage(r, h.Services),
@@ -53,6 +57,7 @@ func (h *Handler) PageAdminUsers(w http.ResponseWriter, r *http.Request) {
 		Page:               page,
 		PerPage:            adminUsersPerPage,
 		PendingInvitations: pending,
+		OrgNames:           orgNames,
 		Confirm:            h.confirmFactors(r, claims.UserID),
 	}))
 }

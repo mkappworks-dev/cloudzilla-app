@@ -220,7 +220,7 @@ func SSOSettings(data view.SSOSettingsData) templ.Component {
 							}()
 						}
 						ctx = templ.InitializeContext(ctx)
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<form id=\"sso-ldap-form\" hx-post=\"/admin/sso\" hx-swap=\"none\" hx-on::after:request=\"if(event.target===this&&!ctx.hx.retarget)this.querySelector('#sso-ldap-form-error').textContent=''\" data-toast=\"LDAP settings saved\" data-confirm-identity=\"Save LDAP settings\" class=\"space-y-4\"><input type=\"hidden\" name=\"provider\" value=\"ldap\"><div id=\"sso-ldap-form-error\" class=\"empty:hidden\"></div><p class=\"text-[12px] text-muted-foreground\"><span class=\"text-destructive\" aria-hidden=\"true\">*</span> Needed before this provider can be turned on. You can save without them.</p><div class=\"grid grid-cols-2 gap-4\"><div class=\"space-y-1.5\"><label for=\"ldap_host\" class=\"block text-sm font-medium text-foreground\">Host <span class=\"text-destructive\" aria-hidden=\"true\">*</span></label> ")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<form id=\"sso-ldap-form\" hx-post=\"/admin/sso\" hx-swap=\"none\" hx-on::after:request=\"if(event.target===this&&!ctx.hx.retarget)this.querySelector('#sso-ldap-form-error').textContent=''\" data-toast=\"LDAP settings saved\" data-confirm-identity=\"Save LDAP settings\" class=\"space-y-4\"><input type=\"hidden\" name=\"provider\" value=\"ldap\"><div id=\"sso-ldap-form-error\" class=\"empty:hidden\"></div><p class=\"text-[12px] text-muted-foreground\"><span class=\"text-destructive\" aria-hidden=\"true\">*</span> Needed before this provider can be turned on. You can save without them.</p><div class=\"grid grid-cols-1 sm:grid-cols-2 gap-4\"><div class=\"space-y-1.5\"><label for=\"ldap_host\" class=\"block text-sm font-medium text-foreground\">Host <span class=\"text-destructive\" aria-hidden=\"true\">*</span></label> ")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -375,7 +375,7 @@ func SSOSettings(data view.SSOSettingsData) templ.Component {
 								}()
 							}
 							ctx = templ.InitializeContext(ctx)
-							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<p class=\"text-xs text-muted-foreground\">Tries the settings above without saving them: connects, binds as the sync account, and signs in as the test user to show the role their groups give. A saved sync password is sent only while host, port and TLS are unchanged.</p><div class=\"grid grid-cols-2 gap-4\"><div class=\"space-y-1.5\"><label for=\"ldap_test_username\" class=\"block text-sm font-medium text-foreground\">Test username</label>")
+							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<p class=\"text-xs text-muted-foreground\">Tries the settings above without saving them: connects, binds as the sync account, and signs in as the test user to show the role their groups give. A saved sync password is sent only while host, port and TLS are unchanged.</p><div class=\"grid grid-cols-1 sm:grid-cols-2 gap-4\"><div class=\"space-y-1.5\"><label for=\"ldap_test_username\" class=\"block text-sm font-medium text-foreground\">Test username</label>")
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}
@@ -908,7 +908,7 @@ func samlOptions(data view.SSOSettingsData) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "<div class=\"grid grid-cols-2 gap-4\"><div class=\"space-y-1.5\"><label for=\"saml_nameid_format\" class=\"block text-sm font-medium text-foreground\">NameID format</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "<div class=\"grid grid-cols-1 sm:grid-cols-2 gap-4\"><div class=\"space-y-1.5\"><label for=\"saml_nameid_format\" class=\"block text-sm font-medium text-foreground\">NameID format</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1143,7 +1143,7 @@ func ldapGroupOptions(data view.SSOSettingsData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 75, "</div><div class=\"grid grid-cols-2 gap-4\"><div class=\"space-y-1.5\"><label for=\"ldap_sync_bind_dn\" class=\"block text-sm font-medium text-foreground\">Sync bind DN</label>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 75, "</div><div class=\"grid grid-cols-1 sm:grid-cols-2 gap-4\"><div class=\"space-y-1.5\"><label for=\"ldap_sync_bind_dn\" class=\"block text-sm font-medium text-foreground\">Sync bind DN</label>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1152,7 +1152,7 @@ func ldapGroupOptions(data view.SSOSettingsData) templ.Component {
 			"type":        "text",
 			"name":        "ldap_sync_bind_dn",
 			"value":       ldapSetting(data.LDAPConfig, model.LDAPKeySyncBindDN),
-			"placeholder": "cn=cloudzilla-sync,ou=services,dc=example,dc=com",
+			"placeholder": "cn=sync,ou=services,dc=example,dc=com",
 			"class":       ssoExampleClass,
 		}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {

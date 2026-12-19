@@ -136,7 +136,7 @@ templ orgPromoteDialog(id, roleURL, target, vals string, m model.OrgMember) {
 }
 
 // OrgInviteMemberDialog adds a member by username; the added member appears in list, which the response replaces.
-templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, list view.OrgMembersFragData) {
+templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, list view.OrgMembersFragData, teams []model.Team) {
 	@components.Dialog("invite-member-dialog") {
 		<form
 			hx-post={ "/api/orgs/" + orgName + "/members" }
@@ -146,14 +146,14 @@ templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, l
 			data-toast="Member added"
 			x-data="{ role: 'member' }"
 			x-bind:data-confirm-identity="role === 'owner' ? 'Add member' : null"
-			hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#invite-member-form-error').textContent='';this.querySelector('#invite-role').dispatchEvent(new Event('change'));}"
+			hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#invite-member-form-error').textContent='';this.querySelector('#invite-role').dispatchEvent(new Event('change'));this.querySelector('#invite-team')?.dispatchEvent(new Event('change'));}"
 		>
 			@components.DialogHeader() {
 				@components.DialogTitle("invite-member-dialog") {
 					{ "Add member to " + orgName }
 				}
 				@components.DialogDescription() {
-					Add someone by their { "@handle" }. They get access to org-wide resources right away; to put them on a team, add them there afterward.
+					Add someone by their { "@handle" }. They get access to org-wide resources right away.
 				}
 			}
 			@components.DialogBody() {
@@ -168,8 +168,15 @@ templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, l
 							required
 							autocomplete="off"
 							placeholder="@handle"
+							list="invite-username-options"
+							hx-get={ "/orgs/" + orgName + "/member-candidates" }
+							hx-trigger="input changed delay:200ms"
+							hx-target="#invite-username-options"
+							hx-swap="innerHTML"
 							class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
 						/>
+						<datalist id="invite-username-options"></datalist>
+						<p class="mt-1 text-xs text-muted-foreground">Type two or more letters to see matching people.</p>
 					</div>
 					<div>
 						<label for="invite-role" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Role</label>
@@ -184,6 +191,21 @@ templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, l
 						}
 						<p class="mt-1 text-xs text-muted-foreground">Owners can create repositories and manage settings, members, and ownership. Members need a collaborator role on each repository they work on.</p>
 					</div>
+					if len(teams) > 0 {
+						<div>
+							<label for="invite-team" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Team <span class="font-normal">(optional)</span></label>
+							@components.Select(templ.Attributes{
+								"id": "invite-team",
+								"name": "team",
+								"class": "h-9 text-[13px]",
+							}) {
+								<option value="" selected>No team</option>
+								for _, t := range teams {
+									<option value={ t.Slug }>{ t.Name }</option>
+								}
+							}
+						</div>
+					}
 					if confirm.Any() {
 						<p x-show="role === 'owner'" x-cloak class="text-[12px] text-muted-foreground">Adding an owner needs { confirm.Needs() }.</p>
 					}
@@ -194,5 +216,12 @@ templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, l
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Add member</button>
 			}
 		</form>
+	}
+}
+
+// UsernameOptions is the body of a handle field's <datalist>.
+templ UsernameOptions(names []string) {
+	for _, n := range names {
+		<option value={ n }></option>
 	}
 }

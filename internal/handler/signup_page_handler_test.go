@@ -194,7 +194,7 @@ func TestPageRegisterComplete_UsableLink_ShowsFormWithEmail(t *testing.T) {
 
 func assertInvalidSignupLinkPage(t *testing.T, body, hiddenEmail string) {
 	t.Helper()
-	if !strings.Contains(body, "This link isn&#39;t valid") {
+	if !strings.Contains(body, "This sign-up link isn&#39;t valid") {
 		t.Errorf("want the invalid-link page:\n%s", body)
 	}
 	if strings.Contains(body, `name="username"`) {

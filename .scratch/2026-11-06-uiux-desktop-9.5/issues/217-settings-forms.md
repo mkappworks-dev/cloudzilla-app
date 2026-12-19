@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 70 and 71; Claude shard 1 (finding 37), shard 3 (27) and shard 4 (24). States `repo-settings`, `repo-settings-selects`, `org-settings`, `org-settings-selects`, `settings-tokens` at 390.
 
@@ -18,6 +18,6 @@ Repository General has an inline Rename beside the Save changes panel, so two co
 
 ## Acceptance criteria
 
-- [ ] One commit path per card
-- [ ] The two settings pages share a layout
-- [ ] Mock and real match in both themes
+- [x] One commit path per card
+- [x] The two settings pages share a layout
+- [x] Mock and real match in both themes

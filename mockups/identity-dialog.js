@@ -1,4 +1,4 @@
-/* The "Confirm it's you" dialog, mirroring internal/view/components/identity_dialog.templ.
+/* The identity dialog ("Confirm it's you", or "Confirming is locked" after too many wrong attempts), mirroring internal/view/components/identity_dialog.templ.
  *
  *   <script src="identity-dialog.js"></script>            after field-validation.js
  *   <form data-confirm-identity="Add key">                 asks before the form is submitted again
@@ -18,8 +18,8 @@
   var html =
     '<dialog id="cz-identity-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="cz-identity-dialog-title">' +
     '<form method="dialog" data-validate novalidate>' +
-    '<div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border"><h2 id="cz-identity-dialog-title" class="text-base font-semibold leading-tight">Confirm it\'s you</h2><p id="cz-identity-needs" class="text-[13px] text-muted-foreground leading-snug"></p></div>' +
-    '<div class="p-5 text-sm"><div class="flex flex-col gap-3"><div data-identity-locked class="empty:hidden"></div><div class="flex flex-wrap items-end gap-3">' +
+    '<div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border"><h2 id="cz-identity-dialog-title" class="text-base font-semibold leading-tight"><span data-identity-open>Confirm it\'s you</span><span data-identity-lockout hidden>Confirming is locked</span></h2><p class="text-[13px] text-muted-foreground leading-snug"><span id="cz-identity-needs" data-identity-open></span><span data-identity-lockout hidden>Wait until it opens again, or sign out or reset your password if you can\'t confirm.</span></p></div>' +
+    '<div class="p-5 text-sm"><div class="flex flex-col gap-3"><div data-identity-locked class="empty:hidden"></div><div data-identity-open class="flex flex-wrap items-end gap-3">' +
     '<div data-field class="min-w-0 basis-full"><label for="cz-identity-password" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Current password' + STAR + '</label>' +
     '<div class="relative"><input type="password" autocomplete="current-password" class="h-9 w-full bg-field border border-input rounded-md pl-3 pr-10 text-[13px] text-foreground focus:outline-hidden focus:border-ring aria-invalid:border-destructive aria-invalid:focus:border-destructive [&::-ms-reveal]:hidden" id="cz-identity-password" name="password" required />' +
     '<button type="button" data-password-reveal aria-label="Show password" title="Show password" aria-pressed="false" class="group absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">' + EYE + '</button></div></div>' +
@@ -28,7 +28,9 @@
     '</div></div></div>' +
     '<div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">' +
     '<button class="' + BTN + 'border border-input bg-transparent hover:bg-accent hover:text-accent-foreground" data-identity-cancel type="button">Cancel</button>' +
-    '<button class="' + BTN + 'bg-primary text-primary-foreground hover:bg-primary/90" data-identity-ok type="submit">Confirm</button></div>' +
+    '<a href="login.html" class="' + BTN + 'border border-input bg-transparent hover:bg-accent hover:text-accent-foreground" data-identity-lockout hidden>Sign out</a>' +
+    '<a href="forgot_password.html" class="' + BTN + 'bg-primary text-primary-foreground hover:bg-primary/90" data-identity-lockout hidden>Reset password</a>' +
+    '<button class="' + BTN + 'bg-primary text-primary-foreground hover:bg-primary/90" data-identity-ok data-identity-open type="submit">Confirm</button></div>' +
     '</form></dialog>';
   document.body.insertAdjacentHTML('beforeend', html);
 
@@ -104,6 +106,8 @@
     dlg.querySelector('[data-identity-locked]').innerHTML = '<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert" data-reauth-locked>Too many incorrect passwords. Try again at <time datetime="2026-11-07T07:42:00Z">07:42 UTC</time>.</div>';
     box.querySelectorAll('input, [data-password-reveal]').forEach(function (el) { el.disabled = true; });
     okBtn.disabled = true;
+    dlg.querySelectorAll('[data-identity-open]').forEach(function (el) { el.hidden = true; });
+    dlg.querySelectorAll('[data-identity-lockout]').forEach(function (el) { el.hidden = false; });
     dlg.querySelector('[data-identity-cancel]').focus();
   }
   if (/[?&]identity_error=1(&|$)/.test(location.search)) {

@@ -162,8 +162,8 @@ Mocks show the happy path. These real states are not drawn:
   mock with `?admin_mode=1` or `data-admin-mode` on `#cz-header` shows the "Acting as instance admin" banner and drops
   "Enter admin mode" from the user menu. `forbidden.html` draws the 403 page, with the superadmin hint behind
   `?admin_hint=1`. The identity dialog that "Enter admin mode" opens is drawn with its password factor only (type
-  `wrong` for the inline refusal, or open `?identity_error=1`); `?identity_locked=1` opens it locked after too many
-  wrong attempts, with Confirm disabled and the unlock time.
+  `wrong` for the inline refusal, or open `?identity_error=1`); `?identity_locked=1` opens it locked (titled for the
+  lock, offering Sign out and Reset password) after too many wrong attempts, with Confirm disabled and the unlock time.
 - **Without JavaScript.** Any mock with `?nojs=1` applies the app's no-script stylesheet: controls marked `js-only`
   (palette openers, the theme toggle, the Markdown toolbar and Preview tab, the drop-files hint, Copy buttons, Go to
   file) hide, and the header shows its Search link and labelled Sign out. The page's own scripts still run.
@@ -229,8 +229,8 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `audit_log.html` filters its sample rows in the page. Pick an action that no sample row has, or a
   day range outside them, to see the filtered empty state with "Clear filters". The date fields open the browser's
   native picker where the app has the calendar field, and the sample has 11 rows, not 126.
-- **Mock-only state:** `admin_users.html?dialog=invite` and `?dialog=newuser` open the Invite user and New user dialogs,
-  `&state=link` shows the link (the invite's for neo@example.test, joining acme-corp as Owner), and
+- **Mock-only state:** `admin_users.html?dialog=invite` and `?dialog=newuser` open the Create invite link and Create
+  account dialogs, `&state=link` shows the link (the invite's for neo@example.test, joining acme-corp as Owner), and
   `?dialog=invite&state=orgerror` the error for an unknown organization; the dialogs ask for the password first and show
   a canned link. `stars.html` pages 4 rows at a time, so its pager shows with six stars.
 - **Mock-only state:** `profile.html?state=other` draws another user's profile, with Follow in place of Edit profile and
@@ -239,7 +239,8 @@ Some controls and forms have no behaviour. In particular:
   (`&contact=none` draws the box with no published contact). `reset_password.html`, `verify_email.html` and
   `signup_complete.html` draw the shared dead-link layout with `?state=invalid` (and `?state=expired` for the first
   two); `&nosmtp=1` draws each for an instance that can't send email, with the "Ask an administrator" contact box (or,
-  on sign-up, Create account), and `verify_email.html` adds `&signed_in=1` for the version that offers Send a new link.
+  on sign-up, Create account), and `verify_email.html` adds `&signed_in=1` for the version that offers Send a new link,
+  and `&signed_in=1&admin=1` with `&nosmtp=1` for a superadmin's, who verifies from the admin settings.
   `forgot_password.html?nosmtp=1&contact=none` draws the no-contact box.
 - **Mock-only state:** `issue_new.html?chooser=1` shows the template chooser, each template's `about` under its name;
   `?template=bug_report` fills the form from that template's front matter (title, the `bug` label, an assignee) and
@@ -258,8 +259,8 @@ Some controls and forms have no behaviour. In particular:
   GPG and SSH but stores nothing.
 - **Mock-only state:** `settings.html?rename=error` shows the Rename form refused because the name is taken. The mock
   checks names against a short built-in list and renames nothing on the server.
-- **Mock-only state:** `org_settings.html?rename=error` shows the URL slug Rename form refused because the name is
-  taken. The mock checks names against a short built-in list and renames nothing on the server.
+- **Mock-only state:** `org_settings.html?rename=error` shows the Organization name Rename form refused because the name
+  is taken. The mock checks names against a short built-in list and renames nothing on the server.
 - **Mock-only state:** `account_settings.html?export=requested|ready|failed` shows each row of "Export your data";
   Request export moves the default row to requested. The real page shows the row the user's latest export is in.
 - **Mock-only state:** `org_profile.html?tab=teams` shows the Teams tab, which only members get; the real page falls

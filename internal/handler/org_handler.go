@@ -28,6 +28,7 @@ type addOrgMemberRequest struct {
 	Password  string `json:"password"`
 	Code      string `json:"code"`
 	EmailCode string `json:"email_code"`
+	Team      string `json:"team"` // optional team slug to add the new member to
 }
 
 const (
@@ -135,6 +136,7 @@ func (h *Handler) AddOrgMember(w http.ResponseWriter, r *http.Request) {
 		req.Password = r.FormValue("password")
 		req.Code = r.FormValue("code")
 		req.EmailCode = r.FormValue("email_code")
+		req.Team = r.FormValue("team")
 	} else {
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid request body")
@@ -166,6 +168,17 @@ func (h *Handler) AddOrgMember(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.Team != "" {
+		if _, err := h.Services.Team.Get(r.Context(), org.ID, claims.UserID, req.Team); err != nil {
+			if htmx {
+				renderFormError(w, inviteMemberFormError, "No team has that name.")
+				return
+			}
+			writeError(w, http.StatusUnprocessableEntity, "team not found")
+			return
+		}
+	}
+
 	if err := h.Services.Org.AddMember(r.Context(), org.ID, claims.UserID, targetUser.ID, model.OrgRole(req.Role)); err != nil {
 		if htmx {
 			renderFormError(w, inviteMemberFormError, err.Error())
@@ -174,12 +187,61 @@ func (h *Handler) AddOrgMember(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
+	if req.Team != "" {
+		if _, err := h.Services.Team.AddMember(r.Context(), org.ID, claims.UserID, req.Team, targetUser.ID); err != nil {
+			slog.Error("org members: add to team", "org", org.Name, "team", req.Team, "error", err)
+			if htmx {
+				renderFormError(w, inviteMemberFormError, "Added @"+targetUser.Username+" to "+org.Name+", but not to the team. Add them from the team page.")
+				return
+			}
+			writeError(w, http.StatusInternalServerError, "member added, team add failed")
+			return
+		}
+	}
 
 	if htmx {
 		h.renderOrgMemberList(w, r, org, claims.UserID, h.Services.Org.IsOwner(r.Context(), org.ID, claims.UserID))
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{"status": "ok"})
+}
+
+const memberCandidateLimit = 8
+
+// OrgMemberCandidates fills the Add member dialog's handle suggestions with people not yet in the org.
+func (h *Handler) OrgMemberCandidates(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	org, err := h.Services.Org.Get(r.Context(), chi.URLParam(r, "org"))
+	if err != nil || !h.Services.Org.IsOwner(r.Context(), org.ID, claims.UserID) {
+		writeError(w, http.StatusNotFound, "org not found")
+		return
+	}
+	members, err := h.Services.Org.ListMembers(r.Context(), org.ID)
+	if err != nil {
+		h.ServerError(w, r)
+		return
+	}
+	// Ask for more than we show: members are dropped after the lookup.
+	users, err := h.Services.Search.SuggestUsernames(r.Context(), r.FormValue("username"), memberCandidateLimit+len(members))
+	if err != nil {
+		slog.Warn("org member candidates", "org", org.Name, "error", err)
+	}
+	inOrg := make(map[int64]bool, len(members))
+	for _, m := range members {
+		inOrg[m.UserID] = true
+	}
+	names := make([]string, 0, memberCandidateLimit)
+	for _, u := range users {
+		if !inOrg[u.ID] && len(names) < memberCandidateLimit {
+			names = append(names, u.Username)
+		}
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	h.render(w, r, fragments.UsernameOptions(names))
 }
 
 // renderOrgMemberList answers a member change with the list that sent it: the People tab's, filtered as it was
