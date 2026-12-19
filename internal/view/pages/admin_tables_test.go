@@ -129,3 +129,49 @@ func TestAdminUsers_DialogButtonsRenderAndClose(t *testing.T) {
 		}
 	}
 }
+
+// Below sm only the first column shows, so it must carry what a reader needs from each row.
+func TestAdminTables_PhoneRowsCarryTheKeyColumns(t *testing.T) {
+	var sb strings.Builder
+	users := view.AdminUsersData{
+		Users:      []model.AdminUserRow{{User: model.User{Username: "ada", Email: "ada@example.test", IsSuperadmin: true, TOTPEnabled: true, CreatedAt: time.Now()}}},
+		TotalCount: 1, Page: 1, PerPage: 50,
+	}
+	if err := pages.AdminUsers(users).Render(context.Background(), &sb); err != nil {
+		t.Fatal(err)
+	}
+	out := sb.String()
+	phone := out[strings.Index(out, `<div class="sm:hidden">`):]
+	phone = phone[:strings.Index(phone, "</td>")]
+	for _, want := range []string{"ada@example.test", "Superadmin", "Active", "2FA On"} {
+		if !strings.Contains(phone, want) {
+			t.Errorf("phone users row lacks %s", want)
+		}
+	}
+	if n := strings.Count(out, `<td class="max-sm:hidden`); n != 6 {
+		t.Errorf("want 6 phone-hidden cells in the users row, got %d", n)
+	}
+
+	sb.Reset()
+	audit := view.AuditLogData{
+		Entries: []model.AuditEntry{{
+			Action: "admin.user.suspend", ActorName: "root", ActorUsername: "root",
+			TargetType: "user", TargetName: "ada", CreatedAt: time.Now(),
+		}},
+		TotalCount: 1, Page: 1, PerPage: 50,
+	}
+	if err := pages.AuditLog(audit).Render(context.Background(), &sb); err != nil {
+		t.Fatal(err)
+	}
+	out = sb.String()
+	phone = out[strings.Index(out, `<td class="sm:hidden`):]
+	phone = phone[:strings.Index(phone, "</td>")]
+	for _, want := range []string{"admin.user.suspend", "ada", `href="/root"`, "<time "} {
+		if !strings.Contains(phone, want) {
+			t.Errorf("phone audit row lacks %s", want)
+		}
+	}
+	if !strings.Contains(phone[:strings.Index(phone, `href="/root"`)], "admin.user.suspend") {
+		t.Error("phone audit row should lead with the action, before the actor")
+	}
+}

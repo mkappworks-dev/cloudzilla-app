@@ -3,7 +3,12 @@ package components
 // SortHeader is a column header that links to its own sorting. dir is "ascending" or "descending" for the sorted
 // column and "" for the rest.
 templ SortHeader(label, href, dir string) {
-	<th scope="col" class="px-4 py-3 font-medium" if dir != "" {
+	@SortHeaderClass(label, href, dir, "")
+}
+
+// SortHeaderClass is SortHeader with extra classes on the cell, such as one that hides the column on phones.
+templ SortHeaderClass(label, href, dir, class string) {
+	<th scope="col" class={ "px-4 py-3 font-medium", class } if dir != "" {
 		aria-sort={ dir }
 	}>
 		<a href={ templ.SafeURL(href) } class={ "inline-flex items-center gap-1 hover:text-foreground", templ.KV("text-foreground", dir != "") }>
