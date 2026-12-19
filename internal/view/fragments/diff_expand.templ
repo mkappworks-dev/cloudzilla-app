@@ -17,10 +17,10 @@ templ DiffExpanderRow(e view.DiffExpander) {
 			colspan={ strconv.Itoa(expanderColumns(e.Layout)) }
 			class="bg-primary/5 border-y border-border p-0 align-middle"
 		>
-			<div class="flex items-center min-w-0 text-muted-foreground">
+			<div class="flex max-sm:flex-wrap items-center min-w-0 text-muted-foreground">
 				if e.Gap.Len() <= view.DiffExpandStep {
 					@diffExpandButton(e, "all", "Show "+strconv.Itoa(e.Gap.Len())+" hidden "+lineNoun(e.Gap.Len()), gutterWidth(e.Layout, 1)) {
-						<span class="px-3 font-medium" aria-hidden="true">{ strconv.Itoa(e.Gap.Len()) } hidden { lineNoun(e.Gap.Len()) }</span>
+						<span class="px-3 max-sm:px-2 font-medium" aria-hidden="true">{ strconv.Itoa(e.Gap.Len()) } hidden { lineNoun(e.Gap.Len()) }</span>
 					}
 				} else {
 					{{ steps := e.Steps() }}
@@ -31,11 +31,11 @@ templ DiffExpanderRow(e view.DiffExpander) {
 						@diffExpandButton(e, "up", "Show "+strconv.Itoa(view.DiffExpandStep)+" more lines above", gutterWidth(e.Layout, steps))
 					}
 					@diffExpandButton(e, "all", "Show all "+strconv.Itoa(e.Gap.Len())+" lines", "") {
-						<span class="px-3 font-medium" aria-hidden="true">Show all { strconv.Itoa(e.Gap.Len()) } lines</span>
+						<span class="px-3 max-sm:px-2 font-medium" aria-hidden="true">Show all { strconv.Itoa(e.Gap.Len()) } lines</span>
 					}
 				}
 				if e.Header != "" && !e.Detached {
-					<span class="diff-expander-header px-3 truncate select-none">{ e.Header }</span>
+					<span class="diff-expander-header px-3 max-sm:px-2 sm:truncate max-sm:py-0.5 max-sm:[overflow-wrap:anywhere] select-none">{ e.Header }</span>
 				}
 			</div>
 		</td>
@@ -98,7 +98,7 @@ templ DiffExpansion(data view.DiffExpansion) {
 					data-focus-key={ focusKey }
 				}
 			>
-				@diffLineNum(line.OldNum)
+				@diffOldLineNum(line.OldNum)
 				@diffLineNum(line.NewNum)
 				@diffContextCode(line, false)
 			</tr>
@@ -118,9 +118,17 @@ templ diffLineNum(num int) {
 	<td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">{ strconv.Itoa(num) }</td>
 }
 
+templ diffOldLineNum(num int) {
+	<td class={ "w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top", OldGutterPhone }><span class="max-sm:hidden">{ strconv.Itoa(num) }</span></td>
+}
+
 templ diffContextCode(line service.DiffLine, right bool) {
 	<td class={ "diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden", templ.KV("border-l border-border", right), templ.KV("text-foreground/85", line.HTML == "") }>@components.DiffCode("ctx", line.Content, line.HTML)</td>
 }
+
+// OldGutterPhone folds the unified diff's old-line column to nothing below sm. The cell stays rather than display:none
+// because the hunk header, expander and thread rows span three columns.
+const OldGutterPhone = "max-sm:w-0 max-sm:min-w-0 max-sm:p-0 max-sm:border-r-0"
 
 const expandedFocusClass = "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2"
 
@@ -131,15 +139,18 @@ func lineNoun(n int) string {
 	return "lines"
 }
 
-// gutterWidth splits the line-number gutter (two columns unified, one per side split) between a row's chevron buttons.
+// gutterWidth splits the line-number gutter (two columns unified, one below sm and one per side split) between a row's
+// chevron buttons.
 func gutterWidth(layout string, buttons int) string {
 	switch {
 	case layout == "split" && buttons > 1:
 		return "w-6"
-	case layout == "split" || buttons > 1:
+	case layout == "split":
 		return "w-12"
+	case buttons > 1:
+		return "w-12 max-sm:w-6"
 	default:
-		return "w-24"
+		return "w-24 max-sm:w-12"
 	}
 }
 

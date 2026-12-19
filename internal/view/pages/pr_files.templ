@@ -47,7 +47,7 @@ templ pullFilesBody(data view.PullFilesData) {
 	} else if data.Diff == nil || len(data.Diff.Files) == 0 {
 		@components.EmptyState("No changes.")
 	} else {
-		<section class="mb-4 flex items-center justify-between gap-3 flex-wrap" aria-label="Diff summary">
+		<section class="mb-4 max-sm:mb-3 flex items-center justify-between gap-3 max-sm:gap-y-2 flex-wrap" aria-label="Diff summary">
 			<div class="flex items-center gap-2 text-[12.5px] text-muted-foreground">
 				<span><strong class="text-foreground">{ strconv.Itoa(len(data.Diff.Files)) }</strong> changed { filesNoun(len(data.Diff.Files)) }</span>
 				<span aria-hidden="true" class="opacity-50">·</span>
@@ -73,18 +73,23 @@ templ pullFilesBody(data view.PullFilesData) {
 						Split
 					</button>
 				</div>
-				<button type="button" id="diff-ws-toggle" aria-pressed="false" class={ "h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
+				<button type="button" id="diff-ws-toggle" aria-pressed="false" class={ "max-sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0112 20C5 20 1 12 1 12a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
 					Hide whitespace
 				</button>
-				<button type="button" id="diff-wrap-toggle" aria-pressed="false" class={ "h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
+				<button type="button" id="diff-wrap-toggle" aria-pressed="false" class={ "max-sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><path d="M3 12h15a3 3 0 010 6h-4"></path><polyline points="16 16 14 18 16 20"></polyline><line x1="3" y1="18" x2="10" y2="18"></line></svg>
 					Wrap lines
 				</button>
-				<button type="button" id="diff-single-file" data-state="off" aria-pressed="false" class={ "h-8 px-3 rounded-md border border-input hover:bg-accent text-muted-foreground text-[12.5px] inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
+				<button type="button" id="diff-single-file" data-state="off" aria-pressed="false" class={ "max-sm:hidden h-8 px-3 rounded-md border border-input hover:bg-accent text-muted-foreground text-[12.5px] inline-flex items-center gap-1.5 " + components.DiffTogglePressed }>
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
 					Single file
 				</button>
+				<button type="button" id="diff-files-phone-toggle" aria-expanded="false" aria-controls="diff-files-outline" class="sm:hidden h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5 aria-expanded:bg-accent aria-expanded:text-foreground">
+					Files
+					<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+				</button>
+				@diffViewMenu()
 				if data.CanWrite && data.Pull.State == model.PRStateOpen {
 					<button
 						type="button"
@@ -115,8 +120,8 @@ templ pullFilesBody(data view.PullFilesData) {
 			</div>
 		</section>
 		@FilesReviewDialog(data.BasePage, data.OwnerName, data.Repo.Name, *data.Pull, data.CanWrite, data.PendingCount)
-		<div id="diff-root" data-view="unified" class="grid lg:grid-cols-[260px_1fr] gap-4">
-			<aside class="border border-border rounded-md bg-card p-3 lg:sticky lg:top-4 self-start max-h-[80vh] overflow-auto" aria-label="Files in this pull request">
+		<div id="diff-root" data-view="unified" class="grid lg:grid-cols-[260px_1fr] gap-4 max-sm:gap-3">
+			<aside id="diff-files-outline" class="max-sm:hidden border border-border rounded-md bg-card p-3 lg:sticky lg:top-4 self-start max-h-[80vh] overflow-auto" aria-label="Files in this pull request">
 				<div class="flex items-center justify-between gap-2 px-1">
 					<p class="max-lg:hidden font-mono text-xs text-muted-foreground uppercase tracking-wider">Changed files</p>
 					<button type="button" id="diff-files-toggle" aria-expanded="false" aria-controls="diff-files-body" class="lg:hidden -ml-1 h-6 px-1 inline-flex items-center gap-1.5 rounded-sm font-mono text-xs text-muted-foreground uppercase tracking-wider hover:text-foreground">
@@ -162,7 +167,7 @@ templ pullFilesBody(data view.PullFilesData) {
 				</ul>
 				</div>
 			</aside>
-			<div class="space-y-6 min-w-0">
+			<div class="@container space-y-6 min-w-0">
 				if len(data.DetachedThreads) > 0 {
 					@prFileThreads(data, data.DetachedThreads)
 				}
@@ -413,16 +418,21 @@ templ pullFilesBody(data view.PullFilesData) {
 					});
 				}
 
-				// Below lg the file list sits above the diffs, so it starts folded and folds again after a jump.
+				// Below lg the file list sits above the diffs, so it starts folded and folds again after a jump. Phones drop the
+				// folded box too, leaving its toggle in the toolbar, so the first diff line makes the first screen.
 				var filesBody = document.getElementById('diff-files-body');
 				var filesToggle = document.getElementById('diff-files-toggle');
+				var filesPhoneToggle = document.getElementById('diff-files-phone-toggle');
 				function setFilesOpen(open) {
 					filesBody.classList.toggle('max-lg:hidden', !open);
+					document.getElementById('diff-files-outline').classList.toggle('max-sm:hidden', !open);
 					filesToggle.setAttribute('aria-expanded', open);
+					filesPhoneToggle.setAttribute('aria-expanded', open);
 					document.getElementById('diff-files-caret').classList.toggle('-rotate-90', !open);
 				}
 				if (filesToggle) {
 					filesToggle.addEventListener('click', function () { setFilesOpen(filesToggle.getAttribute('aria-expanded') !== 'true'); });
+					filesPhoneToggle.addEventListener('click', function () { setFilesOpen(filesToggle.getAttribute('aria-expanded') !== 'true'); });
 					filesBody.addEventListener('click', function (e) {
 						if (e.target.closest('a[href^="#"]') && matchMedia('(width < 64rem)').matches) setFilesOpen(false);
 					});
@@ -455,11 +465,44 @@ templ pullFilesBody(data view.PullFilesData) {
 					});
 				}
 
+				// Phones get the toggles as View menu checkboxes that press the hidden buttons, so each reflects its button.
+				document.querySelectorAll('[data-diff-opt]').forEach(function (item) {
+					var btn = document.getElementById(item.dataset.diffOpt);
+					if (!btn) return;
+					function sync() { item.setAttribute('aria-checked', btn.getAttribute('aria-pressed')); }
+					item.addEventListener('click', function () { btn.click(); });
+					new MutationObserver(sync).observe(btn, { attributes: true, attributeFilter: ['aria-pressed'] });
+					sync();
+				});
+
 				if (load('layout') === 'tree') setFileLayout('tree');
 				if (singleBtn && load('single') === 'on') setSingle(true);
 			})();
 		</script>
 	}
+}
+
+templ diffViewMenu() {
+	<div class="sm:hidden">
+		@components.DropdownMenu() {
+			@components.DropdownMenuTrigger(templ.Attributes{"class": "h-8 px-3 text-[12.5px] rounded-md border border-input hover:bg-accent text-muted-foreground inline-flex items-center gap-1.5"}) {
+				View
+				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+			}
+			@components.DropdownMenuContent(components.DropdownAlignStart) {
+				@diffViewOption("diff-ws-toggle", "Hide whitespace")
+				@diffViewOption("diff-wrap-toggle", "Wrap lines")
+				@diffViewOption("diff-single-file", "Single file")
+			}
+		}
+	</div>
+}
+
+templ diffViewOption(button, label string) {
+	<button type="button" role="menuitemcheckbox" aria-checked="false" data-diff-opt={ button } x-on:click="open = false" class="group flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+		{ label }
+		<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+	</button>
 }
 
 // prFileDiff renders one file's unified diff as a 2-column table so the
@@ -487,7 +530,7 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 						}
 						<tr class={ "group diff-line", templ.KV("ws-only", wsLines[li]), templ.KV("bg-success/6 dark:bg-success/10", line.Type == "add"), templ.KV("bg-destructive/6 dark:bg-destructive/10", line.Type == "del") }>
 							<td
-								class="relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none"
+								class={ "relative w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top focus:outline-none", fragments.OldGutterPhone }
 								if commentable {
 									tabindex="-1"
 								}
@@ -496,7 +539,7 @@ templ prFileDiff(data view.PullFilesData, f service.FileDiff) {
 									<button type="button" hx-get={ prLineCommentFormURL(data, filePath, lineNum, gutterKey.Side) } hx-target={ "#" + view.LineCommentFormID(gutterKey) } hx-swap="innerHTML" class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 absolute left-1 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none" aria-label={ prGutterLabel(line, lineNum) } title="Add a comment">+</button>
 								}
 								if line.OldNum != 0 {
-									{ strconv.Itoa(line.OldNum) }
+									<span class="max-sm:hidden">{ strconv.Itoa(line.OldNum) }</span>
 								}
 							</td>
 							<td class="w-12 min-w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">

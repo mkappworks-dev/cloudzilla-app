@@ -128,7 +128,12 @@ Mocks show the happy path. These real states are not drawn:
   file's last hunk has no up chevron and the row before the first hunk has no down chevron. A partial click leaves the
   rest of the gap as one row. After an "above" click the row left over drops the hunk header, which would name a start
   line now on screen. The mock fills the revealed rows with placeholder text; the app reads them from the pull request's
-  head and answers a moved branch with a toast asking to reload.
+  head and answers a moved branch with a toast asking to reload. Below `sm` the hunk header wraps instead of truncating,
+  onto a line of its own when it doesn't fit beside the buttons.
+- **Files on phones.** Below `sm` `pr_files.html` shows one gutter, the new line numbers (a deleted line's is blank, its
+  − and tint carry it), the file list's folded box gives way to a Files button in the toolbar, and Hide whitespace, Wrap
+  lines and Single file sit in a View menu as checkboxes kept in step with the wider screens' buttons. Thread cards span
+  the diff at every width, and below `sm` Resolve conversation takes its own row under Reply.
 - **New pull request.** Below `sm` the pickers in `pull_new.html` and `compare.html` stack full width and the first of
   each side reads "Into …" or "From …" in place of the ←. `pull_new.html#empty` is the head that adds nothing to the
   base ("… already has everything on this branch"), and `#missing` a stale link to a head branch the repository doesn't
