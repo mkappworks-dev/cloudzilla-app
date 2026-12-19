@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 12 re-score (audit.md, "Wave 12 re-score"): Codex findings 70 and 71; Claude shard 6 finding 3. States `w11-nojs-header`, `w11-nojs-issue`, `w11-nojs-gist`, `w12-nojs-pull`.
 
@@ -17,5 +17,5 @@ With JavaScript off the composer keeps its Markdown toolbar, Preview tab and "dr
 
 ## Acceptance criteria
 
-- [ ] With JavaScript off none of those controls shows, at 1440 and 390 in both themes
-- [ ] With JavaScript on nothing changes
+- [x] With JavaScript off none of those controls shows, at 1440 and 390 in both themes
+- [x] With JavaScript on nothing changes

@@ -32,6 +32,17 @@ func TestCopyText(t *testing.T) {
 	)
 }
 
+// The noscript stylesheet hides .js-only, so a copy control that needs Alpine never shows without scripts.
+func TestCopyControlsHideWithoutScripts(t *testing.T) {
+	assertHas(t, render(t, CopyButton("clone-url", "Copy clone URL")), `class="js-only relative`)
+	assertHas(t, render(t, CopyText("9c8e2a41f0b7", "Copy commit SHA")), `class="js-only relative`)
+}
+
+func TestScriptOnlyEditorPartsHideWithoutScripts(t *testing.T) {
+	assertHas(t, render(t, MarkdownEditor("body", "body", "", "Leave a comment", 6)), `class="js-only flex items-center`)
+	assertHas(t, render(t, CommentEditorActions()), `Markdown supported<span class="js-only"> · drop files to attach</span>`)
+}
+
 func TestBrowseAtCommit(t *testing.T) {
 	out := render(t, BrowseAtCommit("/o/r/tree/abc"))
 	assertHas(t, out, `href="/o/r/tree/abc"`, `aria-label="Browse files at this commit"`, `group-focus-visible:block`)

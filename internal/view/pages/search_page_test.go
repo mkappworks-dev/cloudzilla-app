@@ -82,15 +82,34 @@ func TestSearch_EmptyMessageQuotesTheQuery(t *testing.T) {
 	}
 }
 
-func TestSearch_TypeFallbackSaysAllResultsAreShown(t *testing.T) {
+func TestSearch_IgnoredTypeIsNamedWithTheValidOnes(t *testing.T) {
 	t.Parallel()
 	out := renderPage(t, pages.Search(view.SearchData{
 		Query: "brave", Type: "",
-		Results: &service.SearchResults{Query: "brave", TypeFallback: true},
+		Results: &service.SearchResults{Query: "brave", IgnoredType: "bogus"},
 	}))
 
-	if !strings.Contains(out, "Showing all results.") {
-		t.Error("an unknown type should say it fell back to All")
+	for _, want := range []string{
+		"Search doesn't recognise the type “bogus”",
+		"Showing all results instead.",
+		`<code class="font-mono text-[12px]">repos</code>, <code class="font-mono text-[12px]">orgs</code>`,
+		` and <code class="font-mono text-[12px]">users</code>, the same as the tabs above.`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the ignored-type notice lacks %q", want)
+		}
+	}
+}
+
+func TestSearch_KnownTypeHasNoNotice(t *testing.T) {
+	t.Parallel()
+	out := renderPage(t, pages.Search(view.SearchData{
+		Query: "brave", Type: "repos",
+		Results: &service.SearchResults{Query: "brave", Type: "repos"},
+	}))
+
+	if strings.Contains(out, "recognise") {
+		t.Error("a known type should not show the ignored-type notice")
 	}
 }
 

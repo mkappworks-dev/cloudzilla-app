@@ -10,6 +10,8 @@
  *                                                          user stays mkappworks
  *   data-admin-mode (or ?admin_mode=1 in the URL)          the "Acting as instance admin" banner under the header
  *   <div id="cz-footer"></div>                             optional; renders the layout footer
+ *   ?nojs=1 in the URL                                     the page as it renders without scripts: .js-only controls
+ *                                                          hide and the <noscript> stand-ins show
  *
  * All markup is a fixed build-time template; nothing here takes runtime or user input. */
 (function () {
@@ -86,6 +88,11 @@
   var mount = document.getElementById('cz-header');
   var ds = mount ? mount.dataset : {};
   var anon = mount && mount.hasAttribute('data-anon');
+  // The app's <noscript> stand-ins are inert when a script inserts them, so ?nojs=1 shows them as plain markup and
+  // applies the app's noscript stylesheet.
+  var nojs = /[?&]nojs=1(&|$)/.test(location.search);
+  if (nojs) document.head.insertAdjacentHTML('beforeend', '<style>.js-only { display: none !important; }</style>');
+  function noscript(html) { return nojs ? html : '<noscript>' + html + '</noscript>'; }
   var adminMode = !anon && ((mount && mount.hasAttribute('data-admin-mode')) || /[?&]admin_mode=1(&|$)/.test(location.search));
   var repoTab = ds.repoTab || '';
   var accountTab = ds.accountTab || '';
@@ -155,7 +162,7 @@
   var apple = /Mac|iPhone|iPad/.test(navigator.platform);
   var search =
     '<button type="button" data-palette-open aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + ' /" ' +
-    'class="hidden md:flex items-center gap-2 w-48 lg:w-72 h-7 pl-2 pr-1 text-[13px] bg-muted border border-transparent hover:border-input rounded-md text-muted-foreground">' +
+    'class="js-only hidden md:flex items-center gap-2 w-48 lg:w-72 h-7 pl-2 pr-1 text-[13px] bg-muted border border-transparent hover:border-input rounded-md text-muted-foreground">' +
     '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
     '<span class="flex-1 text-left truncate">Search or jump to…</span>' +
     '<span class="flex items-center gap-0.5" aria-hidden="true">' +
@@ -165,8 +172,11 @@
   // Below md the field above is hidden, so phones get this icon instead; both open the same palette.
   var searchIcon =
     '<button type="button" data-palette-open aria-label="Search or jump to" aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + ' /" ' +
-    'class="md:hidden h-7 w-7 grid place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">' +
-    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>';
+    'class="js-only md:hidden h-7 w-7 grid place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">' +
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>' +
+    // Without scripts the palette can't open, so both openers give way to a link to the search page.
+    noscript('<a href="search.html" class="h-7 px-1.5 sm:px-2.5 shrink-0 inline-flex items-center gap-1.5 rounded-md text-[13px] text-muted-foreground hover:text-foreground hover:bg-accent">' +
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span class="max-sm:sr-only">Search</span></a>');
 
   var bell = '<a href="notifications.html" class="relative h-7 w-7 grid place-items-center text-muted-foreground ' +
     'hover:text-foreground rounded-md hover:bg-accent" aria-label="Notifications, 8 unread">' +
@@ -206,7 +216,7 @@
     'flex items-center gap-0.5 h-7 px-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent',
     'Create new…', 'end', createItems(), 'Create new…') + '</div>';
 
-  var themeToggle = '<button type="button" id="theme-toggle" class="text-muted-foreground hover:text-foreground h-7 w-7 ' +
+  var themeToggle = '<button type="button" id="theme-toggle" class="js-only text-muted-foreground hover:text-foreground h-7 w-7 ' +
     'grid place-items-center rounded-md border border-input hover:bg-accent" aria-pressed="false" aria-label="Switch to light theme" title="Switch to light theme">' +
     '<svg class="dark-only" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>' +
     '<svg class="light-only hidden" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>';
@@ -229,9 +239,8 @@
     link(DOCS_URL, svg('book', 13, ' class="text-muted-foreground"') + 'Docs') +
     link(CHANGELOG_URL, svg('clock', 13, ' class="text-muted-foreground"') + 'Changelog') + DIVIDER +
     link('login.html', svg('logout', 13, ' class="text-destructive"') + '<span class="text-destructive">Sign out</span>'), me) + '</div>' +
-    // The page's no-script Sign out; inserted by script, it stays inert text, as on the page with scripts on.
-    '<noscript><form method="POST" action="login.html" class="ml-1"><button type="submit" class="text-destructive h-7 w-7 grid place-items-center rounded-md border border-input hover:bg-accent" aria-label="Sign out" title="Sign out">' +
-    svg('logout', 13, '') + '</button></form></noscript>';
+    noscript('<form method="POST" action="login.html" class="ml-1"><button type="submit" class="h-7 px-2.5 shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-md border border-input text-[13px] text-foreground hover:bg-accent">' +
+    svg('logout', 13, ' class="text-muted-foreground"') + 'Sign out</button></form>');
 
   var anonLinks =
     '<a href="login.html" class="text-sm text-muted-foreground hover:text-foreground px-2.5 h-7 inline-flex items-center">Sign in</a>' +

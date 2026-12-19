@@ -38,7 +38,7 @@ templ Base(base view.BasePage, title string) {
 			<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet"/>
 			<link rel="stylesheet" href={ assets.URL("/static/main.css") }/>
 			<link rel="stylesheet" href={ assets.URL("/static/code-themes.css") }/>
-			// A control that only works with scripts steps aside for its <noscript> stand-in.
+			// A control that only works with scripts hides without them, beside its <noscript> stand-in if it has one.
 			<noscript><style>.js-only { display: none !important; }</style></noscript>
 			<script>
 				// Theme bootstrap: applied before paint so there's no flash of wrong theme. Without it <html> has no theme
@@ -114,7 +114,7 @@ templ Base(base view.BasePage, title string) {
 							}
 						</div>
 						if base.RepoSubnav != nil {
-							<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" focusable="false"><path d="M16 4L8 20"></path></svg>
+							<svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" focusable="false"><path d="M16 4L8 20"></path></svg>
 							@components.DropdownMenu() {
 								@components.DropdownMenuTrigger(templ.Attributes{
 									"class":      "flex items-center gap-2 -ml-1 px-2 h-7 min-w-0 rounded-md hover:bg-accent text-sm",
@@ -164,6 +164,7 @@ templ Base(base view.BasePage, title string) {
 						if !base.SetupPending {
 							@paletteOpener()
 							@paletteIconOpener()
+							@paletteNoScriptLink()
 						}
 
 						if groups := base.CreateMenu(); len(groups) > 0 {
@@ -278,8 +279,9 @@ templ Base(base view.BasePage, title string) {
 							<noscript>
 								<form method="POST" action="/api/auth/logout" class="ml-1">
 									@components.CSRFField()
-									<button type="submit" class="text-destructive h-7 w-7 grid place-items-center rounded-md border border-input hover:bg-accent" aria-label="Sign out" title="Sign out">
-										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+									<button type="submit" class="h-7 px-2.5 shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-md border border-input text-[13px] text-foreground hover:bg-accent">
+										<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+										Sign out
 									</button>
 								</form>
 							</noscript>

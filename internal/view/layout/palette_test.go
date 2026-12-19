@@ -35,7 +35,7 @@ func TestBase_HeaderSearchIsThePaletteButton(t *testing.T) {
 	if n := strings.Count(html, `data-palette-open`); n != 2 {
 		t.Errorf("palette opener rendered %d times, want 2", n)
 	}
-	if !strings.Contains(html, `data-palette-open aria-label="Search or jump to" aria-keyshortcuts="Control+K /" class="md:hidden`) {
+	if !strings.Contains(html, `data-palette-open aria-label="Search or jump to" aria-keyshortcuts="Control+K /" class="js-only md:hidden`) {
 		t.Errorf("phones have no search icon")
 	}
 }

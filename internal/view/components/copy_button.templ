@@ -21,7 +21,7 @@ const IconControlClass = "grid place-items-center shrink-0 rounded-md border bor
 // CopyButton copies the text of the element with id sourceID: an input's value, otherwise the element's text. Reading
 // the DOM at click time lets the source be an Alpine-bound node such as a clone URL that follows the protocol tab.
 templ CopyButton(sourceID, label string) {
-	<span x-data="{ copied: false }" class="relative inline-flex shrink-0">
+	<span x-data="{ copied: false }" class="js-only relative inline-flex shrink-0">
 		<button
 			type="button"
 			x-on:click={ "const s = document.getElementById(" + JSLiteral(sourceID) + "); navigator.clipboard.writeText((s.value ?? s.innerText).trim()); copied = true; setTimeout(() => copied = false, 2000)" }
@@ -39,7 +39,7 @@ templ CopyButton(sourceID, label string) {
 
 // CopyText copies a literal string, for a row control whose source is not an element on the page.
 templ CopyText(text, label string) {
-	<span x-data="{ copied: false }" class="relative inline-flex shrink-0">
+	<span x-data="{ copied: false }" class="js-only relative inline-flex shrink-0">
 		<button
 			type="button"
 			x-on:click={ "navigator.clipboard.writeText(" + JSLiteral(text) + "); copied = true; setTimeout(() => copied = false, 2000)" }
