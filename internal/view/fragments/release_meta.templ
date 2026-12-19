@@ -53,7 +53,9 @@ templ ReleaseTitleSection(owner, repoName string, id int64, name, tagName, statu
 					{ tagName }
 				}
 			</h1>
-			<code class="font-mono px-2 py-0.5 border border-border bg-muted rounded-sm text-[12px]">{ tagName }</code>
+			if name != "" && name != tagName {
+				<code class="font-mono px-2 py-0.5 border border-border bg-muted rounded-sm text-[12px]">{ tagName }</code>
+			}
 			switch status {
 				case "latest":
 					@components.Badge(components.BadgeSuccess) {

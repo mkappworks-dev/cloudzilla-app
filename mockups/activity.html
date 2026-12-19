@@ -22,10 +22,10 @@
     <p class="mt-1 text-[13px] text-muted-foreground">Everything that's happened on your repos and the ones you watch.</p>
   </section>
 
-  <nav class="mb-6 flex items-center gap-1 border-b border-border text-sm" aria-label="Activity scope" id="scopes">
-    <a href="#all" data-scope="all" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">All activity <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="9 items">9</span></a>
-    <a href="#yours" data-scope="yours" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Your activity <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="4 items">4</span></a>
-    <a href="#watching" data-scope="watching" class="px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Watching <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="5 items">5</span></a>
+  <nav data-scroll-strip class="mb-6 flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Activity scope" id="scopes">
+    <a href="#all" data-scope="all" class="shrink-0 px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">All activity <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="10 items">10</span></a>
+    <a href="#yours" data-scope="yours" class="shrink-0 px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Your activity <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="4 items">4</span></a>
+    <a href="#watching" data-scope="watching" class="shrink-0 px-3 py-2.5 border-b -mb-px inline-flex items-center gap-1.5">Watching <span class="ml-0.5 text-xs text-muted-foreground font-mono" aria-label="6 items">6</span></a>
   </nav>
 
   <section class="border border-border rounded-md bg-card overflow-hidden" aria-labelledby="feed-heading" id="feed">
@@ -64,6 +64,7 @@
     { k: 'pr_opened', a: 'yumi', repo: 'mkappworks/cloudzilla', ref: '#341', href: 'pr.html', title: 'Add OAuth scopes to access tokens', when: '2 hours ago', s: ['all', 'watching'] },
     { k: 'push', a: 'mkappworks', repo: 'mkappworks/ingest-pipeline', branch: 'main', total: 5, grouped: true, commits: [['a3f9c21', 'Add replay window to consumer']], when: '3 hours ago', s: ['all', 'yours'] },
     { k: 'star', a: 'kiyo', repo: 'openforge/plain-widget', count: 9, since: 'Since Nov 6, 2026 09:12 UTC', when: '5 hours ago', s: ['all', 'watching'] },
+    { k: 'star', a: 'rchen', repo: 'openforge/runner', more: ['acme-corp/api', 'stitch-labs/loom', 'benchlabs/bench-kit'], since: 'Since Nov 6, 2026 07:40 UTC', when: '6 hours ago', s: ['all', 'watching'] },
     { k: 'issue_opened', a: 'daisy', repo: 'acme-corp/db', ref: '#88', href: 'issue_detail.html', title: 'Schema migration rollback plan', when: '8 hours ago', s: ['all', 'watching'] },
     { k: 'comment', a: 'mkappworks', repo: 'mkappworks/cloudzilla', ref: '#312', href: 'issue_detail.html', quote: 'Reproduced on main, bisecting now.', when: 'yesterday', s: ['all', 'yours'] },
     { k: 'issue_closed', a: 'kiyo', repo: 'openforge/runner', ref: '#41', href: 'issue_detail.html', when: '2 days ago', s: ['all', 'watching'] },
@@ -77,15 +78,17 @@
     else head += '<span class="text-muted-foreground"> ' + VERB[e.k] + '</span>' + (e.ref ? '<span class="text-muted-foreground"> </span><a href="' + e.href + '" class="font-mono hover:underline text-primary">' + e.ref + '</a>' : '');
     head += '<span class="text-muted-foreground">' + (e.k === 'star' || e.k === 'fork' ? ' ' : ' in ') + '</span><a href="repo.html" class="font-mono text-muted-foreground hover:underline">' + e.repo.replace(/([\/-])/g, '$1<wbr>') + '</a>';
     if (e.count > 1 && e.k !== 'push') head += '<span class="text-muted-foreground"> ' + e.count + ' times</span>';
+    if (e.more) head += '<span class="text-muted-foreground"> and ' + e.more.length + ' more ' + (e.more.length === 1 ? 'repository' : 'repositories') + '</span>';
     var body = '';
+    if (e.more) body = '<p class="mt-0.5 text-[12.5px] text-muted-foreground">' + e.more.map(function (r) { return '<a href="repo.html" class="font-mono hover:underline">' + r.replace(/([\/-])/g, '$1<wbr>') + '</a>'; }).join(', ') + '</p>';
     if (e.k === 'push') body = '<ul class="mt-1 text-[12.5px] text-muted-foreground space-y-0.5">' + e.commits.map(function (c) { return '<li class="truncate"><span class="font-mono text-xs text-muted-foreground mr-1">' + c[0] + '</span>' + c[1] + '</li>'; }).join('') + (e.grouped ? '' : '<li class="text-xs text-muted-foreground">and ' + (e.total - e.commits.length) + ' more commits</li>') + '</ul>';
     else if (e.quote) body = '<blockquote class="mt-1 pl-3 border-l border-border text-[12.5px] text-muted-foreground italic">“' + e.quote + '”</blockquote>';
     else if (e.title) body = '<p class="mt-0.5 text-[12.5px] text-muted-foreground truncate">' + e.title + '</p>';
     return '<li class="px-4 py-3 flex items-start gap-3 hover:bg-accent"><span class="flex shrink-0 mt-0.5 select-none"><span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-8 w-8 text-xs" aria-hidden="true">' + e.a[0].toUpperCase() + '</span></span>' +
       '<div class="min-w-0 flex-1"><p class="text-[13px]">' + head + '</p>' + body + '<p class="mt-1 text-xs text-muted-foreground"><time' + (e.since ? ' title="' + e.since + '"' : '') + '>' + e.when + '</time></p></div></li>';
   }
-  var ON = 'px-3 py-2.5 border-b -mb-px border-foreground font-medium inline-flex items-center gap-1.5';
-  var OFF = 'px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5';
+  var ON = 'shrink-0 px-3 py-2.5 border-b -mb-px border-foreground font-medium inline-flex items-center gap-1.5';
+  var OFF = 'shrink-0 px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5';
   function render(scope) {
     var rows = EVENTS.filter(function (e) { return e.s.indexOf(scope) >= 0; });
     document.getElementById('rows').innerHTML = rows.map(row).join('');

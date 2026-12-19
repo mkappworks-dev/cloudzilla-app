@@ -261,7 +261,7 @@
   }
 
   var REPO_TABS = [
-    ['code', 'Code', 'repo.html', 0], ['pull_requests', 'Pull requests', 'pulls.html', 3],
+    ['code', 'Code', 'repo.html', 0], ['pull_requests', 'Pull requests', 'pulls.html', 4],
     ['issues', 'Issues', 'issues.html', 23], ['milestones', 'Milestones', 'milestones.html', 0],
     ['actions', 'Actions', 'actions.html', 0], ['discussions', 'Discussions', 'discussions.html', 5],
     ['projects', 'Projects', 'project.html', 0], ['wiki', 'Wiki', 'wiki.html', 0],
@@ -312,7 +312,7 @@
 
   var footer =
     '<footer role="contentinfo" class="mt-20 w-full max-w-[1400px] mx-auto px-6 text-xs text-muted-foreground">' +
-    '<div class="border-t border-border py-6 flex items-center justify-between"><p class="font-mono">cloudzilla / dev</p>' +
+    '<div class="border-t border-border py-6 flex max-sm:flex-col sm:items-center justify-between gap-3"><p class="font-mono whitespace-nowrap">cloudzilla / v0.8.0-92-g6e11e609</p>' +
     '<nav aria-label="Footer"><ul class="flex gap-4 list-none"><li><a href="' + DOCS_URL + '" target="_blank" rel="noopener" class="hover:text-foreground">Docs</a></li>' +
     '<li><a href="' + API_URL + '" target="_blank" rel="noopener" class="hover:text-foreground">API</a></li>' +
     '<li><a href="' + CHANGELOG_URL + '" target="_blank" rel="noopener" class="hover:text-foreground">Changelog</a></li>' +
@@ -573,17 +573,27 @@
     var b = e.target.closest && e.target.closest('[data-copy-source], [data-copy-text]');
     if (!b) return;
     var src = document.getElementById(b.dataset.copySource);
-    var text = b.dataset.copyText !== undefined ? b.dataset.copyText : src && (src.value || src.innerText).trim();
+    var text = b.dataset.copyText !== undefined ? b.dataset.copyText : src && (src.dataset.copy || src.value || src.innerText).trim();
     if (navigator.clipboard && text) navigator.clipboard.writeText(text);
     var c = b.querySelector('[data-icon-copy]'), d = b.querySelector('[data-icon-done]');
     var what = (b.getAttribute('aria-label') || 'Copy').replace(/^Copy /, '');
+    var word = b.querySelector('[data-copy-word]');
+    if (word) {
+      // components.CommandCard: the button's own label says Copied, no pill over the title.
+      word.textContent = 'Copied'; c.toggleAttribute('hidden', true); d.toggleAttribute('hidden', false); b.classList.replace('text-muted-foreground', 'text-success');
+      clearTimeout(b._copied);
+      b._copied = setTimeout(function () { word.textContent = 'Copy'; c.toggleAttribute('hidden', false); d.toggleAttribute('hidden', true); b.classList.replace('text-success', 'text-muted-foreground'); }, 2000);
+      return;
+    }
     var wrap = b.parentNode, pill = wrap.querySelector('[data-copied-pill]'), live = wrap.querySelector('[data-copied-live]');
     if (!pill) {
       wrap.classList.add('relative');
       pill = document.createElement('span');
       pill.setAttribute('data-copied-pill', '');
       pill.setAttribute('aria-hidden', 'true');
-      pill.className = 'pointer-events-none absolute right-full top-1/2 z-10 mr-1 -translate-y-1/2 whitespace-nowrap rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-success shadow-sm';
+      // components.CopyText sits right of the hash it copies, so its pill goes above rather than over the hash.
+      pill.className = 'pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-success shadow-sm ' +
+        (b.dataset.copyText !== undefined ? 'bottom-full left-1/2 mb-1 -translate-x-1/2' : 'right-full top-1/2 mr-1 -translate-y-1/2');
       pill.textContent = 'Copied';
       live = document.createElement('span');
       live.setAttribute('data-copied-live', '');
@@ -706,6 +716,18 @@
     function has(row, t) { return (row[1] + ' ' + (row[3] || '')).toLowerCase().indexOf(t) !== -1; }
     function fuzzy(text, t) { var i = 0; text = text.toLowerCase(); for (var c = 0; c < text.length && i < t.length; c++) if (text[c] === t[i]) i++; return i === t.length; }
     function inScope(row) { return !level || (row[4] || '').indexOf(scopes[level]) === 0; }
+    // command-palette.js inScope: under a chip only the recents inside it.
+    function recentIn(r) {
+      if (!level) return true;
+      var repo = r[0] === 'repo' ? r[1] : (r[3] || '').split(' · ')[1] || '';
+      return repo === scopes[level] || repo.indexOf(scopes[level] + '/') === 0;
+    }
+    // command-palette.js searchTarget: the typed text searches what the chip names.
+    function searchTarget(q) {
+      if (level === 2) return ['code_search.html?q=' + encodeURIComponent(q), 'Search code in ' + scopes[2]];
+      if (level === 1) return ['org_profile.html?tab=repositories&q=' + encodeURIComponent(q), 'Search ' + scopes[1] + '’s repositories'];
+      return ['search.html?q=' + encodeURIComponent(q), 'Search all of Cloudzilla'];
+    }
     function groups() {
       var v = input.value, p = v && '>#@/'.indexOf(v[0]) !== -1 ? v[0] : '', t = v.slice(p.length).trim().toLowerCase();
       var num = /^\d+$/.test(t);
@@ -716,9 +738,9 @@
       if (p === '/') return level === 2 ? [['Files in ' + scopes[2], PAL.files.filter(function (r) { return fuzzy(r[1], t); })]] : [];
       // Inside a repository, an empty palette also lists its latest open issues and pull requests.
       if (!t) {
-        var seen = PAL.recent.map(function (r) { return r[1]; });
+        var seen = PAL.recent.filter(recentIn).map(function (r) { return r[1]; });
         var fresh = items.filter(function (r) { return seen.indexOf(r[1]) === -1; });
-        return [['Recent', PAL.recent], ['Issues and pull requests', level === 2 ? fresh.slice(0, 5) : []], ['Pages', commands.slice(0, 6)]];
+        return [['Recent', PAL.recent.filter(recentIn)], ['Issues and pull requests', level === 2 ? fresh.slice(0, 5) : []], ['Pages', commands.slice(0, 6)]];
       }
       var g = [['Pages', commands.filter(function (r) { return has(r, t); })]];
       if (t.length >= 2) {
@@ -750,14 +772,14 @@
       var html = '', n = 0;
       if (searchRow) {
         html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="search" ' +
-          'href="search.html?q=' + encodeURIComponent(q) + '" class="mb-1 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">' +
+          'href="' + searchTarget(q)[0] + '" class="mb-1 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">' +
           '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
-          '<span class="truncate">' + escHtml(q) + '</span><span class="ml-auto shrink-0 text-xs text-muted-foreground">Search all of Cloudzilla</span></a>';
+          '<span class="truncate">' + escHtml(q) + '</span><span class="ml-auto shrink-0 text-xs text-muted-foreground">' + escHtml(searchTarget(q)[1]) + '</span></a>';
         n++;
       }
       gs.forEach(function (g) {
         if (!g[1].length) return;
-        html += '<div role="presentation" class="px-2 py-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">' + escHtml(g[0] === 'Recent' && level ? 'Recent across Cloudzilla' : g[0]) + '</div>';
+        html += '<div role="presentation" class="px-2 py-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">' + escHtml(g[0] === 'Recent' && level ? 'Recent in ' + scopes[level] : g[0]) + '</div>';
         g[1].forEach(function (r) {
           var icon = r[0] === 'cmd' ? r[4] : KIND_ICON[r[0]];
           html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="' + r[0] + '" data-title="' + escHtml(r[1]) + '"' +
@@ -978,8 +1000,8 @@
   document.head.appendChild(s);
 })();
 
-// The app's scroll-strip.js (a sideways tab strip shows its current tab and fades its edges) and popover-fit.js (a
-// filter menu opens on the side that keeps it on-screen).
+// The app's scroll-strip.js (a sideways tab strip shows its current tab, and fades and marks its edges), meta-sep.js
+// (no line starts or ends on a "·") and popover-fit.js (a filter menu opens on the side that keeps it on-screen).
 (function () {
   var s = document.createElement('script');
   s.src = '/assets/scroll-strip.js';
@@ -987,6 +1009,9 @@
   var p = document.createElement('script');
   p.src = '/assets/popover-fit.js';
   document.head.appendChild(p);
+  var m = document.createElement('script');
+  m.src = '/assets/meta-sep.js';
+  document.head.appendChild(m);
 })();
 
 // list-filter.js folds a filter bar's menus into one Filters button on a phone, as components.ListFilterBar does.

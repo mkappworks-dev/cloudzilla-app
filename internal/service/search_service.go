@@ -70,6 +70,8 @@ type SearchResults struct {
 	Page   int
 	// IgnoredType is a type the request named that doesn't exist, so All was searched instead.
 	IgnoredType string
+	// StopWordsOnly is set on an empty result whose query was only words too common to index.
+	StopWordsOnly bool
 }
 
 // Empty reports whether nothing matched in any group.
@@ -185,6 +187,13 @@ func (s *SearchService) Search(ctx context.Context, p SearchParams) (*SearchResu
 		run("orgs", func() (err error) { results.Orgs, err = s.search.SearchOrgs(ctx, q, opts); return })
 	}
 	_ = g.Wait()
+	if len(errs) == 0 && results.Empty() {
+		only, err := s.search.StopWordsOnly(ctx, q)
+		if err != nil {
+			errs = append(errs, err)
+		}
+		results.StopWordsOnly = only
+	}
 	return results, errors.Join(errs...)
 }
 

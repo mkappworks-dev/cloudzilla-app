@@ -69,15 +69,15 @@ func TestDependencies_AdvisorySummary(t *testing.T) {
 
 func TestDependencies_FeedNotices(t *testing.T) {
 	admin := renderPage(t, pages.Dependencies(view.DependenciesData{Groups: oneGroup, Advisories: view.DependencyAdvisorySummary{CanSync: true}}))
-	if !strings.Contains(admin, "No advisory feed is loaded") || !strings.Contains(admin, "cz-admin advisories sync --from &lt;path&gt;") {
+	if !strings.Contains(admin, "Advisory data is not set up on this server") || !strings.Contains(admin, "cz-admin advisories sync --from &lt;path&gt;") {
 		t.Errorf("a superadmin is told the command: %s", admin)
 	}
 	if strings.Contains(admin, `id="deps-summary"`) {
 		t.Error("no summary without a feed")
 	}
 	reader := renderPage(t, pages.Dependencies(view.DependenciesData{Groups: oneGroup}))
-	if !strings.Contains(reader, "Ask an administrator to load an advisory feed.") || strings.Contains(reader, "cz-admin") {
-		t.Errorf("a reader is asked to find an administrator: %s", reader)
+	if !strings.Contains(reader, "Advisory data is not set up on this server") || strings.Contains(reader, "cz-admin") {
+		t.Errorf("a reader gets the plain notice without the command: %s", reader)
 	}
 
 	stale := renderPage(t, pages.Dependencies(view.DependenciesData{Groups: oneGroup, Advisories: view.DependencyAdvisorySummary{
@@ -88,7 +88,7 @@ func TestDependencies_FeedNotices(t *testing.T) {
 	}
 
 	none := renderPage(t, pages.Dependencies(view.DependenciesData{}))
-	if strings.Contains(none, "advisory feed") || strings.Contains(none, "deps-revision") {
+	if strings.Contains(none, "notice-no-feed") || strings.Contains(none, "deps-revision") {
 		t.Errorf("a repository with no dependencies is unchanged: %s", none)
 	}
 }

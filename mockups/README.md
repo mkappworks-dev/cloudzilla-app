@@ -21,7 +21,8 @@ extension: `/pr`, `/blob`, `/settings`.
   the dropdowns. Mount it with `<div id="cz-header" data-repo-tab="issues"></div>`; the options are in the file's header
   comment.
 - `shell.js` also loads the app's `static/select-enhance.js` (served by `server.js` at `/assets/select-enhance.js`), so
-  a `<select data-select-menu>` opens the same listbox as `components.Select` in the app.
+  a `<select data-select-menu>` opens the same listbox as `components.Select` in the app. It loads `scroll-strip.js`,
+  `meta-sep.js` and `popover-fit.js` the same way.
 - `markdown-editor.js` and `comment-editor.js` stand in for the real editor components; `saved-replies.js` opens the
   saved-replies menu in every editor toolbar, with sample replies.
 - `list-filter.js`, loaded by `shell.js`, gives every filter bar (`#list-filter-search` and its menus) the phone layout

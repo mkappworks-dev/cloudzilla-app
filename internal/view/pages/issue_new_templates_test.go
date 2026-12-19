@@ -40,3 +40,31 @@ func TestIssueNew_PresetsStartSelected(t *testing.T) {
 		t.Error("with no template the pickers must start empty, not null")
 	}
 }
+
+func TestIssueNew_AppliedTemplateChipIsMarkedAndCarriedOnSubmit(t *testing.T) {
+	out := render(t, pages.IssueNew(view.IssueNewData{
+		Owner: "alice", RepoName: "r", ShowForm: true,
+		Templates:        []service.IssueTemplate{{Slug: "bug", Name: "Bug report"}, {Slug: "feature", Name: "Feature request"}},
+		TemplateConfig:   service.IssueTemplateConfig{BlankIssuesEnabled: true},
+		SelectedTemplate: "bug",
+	}))
+	if n := strings.Count(out, `aria-current="true"`); n != 1 {
+		t.Fatalf("want one applied template, got %d", n)
+	}
+	bug := out[strings.Index(out, `href="?template=bug"`):]
+	if !strings.HasPrefix(bug[:strings.Index(bug, ">")], `href="?template=bug" aria-current="true"`) {
+		t.Errorf("the Bug report chip should be the applied one: %s", bug[:200])
+	}
+	if !strings.Contains(out, `name="template" value="bug"`) {
+		t.Error("the form should carry the applied template so a failed submit keeps it marked")
+	}
+
+	blank := render(t, pages.IssueNew(view.IssueNewData{
+		Owner: "alice", RepoName: "r", ShowForm: true,
+		Templates:      []service.IssueTemplate{{Slug: "bug", Name: "Bug report"}},
+		TemplateConfig: service.IssueTemplateConfig{BlankIssuesEnabled: true},
+	}))
+	if !strings.Contains(blank, `href="?blank=1" title="Start from an empty body" aria-current="true"`) {
+		t.Error("with no template applied, Blank issue is the marked chip")
+	}
+}

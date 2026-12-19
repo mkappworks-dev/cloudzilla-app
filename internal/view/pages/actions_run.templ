@@ -71,21 +71,6 @@ templ ActionsRun(d view.ActionsRunData) {
 			}
 			<div class="grid lg:grid-cols-[260px_1fr] gap-6 items-start">
 				<aside class="order-last lg:order-first flex flex-col gap-6 min-w-0 lg:sticky lg:top-4" aria-label="Run">
-					if len(d.Jobs) > 0 {
-						<nav aria-label="Jobs" class="hidden lg:flex flex-col gap-0.5 text-[13px] lg:pb-5 lg:border-b lg:border-border">
-							<p class="font-mono text-xs uppercase tracking-wider mb-1 px-2.5 text-muted-foreground">Jobs</p>
-							for _, j := range d.Jobs {
-								<a href={ templ.SafeURL(j.URL) } aria-current?={ j.Selected } class={ jobNavClass(j.Selected) }>
-									@components.RunStatusIcon(j.Status)
-									<span class="font-mono min-w-0 break-words" title={ j.Name }>{ j.Name }</span>
-									@components.RunStatusWord(j.Status)
-									if j.Duration != "" {
-										<span class="hidden sm:inline ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">{ j.Duration }</span>
-									}
-								</a>
-							}
-						</nav>
-					}
 					<dl class="flex flex-col gap-3 text-[12.5px]">
 						<div>
 							<dt class="text-[12px] font-medium text-muted-foreground mb-1">Runner</dt>
@@ -138,14 +123,14 @@ templ ActionsRun(d view.ActionsRunData) {
 								<h2 id="graph-heading" class="text-[13px] font-medium">Jobs</h2>
 							</header>
 							<div class="p-4 overflow-x-auto">
-								// Below lg the stages stack: side by side they leave a long job name a letter per line.
+								// Below lg the stages stack: side by side a long job name would truncate to a few letters.
 								<ol class="flex flex-col lg:flex-row lg:items-center gap-1.5 w-full lg:gap-3" aria-label="Job graph">
 									for i, stage := range d.Stages {
 										<li class="flex flex-col gap-2 lg:flex-1 min-w-0 lg:min-w-44 lg:max-w-lg">
 											for _, j := range stage {
 												<a href={ templ.SafeURL(j.URL) } aria-current?={ j.Selected } class={ jobGraphClass(j.Selected) }>
 													@components.RunStatusIcon(j.Status)
-													<span class="font-mono min-w-0 break-words" title={ j.Name }>{ j.Name }</span>
+													<span class="font-mono min-w-0 truncate" title={ j.Name }>{ j.Name }</span>
 													@components.RunStatusWord(j.Status)
 													if j.Duration != "" {
 														<span class="hidden sm:inline ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">{ j.Duration }</span>
@@ -191,13 +176,6 @@ templ ActionsRun(d view.ActionsRunData) {
 		}
 		<script src={ assets.URL("/static/actions_run.js") } defer></script>
 	}
-}
-
-func jobNavClass(on bool) string {
-	if on {
-		return "flex items-center gap-2 px-3 py-1.5 rounded-sm bg-accent text-foreground font-medium"
-	}
-	return "flex items-center gap-2 px-3 py-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-accent"
 }
 
 // Stages share the card's width and chips stretch to fill it, scrolling only when they can't fit; durations hide below sm.
@@ -258,8 +236,8 @@ templ runControls(d view.ActionsRunData) {
 
 templ runJob(d view.ActionsRunData) {
 	{{ j := d.Selected }}
-	<section id="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-clip" aria-labelledby="job-title">
-		<header class="px-4 py-3 bg-muted/30 flex flex-wrap items-center gap-3">
+	<section id="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-clip max-sm:has-[#log-bar_[aria-expanded=true]]:overflow-visible" aria-labelledby="job-title">
+		<header class="px-4 py-3 bg-muted/30 rounded-t-md flex flex-wrap items-center gap-3">
 			@components.RunStatusIconSized(j.Status, 16)
 			<div class="min-w-0">
 				<h2 id="job-title" class="text-[13.5px] font-medium font-mono">{ j.Name }</h2>
@@ -302,18 +280,42 @@ templ runJob(d view.ActionsRunData) {
 							Jump to failure
 						</button>
 					}
-					<button type="button" data-expand-all title="Expand all" class={ runDownloadButton + " max-sm:px-2" }>
+					<button type="button" data-expand-all class={ runDownloadButton + " max-sm:hidden" }>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline></svg>
-						<span class="max-sm:sr-only">Expand all</span>
+						Expand all
 					</button>
-					<button type="button" data-collapse-all title="Collapse all" class={ runDownloadButton + " max-sm:px-2" }>
+					<button type="button" data-collapse-all class={ runDownloadButton + " max-sm:hidden" }>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="17 11 12 6 7 11"></polyline><polyline points="17 18 12 13 7 18"></polyline></svg>
-						<span class="max-sm:sr-only">Collapse all</span>
+						Collapse all
 					</button>
-					<button type="button" data-ts-toggle aria-pressed="false" title="Timestamps" class={ runDownloadButton + " ml-auto max-sm:px-2 aria-pressed:bg-accent aria-pressed:border-foreground/40" }>
+					<button type="button" data-ts-toggle aria-pressed="false" class={ runDownloadButton + " ml-auto max-sm:hidden aria-pressed:bg-accent aria-pressed:border-foreground/40" }>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>
-						<span class="max-sm:sr-only">Timestamps</span>
+						Timestamps
 					</button>
+					<div class="ml-auto sm:hidden">
+						@components.DropdownMenu() {
+							@components.DropdownMenuTrigger(templ.Attributes{"class": runDownloadButton}) {
+								View
+								<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+							}
+							@components.DropdownMenuContent(components.DropdownAlignEnd) {
+								@components.DropdownMenuItem(templ.Attributes{"data-expand-all": true}) {
+									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline></svg>
+									Expand all
+								}
+								@components.DropdownMenuItem(templ.Attributes{"data-collapse-all": true}) {
+									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="17 11 12 6 7 11"></polyline><polyline points="17 18 12 13 7 18"></polyline></svg>
+									Collapse all
+								}
+								@components.DropdownMenuSeparator()
+								<button type="button" role="menuitemcheckbox" aria-checked="false" data-ts-toggle x-on:click="open = false" class={ runMenuItem + " group" }>
+									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>
+									Timestamps
+									<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+								</button>
+							}
+						}
+					</div>
 				</div>
 			</div>
 		}

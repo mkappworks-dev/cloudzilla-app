@@ -148,6 +148,34 @@ func (s *TopicStore) CountReposByTopic(ctx context.Context, topicName string) (i
 	return count, nil
 }
 
+// PopularNames lists the topic names on the most public repositories, most used first, leaving out except.
+func (s *TopicStore) PopularNames(ctx context.Context, except string, limit int) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT t.name
+		 FROM topics t
+		 JOIN repo_topics rt ON rt.topic_id = t.id
+		 JOIN repositories r ON r.id = rt.repo_id
+		 WHERE r.private = false AND r.deleted_at IS NULL AND t.name <> $1
+		 GROUP BY t.name
+		 ORDER BY COUNT(*) DESC, t.name
+		 LIMIT $2`,
+		except, limit,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("topic popular names: %w", err)
+	}
+	defer rows.Close()
+	var names []string
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			return nil, fmt.Errorf("scan topic name: %w", err)
+		}
+		names = append(names, n)
+	}
+	return names, rows.Err()
+}
+
 func scanTopics(rows *sql.Rows) ([]model.Topic, error) {
 	var topics []model.Topic
 	for rows.Next() {

@@ -70,6 +70,8 @@ templ Tree(data view.TreeData) {
 							@components.FileTreeMobileToggle()
 						</div>
 					}
+					// On a phone the open tree lists this directory too, so it replaces the table rather than stacking above it.
+					<div :class="mobileOpen ? 'max-md:hidden' : ''">
 					if len(data.Entries) > 0 {
 						@components.Table(nil) {
 							@components.TableCaption(templ.Attributes{"class": "sr-only"}) {
@@ -126,6 +128,7 @@ templ Tree(data view.TreeData) {
 							This directory is empty.
 						</div>
 					}
+					</div>
 				</section>
 			}
 			</div>

@@ -31,6 +31,20 @@ func searchTSQuery(param string) string {
 		") ELSE to_tsquery('english', " + param + ") END)"
 }
 
+// StopWordsOnly reports whether every word of q is one the English dictionary discards ("the", "a and"): such a query
+// falls back to the simple configuration, which can't match the indexes, since those were built without stop words.
+func (s *SearchStore) StopWordsOnly(ctx context.Context, q string) (bool, error) {
+	prefix := prefixTSQuery(q)
+	if prefix == "" {
+		return false, nil
+	}
+	var only bool
+	if err := s.db.QueryRowContext(ctx, `SELECT numnode(to_tsquery('english', $1)) = 0`, prefix).Scan(&only); err != nil {
+		return false, fmt.Errorf("search stop words: %w", err)
+	}
+	return only, nil
+}
+
 // SearchStore provides full-text search queries across repos, issues, PRs, and users.
 type SearchStore struct{ db *sql.DB }
 

@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex finding 54; Claude shard 2 (finding 29) and shard 6 (23 and 24). States `w11-issue-template-chooser`, `w11-issue-template-form`, `new-discussion`.
 
@@ -17,5 +17,5 @@ Template cards are flat boxes with no arrow or button. On the form, Bug report a
 
 ## Acceptance criteria
 
-- [ ] The selected template and category are identifiable in both themes
-- [ ] Mock and real match in both themes
+- [x] The selected template and category are identifiable in both themes
+- [x] Mock and real match in both themes

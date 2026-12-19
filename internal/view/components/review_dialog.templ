@@ -46,8 +46,7 @@ templ ReviewDialog(d ReviewDialogData) {
 					Your <strong class="text-foreground">{ strconv.Itoa(d.PendingCount) } pending { pendingNoun(d.PendingCount) }</strong> { pendingBe(d.PendingCount) } published with this verdict on
 					<strong class="text-foreground">#{ strconv.Itoa(d.Number) }</strong>.
 				} else {
-					Start a review from a line comment on the Files tab to hold comments until you submit. This adds your summary and verdict to
-					<strong class="text-foreground">#{ strconv.Itoa(d.Number) }</strong>.
+					Add a summary and choose a verdict for <strong class="text-foreground">#{ strconv.Itoa(d.Number) }</strong>.
 				}
 			}
 		}
@@ -74,11 +73,12 @@ templ ReviewDialog(d ReviewDialogData) {
 					id="review-body-hint"
 					class="mt-1.5 text-[12px]"
 					:class="rejected ? 'text-destructive' : 'text-muted-foreground'"
-					x-show="rejected || (state === 'commented' && pending > 0)"
-					x-cloak
+					x-show="state !== 'approved'"
 				>
-					<span x-show="state === 'changes_requested'" x-cloak>Request changes needs a summary of what to fix.</span>
-					<span x-show="state === 'commented' && pending === 0" x-cloak>A comment needs a summary.</span>
+					<span x-show="state === 'changes_requested' && !rejected" x-cloak>Request changes needs a summary of what to fix.</span>
+					<span x-show="state === 'changes_requested' && rejected" x-cloak>Add a summary of what to fix to request changes.</span>
+					<span x-show="state === 'commented' && pending === 0 && !rejected" x-cloak>A Comment review needs a summary.</span>
+					<span x-show="state === 'commented' && pending === 0 && rejected" x-cloak>Add a summary to submit a Comment review.</span>
 					<span x-show="state === 'commented' && pending > 0" x-cloak>A summary is optional while you have pending comments.</span>
 				</p>
 				<div role="radiogroup" aria-label="Review type" class="grid gap-3 mt-4">

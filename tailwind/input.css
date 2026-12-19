@@ -376,8 +376,11 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
   #diff-root[data-view] .diff-unified { display: block; }
 }
 #diff-root.wrap-lines .diff-code { white-space: pre-wrap; overflow-wrap: anywhere; }
-/* A truncated span still adds its full text to the table's min-content width, which would stop wrapped lines fitting. */
-#diff-root.wrap-lines .diff-expander-header { flex: 1 1 0; width: 0; }
+/* A truncated span still adds its full text to the table's min-content width, which would stop wrapped lines fitting.
+ * Phones don't truncate: a header too long for the row wraps onto a line of its own. */
+@media (width >= 40rem) {
+  #diff-root.wrap-lines .diff-expander-header { flex: 1 1 0; width: 0; }
+}
 
 /* ============================================================================
  * Timeline component (see internal/view/components/timeline.templ)
@@ -567,4 +570,57 @@ button[aria-busy="true"]:not(.flex, .inline-flex, .grid, .inline-grid)::before {
 }
 [data-scroll-strip][data-scroll-more="start end"] {
   mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 2.5rem), transparent);
+}
+/* A fade alone read as a cut word, so a tab strip also shows a chevron at each edge it can scroll toward. A chevron is
+   a sticky pseudo-element in the muted colour; a mask layer of the same chevron at the same spot lets it through a fade
+   that ends before it. Sticky boxes stop at the strip's padding and the flex gap still applies to them, so
+   static/scroll-strip.js passes both in (--cz-strip-pad-*, --cz-strip-gap) and the chevrons add no width. */
+nav[data-scroll-strip] {
+  --cz-strip-next: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='9 5 16 12 9 19'/%3E%3C/svg%3E");
+  --cz-strip-prev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='15 5 8 12 15 19'/%3E%3C/svg%3E");
+}
+nav[data-scroll-strip][data-scroll-more="end"] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent calc(100% - 1.25rem)), var(--cz-strip-next);
+  mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent calc(100% - 1.25rem)), var(--cz-strip-next);
+  -webkit-mask-position: 0 0, right 0.125rem center;
+  mask-position: 0 0, right 0.125rem center;
+}
+nav[data-scroll-strip][data-scroll-more="start"] {
+  -webkit-mask-image: linear-gradient(to right, transparent 1.25rem, #000 1.5rem), var(--cz-strip-prev);
+  mask-image: linear-gradient(to right, transparent 1.25rem, #000 1.5rem), var(--cz-strip-prev);
+  -webkit-mask-position: 0 0, left 0.125rem center;
+  mask-position: 0 0, left 0.125rem center;
+}
+nav[data-scroll-strip][data-scroll-more="start end"] {
+  -webkit-mask-image: linear-gradient(to right, transparent 1.25rem, #000 1.5rem, #000 calc(100% - 3.5rem), transparent calc(100% - 1.25rem)), var(--cz-strip-prev), var(--cz-strip-next);
+  mask-image: linear-gradient(to right, transparent 1.25rem, #000 1.5rem, #000 calc(100% - 3.5rem), transparent calc(100% - 1.25rem)), var(--cz-strip-prev), var(--cz-strip-next);
+  -webkit-mask-position: 0 0, left 0.125rem center, right 0.125rem center;
+  mask-position: 0 0, left 0.125rem center, right 0.125rem center;
+}
+nav[data-scroll-strip][data-scroll-more] {
+  -webkit-mask-size: 100% 100%, 1rem 1rem, 1rem 1rem;
+  mask-size: 100% 100%, 1rem 1rem, 1rem 1rem;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+nav[data-scroll-strip][data-scroll-more~="start"]::before,
+nav[data-scroll-strip][data-scroll-more~="end"]::after {
+  content: "";
+  position: sticky;
+  flex: none;
+  align-self: stretch;
+  width: 1.25rem;
+  background-color: var(--color-muted-foreground);
+}
+nav[data-scroll-strip][data-scroll-more~="start"]::before {
+  inset-inline-start: calc(-1 * var(--cz-strip-pad-start, 0px));
+  margin-inline-end: calc(-1.25rem - var(--cz-strip-gap, 0px));
+  -webkit-mask: var(--cz-strip-prev) left 0.125rem center / 1rem 1rem no-repeat;
+  mask: var(--cz-strip-prev) left 0.125rem center / 1rem 1rem no-repeat;
+}
+nav[data-scroll-strip][data-scroll-more~="end"]::after {
+  inset-inline-end: calc(-1 * var(--cz-strip-pad-end, 0px));
+  margin-inline-start: calc(-1.25rem - var(--cz-strip-gap, 0px));
+  -webkit-mask: var(--cz-strip-next) right 0.125rem center / 1rem 1rem no-repeat;
+  mask: var(--cz-strip-next) right 0.125rem center / 1rem 1rem no-repeat;
 }

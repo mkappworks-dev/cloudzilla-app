@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex findings 13 and 14; Claude shard 3 (finding 22), shard 5 (4 and 5) and shard 7 (3). States `pull-new-compare`, `pull-new-compare-valid`, `pull-new-missing-base`, `w11-compare-branches`, `w11-pull-new-cross-fork`, `w12-pull-new-metadata`.
 
@@ -17,6 +17,6 @@ The same fields read "Base branch (target)", "Head repository", "Head branch (yo
 
 ## Acceptance criteria
 
-- [ ] Labels match at 1440, 820 and 390
-- [ ] At 820 no repository name or missing flag is truncated
-- [ ] Mock and real match in both themes
+- [x] Labels match at 1440, 820 and 390
+- [x] At 820 no repository name or missing flag is truncated
+- [x] Mock and real match in both themes

@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
 // renderMentionsHTML links the @username and @org/team mentions in already-rendered, trusted HTML. A team links only
@@ -46,39 +45,16 @@ func renderMentions(html string, teamHref func(service.TeamMention) string) stri
 	})
 }
 
-func gistLanguage(filenames []string) (label string, variant components.BadgeVariant) {
+// gistLanguage names the first file's language for the list chip; "" when its extension isn't one it knows.
+func gistLanguage(filenames []string) string {
 	if len(filenames) == 0 {
-		return "", ""
+		return ""
 	}
-	ext := strings.ToLower(filepath.Ext(filenames[0]))
-	switch ext {
-	case ".css":
-		return "CSS", components.BadgeOutline
-	case ".sh", ".bash":
-		return "Bash", components.BadgeSuccess
-	case ".sql":
-		return "SQL", components.BadgeWarning
-	case ".py":
-		return "Python", components.BadgeMerged
-	case ".js":
-		return "JavaScript", components.BadgeWarning
-	case ".ts":
-		return "TypeScript", components.BadgeOutline
-	case ".go":
-		return "Go", components.BadgeOutline
-	case ".md":
-		return "Markdown", components.BadgeSecondary
-	case ".rb":
-		return "Ruby", components.BadgeMerged
-	case ".rs":
-		return "Rust", components.BadgeWarning
-	case ".json":
-		return "JSON", components.BadgeSecondary
-	case ".yaml", ".yml":
-		return "YAML", components.BadgeSecondary
-	case ".html", ".htm":
-		return "HTML", components.BadgeWarning
-	default:
-		return "", ""
-	}
+	return gistLanguages[strings.ToLower(filepath.Ext(filenames[0]))]
+}
+
+var gistLanguages = map[string]string{
+	".css": "CSS", ".sh": "Bash", ".bash": "Bash", ".sql": "SQL", ".py": "Python", ".js": "JavaScript",
+	".ts": "TypeScript", ".go": "Go", ".md": "Markdown", ".rb": "Ruby", ".rs": "Rust", ".json": "JSON",
+	".yaml": "YAML", ".yml": "YAML", ".html": "HTML", ".htm": "HTML",
 }

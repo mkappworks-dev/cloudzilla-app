@@ -16,7 +16,7 @@ import (
 
 var ErrReviewNotFound = errors.New("review not found")
 
-var ErrReviewBodyRequired = errors.New("a summary is required to comment or request changes")
+var ErrReviewBodyRequired = errors.New("add a summary to comment or request changes")
 
 var ErrVerdictNotOpen = errors.New("a closed or merged pull request can only be commented on")
 

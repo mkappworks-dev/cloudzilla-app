@@ -46,7 +46,6 @@
     try { return sessionStorage.getItem(KEY) || ''; } catch (e) { return ''; }
   }
 
-  var row = aside.querySelector('[data-scroll-strip]');
   var picker = aside.querySelector('[data-settings-picker]');
   var current = aside.querySelector('[data-settings-current]');
   function style(a, on) {
@@ -70,8 +69,8 @@
     groups.forEach(function (els, s) {
       els.forEach(function (el) { el.style.display = s === start ? '' : 'none'; });
     });
-    // The highlighted link is the one for the requested anchor, else the first link into this group. The strip and
-    // the phone picker each hold a copy of every link, so both copies are styled.
+    // The highlighted link is the one for the requested anchor, else the first link into this group. The sidebar and
+    // the picker each hold a copy of every link, so both copies are styled.
     var active = null;
     links.forEach(function (a) {
       var el = document.getElementById(a.getAttribute('href').slice(1));
@@ -84,7 +83,6 @@
     }
     var href = active ? active.getAttribute('href') : null;
     links.forEach(function (a) { style(a, a.getAttribute('href') === href); });
-    if (row && window.czScrollStripCenter) window.czScrollStripCenter(row);
     if (current && active) current.textContent = active.dataset.label || active.textContent.trim();
     if (picker) picker.open = false;
     if (href) remember(href.slice(1));

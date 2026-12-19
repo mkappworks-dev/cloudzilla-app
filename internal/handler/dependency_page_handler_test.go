@@ -241,14 +241,14 @@ func TestPageDependencies_FeedNotices(t *testing.T) {
 	h := advisoryPageHandler(t, db, root, linksOn)
 
 	reader := dependencyPage(t, h, repo.path, "")
-	assertContains(t, reader, "Ask an administrator to load an advisory feed.")
+	assertContains(t, reader, "Advisory data is not set up on this server, so dependencies are not checked for vulnerabilities.")
 	for _, gone := range []string{">Advisories</th>", `id="deps-summary"`, "cz-admin advisories sync"} {
 		if strings.Contains(reader, gone) {
 			t.Errorf("no feed: page still shows %s", gone)
 		}
 	}
 	admin := dependencyPage(t, h, repo.path, superadminJWT(t, repo.owner.id, repo.owner.name))
-	assertContains(t, admin, "cz-admin advisories sync --from &lt;path&gt;</code> to load one.")
+	assertContains(t, admin, "Site admins only: run <code class=\"font-mono text-foreground\">cz-admin advisories sync --from &lt;path&gt;</code> on the server to load a feed.")
 
 	syncFixtures(t, db, "go.json")
 	testutil.Exec(t, db, `UPDATE advisory_feeds SET synced_at = NOW() - INTERVAL '60 days'`)

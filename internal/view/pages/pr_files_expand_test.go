@@ -73,7 +73,7 @@ func TestPRFileDiff_ExpandersStandInForHiddenLines(t *testing.T) {
 		got := expanders(t, tc.out)
 		want := [][]string{
 			{"Show 7 hidden lines"},
-			{"Show 20 more lines below", "Show 20 more lines above"},
+			{"Show 20 more lines below", "Show 20 more lines above", "Show all 23 lines"},
 			{"Show 7 hidden lines"},
 		}
 		if len(got) != len(want) {
@@ -87,15 +87,18 @@ func TestPRFileDiff_ExpandersStandInForHiddenLines(t *testing.T) {
 				t.Errorf("%s row %d spans %d columns, want %d", layout, i, e.columns, tc.columns)
 			}
 		}
-		for _, text := range []string{">7 hidden lines<", ">20 more lines below<", ">20 more lines above<"} {
+		for _, text := range []string{">7 hidden lines<", ">Show all 23 lines<"} {
 			if !strings.Contains(tc.out, text) {
-				t.Errorf("%s: visible expander text %q missing; two rows must differ by more than a chevron", layout, text)
+				t.Errorf("%s: visible expander text %q missing", layout, text)
 			}
+		}
+		if n := strings.Count(tc.out, `<div class="flex max-sm:flex-wrap items-center min-w-0 text-muted-foreground">`); n != len(want) {
+			t.Errorf("%s: %d expander lines for %d gaps; a gap is one line however many buttons it has", layout, n, len(want))
 		}
 		if !strings.Contains(tc.out, "/fragments/acme/widgets/pulls/7/expand?") || !strings.Contains(tc.out, "layout="+layout) {
 			t.Errorf("%s: expand URL missing:\n%s", layout, tc.out)
 		}
-		if n := strings.Count(tc.out, `<span class="diff-expander-header px-3 truncate select-none">@@ -`); n != 2 {
+		if n := strings.Count(tc.out, `<span class="diff-expander-header px-3 max-sm:px-2 sm:truncate max-sm:py-0.5 max-sm:[overflow-wrap:anywhere] select-none">@@ -`); n != 2 {
 			t.Errorf("%s: %d hunk headers carry the diff-expander-header hook the wrap CSS needs, want 2", layout, n)
 		}
 		if n := strings.Count(tc.out, ">@@ -8,6 +8,7 @@</span>") + strings.Count(tc.out, ">@@ -37,7 +38,7 @@</span>"); n != 2 {
@@ -117,7 +120,7 @@ func TestDiffExpansion_KeepsTheRestOfTheGapOnTheFarSide(t *testing.T) {
 	if row, line := strings.Index(out, "diff-expander"), strings.Index(out, "line 17"); row < 0 || line < row {
 		t.Errorf("expanding up: want the rest of the gap above the lines:\n%s", out)
 	}
-	for _, want := range []string{">17</td>", ">18</td>", "Show 3 hidden lines"} {
+	for _, want := range []string{">17</span></td>", ">18</td>", "Show 3 hidden lines"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q:\n%s", want, out)
 		}

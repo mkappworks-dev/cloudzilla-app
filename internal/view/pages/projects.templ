@@ -3,6 +3,7 @@ package pages
 import (
 	"strconv"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
@@ -89,6 +90,9 @@ templ Projects(data view.ProjectsData) {
 					</form>
 				}
 			}
+			if data.CanWrite {
+				@editProjectDialog(data.Owner, data.RepoName)
+			}
 			if data.OpenCount + data.ClosedCount == 0 && data.SearchQuery == "" {
 				<div class="rounded-md border border-border bg-card px-4 py-12 text-center">
 					<p class="text-sm text-muted-foreground mb-3">No project boards yet.</p>
@@ -153,6 +157,14 @@ templ Projects(data view.ProjectsData) {
 											<p class="mt-0.5 text-[12px] text-muted-foreground">{ p.Description }</p>
 										}
 										<p class="mt-1.5 font-mono text-xs text-muted-foreground">{ components.Count(p.CardCount, "item", "items") } · Updated { timefmt.Relative(p.UpdatedAt) }</p>
+										if p.CardCount > 0 {
+											<div class="sm:hidden mt-2 flex items-center gap-2" aria-hidden="true">
+												<div class="h-1 flex-1 max-w-32 rounded-full bg-muted overflow-hidden">
+													<div class="bg-success h-full" style={ "width: " + strconv.Itoa(p.Progress()) + "%" }></div>
+												</div>
+												<span class="font-mono text-xs text-muted-foreground">{ strconv.Itoa(p.DoneCount) + " of " + strconv.Itoa(p.CardCount) + " in " + p.DoneColumn }</span>
+											</div>
+										}
 									</div>
 									if p.CardCount > 0 {
 										<div class="hidden sm:block w-40 shrink-0 pt-0.5" role="progressbar" aria-valuenow={ strconv.Itoa(p.Progress()) } aria-valuemin="0" aria-valuemax="100" aria-label={ "Progress: " + strconv.Itoa(p.DoneCount) + " of " + strconv.Itoa(p.CardCount) + " in " + p.DoneColumn }>
@@ -167,7 +179,7 @@ templ Projects(data view.ProjectsData) {
 									}
 									if data.CanWrite {
 										<div class="relative z-10 -my-1 shrink-0">
-											@projectRowMenu(data.Owner, data.RepoName, p.ID, p.Name)
+											@projectRowMenu(data.Owner, data.RepoName, p)
 										</div>
 									}
 								</li>
@@ -180,8 +192,9 @@ templ Projects(data view.ProjectsData) {
 	}
 }
 
-// projectRowMenu keeps the permanent Delete one step away from the row on every width.
-templ projectRowMenu(owner, repo string, id int64, name string) {
+// projectRowMenu keeps the permanent Delete one step away from the row on every width, after the everyday actions.
+templ projectRowMenu(owner, repo string, p service.ProjectListView) {
+	{{ id, name := p.ID, p.Name }}
 	@components.DropdownMenu() {
 		@components.DropdownMenuTrigger(templ.Attributes{
 			"aria-label": "Actions for project " + name,
@@ -190,6 +203,32 @@ templ projectRowMenu(owner, repo string, id int64, name string) {
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
 		}
 		@components.DropdownMenuContent(components.DropdownAlignEnd) {
+			@components.DropdownMenuItem(templ.Attributes{
+				"class":           "text-[13px]",
+				"data-project-id": strconv.FormatInt(id, 10),
+				"data-name":       name,
+				"data-desc":       p.Description,
+				"@click":          "$dispatch('edit-project', { id: $el.dataset.projectId, name: $el.dataset.name, desc: $el.dataset.desc })",
+			}) {
+				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+				Edit…
+			}
+			<button
+				type="button"
+				role="menuitem"
+				x-on:click="open = false"
+				onclick={ setProjectClosedJS(owner, repo, id, !p.IsClosed()) }
+				class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left text-[13px] hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden"
+			>
+				if p.IsClosed() {
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0115-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>
+					Reopen project
+				} else {
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+					Close project
+				}
+			</button>
+			@components.DropdownMenuSeparator()
 			@components.DropdownMenuItem(templ.Attributes{
 				"class":                "text-[13px] text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive",
 				"hx-delete":            "/api/repos/" + owner + "/" + repo + "/projects/" + strconv.FormatInt(id, 10),
@@ -203,5 +242,48 @@ templ projectRowMenu(owner, repo string, id int64, name string) {
 				Delete project…
 			}
 		}
+	}
+}
+
+// editProjectDialog is shared by every row: a row's Edit item fills it through the edit-project event.
+templ editProjectDialog(owner, repoName string) {
+	@components.Dialog("edit-project-dialog") {
+		<form
+			x-data="{ id: '', projName: '', projDesc: '', error: '', busy: false }"
+			x-on:edit-project.window="id = $event.detail.id; projName = $event.detail.name; projDesc = $event.detail.desc; error = ''; busy = false; $el.closest('dialog').showModal()"
+			data-owner={ owner }
+			data-repo-name={ repoName }
+			x-on:submit.prevent="(async function(f, s){ s.busy=true; s.error=''; const csrf=(document.cookie.match(/csrf_token=([^;]+)/)||[])[1]||''; try { const r=await fetch('/api/repos/'+f.dataset.owner+'/'+f.dataset.repoName+'/projects/'+s.id,{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({name:s.projName,description:s.projDesc})}); if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(j.error||('Could not save the project ('+r.status+')')) } window.location.reload() } catch(e) { s.error=e.message; s.busy=false } })($el, $data)"
+		>
+			@components.DialogHeader() {
+				@components.DialogTitle("edit-project-dialog") {
+					Edit project
+				}
+			}
+			@components.DialogBody() {
+				<div class="space-y-3">
+					<div>
+						<label for="edit-project-name" class="block text-[12px] font-medium text-foreground mb-1">Name</label>
+						@components.Input(templ.Attributes{"id": "edit-project-name", "type": "text", "x-model": "projName", "required": "required"})
+					</div>
+					<div>
+						<label for="edit-project-description" class="block text-[12px] font-medium text-foreground mb-1">Description (optional)</label>
+						@components.Input(templ.Attributes{"id": "edit-project-description", "type": "text", "x-model": "projDesc"})
+					</div>
+					<p x-show="error" x-cloak x-text="error" class="text-[12px] text-destructive" role="alert"></p>
+				</div>
+			}
+			@components.DialogFooter() {
+				@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
+					"type":    "button",
+					"onclick": templ.JSUnsafeFuncCall("this.closest('dialog').close()"),
+				}) {
+					Cancel
+				}
+				@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "x-bind:disabled": "busy"}) {
+					Save changes
+				}
+			}
+		</form>
 	}
 }

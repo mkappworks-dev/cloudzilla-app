@@ -341,3 +341,37 @@ func TestPullStore_MergedWithoutRange(t *testing.T) {
 		}
 	}
 }
+
+func TestPullStore_CountOpenByHeadBranches(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	suffix := testutil.UniqueSuffix(t)
+	ownerID := testutil.SeedUser(t, db, suffix)
+	repoID := testutil.SeedRepo(t, db, ownerID, "testuser_"+suffix, suffix)
+	baseID := testutil.SeedRepo(t, db, ownerID, "testuser_"+suffix, suffix+"b")
+	ps := store.NewPullStore(db)
+	ctx := context.Background()
+	for _, pr := range []model.PullRequest{
+		{RepoID: repoID, HeadBranch: "feat", State: model.PRStateOpen},
+		{RepoID: repoID, HeadBranch: "feat", State: model.PRStateOpen},
+		{RepoID: repoID, HeadBranch: "feat", State: model.PRStateClosed},
+		{RepoID: baseID, HeadBranch: "feat", HeadRepoID: &repoID, State: model.PRStateOpen},
+		{RepoID: baseID, HeadBranch: "fix", State: model.PRStateOpen},
+	} {
+		pr.AuthorID, pr.Title, pr.BaseBranch = ownerID, "t", "main"
+		if err := ps.Create(ctx, &pr); err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+		if pr.State == model.PRStateClosed {
+			if err := ps.UpdateState(ctx, pr.ID, model.PRStateClosed); err != nil {
+				t.Fatalf("UpdateState: %v", err)
+			}
+		}
+	}
+	got, err := ps.CountOpenByHeadBranches(ctx, repoID, []string{"feat", "fix", "none"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got["feat"] != (store.HeadPullCounts{Here: 2, Elsewhere: 1}) {
+		t.Errorf("counts = %+v, want feat: 2 here, 1 elsewhere, and nothing for fix (another repo's own branch)", got)
+	}
+}

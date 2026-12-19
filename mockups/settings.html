@@ -34,7 +34,7 @@
   </section>
   <div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
     <aside class="col-span-12 lg:col-span-1 sticky top-0 z-20 bg-background pt-2 lg:pt-0 lg:static lg:z-auto lg:bg-transparent" aria-label="Settings sections">
-      <nav aria-label="Settings sections" class="md:hidden pb-2">
+      <nav aria-label="Settings sections" class="lg:hidden pb-2">
         <details data-settings-picker class="group relative">
           <summary class="list-none [&::-webkit-details-marker]:hidden flex items-center gap-2 h-9 px-3 rounded-md border border-border bg-card text-[13px] cursor-pointer hover:bg-accent">
             <span class="text-muted-foreground">Section</span>
@@ -61,7 +61,7 @@
           </div>
         </details>
       </nav>
-      <nav data-scroll-strip aria-label="Settings sections" class="max-md:hidden lg:sticky lg:top-4 flex lg:flex-col gap-1 lg:gap-0.5 text-[13px] overflow-x-auto lg:overflow-visible whitespace-nowrap border-b border-border lg:border-0 pb-2 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav aria-label="Settings sections" class="max-lg:hidden sticky top-4 flex flex-col gap-0.5 text-[13px] whitespace-nowrap">
         <a href="#general" data-label="General" aria-current="page" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md font-medium bg-accent text-foreground">General</a>
         <a href="#access" data-label="Access" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Access</a>
         <a href="#pull-requests" data-label="Pull requests" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Pull requests</a>
@@ -73,8 +73,7 @@
         <a href="#push-mirrors" data-label="Push mirrors" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Push mirrors</a>
         <a href="#runners" data-label="Runners" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Runners</a>
         <a href="#template" data-label="Template" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Template</a>
-        <span aria-hidden="true" class="lg:hidden shrink-0 w-px my-1 mx-1 bg-border"></span>
-        <p class="hidden lg:block font-mono text-xs uppercase tracking-wider mt-4 mb-1 px-2.5 text-destructive">Danger zone</p>
+        <p class="font-mono text-xs uppercase tracking-wider mt-4 mb-1 px-2.5 text-destructive">Danger zone</p>
         <a href="#visibility" data-label="Visibility" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-destructive hover:bg-destructive/10">Visibility</a>
         <a href="#archive" data-label="Archive" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-destructive hover:bg-destructive/10">Archive</a>
         <a href="#transfer" data-label="Transfer ownership" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-destructive hover:bg-destructive/10">Transfer ownership</a>

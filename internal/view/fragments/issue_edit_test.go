@@ -60,3 +60,22 @@ func TestIssueBodyCard_EditorHasTheCommentComposerToolbar(t *testing.T) {
 		}
 	}
 }
+
+func TestIssueTitleSection_NumberStaysWithTheTitleAndEditMarksRequired(t *testing.T) {
+	var shown, edit bytes.Buffer
+	if err := IssueTitleSection("o", "r", 7, "A title", true, false, false, "").Render(context.Background(), &shown); err != nil {
+		t.Fatal(err)
+	}
+	if err := IssueTitleSection("o", "r", 7, "A title", true, true, false, "").Render(context.Background(), &edit); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(shown.String(), "A title\u00a0<span") {
+		t.Errorf("the number should follow the title after a no-break space: %s", shown.String())
+	}
+	if strings.Contains(shown.String(), "flex-wrap") {
+		t.Errorf("a wrapping flex row puts the number on a line of its own: %s", shown.String())
+	}
+	if !strings.Contains(edit.String(), `text-destructive ml-0.5`) {
+		t.Errorf("the title label should carry the required marker: %s", edit.String())
+	}
+}

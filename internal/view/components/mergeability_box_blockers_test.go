@@ -20,11 +20,11 @@ func TestMergeabilityBox_BehindRowIsAPassOnlyWhenNotBehind(t *testing.T) {
 	if strings.Contains(row, "text-success") || strings.Contains(row, "text-warning") || !strings.Contains(row, "text-muted-foreground") {
 		t.Errorf("a branch 7 behind should show the muted note icon: %s", row)
 	}
-	if !strings.Contains(renderBox(t, d), "7 behind the base branch · not required to merge") {
+	if !strings.Contains(renderBox(t, d), "7 behind the base branch · Updating the branch is optional") {
 		t.Errorf("a behind row should say it doesn't block")
 	}
 	d.Behind = 0
-	if strings.Contains(renderBox(t, d), "not required to merge") {
+	if strings.Contains(renderBox(t, d), "is optional") {
 		t.Errorf("an up-to-date branch has nothing to note")
 	}
 }
@@ -40,7 +40,7 @@ func rowContaining(out, text string) string {
 func TestMergeabilityBox_UnresolvedThreadsLinksToTheFirstThread(t *testing.T) {
 	d := MergeabilityBoxData{Mergeable: true, Ahead: 1, UnresolvedThreads: 2, FilesURL: "/o/r/pulls/3/files", FirstUnresolvedThreadID: 42}
 	out := renderBox(t, d)
-	if !strings.Contains(out, `href="/o/r/pulls/3/files#thread-42"`) || !strings.Contains(out, "not required to merge") {
+	if !strings.Contains(out, `href="/o/r/pulls/3/files#thread-42"`) || !strings.Contains(out, "Resolving them is optional") {
 		t.Errorf("the note should link to the thread and say it doesn't block: %s", out)
 	}
 	d.FirstUnresolvedThreadID = 0

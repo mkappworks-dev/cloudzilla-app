@@ -17,12 +17,7 @@ func (s *PullStore) ListInvolving(ctx context.Context, userID int64, f ListFilte
 		  OR EXISTS (SELECT 1 FROM pull_reviews prv WHERE prv.pull_id = pr.id AND prv.author_id = $1 AND prv.state = 'requested')
 		  OR EXISTS (SELECT 1 FROM mentions m JOIN comments c ON c.id = m.comment_id WHERE c.pull_id = pr.id AND m.user_id = $1))`,
 	}
-	// Unlike a repo's Open tab, the account list keeps drafts under Open and shows them with a Draft badge.
-	if f.State == "open" {
-		where = append(where, "pr.state = 'open'")
-	} else {
-		where = append(where, pullStateCond(b, f.State))
-	}
+	where = append(where, pullStateCond(b, f.State))
 	where = append(where, f.where(pullListTable, b)...)
 	cond := strings.Join(where, " AND ")
 	from := `FROM pull_requests pr

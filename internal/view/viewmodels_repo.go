@@ -409,7 +409,7 @@ type RefsData struct {
 	RepoName         string
 	NewBranchSources []service.BranchInfo
 	BranchList       BranchesFragData
-	Tags             []service.TagInfo
+	Tags             TagsFragData
 	CanWrite         bool
 }
 
@@ -425,6 +425,8 @@ type BranchesFragData struct {
 	Sort          string
 	CanWrite      bool
 	DefaultBranch string
+	// HeadPulls is filled only for writers, whose delete dialog names the pull requests a delete affects.
+	HeadPulls map[string]service.HeadPullCounts
 }
 
 // TagsFragData holds template data for the tags list HTMX fragment.
@@ -433,6 +435,8 @@ type TagsFragData struct {
 	RepoName string
 	Tags     []service.TagInfo
 	CanWrite bool
+	// Releases maps a tag name to its published release's title.
+	Releases map[string]string
 }
 
 // TreeData holds template data for the repository tree browser page.

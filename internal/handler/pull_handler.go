@@ -722,7 +722,7 @@ func (h *Handler) hidePullHead(r *http.Request, pr *model.PullRequest) {
 	h.Services.Pull.HideUnreadableHead(r.Context(), pr, viewerID)
 }
 
-// maxExpandGap bounds one expand request; the diff only asks for a whole gap when it is at most DiffExpandStep lines.
+// maxExpandGap bounds one expand request; "Show all" asks for a whole gap of any size.
 const maxExpandGap = 100_000
 
 // PullDiffExpandFragment answers a diff's expand control with the hidden lines it reveals, read at the pull request's

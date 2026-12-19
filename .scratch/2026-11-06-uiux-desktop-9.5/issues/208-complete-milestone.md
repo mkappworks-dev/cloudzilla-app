@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex finding 55; Claude shard 1 (finding 41), shard 2 (20) and shard 4 (6). States `milestone`, `milestones`, `repo-milestones`.
 
@@ -17,5 +17,5 @@ A milestone at 100% (1 of 1 closed) stays Open and opens on "Open 0", whose pane
 
 ## Acceptance criteria
 
-- [ ] A complete milestone never lands on an empty list
-- [ ] Mock and real match in both themes
+- [x] A complete milestone never lands on an empty list
+- [x] Mock and real match in both themes

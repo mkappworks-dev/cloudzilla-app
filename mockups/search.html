@@ -264,7 +264,10 @@
     }
     // Mock-only: ?state=error shows what a failed query looks like, with the issues group missing.
     var failed = new URLSearchParams(location.search).get('state') === 'error';
+    // Mock-only stop-word list; the real page asks Postgres's English dictionary, whose indexes hold no stop words.
+    var stop = query.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).every(function (w) { return ['a', 'an', 'and', 'the', 'of', 'to', 'in', 'is', 'it', 'for', 'on', 'with'].indexOf(w) >= 0; });
     var res = search(query);
+    if (stop) Object.keys(res).forEach(function (k) { res[k] = []; });
     if (failed) res.issues = [];
     var totals = {};
     Object.keys(GROUPS).forEach(function (k) { totals[k] = total(res, k); });
@@ -285,8 +288,9 @@
     if (type !== 'all') html += pager(res);
     // The real page only shows this when every group is empty, not just the selected tab's, and not after an error.
     if (empty && !failed) {
-      html += '<div class="' + EMPTY + '"><p class="text-muted-foreground">No results found for “' + esc(query) + '”.</p>' +
-        '<p class="text-sm text-muted-foreground mt-2">Try different keywords or broaden your search.</p></div>';
+      html += stop
+        ? '<div class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2"><p class="text-foreground font-medium">' + '“' + esc(query) + '” is too common to search on its own' + '</p><p class="text-sm text-muted-foreground max-w-md">Add a more specific word, such as a repository, issue or person&#39;s name.</p><div class="mt-2 flex flex-wrap items-center justify-center gap-2"><a href="explore.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Explore repositories</a></div></div>'
+        : '<div class="bg-background border border-border rounded-lg p-8 text-center flex flex-col items-center gap-2"><p class="text-foreground font-medium">' + 'No results found for “' + esc(query) + '”.' + '</p><p class="text-sm text-muted-foreground max-w-md">Check the spelling, or search for the start of a word: “bra” finds “brave”.</p><div class="mt-2 flex flex-wrap items-center justify-center gap-2"><a href="explore.html" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Explore repositories</a></div></div>';
     }
     out.innerHTML = html;
   }

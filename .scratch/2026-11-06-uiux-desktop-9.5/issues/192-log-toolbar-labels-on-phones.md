@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 14 re-score (audit.md, "Wave 14 re-score"): Codex finding 7; Claude shard 4 (finding 4), shard 5 (32) and shard 7 (26). States `actions-run-log`, `w11-log-viewer-search`, `w14-log-viewer-next-match` at 390.
 
@@ -17,5 +17,5 @@ Ticket 183 cut the toolbar to two rows by turning Expand all, Collapse all and T
 
 ## Acceptance criteria
 
-- [ ] At 390 every toolbar control has a visible name or sits in a named menu, and the toolbar stays at two rows
-- [ ] Mock and real match in both themes
+- [x] At 390 every toolbar control has a visible name or sits in a named menu, and the toolbar stays at two rows
+- [x] Mock and real match in both themes

@@ -100,8 +100,11 @@ func (h *Handler) DeleteProject(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// updateProjectRequest closes or reopens a board, or renames it when Name is set.
 type updateProjectRequest struct {
-	Closed bool `json:"closed"`
+	Closed      bool    `json:"closed"`
+	Name        *string `json:"name"`
+	Description string  `json:"description"`
 }
 
 func (h *Handler) UpdateProject(w http.ResponseWriter, r *http.Request) {
@@ -119,7 +122,18 @@ func (h *Handler) UpdateProject(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	project, err := h.Services.Project.SetProjectClosed(r.Context(), projectID, claims.UserID, req.Closed)
+	var project *model.Project
+	var err error
+	if req.Name != nil {
+		name := strings.TrimSpace(*req.Name)
+		if name == "" {
+			writeError(w, http.StatusBadRequest, "name is required")
+			return
+		}
+		project, err = h.Services.Project.UpdateProjectDetails(r.Context(), projectID, claims.UserID, name, strings.TrimSpace(req.Description))
+	} else {
+		project, err = h.Services.Project.SetProjectClosed(r.Context(), projectID, claims.UserID, req.Closed)
+	}
 	if err != nil {
 		writeProjectError(w, err)
 		return

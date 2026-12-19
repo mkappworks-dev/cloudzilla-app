@@ -180,14 +180,14 @@ func ReviewDialog(d ReviewDialogData) templ.Component {
 							return templ_7745c5c3_Err
 						}
 					} else {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "Start a review from a line comment on the Files tab to hold comments until you submit. This adds your summary and verdict to <strong class=\"text-foreground\">#")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "Add a summary and choose a verdict for <strong class=\"text-foreground\">#")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var10 string
 						templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(d.Number))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 50, Col: 62}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 49, Col: 101}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 						if templ_7745c5c3_Err != nil {
@@ -217,7 +217,7 @@ func ReviewDialog(d ReviewDialogData) templ.Component {
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression("{ state: 'commented', pending: " + strconv.Itoa(d.PendingCount) + ", rejected: false }").Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 56, Col: 100}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 55, Col: 100}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 			if templ_7745c5c3_Err != nil {
@@ -230,7 +230,7 @@ func ReviewDialog(d ReviewDialogData) templ.Component {
 			var templ_7745c5c3_Var12 string
 			templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(d.ReviewsURL).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 60, Col: 25}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 59, Col: 25}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
 			if templ_7745c5c3_Err != nil {
@@ -248,7 +248,7 @@ func ReviewDialog(d ReviewDialogData) templ.Component {
 				var templ_7745c5c3_Var13 string
 				templ_7745c5c3_Var13, templ_7745c5c3_Err = templruntime.NewAttributeExpression(d.HeadSHA).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 65, Col: 58}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/review_dialog.templ`, Line: 64, Col: 58}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var13)
 				if templ_7745c5c3_Err != nil {
@@ -279,7 +279,7 @@ func ReviewDialog(d ReviewDialogData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<p id=\"review-body-hint\" class=\"mt-1.5 text-[12px]\" :class=\"rejected ? 'text-destructive' : 'text-muted-foreground'\" x-show=\"rejected || (state === 'commented' && pending > 0)\" x-cloak><span x-show=\"state === 'changes_requested'\" x-cloak>Request changes needs a summary of what to fix.</span> <span x-show=\"state === 'commented' && pending === 0\" x-cloak>A comment needs a summary.</span> <span x-show=\"state === 'commented' && pending > 0\" x-cloak>A summary is optional while you have pending comments.</span></p><div role=\"radiogroup\" aria-label=\"Review type\" class=\"grid gap-3 mt-4\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<p id=\"review-body-hint\" class=\"mt-1.5 text-[12px]\" :class=\"rejected ? 'text-destructive' : 'text-muted-foreground'\" x-show=\"state !== 'approved'\"><span x-show=\"state === 'changes_requested' && !rejected\" x-cloak>Request changes needs a summary of what to fix.</span> <span x-show=\"state === 'changes_requested' && rejected\" x-cloak>Add a summary of what to fix to request changes.</span> <span x-show=\"state === 'commented' && pending === 0 && !rejected\" x-cloak>A Comment review needs a summary.</span> <span x-show=\"state === 'commented' && pending === 0 && rejected\" x-cloak>Add a summary to submit a Comment review.</span> <span x-show=\"state === 'commented' && pending > 0\" x-cloak>A summary is optional while you have pending comments.</span></p><div role=\"radiogroup\" aria-label=\"Review type\" class=\"grid gap-3 mt-4\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

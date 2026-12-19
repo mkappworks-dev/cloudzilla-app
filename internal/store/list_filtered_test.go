@@ -185,7 +185,8 @@ func TestPullStore_ListFiltered(t *testing.T) {
 		fl   store.ListFilter
 		want []int
 	}{
-		{"open excludes drafts", store.ListFilter{State: "open"}, []int{1}},
+		{"open includes drafts", store.ListFilter{State: "open"}, []int{2, 1}},
+		{"ready excludes drafts", store.ListFilter{State: "ready"}, []int{1}},
 		{"draft", store.ListFilter{State: "draft"}, []int{2}},
 		{"merged", store.ListFilter{State: "merged"}, []int{3}},
 		{"closed", store.ListFilter{State: "closed"}, []int{4}},
@@ -217,21 +218,21 @@ func TestPullStore_ListFiltered(t *testing.T) {
 
 	t.Run("count by state", func(t *testing.T) {
 		c, err := s.CountByState(ctx, f.repoID)
-		if err != nil || c != (store.PullStateCounts{Open: 1, Draft: 1, Merged: 1, Closed: 1}) {
+		if err != nil || c != (store.PullStateCounts{Open: 2, Merged: 1, Closed: 1}) {
 			t.Errorf("counts = %+v err=%v", c, err)
 		}
 	})
 
-	t.Run("CountOpen matches the Open tab, which leaves drafts out", func(t *testing.T) {
+	t.Run("CountOpen matches the Open tab, drafts included", func(t *testing.T) {
 		c, err := s.CountByState(ctx, f.repoID)
 		n, err2 := s.CountOpen(ctx, f.repoID)
-		if err != nil || err2 != nil || c.Draft == 0 || n != c.Open {
-			t.Errorf("CountOpen = %d (err %v), Open tab = %d, drafts = %d (err %v)", n, err2, c.Open, c.Draft, err)
+		if err != nil || err2 != nil || n != c.Open {
+			t.Errorf("CountOpen = %d (err %v), Open tab = %d (err %v)", n, err2, c.Open, err)
 		}
 	})
 }
 
-func TestPullStore_CountOpen_LeavesOutDraftsClosedAndMerged(t *testing.T) {
+func TestPullStore_CountOpen_CountsDraftsNotClosedOrMerged(t *testing.T) {
 	ctx := context.Background()
 	f := seedListFixture(t, ctx)
 	for i, st := range []struct {
@@ -248,8 +249,8 @@ func TestPullStore_CountOpen_LeavesOutDraftsClosedAndMerged(t *testing.T) {
 	}
 
 	n, err := store.NewPullStore(f.db).CountOpen(ctx, f.repoID)
-	if err != nil || n != 2 {
-		t.Errorf("CountOpen = %d, err %v; want 2 (two open, one draft, two merged, two closed)", n, err)
+	if err != nil || n != 3 {
+		t.Errorf("CountOpen = %d, err %v; want 3 (two open, one draft, two merged, two closed)", n, err)
 	}
 }
 

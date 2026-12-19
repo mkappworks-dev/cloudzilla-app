@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
@@ -57,8 +58,15 @@ func (s *CodeService) listRefs(ctx context.Context, owner, repoName, defaultBran
 	}
 	_ = tagIter.ForEach(func(ref *plumbing.Reference) error {
 		target := ref.Hash()
+		var when time.Time
 		if peel {
+			if tag, err := repo.TagObject(target); err == nil {
+				when = tag.Tagger.When
+			}
 			target = peelTag(repo, target)
+			if c, err := repo.CommitObject(target); err == nil && when.IsZero() {
+				when = c.Committer.When
+			}
 		}
 		hash := target.String()
 		if len(hash) > 7 {
@@ -67,10 +75,16 @@ func (s *CodeService) listRefs(ctx context.Context, owner, repoName, defaultBran
 		tags = append(tags, TagInfo{
 			Name: ref.Name().Short(),
 			Hash: hash,
+			When: when,
 		})
 		return nil
 	})
-	sort.Slice(tags, func(i, j int) bool { return tags[i].Name < tags[j].Name })
+	sort.Slice(tags, func(i, j int) bool {
+		if !tags[i].When.Equal(tags[j].When) {
+			return tags[i].When.After(tags[j].When)
+		}
+		return tags[i].Name < tags[j].Name
+	})
 
 	return &RefsResult{Branches: branches, Tags: tags}, nil
 }

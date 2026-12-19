@@ -117,7 +117,7 @@ templ DiscussionNew(data view.DiscussionNewData) {
 templ discussionNewCategoryCard(owner, repo string, cat model.DiscussionCategory, active bool) {
 	<a
 		href={ templ.SafeURL(discussionNewCategoryURL(owner, repo, cat.ID)) }
-		class={ "rounded-md border p-4 transition", templ.KV("border-border bg-muted", active), templ.KV("border-border bg-card hover:bg-muted/50", !active) }
+		class={ "rounded-md border p-4 transition", templ.KV(components.ChoiceSelectedClass, active), templ.KV("border-border bg-card hover:bg-muted/50", !active) }
 		if active {
 			aria-current="true"
 		}
@@ -125,7 +125,7 @@ templ discussionNewCategoryCard(owner, repo string, cat model.DiscussionCategory
 		<div class="flex items-center gap-2">
 			<p class="text-[13px] font-medium">{ cat.Name }</p>
 			if active {
-				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="ml-auto text-success" aria-label="Selected"><path d="M20 6L9 17l-5-5"></path></svg>
+				@components.ChoiceCheck()
 			}
 		</div>
 		if cat.Description != "" {

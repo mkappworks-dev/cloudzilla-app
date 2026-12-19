@@ -51,7 +51,7 @@ templ Milestones(data view.MilestonesData) {
 						</p>
 					}
 					for _, m := range data.OpenMilestones {
-						@milestoneCard(data.Owner, data.RepoName, m)
+						@milestoneCard(data.Owner, data.RepoName, m, data.CanWrite)
 					}
 				</div>
 				<div id="ms-list-closed" role="tabpanel" aria-labelledby="ms-tab-closed" class="space-y-3 hidden">
@@ -59,7 +59,7 @@ templ Milestones(data view.MilestonesData) {
 						<p class="text-sm text-muted-foreground text-center py-6">No closed milestones. A milestone you close moves here.</p>
 					}
 					for _, m := range data.ClosedMilestones {
-						@milestoneCard(data.Owner, data.RepoName, m)
+						@milestoneCard(data.Owner, data.RepoName, m, data.CanWrite)
 					}
 				</div>
 			}
@@ -68,9 +68,10 @@ templ Milestones(data view.MilestonesData) {
 	}
 }
 
-templ milestoneCard(owner, repoName string, m model.Milestone) {
+templ milestoneCard(owner, repoName string, m model.Milestone, canWrite bool) {
 	{{ closed := m.State == "closed" }}
 	{{ total := m.OpenCount + m.ClosedCount }}
+	{{ ready := !closed && m.OpenCount == 0 && m.ClosedCount > 0 }}
 	<div class={ "relative rounded-md border border-border bg-card p-4 transition-[padding] before:content-[''] before:absolute before:left-0 before:inset-y-2 before:w-0.5 before:rounded-xs before:bg-foreground before:opacity-0 hover:before:opacity-100 hover:pl-[18px]", templ.KV("opacity-70", closed) }>
 		<div class="flex items-start gap-3">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class={ "shrink-0 mt-0.5", templ.KV("text-success", !closed), templ.KV("text-muted-foreground", closed) } aria-hidden="true">
@@ -78,7 +79,12 @@ templ milestoneCard(owner, repoName string, m model.Milestone) {
 				<line x1="4" y1="22" x2="4" y2="15"></line>
 			</svg>
 			<div class="min-w-0 flex-1">
-				<a href={ templ.SafeURL("/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(m.Number)) } class={ "font-semibold hover:underline after:absolute after:inset-0", templ.KV("line-through", closed) }>{ m.Title }</a>
+				<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+					<a href={ templ.SafeURL("/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(m.Number)) } class={ "font-semibold hover:underline after:absolute after:inset-0", templ.KV("line-through", closed) }>{ m.Title }</a>
+					if ready {
+						<span class="inline-flex items-center h-5 px-2 rounded-full border border-success/30 bg-success/10 text-[11px] font-medium text-success">Ready to close</span>
+					}
+				</div>
 				<p class="text-xs text-muted-foreground mt-0.5">
 					if closed && m.ClosedAt != nil {
 						Closed <time datetime={ timefmt.ISO(*m.ClosedAt) }>{ timefmt.Date(*m.ClosedAt) }</time>
@@ -105,8 +111,48 @@ templ milestoneCard(owner, repoName string, m model.Milestone) {
 					<p class="text-xs text-muted-foreground mt-1.5 font-mono">No issues or pull requests assigned</p>
 				}
 			</div>
+			if canWrite {
+				<div class="relative z-10 -my-1 shrink-0">
+					@milestoneRowMenu(owner, repoName, m)
+				</div>
+			}
 		</div>
 	</div>
+}
+
+templ milestoneRowMenu(owner, repoName string, m model.Milestone) {
+	{{ base := "/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(m.Number) }}
+	@components.DropdownMenu() {
+		@components.DropdownMenuTrigger(templ.Attributes{
+			"aria-label": "Actions for milestone " + m.Title,
+			"class":      "inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+		}) {
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+		}
+		@components.DropdownMenuContent(components.DropdownAlignEnd) {
+			@components.DropdownMenuLink(base+"?edit=1", templ.Attributes{"class": "text-[13px]"}) {
+				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+				Edit
+			}
+			<form method="POST" action={ templ.SafeURL(base) }>
+				@components.CSRFField()
+				<input type="hidden" name="return" value="list"/>
+				if m.State == "open" {
+					<input type="hidden" name="action" value="close"/>
+					@components.DropdownMenuItem(templ.Attributes{"type": "submit", "class": "text-[13px]"}) {
+						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+						Close milestone
+					}
+				} else {
+					<input type="hidden" name="action" value="reopen"/>
+					@components.DropdownMenuItem(templ.Attributes{"type": "submit", "class": "text-[13px]"}) {
+						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0115-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>
+						Reopen milestone
+					}
+				}
+			</form>
+		}
+	}
 }
 
 templ milestonesTabScript() {

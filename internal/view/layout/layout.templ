@@ -322,8 +322,8 @@ templ Base(base view.BasePage, title string) {
 			</main>
 
 			<footer role="contentinfo" class="mt-20 w-full max-w-[1400px] mx-auto px-6 text-xs text-muted-foreground">
-				<div class="border-t border-border py-6 flex items-center justify-between">
-					<p class="font-mono">
+				<div class="border-t border-border py-6 flex max-sm:flex-col sm:items-center justify-between gap-3">
+					<p class="font-mono whitespace-nowrap">
 						cloudzilla / { view.Version() }
 					</p>
 					if !base.SetupPending {
@@ -531,6 +531,7 @@ templ Base(base view.BasePage, title string) {
 			<script src={ assets.URL("/static/local-time.js") } defer></script>
 			<script src={ assets.URL("/static/focus-restore.js") } defer></script>
 			<script src={ assets.URL("/static/scroll-strip.js") } defer></script>
+			<script src={ assets.URL("/static/meta-sep.js") } defer></script>
 			<script src={ assets.URL("/static/popover-fit.js") } defer></script>
 			<script src={ assets.URL("/static/shortcuts.js") } defer></script>
 			<script src={ assets.URL("/static/markdown-drafts.js") } defer></script>

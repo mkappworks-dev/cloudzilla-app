@@ -178,3 +178,20 @@ func TestSnippetWindow_MatchLongerThanWindowKeepsWholeMatch(t *testing.T) {
 		t.Fatalf("window [%d,%d) does not cover match [%d,%d)", start, end, ms, me)
 	}
 }
+
+func TestPlainMarkdownLine(t *testing.T) {
+	for in, want := range map[string]string{
+		"See [the README](../) for setup.":         "See the README for setup.",
+		"## Install `cz` with **brew**":            "Install cz with brew",
+		"- [x] Ship the *first* release":           "Ship the first release",
+		"> Note: ![logo](logo.png) is optional":    "Note: logo is optional",
+		"1. Run <https://example.test/setup> once": "Run https://example.test/setup once",
+		"| Key | Value |":                          "Key · Value",
+		"|---|:---:|":                              "",
+		"keep snake_case_names and 2*3*4 alone":    "keep snake_case_names and 2*3*4 alone",
+	} {
+		if got := plainMarkdownLine(in); got != want {
+			t.Errorf("plainMarkdownLine(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

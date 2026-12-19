@@ -79,6 +79,19 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 	if countErr != nil {
 		slog.Warn("issues: tab counts failed; showing 0", "owner", owner, "repo", repoName, "error", countErr)
 	}
+	repoEmpty := countErr == nil && openCount+closedCount == 0
+	if q.HasFilters() {
+		tabs, err := filteredTabCounts([]string{"open", "closed"}, state, total, func(s string) (int, error) {
+			f := listStoreFilter(listViewer(r), q, s, 1)
+			f.Limit = 1
+			_, n, err := h.Services.Issue.ListFiltered(r.Context(), owner, repoName, callerID, f)
+			return n, err
+		})
+		if err != nil {
+			slog.Warn("issues: filtered tab counts failed", "owner", owner, "repo", repoName, "error", err)
+		}
+		openCount, closedCount = tabs["open"], tabs["closed"]
+	}
 
 	issueIDs := make([]int64, len(issues))
 	for i, iss := range issues {
@@ -144,7 +157,7 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 		TotalPages:     totalPages,
 		PrevURL:        prevURL,
 		NextURL:        nextURL,
-		RepoEmpty:      countErr == nil && openCount+closedCount == 0,
+		RepoEmpty:      repoEmpty,
 		OpenCount:      openCount,
 		ClosedCount:    closedCount,
 		Bulk:           bulkSelect(canTriage, r, base+"/bulk", "issues", map[string]string{"open": "close", "closed": "reopen"}[state], allLabels, allMilestones, people),
@@ -322,6 +335,7 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 	}
 	if selected != nil {
 		data.Selected = selected.Body
+		data.SelectedTemplate = selected.Slug
 		data.Title = selected.Title
 	}
 	if canWrite {
@@ -331,6 +345,15 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.render(w, h.withAvatars(r, data.Collaborators...), pages.IssueNew(data))
+}
+
+func knownTemplateSlug(templates []service.IssueTemplate, slug string) string {
+	for _, t := range templates {
+		if t.Slug == slug {
+			return slug
+		}
+	}
+	return ""
 }
 
 // issueTemplateConfig is the repository's template config. Blank issues stay on without templates, so a config cannot
@@ -500,6 +523,8 @@ func (h *Handler) PageNewIssueSubmit(w http.ResponseWriter, r *http.Request) {
 			Error:          msg,
 			Title:          title,
 			TitleError:     titleErr,
+
+			SelectedTemplate: knownTemplateSlug(templates, r.FormValue("template")),
 		}
 		if canWrite {
 			h.loadIssueSidebarOptions(r, &data, repo, owner, repoName)
