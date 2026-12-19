@@ -30,6 +30,7 @@ func ReviewButtonLabel(pending int) string {
 const ReviewDialogOpenScript = "document.getElementById('review-dialog').showModal()"
 
 // The form wraps only the body, so DialogClose's own form isn't nested in it; the footer submit reaches it by id.
+// Cancelling invalid suppresses the browser's bubble, which would cover the inline rule; the submit is still blocked.
 templ ReviewDialog(d ReviewDialogData) {
 	@Dialog("review-dialog") {
 		@DialogHeader() {
@@ -54,7 +55,7 @@ templ ReviewDialog(d ReviewDialogData) {
 			id="review-form"
 			x-data={ "{ state: 'commented', pending: " + strconv.Itoa(d.PendingCount) + ", rejected: false }" }
 			x-init="$watch('state', () => rejected = false)"
-			x-on:invalid.capture="rejected = true"
+			x-on:invalid.capture.prevent="rejected = true; $event.target.focus()"
 			x-on:input="rejected = false"
 			hx-post={ d.ReviewsURL }
 			hx-swap="none"
@@ -66,6 +67,7 @@ templ ReviewDialog(d ReviewDialogData) {
 			@DialogBody() {
 				@MarkdownEditorCompact("review-body", "body", "", "Leave a summary — Markdown supported", 4, templ.Attributes{
 					":required":        "state === 'changes_requested' || (state === 'commented' && pending === 0)",
+					":aria-invalid":    "rejected ? 'true' : null",
 					"aria-describedby": "review-body-hint",
 				})
 				<p

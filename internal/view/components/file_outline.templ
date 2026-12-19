@@ -44,7 +44,7 @@ templ FileOutline(files []service.FileDiff) {
 									if f.IsBinary {
 										<span class="text-muted-foreground">binary</span>
 									} else {
-										<span class="text-success">+{ strconv.Itoa(f.Added) }</span> <span class="text-destructive">−{ strconv.Itoa(f.Deleted) }</span>
+										@DiffCounts(f.Added, f.Deleted)
 									}
 								</span>
 							</a>
@@ -80,4 +80,17 @@ func DiffPathLabel(f service.FileDiff) string {
 		return f.OldPath + " → " + f.NewPath
 	}
 	return f.DisplayPath()
+}
+
+// DiffCounts leaves out a zero side: a red −0 beside an added-only file reads as a deletion.
+templ DiffCounts(added, deleted int) {
+	if added > 0 {
+		<span class="text-success">+{ Thousands(added) }</span>
+	}
+	if added > 0 && deleted > 0 {
+		{ " " }
+	}
+	if deleted > 0 {
+		<span class="text-destructive">−{ Thousands(deleted) }</span>
+	}
 }

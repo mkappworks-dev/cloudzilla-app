@@ -30,7 +30,7 @@ templ MarkdownEditorCompact(id, name, content, placeholder string, rows int, tex
 
 templ markdownEditor(o mdEditorOpts) {
 	{{ paneHeight := mdPaneHeight(o) }}
-	<div class={ "md-editor group/md relative", templ.KV("rounded-sm border border-input bg-background font-sans", o.compact) } data-md-editor data-md-plain?={ o.plain }>
+	<div class={ "md-editor group/md relative", templ.KV("rounded-sm border border-input bg-background font-sans has-[textarea[aria-invalid=true]]:border-destructive", o.compact) } data-md-editor data-md-plain?={ o.plain }>
 		<div class={ "flex items-center gap-2 border-b border-border group-data-[md-plain]/md:hidden", templ.KV("px-3", !o.compact), templ.KV("px-1.5", o.compact) }>
 			<div role="tablist" aria-label="Editor mode" class="flex">
 				<button type="button" role="tab" id={ o.id + "-tab-write" } aria-controls={ o.id + "-pane-write" } tabindex="0" data-md-tab="write" aria-selected="true" class={ mdTabClass(o.compact), "border-foreground text-foreground font-medium" }>Write</button>

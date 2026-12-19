@@ -124,7 +124,7 @@ func markdownEditor(o mdEditorOpts) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var5 = []any{"md-editor group/md relative", templ.KV("rounded-sm border border-input bg-background font-sans", o.compact)}
+			var templ_7745c5c3_Var5 = []any{"md-editor group/md relative", templ.KV("rounded-sm border border-input bg-background font-sans has-[textarea[aria-invalid=true]]:border-destructive", o.compact)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var5...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
