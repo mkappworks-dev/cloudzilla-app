@@ -79,11 +79,11 @@ templ AuditLog(data view.AuditLogData) {
 							<tr class="text-left text-muted-foreground border-b border-border bg-muted">
 								<th scope="col" class="sm:hidden px-4 py-3 font-medium">Entry</th>
 								@components.SortHeaderClass("Time (UTC)", auditSortURL(data.Filter, "time"), auditAriaSort(data.Filter, "time"), "max-sm:hidden")
-								@components.SortHeaderClass("Actor", auditSortURL(data.Filter, "actor"), auditAriaSort(data.Filter, "actor"), "max-sm:hidden")
+								@components.SortHeaderClass("Actor", auditSortURL(data.Filter, "actor"), auditAriaSort(data.Filter, "actor"), "max-lg:hidden")
 								@components.SortHeaderClass("Action", auditSortURL(data.Filter, "action"), auditAriaSort(data.Filter, "action"), "max-sm:hidden")
-								@components.SortHeaderClass("Target", auditSortURL(data.Filter, "target"), auditAriaSort(data.Filter, "target"), "max-sm:hidden")
+								@components.SortHeaderClass("Target", auditSortURL(data.Filter, "target"), auditAriaSort(data.Filter, "target"), "max-lg:hidden")
 								<th scope="col" class="max-sm:hidden px-4 py-3 font-medium">Details</th>
-								<th scope="col" class="max-sm:hidden px-4 py-3 font-medium">IP address</th>
+								<th scope="col" class="max-lg:hidden px-4 py-3 font-medium">IP address</th>
 							</tr>
 						</thead>
 						<tbody class="divide-y divide-border">
@@ -113,14 +113,25 @@ templ AuditLog(data view.AuditLogData) {
 									</td>
 									<td class="max-sm:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
 										@auditTime(e)
+										<div class="lg:hidden mt-1 font-medium text-foreground">
+											@auditActor(e)
+										</div>
+										if e.IPAddress != "" {
+											<div class="lg:hidden mt-0.5 font-mono text-xs">{ e.IPAddress }</div>
+										}
 									</td>
-									<td class="max-sm:hidden px-4 py-3 font-medium text-foreground">
+									<td class="max-lg:hidden px-4 py-3 font-medium text-foreground">
 										@auditActor(e)
 									</td>
 									<td class="max-sm:hidden px-4 py-3">
 										@auditAction(e)
+										if e.TargetType != "" || e.TargetName != "" {
+											<div class="lg:hidden mt-1.5 text-foreground">
+												@auditTarget(e)
+											</div>
+										}
 									</td>
-									<td class="max-sm:hidden px-4 py-3 text-foreground">
+									<td class="max-lg:hidden px-4 py-3 text-foreground">
 										@auditTarget(e)
 									</td>
 									<td class="max-sm:hidden px-4 py-3 text-xs">
@@ -130,7 +141,7 @@ templ AuditLog(data view.AuditLogData) {
 											<span class="text-muted-foreground">—</span>
 										}
 									</td>
-									<td class="max-sm:hidden px-4 py-3 text-muted-foreground font-mono text-xs">{ e.IPAddress }</td>
+									<td class="max-lg:hidden px-4 py-3 text-muted-foreground font-mono text-xs">{ e.IPAddress }</td>
 								</tr>
 							}
 						</tbody>
