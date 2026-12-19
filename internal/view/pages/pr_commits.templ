@@ -59,20 +59,22 @@ templ pullCommitsBody(data view.PullCommitsData) {
 				</p>
 				<ol class={ "divide-y divide-border", templ.KV("[&>li:last-child]:rounded-b-md", i == len(days)-1) }>
 					for _, c := range day.Commits {
-						<li class="px-4 py-3 flex items-center gap-3 hover:bg-muted/40">
+						<li class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap hover:bg-muted/40">
 							@components.Initials(c.Author, components.AvatarSizeSM, c.Author)
 							<div class="min-w-0 flex-1">
-								<a href={ templ.SafeURL(repoBase + "/commit/" + c.FullHash) } class="block text-[13.5px] font-medium hover:underline truncate">{ firstLine(c.Message) }</a>
+								<a href={ templ.SafeURL(repoBase + "/commit/" + c.FullHash) } class="block text-[13.5px] font-medium hover:underline break-words md:truncate">{ firstLine(c.Message) }</a>
 								<p class="text-[12px] text-muted-foreground mt-0.5">
 									<span class="font-medium">{ c.Author }</span>
 									committed at
 									<time datetime={ timefmt.ISO(c.AuthorTime) } title={ timefmt.DateTime(c.AuthorTime) }>{ timefmt.Clock(c.AuthorTime) }</time>
 								</p>
 							</div>
-							<a href={ templ.SafeURL(repoBase + "/commit/" + c.FullHash) } class="text-xs font-mono text-muted-foreground hover:underline shrink-0">{ c.Hash }</a>
-							@components.SignatureBadge(c.Signature)
-							@components.CopyText(c.FullHash, "Copy commit SHA")
-							@components.BrowseAtCommit(codeurl.Path(data.OwnerName, data.Repo.Name, "tree", c.FullHash, ""))
+							<div class="flex w-full items-center gap-3 pl-9 md:w-auto md:shrink-0 md:pl-0">
+								<a href={ templ.SafeURL(repoBase + "/commit/" + c.FullHash) } class="text-xs font-mono text-muted-foreground hover:underline shrink-0">{ c.Hash }</a>
+								@components.SignatureBadge(c.Signature)
+								@components.CopyText(c.FullHash, "Copy commit SHA")
+								@components.BrowseAtCommit(codeurl.Path(data.OwnerName, data.Repo.Name, "tree", c.FullHash, ""))
+							</div>
 						</li>
 					}
 				</ol>

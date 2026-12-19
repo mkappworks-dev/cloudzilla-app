@@ -181,7 +181,7 @@ templ pullCompareChanges(data *view.PullCompareData, oob bool) {
 			for _, f := range compareFiles(c.Diff.Files) {
 				<details class="rounded-md border border-border overflow-hidden" open?={ f.Open }>
 					<summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer">
-						<span class="font-mono font-medium truncate">{ f.File.DisplayPath() }</span>
+						<span class="font-mono font-medium truncate min-w-0 [direction:rtl]"><bdi>{ f.File.DisplayPath() }</bdi></span>
 						<span class="ml-auto font-mono text-xs shrink-0">
 							if f.File.Added > 0 {
 								<span class="text-success">+{ strconv.Itoa(f.File.Added) }</span>

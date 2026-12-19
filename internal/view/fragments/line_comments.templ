@@ -30,7 +30,7 @@ templ LineThread(data view.ThreadFragData) {
 						<span class="inline-flex items-center h-[20px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Outdated</span>
 					}
 					if t.Detached {
-						<span class="font-mono text-xs text-muted-foreground truncate">{ t.Path }:{ strconv.Itoa(t.Line) }</span>
+						<span class="font-mono text-xs text-muted-foreground truncate min-w-0 [direction:rtl]"><bdi>{ t.Path }:{ strconv.Itoa(t.Line) }</bdi></span>
 					}
 					<span class="text-muted-foreground">
 						if t.Resolved() {

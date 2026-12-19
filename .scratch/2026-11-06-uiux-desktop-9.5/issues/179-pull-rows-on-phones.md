@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 13 re-score (audit.md, "Wave 13 re-score"): Codex findings 7 and 23; Claude shards 2 (finding 5) and 4 (finding 1). States `pull-files`, `pull-unresolved-link-viewport`, `w12-pull-files-wrap`, `pull-commits`, `pull-commits-day-groups` at 390.
 
@@ -17,5 +17,5 @@ File headers truncate paths from the end (`src/cache_appl…`), losing the file 
 
 ## Acceptance criteria
 
-- [ ] At 390 every file header shows its file name and commit titles read in full
-- [ ] Mock and real match in both themes
+- [x] At 390 every file header shows its file name and commit titles read in full
+- [x] Mock and real match in both themes
