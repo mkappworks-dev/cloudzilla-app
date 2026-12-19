@@ -1,0 +1,44 @@
+package pages_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
+)
+
+func TestMilestoneDetail_CompleteMilestoneOffersClose(t *testing.T) {
+	data := view.MilestoneDetailData{
+		Owner: "o", RepoName: "r", CanWrite: true, Tab: "issues", State: "closed", Page: 1, TotalPages: 1,
+		Milestone:        model.Milestone{Number: 3, Title: "v1", State: "open"},
+		IssueClosedCount: 1,
+	}
+	out := render(t, pages.MilestoneDetail(data))
+	if !strings.Contains(out, "All done") || strings.Count(out, `name="action" value="close"`) != 2 {
+		t.Errorf("a complete open milestone should say All done with its own Close: %s", out)
+	}
+
+	data.IssueOpenCount = 1
+	if out := render(t, pages.MilestoneDetail(data)); strings.Contains(out, "All done") {
+		t.Error("a milestone with open work is not done")
+	}
+	data.IssueOpenCount, data.Milestone.State = 0, "closed"
+	if out := render(t, pages.MilestoneDetail(data)); strings.Contains(out, "All done") {
+		t.Error("a closed milestone needs no Close prompt")
+	}
+}
+
+func TestMilestones_RowMenuHoldsEditAndClose(t *testing.T) {
+	out := render(t, pages.Milestones(view.MilestonesData{
+		Owner: "o", RepoName: "r", CanWrite: true,
+		OpenMilestones:   []model.Milestone{{Number: 1, Title: "v1", State: "open", ClosedCount: 2}},
+		ClosedMilestones: []model.Milestone{{Number: 2, Title: "v0", State: "closed"}},
+	}))
+	for _, want := range []string{`href="/o/r/milestones/1?edit=1"`, "Close milestone", "Reopen milestone", `name="return" value="list"`, "Ready to close"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("milestone list is missing %q", want)
+		}
+	}
+}

@@ -849,11 +849,24 @@ document.addEventListener('alpine:init', () => {
         if (count) count.textContent = text;
         const stageCount = this.board.querySelector(`[data-stage-count="${col.dataset.columnId}"]`);
         if (stageCount) stageCount.textContent = text;
+        const stage = this.board.querySelector(`[data-stage="${col.dataset.columnId}"]`);
+        if (stage) stage.toggleAttribute('data-stage-none', on && visible === 0);
         const empty = col.querySelector('[data-filter-empty]');
         if (empty) empty.hidden = !(on && cards.length > 0 && visible === 0);
       });
       this.total = total;
       this.shown = shown;
+      // A phone shows one stage: when the filter leaves it empty, open the first stage that has a match. On load this
+      // runs before Alpine has bound the stage buttons (the filter bar comes first) or restored the saved stage, so it
+      // waits a task.
+      if (on && shown > 0) {
+        setTimeout(() => {
+          const current = this.board.querySelector('[data-stage][aria-pressed="true"]');
+          if (!current || !current.hasAttribute('data-stage-none')) return;
+          const first = this.board.querySelector('[data-stage]:not([data-stage-none])');
+          if (first) first.click();
+        });
+      }
       this.announce = on ? shown + ' of ' + total + ' cards match' : '';
     },
   }));

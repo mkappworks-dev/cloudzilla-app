@@ -126,6 +126,21 @@ func (s *ProjectService) SetProjectClosed(ctx context.Context, projectID, userID
 	return s.GetProject(ctx, projectID)
 }
 
+// UpdateProjectDetails renames a board and sets its description. Requires write access, as creating one does.
+func (s *ProjectService) UpdateProjectDetails(ctx context.Context, projectID, userID int64, name, description string) (*model.Project, error) {
+	repo, err := s.repoForProject(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	if !s.repos.CanWrite(ctx, repo, userID) {
+		return nil, ErrForbidden
+	}
+	if err := s.projects.UpdateProjectDetails(ctx, projectID, name, description); err != nil {
+		return nil, err
+	}
+	return s.GetProject(ctx, projectID)
+}
+
 func (s *ProjectService) GetProject(ctx context.Context, id int64) (*model.Project, error) {
 	p, err := s.projects.GetProject(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {

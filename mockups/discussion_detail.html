@@ -55,7 +55,8 @@
     <div class="space-y-5 min-w-0 lg:col-start-1 lg:row-start-1">
         <div class="rounded-md border border-success/40 bg-success/10 p-3 flex items-center gap-2.5 text-[13px]">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-success shrink-0" aria-hidden="true"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-          <span><strong class="text-foreground">Answered</strong> — <a href="#reply-1" class="text-foreground hover:underline">daisy's reply</a> was marked as the answer.</span>
+          <span class="min-w-0 flex-1"><strong class="text-foreground">Answered</strong> by daisy</span>
+          <a href="#reply-1" class="shrink-0 font-medium text-foreground hover:underline">Jump to answer <span aria-hidden="true">↓</span></a>
         </div>
 
       <article id="discussion-description" class="rounded-md border border-border bg-card overflow-hidden">
@@ -226,10 +227,6 @@ Not committing to anything yet — looking for a steer.</textarea></div>
           <header class="px-4 py-2.5 border-b flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] border-success/30 bg-success/10">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="daisy">D</span>
             <strong class="text-foreground">daisy</strong>
-          <span class="inline-flex items-center gap-1 text-success font-medium">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            Answer
-          </span>
             <span class="text-muted-foreground">replied</span>
             <time class="text-muted-foreground ml-auto whitespace-nowrap" title="May 12, 2026 11:42 UTC">May 12, 2026</time>
           </header>
@@ -255,11 +252,13 @@ Not committing to anything yet — looking for a steer.</textarea></div>
             </div>
             <div class="ml-auto flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
               <a href="?reply_to=1#reply-box-1" data-reply-to="1" data-reply-who="daisy" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Reply</a>
-              <span class="inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              Marked as answer
-            </span>
-            <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-secondary text-secondary-foreground hover:bg-secondary/80 h-8 px-3 text-[13px]">Unmark answer</button>
+              <span class="inline-flex items-center gap-2">
+                <span class="inline-flex items-center gap-1 text-[13px] font-medium text-success">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  Answer
+                </span>
+                <button type="button" aria-label="Unmark as answer" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground px-3 text-[13px] h-10 lg:h-8">Unmark</button>
+              </span>
             </div>
           </footer>
         </article>
@@ -301,8 +300,11 @@ Not committing to anything yet — looking for a steer.</textarea></div>
           <form hidden data-reply-form="1" method="post" action="discussion_detail.html" onsubmit="return false" class="rounded-md border border-border bg-card p-3 space-y-2">
             <input type="hidden" name="parent_id" value="1">
             <input type="hidden" name="reply_to" value="1">
-            <label for="reply-box-1" class="sr-only">Reply to thread</label>
-            <textarea id="reply-box-1" rows="3" class="w-full rounded-md border border-input bg-field px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" placeholder="Reply…"></textarea>
+            <label for="reply-box-1" class="block text-[12px] text-muted-foreground">
+              Replying to
+              <a href="#reply-1" data-reply-parent class="font-medium text-foreground hover:underline">daisy</a>
+            </label>
+            <div data-markdown-editor data-compact data-id="reply-box-1" data-rows="4" data-placeholder="Reply…" data-attrs="required"><textarea></textarea></div>
             <div class="flex justify-end gap-2">
               <a href="discussion_detail.html" data-reply-cancel class="inline-flex items-center h-10 lg:h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</a>
               <button type="submit" class="inline-flex items-center justify-center rounded-md font-medium h-10 lg:h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Reply</button>
@@ -367,8 +369,11 @@ Not committing to anything yet — looking for a steer.</textarea></div>
           <form hidden data-reply-form="3" method="post" action="discussion_detail.html" onsubmit="return false" class="rounded-md border border-border bg-card p-3 space-y-2">
             <input type="hidden" name="parent_id" value="3">
             <input type="hidden" name="reply_to" value="3">
-            <label for="reply-box-3" class="sr-only">Reply to thread</label>
-            <textarea id="reply-box-3" rows="3" class="w-full rounded-md border border-input bg-field px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" placeholder="Reply…"></textarea>
+            <label for="reply-box-3" class="block text-[12px] text-muted-foreground">
+              Replying to
+              <a href="#reply-3" data-reply-parent class="font-medium text-foreground hover:underline">malith</a>
+            </label>
+            <div data-markdown-editor data-compact data-id="reply-box-3" data-rows="4" data-placeholder="Reply…" data-attrs="required"><textarea></textarea></div>
             <div class="flex justify-end gap-2">
               <a href="discussion_detail.html" data-reply-cancel class="inline-flex items-center h-10 lg:h-8 px-3 text-[13px] rounded-md border border-input hover:bg-muted">Cancel</a>
               <button type="submit" class="inline-flex items-center justify-center rounded-md font-medium h-10 lg:h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Reply</button>
@@ -451,7 +456,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
     if (!side.children.length) {
       var none = document.createElement('span');
       none.className = 'text-xs text-muted-foreground';
-      none.textContent = 'None yet';
+      none.textContent = 'No labels';
       side.appendChild(none);
     }
   }
@@ -477,7 +482,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
 })();
 </script>
 <script>
-  // Mock only: Reply opens one inline form at the foot of its thread, prefilled with the person replied to.
+  // Mock only: Reply opens one inline form at the foot of its thread, naming and mentioning the reply it answers.
   (function () {
     var forms = document.querySelectorAll('[data-reply-form]');
     function closeAll() { forms.forEach(function (f) { f.hidden = true; }); }
@@ -487,6 +492,9 @@ Not committing to anything yet — looking for a steer.</textarea></div>
         closeAll();
         var thread = b.closest('[data-thread]'), f = thread.querySelector('[data-reply-form]');
         f.querySelector('[name=reply_to]').value = b.getAttribute('data-reply-to');
+        var parent = f.querySelector('[data-reply-parent]');
+        parent.textContent = b.getAttribute('data-reply-who');
+        parent.setAttribute('href', '#reply-' + b.getAttribute('data-reply-to'));
         thread.querySelector('details').open = true;
         f.hidden = false;
         var t = f.querySelector('textarea'); t.value = '@' + b.getAttribute('data-reply-who') + ' '; t.focus();

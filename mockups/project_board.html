@@ -179,11 +179,15 @@
 
     <div id="board-filter"></div>
 
-    <div class="group/board" data-staged>
+    <div class="group/board relative" data-staged>
       <div class="hidden max-sm:group-data-staged/board:block mb-3 rounded-md border border-border bg-muted/50 p-1">
         <div id="stages" data-scroll-strip role="group" aria-label="Stages" class="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
       </div>
-      <div id="board" data-scroll-strip class="flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col"></div>
+      <button type="button" onclick="document.getElementById('board').scrollBy({ left: document.getElementById('board').clientWidth - 64, behavior: 'smooth' })" aria-label="Scroll to more columns" class="absolute right-0 top-2 z-10 hidden h-8 items-center gap-1 rounded-full border border-border bg-card pl-3 pr-2 text-[12px] font-medium text-foreground shadow-sm hover:bg-accent group-has-[[data-board-columns][data-scroll-more~=end]]/board:inline-flex">
+        More columns
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
+      </button>
+      <div id="board" data-scroll-strip data-board-columns class="flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col"></div>
     </div>
   </div>
 </main>
@@ -311,9 +315,10 @@
   function colCount(col) { return filtering() ? col.cards.filter(matches).length + ' of ' + col.cards.length : col.cards.length; }
   // Below sm the board shows one column, picked in the stage strip; the app keeps the choice per tab.
   var stage = cols[0].id;
+  function stageEmpty(col) { return filtering() && !col.cards.some(matches); }
   function stagesHTML() {
     return cols.map(function (col) {
-      return '<button type="button" data-stage="' + col.id + '" aria-pressed="' + (col.id === stage) + '" class="flex-none inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-xs aria-pressed:inset-ring aria-pressed:inset-ring-border">' +
+      return '<button type="button" data-stage="' + col.id + '" aria-pressed="' + (col.id === stage) + '"' + (stageEmpty(col) ? ' data-stage-none' : '') + ' class="flex-none inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-[13px] whitespace-nowrap text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground aria-pressed:shadow-xs aria-pressed:inset-ring aria-pressed:inset-ring-border data-stage-none:opacity-50">' +
         '<span class="max-w-48 truncate">' + esc(col.name) + '</span><span class="rounded-full bg-muted px-1.5 font-mono text-xs font-normal text-muted-foreground">' + colCount(col) + '</span></button>';
     }).join('');
   }
@@ -399,6 +404,10 @@
   function render() {
     renderFilter();
     if (!cols.some(function (c) { return c.id === stage; })) stage = cols.length ? cols[0].id : 0;
+    // A filter that leaves the shown stage empty opens the first stage with a match, as kanban.js does.
+    var shownCol = cols.filter(function (c) { return c.id === stage; })[0];
+    var firstHit = cols.filter(function (c) { return !stageEmpty(c); })[0];
+    if (shownCol && stageEmpty(shownCol) && firstHit) stage = firstHit.id;
     $('stages').innerHTML = stagesHTML();
     board.innerHTML = cols.map(colHTML).join('') +
       '<div class="flex-none w-72 max-sm:group-data-staged/board:w-full"><button type="button" id="add-column-btn" class="flex h-11 w-full items-center justify-center rounded-md border border-dashed border-border-strong text-[13px] text-muted-foreground hover:border-ring hover:text-foreground">+ Add column</button></div>';

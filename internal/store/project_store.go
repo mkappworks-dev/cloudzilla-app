@@ -123,6 +123,14 @@ func (s *ProjectStore) SetProjectClosed(ctx context.Context, id int64, closed bo
 	return err
 }
 
+func (s *ProjectStore) UpdateProjectDetails(ctx context.Context, id int64, name, description string) error {
+	_, err := s.db.ExecContext(ctx,
+		`UPDATE projects SET name = $2, description = $3, updated_at = NOW() WHERE id = $1`,
+		id, name, description,
+	)
+	return err
+}
+
 func (s *ProjectStore) GetProject(ctx context.Context, id int64) (*model.Project, error) {
 	var p model.Project
 	err := s.db.QueryRowContext(ctx,

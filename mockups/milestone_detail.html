@@ -111,6 +111,17 @@ Exit criteria:
           </form>
         </section>
 
+        <section id="ms-all-done-section" hidden class="flex flex-wrap items-center gap-3 rounded-md border border-success/30 bg-success/10 px-4 py-3" aria-labelledby="ms-all-done">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 text-success" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><polyline points="8 12.5 11 15.5 16 9.5"></polyline></svg>
+          <div class="min-w-0 flex-1">
+            <h2 id="ms-all-done" class="text-[13px] font-medium">All done</h2>
+            <p class="text-[12px] text-muted-foreground">Every issue and pull request in this milestone is closed.</p>
+          </div>
+          <form id="ms-all-done-form">
+            <button type="submit" class="inline-flex items-center justify-center rounded-md text-[13px] font-medium h-8 px-3 bg-primary text-primary-foreground hover:bg-primary/90">Close milestone</button>
+          </form>
+        </section>
+
         <section class="rounded-md border border-border bg-card overflow-hidden" aria-label="Issues and pull requests in this milestone">
           <nav class="flex items-center gap-1 border-b border-border px-2 text-sm" aria-label="Milestone items">
             <a href="#" data-tab="issues" class="px-3 py-2.5 -mb-px border-b-2 border-foreground font-medium text-foreground">
@@ -551,6 +562,27 @@ Exit criteria:
   var isOpen = true;
   var CLOSE_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>';
   var REOPEN_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="shrink-0" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0115-6.7L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 01-15 6.7L3 16"></path><path d="M3 21v-5h5"></path></svg>';
+  // Mock only: ?complete=1 draws an open milestone whose items are all closed: All done offers Close, and each tab
+  // opens on Closed. ?edit=1 opens the title and description editors, as the list's Edit action does.
+  var q = new URLSearchParams(location.search);
+  if (q.get('complete') === '1') {
+    counts = { issues: { open: 0, closed: 11 }, pulls: { open: 0, closed: 5 } };
+    state = 'closed';
+    render();
+    $('ms-all-done-section').hidden = false;
+    document.querySelector('[aria-labelledby="ms-progress"] [style]').style.width = '100%';
+    document.querySelector('[aria-labelledby="ms-progress"] p').firstChild.textContent = '100%';
+    var li = document.querySelectorAll('[aria-labelledby="ms-progress"] li');
+    li[0].textContent = 'Issues: 11 closed · 0 open';
+    li[1].textContent = 'Pull requests: 5 closed · 0 open';
+    document.querySelectorAll('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { state = 'closed'; render(); }); });
+  }
+  if (q.get('edit') === '1') $('ms-title-edit').click();
+  $('ms-all-done-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('ms-all-done-section').hidden = true;
+    $('ms-toggle-form').requestSubmit();
+  });
   $('ms-toggle-form').addEventListener('submit', function (e) {
     e.preventDefault();
     isOpen = !isOpen;
