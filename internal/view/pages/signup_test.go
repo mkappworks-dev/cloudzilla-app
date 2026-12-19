@@ -46,7 +46,7 @@ func TestRegisterComplete_UsableLink_ShowsEmailReadOnlyForm(t *testing.T) {
 
 func TestRegisterComplete_NoSignup_ShowsInvalidLinkWithoutForm(t *testing.T) {
 	body := renderPage(t, RegisterComplete(view.RegisterCompleteData{}))
-	if !strings.Contains(body, "This link is no longer valid") || strings.Contains(body, `name="username"`) {
+	if !strings.Contains(body, "This link isn&#39;t valid") || strings.Contains(body, `name="username"`) {
 		t.Errorf("want the invalid-link page without a form:\n%s", body)
 	}
 }

@@ -216,7 +216,10 @@ minutes, counted per user across all of these actions and the `/auth/2fa` code p
 of the window with `429` (`reauth_throttled`). This stops a stolen session from guessing the password. The counts live
 on the user row (`reauth_failures`, `reauth_window_start`, migration 094), so every instance shares them. Each attempt
 is claimed with one conditional `UPDATE` before the password is checked, so concurrent guesses can't get past the limit,
-and a success gives its attempt back. The window runs from its first failure and doesn't slide.
+and a success gives its attempt back. The window runs from its first failure and doesn't slide. While the window is
+spent, the identity dialog (`components.ConfirmIdentityDialog`) disables Confirm and says when it opens again
+(`components.ReauthLocked`, from `ReauthService.LockedUntil`): a refused dialog request gets that notice in its error
+slot, and a page rendered during the lockout draws the dialog locked. The dialog re-enables itself at that time.
 
 ### Device login
 
@@ -751,8 +754,15 @@ token, unknown ones included, gets the same generic "no longer valid" page witho
 invitations stay in the table and their email now belongs to a registered account. That page, and the dead self-service
 sign-up link's, show the same recovery contact box as the forgot-password page (the published contact, else "ask the
 person who runs it"; never a list of administrators, since any token reaches the page), because a signed-out visitor has
-no other way to ask for a new link. A wrong email or password on `/login` is one form-level alert, "Email or password is
-incorrect.", and marks no field, since it can't say which was wrong.
+no other way to ask for a new link.
+
+A dead reset, verification or sign-up link shares one layout (`deadLink` in `password_reset.templ`): the reason, the
+next step, and that step as the primary button. With email configured the step is a new link; without it, the reset and
+verification pages show the contact box under "Ask an administrator" instead, and the sign-up page points at the direct
+sign-up form, which is what `/register` serves when email is off.
+
+A wrong email or password on `/login` is one form-level alert, "Email or password is incorrect.", and marks no field,
+since it can't say which was wrong.
 
 ## Self-Service Signup
 

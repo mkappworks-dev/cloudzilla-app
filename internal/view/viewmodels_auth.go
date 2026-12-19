@@ -65,6 +65,8 @@ type VerifyEmailData struct {
 	Token string
 	// CanResend is set when outgoing email works, so a dead link can offer a new one.
 	CanResend bool
+	// Help is drawn on a dead link when CanResend is false.
+	Help AuthContact
 }
 
 // RegisterEmailData holds template data for the email-first registration form.
@@ -87,6 +89,8 @@ type RegisterCompleteData struct {
 	Username string
 	Error    string
 	Help     AuthContact
+	// CanRequest is set when sign-up links can be emailed; without it a dead link points at the direct sign-up form.
+	CanRequest bool
 }
 
 // ForgotPasswordData holds template data for the forgot-password form. Sent
@@ -109,6 +113,9 @@ type ResetPasswordData struct {
 	BasePage
 	Link  model.PasswordResetLink
 	Error string
+	// CanRequest is set when outgoing email works; without it a dead link shows Help instead.
+	CanRequest bool
+	Help       AuthContact
 }
 
 // Unsubscribe link states for UnsubscribeData.State.

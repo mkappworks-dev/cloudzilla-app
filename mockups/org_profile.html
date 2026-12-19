@@ -67,7 +67,7 @@
       <section id="people-view" hidden aria-labelledby="all-people-heading">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
           <h2 id="all-people-heading" class="text-sm font-semibold tracking-tight">People <span class="font-normal text-muted-foreground">· 47</span></h2>
-          <button type="button" data-owner-only onclick="document.getElementById('invite-member-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg> Invite member</button>
+          <button type="button" data-owner-only onclick="document.getElementById('invite-member-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg> Add member</button>
         </div>
         <form method="get" action="org_profile.html" role="search" aria-label="Search members" class="flex flex-wrap items-center gap-2 mb-3">
           <input type="hidden" name="tab" value="people" />
@@ -410,8 +410,8 @@
 <dialog id="invite-member-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="invite-member-dialog-title">
   <form id="invite-form" method="dialog">
     <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
-      <h2 id="invite-member-dialog-title" class="text-base font-semibold leading-tight">Invite member to acme-corp</h2>
-      <p class="text-[13px] text-muted-foreground leading-snug">By @handle. They'll get access to org-wide resources immediately. If you also want them on a team, add them there afterward.</p>
+      <h2 id="invite-member-dialog-title" class="text-base font-semibold leading-tight">Add member to acme-corp</h2>
+      <p class="text-[13px] text-muted-foreground leading-snug">Add someone by their @handle. They get access to org-wide resources right away; to put them on a team, add them there afterward.</p>
     </div>
     <div class="p-5 text-sm">
       <div class="flex flex-col gap-4">
@@ -432,7 +432,7 @@
     </div>
     <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
       <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-      <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Send invitation</button>
+      <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Add member</button>
     </div>
   </form>
 </dialog>

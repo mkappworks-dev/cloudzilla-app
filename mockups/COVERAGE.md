@@ -162,16 +162,17 @@ Mocks show the happy path. These real states are not drawn:
   mock with `?admin_mode=1` or `data-admin-mode` on `#cz-header` shows the "Acting as instance admin" banner and drops
   "Enter admin mode" from the user menu. `forbidden.html` draws the 403 page, with the superadmin hint behind
   `?admin_hint=1`. The identity dialog that "Enter admin mode" opens is drawn with its password factor only (type
-  `wrong` for the inline refusal, or open `?identity_error=1`).
+  `wrong` for the inline refusal, or open `?identity_error=1`); `?identity_locked=1` opens it locked after too many
+  wrong attempts, with Confirm disabled and the unlock time.
 - **Without JavaScript.** Any mock with `?nojs=1` applies the app's no-script stylesheet: controls marked `js-only`
   (palette openers, the theme toggle, the Markdown toolbar and Preview tab, the drop-files hint, Copy buttons, Go to
   file) hide, and the header shows its Search link and labelled Sign out. The page's own scripts still run.
 - **Confirming in the identity dialog.** `settings.html`, `org_settings.html`, `account_settings.html` and
   `admin_user.html` load `identity-dialog.js`, which draws the same dialog for every form marked `data-confirm-identity`
   (password only, plus a two-factor code on `admin_user.html` and once 2FA is on in `account_settings.html`). Any
-  password but `wrong` confirms; `wrong` shows the refusal inside the dialog, and `?identity_error=1` opens it that way.
-  Not drawn: the provider and emailed-code factors, and the password change, OAuth consent and device approval pages,
-  which keep their fields inline.
+  password but `wrong` confirms; `wrong` shows the refusal inside the dialog, and `?identity_error=1` opens it that way
+  (`?identity_locked=1` opens it locked). Not drawn: the provider and emailed-code factors, and the password change,
+  OAuth consent and device approval pages, which keep their fields inline.
 - **Admin.** The identity-confirm dialog (password, two-factor and provider factors), the SSO success and error banners,
   and users and audit-log pages beyond the first. The mock uses the generic confirm dialog instead.
 
@@ -234,12 +235,12 @@ Some controls and forms have no behaviour. In particular:
   a canned link. `stars.html` pages 4 rows at a time, so its pager shows with six stars.
 - **Mock-only state:** `profile.html?state=other` draws another user's profile, with Follow in place of Edit profile and
   Share; `?tab=followers` and `?tab=following` draw the two lists the counts link to, and `&empty=1` draws them empty.
-- **Mock-only state:** `invite.html?state=invalid` and `signup_complete.html?state=invalid` draw the dead-link pages
-  with the recovery contact box (`&contact=none` draws the box with no published contact);
-  `verify_email.html?state=expired` and `?state=invalid` draw the dead verification link, signed out, and with
-  `&signed_in=1` the version that offers Send a new link (the real page shows the button only when the instance can send
-  email; `&nosmtp=1` draws the version without it). `forgot_password.html?nosmtp=1&contact=none` draws the no-contact
-  box.
+- **Mock-only state:** `invite.html?state=invalid` draws the dead invitation with the recovery contact box
+  (`&contact=none` draws the box with no published contact). `reset_password.html`, `verify_email.html` and
+  `signup_complete.html` draw the shared dead-link layout with `?state=invalid` (and `?state=expired` for the first
+  two); `&nosmtp=1` draws each for an instance that can't send email, with the "Ask an administrator" contact box (or,
+  on sign-up, Create account), and `verify_email.html` adds `&signed_in=1` for the version that offers Send a new link.
+  `forgot_password.html?nosmtp=1&contact=none` draws the no-contact box.
 - **Mock-only state:** `issue_new.html?chooser=1` shows the template chooser, each template's `about` under its name;
   `?template=bug_report` fills the form from that template's front matter (title, the `bug` label, an assignee) and
   body. `?chooser=1&config=1` draws the chooser for a repository whose `ISSUE_TEMPLATE/config.yml` turns blank issues

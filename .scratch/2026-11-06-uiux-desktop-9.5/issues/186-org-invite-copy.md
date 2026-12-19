@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 13 re-score (audit.md, "Wave 13 re-score"): Codex finding 50 and Claude shard 6 finding 3 (`w12-org-invite-member-dialog`).
 
@@ -16,5 +16,5 @@ The dialog says the person gets access immediately, then confirms with "Send inv
 
 ## Acceptance criteria
 
-- [ ] Button and copy agree in both themes
-- [ ] Mock and real match
+- [x] Button and copy agree in both themes
+- [x] Mock and real match

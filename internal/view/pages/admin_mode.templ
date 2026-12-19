@@ -24,7 +24,9 @@ templ AdminMode(data view.AdminModeData) {
 					</p>
 				</div>
 				<ul class="list-disc pl-5 text-sm text-muted-foreground space-y-1">
-					<li>It needs your password or second factor again.</li>
+					if data.Confirm.Any() {
+						<li>{ "It needs " + data.Confirm.Needs() + " again." }</li>
+					}
 					<li>It applies to this browser only. It ends { adminModeEnds(data.TTL) }, or sooner when you select Leave admin mode, sign out or change your password.</li>
 					<li>Every change made because of it is written to the audit log.</li>
 					<li>It never applies to API tokens, git or SSH.</li>

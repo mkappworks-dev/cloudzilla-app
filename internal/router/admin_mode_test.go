@@ -2,6 +2,7 @@ package router_test
 
 import (
 	"database/sql"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -194,4 +195,33 @@ func TestAdminMode_LogoutEndsItAndTheActionIsAuditedWithItsRequest(t *testing.T)
 		t.Errorf("after logout the old cookie still works: got %d, want 403", got)
 	}
 	waitForAudit(t, db, adminID, "admin.mode.leave", 1)
+}
+
+// Once the attempts are spent, the dialog is told when confirming opens again, and the page renders it locked.
+func TestAdminMode_LockoutSaysWhenItEnds(t *testing.T) {
+	h, _, db := newVerificationRouter(t, config.SMTPConfig{})
+	suffix := testutil.UniqueSuffix(t)
+	adminID := testutil.SeedSuperadmin(t, db, suffix)
+	testutil.SetPassword(t, db, adminID, adminPassword)
+	admin := superadminJWT(t, adminID, "testadmin_"+suffix)
+	enter := func() *http.Response {
+		req := browserRequest(http.MethodPost, "/admin/mode", admin, url.Values{"password": {"wrong"}})
+		req.Header.Set("HX-Request", "true")
+		return serve(h, req).Result()
+	}
+
+	var body string
+	for i := 0; i < 6; i++ {
+		resp := enter()
+		b, _ := io.ReadAll(resp.Body)
+		body = string(b)
+	}
+	if !strings.Contains(body, "data-reauth-locked=") || !strings.Contains(body, "Too many incorrect passwords. Try again at") || strings.Contains(body, "or codes") {
+		t.Errorf("locked refusal = %q; want the unlock time, naming only passwords", body)
+	}
+
+	page := serve(h, browserRequest(http.MethodGet, "/admin/mode", admin, nil)).Body.String()
+	if !strings.Contains(page, "It needs your password again.") || !strings.Contains(page, "data-reauth-locked=") {
+		t.Errorf("admin mode page while locked lacks the lockout or names a second factor the account lacks")
+	}
 }

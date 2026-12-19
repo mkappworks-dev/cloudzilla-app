@@ -1,6 +1,9 @@
 package components
 
-import "regexp"
+import (
+	"regexp"
+	"time"
+)
 
 // ConfirmFactors says which factors a user confirms sensitive actions with;
 // see service.Factors. Provider is "google" or "saml" for an account that
@@ -15,6 +18,23 @@ type ConfirmFactors struct {
 	ProviderReady  bool
 	ProviderFailed bool
 	Unavailable    bool
+	// LockedUntil is when confirming opens again after too many wrong attempts; zero while it is open.
+	LockedUntil time.Time
+}
+
+func (f ConfirmFactors) Locked() bool { return time.Now().Before(f.LockedUntil) }
+
+// Attempts names what the user got wrong, for "Too many incorrect …", so a password-only account isn't told about codes.
+func (f ConfirmFactors) Attempts() string {
+	passwords := f.Password || f.Directory
+	codes := f.Code || f.Email || f.Provider != ""
+	switch {
+	case passwords && codes:
+		return "passwords or codes"
+	case codes:
+		return "codes"
+	}
+	return "passwords"
 }
 
 // Any reports whether a form has anything to show for f.

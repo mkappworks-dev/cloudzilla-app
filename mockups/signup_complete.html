@@ -22,21 +22,7 @@
       <h1 class="mt-1 text-xl font-semibold tracking-tight">Finish creating your account</h1>
       <p class="mt-2 text-[13px] text-muted-foreground">Choose a username and password.</p>
     </div>
-    <div id="dead" hidden>
-    <div class="text-center mb-6">
-      <a href="index.html" class="inline-flex" aria-label="Cloudzilla home" title="Cloudzilla home"><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a>
-      <p class="mt-4 font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Cloudzilla</p>
-      <h1 class="mt-1 text-xl font-semibold tracking-tight">This link is no longer valid</h1>
-      <p class="mt-2 text-[13px] text-muted-foreground">It may have expired, been used already, or been replaced by a newer link. Request a new one to finish creating your account.</p>
-    </div>
-    <a href="register.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm w-full mb-4">Request a new link</a>
-    <div id="contact" class="mb-4 rounded-md border border-border bg-muted/40 p-4 text-sm space-y-2">
-      <p class="font-medium">Not getting the email?</p>
-      <p class="break-all font-mono text-[12px] text-muted-foreground">it-help@example.com</p>
-      <a href="mailto:it-help@example.com" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Email the administrator</a>
-    </div>
-    <p class="mt-5 text-center text-[12px] text-muted-foreground">Already have an account? <a href="login.html" class="text-foreground underline underline-offset-2 hover:no-underline">Sign in</a></p>
-  </div>
+    <div id="dead" hidden></div>
     <div id="live">
     <div id="error" hidden class="mb-4 p-3 rounded-md border border-destructive/40 bg-destructive/10 text-destructive text-sm" role="alert"></div>
     <form id="form" class="space-y-4">
@@ -52,16 +38,33 @@
 <div id="cz-footer"></div>
 <script>
 (function () {
-  // Mock only: ?state=invalid draws the page for a link that is expired, used or replaced.
+  // Mock only: the contact box (deadLinkContact); &contact=none draws it with no published contact.
+  function contactBox(title) {
+    var none = new URLSearchParams(location.search).get('contact') === 'none';
+    return '<div class="rounded-md border border-border bg-muted/40 p-4 text-sm space-y-2"><p class="font-medium">' + title + '</p>' +
+      (none ? '<p class="text-muted-foreground">This instance hasn’t published a contact address. Ask the person who runs it.</p>'
+            : '<p class="break-all font-mono text-[12px] text-muted-foreground">it-help@example.com</p><a href="mailto:it-help@example.com" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm w-full">Email the administrator</a>') +
+      '</div>';
+  }
+  // Mock only: deadLink — reason and next step, then the actions, then Back to sign in unless an action already leads there.
+  function deadLink(heading, why, next, actions, back) {
+    return '<div class="text-center mb-6"><a href="index.html" class="inline-flex" aria-label="Cloudzilla home" title="Cloudzilla home"><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10.5 8.5A5.5 5.5 0 0 1 21.5 8.5ZM23.5 10.5A5.5 5.5 0 0 1 23.5 21.5ZM21.5 23.5A5.5 5.5 0 0 1 10.5 23.5ZM8.5 21.5A5.5 5.5 0 0 1 8.5 10.5Z"></path><rect x="10.2" y="10.2" width="11.6" height="11.6" rx="1.2" fill="currentColor"></rect></svg></a><p class="mt-4 font-mono text-xs text-muted-foreground uppercase tracking-wider">Cloudzilla</p>' +
+      '<h1 class="mt-1 text-xl font-semibold tracking-tight">' + heading + '</h1><p class="mt-2 text-[13px] text-muted-foreground">' + why + ' ' + next + '</p></div>' +
+      '<div class="flex flex-col gap-3">' + actions + '</div>' +
+      (back ? '<p class="mt-5 text-center text-[12px] text-muted-foreground"><a href="login.html" class="text-foreground hover:underline">Back to sign in</a></p>' : '');
+  }
+  var nosmtp = location.search.indexOf('nosmtp=1') !== -1;
+  // Mock only: ?state=invalid draws the page for a link that is expired, used or replaced; &nosmtp=1 draws it for an
+  // instance that no longer emails sign-up links, where /register is the direct sign-up form.
   if (location.search.indexOf('state=invalid') !== -1) {
+    var why = 'It may have expired, been used already, or been replaced by a newer link.';
+    var dead = document.getElementById('dead');
+    dead.innerHTML = nosmtp
+      ? deadLink('This link isn\u2019t valid', why, 'This instance no longer emails sign-up links, so create your account from the sign-up page.', '<a href="register.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm w-full">Create account</a>', true)
+      : deadLink('This link isn\u2019t valid', why, 'Request a new one to finish creating your account.', '<a href="register.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm w-full">Request a new link</a>' + contactBox('Not getting the email?'), true);
+    dead.hidden = false;
     document.getElementById('live').hidden = true;
     document.getElementById('live-hero').hidden = true;
-    document.getElementById('dead').hidden = false;
-  // Mock only: &contact=none draws the box for an instance with no recovery contact set.
-  if (new URLSearchParams(location.search).get('contact') === 'none') {
-    document.querySelector('#contact').innerHTML =
-      '<p class="font-medium">Not getting the email?</p><p class="text-muted-foreground">This instance hasn\u2019t published a contact address. Ask the person who runs it.</p>';
-  }
   }
   document.getElementById('form').addEventListener('submit', function (e) {
     e.preventDefault();

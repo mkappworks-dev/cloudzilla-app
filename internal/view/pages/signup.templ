@@ -56,15 +56,20 @@ templ RegisterComplete(data view.RegisterCompleteData) {
 	@layout.Base(data.BasePage, "Create account") {
 		<div class="max-w-md mx-auto mt-12 rounded-md border border-border bg-card p-6">
 			if data.Signup == nil {
-				@authCardHero("Cloudzilla", "This link is no longer valid", "It may have expired, been used already, or been replaced by a newer link. Request a new one to finish creating your account.")
-				@components.LinkButton("/register", components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"class": "w-full mb-4"}) {
-					Request a new link
+				if data.CanRequest {
+					@deadLink("This link isn't valid", signupDeadLinkWhy, "Request a new one to finish creating your account.", true) {
+						@components.LinkButton("/register", components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
+							Request a new link
+						}
+						@deadLinkContact(data.Help, "Not getting the email?")
+					}
+				} else {
+					@deadLink("This link isn't valid", signupDeadLinkWhy, "This instance no longer emails sign-up links, so create your account from the sign-up page.", true) {
+						@components.LinkButton("/register", components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"class": "w-full"}) {
+							Create account
+						}
+					}
 				}
-				@deadLinkContact(data.Help, "Not getting the email?")
-				<p class="mt-5 text-center text-[12px] text-muted-foreground">
-					Already have an account?
-					<a href="/login" class="text-foreground underline underline-offset-2 hover:no-underline">Sign in</a>
-				</p>
 			} else {
 				@authCardHero("Cloudzilla", "Finish creating your account", "Choose a username and password.")
 				if data.Error != "" {
@@ -111,3 +116,5 @@ templ RegisterComplete(data view.RegisterCompleteData) {
 		</div>
 	}
 }
+
+const signupDeadLinkWhy = "It may have expired, been used already, or been replaced by a newer link."

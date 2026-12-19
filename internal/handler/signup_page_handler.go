@@ -124,5 +124,5 @@ func (h *Handler) usableSignup(w http.ResponseWriter, r *http.Request) (*model.S
 }
 
 func (h *Handler) renderInvalidSignupLink(w http.ResponseWriter, r *http.Request) {
-	h.render(w, r, pages.RegisterComplete(view.RegisterCompleteData{BasePage: basePage(r, h.Services), Help: h.authContact(r.Context())}))
+	h.render(w, r, pages.RegisterComplete(view.RegisterCompleteData{BasePage: basePage(r, h.Services), Help: h.authContact(r.Context()), CanRequest: h.Services.Signup.Enabled()}))
 }

@@ -84,120 +84,150 @@
     <thead>
       <tr class="text-left text-muted-foreground border-b border-border bg-muted">
         <th scope="col" class="px-4 py-3 font-medium"><a href="#" data-sort="username" class="inline-flex items-center gap-1 hover:text-foreground">User <svg class="shrink-0 text-muted-foreground/60" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg></a></th>
-        <th scope="col" class="px-4 py-3 font-medium max-sm:hidden"><a href="#" data-sort="email" class="inline-flex items-center gap-1 hover:text-foreground">Email <svg class="shrink-0 text-muted-foreground/60" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg></a></th>
-        <th scope="col" class="px-4 py-3 font-medium max-sm:hidden">Role</th>
-        <th scope="col" class="px-4 py-3 font-medium max-sm:hidden">Status</th>
-        <th scope="col" class="px-4 py-3 font-medium max-sm:hidden">2FA</th>
-        <th scope="col" class="px-4 py-3 font-medium max-sm:hidden">Sign-in</th>
-        <th scope="col" class="px-4 py-3 font-medium max-sm:hidden" aria-sort="descending"><a href="#" data-sort="created" class="inline-flex items-center gap-1 hover:text-foreground text-foreground">Created <svg class="shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></a></th>
+        <th scope="col" class="px-4 py-3 font-medium max-lg:hidden"><a href="#" data-sort="email" class="inline-flex items-center gap-1 hover:text-foreground">Email <svg class="shrink-0 text-muted-foreground/60" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg></a></th>
+        <th scope="col" class="px-4 py-3 font-medium max-lg:hidden">Role</th>
+        <th scope="col" class="px-4 py-3 font-medium max-lg:hidden">Status</th>
+        <th scope="col" class="px-4 py-3 font-medium max-lg:hidden">2FA</th>
+        <th scope="col" class="px-4 py-3 font-medium max-lg:hidden">Sign-in</th>
+        <th scope="col" class="px-4 py-3 font-medium max-lg:hidden" aria-sort="descending"><a href="#" data-sort="created" class="inline-flex items-center gap-1 hover:text-foreground text-foreground">Created <svg class="shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></a></th>
       </tr>
     </thead>
     <tbody class="divide-y divide-border">
           <tr class="hover:bg-muted/40" data-user="malith" data-email="malith@example.test" data-role="superadmin" data-2fa="on" data-status="active">
-            <td class="px-4 py-3 sm:whitespace-nowrap">
-              <a href="admin_user.html?u=malith" class="font-medium text-foreground hover:underline">malith</a>
-              <div class="text-xs text-muted-foreground">Malith Kuruppu</div>
-              <div class="sm:hidden">
-                <div class="text-xs text-foreground break-all">malith@example.test</div>
-                <div class="mt-1.5 flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-primary text-primary-foreground border-transparent">Superadmin</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">2FA On</span></div>
+            <td class="px-4 py-3 lg:whitespace-nowrap">
+              <div class="sm:max-lg:flex sm:max-lg:items-start sm:max-lg:justify-between sm:max-lg:gap-6">
+                <div class="min-w-0">
+                  <a href="admin_user.html?u=malith" class="font-medium text-foreground hover:underline">malith</a>
+                  <div class="text-xs text-muted-foreground">Malith Kuruppu</div>
+                  <div class="lg:hidden text-xs text-foreground break-all">malith@example.test</div>
+                </div>
+                <div class="lg:hidden mt-1.5 sm:mt-0 flex flex-col sm:items-end gap-1.5">
+                  <div class="flex flex-wrap items-center sm:justify-end gap-1.5"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-primary text-primary-foreground border-transparent">Superadmin</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">2FA On</span></div>
+                  <div class="max-sm:hidden text-xs text-muted-foreground whitespace-nowrap">Sign-in: Password, Google · Created <time datetime="2026-01-12T00:00:00Z">Jan 12, 2026</time></div>
+                </div>
               </div>
             </td>
-            <td class="max-sm:hidden px-4 py-3 text-foreground whitespace-nowrap">malith@example.test</td>
-            <td class="max-sm:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-primary text-primary-foreground border-transparent">Superadmin</span></td>
-            <td class="max-sm:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span></td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground">On</td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground">Password, Google</td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
+            <td class="max-lg:hidden px-4 py-3 text-foreground whitespace-nowrap">malith@example.test</td>
+            <td class="max-lg:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-primary text-primary-foreground border-transparent">Superadmin</span></td>
+            <td class="max-lg:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span></td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground">On</td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground">Password, Google</td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
               <time datetime="2026-01-12T00:00:00Z">Jan 12, 2026</time>
             </td>
           </tr>
           <tr class="hover:bg-muted/40" data-user="daisy" data-email="daisy@example.test" data-role="user" data-2fa="off" data-status="active">
-            <td class="px-4 py-3 sm:whitespace-nowrap">
-              <a href="admin_user.html?u=daisy" class="font-medium text-foreground hover:underline">daisy</a>
-              <div class="text-xs text-muted-foreground">Daisy Okafor</div>
-              <div class="sm:hidden">
-                <div class="text-xs text-foreground break-all">daisy@example.test</div>
-                <div class="mt-1.5 flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">2FA Off</span></div>
+            <td class="px-4 py-3 lg:whitespace-nowrap">
+              <div class="sm:max-lg:flex sm:max-lg:items-start sm:max-lg:justify-between sm:max-lg:gap-6">
+                <div class="min-w-0">
+                  <a href="admin_user.html?u=daisy" class="font-medium text-foreground hover:underline">daisy</a>
+                  <div class="text-xs text-muted-foreground">Daisy Okafor</div>
+                  <div class="lg:hidden text-xs text-foreground break-all">daisy@example.test</div>
+                </div>
+                <div class="lg:hidden mt-1.5 sm:mt-0 flex flex-col sm:items-end gap-1.5">
+                  <div class="flex flex-wrap items-center sm:justify-end gap-1.5"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">2FA Off</span></div>
+                  <div class="max-sm:hidden text-xs text-muted-foreground whitespace-nowrap">Sign-in: Password · Created <time datetime="2026-02-03T00:00:00Z">Feb 3, 2026</time></div>
+                </div>
               </div>
             </td>
-            <td class="max-sm:hidden px-4 py-3 text-foreground whitespace-nowrap">daisy@example.test</td>
-            <td class="max-sm:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span></td>
-            <td class="max-sm:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span></td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground">Off</td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground">Password</td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
+            <td class="max-lg:hidden px-4 py-3 text-foreground whitespace-nowrap">daisy@example.test</td>
+            <td class="max-lg:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span></td>
+            <td class="max-lg:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span></td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground">Off</td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground">Password</td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
               <time datetime="2026-02-03T00:00:00Z">Feb 3, 2026</time>
             </td>
           </tr>
           <tr class="hover:bg-muted/40" data-user="yumi" data-email="yumi@example.test" data-role="user" data-2fa="on" data-status="active">
-            <td class="px-4 py-3 sm:whitespace-nowrap">
-              <a href="admin_user.html?u=yumi" class="font-medium text-foreground hover:underline">yumi</a>
-              <div class="text-xs text-muted-foreground">Yumi Tanaka</div>
-              <div class="sm:hidden">
-                <div class="text-xs text-foreground break-all">yumi@example.test</div>
-                <div class="mt-1.5 flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">2FA On</span></div>
+            <td class="px-4 py-3 lg:whitespace-nowrap">
+              <div class="sm:max-lg:flex sm:max-lg:items-start sm:max-lg:justify-between sm:max-lg:gap-6">
+                <div class="min-w-0">
+                  <a href="admin_user.html?u=yumi" class="font-medium text-foreground hover:underline">yumi</a>
+                  <div class="text-xs text-muted-foreground">Yumi Tanaka</div>
+                  <div class="lg:hidden text-xs text-foreground break-all">yumi@example.test</div>
+                </div>
+                <div class="lg:hidden mt-1.5 sm:mt-0 flex flex-col sm:items-end gap-1.5">
+                  <div class="flex flex-wrap items-center sm:justify-end gap-1.5"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">2FA On</span></div>
+                  <div class="max-sm:hidden text-xs text-muted-foreground whitespace-nowrap">Sign-in: Password, LDAP · Created <time datetime="2026-02-19T00:00:00Z">Feb 19, 2026</time></div>
+                </div>
               </div>
             </td>
-            <td class="max-sm:hidden px-4 py-3 text-foreground whitespace-nowrap">yumi@example.test</td>
-            <td class="max-sm:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span></td>
-            <td class="max-sm:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span></td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground">On</td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground">Password, LDAP</td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
+            <td class="max-lg:hidden px-4 py-3 text-foreground whitespace-nowrap">yumi@example.test</td>
+            <td class="max-lg:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span></td>
+            <td class="max-lg:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span></td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground">On</td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground">Password, LDAP</td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
               <time datetime="2026-02-19T00:00:00Z">Feb 19, 2026</time>
             </td>
           </tr>
           <tr class="hover:bg-muted/40" data-user="rchen" data-email="rchen@example.test" data-role="user" data-2fa="off" data-status="active">
-            <td class="px-4 py-3 sm:whitespace-nowrap">
-              <a href="admin_user.html?u=rchen" class="font-medium text-foreground hover:underline">rchen</a>
-              <div class="text-xs text-muted-foreground">Rosa Chen</div>
-              <div class="sm:hidden">
-                <div class="text-xs text-foreground break-all">rchen@example.test</div>
-                <div class="mt-1.5 flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">2FA Off</span></div>
+            <td class="px-4 py-3 lg:whitespace-nowrap">
+              <div class="sm:max-lg:flex sm:max-lg:items-start sm:max-lg:justify-between sm:max-lg:gap-6">
+                <div class="min-w-0">
+                  <a href="admin_user.html?u=rchen" class="font-medium text-foreground hover:underline">rchen</a>
+                  <div class="text-xs text-muted-foreground">Rosa Chen</div>
+                  <div class="lg:hidden text-xs text-foreground break-all">rchen@example.test</div>
+                </div>
+                <div class="lg:hidden mt-1.5 sm:mt-0 flex flex-col sm:items-end gap-1.5">
+                  <div class="flex flex-wrap items-center sm:justify-end gap-1.5"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">2FA Off</span></div>
+                  <div class="max-sm:hidden text-xs text-muted-foreground whitespace-nowrap">Sign-in: SAML · Created <time datetime="2026-03-07T00:00:00Z">Mar 7, 2026</time></div>
+                </div>
               </div>
             </td>
-            <td class="max-sm:hidden px-4 py-3 text-foreground whitespace-nowrap">rchen@example.test</td>
-            <td class="max-sm:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span></td>
-            <td class="max-sm:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span></td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground">Off</td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground">SAML</td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
+            <td class="max-lg:hidden px-4 py-3 text-foreground whitespace-nowrap">rchen@example.test</td>
+            <td class="max-lg:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span></td>
+            <td class="max-lg:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span></td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground">Off</td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground">SAML</td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
               <time datetime="2026-03-07T00:00:00Z">Mar 7, 2026</time>
             </td>
           </tr>
           <tr class="hover:bg-muted/40" data-user="tomas" data-email="tomas@example.test" data-role="user" data-2fa="off" data-status="suspended">
-            <td class="px-4 py-3 sm:whitespace-nowrap">
-              <a href="admin_user.html?u=tomas" class="font-medium text-foreground hover:underline">tomas</a>
-              <div class="text-xs text-muted-foreground">Tomas Novak</div>
-              <div class="sm:hidden">
-                <div class="text-xs text-foreground break-all">tomas@example.test</div>
-                <div class="mt-1.5 flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Suspended</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">2FA Off</span></div>
+            <td class="px-4 py-3 lg:whitespace-nowrap">
+              <div class="sm:max-lg:flex sm:max-lg:items-start sm:max-lg:justify-between sm:max-lg:gap-6">
+                <div class="min-w-0">
+                  <a href="admin_user.html?u=tomas" class="font-medium text-foreground hover:underline">tomas</a>
+                  <div class="text-xs text-muted-foreground">Tomas Novak</div>
+                  <div class="lg:hidden text-xs text-foreground break-all">tomas@example.test</div>
+                </div>
+                <div class="lg:hidden mt-1.5 sm:mt-0 flex flex-col sm:items-end gap-1.5">
+                  <div class="flex flex-wrap items-center sm:justify-end gap-1.5"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Suspended</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">2FA Off</span></div>
+                  <div class="max-sm:hidden text-xs text-muted-foreground whitespace-nowrap">Sign-in: Password · Created <time datetime="2026-04-22T00:00:00Z">Apr 22, 2026</time></div>
+                </div>
               </div>
             </td>
-            <td class="max-sm:hidden px-4 py-3 text-foreground whitespace-nowrap">tomas@example.test</td>
-            <td class="max-sm:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span></td>
-            <td class="max-sm:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Suspended</span></td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground">Off</td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground">Password</td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
+            <td class="max-lg:hidden px-4 py-3 text-foreground whitespace-nowrap">tomas@example.test</td>
+            <td class="max-lg:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">User</span></td>
+            <td class="max-lg:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Suspended</span></td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground">Off</td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground">Password</td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
               <time datetime="2026-04-22T00:00:00Z">Apr 22, 2026</time>
             </td>
           </tr>
           <tr class="hover:bg-muted/40" data-user="priya" data-email="priya@example.test" data-role="superadmin" data-2fa="on" data-status="active">
-            <td class="px-4 py-3 sm:whitespace-nowrap">
-              <a href="admin_user.html?u=priya" class="font-medium text-foreground hover:underline">priya</a>
-              <div class="text-xs text-muted-foreground">Priya Raman</div>
-              <div class="sm:hidden">
-                <div class="text-xs text-foreground break-all">priya@example.test</div>
-                <div class="mt-1.5 flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-primary text-primary-foreground border-transparent">Superadmin</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">2FA On</span></div>
+            <td class="px-4 py-3 lg:whitespace-nowrap">
+              <div class="sm:max-lg:flex sm:max-lg:items-start sm:max-lg:justify-between sm:max-lg:gap-6">
+                <div class="min-w-0">
+                  <a href="admin_user.html?u=priya" class="font-medium text-foreground hover:underline">priya</a>
+                  <div class="text-xs text-muted-foreground">Priya Raman</div>
+                  <div class="lg:hidden text-xs text-foreground break-all">priya@example.test</div>
+                </div>
+                <div class="lg:hidden mt-1.5 sm:mt-0 flex flex-col sm:items-end gap-1.5">
+                  <div class="flex flex-wrap items-center sm:justify-end gap-1.5"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-primary text-primary-foreground border-transparent">Superadmin</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-border text-foreground">2FA On</span></div>
+                  <div class="max-sm:hidden text-xs text-muted-foreground whitespace-nowrap">Sign-in: Password, Google · Created <time datetime="2026-06-01T00:00:00Z">Jun 1, 2026</time></div>
+                </div>
               </div>
             </td>
-            <td class="max-sm:hidden px-4 py-3 text-foreground whitespace-nowrap">priya@example.test</td>
-            <td class="max-sm:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-primary text-primary-foreground border-transparent">Superadmin</span></td>
-            <td class="max-sm:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span></td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground">On</td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground">Password, Google</td>
-            <td class="max-sm:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
+            <td class="max-lg:hidden px-4 py-3 text-foreground whitespace-nowrap">priya@example.test</td>
+            <td class="max-lg:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-primary text-primary-foreground border-transparent">Superadmin</span></td>
+            <td class="max-lg:hidden px-4 py-3"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Active</span></td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground">On</td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground">Password, Google</td>
+            <td class="max-lg:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
               <time datetime="2026-06-01T00:00:00Z">Jun 1, 2026</time>
             </td>
           </tr>

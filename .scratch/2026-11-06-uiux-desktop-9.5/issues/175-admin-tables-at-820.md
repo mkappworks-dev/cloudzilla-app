@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 13 re-score (audit.md, "Wave 13 re-score"): Codex finding 2; Claude shards 2 (finding 6) and 5 (finding 8). States `admin-users`, `w11-admin-users-two-factor`, `audit-log` at 820.
 
@@ -16,5 +16,5 @@ Ticket 154 stacked the rows on phones, but at 820 the tables still scroll sidewa
 
 ## Acceptance criteria
 
-- [ ] At 820 every users and audit field is visible without scrolling in both themes
-- [ ] 390 and 1440 unchanged; mock and real match
+- [x] At 820 every users and audit field is visible without scrolling in both themes
+- [x] 390 and 1440 unchanged; mock and real match

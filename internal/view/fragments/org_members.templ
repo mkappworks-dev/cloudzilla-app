@@ -143,17 +143,17 @@ templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, l
 			hx-target={ "#" + list.ListID() }
 			hx-vals={ list.ListVals() }
 			hx-swap="outerHTML"
-			data-toast="Member invited"
+			data-toast="Member added"
 			x-data="{ role: 'member' }"
-			x-bind:data-confirm-identity="role === 'owner' ? 'Send invitation' : null"
+			x-bind:data-confirm-identity="role === 'owner' ? 'Add member' : null"
 			hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#invite-member-form-error').textContent='';this.querySelector('#invite-role').dispatchEvent(new Event('change'));}"
 		>
 			@components.DialogHeader() {
 				@components.DialogTitle("invite-member-dialog") {
-					{ "Invite member to " + orgName }
+					{ "Add member to " + orgName }
 				}
 				@components.DialogDescription() {
-					By { "@handle" }. They'll get access to org-wide resources immediately. If you also want them on a team, add them there afterward.
+					Add someone by their { "@handle" }. They get access to org-wide resources right away; to put them on a team, add them there afterward.
 				}
 			}
 			@components.DialogBody() {
@@ -191,7 +191,7 @@ templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, l
 			}
 			@components.DialogFooter() {
 				<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-transparent hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
-				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Send invitation</button>
+				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Add member</button>
 			}
 		</form>
 	}

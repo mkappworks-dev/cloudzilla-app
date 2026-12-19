@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 13 re-score (audit.md, "Wave 13 re-score"): Codex finding 8 and Claude shard 2 finding 1 (`forgot-password`, `reset-password`, `verify-email`, `finish-sign-up`, `verify-email-signed-in`).
 
@@ -17,5 +17,5 @@ Forgot password says this instance cannot send email, yet the invalid-link pages
 
 ## Acceptance criteria
 
-- [ ] No page offers email when the instance cannot send it
-- [ ] The three invalid-link pages match; mock and real match in both themes
+- [x] No page offers email when the instance cannot send it
+- [x] The three invalid-link pages match; mock and real match in both themes

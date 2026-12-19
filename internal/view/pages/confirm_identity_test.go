@@ -109,7 +109,7 @@ func TestOrgSettings_InviteConfirmsOnlyForOwners(t *testing.T) {
 		Confirm: components.ConfirmFactors{Password: true},
 	}))
 	tag := regexp.MustCompile(`<form(?:[^>"]|"[^"]*")*hx-post="/api/orgs/acme/members"(?:[^>"]|"[^"]*")*>`).FindString(page)
-	if !strings.Contains(tag, `x-bind:data-confirm-identity="role === 'owner' ? 'Send invitation' : null"`) {
+	if !strings.Contains(tag, `x-bind:data-confirm-identity="role === 'owner' ? 'Add member' : null"`) {
 		t.Errorf("the invite form's confirmation does not follow the role: %s", tag)
 	}
 	if strings.Contains(tag, ` data-confirm-identity=`) {
