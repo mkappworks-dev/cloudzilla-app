@@ -287,6 +287,12 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 		d.Branches, d.Tags = h.Services.WorkflowRun.DispatchRefs(ctx, repo)
 		data.Dispatch = d
 	}
+	if !data.HasRuns {
+		data.HasWorkflowFiles = h.Services.WorkflowRun.HasWorkflowFiles(ctx, repo)
+	}
+	if canWrite {
+		data.NewWorkflowURL = codeurl.Path(owner, repoName, "new", repo.DefaultBranch, ".cloudzilla/workflows") + "?filename=ci.yml"
+	}
 	data.Failure = h.parseFailure(repo, runs)
 	h.render(w, r, pages.Actions(data))
 }

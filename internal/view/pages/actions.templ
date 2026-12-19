@@ -31,14 +31,14 @@ templ Actions(data view.ActionsData) {
 					<h1 id="actions-title" class="text-2xl font-semibold tracking-tight">Actions</h1>
 					<p class="mt-1 text-[13px] text-muted-foreground">Runs of the workflow files in <span class="font-mono">.cloudzilla/workflows/</span>, and statuses that external CI reports through the status API.</p>
 				</div>
-				if data.Dispatch != nil && !data.Legacy {
+				if data.Dispatch != nil && !data.Legacy && !data.NoWorkflows() {
 					@dispatchPopover(*data.Dispatch)
 				}
 			</section>
 			if data.Flash != "" {
 				<div role="alert" class="relative w-full rounded-md border p-4 border-destructive/40 bg-destructive/10 text-destructive text-sm">{ data.Flash }</div>
 			}
-			if !data.Legacy {
+			if !data.Legacy && !data.NothingToFilter() {
 				@actionsFilters(data)
 			}
 			if data.RepoCIOff {
@@ -152,6 +152,8 @@ templ actionsRuns(data view.ActionsData) {
 	} else if data.PrevURL != "" {
 		@components.EmptyState("No more runs.")
 		@components.Pager(data.Page, 0, data.PrevURL, "")
+	} else if data.HasWorkflowFiles {
+		@actionsNoRuns(data)
 	} else {
 		@actionsEmpty(data)
 	}
@@ -240,16 +242,34 @@ templ actionsRunRow(row view.RunRow) {
 }
 
 templ actionsEmpty(data view.ActionsData) {
-	<section class="bg-background border border-border rounded-lg p-8">
-		<p class="text-center text-muted-foreground">No workflows in this repository yet.</p>
-		<p class="mt-2 text-center text-sm text-muted-foreground">Commit a YAML file under <span class="font-mono">.cloudzilla/workflows/</span> on the default branch. The next push runs it:</p>
-		<pre class="mt-4 text-xs text-foreground bg-muted rounded-sm p-3 overflow-x-auto font-mono">{ workflowExample }</pre>
+	<section class="bg-background border border-border rounded-lg p-5 sm:p-8" aria-labelledby="actions-empty-title">
+		<h2 id="actions-empty-title" class="text-center text-base font-semibold">No workflows in this repository yet</h2>
+		<p class="mt-2 text-center text-sm text-muted-foreground">Add a YAML file under <span class="font-mono">.cloudzilla/workflows/</span> on the default branch. The next push runs it.</p>
+		if data.NewWorkflowURL != "" {
+			<div class="mt-4 flex justify-center">
+				<a href={ templ.SafeURL(data.NewWorkflowURL) } class={ actionsBtnPrimary + " h-9 px-4 text-sm" }>Add a workflow</a>
+			</div>
+		}
+		@components.CopyBlock(templ.Attributes{"class": "mt-5"}, "workflow-example", "Copy the example workflow", "text-xs text-foreground bg-muted rounded-sm p-3 overflow-x-auto font-mono", workflowExample)
 		<p class="mt-4 text-center text-sm text-muted-foreground">
 			Statuses that external CI posts still show under the <a href={ templ.SafeURL(data.StatusesURL) } class="text-foreground underline underline-offset-2 hover:no-underline">Commit statuses</a> filter.
 			if data.CanManage {
 				CI can be turned off in <a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/settings#ci") } class="text-foreground underline underline-offset-2">Settings → CI/CD</a>.
 			}
 		</p>
+	</section>
+}
+
+templ actionsNoRuns(data view.ActionsData) {
+	<section class="bg-background border border-border rounded-lg p-5 sm:p-8 text-center" aria-labelledby="actions-empty-title">
+		<h2 id="actions-empty-title" class="text-base font-semibold">No runs yet</h2>
+		<p class="mt-2 text-sm text-muted-foreground">
+			The workflows in <span class="font-mono">.cloudzilla/workflows/</span> run on the next push or pull request their <span class="font-mono">on:</span> matches.
+			if data.Dispatch != nil && len(data.Dispatch.Workflows) > 0 {
+				One with <span class="font-mono">workflow_dispatch</span> can start now from Run workflow.
+			}
+		</p>
+		<p class="mt-4 text-sm text-muted-foreground">Statuses that external CI posts show under the <a href={ templ.SafeURL(data.StatusesURL) } class="text-foreground underline underline-offset-2 hover:no-underline">Commit statuses</a> filter.</p>
 	</section>
 }
 

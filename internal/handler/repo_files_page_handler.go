@@ -41,6 +41,9 @@ func (h *Handler) PageNewFile(w http.ResponseWriter, r *http.Request) {
 	if dir != "" {
 		path = dir + "/"
 	}
+	if name := r.URL.Query().Get("filename"); name != "" && !strings.ContainsAny(name, "/\\") && name != "." && name != ".." {
+		path += name
+	}
 	canManage := h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
 	h.render(w, r, pages.NewFile(view.NewFileData{
 		BasePage:     h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),

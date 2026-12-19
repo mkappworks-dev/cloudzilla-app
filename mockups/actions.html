@@ -27,6 +27,7 @@
       <button type="button" data-mock-state="yaml-error" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Workflow YAML error</button>
       <button type="button" data-mock-state="no-match" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Filters match nothing</button>
       <button type="button" data-mock-state="empty" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No workflows</button>
+      <button type="button" data-mock-state="no-runs" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No runs yet</button>
       <button type="button" data-mock-state="dispatch" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Run workflow open</button>
       <span class="font-mono text-xs uppercase tracking-wider ml-2">Viewing as</span>
       <button type="button" data-mock-role="reader" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Reader</button>
@@ -40,7 +41,7 @@
         <h1 id="actions-title" class="text-2xl font-semibold tracking-tight">Actions</h1>
         <p class="mt-1 text-[13px] text-muted-foreground">Runs of the workflow files in <span class="font-mono">.cloudzilla/workflows/</span>, and statuses that external CI reports through the status API.</p>
       </div>
-      <div class="relative" data-when="runs waiting no-runner statuses yaml-error no-match dispatch" data-dispatch>
+      <div class="relative" data-when="runs waiting no-runner statuses yaml-error no-match dispatch no-runs" data-dispatch>
         <button type="button" data-dispatch-btn aria-expanded="false" aria-haspopup="dialog" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
           Run workflow
@@ -146,10 +147,19 @@
       <p class="text-sm text-muted-foreground mt-2">Workflow Release · branch main · status Failed</p>
     </div>
 
-    <section data-when="empty" class="bg-background border border-border rounded-lg p-8">
-      <p class="text-center text-muted-foreground">No workflows in this repository yet.</p>
-      <p class="mt-2 text-center text-sm text-muted-foreground">Commit a YAML file under <span class="font-mono">.cloudzilla/workflows/</span> on the default branch. The next push runs it:</p>
-      <pre class="mt-4 text-xs text-foreground bg-muted rounded-sm p-3 overflow-x-auto font-mono"># .cloudzilla/workflows/ci.yml
+    <section data-when="no-runs" class="bg-background border border-border rounded-lg p-5 sm:p-8 text-center" aria-labelledby="actions-no-runs-title">
+      <h2 id="actions-no-runs-title" class="text-base font-semibold">No runs yet</h2>
+      <p class="mt-2 text-sm text-muted-foreground">The workflows in <span class="font-mono">.cloudzilla/workflows/</span> run on the next push or pull request their <span class="font-mono">on:</span> matches. <span data-needs="writer">One with <span class="font-mono">workflow_dispatch</span> can start now from Run workflow.</span></p>
+      <p class="mt-4 text-sm text-muted-foreground">Statuses that external CI posts show under the <a href="#" class="text-foreground underline underline-offset-2 hover:no-underline">Commit statuses</a> filter.</p>
+    </section>
+
+    <section data-when="empty" class="bg-background border border-border rounded-lg p-5 sm:p-8" aria-labelledby="actions-empty-title">
+      <h2 id="actions-empty-title" class="text-center text-base font-semibold">No workflows in this repository yet</h2>
+      <p class="mt-2 text-center text-sm text-muted-foreground">Add a YAML file under <span class="font-mono">.cloudzilla/workflows/</span> on the default branch. The next push runs it.</p>
+      <div class="mt-4 flex justify-center" data-needs="writer">
+        <a href="new_file.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add a workflow</a>
+      </div>
+      <div class="mt-5 relative"><pre id="workflow-example" class="pr-12 text-xs text-foreground bg-muted rounded-sm p-3 overflow-x-auto font-mono"># .cloudzilla/workflows/ci.yml
 name: CI
 on: [push, pull_request]
 jobs:
@@ -157,7 +167,7 @@ jobs:
     runs-on: docker
     steps:
       - name: Test
-        run: go test ./...</pre>
+        run: go test ./...</pre><div class="absolute right-1.5 top-1.5"><button type="button" data-copy-source="workflow-example" class="h-8 w-8 grid place-items-center border border-border rounded-md hover:bg-accent shrink-0 text-muted-foreground" aria-label="Copy the example workflow" title="Copy the example workflow"><svg data-icon-copy width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button></div></div>
       <p class="mt-4 text-center text-sm text-muted-foreground">Statuses that external CI posts still show under the <a href="#" class="text-foreground underline underline-offset-2 hover:no-underline">Commit statuses</a> filter. CI can be turned off in <a href="repo_settings_ci.html" class="text-foreground underline underline-offset-2 hover:no-underline">Settings → CI/CD</a>.</p>
     </section>
 
