@@ -62,12 +62,14 @@
       <div id="follow-mkappworks" class="shrink-0" data-follow hidden><button aria-pressed="false" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]" type="button">Follow</button></div>
     </section>
 
-    <nav aria-label="Profile sections" class="flex flex-wrap items-center gap-1 text-sm" id="profile-tabs">
-      <a href="profile.html" data-tab="overview" aria-current="page" class="px-3 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5">Overview</a>
-      <a href="?tab=repositories" data-tab="repositories" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Repositories <span class="font-mono text-xs text-muted-foreground ml-0.5">14</span></a>
-      <a href="owner_packages.html" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Packages <span class="font-mono text-xs text-muted-foreground ml-0.5">4</span></a>
-      <a href="?tab=stars" data-tab="stars" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Stars <span class="font-mono text-xs text-muted-foreground ml-0.5">6</span></a>
-      <a href="?tab=gists" data-tab="gists" class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Gists <span class="font-mono text-xs text-muted-foreground ml-0.5">3</span></a>
+    <nav data-scroll-strip aria-label="Profile sections" class="flex items-center gap-1 text-sm overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" id="profile-tabs">
+      <a href="profile.html" data-tab="overview" aria-current="page" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5">Overview</a>
+      <a href="?tab=repositories" data-tab="repositories" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Repositories <span class="font-mono text-xs text-muted-foreground ml-0.5">14</span></a>
+      <a href="owner_packages.html" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Packages <span class="font-mono text-xs text-muted-foreground ml-0.5">4</span></a>
+      <a href="?tab=stars" data-tab="stars" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Stars <span class="font-mono text-xs text-muted-foreground ml-0.5">6</span></a>
+      <a href="?tab=gists" data-tab="gists" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Gists <span class="font-mono text-xs text-muted-foreground ml-0.5">3</span></a>
+      <a href="?tab=followers" data-tab="followers" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Followers <span class="font-mono text-xs text-muted-foreground ml-0.5">12</span></a>
+      <a href="?tab=following" data-tab="following" class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5">Following <span class="font-mono text-xs text-muted-foreground ml-0.5">8</span></a>
     </nav>
 
     <div data-panel="overview" class="grid gap-8 lg:grid-cols-[1fr_240px]">
@@ -447,8 +449,8 @@ I build developer tooling and self-hosted infrastructure.</textarea>
 
   var tabs = document.querySelectorAll('#profile-tabs a');
   var panels = document.querySelectorAll('[data-panel]');
-  var ON = 'px-3 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5';
-  var OFF = 'px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5';
+  var ON = 'shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md bg-accent font-medium text-foreground inline-flex items-center gap-1.5';
+  var OFF = 'shrink-0 whitespace-nowrap px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent inline-flex items-center gap-1.5';
   function show(name) {
     tabs.forEach(function (t) {
       var on = t.dataset.tab === name;
@@ -532,7 +534,7 @@ I build developer tooling and self-hosted infrastructure.</textarea>
       var day = new Date(Date.UTC(2025, 10, 16 + w * 7 + k));
       if (day.getUTCDate() === 1 && w - lastLabel > 2) { label = day.toUTCString().slice(8, 11); lastLabel = w; }
     }
-    months.insertAdjacentHTML('beforeend', '<div class="whitespace-nowrap">' + label + '</div>');
+    months.insertAdjacentHTML('beforeend', '<div data-strip-label class="whitespace-nowrap">' + label + '</div>');
   }
   if (window.czScrollStripCenter) window.czScrollStripCenter(document.getElementById('heatmap-strip'));
 })();

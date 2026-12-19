@@ -33,7 +33,8 @@ func (h *Handler) PageActivity(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	const pageSize = 10
+	// Runs of one actor's events fold into a row each (groupActivityRows), so a page of 10 events could show two rows.
+	const pageSize = 30
 	loadFailed := false
 	events, hasMore, err := h.Services.Event.FeedPage(r.Context(), int(claims.UserID), filter, page, pageSize)
 	if err != nil {
