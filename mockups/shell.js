@@ -589,7 +589,9 @@
       pill = document.createElement('span');
       pill.setAttribute('data-copied-pill', '');
       pill.setAttribute('aria-hidden', 'true');
-      pill.className = 'pointer-events-none absolute right-full top-1/2 z-10 mr-1 -translate-y-1/2 whitespace-nowrap rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-success shadow-sm';
+      // components.CopyText sits right of the hash it copies, so its pill goes above rather than over the hash.
+      pill.className = 'pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-success shadow-sm ' +
+        (b.dataset.copyText !== undefined ? 'bottom-full left-1/2 mb-1 -translate-x-1/2' : 'right-full top-1/2 mr-1 -translate-y-1/2');
       pill.textContent = 'Copied';
       live = document.createElement('span');
       live.setAttribute('data-copied-live', '');
