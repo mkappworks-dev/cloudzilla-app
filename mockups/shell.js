@@ -636,6 +636,7 @@
         ['repo', 'mkappworks/cloudzilla', 'repo.html', 'Repository'],
         ['issue', 'Palette ignores swapped rows', 'issue_detail.html', '#351 · mkappworks/cloudzilla'],
         ['pr', 'S3-only object storage', 'pr.html', '#349 · mkappworks/cloudzilla'],
+        ['repo', 'northwind/billing-api', 'repo.html', 'Repository'],
       ],
       repos: [
         ['repo', 'mkappworks/cloudzilla', 'repo.html', 'Self-hosted git forge'],
@@ -682,12 +683,14 @@
     var dlg = parse(
       '<dialog aria-label="Command palette" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 ' +
       'w-[640px] max-w-[calc(100vw-2rem)] mt-[12vh] backdrop:bg-scrim backdrop:backdrop-blur-xs">' +
-      '<div class="flex items-center gap-2 border-b border-border px-3.5 py-3">' +
-      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0 text-muted-foreground" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M14 14l-3-3"/></svg>' +
-      '<span data-pal-chip class="shrink-0 max-w-56 truncate rounded-sm border border-border bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"></span>' +
+      '<div class="flex flex-wrap items-center gap-x-2 border-b border-border px-3.5 py-3">' +
+      '<span data-pal-chip class="peer hidden shrink-0 max-w-56 truncate rounded-sm border border-border bg-muted px-1.5 py-0.5 text-xs text-muted-foreground max-sm:order-first max-sm:mb-2 max-sm:max-w-full"></span>' +
+      '<span class="basis-full sm:hidden max-sm:order-first peer-[.hidden]:hidden" aria-hidden="true"></span>' +
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0 text-muted-foreground sm:-order-1" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M14 14l-3-3"/></svg>' +
       '<input data-pal-input type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" ' +
       'autocomplete="off" spellcheck="false" aria-label="Search or jump to" class="min-w-0 flex-1 bg-transparent text-sm outline-hidden placeholder:text-muted-foreground" />' +
-      '<kbd class="rounded-sm border border-border px-1.5 py-0.5 text-xs font-mono text-muted-foreground">ESC</kbd></div>' +
+      '<kbd class="max-sm:hidden rounded-sm border border-border px-1.5 py-0.5 text-xs font-mono text-muted-foreground">ESC</kbd>' +
+      '<button type="button" data-pal-close aria-label="Close" class="sm:hidden -my-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>' +
       '<div id="pal-list" role="listbox" aria-label="Results" class="max-h-[400px] min-h-48 overflow-y-auto p-2"></div>' +
       '<div class="flex flex-wrap gap-x-3 gap-y-1 border-t border-border px-3.5 py-2 text-[12px] text-muted-foreground">' +
       '<span><b class="font-mono">#</b> issues &amp; PRs</span><span><b class="font-mono">@</b> people</span>' +
@@ -752,7 +755,7 @@
       }
       gs.forEach(function (g) {
         if (!g[1].length) return;
-        html += '<div role="presentation" class="px-2 py-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">' + escHtml(g[0]) + '</div>';
+        html += '<div role="presentation" class="px-2 py-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">' + escHtml(g[0] === 'Recent' && level ? 'Recent across Cloudzilla' : g[0]) + '</div>';
         g[1].forEach(function (r) {
           var icon = r[0] === 'cmd' ? r[4] : KIND_ICON[r[0]];
           html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="' + r[0] + '" data-title="' + escHtml(r[1]) + '"' +
@@ -819,7 +822,7 @@
       e.preventDefault();
       open(opt, e.metaKey || e.ctrlKey);
     });
-    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg || e.target.closest('[data-pal-close]')) dlg.close(); });
     document.addEventListener('keydown', function (e) {
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return;
       e.preventDefault();

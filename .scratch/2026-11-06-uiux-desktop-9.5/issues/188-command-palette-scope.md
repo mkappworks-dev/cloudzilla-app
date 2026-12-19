@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 13 re-score (audit.md, "Wave 13 re-score"): Codex finding 47 and Claude shard 3 finding 8 (`command-palette`).
 
@@ -17,5 +17,5 @@ At 390 the scope badge and ESC keycap cut the prompt to "Search this reposi". Th
 
 ## Acceptance criteria
 
-- [ ] At 390 the full prompt is visible
-- [ ] Recent never contradicts the scope label; mock and real match in both themes
+- [x] At 390 the full prompt is visible
+- [x] Recent never contradicts the scope label; mock and real match in both themes

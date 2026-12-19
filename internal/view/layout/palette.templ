@@ -61,9 +61,11 @@ templ commandPalette(base view.BasePage) {
 		}
 		class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[640px] max-w-[calc(100vw-2rem)] mt-[12vh] backdrop:bg-scrim backdrop:backdrop-blur-xs"
 	>
-		<div class="flex items-center gap-2 border-b border-border px-3.5 py-3">
-			<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0 text-muted-foreground" aria-hidden="true"><circle cx="7" cy="7" r="5"></circle><path d="M14 14l-3-3"></path></svg>
-			<span data-palette-chip class="hidden shrink-0 max-w-56 truncate rounded-sm border border-border bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"></span>
+		// Below sm the scope gets its own line above the field, so a long scope never squeezes the prompt.
+		<div class="flex flex-wrap items-center gap-x-2 border-b border-border px-3.5 py-3">
+			<span data-palette-chip class="peer hidden shrink-0 max-w-56 truncate rounded-sm border border-border bg-muted px-1.5 py-0.5 text-xs text-muted-foreground max-sm:order-first max-sm:mb-2 max-sm:max-w-full"></span>
+			<span class="basis-full sm:hidden max-sm:order-first peer-[.hidden]:hidden" aria-hidden="true"></span>
+			<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0 text-muted-foreground sm:-order-1" aria-hidden="true"><circle cx="7" cy="7" r="5"></circle><path d="M14 14l-3-3"></path></svg>
 			<input
 				data-palette-input
 				type="text"
@@ -76,7 +78,10 @@ templ commandPalette(base view.BasePage) {
 				aria-label="Search or jump to"
 				class="min-w-0 flex-1 bg-transparent text-sm outline-hidden placeholder:text-muted-foreground"
 			/>
-			<kbd class="rounded-sm border border-border px-1.5 py-0.5 text-xs font-mono text-muted-foreground">ESC</kbd>
+			<kbd class="max-sm:hidden rounded-sm border border-border px-1.5 py-0.5 text-xs font-mono text-muted-foreground">ESC</kbd>
+			<button type="button" data-palette-close aria-label="Close" class="sm:hidden -my-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+			</button>
 		</div>
 		<div id="palette-list" data-palette-list role="listbox" aria-label="Results" class="max-h-[400px] min-h-48 overflow-y-auto p-2"></div>
 		<div class="flex flex-wrap gap-x-3 gap-y-1 border-t border-border px-3.5 py-2 text-[12px] text-muted-foreground">
