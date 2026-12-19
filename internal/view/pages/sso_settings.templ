@@ -32,8 +32,8 @@ templ SSOSettings(data view.SSOSettingsData) {
 			@adminSettingsLayout(ssoSections) {
 			@components.Card(templ.Attributes{"id": "ldap", "class": "scroll-mt-6"}) {
 				@components.CardHeader() {
-					<div class="flex items-center justify-between">
-						<div class="flex flex-col space-y-1.5">
+					<div class="flex items-center justify-between max-sm:flex-wrap max-sm:gap-y-3">
+						<div class="flex flex-col space-y-1.5 min-w-0">
 							@components.CardTitle(2) {
 								LDAP
 							}
@@ -178,8 +178,8 @@ templ SSOSettings(data view.SSOSettingsData) {
 			}
 			@components.Card(templ.Attributes{"id": "saml", "class": "scroll-mt-6"}) {
 				@components.CardHeader() {
-					<div class="flex items-center justify-between">
-						<div class="flex flex-col space-y-1.5">
+					<div class="flex items-center justify-between max-sm:flex-wrap max-sm:gap-y-3">
+						<div class="flex flex-col space-y-1.5 min-w-0">
 							@components.CardTitle(2) {
 								SAML 2.0
 							}
@@ -507,15 +507,16 @@ templ ssoSwitchState() {
 
 // ssoSwitch turns a provider on or off by itself, confirmed like the settings.
 // It can't turn on until cfg is Ready, but a provider that's on can always go off.
+// Below sm its wrapper dissolves into the card header, so the hint drops to its own row under the title and switch.
 templ ssoSwitch(provider, name string, cfg *model.SSOConfig) {
-	<div class="flex items-center gap-3">
+	<div class="flex items-center gap-3 max-sm:contents">
 		if !cfg.Ready() {
 			<span
 				id={ provider + "-switch-needs" }
 				data-sso-needs={ "sso-" + provider + "-form" }
 				data-sso-name={ name }
 				aria-live="polite"
-				class="text-[12px] text-muted-foreground text-right"
+				class="text-[12px] text-muted-foreground text-right max-sm:order-last max-sm:basis-full max-sm:text-left"
 			>{ ssoNeedsText(provider, cfg) }</span>
 		}
 		if cfg.Ready() || (cfg != nil && cfg.Enabled) {

@@ -97,39 +97,43 @@ templ AdminUsers(data view.AdminUsersData) {
 						<thead>
 							<tr class="text-left text-muted-foreground border-b border-border bg-muted">
 								@components.SortHeader("User", adminUsersSortURL(data.Filter, "username"), adminUsersAriaSort(data.Filter, "username"))
-								@components.SortHeader("Email", adminUsersSortURL(data.Filter, "email"), adminUsersAriaSort(data.Filter, "email"))
-								<th scope="col" class="px-4 py-3 font-medium">Role</th>
-								<th scope="col" class="px-4 py-3 font-medium">Status</th>
-								<th scope="col" class="px-4 py-3 font-medium">2FA</th>
-								<th scope="col" class="px-4 py-3 font-medium">Sign-in</th>
-								@components.SortHeader("Created", adminUsersSortURL(data.Filter, "created"), adminUsersAriaSort(data.Filter, "created"))
+								@components.SortHeaderClass("Email", adminUsersSortURL(data.Filter, "email"), adminUsersAriaSort(data.Filter, "email"), "max-sm:hidden")
+								<th scope="col" class="max-sm:hidden px-4 py-3 font-medium">Role</th>
+								<th scope="col" class="max-sm:hidden px-4 py-3 font-medium">Status</th>
+								<th scope="col" class="max-sm:hidden px-4 py-3 font-medium">2FA</th>
+								<th scope="col" class="max-sm:hidden px-4 py-3 font-medium">Sign-in</th>
+								@components.SortHeaderClass("Created", adminUsersSortURL(data.Filter, "created"), adminUsersAriaSort(data.Filter, "created"), "max-sm:hidden")
 							</tr>
 						</thead>
 						<tbody class="divide-y divide-border">
 							for _, u := range data.Users {
 								<tr class="hover:bg-muted/40">
-									<td class="px-4 py-3 whitespace-nowrap">
+									<td class="px-4 py-3 sm:whitespace-nowrap">
 										<a href={ templ.SafeURL("/admin/users/" + u.User.Username) } class="font-medium text-foreground hover:underline">{ u.User.Username }</a>
 										if u.User.Name != "" {
 											<div class="text-xs text-muted-foreground">{ u.User.Name }</div>
 										}
+										<div class="sm:hidden">
+											<div class="text-xs text-foreground break-all">{ u.User.Email }</div>
+											<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+												@adminRoleBadge(u.User.IsSuperadmin)
+												@adminStatusBadge(u.User.Suspended())
+												@components.Badge(components.BadgeOutline) {
+													{ "2FA " + adminTwoFactorLabel(u.User.TOTPEnabled) }
+												}
+											</div>
+										</div>
 									</td>
-									<td class="px-4 py-3 text-foreground whitespace-nowrap">{ u.User.Email }</td>
-									<td class="px-4 py-3">
+									<td class="max-sm:hidden px-4 py-3 text-foreground whitespace-nowrap">{ u.User.Email }</td>
+									<td class="max-sm:hidden px-4 py-3">
 										@adminRoleBadge(u.User.IsSuperadmin)
 									</td>
-									<td class="px-4 py-3">
+									<td class="max-sm:hidden px-4 py-3">
 										@adminStatusBadge(u.User.Suspended())
 									</td>
-									<td class="px-4 py-3 text-muted-foreground">
-										if u.User.TOTPEnabled {
-											On
-										} else {
-											Off
-										}
-									</td>
-									<td class="px-4 py-3 text-muted-foreground">{ adminUserSignIn(u) }</td>
-									<td class="px-4 py-3 text-muted-foreground whitespace-nowrap">
+									<td class="max-sm:hidden px-4 py-3 text-muted-foreground">{ adminTwoFactorLabel(u.User.TOTPEnabled) }</td>
+									<td class="max-sm:hidden px-4 py-3 text-muted-foreground">{ adminUserSignIn(u) }</td>
+									<td class="max-sm:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
 										<time datetime={ timefmt.ISO(u.User.CreatedAt) }>{ timefmt.Date(u.User.CreatedAt) }</time>
 									</td>
 								</tr>
@@ -265,13 +269,7 @@ templ AdminUser(data view.AdminUserData) {
 							<dd><time datetime={ timefmt.ISO(*u.SuspendedAt) }>{ timefmt.DateTime(*u.SuspendedAt) }</time></dd>
 						}
 						<dt class="text-muted-foreground">Two-factor</dt>
-						<dd>
-							if u.TOTPEnabled {
-								On
-							} else {
-								Off
-							}
-						</dd>
+						<dd>{ adminTwoFactorLabel(u.TOTPEnabled) }</dd>
 						<dt class="text-muted-foreground">Signs in with</dt>
 						<dd>{ adminUserSignIn(data.Detail.AdminUserRow) }</dd>
 						<dt class="text-muted-foreground">Created</dt>

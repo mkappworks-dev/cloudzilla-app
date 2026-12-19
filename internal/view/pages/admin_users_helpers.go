@@ -30,6 +30,13 @@ func adminUserSignIn(r model.AdminUserRow) string {
 	return strings.Join(ways, ", ")
 }
 
+func adminTwoFactorLabel(on bool) string {
+	if on {
+		return "On"
+	}
+	return "Off"
+}
+
 func adminUsersPageURL(f model.AdminUserFilter, page int) string {
 	q := url.Values{"page": {strconv.Itoa(page)}}
 	if f.Query != "" {

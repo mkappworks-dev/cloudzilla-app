@@ -60,7 +60,7 @@ templ AdminInviteForm(data view.AdminInviteFormData) {
 		@adminDialogHeading(AdminInviteDialogID, "Invite user", "Makes a sign-up link for one address, good for 7 days. Cloudzilla does not email it.")
 		@adminDialogField("invite-email", "email", "Email", "email", "user@example.com", data.Email, data.Error, true)
 		<div class="grid grid-cols-1 sm:grid-cols-[1fr_9rem] gap-4">
-			@adminDialogField("invite-org", "org", "Organization (optional)", "text", "acme-corp", data.Org, data.OrgError, false)
+			@adminDialogField("invite-org", "org", "Organization", "text", "Organization name (optional)", data.Org, data.OrgError, false)
 			<div class="space-y-1.5">
 				<label for="invite-org-role" class="block text-xs font-medium text-muted-foreground">Role</label>
 				@components.Select(templ.Attributes{"id": "invite-org-role", "name": "org_role", "class": "h-9 text-sm"}) {
@@ -69,7 +69,7 @@ templ AdminInviteForm(data view.AdminInviteFormData) {
 				}
 			</div>
 		</div>
-		<p class="-mt-2 text-xs text-muted-foreground">The new account joins this organization when the link is used.</p>
+		<p class="-mt-2 text-xs text-muted-foreground">The new account joins this organization when the link is used. Owners can also create repositories and manage settings, members, and ownership; members need a collaborator role on each repository they work on.</p>
 		<div class="flex items-center justify-end gap-2 pt-1">
 			@adminDialogCloseButton(components.ButtonOutline, "Cancel")
 			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
@@ -83,6 +83,7 @@ templ AdminInviteForm(data view.AdminInviteFormData) {
 templ adminDialogLink(id, title, description, link string) {
 	<div class="p-5 space-y-4" x-data="{ copied: false }">
 		@adminDialogHeading(id, title, description)
+		{ children... }
 		<div class="flex items-center gap-2">
 			<code x-ref="link" class="flex-1 min-w-0 truncate rounded-sm border border-border bg-muted px-2 py-1.5 font-mono text-xs" title={ link }>{ link }</code>
 			@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "x-on:click": "navigator.clipboard.writeText($refs.link.textContent).then(() => { copied = true; setTimeout(() => copied = false, 1500) })"}) {
@@ -96,7 +97,20 @@ templ adminDialogLink(id, title, description, link string) {
 }
 
 templ AdminInviteCreated(data view.AdminInviteCreatedData) {
-	@adminDialogLink(AdminInviteDialogID, "Invitation link created", "Send this link to the address you invited. It works once and lasts 7 days.", data.Link)
+	@adminDialogLink(AdminInviteDialogID, "Invitation link created", "Send this link to the address you invited. It works once and lasts 7 days.", data.Link) {
+		<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-md border border-border bg-muted/40 px-3 py-2 text-[13px]">
+			<dt class="text-muted-foreground">For</dt>
+			<dd class="min-w-0 font-medium text-foreground break-all">{ data.Email }</dd>
+			<dt class="text-muted-foreground">Joins</dt>
+			<dd class="min-w-0 text-foreground">
+				if data.OrgName != "" {
+					<span class="font-medium">{ data.OrgName }</span> as { orgRoleLabel(data.OrgRole) }
+				} else {
+					<span class="text-muted-foreground">No organization</span>
+				}
+			</dd>
+		</dl>
+	}
 	@AdminUsersPending(data.PendingInvitations, true)
 }
 

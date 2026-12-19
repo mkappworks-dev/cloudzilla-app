@@ -77,66 +77,60 @@ templ AuditLog(data view.AuditLogData) {
 					<table class="w-full text-sm">
 						<thead>
 							<tr class="text-left text-muted-foreground border-b border-border bg-muted">
-								@components.SortHeader("Time (UTC)", auditSortURL(data.Filter, "time"), auditAriaSort(data.Filter, "time"))
-								@components.SortHeader("Actor", auditSortURL(data.Filter, "actor"), auditAriaSort(data.Filter, "actor"))
-								@components.SortHeader("Action", auditSortURL(data.Filter, "action"), auditAriaSort(data.Filter, "action"))
-								@components.SortHeader("Target", auditSortURL(data.Filter, "target"), auditAriaSort(data.Filter, "target"))
-								<th scope="col" class="px-4 py-3 font-medium">Details</th>
-								<th scope="col" class="px-4 py-3 font-medium">IP address</th>
+								<th scope="col" class="sm:hidden px-4 py-3 font-medium">Entry</th>
+								@components.SortHeaderClass("Time (UTC)", auditSortURL(data.Filter, "time"), auditAriaSort(data.Filter, "time"), "max-sm:hidden")
+								@components.SortHeaderClass("Actor", auditSortURL(data.Filter, "actor"), auditAriaSort(data.Filter, "actor"), "max-sm:hidden")
+								@components.SortHeaderClass("Action", auditSortURL(data.Filter, "action"), auditAriaSort(data.Filter, "action"), "max-sm:hidden")
+								@components.SortHeaderClass("Target", auditSortURL(data.Filter, "target"), auditAriaSort(data.Filter, "target"), "max-sm:hidden")
+								<th scope="col" class="max-sm:hidden px-4 py-3 font-medium">Details</th>
+								<th scope="col" class="max-sm:hidden px-4 py-3 font-medium">IP address</th>
 							</tr>
 						</thead>
 						<tbody class="divide-y divide-border">
 							for _, e := range data.Entries {
 								<tr class="hover:bg-muted/40">
-									<td class="px-4 py-3 text-muted-foreground whitespace-nowrap">
-										<time datetime={ timefmt.ISO(e.CreatedAt) } title={ timefmt.ISO(e.CreatedAt) } data-local-time="fixed">{ timefmt.DateTime(e.CreatedAt) }</time>
-									</td>
-									<td class="px-4 py-3 font-medium text-foreground">
-										if e.ActorUsername != "" {
-											<a href={ templ.SafeURL("/" + e.ActorUsername) } class="underline decoration-muted-foreground/40 underline-offset-2 hover:decoration-current">{ e.ActorName }</a>
-										} else {
-											{ e.ActorName }
+									<td class="sm:hidden px-4 py-3 space-y-1.5">
+										<div>
+											@auditAction(e)
+										</div>
+										if e.TargetType != "" || e.TargetName != "" {
+											<div>
+												@auditTarget(e)
+											</div>
 										}
-									</td>
-									<td class="px-4 py-3">
-										if label := model.AuditActionLabel(e.Action); label != "" {
-											<p class="text-foreground">{ label }</p>
-											<code class="text-xs font-mono text-muted-foreground">{ e.Action }</code>
-										} else {
-											<code class="text-xs bg-muted border border-border rounded-sm px-1.5 py-0.5 font-mono text-foreground">{ e.Action }</code>
-										}
-									</td>
-									<td class="px-4 py-3 text-foreground">
-										if e.TargetType != "" {
-											<span class="text-xs text-muted-foreground mr-1">{ auditTargetName(e.TargetType) }</span>
-										}
-										if e.TargetPath != "" {
-											<a href={ templ.SafeURL(e.TargetPath) } class="underline decoration-muted-foreground/40 underline-offset-2 hover:decoration-current">{ e.TargetName }</a>
-										} else {
-											{ e.TargetName }
-										}
-									</td>
-									<td class="px-4 py-3 text-xs">
+										<p class="text-xs text-muted-foreground">
+											<span class="font-medium text-foreground">
+												@auditActor(e)
+											</span>
+											{ " · " }
+											@auditTime(e)
+										</p>
 										if details := auditDetails(e.Metadata); len(details) > 0 {
-											<dl class="space-y-0.5">
-												for _, d := range details {
-													<div class="flex gap-1.5">
-														<dt class="text-muted-foreground shrink-0">{ d.Key }</dt>
-														<dd class="font-mono text-foreground break-all">
-															if !d.At.IsZero() {
-																<time datetime={ timefmt.ISO(d.At) } title={ timefmt.ISO(d.At) } data-local-time="fixed">{ timefmt.DateTime(d.At) }</time>
-															} else {
-																{ d.Value }
-															}
-														</dd>
-													</div>
-												}
-											</dl>
+											<div class="text-xs">
+												@auditDetailList(details)
+											</div>
+										}
+									</td>
+									<td class="max-sm:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
+										@auditTime(e)
+									</td>
+									<td class="max-sm:hidden px-4 py-3 font-medium text-foreground">
+										@auditActor(e)
+									</td>
+									<td class="max-sm:hidden px-4 py-3">
+										@auditAction(e)
+									</td>
+									<td class="max-sm:hidden px-4 py-3 text-foreground">
+										@auditTarget(e)
+									</td>
+									<td class="max-sm:hidden px-4 py-3 text-xs">
+										if details := auditDetails(e.Metadata); len(details) > 0 {
+											@auditDetailList(details)
 										} else {
 											<span class="text-muted-foreground">—</span>
 										}
 									</td>
-									<td class="px-4 py-3 text-muted-foreground font-mono text-xs">{ e.IPAddress }</td>
+									<td class="max-sm:hidden px-4 py-3 text-muted-foreground font-mono text-xs">{ e.IPAddress }</td>
 								</tr>
 							}
 						</tbody>
@@ -170,4 +164,54 @@ templ AuditLog(data view.AuditLogData) {
 		</div>
 		<script src={ assets.URL("/static/datepicker.js") } defer></script>
 	}
+}
+
+templ auditTime(e model.AuditEntry) {
+	<time datetime={ timefmt.ISO(e.CreatedAt) } title={ timefmt.ISO(e.CreatedAt) } data-local-time="fixed">{ timefmt.DateTime(e.CreatedAt) }</time>
+}
+
+templ auditActor(e model.AuditEntry) {
+	if e.ActorUsername != "" {
+		<a href={ templ.SafeURL("/" + e.ActorUsername) } class="underline decoration-muted-foreground/40 underline-offset-2 hover:decoration-current">{ e.ActorName }</a>
+	} else {
+		{ e.ActorName }
+	}
+}
+
+templ auditAction(e model.AuditEntry) {
+	if label := model.AuditActionLabel(e.Action); label != "" {
+		<p class="text-foreground">{ label }</p>
+		<code class="text-xs font-mono text-muted-foreground">{ e.Action }</code>
+	} else {
+		<code class="text-xs bg-muted border border-border rounded-sm px-1.5 py-0.5 font-mono text-foreground">{ e.Action }</code>
+	}
+}
+
+templ auditTarget(e model.AuditEntry) {
+	if e.TargetType != "" {
+		<span class="text-xs text-muted-foreground mr-1">{ auditTargetName(e.TargetType) }</span>
+	}
+	if e.TargetPath != "" {
+		<a href={ templ.SafeURL(e.TargetPath) } class="underline decoration-muted-foreground/40 underline-offset-2 hover:decoration-current">{ e.TargetName }</a>
+	} else {
+		{ e.TargetName }
+	}
+}
+
+// auditDetailList keeps a minimum width so a squeezed column wraps a long value instead of a short one per character.
+templ auditDetailList(details []auditDetail) {
+	<dl class="space-y-0.5 sm:min-w-48">
+		for _, d := range details {
+			<div class="flex gap-1.5">
+				<dt class="text-muted-foreground shrink-0">{ d.Key }</dt>
+				<dd class="min-w-0 font-mono text-foreground wrap-anywhere">
+					if !d.At.IsZero() {
+						<time datetime={ timefmt.ISO(d.At) } title={ timefmt.ISO(d.At) } data-local-time="fixed">{ timefmt.DateTime(d.At) }</time>
+					} else {
+						{ d.Value }
+					}
+				</dd>
+			</div>
+		}
+	</dl>
 }

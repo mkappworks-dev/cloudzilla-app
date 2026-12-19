@@ -50,6 +50,9 @@ type AdminUserCreatedData struct {
 
 type AdminInviteCreatedData struct {
 	Link               string
+	Email              string
+	OrgName            string // "" when the link joins no organization
+	OrgRole            model.OrgRole
 	PendingInvitations int
 }
 

@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 12 re-score (audit.md, "Wave 12 re-score"): Codex finding 8 and Claude shard 6 finding 2 (`w12-admin-invite-org-role`, `w12-admin-invite-link-created`).
 
@@ -17,5 +17,5 @@ The Organization field's placeholder `acme-corp` looks like an entered value, Ow
 
 ## Acceptance criteria
 
-- [ ] An empty Organization field cannot be mistaken for a value
-- [ ] The confirmation names recipient, organization and role; mock and real match in both themes
+- [x] An empty Organization field cannot be mistaken for a value
+- [x] The confirmation names recipient, organization and role; mock and real match in both themes
