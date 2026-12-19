@@ -128,6 +128,13 @@ func TestActionsList_RepoWithRunsKeepsFiltersAndRunWorkflow(t *testing.T) {
 	mustContain(t, page, "Run a workflow by hand", `aria-label="Filter runs"`)
 }
 
+func TestActionsList_NoCommitStatusesShowsTheCommandWithCopy(t *testing.T) {
+	e := newCIPushEnv(t)
+	a := &actionsEnv{runnerEnv: &runnerEnv{ciPushEnv: e}}
+	page := a.get(t, e.r.path+"/actions?source=statuses", e.r.owner.token, http.StatusOK)
+	mustContain(t, page, "No commit statuses reported yet.", `id="status-command"`, `aria-label="Copy the command"`)
+}
+
 func TestActionsList_CommitStatusesFilterListsExternalCI(t *testing.T) {
 	e := newActionsEnv(t)
 	repo, _ := e.svcs.Repo.GetByID(context.Background(), e.r.id)
@@ -168,6 +175,9 @@ func TestActionsRun_PageShowsGraphJobsAndQueuedNoRunnerState(t *testing.T) {
 	page := e.get(t, e.base()+"/runs/1", e.reader.token, http.StatusOK)
 	// The pushed workflow's label has no runner, so the Job says which label is missing.
 	mustContain(t, page, "Job graph", ">test<", ">build<", "No runner with label "+e.label, "Reported as", "Attempt")
+	// Reported as names the selected Job's own status, not the ci/<job> pattern.
+	mustContain(t, page, `Commit status <span class="font-mono break-all">ci/test</span>`)
+	mustNotContain(t, page, "ci/&lt;job&gt;")
 	mustNotContain(t, page, "Cancel run", "Re-run")
 
 	writer := e.get(t, e.base()+"/runs/1", e.writer.token, http.StatusOK)

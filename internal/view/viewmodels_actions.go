@@ -213,13 +213,15 @@ type ActionsRunData struct {
 
 // JobDetail is the selected Job: its header, the reason it has no log, or its steps with their lines.
 type JobDetail struct {
-	ID          int64
-	Name        string
-	Status      string
-	StatusLabel string
-	Subtitle    string
-	Live        bool
-	Message     string
+	ID   int64
+	Name string
+	// StatusContext is the commit status the Job reports, such as ci/lint.
+	StatusContext string
+	Status        string
+	StatusLabel   string
+	Subtitle      string
+	Live          bool
+	Message       string
 	// Placeholder is the text shown instead of a log: why nothing ran, or that it is waiting.
 	Placeholder       string
 	PlaceholderDetail string

@@ -101,7 +101,7 @@
           </div>
           <div>
             <dt class="text-[12px] font-medium text-muted-foreground mb-1">Reported as</dt>
-            <dd>Commit statuses <span class="font-mono">ci/&lt;job&gt;</span> on <a href="#" class="font-mono hover:underline" data-f="sha2">0cfa3e4</a></dd>
+            <dd>Commit status <span class="font-mono break-all" data-f="context">ci/test</span> on <a href="#" class="font-mono hover:underline" data-f="sha2">0cfa3e4</a></dd>
           </div>
         </dl>
       </aside>
@@ -350,6 +350,7 @@
 
   function renderNav() {
     var j = JOBS[state];
+    document.querySelector('[data-f=context]').textContent = 'ci/' + job;
     document.querySelector('[data-f=jobs-nav]').innerHTML = STAGES.reduce(function (a, s) { return a.concat(s); }, []).map(function (name) {
       var s = j[name], on = name === job;
       return '<a href="#job-' + name + '" data-job="' + name + '"' + (on ? ' aria-current="page"' : '') + ' class="flex items-center gap-2 px-3 py-1.5 rounded-sm ' +

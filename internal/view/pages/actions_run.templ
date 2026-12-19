@@ -97,7 +97,11 @@ templ ActionsRun(d view.ActionsRunData) {
 						</div>
 						<div>
 							<dt class="text-[12px] font-medium text-muted-foreground mb-1">Reported as</dt>
-							<dd>Commit statuses <span class="font-mono">ci/&lt;job&gt;</span> on <a href={ templ.SafeURL(d.SHAURL) } class="font-mono hover:underline">{ d.SHA }</a></dd>
+							if d.Selected != nil && d.Selected.StatusContext != "" {
+								<dd>Commit status <span class="font-mono break-all">{ d.Selected.StatusContext }</span> on <a href={ templ.SafeURL(d.SHAURL) } class="font-mono hover:underline">{ d.SHA }</a></dd>
+							} else {
+								<dd>A commit status per job on <a href={ templ.SafeURL(d.SHAURL) } class="font-mono hover:underline">{ d.SHA }</a></dd>
+							}
 						</div>
 					</dl>
 				</aside>

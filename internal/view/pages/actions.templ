@@ -250,7 +250,9 @@ templ actionsEmpty(data view.ActionsData) {
 				<a href={ templ.SafeURL(data.NewWorkflowURL) } class={ actionsBtnPrimary + " h-9 px-4 text-sm" }>Add a workflow</a>
 			</div>
 		}
-		@components.CopyBlock(templ.Attributes{"class": "mt-5"}, "workflow-example", "Copy the example workflow", "text-xs text-foreground bg-muted rounded-sm p-3 overflow-x-auto font-mono", workflowExample)
+		<div class="mt-5">
+			@actionsCodeBlock("workflow-example", "Copy the example workflow", workflowExample)
+		</div>
 		<p class="mt-4 text-center text-sm text-muted-foreground">
 			Statuses that external CI posts still show under the <a href={ templ.SafeURL(data.StatusesURL) } class="text-foreground underline underline-offset-2 hover:no-underline">Commit statuses</a> filter.
 			if data.CanManage {
@@ -271,6 +273,15 @@ templ actionsNoRuns(data view.ActionsData) {
 		</p>
 		<p class="mt-4 text-sm text-muted-foreground">Statuses that external CI posts show under the <a href={ templ.SafeURL(data.StatusesURL) } class="text-foreground underline underline-offset-2 hover:no-underline">Commit statuses</a> filter.</p>
 	</section>
+}
+
+// actionsCodeBlock keeps the copy button beside the text rather than over it, as CopyBlock's corner button sits over
+// a line that scrolls under it on a phone.
+templ actionsCodeBlock(id, label, text string) {
+	<div class="flex items-start gap-1 rounded-sm bg-muted p-1.5">
+		<pre id={ id } data-scroll-strip class="min-w-0 flex-1 overflow-x-auto p-1.5 text-xs text-foreground font-mono">{ text }</pre>
+		@components.CopyButton(id, label)
+	</div>
 }
 
 const workflowExample = "# .cloudzilla/workflows/ci.yml\nname: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: docker\n    steps:\n      - name: Test\n        run: go test ./..."
@@ -398,10 +409,12 @@ templ checksCommitCard(owner, repoName string, c service.CommitChecks) {
 }
 
 templ checksEmptyState(statusAPIURL string) {
-	<section class="bg-background border border-border rounded-lg p-8">
+	<section class="bg-background border border-border rounded-lg p-5 sm:p-8">
 		<p class="text-center text-muted-foreground">No commit statuses reported yet.</p>
 		<p class="mt-2 text-center text-sm text-muted-foreground">External CI reports a status by posting it for a commit SHA with a personal access token:</p>
-		<pre class="mt-4 text-xs text-foreground bg-muted rounded-sm p-3 overflow-x-auto font-mono">{ checksCurlExample(statusAPIURL) }</pre>
+		<div class="mt-4">
+			@actionsCodeBlock("status-command", "Copy the command", checksCurlExample(statusAPIURL))
+		</div>
 	</section>
 }
 
