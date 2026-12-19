@@ -16,6 +16,8 @@ const SELECT_ROUTE = "/assets/select-enhance.js";
 const SELECT_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "select-enhance.js");
 const STRIP_ROUTE = "/assets/scroll-strip.js";
 const STRIP_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "scroll-strip.js");
+const SEP_ROUTE = "/assets/meta-sep.js";
+const SEP_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "meta-sep.js");
 const POPOVER_ROUTE = "/assets/popover-fit.js";
 const POPOVER_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "popover-fit.js");
 const CACHE_DIR = path.join(ROOT, ".cache");
@@ -92,6 +94,8 @@ http
         file = SELECT_FILE;
       } else if (pathname === STRIP_ROUTE) {
         file = STRIP_FILE;
+      } else if (pathname === SEP_ROUTE) {
+        file = SEP_FILE;
       } else if (pathname === POPOVER_ROUTE) {
         file = POPOVER_FILE;
       } else {
