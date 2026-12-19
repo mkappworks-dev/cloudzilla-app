@@ -279,38 +279,42 @@ templ runJob(d view.ActionsRunData) {
 		</header>
 		if len(j.Steps) > 0 {
 			<div id="log-bar" class="sticky top-0 z-20 flex flex-wrap items-center gap-1.5 px-4 py-2 bg-card/95 backdrop-blur">
-				<label for="log-search" class="sr-only">Search this job's log</label>
-				<div class="relative">
-				<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
-				<input id="log-search" type="search" placeholder="Search log" autocomplete="off" data-url={ j.SearchURL } data-mark-class="bg-warning/30 text-foreground rounded-xs" data-mark-current-class="bg-warning/70 text-foreground ring-1 ring-warning rounded-xs" class="w-44 h-8 pl-8 pr-3 text-[13px] bg-card border border-border rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
-				</div>
-				<span data-match-count role="status" class="min-w-[4.5rem] text-[12px] text-muted-foreground font-mono empty:hidden"></span>
-				<button type="button" data-search-prev disabled aria-label="Previous match" class={ runDownloadButton + " px-2 disabled:opacity-50 disabled:pointer-events-none" }>
-					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="18 15 12 9 6 15"></polyline></svg>
-				</button>
-				<button type="button" data-search-next disabled aria-label="Next match" class={ runDownloadButton + " px-2 disabled:opacity-50 disabled:pointer-events-none" }>
-					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"></polyline></svg>
-				</button>
-				<button type="button" data-search-case aria-pressed="false" aria-label="Match case" title="Match case" class={ runDownloadButton + " px-2 font-mono aria-pressed:bg-accent aria-pressed:border-foreground/40" }>Aa</button>
-				<span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
-				if j.FailureLine > 0 {
-					<button type="button" data-jump-failure data-failure-line={ strconv.Itoa(j.FailureLine) } class={ runDownloadButton + " text-destructive border-destructive/40 hover:bg-destructive/10" }>
-						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
-						Jump to failure
+				<div class="flex min-w-0 items-center gap-1.5 max-sm:w-full">
+					<label for="log-search" class="sr-only">Search this job's log</label>
+					<div class="relative min-w-0 max-sm:flex-1">
+						<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+						<input id="log-search" type="search" placeholder="Search log" autocomplete="off" data-url={ j.SearchURL } data-mark-class="bg-warning/30 text-foreground rounded-xs" data-mark-current-class="bg-warning text-warning-foreground rounded-xs" class="w-44 max-sm:w-full h-8 pl-8 pr-3 text-[13px] bg-card border border-border rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
+					</div>
+					<span data-match-count role="status" class="min-w-[4.5rem] shrink-0 text-[12px] text-muted-foreground font-mono empty:hidden"></span>
+					<button type="button" data-search-prev disabled aria-label="Previous match" class={ runDownloadButton + " shrink-0 px-2 disabled:opacity-50 disabled:pointer-events-none" }>
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="18 15 12 9 6 15"></polyline></svg>
 					</button>
-				}
-				<button type="button" data-expand-all class={ runDownloadButton }>
-					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline></svg>
-					Expand all
-				</button>
-				<button type="button" data-collapse-all class={ runDownloadButton }>
-					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="17 11 12 6 7 11"></polyline><polyline points="17 18 12 13 7 18"></polyline></svg>
-					Collapse all
-				</button>
-				<button type="button" data-ts-toggle aria-pressed="false" class={ runDownloadButton + " ml-auto aria-pressed:bg-accent aria-pressed:border-foreground/40" }>
-				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>
-				Timestamps
-				</button>
+					<button type="button" data-search-next disabled aria-label="Next match" class={ runDownloadButton + " shrink-0 px-2 disabled:opacity-50 disabled:pointer-events-none" }>
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"></polyline></svg>
+					</button>
+				</div>
+				<div class="flex grow flex-wrap items-center gap-1.5">
+					<button type="button" data-search-case aria-pressed="false" aria-label="Match case" title="Match case" class={ runDownloadButton + " px-2 font-mono aria-pressed:bg-accent aria-pressed:border-foreground/40" }>Aa</button>
+					<span class="mx-1 h-5 w-px bg-border max-sm:hidden" aria-hidden="true"></span>
+					if j.FailureLine > 0 {
+						<button type="button" data-jump-failure data-failure-line={ strconv.Itoa(j.FailureLine) } class={ runDownloadButton + " text-destructive border-destructive/40 hover:bg-destructive/10" }>
+							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+							Jump to failure
+						</button>
+					}
+					<button type="button" data-expand-all title="Expand all" class={ runDownloadButton + " max-sm:px-2" }>
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline></svg>
+						<span class="max-sm:sr-only">Expand all</span>
+					</button>
+					<button type="button" data-collapse-all title="Collapse all" class={ runDownloadButton + " max-sm:px-2" }>
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="17 11 12 6 7 11"></polyline><polyline points="17 18 12 13 7 18"></polyline></svg>
+						<span class="max-sm:sr-only">Collapse all</span>
+					</button>
+					<button type="button" data-ts-toggle aria-pressed="false" title="Timestamps" class={ runDownloadButton + " ml-auto max-sm:px-2 aria-pressed:bg-accent aria-pressed:border-foreground/40" }>
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>
+						<span class="max-sm:sr-only">Timestamps</span>
+					</button>
+				</div>
 			</div>
 		}
 		if j.NoRunner != "" {
@@ -446,7 +450,7 @@ templ stepDuration(st view.StepView) {
 templ runLogRows(lines []view.LogLine) {
 	for _, l := range lines {
 		<div id={ "L" + strconv.Itoa(l.No) } class={ logRowClass(l.Error) }>
-			<a href={ templ.SafeURL("#L" + strconv.Itoa(l.No)) } class="select-none text-muted-foreground pr-4 pl-4 w-16 box-border text-right shrink-0 border-r border-border hover:text-foreground">{ strconv.Itoa(l.No) }</a>
+			<a href={ templ.SafeURL("#L" + strconv.Itoa(l.No)) } class={ "select-none text-muted-foreground pr-4 pl-4 w-16 box-border text-right shrink-0 border-r border-border hover:text-foreground " + logGutterFailure }>{ strconv.Itoa(l.No) }</a>
 			if l.Time != "" {
 				<span class={ "hidden group-data-[ts]/job:inline-block select-none shrink-0 w-[4.75rem] pl-3 tabular-nums", templ.KV("text-muted-foreground/40", l.SameTime), templ.KV("text-muted-foreground", !l.SameTime) }>{ l.Time }</span>
 			}
@@ -481,7 +485,11 @@ func windowURL(base string, start, end int, dir string) string {
 // Tailwind scans only .templ files: these are the background classes view.ParseANSI emits.
 // bg-muted bg-destructive/20 bg-success/20 bg-warning/20 bg-ring/20 bg-foreground/10
 // logRowSelected styles the rows of the selected line range, which actions_run.js marks with data-sel.
-const logRowSelected = "data-[sel]:bg-ring/15 data-[sel]:shadow-[inset_2px_0_0_var(--color-ring)]"
+// actions_run.js sets data-sel on a selected range, data-current on the row of the current search match and
+// data-failure on the Jump to failure line. The failure bar sits on the gutter so it survives the row's own bars.
+const logRowSelected = "data-[sel]:bg-ring/15 data-[sel]:shadow-[inset_2px_0_0_var(--color-ring)] data-[current]:bg-warning/15 data-[current]:shadow-[inset_3px_0_0_var(--color-warning)]"
+
+const logGutterFailure = "in-data-failure:bg-destructive/15 in-data-failure:font-semibold in-data-failure:text-destructive in-data-failure:shadow-[inset_3px_0_0_var(--color-destructive)]"
 
 func logRowClass(isErr bool) string {
 	if isErr {

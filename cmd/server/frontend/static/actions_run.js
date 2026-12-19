@@ -153,6 +153,7 @@
   }
 
   function clearMarks() {
+    document.querySelectorAll('[data-current]').forEach(function (r) { r.removeAttribute('data-current'); });
     document.querySelectorAll('[data-line] mark').forEach(function (m) {
       m.replaceWith(document.createTextNode(m.textContent));
     });
@@ -192,6 +193,12 @@
     });
     var cur = matches[current], row = cur && document.getElementById('L' + cur.line), first = row && row.querySelector('mark');
     if (first) first.className = markClass(true);
+    if (row) row.setAttribute('data-current', '');
+  }
+
+  function markFailure() {
+    var b = document.querySelector('[data-jump-failure]'), row = b && document.getElementById('L' + b.dataset.failureLine);
+    if (row) row.setAttribute('data-failure', '');
   }
 
   function showCount() {
@@ -206,6 +213,7 @@
 
   function refresh() {
     markRows();
+    markFailure();
     showCount();
   }
 
@@ -298,5 +306,6 @@
   }
 
   window.addEventListener('hashchange', openAnchor);
+  markFailure();
   openAnchor();
 })();
