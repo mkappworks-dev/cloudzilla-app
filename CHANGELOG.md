@@ -1,5 +1,125 @@
 # Changelog
 
+## [0.9.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.8.0...v0.9.0) (2026-12-19)
+
+
+### Features
+
+* **ci:** log viewer with whole-log search, line ranges, timestamps and failure jump ([#411](https://github.com/mkappworks-dev/cloudzilla-app/issues/411)) ([aa23ddd](https://github.com/mkappworks-dev/cloudzilla-app/commit/aa23ddde96b922430c07e7565c95db72a9a06877))
+* **code:** branch context, history filters, commit outline and patch, multi-file upload ([#415](https://github.com/mkappworks-dev/cloudzilla-app/issues/415)) ([c861c9b](https://github.com/mkappworks-dev/cloudzilla-app/commit/c861c9bb96c551d02c8d78054f459260364963a0))
+* **code:** per-file collapse, split view and file outline on commit diffs ([#422](https://github.com/mkappworks-dev/cloudzilla-app/issues/422)) ([a133118](https://github.com/mkappworks-dev/cloudzilla-app/commit/a133118e771affbfa9eb7ba8c611ab62297df06a))
+* **dependencies:** advisory flags, registry links and scan revision on the dependency page ([#418](https://github.com/mkappworks-dev/cloudzilla-app/issues/418)) ([37c7472](https://github.com/mkappworks-dev/cloudzilla-app/commit/37c747272b7cb086caa33487c338a9fe02ec19f5))
+* **diff:** expand pull request hunks, plus wave 8 a11y and Rename hint follow-ups ([#389](https://github.com/mkappworks-dev/cloudzilla-app/issues/389)) ([11a88ae](https://github.com/mkappworks-dev/cloudzilla-app/commit/11a88ae845439d5009896eb0e32ba8319f2ee4df))
+* **issues,discussions:** close reason, template config, discussion search and threads ([#414](https://github.com/mkappworks-dev/cloudzilla-app/issues/414)) ([168e2b4](https://github.com/mkappworks-dev/cloudzilla-app/commit/168e2b462d2009e00a1858ad0f0a0cbdc77d2c5f))
+* **lfs:** Git LFS server over HTTPS and SSH ([#338](https://github.com/mkappworks-dev/cloudzilla-app/issues/338)) ([ac8a537](https://github.com/mkappworks-dev/cloudzilla-app/commit/ac8a5378b294b6ddcdd78c0af21fafabe242da5e))
+* **lfs:** imports and pull mirrors fetch LFS objects ([#339](https://github.com/mkappworks-dev/cloudzilla-app/issues/339)) ([5ec0ae5](https://github.com/mkappworks-dev/cloudzilla-app/commit/5ec0ae57f59f7cba5990bb21e5850b1ecda7a42d))
+* **lists:** readiness and checks filters, notification save and search, board filters ([#412](https://github.com/mkappworks-dev/cloudzilla-app/issues/412)) ([d201cd2](https://github.com/mkappworks-dev/cloudzilla-app/commit/d201cd2500d0c22ea464a7ed093633621f057776))
+* **mentions:** autocomplete, link and notify @org/team mentions ([#373](https://github.com/mkappworks-dev/cloudzilla-app/issues/373)) ([1bea829](https://github.com/mkappworks-dev/cloudzilla-app/commit/1bea829605fe765fcb6f58c299bea0bfc0e708c3))
+* **notifications:** tell the right people (Stream 3 tickets 14–18) ([#369](https://github.com/mkappworks-dev/cloudzilla-app/issues/369)) ([af49886](https://github.com/mkappworks-dev/cloudzilla-app/commit/af4988681b830e83e807c7e37076140465475c29))
+* **ops:** self-hoster operations (stream 2 tickets 09–13) ([#368](https://github.com/mkappworks-dev/cloudzilla-app/issues/368)) ([8920f2a](https://github.com/mkappworks-dev/cloudzilla-app/commit/8920f2adc34ccdf3527c349fcdbfe4b7eaa24c74))
+* **orgs:** member roles, member search and roles on invites ([#423](https://github.com/mkappworks-dev/cloudzilla-app/issues/423)) ([b67414c](https://github.com/mkappworks-dev/cloudzilla-app/commit/b67414cd0a56d5195d2e28894fdf68db1781ab21))
+* **people:** invite and create users, Follow, and stars search and unstar ([#416](https://github.com/mkappworks-dev/cloudzilla-app/issues/416)) ([99a6c19](https://github.com/mkappworks-dev/cloudzilla-app/commit/99a6c19d56d68096b7c5923dd4c887acd8e54f54))
+* **pulls:** resolve conflicts in the browser and compare across forks ([#410](https://github.com/mkappworks-dev/cloudzilla-app/issues/410)) ([426d86f](https://github.com/mkappworks-dev/cloudzilla-app/commit/426d86f867aa3b2b605b8bc8db533b64c781653b))
+* **pulls:** review threads, viewed files and a blocker summary on every tab ([#356](https://github.com/mkappworks-dev/cloudzilla-app/issues/356)) ([ceb8759](https://github.com/mkappworks-dev/cloudzilla-app/commit/ceb875994c5ee06922f565b09dd270a7ea380631))
+* **pulls:** unresolved review threads in the conversation and blocked markers on list rows ([#421](https://github.com/mkappworks-dev/cloudzilla-app/issues/421)) ([da6ff74](https://github.com/mkappworks-dev/cloudzilla-app/commit/da6ff74ce12f4a3b34c717a460ddd3101bbb57e7))
+* **releases:** asset download counts and latest-release redirect — Phase 16.3 ([#337](https://github.com/mkappworks-dev/cloudzilla-app/issues/337)) ([e35be07](https://github.com/mkappworks-dev/cloudzilla-app/commit/e35be074fd89a3955ef720d60c22c750f3cabd8b))
+* scale and forge depth (Stream 5 tickets 28–40) ([#371](https://github.com/mkappworks-dev/cloudzilla-app/issues/371)) ([b35364d](https://github.com/mkappworks-dev/cloudzilla-app/commit/b35364d435223aea7ea52d208dc49722771e4b30))
+* **search:** cmdK palette, switcher filter and create menu ([#351](https://github.com/mkappworks-dev/cloudzilla-app/issues/351)) ([09a7a92](https://github.com/mkappworks-dev/cloudzilla-app/commit/09a7a92e4f7524718e3ffa5828635c831b9c377c))
+* **security:** IP allowlist for HTTP and SSH, /admin/access-policies and cz-admin ([#345](https://github.com/mkappworks-dev/cloudzilla-app/issues/345)) ([b67dcdd](https://github.com/mkappworks-dev/cloudzilla-app/commit/b67dcdd2b91bc11cdd1b993dae39965408ec7f3c))
+* **sso:** IdP-initiated sign-in, NameID format and encrypted SAML assertions ([#344](https://github.com/mkappworks-dev/cloudzilla-app/issues/344)) ([706a5af](https://github.com/mkappworks-dev/cloudzilla-app/commit/706a5af7ae9b706b56aefb2959aceb2c75e0e3f8))
+* **sso:** LDAP group mapping, periodic role sync and test connection ([#347](https://github.com/mkappworks-dev/cloudzilla-app/issues/347)) ([8ea6495](https://github.com/mkappworks-dev/cloudzilla-app/commit/8ea6495a798b89a5e818566215715a159c0905f3))
+* **storage:** cz-admin migrate-storage, S3-only object storage, close Phase 20.1 ([#349](https://github.com/mkappworks-dev/cloudzilla-app/issues/349)) ([6dc478f](https://github.com/mkappworks-dev/cloudzilla-app/commit/6dc478f2d7bd2a9f8b5b2be8d38158243f8c8ae4))
+* **ui:** phone and tablet layouts for forms, code, diffs and boards ([#424](https://github.com/mkappworks-dev/cloudzilla-app/issues/424)) ([a0efded](https://github.com/mkappworks-dev/cloudzilla-app/commit/a0efded3d2cf57da56c96872fb9e7faae2492336))
+* **ui:** phones, touch and editors (Stream 4 tickets 19–27) ([#370](https://github.com/mkappworks-dev/cloudzilla-app/issues/370)) ([4abd034](https://github.com/mkappworks-dev/cloudzilla-app/commit/4abd034fbc99d83f13d3fe80b845877998987fd9))
+* **wiki,releases:** wiki history and search, release index and collapsible notes ([#413](https://github.com/mkappworks-dev/cloudzilla-app/issues/413)) ([514f854](https://github.com/mkappworks-dev/cloudzilla-app/commit/514f854bdaf33e4bb206c8e999e52707ce8831e9))
+
+
+### Bug Fixes
+
+* **a11y:** keep focus in the diff after a gap expands fully (ticket 98) ([#390](https://github.com/mkappworks-dev/cloudzilla-app/issues/390)) ([1b30b18](https://github.com/mkappworks-dev/cloudzilla-app/commit/1b30b181fabb8bc44f2ca325550617bcdff76b42))
+* apply token targets to git and package routes ([#343](https://github.com/mkappworks-dev/cloudzilla-app/issues/343)) ([a761396](https://github.com/mkappworks-dev/cloudzilla-app/commit/a7613969d48846de66496f262cb5274c7f728ead))
+* **contributors:** one tie-break order for contributors, and a benchmark of the last-commit walk ([#398](https://github.com/mkappworks-dev/cloudzilla-app/issues/398)) ([4288da1](https://github.com/mkappworks-dev/cloudzilla-app/commit/4288da17870b2e9e462cb88f4cea08e605eb1ff5))
+* keep target-limited tokens from creating or moving repositories outside their targets ([#346](https://github.com/mkappworks-dev/cloudzilla-app/issues/346)) ([784166a](https://github.com/mkappworks-dev/cloudzilla-app/commit/784166a682707874507b150eec5185d486549090))
+* **mentions:** link [@mentions](https://github.com/mentions) in issue, PR, discussion, release, wiki and line-comment bodies ([#406](https://github.com/mkappworks-dev/cloudzilla-app/issues/406)) ([aff9cd0](https://github.com/mkappworks-dev/cloudzilla-app/commit/aff9cd0d9093a6d5925ee9a54ff3e3c7358fa911))
+* **pulls:** missing compare branch and labelled hunk expanders (tickets 104, 105) ([#395](https://github.com/mkappworks-dev/cloudzilla-app/issues/395)) ([624a61e](https://github.com/mkappworks-dev/cloudzilla-app/commit/624a61ed4e1e15cb8800f40eb47eac0a0d9c8029))
+* **pulls:** one compare per create and a retry message when branches can't be listed ([#399](https://github.com/mkappworks-dev/cloudzilla-app/issues/399)) ([61f5a7e](https://github.com/mkappworks-dev/cloudzilla-app/commit/61f5a7e7a852f6dc972527b26aefc10b540eb612))
+* **pulls:** start a trimmed thread path's ellipsis flush with the row ([#425](https://github.com/mkappworks-dev/cloudzilla-app/issues/425)) ([f5810dd](https://github.com/mkappworks-dev/cloudzilla-app/commit/f5810dd47f2008cb9ccc9eabd5a1a333e67ecb73))
+* **pulls:** wave 10 pull request polish (tickets 119–122) ([#409](https://github.com/mkappworks-dev/cloudzilla-app/issues/409)) ([493f1dd](https://github.com/mkappworks-dev/cloudzilla-app/commit/493f1dd5749c35853833d556e7ddf5f784f76814))
+* **releases:** hide draft releases from non-writers, add latest-download alias ([#341](https://github.com/mkappworks-dev/cloudzilla-app/issues/341)) ([dafd90e](https://github.com/mkappworks-dev/cloudzilla-app/commit/dafd90e45815411666754b365fa4011209722e15))
+* **search:** palette word matching, real authors and list notices ([#357](https://github.com/mkappworks-dev/cloudzilla-app/issues/357)) ([be98f5c](https://github.com/mkappworks-dev/cloudzilla-app/commit/be98f5c3bbc02fcdc1402a43c0c679174a938d30))
+* **search:** stop words, unknown type, bell and pull request counts (tickets 106, 107) ([#394](https://github.com/mkappworks-dev/cloudzilla-app/issues/394)) ([ee1da8c](https://github.com/mkappworks-dev/cloudzilla-app/commit/ee1da8cf1aeef7b93acf4f2f2de899cf9eda002d))
+* **security:** lock the doors (Stream 1 tickets 01–08) ([#367](https://github.com/mkappworks-dev/cloudzilla-app/issues/367)) ([4a35d9d](https://github.com/mkappworks-dev/cloudzilla-app/commit/4a35d9df3044990980d47d3d171eb769b61ffe69))
+* **sso:** make SAML sign-in work cross-site and close replay and unsolicited-response holes ([#336](https://github.com/mkappworks-dev/cloudzilla-app/issues/336)) ([47eb2df](https://github.com/mkappworks-dev/cloudzilla-app/commit/47eb2df2ddc58810edd0b3cadbf2dfbb5a68b37e))
+* stop a token target from covering whoever reuses its name ([#348](https://github.com/mkappworks-dev/cloudzilla-app/issues/348)) ([88cf1c2](https://github.com/mkappworks-dev/cloudzilla-app/commit/88cf1c2e4ba60c7515910585c2946972c2695675))
+* **ui:** admin area, audit log and sign-in recovery polish (tickets 82, 83, 90) ([#387](https://github.com/mkappworks-dev/cloudzilla-app/issues/387)) ([4476cd5](https://github.com/mkappworks-dev/cloudzilla-app/commit/4476cd5c0ca5bd5464ba78a0dd4c4c3506d8776c))
+* **ui:** confirm sensitive actions in the identity dialog ([#379](https://github.com/mkappworks-dev/cloudzilla-app/issues/379)) ([db5877e](https://github.com/mkappworks-dev/cloudzilla-app/commit/db5877ec240e42d72b5d9bdfbc823ee697f76d99))
+* **ui:** data accuracy follow-ups (tickets 99–102) ([#393](https://github.com/mkappworks-dev/cloudzilla-app/issues/393)) ([8104f9d](https://github.com/mkappworks-dev/cloudzilla-app/commit/8104f9d4533237591c8003b766526045c50ce22c))
+* **ui:** fit search hints on mobile and post forms without JavaScript ([#417](https://github.com/mkappworks-dev/cloudzilla-app/issues/417)) ([e1dfc26](https://github.com/mkappworks-dev/cloudzilla-app/commit/e1dfc265ba16737c750b112df9ec86076e01fc67))
+* **ui:** form footers, timestamps and release headings (tickets 103, 108) ([#392](https://github.com/mkappworks-dev/cloudzilla-app/issues/392)) ([24a1b29](https://github.com/mkappworks-dev/cloudzilla-app/commit/24a1b299b5292c2c359b1baa3b163c6dae61ca15))
+* **ui:** gist and wiki form footers, contributor rows with no line changes (tickets 114, 115) ([#397](https://github.com/mkappworks-dev/cloudzilla-app/issues/397)) ([32c0a53](https://github.com/mkappworks-dev/cloudzilla-app/commit/32c0a531f16b490273949d58cfd71a072c1f5da9))
+* **ui:** label counts, chart legends and search context (tickets 81, 93, 94) ([#388](https://github.com/mkappworks-dev/cloudzilla-app/issues/388)) ([58741cb](https://github.com/mkappworks-dev/cloudzilla-app/commit/58741cbc62ff13117d19dc4b8340cba48e1fcc68))
+* **ui:** one account tab bar, org tabs, Insights nav and one pager ([#355](https://github.com/mkappworks-dev/cloudzilla-app/issues/355)) ([3e1a52a](https://github.com/mkappworks-dev/cloudzilla-app/commit/3e1a52a726cb8d5b75606e87992bb04d8da7a4c5))
+* **ui:** one mention colour and one label chip construction in both themes (ticket 135) ([#404](https://github.com/mkappworks-dev/cloudzilla-app/issues/404)) ([5919f76](https://github.com/mkappworks-dev/cloudzilla-app/commit/5919f7617fa1b127f3f018b898e1eb572727548f))
+* **ui:** polish findings from wave 3 re-score ([#353](https://github.com/mkappworks-dev/cloudzilla-app/issues/353)) ([4153c77](https://github.com/mkappworks-dev/cloudzilla-app/commit/4153c77caa9c9b038704b4ffc92a021f5ea46abc))
+* **ui:** polish findings from wave 4 re-score ([#374](https://github.com/mkappworks-dev/cloudzilla-app/issues/374)) ([d9f97e2](https://github.com/mkappworks-dev/cloudzilla-app/commit/d9f97e2ec631b102b2ec975bd475b410b8ccb740))
+* **ui:** pull request and run page polish (tickets 80, 88) ([#384](https://github.com/mkappworks-dev/cloudzilla-app/issues/384)) ([24e149d](https://github.com/mkappworks-dev/cloudzilla-app/commit/24e149d5374e67bb1f9cb472f20653ef963b1d4a))
+* **ui:** settings, editor and branches polish (tickets 92, 95, 96, 97) ([#385](https://github.com/mkappworks-dev/cloudzilla-app/issues/385)) ([886996c](https://github.com/mkappworks-dev/cloudzilla-app/commit/886996caeaade95e15f5d57fc9d52900d19df7b4))
+* **ui:** wave 10 actions run page and refs lists (tickets 136–137) ([#405](https://github.com/mkappworks-dev/cloudzilla-app/issues/405)) ([2b29a7c](https://github.com/mkappworks-dev/cloudzilla-app/commit/2b29a7c3d0613e1b97bd2f1480ade17cdc03a1cc))
+* **ui:** wave 10 content and forms (tickets 127–131) ([#407](https://github.com/mkappworks-dev/cloudzilla-app/issues/407)) ([8462983](https://github.com/mkappworks-dev/cloudzilla-app/commit/846298315ad2ee23259cd70ccade25335743584b))
+* **ui:** wave 10 controls and feedback (tickets 123–126) ([#403](https://github.com/mkappworks-dev/cloudzilla-app/issues/403)) ([b73f2b7](https://github.com/mkappworks-dev/cloudzilla-app/commit/b73f2b7c40705da8a20e94a2b721d61c4cf68265))
+* **ui:** wave 10 dashboard, insights and search polish (tickets 132–134) ([#408](https://github.com/mkappworks-dev/cloudzilla-app/issues/408)) ([7d5fd8c](https://github.com/mkappworks-dev/cloudzilla-app/commit/7d5fd8cc234efd2bfc52aa2d26797799f5c887be))
+* **ui:** wave 11 re-score, polish and no-JavaScript close, reopen and gist comments ([#419](https://github.com/mkappworks-dev/cloudzilla-app/issues/419)) ([8130e8b](https://github.com/mkappworks-dev/cloudzilla-app/commit/8130e8b19b4128ea3768d715bc5d92689ce46bfd))
+* **ui:** wave 12 actions and project board ([#430](https://github.com/mkappworks-dev/cloudzilla-app/issues/430)) ([50d9731](https://github.com/mkappworks-dev/cloudzilla-app/commit/50d9731d5fb8d9bf5701698e9a497c1d580a1cae))
+* **ui:** wave 12 admin and organizations ([#428](https://github.com/mkappworks-dev/cloudzilla-app/issues/428)) ([44a88b0](https://github.com/mkappworks-dev/cloudzilla-app/commit/44a88b0877f8616cd11729793ca0483856f3e869))
+* **ui:** wave 12 code pages on phones: blame, section strips, repository rows and plurals ([#431](https://github.com/mkappworks-dev/cloudzilla-app/issues/431)) ([2ad9ec3](https://github.com/mkappworks-dev/cloudzilla-app/commit/2ad9ec3cd7d87fd49a9eff1c7d2be5ad634830a4))
+* **ui:** wave 12 diffs and review dialog ([#427](https://github.com/mkappworks-dev/cloudzilla-app/issues/427)) ([0d3fbdc](https://github.com/mkappworks-dev/cloudzilla-app/commit/0d3fbdc66665c11109f12d9737c9ca48a63bea09))
+* **ui:** wave 12 issue and pull request forms ([#432](https://github.com/mkappworks-dev/cloudzilla-app/issues/432)) ([769559a](https://github.com/mkappworks-dev/cloudzilla-app/commit/769559ad6c9b87efd52063f8fe927507f5c428d6))
+* **ui:** wave 12 no-JavaScript controls and search type notice ([#429](https://github.com/mkappworks-dev/cloudzilla-app/issues/429)) ([325751c](https://github.com/mkappworks-dev/cloudzilla-app/commit/325751c4da3af43bb3800c74af7e24840598cc95))
+* **ui:** wave 12 polish: dark radios, notification filters, branch rows, review hint, no-JS theme ([#420](https://github.com/mkappworks-dev/cloudzilla-app/issues/420)) ([38de462](https://github.com/mkappworks-dev/cloudzilla-app/commit/38de462cc254c6b6eef37d750988e2f0449ee9b7))
+* **ui:** wave 13 admin tables, re-auth lockout, recovery and invite copy ([#437](https://github.com/mkappworks-dev/cloudzilla-app/issues/437)) ([6e11e60](https://github.com/mkappworks-dev/cloudzilla-app/commit/6e11e609d5fa18c263ce16a6c89520d175c76fc0))
+* **ui:** wave 13 board filter, log toolbar, project rows and command palette ([#435](https://github.com/mkappworks-dev/cloudzilla-app/issues/435)) ([8340923](https://github.com/mkappworks-dev/cloudzilla-app/commit/834092360c48612543e1e3329edfed5f98d8d9d9))
+* **ui:** wave 13 pull requests: conflict commands, compare form, merge box and phone rows ([#436](https://github.com/mkappworks-dev/cloudzilla-app/issues/436)) ([fbe02fd](https://github.com/mkappworks-dev/cloudzilla-app/commit/fbe02fd48081796941630b38991aa244c86c5467))
+* **ui:** wave 13 tab strips, comment footer, stargazers and list filters on phones ([#434](https://github.com/mkappworks-dev/cloudzilla-app/issues/434)) ([81b00d2](https://github.com/mkappworks-dev/cloudzilla-app/commit/81b00d24bf9c65898bfaadd5e89b2c6b50be077f))
+* **ui:** wave 4 polish for gists, PR compare, new files, Markdown, a11y, dark tokens and edge states ([#354](https://github.com/mkappworks-dev/cloudzilla-app/issues/354)) ([1545a64](https://github.com/mkappworks-dev/cloudzilla-app/commit/1545a64e3d7673528b2471dabfe8adf9c29a7bf2))
+* **ui:** wave 5 UI polish (tickets 53–61) ([#375](https://github.com/mkappworks-dev/cloudzilla-app/issues/375)) ([5fd34b6](https://github.com/mkappworks-dev/cloudzilla-app/commit/5fd34b625edeb44791d82ba9565bd8d025e87491))
+* **ui:** wave 6 UI polish (tickets 63–70) ([#377](https://github.com/mkappworks-dev/cloudzilla-app/issues/377)) ([f7f729a](https://github.com/mkappworks-dev/cloudzilla-app/commit/f7f729a2ceeb285af561ddaeec9725f238aca6ea))
+* **ui:** wave 7 UI polish (tickets 71–78) ([#380](https://github.com/mkappworks-dev/cloudzilla-app/issues/380)) ([ef56630](https://github.com/mkappworks-dev/cloudzilla-app/commit/ef56630ff34cb995f88aa5442dd5a1d1867251aa))
+* **ui:** wave 8 controls, forms, dark surfaces and small text ([#383](https://github.com/mkappworks-dev/cloudzilla-app/issues/383)) ([26813b1](https://github.com/mkappworks-dev/cloudzilla-app/commit/26813b13a6f198c6128d4976027c4535a72a3522))
+* **ui:** work item page polish (tickets 79, 87, 89) ([#386](https://github.com/mkappworks-dev/cloudzilla-app/issues/386)) ([38f87eb](https://github.com/mkappworks-dev/cloudzilla-app/commit/38f87eb80f1237d10469783fbe03e428aef35a2b))
+
+
+### Performance
+
+* **code:** resolve a directory's last commits in one history walk ([#401](https://github.com/mkappworks-dev/cloudzilla-app/issues/401)) ([6ef1050](https://github.com/mkappworks-dev/cloudzilla-app/commit/6ef1050ea82cf29ed23cfa41ed9d84d49b58bd90))
+
+
+### Documentation
+
+* **dev:** drop the stale caveat about new Tailwind classes under make dev ([#352](https://github.com/mkappworks-dev/cloudzilla-app/issues/352)) ([bec0247](https://github.com/mkappworks-dev/cloudzilla-app/commit/bec02475aa066ce6db520b1ac3c929acad2c29eb))
+* remove ROADMAP.md and bring the docs up to date ([#350](https://github.com/mkappworks-dev/cloudzilla-app/issues/350)) ([1d9de27](https://github.com/mkappworks-dev/cloudzilla-app/commit/1d9de27c463ae45142bf26f7e187b7bcd25eeedb))
+* **scratch:** close the next-steps spec ([#372](https://github.com/mkappworks-dev/cloudzilla-app/issues/372)) ([a81ef47](https://github.com/mkappworks-dev/cloudzilla-app/commit/a81ef479ce8ed6509c004728eaafbe78fc31e269))
+* **scratch:** corrected wave 14 scores after re-shooting the pull request states ([#440](https://github.com/mkappworks-dev/cloudzilla-app/issues/440)) ([aa02d6d](https://github.com/mkappworks-dev/cloudzilla-app/commit/aa02d6daca796880223dc8468a252bc2c16ab7c3))
+* **scratch:** group tickets 79–97 into six branches ([#382](https://github.com/mkappworks-dev/cloudzilla-app/issues/382)) ([4d12cdc](https://github.com/mkappworks-dev/cloudzilla-app/commit/4d12cdcc8fcfe55dccee0727152876c57c9c9ee7))
+* **scratch:** next-steps spec and 40 triage tickets ([#358](https://github.com/mkappworks-dev/cloudzilla-app/issues/358)) ([2ad040a](https://github.com/mkappworks-dev/cloudzilla-app/commit/2ad040a5e312dba697d1b29d2d87a7ef89448a77))
+* **scratch:** wave 10 UI re-score and tickets 119–137 ([#402](https://github.com/mkappworks-dev/cloudzilla-app/issues/402)) ([44b7301](https://github.com/mkappworks-dev/cloudzilla-app/commit/44b7301f1639c30d73b7242019a050bfa17d3c6c))
+* **scratch:** wave 12 re-score of the UI at 1440, 820 and 390 ([#426](https://github.com/mkappworks-dev/cloudzilla-app/issues/426)) ([2a5b317](https://github.com/mkappworks-dev/cloudzilla-app/commit/2a5b31799367be5931bb91b1cbbe28c69ad66bc1))
+* **scratch:** wave 13 re-score of the UI at 1440, 820 and 390 ([#433](https://github.com/mkappworks-dev/cloudzilla-app/issues/433)) ([31c6efb](https://github.com/mkappworks-dev/cloudzilla-app/commit/31c6efbdfb88288edea3d53ca924fab73c012c6e))
+* **scratch:** wave 14 re-score of the UI at 1440, 820 and 390 ([#438](https://github.com/mkappworks-dev/cloudzilla-app/issues/438)) ([219ed89](https://github.com/mkappworks-dev/cloudzilla-app/commit/219ed893b448efa9c793ba0a7b0f133f71093bdb))
+* **scratch:** wave 6 UI re-score and tickets 71–78 ([#378](https://github.com/mkappworks-dev/cloudzilla-app/issues/378)) ([55d5a84](https://github.com/mkappworks-dev/cloudzilla-app/commit/55d5a84da3e5f9cb1d54916b7f2003d7dc5c9622))
+* **scratch:** wave 7 UI re-score and tickets 79–97 ([#381](https://github.com/mkappworks-dev/cloudzilla-app/issues/381)) ([9ff911c](https://github.com/mkappworks-dev/cloudzilla-app/commit/9ff911cc61ba05404766770c05fc677f90c0ddd9))
+* **scratch:** wave 9 UI re-score and tickets 99–108 ([#391](https://github.com/mkappworks-dev/cloudzilla-app/issues/391)) ([f200bae](https://github.com/mkappworks-dev/cloudzilla-app/commit/f200baec2380ec74ae4475098d55cf9d1173da41))
+* wave 5 UI re-score, with docs, mocks, seed and tracker sync ([#376](https://github.com/mkappworks-dev/cloudzilla-app/issues/376)) ([e358cb2](https://github.com/mkappworks-dev/cloudzilla-app/commit/e358cb2b0ea13f1bdbec2024073d89e0c50b836e))
+
+
+### Build
+
+* **deps:** upgrade Go modules, templ, Tailwind, Alpine and Prettier ([#396](https://github.com/mkappworks-dev/cloudzilla-app/issues/396)) ([c53f1b1](https://github.com/mkappworks-dev/cloudzilla-app/commit/c53f1b1c0e39ce041155a7021e7b733c3b295294))
+
+
+### Tests
+
+* **store:** measure bell and search query cost, add count edge-case tests ([#400](https://github.com/mkappworks-dev/cloudzilla-app/issues/400)) ([0649b56](https://github.com/mkappworks-dev/cloudzilla-app/commit/0649b5637ef2488dfb7ef7eaf65381540db31533))
+
 ## [0.8.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.7.0...v0.8.0) (2026-12-02)
 
 
