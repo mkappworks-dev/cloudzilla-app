@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 12 re-score (audit.md, "Wave 12 re-score"): Codex finding 52 and Claude shard 2 finding 7 (`actions`, `actions-filters`, `pull-checks`).
 
@@ -16,5 +16,5 @@ A repository with no workflows still shows a primary Run workflow button and fiv
 
 ## Acceptance criteria
 
-- [ ] An empty repository's Actions page has one primary action that creates a workflow
-- [ ] Repositories with workflows unchanged; mock and real match in both themes
+- [x] An empty repository's Actions page has one primary action that creates a workflow
+- [x] Repositories with workflows unchanged; mock and real match in both themes

@@ -183,7 +183,7 @@
       <div class="hidden max-sm:group-data-staged/board:block mb-3 rounded-md border border-border bg-muted/50 p-1">
         <div id="stages" data-scroll-strip role="group" aria-label="Stages" class="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
       </div>
-      <div id="board" class="flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col"></div>
+      <div id="board" data-scroll-strip class="flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col"></div>
     </div>
   </div>
 </main>
@@ -288,7 +288,7 @@
       }
       h += '</div>';
     }
-    h += '<div class="absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5"><span class="' + (filtering() ? 'hidden ' : '') + 'grid h-6 w-4 cursor-grab place-items-center text-muted-foreground/70" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" focusable="false"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg></span><div class="relative"><button type="button" data-move aria-label="Card actions" title="Card actions" aria-haspopup="menu" aria-expanded="false" class="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><div hidden data-move-panel role="menu" aria-label="Move to column" class="absolute right-0 top-full mt-1 w-48 rounded-md border border-border bg-popover p-1 shadow-md"><p class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Move to column</p>' + cols.filter(function (c) { return c.cards.indexOf(card) < 0; }).map(function (c) { return '<button type="button" role="menuitem" data-move-to="' + c.id + '" class="block w-full truncate rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted">' + esc(c.name) + '</button>'; }).join('') + '</div></div></div>';
+    h += '<div data-move-wrap class="absolute right-1.5 top-1.5 z-10 data-open:z-30 flex items-center gap-0.5"><span class="' + (filtering() ? 'hidden ' : '') + 'grid h-6 w-4 cursor-grab place-items-center text-muted-foreground/70" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" focusable="false"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg></span><div class="relative"><button type="button" data-move aria-label="Card actions" title="Card actions" aria-haspopup="menu" aria-expanded="false" class="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><div hidden data-move-panel role="menu" aria-label="Move to column" class="absolute right-0 top-full mt-1 w-48 rounded-md border border-border-strong bg-popover text-popover-foreground p-1 shadow-lg"><p class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Move to column</p>' + cols.filter(function (c) { return c.cards.indexOf(card) < 0; }).map(function (c) { return '<button type="button" role="menuitem" data-move-to="' + c.id + '" class="block w-full truncate rounded px-2 py-1.5 text-left text-[13px] hover:bg-muted">' + esc(c.name) + '</button>'; }).join('') + '</div></div></div>';
     if (!note) h += '<button type="button" data-remove aria-label="Remove from board" class="absolute right-1.5 top-8 z-10 rounded px-1 text-xs text-muted-foreground opacity-0 hover:bg-muted hover:text-destructive focus:opacity-100 group-hover:opacity-100 touch:opacity-100 touch:grid touch:place-items-center touch:min-h-6 touch:min-w-6">✕</button>';
     return h + '</li>';
   }
@@ -396,7 +396,12 @@
     if (!cols.some(function (c) { return c.id === stage; })) stage = cols.length ? cols[0].id : 0;
     $('stages').innerHTML = stagesHTML();
     board.innerHTML = cols.map(colHTML).join('') +
-      '<div class="flex-none w-72 max-sm:group-data-staged/board:w-full"><button type="button" id="add-column-btn" class="flex h-11 w-full items-center justify-center rounded-md border border-dashed border-border text-[13px] text-muted-foreground hover:border-ring hover:text-foreground">+ Add column</button></div>';
+      '<div class="flex-none w-72 max-sm:group-data-staged/board:w-full"><button type="button" id="add-column-btn" class="flex h-11 w-full items-center justify-center rounded-md border border-dashed border-border-strong text-[13px] text-muted-foreground hover:border-ring hover:text-foreground">+ Add column</button></div>';
+    if (window.czScrollStripCenter) window.czScrollStripCenter(board);
+  }
+  function closeMoves() {
+    board.querySelectorAll('[data-move-panel]').forEach(function (x) { x.hidden = true; });
+    board.querySelectorAll('[data-move-wrap][data-open]').forEach(function (x) { x.removeAttribute('data-open'); });
   }
   function find(cardId) {
     for (var i = 0; i < cols.length; i++) for (var j = 0; j < cols[i].cards.length; j++)
@@ -491,8 +496,9 @@
     var mv = t.closest('[data-move]');
     if (mv) {
       var mp = mv.parentNode.querySelector('[data-move-panel]'), mwas = !mp.hidden;
-      board.querySelectorAll('[data-move-panel]').forEach(function (x) { x.hidden = true; });
+      closeMoves();
       mp.hidden = mwas; mv.setAttribute('aria-expanded', String(!mwas));
+      mv.closest('[data-move-wrap]').toggleAttribute('data-open', !mwas);
       return;
     }
     var mt = t.closest('[data-move-to]');
@@ -522,7 +528,7 @@
   });
   document.addEventListener('click', function (e) {
     if (!e.target.closest('[data-col-panel],[data-col-menu]')) board.querySelectorAll('[data-col-panel]').forEach(function (x) { x.hidden = true; });
-    if (!e.target.closest('[data-move],[data-move-panel]')) board.querySelectorAll('[data-move-panel]').forEach(function (x) { x.hidden = true; });
+    if (!e.target.closest('[data-move],[data-move-panel]')) closeMoves();
     if (!e.target.closest('[data-multi]')) dlg.querySelectorAll('[data-multi-list]').forEach(function (x) { x.hidden = true; });
   });
 

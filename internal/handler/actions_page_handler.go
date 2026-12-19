@@ -287,6 +287,12 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 		d.Branches, d.Tags = h.Services.WorkflowRun.DispatchRefs(ctx, repo)
 		data.Dispatch = d
 	}
+	if !data.HasRuns {
+		data.HasWorkflowFiles = h.Services.WorkflowRun.HasWorkflowFiles(ctx, repo)
+	}
+	if canWrite {
+		data.NewWorkflowURL = codeurl.Path(owner, repoName, "new", repo.DefaultBranch, ".cloudzilla/workflows") + "?filename=ci.yml"
+	}
 	data.Failure = h.parseFailure(repo, runs)
 	h.render(w, r, pages.Actions(data))
 }
@@ -585,7 +591,7 @@ func jobGraph(jobs []model.WorkflowJob, runURL string, selected *model.WorkflowJ
 
 func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *model.WorkflowRun, job *model.WorkflowJob,
 	all []model.WorkflowJob, runURL string) (*view.JobDetail, string) {
-	jd := &view.JobDetail{ID: job.ID, Name: job.Name, Status: string(job.Status), StatusLabel: statusLabel(job.Status), Message: job.Message,
+	jd := &view.JobDetail{ID: job.ID, Name: job.Name, StatusContext: job.StatusContext, Status: string(job.Status), StatusLabel: statusLabel(job.Status), Message: job.Message,
 		DownloadURL: runURL + "/jobs/" + strconv.FormatInt(job.ID, 10) + "/log"}
 	runner := "Not assigned"
 	if job.RunnerID != nil {

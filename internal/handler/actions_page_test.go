@@ -106,7 +106,33 @@ func TestActionsList_EmptyRepoExplainsWorkflowsAndExternalStatuses(t *testing.T)
 	e := newCIPushEnv(t)
 	a := &actionsEnv{runnerEnv: &runnerEnv{ciPushEnv: e}}
 	page := a.get(t, e.r.path+"/actions", e.r.owner.token, http.StatusOK)
-	mustContain(t, page, "No workflows in this repository yet.", ".cloudzilla/workflows/", "Commit statuses")
+	mustContain(t, page, "No workflows in this repository yet", ".cloudzilla/workflows/", "Commit statuses",
+		`href="`+e.r.path+`/new/main/.cloudzilla/workflows?filename=ci.yml"`, "Copy the example workflow")
+	// With nothing to run or filter, the page leads with adding a workflow.
+	mustNotContain(t, page, "Run a workflow by hand", `aria-label="Filter runs"`)
+	// A filter in the address still shows the filters, so it can be cleared.
+	mustContain(t, a.get(t, e.r.path+"/actions?status=failure", e.r.owner.token, http.StatusOK), `aria-label="Filter runs"`)
+}
+
+func TestActionsList_WorkflowWithNoRunsSaysNoRunsYet(t *testing.T) {
+	e := newActionsEnv(t)
+	testutil.Exec(t, e.db, `DELETE FROM workflow_runs WHERE repo_id = $1`, e.r.id)
+	page := e.get(t, e.base(), e.writer.token, http.StatusOK)
+	mustContain(t, page, "No runs yet", "Run a workflow by hand")
+	mustNotContain(t, page, "No workflows in this repository yet", "Add a workflow", `aria-label="Filter runs"`)
+}
+
+func TestActionsList_RepoWithRunsKeepsFiltersAndRunWorkflow(t *testing.T) {
+	e := newActionsEnv(t)
+	page := e.get(t, e.base(), e.writer.token, http.StatusOK)
+	mustContain(t, page, "Run a workflow by hand", `aria-label="Filter runs"`)
+}
+
+func TestActionsList_NoCommitStatusesShowsTheCommandWithCopy(t *testing.T) {
+	e := newCIPushEnv(t)
+	a := &actionsEnv{runnerEnv: &runnerEnv{ciPushEnv: e}}
+	page := a.get(t, e.r.path+"/actions?source=statuses", e.r.owner.token, http.StatusOK)
+	mustContain(t, page, "No commit statuses reported yet.", `id="status-command"`, `aria-label="Copy the command"`)
 }
 
 func TestActionsList_CommitStatusesFilterListsExternalCI(t *testing.T) {
@@ -149,6 +175,9 @@ func TestActionsRun_PageShowsGraphJobsAndQueuedNoRunnerState(t *testing.T) {
 	page := e.get(t, e.base()+"/runs/1", e.reader.token, http.StatusOK)
 	// The pushed workflow's label has no runner, so the Job says which label is missing.
 	mustContain(t, page, "Job graph", ">test<", ">build<", "No runner with label "+e.label, "Reported as", "Attempt")
+	// Reported as names the selected Job's own status, not the ci/<job> pattern.
+	mustContain(t, page, `Commit status <span class="font-mono break-all">ci/test</span>`)
+	mustNotContain(t, page, "ci/&lt;job&gt;")
 	mustNotContain(t, page, "Cancel run", "Re-run")
 
 	writer := e.get(t, e.base()+"/runs/1", e.writer.token, http.StatusOK)

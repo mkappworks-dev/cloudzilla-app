@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 12 re-score (audit.md, "Wave 12 re-score"): Codex finding 53 and Claude shard 4 finding 1 (`actions-run-statuses`, `actions-run-failed-job`, `actions-statuses` at 390).
 
@@ -17,5 +17,5 @@ From the wave 12 re-score (audit.md, "Wave 12 re-score"): Codex finding 53 and C
 
 ## Acceptance criteria
 
-- [ ] The run page shows `ci/lint` for the lint job
-- [ ] At 390 the command stays inside its card; mock and real match in both themes
+- [x] The run page shows `ci/lint` for the lint job
+- [x] At 390 the command stays inside its card; mock and real match in both themes

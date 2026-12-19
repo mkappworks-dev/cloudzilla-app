@@ -170,7 +170,7 @@ templ ProjectDetail(data view.ProjectDetailData) {
 				if len(data.Columns) > 0 {
 					@boardStagePicker(data.Columns)
 				}
-				<div class="flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col">
+				<div data-scroll-strip x-ref="columns" class="flex items-start gap-4 overflow-x-auto pb-6 max-sm:group-data-staged/board:flex-col">
 					for _, col := range data.Columns {
 						<section
 							class="flex-none w-72 rounded-md border border-border-strong bg-muted/50 max-sm:group-data-staged/board:w-full max-sm:group-data-staged/board:data-stage-off:hidden"
@@ -482,13 +482,13 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 			</div>
 		}
 		if data.CanWrite {
-			<div class="absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5">
+			// An open menu lifts its card's controls over the next card's, which come later and share z-10.
+			<div class="absolute right-1.5 top-1.5 z-10 data-open:z-30 flex items-center gap-0.5" x-data="{ moveOpen: false }" x-bind:data-open="moveOpen">
 				<span class="in-data-filtering:hidden grid h-6 w-4 cursor-grab place-items-center text-muted-foreground/70" aria-hidden="true">
 					<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" focusable="false"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg>
 				</span>
 				<div
 					class="relative"
-					x-data="{ moveOpen: false }"
 					@click.stop
 					@click.outside="moveOpen = false"
 					@keydown.escape="moveOpen = false"
@@ -504,7 +504,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 					>
 						<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
 					</button>
-					<div x-show="moveOpen" x-cloak role="menu" aria-label="Move to column" class="absolute right-0 top-full mt-1 w-48 rounded-md border border-border bg-popover p-1 shadow-md">
+					<div x-show="moveOpen" x-cloak role="menu" aria-label="Move to column" class="absolute right-0 top-full mt-1 w-48 rounded-md border border-border-strong bg-popover text-popover-foreground p-1 shadow-lg">
 						<p class="px-2 pt-1 pb-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Move to column</p>
 						for _, target := range data.Columns {
 							if target.ID != columnID {

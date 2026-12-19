@@ -69,6 +69,16 @@ func (s *WorkflowRunService) DispatchableWorkflows(ctx context.Context, repo *mo
 	return out
 }
 
+// HasWorkflowFiles reports whether the default branch holds a workflow file; an empty repository holds none.
+func (s *WorkflowRunService) HasWorkflowFiles(ctx context.Context, repo *model.Repository) bool {
+	commit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
+	if err != nil {
+		return false
+	}
+	files, err := s.code.WorkflowFilesAt(ctx, repo.OwnerName, repo.Name, commit.Hash.String())
+	return err == nil && len(files) > 0
+}
+
 // DispatchRefs lists the branches and tags a workflow can be dispatched on.
 func (s *WorkflowRunService) DispatchRefs(ctx context.Context, repo *model.Repository) (branches, tags []string) {
 	refs, err := s.code.ListRefs(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)

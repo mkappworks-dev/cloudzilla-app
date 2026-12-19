@@ -93,7 +93,20 @@ type ActionsData struct {
 	NoRunner bool
 	Dispatch *DispatchData
 	Failure  *ParseFailureBanner
+	// HasWorkflowFiles says the default branch holds a workflow file; the handler looks only when there are no Runs.
+	HasWorkflowFiles bool
+	// NewWorkflowURL opens Add a file at .cloudzilla/workflows/ci.yml on the default branch; empty for a reader.
+	NewWorkflowURL string
 }
+
+// NothingToFilter is the first page of Runs of a repository that has none, with no filter set: the filters would
+// narrow an empty list, so the page leaves them out.
+func (d ActionsData) NothingToFilter() bool {
+	return !d.Legacy && d.Filter.Source != SourceStatuses && !d.Filter.Active() && !d.HasRuns && d.PrevURL == ""
+}
+
+// NoWorkflows is a repository with no Runs and no workflow file, so the page leads with adding one, not Run workflow.
+func (d ActionsData) NoWorkflows() bool { return d.NothingToFilter() && !d.HasWorkflowFiles }
 
 // JobView is one Job in the graph, the nav and the selected-job header.
 type JobView struct {
@@ -200,13 +213,15 @@ type ActionsRunData struct {
 
 // JobDetail is the selected Job: its header, the reason it has no log, or its steps with their lines.
 type JobDetail struct {
-	ID          int64
-	Name        string
-	Status      string
-	StatusLabel string
-	Subtitle    string
-	Live        bool
-	Message     string
+	ID   int64
+	Name string
+	// StatusContext is the commit status the Job reports, such as ci/lint.
+	StatusContext string
+	Status        string
+	StatusLabel   string
+	Subtitle      string
+	Live          bool
+	Message       string
 	// Placeholder is the text shown instead of a log: why nothing ran, or that it is waiting.
 	Placeholder       string
 	PlaceholderDetail string
