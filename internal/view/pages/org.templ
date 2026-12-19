@@ -240,7 +240,7 @@ templ orgPeopleList(data view.OrgData) {
 			if data.CanManage {
 				@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('invite-member-dialog').showModal()")}) {
 					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
-					Invite member
+					Add member
 				}
 			}
 		</div>
