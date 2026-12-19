@@ -557,13 +557,14 @@ button[aria-busy="true"]::before {
 }
 button[aria-busy="true"]:not(.flex, .inline-flex, .grid, .inline-grid)::before { margin-inline-end: 0.375em; }
 
-/* A sideways-scrolling tab strip or table fades the edge it can still scroll toward; static/scroll-strip.js sets the attribute. */
+/* A sideways-scrolling tab strip or table fades the edge it can still scroll toward; static/scroll-strip.js sets the attribute.
+   The start fade is narrow because the script starts a strip on a whole tab, whose first letters it must not hide. */
 [data-scroll-strip][data-scroll-more="end"] {
   mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
 }
 [data-scroll-strip][data-scroll-more="start"] {
-  mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 1.5rem);
 }
 [data-scroll-strip][data-scroll-more="start end"] {
-  mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 2.5rem), transparent);
 }
