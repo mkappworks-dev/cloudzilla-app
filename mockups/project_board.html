@@ -356,23 +356,28 @@
       (n ? ' <span class="rounded-full bg-muted px-1.5 font-mono text-xs text-muted-foreground">' + n + '</span>' : '') + ' ' + CARET + '</summary>' +
       '<div class="absolute inset-x-0 top-full z-50 mt-1.5 sm:left-auto sm:w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md"><fieldset class="m-0 min-w-0 border-0 p-0"><legend class="sr-only">Filter by ' + title + '</legend><ul class="max-h-64 overflow-y-auto scroll-shadow-b p-1">' + items + '</ul></fieldset></div></details>';
   }
+  // An active value no card carries is listed first, ticked, so it can be unticked.
+  function missing(known, sel) {
+    return sel.filter(function (v) { return !known.some(function (o) { return o[0] === v; }); }).map(function (v) { return [v, v + ' (not on this board)']; });
+  }
   var openMenu = '';
   function renderFilter() {
     var total = 0, shown = 0;
     cols.forEach(function (c) { total += c.cards.length; shown += c.cards.filter(matches).length; });
     var chips = [];
     flt.assignee.forEach(function (a) { chips.push(fchip(a === '-' ? 'no:assignee' : 'assignee:' + a, 'assignee', a)); });
-    flt.label.forEach(function (id) { chips.push(fchip('label:' + label(id).name, 'label', id)); });
+    flt.label.forEach(function (id) { chips.push(fchip('label:' + (label(id) ? label(id).name : id), 'label', id)); });
     if (flt.kind) chips.push(fchip('type:' + flt.kind, 'kind', flt.kind));
     var people = [['-', 'Unassigned']].concat(PEOPLE.map(function (p) { return [p, p]; }));
-    $('board-filter').innerHTML = '<div class="space-y-2"><div class="relative flex flex-wrap items-center gap-2">' +
+    var labels = LABELS.map(function (l) { return [l.id, l.name, l.color]; });
+    $('board-filter').innerHTML = '<div class="flex flex-col gap-2"><div class="relative flex flex-wrap items-center gap-2">' +
       '<form id="fsearch" role="search" onsubmit="return false" class="relative min-w-56 flex-1 sm:max-w-sm"><label for="board-search" class="sr-only">Search or filter cards</label>' +
       '<svg class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>' +
       '<input id="board-search" type="search" value="' + esc(flt.text) + '" placeholder="Search, e.g. assignee:daisy" autocomplete="off" class="h-8 w-full pl-8 pr-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"></form>' +
-      fmenu('Assignee', 'assignee', people, flt.assignee, true) +
-      fmenu('Label', 'label', LABELS.map(function (l) { return [l.id, l.name, l.color]; }), flt.label, true) +
+      fmenu('Assignee', 'assignee', missing(people, flt.assignee).concat(people), flt.assignee, true) +
+      fmenu('Label', 'label', missing(labels, flt.label).concat(labels), flt.label, true) +
       fmenu('Type', 'kind', KINDS, flt.kind, false) + '</div>' +
-      (filtering() ? '<div class="flex flex-wrap items-center gap-1.5 text-[12px]">' + chips.join('') + '<span class="text-muted-foreground">' + shown + ' of ' + total + ' cards <span aria-hidden="true">·</span> <a href="#" data-fclear class="text-primary hover:underline">Clear filters</a>' +
+      (filtering() ? '<div class="flex flex-wrap items-center gap-1.5 text-[12px] max-sm:order-first">' + chips.join('') + '<span class="text-muted-foreground">' + shown + ' of ' + total + ' cards <span aria-hidden="true">·</span> <a href="#" data-fclear class="text-primary hover:underline">Clear filters</a>' +
       '<span class="ml-2">Dragging is paused while filtered; use a card’s Move menu.</span></span></div>' : '') + '</div>';
   }
   function applyFilter(raw) {
@@ -383,7 +388,7 @@
       var l = k === 'label' && LABELS.filter(function (x) { return x.name === v; })[0];
       if (k === 'assignee') flt.assignee.push(v);
       else if (k === 'no' && v === 'assignee') flt.assignee.push('-');
-      else if (l) flt.label.push(l.id);
+      else if (k === 'label') flt.label.push(l ? l.id : v);
       else if (k === 'type' && KINDS.some(function (x) { return x[0] === v; })) flt.kind = v;
       else rest.push(tok);
     });
@@ -643,7 +648,7 @@
   });
   document.addEventListener('change', function (e) {
     var k = e.target.dataset && e.target.dataset.fkey; if (!k) return;
-    var v = k === 'label' ? +e.target.value : e.target.value;
+    var v = k === 'label' && /^\d+$/.test(e.target.value) ? +e.target.value : e.target.value;
     if (k === 'kind') flt.kind = v;
     else flt[k] = e.target.checked ? flt[k].concat(v) : flt[k].filter(function (x) { return x !== v; });
     openMenu = k === 'kind' ? '' : k;

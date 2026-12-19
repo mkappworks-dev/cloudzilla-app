@@ -719,9 +719,18 @@ document.addEventListener('alpine:init', () => {
       return c;
     },
 
+    // An active value no card carries (a typo in #q=label:bgu) is listed first, ticked, so it can be seen and unticked.
     menuOptions(key) {
-      if (key === 'assignee') return [{ value: '-', label: 'Unassigned' }].concat(this.options.assignees.map((a) => ({ value: a, label: a })));
-      if (key === 'label') return this.options.labels.map((l) => ({ value: l.name, label: l.name, color: l.color }));
+      const missing = (known) =>
+        this[key].filter((v) => !known.some((o) => o.value === v)).map((v) => ({ value: v, label: v + ' (not on this board)' }));
+      if (key === 'assignee') {
+        const known = [{ value: '-', label: 'Unassigned' }].concat(this.options.assignees.map((a) => ({ value: a, label: a })));
+        return missing(known).concat(known);
+      }
+      if (key === 'label') {
+        const known = this.options.labels.map((l) => ({ value: l.name, label: l.name, color: l.color }));
+        return missing(known).concat(known);
+      }
       return [
         { value: 'issue', label: 'Issue' },
         { value: 'pull', label: 'Pull request' },

@@ -2,7 +2,7 @@
 
 Created: 2026-12-19
 Category: bug
-Status: ready-for-agent
+Status: done
 
 From the wave 13 re-score (audit.md, "Wave 13 re-score"): Codex finding 6 and Claude shard 5 finding 3 (`w11-board-filter-hash`).
 
@@ -17,5 +17,10 @@ From the wave 13 re-score (audit.md, "Wave 13 re-score"): Codex finding 6 and Cl
 
 ## Acceptance criteria
 
-- [ ] Every active filter value is visible and removable from its menu
-- [ ] At 390 Clear filters stays reachable with the menu open; mock and real match in both themes
+- [x] Every active filter value is visible and removable from its menu
+- [x] At 390 Clear filters stays reachable with the menu open; mock and real match in both themes
+
+## Comments
+
+Claude, 2026-12-19: the entry reads "bgu (not on this board)", not "(no such label)": the menu lists the labels on
+the board's cards, so a repository label no card carries would be named wrongly as missing. Assignee gets the same entry.
