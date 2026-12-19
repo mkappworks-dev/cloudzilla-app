@@ -45,8 +45,12 @@ func TestRepo_DraftNeverFeaturesAsReleased(t *testing.T) {
 		{ID: 1, TagName: "v1.0.0", PublishedAt: &published},
 	}
 	out := render(t, pages.Repo(data))
-	if strings.Contains(out, "v2.0.0-draft") {
-		t.Error("a draft features in the About card while a published release exists")
+	card := out[strings.Index(out, `id="releases-heading"`):]
+	if i := strings.Index(card, "v2.0.0-draft"); i < 0 || i < strings.Index(card, "v1.0.0") {
+		t.Error("the published release is featured first, with the writer's draft listed after it")
+	}
+	if !strings.Contains(card, `<span class="truncate">v2.0.0-draft</span>`) {
+		t.Error("the draft is listed on its own Draft line")
 	}
 	data.Releases = data.Releases[:1]
 	out = render(t, pages.Repo(data))

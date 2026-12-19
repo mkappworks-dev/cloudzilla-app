@@ -323,7 +323,14 @@ templ Repo(data view.RepoData) {
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="text-[12px] text-muted-foreground hover:text-foreground">All</a>
 						</h2>
 						if len(data.Releases) > 0 {
-							@releaseCard(data, featuredRelease(data.Releases))
+							{{ featured := featuredRelease(data.Releases) }}
+							@releaseCard(data, featured)
+							if draft, ok := newestDraft(data.Releases); ok && draft.ID != featured.ID {
+								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases/tag/" + url.PathEscape(draft.TagName)) } class="mt-2 flex items-center gap-2 text-[12px] text-muted-foreground hover:text-foreground">
+									<span class="text-xs px-1.5 py-0.5 rounded-sm border border-border bg-muted font-mono">Draft</span>
+									<span class="truncate">{ releaseName(draft) }</span>
+								</a>
+							}
 							if len(data.Releases) > 1 {
 								<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="block text-[12px] text-muted-foreground hover:text-foreground mt-2">+ { strconv.Itoa(len(data.Releases) - 1) } more releases</a>
 							}
@@ -449,6 +456,23 @@ func featuredRelease(rels []model.Release) model.Release {
 		}
 	}
 	return rels[0]
+}
+
+// newestDraft is the draft a writer is working on, listed apart from the featured release.
+func newestDraft(rels []model.Release) (model.Release, bool) {
+	for _, r := range rels {
+		if r.IsDraft {
+			return r, true
+		}
+	}
+	return model.Release{}, false
+}
+
+func releaseName(r model.Release) string {
+	if r.Name != "" {
+		return r.Name
+	}
+	return r.TagName
 }
 
 // releaseCard renders the latest-release summary block in the sidebar.
