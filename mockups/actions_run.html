@@ -134,7 +134,7 @@
           </div>
         </section>
 
-        <section data-when="queued running failed success cancelled waiting no-runner runner-lost no-log truncated" data-f="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-clip" aria-labelledby="job-title"></section>
+        <section data-when="queued running failed success cancelled waiting no-runner runner-lost no-log truncated" data-f="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-clip max-sm:has-[#log-bar_[aria-expanded=true]]:overflow-visible" aria-labelledby="job-title"></section>
 
         <section data-when="failed success no-log truncated" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="artifacts-heading">
           <header class="px-5 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
@@ -370,7 +370,7 @@
     var noRunner = state === 'no-runner' && s[0] === 'queued' && job === 'test';
     var sub = s[0] === 'waiting' ? 'Waiting for approval of the run' : noRunner ? 'No runner with label <span class="font-mono">gpu</span>' : s[0] === 'queued' ? 'Waiting for a runner' : s[0] === 'running' ? 'Running for <span data-job-elapsed class="font-mono">' + s[1] + '</span> on runner-01' :
       s[0] === 'skipped' ? 'Skipped: a job it needs didn\'t succeed' : (ICON[s[0]][1] + ' after ' + s[1] + ' on ' + (state === 'runner-lost' ? 'runner-02 · runner lost: no heartbeat for 60 s' : 'runner-01'));
-    var header = '<header class="px-4 py-3 bg-muted/30 flex flex-wrap items-center gap-3">' + icon(s[0], 16) +
+    var header = '<header class="px-4 py-3 bg-muted/30 rounded-t-md flex flex-wrap items-center gap-3">' + icon(s[0], 16) +
       '<div class="min-w-0"><h2 id="job-title" class="text-[13.5px] font-medium font-mono">' + job + '</h2><p class="text-[12px] text-muted-foreground mt-0.5">' + sub + '</p></div>' +
       (s[0] === 'running' ? '<span class="inline-flex items-center gap-1.5 text-[12px] text-warning"><span class="h-2 w-2 rounded-full bg-warning motion-safe:animate-pulse" aria-hidden="true"></span>Live</span>' : '') +
       '<div class="ml-auto flex items-center gap-1.5">%%DL%%</div></header>';
@@ -387,10 +387,18 @@
       '<button type="button" data-search-case aria-pressed="false" aria-label="Match case" title="Match case" class="' + BTN + ' px-2 font-mono aria-pressed:bg-accent aria-pressed:border-foreground/40">Aa</button>' +
       '<span class="mx-1 h-5 w-px bg-border max-sm:hidden" aria-hidden="true"></span>' +
       (failed ? '<button type="button" data-jump-failure class="' + BTN + ' text-destructive border-destructive/40 hover:bg-destructive/10"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>Jump to failure</button>' : '') +
-      '<button type="button" data-expand-all title="Expand all" class="' + BTN + ' max-sm:px-2"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline></svg><span class="max-sm:sr-only">Expand all</span></button>' +
-      '<button type="button" data-collapse-all title="Collapse all" class="' + BTN + ' max-sm:px-2"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="17 11 12 6 7 11"></polyline><polyline points="17 18 12 13 7 18"></polyline></svg><span class="max-sm:sr-only">Collapse all</span></button>' +
-      '<button type="button" data-ts-toggle aria-pressed="' + showTs + '" title="Timestamps" class="' + BTN + ' ml-auto max-sm:px-2 aria-pressed:bg-accent aria-pressed:border-foreground/40">' +
-      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg><span class="max-sm:sr-only">Timestamps</span></button></div></div>';
+      '<button type="button" data-expand-all class="' + BTN + ' max-sm:hidden"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline></svg>Expand all</button>' +
+      '<button type="button" data-collapse-all class="' + BTN + ' max-sm:hidden"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="17 11 12 6 7 11"></polyline><polyline points="17 18 12 13 7 18"></polyline></svg>Collapse all</button>' +
+      '<button type="button" data-ts-toggle aria-pressed="' + showTs + '" class="' + BTN + ' ml-auto max-sm:hidden aria-pressed:bg-accent aria-pressed:border-foreground/40"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>Timestamps</button>' +
+      '<div class="ml-auto sm:hidden"><div class="relative inline-block" data-dropdown>' +
+      '<button type="button" aria-haspopup="menu" aria-expanded="false" class="' + BTN + '">View<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></button>' +
+      '<div role="menu" class="hidden absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">' +
+      '<button type="button" role="menuitem" data-expand-all class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden disabled:opacity-50 disabled:pointer-events-none"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline></svg>Expand all</button>' +
+      '<button type="button" role="menuitem" data-collapse-all class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden disabled:opacity-50 disabled:pointer-events-none"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="17 11 12 6 7 11"></polyline><polyline points="17 18 12 13 7 18"></polyline></svg>Collapse all</button>' +
+      '<div role="separator" class="my-1 h-px bg-border"></div>' +
+      '<button type="button" role="menuitemcheckbox" aria-checked="' + showTs + '" data-ts-toggle class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden group"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>Timestamps' +
+      '<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>' +
+      '</div></div></div></div></div>';
     var download = '<a href="#" data-download class="' + BTN + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>Download log</a>';
     var body, hasLog = false;
     if (s[0] === 'waiting') {
@@ -562,10 +570,17 @@
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-job]');
     if (a) { e.preventDefault(); job = a.dataset.job; renderGraph(); renderContext(); renderJob(); return; }
+    var view = e.target.closest('#log-bar [role=menu]');
+    if (view && e.target.closest('[role^=menuitem]')) {
+      view.classList.add('hidden');
+      view.previousElementSibling.setAttribute('aria-expanded', 'false');
+    }
     var t = e.target.closest('[data-ts-toggle]');
     if (t) {
       showTs = !showTs;
-      t.setAttribute('aria-pressed', String(showTs));
+      document.querySelectorAll('[data-ts-toggle]').forEach(function (b) {
+        b.setAttribute(b.getAttribute('role') === 'menuitemcheckbox' ? 'aria-checked' : 'aria-pressed', String(showTs));
+      });
       document.querySelector('[data-f=job]').toggleAttribute('data-ts', showTs);
       return;
     }

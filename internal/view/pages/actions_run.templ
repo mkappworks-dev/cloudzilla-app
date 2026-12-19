@@ -236,8 +236,8 @@ templ runControls(d view.ActionsRunData) {
 
 templ runJob(d view.ActionsRunData) {
 	{{ j := d.Selected }}
-	<section id="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-clip" aria-labelledby="job-title">
-		<header class="px-4 py-3 bg-muted/30 flex flex-wrap items-center gap-3">
+	<section id="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-clip max-sm:has-[#log-bar_[aria-expanded=true]]:overflow-visible" aria-labelledby="job-title">
+		<header class="px-4 py-3 bg-muted/30 rounded-t-md flex flex-wrap items-center gap-3">
 			@components.RunStatusIconSized(j.Status, 16)
 			<div class="min-w-0">
 				<h2 id="job-title" class="text-[13.5px] font-medium font-mono">{ j.Name }</h2>
@@ -280,18 +280,42 @@ templ runJob(d view.ActionsRunData) {
 							Jump to failure
 						</button>
 					}
-					<button type="button" data-expand-all title="Expand all" class={ runDownloadButton + " max-sm:px-2" }>
+					<button type="button" data-expand-all class={ runDownloadButton + " max-sm:hidden" }>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline></svg>
-						<span class="max-sm:sr-only">Expand all</span>
+						Expand all
 					</button>
-					<button type="button" data-collapse-all title="Collapse all" class={ runDownloadButton + " max-sm:px-2" }>
+					<button type="button" data-collapse-all class={ runDownloadButton + " max-sm:hidden" }>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="17 11 12 6 7 11"></polyline><polyline points="17 18 12 13 7 18"></polyline></svg>
-						<span class="max-sm:sr-only">Collapse all</span>
+						Collapse all
 					</button>
-					<button type="button" data-ts-toggle aria-pressed="false" title="Timestamps" class={ runDownloadButton + " ml-auto max-sm:px-2 aria-pressed:bg-accent aria-pressed:border-foreground/40" }>
+					<button type="button" data-ts-toggle aria-pressed="false" class={ runDownloadButton + " ml-auto max-sm:hidden aria-pressed:bg-accent aria-pressed:border-foreground/40" }>
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>
-						<span class="max-sm:sr-only">Timestamps</span>
+						Timestamps
 					</button>
+					<div class="ml-auto sm:hidden">
+						@components.DropdownMenu() {
+							@components.DropdownMenuTrigger(templ.Attributes{"class": runDownloadButton}) {
+								View
+								<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+							}
+							@components.DropdownMenuContent(components.DropdownAlignEnd) {
+								@components.DropdownMenuItem(templ.Attributes{"data-expand-all": true}) {
+									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline></svg>
+									Expand all
+								}
+								@components.DropdownMenuItem(templ.Attributes{"data-collapse-all": true}) {
+									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="17 11 12 6 7 11"></polyline><polyline points="17 18 12 13 7 18"></polyline></svg>
+									Collapse all
+								}
+								@components.DropdownMenuSeparator()
+								<button type="button" role="menuitemcheckbox" aria-checked="false" data-ts-toggle x-on:click="open = false" class={ runMenuItem + " group" }>
+									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path></svg>
+									Timestamps
+									<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
+								</button>
+							}
+						}
+					</div>
 				</div>
 			</div>
 		}
